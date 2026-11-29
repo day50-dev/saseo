@@ -146,7 +146,10 @@ export function Card(props: {
   onResize: (e: React.PointerEvent) => void;
   /** By touch, its border was tapped: a drag on it now resizes. */
   resizeArmed?: boolean;
-  /** Zoomed far out: the words are too small to read or select, so a drag anywhere on the card moves it. */
+  /**
+   * Zoomed far out: the words are too small to read, so moving the card is what's likely wanted, and
+   * selecting its words is not. A hover box says which a press does: Move above, Select text below.
+   */
   farOut?: boolean;
   onRemove: () => void;
   onRetry: () => void;
@@ -203,6 +206,11 @@ export function Card(props: {
   const [picked, setPicked] = useState<{ text: string; context: string; top: number; left: number; clientY: number } | null>(null);
   // Explanations asked for from this card that haven't landed yet: the button stays where it was,
   // turned into a working chip, so a press shows something at once.
+  // Zoomed far out, Select text was chosen: the hover box steps aside until the pointer leaves.
+  const [textMode, setTextMode] = useState(false);
+  useEffect(() => {
+    if (!props.farOut) setTextMode(false);
+  }, [props.farOut]);
   const [sent, setSent] = useState<{ key: number; text: string; top: number; left: number; cardId?: string }[]>([]);
   // A chip goes once its card has its answer (or the request failed).
   const live = sent.filter((x) => !x.cardId || x.cardId in props.childStages);
@@ -292,13 +300,13 @@ export function Card(props: {
       className={`card-item ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
       style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z }}
       onPointerEnter={() => props.onHover(true)}
-      onPointerLeave={() => props.onHover(false)}
+      onPointerLeave={(e) => {
+        props.onHover(false);
+        // Not while a button is held: a selection of words may run past the card's edge.
+        if (e.buttons === 0) setTextMode(false);
+      }}
       onMouseUp={onMouseUp}
       onClick={onClick}
-      // Zoomed far out, the whole card is the handle (a mouse or pen; a finger still pans).
-      onPointerDownCapture={(e) => {
-        if (props.farOut && e.pointerType !== "touch" && e.button === 0) props.onGrab(e);
-      }}
       // The card's padding is a handle too, so there's always somewhere to grab.
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) props.onGrab(e);
@@ -509,6 +517,25 @@ export function Card(props: {
       )}
 
       {/* The right edge, and a grip at the bottom-right corner, drag the card wider. */}
+      {props.farOut && !textMode && (
+        // Above the card's words, under its circles and width grip (those stay usable at any zoom).
+        <div className="far-box" aria-hidden>
+          <div className="far-move" title="Drag to move this card and the cards below it; click to pick it" onPointerDown={props.onGrab}>
+            <span>Move</span>
+          </div>
+          <div
+            className="far-text"
+            title="Select this card's words"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              setTextMode(true);
+            }}
+          >
+            <span>Select text</span>
+          </div>
+        </div>
+      )}
       <div className="card-resize" title="Drag to make this card wider or narrower" onPointerDown={props.onResize} />
       <div className="card-resize-grip" title="Drag to make this card wider or narrower" onPointerDown={props.onResize} />
       {/* One circle, on the right: drag it to another card to ask how the two relate. */}

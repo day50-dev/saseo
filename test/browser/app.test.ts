@@ -723,13 +723,13 @@ describe("F-PICK: Shift-drag a box round things to delete them together", () => 
   });
 });
 
-describe("F-FAR: zoomed far out, cards are easy to move", () => {
+describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
   // Opens a canvas at 10%, the way the page remembers a view.
   const farOpen = async (id: string) => {
     const p = await open(`/c/${id}`);
     await p.evaluate((id) => localStorage.setItem(`librarian.view.${id}`, JSON.stringify({ x: 100, y: 150, scale: 0.1 })), id);
     await p.reload();
-    await p.locator(".card-item.far-out").first().waitFor();
+    await p.locator(".far-box").first().waitFor({ state: "attached" });
     return p;
   };
   const at = async (id: string, cid: string) => (await state(cid)).find((i) => i.id === id) as CardItem;
@@ -742,25 +742,51 @@ describe("F-FAR: zoomed far out, cards are easy to move", () => {
     if (shift) await p.keyboard.up("Shift");
   };
 
-  test("a drag from the middle of a card's words moves the card, and selects no text", async () => {
+  test("Move (the top two thirds) drags the card; Select text (the bottom third) lets its words be selected", async () => {
     const p = await farOpen("far00001");
-    const b = (await p.locator(cardSel("f2")).boundingBox())!;
-    await drag(p, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, 0, 40);
+    const card = p.locator(cardSel("f2"));
+    const b = (await card.boundingBox())!;
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height * 0.3);
+    await until(async () => (await card.locator(".far-box").evaluate((el) => getComputedStyle(el).opacity)) === "1", 2000, "shown on hover");
+    assert.match((await card.locator(".far-move").textContent())!, /Move/);
+    assert.match((await card.locator(".far-text").textContent())!, /Select text/);
+    const move = (await card.locator(".far-move").boundingBox())!;
+    const text = (await card.locator(".far-text").boundingBox())!;
+    assert.ok(Math.abs(move.height / (move.height + text.height) - 2 / 3) < 0.05, "Move takes two thirds");
+    await drag(p, { x: move.x + move.width / 2, y: move.y + move.height / 2 }, 0, 40);
     await until(async () => (await at("f2", "far00001")).y > 300, 5000, "f2 moved down");
-    assert.equal(await p.evaluate(() => String(window.getSelection())), "");
+    assert.equal(await p.evaluate(() => String(window.getSelection())), "", "no words selected");
     assert.equal((await at("f1", "far00001")).y, 0, "the others stay");
+    // Select text: the box steps aside, and a drag across the card selects its words.
+    const c1 = p.locator(cardSel("f1"));
+    const b1 = (await c1.boundingBox())!;
+    await p.mouse.move(b1.x + b1.width / 2, b1.y + b1.height * 0.3);
+    const t1 = (await c1.locator(".far-text").boundingBox())!;
+    await p.mouse.click(t1.x + t1.width / 2, t1.y + t1.height / 2);
+    assert.equal(await c1.locator(".far-box").count(), 0);
+    await drag(p, { x: b1.x + b1.width * 0.1, y: b1.y + b1.height * 0.5 }, b1.width * 0.8, b1.height * 0.2);
+    assert.notEqual(await p.evaluate(() => String(window.getSelection()).trim()), "", "its words selected");
+    assert.equal((await at("f1", "far00001")).y, 0, "and it didn't move");
+    // The connecting circles sit above the box.
+    const port = (await c1.locator(".port-right").boundingBox())!;
+    const top = await p.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className ?? "", { x: port.x + port.width / 2, y: port.y + port.height / 2 });
+    assert.match(String(top), /port/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
 
-  test("a shift-drag box started on a card picks several; dragging one moves them all", async () => {
+  test("a click on Move picks the card; a Shift-drag box started on a card picks more; dragging one moves them all", async () => {
     const p = await farOpen("far00002");
     const g1 = (await p.locator(cardSel("g1")).boundingBox())!;
     const g2 = (await p.locator(cardSel("g2")).boundingBox())!;
-    // From inside the first card, across into the second (not as far as the third).
-    await drag(p, { x: g1.x + 10, y: g1.y + 10 }, g2.x + 20 - g1.x - 10, 20, true);
+    await p.mouse.move(g1.x + g1.width / 2, g1.y + g1.height * 0.3);
+    await p.mouse.click(g1.x + g1.width / 2, g1.y + g1.height * 0.3);
+    await p.locator(".picked-bar").getByText("1 selected").waitFor();
+    // From inside the second card, a little way: the box touches only it.
+    await drag(p, { x: g2.x + 10, y: g2.y + 10 }, 20, 20, true);
     await p.locator(".picked-bar").getByText("2 selected").waitFor();
-    await drag(p, { x: g2.x + g2.width / 2, y: g2.y + g2.height / 2 }, 0, 50);
+    await p.mouse.move(g2.x + g2.width / 2, g2.y + g2.height * 0.3);
+    await drag(p, { x: g2.x + g2.width / 2, y: g2.y + g2.height * 0.3 }, 0, 50);
     await until(async () => (await at("g1", "far00002")).y > 300 && (await at("g2", "far00002")).y > 300, 5000, "both moved");
     assert.equal((await at("g3", "far00002")).y, 0, "the one not picked stays");
     assert.equal((await at("g1", "far00002")).y, (await at("g2", "far00002")).y, "moved together, by the same amount");

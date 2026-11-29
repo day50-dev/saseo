@@ -29,7 +29,7 @@ const GAP = 64; // horizontal gap between a source and its explanations
 const STACK_GAP = 24; // vertical gap between cards in one column
 const GRIP = 30; // screen pixels above an image taken by its grip
 const PENDING_HEIGHT = 900; // space reserved for a card that hasn't been written yet; diagram cards run 700-1100px
-const FAR_OUT = 0.4; // below this zoom a card's words are too small to read, so a drag anywhere on it moves it
+const FAR_OUT = 0.4; // below this zoom a card's words are too small to read: a hover box offers Move or Select text
 const MAX_IMAGE_WIDTH = 900;
 
 /** Where a canvas opens: full size on a desk, zoomed so a card fits across on a phone. */
@@ -148,6 +148,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     avoid: { box: Box; w: number; h: number; x0: number; y0: number } | null;
     dx: number;
     dy: number;
+    /** Zoomed far out: a click without a drag picks the card (to delete, or move with others). */
+    pickOnClick?: string;
   } | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   // The image or card the stacking buttons act on.
@@ -189,7 +191,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   // Holding Space pans from anywhere, even over a slide (where a drag draws a box).
   const panning = spaceHeld;
-  // Below this zoom the words are too small to read or select: a drag on a card or image moves it.
+  // Below this zoom the words are too small to read: cards offer Move or Select text on hover.
   const farOut = view.scale < FAR_OUT;
 
   useEffect(() => {
@@ -910,7 +912,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const g = MIN_CHILD_GAP;
       if (s) avoid = { box: { left: s.left - g, right: s.right + g, top: s.top - g, bottom: s.bottom + g }, w: root.w, h: cardHeight(root), x0: root.x, y0: root.y };
     }
-    setDrag({ ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0 });
+    setDrag({ ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, ...(farOut && byId.get(rootId)?.kind === "card" ? { pickOnClick: rootId } : {}) });
     stageRef.current?.setPointerCapture(e.pointerId);
   };
 
@@ -1059,7 +1061,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   const finishMove = async (d: NonNullable<typeof drag>) => {
     setDrag(null);
-    if (Math.abs(d.dx) + Math.abs(d.dy) < 3) return;
+    if (Math.abs(d.dx) + Math.abs(d.dy) < 3) {
+      // A click: picked, or unpicked, like a Shift-drag box round it.
+      const id = d.pickOnClick;
+      if (id) setPicked((was) => (was.has(id) ? new Set([...was].filter((x) => x !== id)) : new Set([...was, id])));
+      return;
+    }
     // Cards report their drawn height, so the server can check above and below as well as beside.
     const h = (id: string) => (byId.get(id)?.kind === "card" ? heights[id] : undefined);
     const to = Object.entries(d.orig).map(([id, p]) => ({ id, x: Math.round(p.x + d.dx), y: Math.round(p.y + d.dy), h: h(id) }));
@@ -2114,8 +2121,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onPointerDown={(e) => {
                 // Holding Space, the event bubbles to the stage, which pans.
                 if (e.button !== 0 || panning) return;
-                // Zoomed far out, a drag on the image moves it rather than drawing a box (a finger still draws).
-                if (farOut && e.pointerType !== "touch") return startMove(img.id, e);
                 e.stopPropagation();
                 const p = toWorld(e.clientX, e.clientY);
                 setDraft({ imageId: img.id, start: p, end: p });

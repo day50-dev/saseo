@@ -341,8 +341,17 @@ kbd {
 .card-head, .sem-title, .badge { user-select: none; }
 .card-head h3 { user-select: none; }
 .card-item.moving { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
-/* Zoomed far out: the whole card is a handle, and nothing in it selects as text. */
-.card-item.far-out, .card-item.far-out * { cursor: move !important; user-select: none; }
+/* Zoomed far out: a light hover box over the card says what a press does, Move (2/3) or Select text (1/3).
+   Its words keep one size on screen. The circles and the width grip sit above it. */
+.far-box { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; border-radius: inherit; overflow: hidden; opacity: 0; transition: opacity 0.1s; }
+.card-item:hover > .far-box { opacity: 1; }
+.far-box > div { display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; color: var(--muted); font-weight: 600; font-size: calc(13px / var(--zoom, 1)); line-height: 1; user-select: none; }
+.far-move { flex: 2 1 0; background: color-mix(in srgb, var(--muted) 14%, transparent); cursor: move; }
+.far-text { flex: 1 1 0; background: color-mix(in srgb, var(--muted) 24%, transparent); border-top: calc(1px / var(--zoom, 1)) dashed var(--line); cursor: text; }
+.far-move:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+/* No hover on a touch screen: a finger pans and pinches there, as before. */
+@media (hover: none) { .far-box { display: none; } }
+.far-text:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 .untangle { font-size: 13px; padding: 4px 10px; font-weight: 500; flex-shrink: 0; }
 
 /* ---- Collapsing ---- */
