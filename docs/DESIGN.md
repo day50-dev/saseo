@@ -236,7 +236,7 @@ The split between a fast decision layer and a slow LLM layer follows the researc
 | Settings: LLM, System One model, searchers (Keenable keyless, SearXNG, Brave, Exa, Perplexity Sonar, Parallel, You.com, Tavily) | `server/config.ts`, `server/providers.ts`, `src/Settings.tsx` |
 | Canvas log and assets | `server/canvas.ts`, `data/canvas.jsonl`, `data/assets/` |
 | Read, fish, write, check | `server/explain.ts`, `server/llm.ts` |
-| Canvas UI: select and pan, undo and redo, move, remove, retry | `src/Canvas.tsx`, `src/Card.tsx` |
+| Canvas UI: one mode (drag empty canvas or hold Space to pan), undo and redo, move, remove, retry | `src/Canvas.tsx`, `src/Card.tsx` |
 | Semshape renderer | `src/SemShapes.tsx`, `src/styles.css` |
 | Growing a diagram from a piece | `src/Grow.tsx`, `extendPiece` in `server/explain.ts` |
 | Linked pages: reading, shapes anchored to paragraphs | `server/pages.ts`, `shapePage` in `server/explain.ts` |
@@ -254,7 +254,7 @@ Development is driven by the CSS talk as a fixture, and each milestone has a tes
 1. **M0, fixture.** Fetch the paper's LaTeX source and write the gold annotations for slides 3, 8 and 23. *Not started.*
 2. **M1, restructure.** Dropped slide images produce regions, identify the paper, and build an ontology matching the gold set. Passes the fidelity test: prose regenerated from the canvas keeps every claim and connective. *Regions work; source identification and restructuring the source itself are not started.*
 3. **M2, descent.** For AMP, the boxed G, DeTurck gauge, the linear paradifferential equation and the bootstrap, crossed with the three personas: measure how often explanations climb, faithfulness to the paper, and whether found material beats generated text. *The loop runs end to end; first results: descent cards such as "electric field" descend well, while the first card on a dense formula (AMP) still rates "may climb" after a rewrite.*
-4. **M3, canvas.** Slides pinned in place, box selection, descents growing outward, history, a first stylesheet. *Built: semshapes v1, select/pan modes, undo/redo, move with the right-of-parent rule, remove, retry.*
+4. **M3, canvas.** Slides pinned in place, box selection, descents growing outward, history, a first stylesheet. *Built: semshapes v1, select/pan modes (pan mode since dropped: Space-drag, scrolling and the empty canvas do it), undo/redo, move with the right-of-parent rule, remove, retry.*
 5. **M4, loop.** Placed tools and masked self-tests at slide 23, and the real test: does a person starting from one screenshot keep going voluntarily for an hour or more, and come back the next day? *Not started.*
 
 Built beyond the milestones, mostly from trying it on topics outside maths (history, biochemistry, lectures):

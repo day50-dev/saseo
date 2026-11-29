@@ -65,7 +65,6 @@ interface Box {
 /** Which side of its source a card sits on. Its branch keeps growing that way. */
 type Dir = "left" | "right" | "above" | "below";
 
-type Mode = "select" | "pan";
 
 interface Pending {
   key: string;
@@ -92,13 +91,6 @@ function clock(t: number): string {
 
 type Restack = "front" | "back" | "forward" | "backward";
 
-function loadMode(): Mode {
-  try {
-    return localStorage.getItem("librarian.mode") === "pan" ? "pan" : "select";
-  } catch {
-    return "select";
-  }
-}
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
@@ -193,16 +185,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
-  const [mode, setMode] = useState<Mode>(loadMode);
   const [spaceHeld, setSpaceHeld] = useState(false);
-  // Holding Space pans temporarily, whatever the mode.
-  const panning = mode === "pan" || spaceHeld;
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("librarian.mode", mode);
-    } catch {}
-  }, [mode]);
+  // Holding Space pans from anywhere, even over a slide (where a drag draws a box).
+  const panning = spaceHeld;
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -210,9 +195,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (e.key === " ") {
         e.preventDefault();
         setSpaceHeld(true);
-      } else if (e.key === "v" || e.key === "V") setMode("select");
-      else if (e.key === "h" || e.key === "H") setMode("pan");
-      else if (e.key === "/") {
+      } else if (e.key === "/") {
         e.preventDefault();
         setDockOpen(true);
       } else if (e.key === "n" || e.key === "N") {
@@ -561,7 +544,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const scale = Math.min(1, (r.width * 0.92) / w, (r.height - 90) / h);
       setView({ scale, x: (r.width - w * scale) / 2 - x * scale, y: 70 - y * scale });
       setSelected(img.id);
-      setMode("select");
     } catch (e) {
       setError(`Couldn't add the photo: ${e}`);
     }
@@ -846,7 +828,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Pan mode (or Space, or the middle button) drags from anywhere; select mode only from empty canvas.
+  // Space or the middle button drags from anywhere; otherwise only from empty canvas.
   const onStagePointerDown = (e: React.PointerEvent) => {
     setBoxAsk(null);
     const onBackground = e.target === e.currentTarget || Boolean((e.target as HTMLElement).dataset.pan);
@@ -1835,7 +1817,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           </span>
         )}
         <span className="muted small hint">
-          Drop or paste an image · Select: drag a box over what's confusing you · hold Space to pan · Ctrl+scroll to zoom
+          Drop or paste an image · drag a box over what's confusing you · hold Space to pan · Ctrl+scroll to zoom
         </span>
         <span className="spacer" />
         {/* Making: what goes on the canvas, the call that does it with you, and taking it back. */}
@@ -1876,32 +1858,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           </div>
         </div>
         )}
-        {/* Moving around: the tool, and the zoom. */}
+        {/* Moving around: the zoom. */}
         <div className="tb-group" role="group" aria-label="View">
-          <div className="modes" role="radiogroup" aria-label="Canvas tool">
-            <button
-              type="button"
-              role="radio"
-              aria-label="Select"
-              aria-checked={mode === "select"}
-              className={mode === "select" ? "on" : ""}
-              title="Select (V): drag a box on an image to explain it, select words in a card to go further down"
-              onClick={() => setMode("select")}
-            >
-              <span aria-hidden>⬚</span> <span className="tb-label">Select</span> <kbd>V</kbd>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-label="Pan"
-              aria-checked={mode === "pan"}
-              className={mode === "pan" ? "on" : ""}
-              title="Pan (H): drag anywhere to move around. Hold Space for a moment of panning in either mode."
-              onClick={() => setMode("pan")}
-            >
-              <span aria-hidden>✥</span> <span className="tb-label">Pan</span> <kbd>H</kbd>
-            </button>
-          </div>
           <button type="button" className="link" title="Reset zoom" onClick={() => setView(defaultView())}>
             {Math.round(view.scale * 100)}%
           </button>
@@ -2142,7 +2100,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               // A collapsed image stays loaded (retry reads its pixels) but out of view.
               style={{ left: img.x, top: img.y, width: img.w, height: img.h, display: img.collapsed ? "none" : undefined, zIndex: rank.get(img.id) }}
               onPointerDown={(e) => {
-                // In pan mode the event bubbles to the stage, which pans.
+                // Holding Space, the event bubbles to the stage, which pans.
                 if (e.button !== 0 || panning) return;
                 e.stopPropagation();
                 const p = toWorld(e.clientX, e.clientY);

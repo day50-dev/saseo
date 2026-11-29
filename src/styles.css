@@ -251,13 +251,6 @@ a { color: var(--accent); }
 .descend.sent .sent-go { margin-left: auto; padding-left: 8px; color: var(--accent); font-weight: 600; }
 @keyframes sent-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
 
-.modes { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
-.modes button {
-  border: none; border-radius: 0; background: transparent; color: var(--muted);
-  font-weight: 500; font-size: 13px; padding: 4px 10px; display: flex; align-items: center; gap: 5px;
-}
-.modes button + button { border-left: 1px solid var(--line); }
-.modes button.on { background: var(--accent); color: var(--accent-text); }
 kbd {
   font: 11px ui-monospace, monospace; padding: 0 4px; border-radius: 3px;
   border: 1px solid currentColor; opacity: 0.6;
@@ -265,7 +258,7 @@ kbd {
 
 .history { display: flex; gap: 4px; flex-shrink: 0; }
 .history button { font-size: 13px; padding: 4px 10px; font-weight: 500; }
-.modes, .toolbar > button, .toolbar > a, .toolbar > strong { flex-shrink: 0; }
+.toolbar > button, .toolbar > a, .toolbar > strong { flex-shrink: 0; }
 .toolbar .hint { flex: 1 1 0; }
 @media (max-width: 1360px) { .toolbar .hint { display: none; } }
 
