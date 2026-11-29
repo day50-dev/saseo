@@ -49,7 +49,7 @@ describe("the timeline", () => {
 
   test("a goal is a step when it's set, reworded or finished, not when a card joins it", () => {
     const a = explained("a", "Ice cores");
-    const goal = { id: "g", text: "Past CO2", kind: "goal" as const, status: "open" as const, cards: [] as string[] };
+    const goal = { id: "g", text: "Past CO2", kind: "goal" as const, status: "open" as const, cards: [] as string[], by: "you" as const, at: at(0) };
     const steps = timeline(
       [
         ev(0, { type: "goal", goal }),

@@ -83,6 +83,11 @@ export interface CallContext {
   picked?: number;
   /** What they typed or pasted into the call (a link, a passage), numbered; `fresh` since they last spoke. */
   sent?: { n: number; text: string; fresh?: boolean }[];
+  /**
+   * A frame from their camera as they spoke (a JPEG data URL), when the camera is on: shown to the
+   * model only if it decides their words need it.
+   */
+  camera?: string;
 }
 
 const CALL = `You are a research librarian on a voice call with a curious, intelligent reader who is not a specialist.
@@ -104,6 +109,13 @@ mean one of those; when they point at or select in a note, you're told what it s
 weren't told or didn't look up.
 - {"tool": "recent"}: what they did lately: what they looked at and clicked, newest last.
 - {"tool": "goals"}: what they're after on this canvas.
+- {"tool": "camera"}: a frame from their camera as they spoke, only when their camera is on (you're told). The camera
+  shows their own desk, paper or board: what they wrote or drew, often circled, underlined or pointed at with a pen or
+  finger. Look when their words are about something there rather than on the canvas ("is this right?", "this part",
+  "what I wrote", "this step", "can you tell me more about this", "what's wrong here"), and nothing on the canvas is
+  pointed at or selected that they could mean. Don't look for anything else: chatting, or questions about the canvas.
+  When you do, say what you see briefly in your answer ("The step where you divide by x…"), so they know you're
+  looking at the right thing.
 If, even so, it could be more than one thing, don't guess: number the candidates on screen and ask, with the "mark" action,
 saying something like "Which one? I've numbered them: just say the number."
 
@@ -287,7 +299,7 @@ export async function callTurn(
     note?: (text: string, on?: { id: string; key?: string; quote?: string }) => Promise<unknown>;
   },
   ctx: CallContext = {},
-): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string }> {
+): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean }> {
   const state = await store.getState();
   const cards = state.items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
   // A number picked from the marks is what they mean now.
@@ -329,6 +341,7 @@ export async function callTurn(
           .map((t) => `[text ${t.n}]${t.fresh ? " (new, sent since they last spoke)" : ""}: ${t.text.slice(0, 2000)}`)
           .join("\n")}`
       : "",
+    ctx.camera ? `Their camera is on, pointed at their own work: you can look through it with {"tool": "camera"}.` : "",
     ctx.marks?.length && !pick ? `Numbered on screen from your last turn: ${ctx.marks.map((m) => `${m.n} = ${m.label}`).join("; ")}` : "",
     history.length ? `The call so far:\n${history.slice(-8).map((t) => `${t.role === "you" ? "Reader" : "You"}: ${t.text}`).join("\n")}` : "",
     `They just said: "${text}"`,
@@ -359,6 +372,8 @@ export async function callTurn(
         const goals = (state.goals ?? []).filter((g) => g.status === "open");
         return goals.length ? goals.map((g) => `${g.kind}: ${g.text}${g.cards.includes(pointing.cardId ?? "") ? " (the pointed card is under this)" : ""}`).join("\n") : "No goals yet.";
       }
+      case "camera":
+        return ctx.camera ? "The frame is attached: what their camera showed as they spoke." : "Their camera is off: there's nothing to look at.";
       default:
         return `Unknown tool ${String(t.tool)}.`;
     }
@@ -370,6 +385,7 @@ export async function callTurn(
     { role: "user", content: lines.join("\n\n") },
   ];
   const looked: string[] = [];
+  let saw = false;
   let r: { say?: string; action?: Action; actions?: Action[]; look?: unknown } = {};
   let raw = "";
   for (let round = 0; round < 3; round++) {
@@ -387,7 +403,11 @@ export async function callTurn(
       return `${t.tool}${t.id ? ` ${t.id}` : ""}:\n${tool(t)}`;
     });
     convo.push({ role: "assistant", content: raw });
-    convo.push({ role: "user", content: `${answers.join("\n\n")}\n\n${round === 1 ? "Now answer: no more look-ups." : "Answer now, or look up something else if you must."}` });
+    const said = `${answers.join("\n\n")}\n\n${round === 1 ? "Now answer: no more look-ups." : "Answer now, or look up something else if you must."}`;
+    // The camera's frame goes once, as an image beside the answers.
+    const look = !saw && ctx.camera && looks.some((t) => t.tool === "camera");
+    if (look) saw = true;
+    convo.push({ role: "user", content: look ? [{ type: "text", text: said }, { type: "image_url", image_url: { url: ctx.camera! } }] : said });
   }
   if (looked.length) console.log(`call looked up: ${looked.join(", ")}`);
   if (!r.say && !r.actions && !r.action) {
@@ -481,7 +501,7 @@ export async function callTurn(
     spoken += ` Though ${problems.join(", and ")}.`;
   }
   const did = done.length ? done.join("; ") : undefined;
-  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}) };
+  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}) };
 }
 
 /** Where a new card for a phrase in `from` goes: to its right, below anything already there. */

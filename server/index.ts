@@ -500,6 +500,9 @@ app.post("/api/canvases/:cid/call", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const body = (await c.req.json()) as { text?: string; pointing?: Pointing; history?: Turn[]; context?: CallContext };
+  // A camera frame is a JPEG of a few hundred kilobytes; anything else is dropped.
+  const cam = body.context?.camera;
+  if (body.context && cam !== undefined && !(typeof cam === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(cam) && cam.length < 4_000_000)) delete body.context.camera;
   const text = body.text?.trim().slice(0, 2000);
   if (!text) return c.json({ error: "text is required" }, 400);
   // A stray syllable or noise gets no answer at all (the call goes on listening).

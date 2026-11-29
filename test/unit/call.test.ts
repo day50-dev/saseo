@@ -219,3 +219,38 @@ describe("F-CALL-6: where a card opened from a call goes", () => {
     assert.ok(at.y >= 1200 + 500 + 24, `y ${at.y} below the column`);
   });
 });
+
+describe("F-CALL-11: the camera, looked through only when the words need it", () => {
+  const frame = "data:image/jpeg;base64,/9j/AAAA";
+  const images = (m: { content: unknown }) => (Array.isArray(m.content) ? m.content.filter((p: { type: string }) => p.type === "image_url") : []);
+
+  test("with the camera on, the model is told it can look; asking attaches the frame, once", async () => {
+    llm.on(/voice call/, (a) => (a.messages.length === 2 ? { look: [{ tool: "camera" }] } : undefined));
+    llm.on(/voice call/, (a) => (a.messages.length === 4 ? { say: "The step where you divide by x: that's fine as long as x isn't zero." } : undefined));
+    const r = await turn("is this right?", {}, { camera: frame });
+    assert.match(glance(), /camera is on/);
+    const asked = llm.askedFor(/voice call/);
+    assert.equal(asked[0].messages.flatMap(images).length, 0, "not sent until it asks");
+    const sent = asked[1].messages.flatMap(images) as { image_url: { url: string } }[];
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].image_url.url, frame);
+    assert.equal(r.saw, true);
+    assert.deepEqual(r.looked, ["camera"]);
+  });
+
+  test("a question about the canvas doesn't need it: no frame goes", async () => {
+    llm.on(/voice call/, { say: "That's the eigenvalue." });
+    const r = await turn("what's this?", { cardId: "eig" }, { camera: frame });
+    assert.equal(llm.askedFor(/voice call/).flatMap((a) => a.messages.flatMap(images)).length, 0);
+    assert.equal(r.saw, undefined);
+  });
+
+  test("with the camera off, it isn't offered, and asking finds nothing", async () => {
+    llm.on(/voice call/, (a) => (a.messages.length === 2 ? { look: [{ tool: "camera" }] } : undefined));
+    llm.on(/voice call/, (a) => (a.messages.length === 4 ? { say: "I can't see your paper." } : undefined));
+    const r = await turn("is this right?");
+    assert.doesNotMatch(glance(), /camera is on/);
+    assert.match(llm.askedFor(/voice call/)[1].user, /camera is off/);
+    assert.equal(r.saw, undefined);
+  });
+});

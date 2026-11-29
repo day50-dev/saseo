@@ -522,6 +522,35 @@ describe("F-NOTES: a call reads notes", () => {
   });
 });
 
+describe("F-CALL-11: the camera on a call", () => {
+  test("the camera shows live; a frame from while you spoke goes with your words, and what it looked at shows in the call", async () => {
+    llm.reset();
+    llm.on(/voice call/, (a) => (a.messages.length === 2 ? { look: [{ tool: "camera" }] } : undefined));
+    llm.on(/voice call/, (a) => (a.messages.length === 4 ? { say: "Yes, that line is right." } : undefined));
+    const p = await open("/c/cnot0001", 1600, 1000);
+    await p.locator(cardSel("q1")).waitFor();
+    await p.click(".call-btn");
+    await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
+    await p.locator(".call-cam").click();
+    await p.waitForFunction(() => (document.querySelector(".call-camera video") as HTMLVideoElement | null)?.videoWidth! > 0);
+    await p.evaluate(() => {
+      const rec = (window as unknown as { __rec: Record<string, (e: unknown) => void> }).__rec;
+      rec.onspeechstart?.({});
+      rec.onresult({ resultIndex: 0, results: [Object.assign({ 0: { transcript: "is this right" } }, { isFinal: true })] });
+    });
+    await p.getByText("Yes, that line is right.").waitFor({ timeout: 10000 });
+    const asked = llm.askedFor(/voice call/);
+    const parts = asked[1].messages.flatMap((m) => (Array.isArray(m.content) ? m.content : [])) as { type: string; image_url?: { url: string } }[];
+    assert.match(parts.find((x) => x.type === "image_url")?.image_url?.url ?? "", /^data:image\/jpeg;base64,/);
+    assert.match((await p.locator(".call-saw").getAttribute("src"))!, /^data:image\/jpeg/);
+    // Off again: the camera stops.
+    await p.locator(".call-cam").click();
+    assert.equal(await p.locator(".call-camera").count(), 0);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-CALL-7: typing into a call", () => {
   test("typed text shows as [text 1: …], waits for the next words, then goes with them; what it opens comes into view", async () => {
     llm.reset();

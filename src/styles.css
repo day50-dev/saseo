@@ -1479,3 +1479,12 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   position: absolute; pointer-events: none; z-index: 2; border: calc(3px / var(--zoom, 1)) solid var(--accent); border-radius: 12px;
   box-shadow: 0 0 0 calc(6px / var(--zoom, 1)) color-mix(in srgb, var(--accent) 25%, transparent);
 }
+
+/* A call's camera: a live view of the reader's desk or board, above the call bar. */
+.call-camera {
+  position: absolute; right: 0; bottom: calc(100% + 8px); width: min(280px, 46vw); border-radius: 10px; overflow: hidden;
+  background: #000; border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.call-camera video { display: block; width: 100%; height: auto; }
+.call-camera-note { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; font-size: 11px; color: #fff; background: rgba(0, 0, 0, 0.55); }
+.call-saw { display: block; max-width: 160px; max-height: 110px; border-radius: 6px; border: 2px solid var(--accent); margin: 2px 0 4px; }

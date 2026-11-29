@@ -9,7 +9,19 @@ import { pickedNumber } from "./callWords.ts";
 import { withoutEcho } from "./echo.ts";
 import { selectedText, textWithTex } from "./MathText.tsx";
 
-type Turn = { role: "you" | "librarian"; text: string } | { role: "sent"; n: number; text: string; seen: boolean };
+/** `saw`: the camera frame the librarian looked at for this answer. */
+type Turn = { role: "you" | "librarian"; text: string; saw?: string } | { role: "sent"; n: number; text: string; seen: boolean };
+
+/** A frame from the camera, at most 1600 pixels on its long side: sharp enough for handwriting. */
+function grabFrame(v: HTMLVideoElement | null): string | undefined {
+  if (!v || !v.videoWidth) return undefined;
+  const k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(v.videoWidth * k);
+  c.height = Math.round(v.videoHeight * k);
+  c.getContext("2d")?.drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.82);
+}
 type State = "starting" | "listening" | "talking" | "hearing" | "thinking" | "speaking" | "muted";
 
 export interface Pointing {
@@ -261,6 +273,13 @@ export function CallBar({
     setTyped("");
   };
   const stateRef = useRef<State>("starting");
+  // The camera: a live view of their desk or board. A frame is kept from while they talk (where
+  // the pen is as they say "this"), and goes with what they said; the librarian looks at it only
+  // when their words need it.
+  const [camOn, setCamOn] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const camStream = useRef<MediaStream | null>(null);
+  const frame = useRef<{ url: string; at: number } | null>(null);
   stateRef.current = state;
   const muted = useRef(false);
   // What you pointed at while saying it: the last thing on a card, during the utterance.
@@ -417,6 +436,32 @@ export function CallBar({
     }
   };
 
+  useEffect(() => {
+    if (!camOn) return;
+    let stopped = false;
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } })
+      .then(
+        (s) => {
+          if (stopped) return s.getTracks().forEach((t) => t.stop());
+          camStream.current = s;
+          if (videoRef.current) {
+            videoRef.current.srcObject = s;
+            void videoRef.current.play().catch(() => {});
+          }
+        },
+        (e) => {
+          setError(`Couldn't open the camera: ${e instanceof Error ? e.message : e}`);
+          setCamOn(false);
+        },
+      );
+    return () => {
+      stopped = true;
+      camStream.current?.getTracks().forEach((t) => t.stop());
+      camStream.current = null;
+      frame.current = null;
+    };
+  }, [camOn]);
   type Ctx = ReturnType<typeof contextFor> & { picked?: number };
   const heard = async (said: Blob | string, pointing: Pointing, context?: Ctx) => {
     setState("hearing");
@@ -435,20 +480,24 @@ export function CallBar({
       setTurns([...before, { role: "you", text }]);
       setState("thinking");
       // What was typed goes as its own list; the spoken history is just what was said.
+      // The frame from while they spoke (or now, if none was kept), when the camera is on.
+      const kept = frame.current && Date.now() - frame.current.at < 20_000 ? frame.current.url : undefined;
+      const camera = camStream.current ? (kept ?? grabFrame(videoRef.current)) : undefined;
+      frame.current = null;
       const sent = before.flatMap((t) => (t.role === "sent" ? [{ n: t.n, text: t.text, ...(t.seen ? {} : { fresh: true }) }] : [])).slice(-10);
       const history = before.filter((t) => t.role !== "sent").map((t) => ({ role: t.role, text: t.text }));
       const r = await fetch(`/api/canvases/${encodeURIComponent(canvasId)}/call`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text, pointing, history, context: { ...context, ...(picked !== undefined ? { picked } : {}), ...(sent.length ? { sent } : {}) } }),
+        body: JSON.stringify({ text, pointing, history, context: { ...context, ...(picked !== undefined ? { picked } : {}), ...(sent.length ? { sent } : {}), ...(camera ? { camera } : {}) } }),
       });
-      const { say, did, removed, marks: numbered, opened } = (await r.json()) as { say: string; did?: string; removed?: string[]; marks?: Mark[]; opened?: string };
+      const { say, did, removed, marks: numbered, opened, saw } = (await r.json()) as { say: string; did?: string; removed?: string[]; marks?: Mark[]; opened?: string; saw?: boolean };
       // It has seen what was typed now.
       if (sent.some((t) => t.fresh)) setTurns((all) => all.map((t) => (t.role === "sent" && !t.seen ? { ...t, seen: true } : t)));
       // Numbers last one turn: they're new, or gone.
       setMarks(numbered ?? []);
       if (!say) return;
-      setTurns((t) => [...t, { role: "librarian", text: say }]);
+      setTurns((t) => [...t, { role: "librarian", text: say, ...(saw && camera ? { saw: camera } : {}) }]);
       // Its words count as echo while it speaks, and for a few seconds after (the recognizer is late).
       const spoken = { text: say, until: Infinity };
       speaking.current = [...speaking.current.filter((x) => x.until > Date.now()), spoken].slice(-3);
@@ -495,6 +544,19 @@ export function CallBar({
   const [interim, setInterim] = useState("");
   // What you've said so far in this turn (the recognizer's finished phrases), held until the pause runs out.
   const [held, setHeld] = useState("");
+  // While they talk, the newest frame, once a second.
+  const talkingNow = state === "talking" || !!held || !!interim;
+  useEffect(() => {
+    if (!camOn || !talkingNow) return;
+    const keep = () => {
+      const url = grabFrame(videoRef.current);
+      if (url) frame.current = { url, at: Date.now() };
+    };
+    keep();
+    const t = setInterval(keep, 1000);
+    return () => clearInterval(t);
+  }, [camOn, talkingNow]);
+
 
   // The browser's recognizer, listening the whole call.
   useEffect(() => {
@@ -817,6 +879,12 @@ export function CallBar({
 
   return (
     <div className="call-bar" onPointerDown={(e) => e.stopPropagation()}>
+      {camOn && (
+        <div className="call-camera">
+          <video ref={videoRef} muted playsInline autoPlay aria-label="Your camera" />
+          <span className="call-camera-note">The librarian looks when you ask about what's here</span>
+        </div>
+      )}
       {marks.length > 0 && <Marks marks={marks} onPick={pick} />}
       {!folded && (
         <div className="call-log" ref={logRef}>
@@ -830,6 +898,7 @@ export function CallBar({
             </div>
           ) : (
             <div key={i} className={`call-turn ${t.role}`}>
+              {t.saw && <img className="call-saw" src={t.saw} alt="What the librarian looked at through your camera" title="What the librarian looked at through your camera" />}
               <span className="call-who">{t.role === "you" ? "You" : "Librarian"}</span> {t.text}
             </div>
           ),
@@ -915,6 +984,15 @@ export function CallBar({
           title={state === "speaking" ? "Stop it talking and listen to you (M)" : "Mute or unmute (M)"}
         >
           {state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"} <kbd>M</kbd>
+        </button>
+        <button
+          type="button"
+          className={camOn ? "on call-cam" : "secondary call-cam"}
+          aria-pressed={camOn}
+          title={camOn ? "Turn the camera off" : "Show the librarian your paper or board: point your camera at it, and ask “is this right?”"}
+          onClick={() => setCamOn(!camOn)}
+        >
+          Camera
         </button>
         <button type="button" className="call-end" onClick={onClose} title="Hang up">
           Hang up
