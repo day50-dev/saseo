@@ -108,6 +108,28 @@ describe("F-SURVEY: a question answered by several approaches opens as a row", (
     }
   });
 
+  test("'try that again' asks for what the conversation was about: the intent sees what came before", async () => {
+    llm.on(/several distinct approaches/, { split: false, approaches: [], together: "" });
+    const { card: question, answer } = await ask("How is past sea level known?", 0, 40000);
+    await until(async () => ((await cards()).find((c) => c.id === answer.id)?.stage === "done" ? true : null), 20000, "the answer");
+    llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
+    llm.on(/talking with a curious/, "Coral terraces and salt-marsh cores.");
+    await s.api("POST", `/api/canvases/surv0001/cards/${question.id}/chat`, { text: "a card for each method please" });
+    await until(async () => ((await cards()).find((c) => c.id === question.id)?.chatPending === false ? true : null), 20000, "the reply");
+    // Only read with what came before does "ok try that again" ask for cards.
+    llm.on(/conversation box on a card/, (a) =>
+      a.user.includes("Reader: a card for each method please") ? { kind: "concepts", request: "a card on each method" } : { kind: "answer", request: "x" },
+    );
+    llm.on(/You pick concepts/, { concepts: [{ name: "Coral terraces", quote: "" }, { name: "Salt-marsh cores", quote: "" }] });
+    await s.api("POST", `/api/canvases/surv0001/cards/${question.id}/chat`, { text: "ok try that again" });
+    const row = await until(async () => {
+      const r = (await cards()).filter((c) => c.parentId === question.id && c.branch === "part");
+      return r.length === 2 ? r : null;
+    }, 20000, "the cards");
+    assert.equal(row.length, 2);
+    assert.match(llm.askedFor(/talking with a curious/)[0].system, /Never say you can't make\s+cards/, "a reply in words knows what the canvas makes");
+  });
+
   test("a question with one answer gets one card, as before", async () => {
     llm.on(/several distinct approaches/, { split: false, approaches: [], together: "" });
     const { answer } = await ask("What is carbon dioxide?");

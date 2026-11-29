@@ -1363,7 +1363,11 @@ Rules:
 - Descend, never climb: answer with ideas more familiar than what is asked about, and gloss any technical term you must use in plain words.
 - Say plainly when a word is a strict technical term and when it is being used loosely.
 - Be faithful. Where one of the card's numbered sources supports a claim, cite it as [n]. If you don't know, say so.
-- Be brief: 1 to 4 sentences unless the reader asks for more. Plain text, math as plain text.`;
+- Be brief: 1 to 4 sentences unless the reader asks for more. Plain text, math as plain text.
+- The canvas makes things when the reader asks for them in this box: cards on each of several concepts or methods,
+  videos, reading, papers, pictures, diagrams, tables, plots, graphs, maps, notebooks, notes. Never say you can't make
+  cards or find things; you're answering in words because this message was read as a question. If they wanted something
+  made, say what to ask for ("ask for a card on each").`;
 
 /** Answers the learner's latest message in a card's conversation, with everything known about the card. */
 export async function chatAbout(store: CanvasStore, cardId: string) {
@@ -1438,16 +1442,20 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "set" | "gallery" | 
 - "concepts": they ask for cards on several of the concepts, ideas, methods or terms in this, each on its own card ("open
   up a few cards on the concepts in this paper", "explain the main ideas separately"). "request" is what to pick them by
   ("the key concepts", "the math it relies on").
-- "answer": anything else.`;
+- "answer": anything else.
+A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
+decide by that, and restate it in "request".`;
 
-async function decideIntent(text: string, about: string): Promise<{ kind: Intent; request: string }> {
+async function decideIntent(text: string, about: string, before: { role: string; text: string }[] = []): Promise<{ kind: Intent; request: string }> {
   const config = await loadConfig();
   let kind: Intent = "answer";
   let request = text;
+  // What came before: "so a card for each" or "try that again" means what was just talked about.
+  const said = before.length ? `The conversation so far:\n${before.map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text.slice(0, 600)}`).join("\n\n")}\n\n` : "";
   try {
     const r = await chatJson<{ kind?: string; request?: string }>(config.llm, [
       { role: "system", content: INTENT },
-      { role: "user", content: `The card is about: ${about}\n\nTheir message: ${text}` },
+      { role: "user", content: `The card is about: ${about}\n\n${said}Their message: ${text}` },
     ]);
     if (isIntent(r.kind)) kind = r.kind;
     request = str(r.request) || text;
@@ -1457,7 +1465,7 @@ async function decideIntent(text: string, about: string): Promise<{ kind: Intent
   // What a message asks for is a typed choice, which is the fast decision model's job.
   if (systemOneConfigured(config.systemOne)) {
     try {
-      const d = await decideChoice(config.systemOne, { message: text, card: about }, "What does this message ask for?", INTENT_CRITERIA);
+      const d = await decideChoice(config.systemOne, { message: text, card: about, ...(said ? { conversation: said.slice(-2000) } : {}) }, "What does this message ask for?", INTENT_CRITERIA);
       if (isIntent(d.choice) && d.confidence >= 0.6) kind = d.choice;
     } catch {
       // Keep the LLM's call.
@@ -1895,7 +1903,7 @@ export async function handleChat(store: CanvasStore, cardId: string) {
       return;
     }
   }
-  const { kind, request } = await decideIntent(last.text, card.subject ?? card.selection ?? "this");
+  const { kind, request } = await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6));
   if (kind === "answer") return chatAbout(store, cardId);
   if (kind === "concepts") return openConcepts(store, card, request);
   if (kind === "note") {

@@ -121,7 +121,7 @@ describe("F-FIG: figures made from a card's conversation", () => {
   });
 
   test("a graph and a table, each its own kind of card", async () => {
-    llm.on(/conversation box on a card/, (a) => (/graph/.test(a.user) ? { kind: "graph", request: "a tree" } : { kind: "table", request: "eigenvalues of small matrices" }));
+    llm.on(/conversation box on a card/, (a) => (/Their message: .*graph/.test(a.user) ? { kind: "graph", request: "a tree" } : { kind: "table", request: "eigenvalues of small matrices" }));
     llm.on(/You draw a graph/, { title: "A tree", directed: true, nodes: [{ id: "r", label: "root" }, { id: "c", label: "child" }], edges: [{ from: "r", to: "c" }] });
     llm.on(/web search query/, { query: "eigenvalues" });
     llm.on(/You make a table of data/, { title: "Eigenvalues", columns: ["matrix", "λ"], rows: [["I", 1]], sources: [] });
