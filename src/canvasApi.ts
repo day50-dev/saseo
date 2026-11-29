@@ -16,6 +16,12 @@ async function json<T>(res: Response): Promise<T> {
 const send = (method: string, path: string, body: unknown) =>
   fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const post = (path: string, body: unknown) => send("POST", path, body);
+/** A reply whose error is a sentence to show as it is (`{"error": "..."}`). */
+async function said<T>(res: Response): Promise<T> {
+  if (res.ok) return res.json() as Promise<T>;
+  const body = (await res.json().catch(() => ({}))) as { error?: string };
+  throw new Error(body.error ?? unreachable(res.status) ?? `HTTP ${res.status}`);
+}
 
 /** The list of canvases, and making or renaming one. */
 export const canvasesApi = {
@@ -57,6 +63,11 @@ export function canvasApi(cid: string) {
     removeLink: (token: string) => send("DELETE", `${base}/links/${encodeURIComponent(token)}`, {}).then((r) => json<{ ok: true }>(r)),
     removeMember: (id: string) => send("DELETE", `${base}/members/${encodeURIComponent(id)}`, {}).then((r) => json<{ ok: true }>(r)),
     /** What other people did since you last looked. */
+    /** A followed Google Doc: has it changed since Saseo last looked? */
+    gdocCheck: (id: string) => post(`${base}/cards/${id}/gdoc/check`, {}).then((r) => said<{ changed: boolean }>(r)),
+    /** What Saseo would add to the doc for `ask`, to show before writing. */
+    gdocDraft: (id: string, ask: string) => post(`${base}/cards/${id}/gdoc/draft`, { ask }).then((r) => said<{ after: string; text: string; say: string }>(r)),
+    gdocWrite: (id: string, after: string, text: string) => post(`${base}/cards/${id}/gdoc/write`, { after, text }).then((r) => said<{ ok: true }>(r)),
     timeline: () => fetch(`${base}/timeline`).then((r) => json<{ seq: number; steps: TimelineStep[] }>(r)),
     since: () => fetch(`${base}/since`).then((r) => json<{ since: number; latest: number; changes: Change[] }>(r)),
     /** You've seen everything up to `seq`. */

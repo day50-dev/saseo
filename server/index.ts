@@ -20,7 +20,8 @@ import { around, captions, clock, heardAround, heardCaptions, hearWhole, copyPat
 import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
 import { saveGoal } from "./goals.ts";
 import { lookAtWork } from "./work.ts";
-import { continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections } from "./explain.ts";
+import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections } from "./explain.ts";
+import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
@@ -549,6 +550,41 @@ app.post("/api/canvases/:cid/call", async (c) => {
   return c.json(turn);
 });
 
+// A followed Google Doc: has it changed? (The page asks every minute or so while the canvas is open.)
+app.post("/api/canvases/:cid/cards/:id/gdoc/check", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  return c.json({ changed: await checkGdoc(store, c.req.param("id")) });
+});
+
+// What Saseo would write into the doc for what was asked: shown first, written only when they say so.
+app.post("/api/canvases/:cid/cards/:id/gdoc/draft", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card" || !card.gdoc) return c.json({ error: "not a Google Doc card" }, 404);
+  const { ask } = (await c.req.json()) as { ask?: unknown };
+  if (typeof ask !== "string" || !ask.trim()) return c.json({ error: "ask: what to add" }, 400);
+  try {
+    return c.json(await draftGdoc(store, card.id, ask.trim().slice(0, 2000)));
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : String(err) }, 502);
+  }
+});
+
+app.post("/api/canvases/:cid/cards/:id/gdoc/write", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const { after, text } = (await c.req.json()) as { after?: unknown; text?: unknown };
+  if (typeof text !== "string" || !text.trim()) return c.json({ error: "text: what to write" }, 400);
+  try {
+    await writeToGdoc(store, c.req.param("id"), typeof after === "string" ? after : "", text.slice(0, 20000));
+    return c.json({ ok: true });
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : String(err) }, err instanceof GdocError ? 409 : 502);
+  }
+});
+
 // Restructures the whole of a linked page section by section, for page cards read before that existed.
 app.post("/api/canvases/:cid/cards/:id/sections", async (c) => {
   const store = await canvasFor(c);
@@ -976,6 +1012,14 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
     await store.add(reading);
     void readSource(store, reading.id);
     return { image, card: reading };
+  }
+  // A Google Doc is read through Saseo's own Google account, and followed as others edit it.
+  const gid = gdocId(input);
+  if (gid) {
+    const card: CardItem = { kind: "card", id: newId(), parentId: "", origin: { kind: "page", url: input.trim(), title: "Google Doc", site: "Google Doc" }, gdoc: { id: gid, url: input.trim() }, ...at, w: SOURCE_WIDTH, stage: "reading", subject: "Google Doc" };
+    await store.add(card);
+    void readSource(store, card.id);
+    return { card };
   }
   if (looksLikeLink(input)) {
     const card: CardItem = { kind: "card", id: newId(), parentId: "", origin: { kind: "page", url: input, title: input }, ...at, w: SOURCE_WIDTH, stage: "reading", subject: input };

@@ -1,4 +1,5 @@
 import { AddToZotero } from "./Zotero.tsx";
+import { GdocBar } from "./Gdoc.tsx";
 import { cardMarkdown } from "./cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
@@ -186,6 +187,10 @@ export function Card(props: {
   onBookmark?: () => void;
   /** Give the card a color, or take it off (null). */
   onTint?: (tint: Tint | null) => void;
+  /** For a card following a Google Doc: look for changes, draft what to add, and write it. */
+  onGdocCheck?: () => Promise<void>;
+  onGdocDraft?: (ask: string) => Promise<{ after: string; text: string; say: string }>;
+  onGdocWrite?: (after: string, text: string) => Promise<void>;
   /** Pointer down on a side port: start dragging a connection to ask how this relates to another card. */
   onPortDown: (side: Side, e: React.PointerEvent) => void;
   /** A connection is being dragged from another card: this one can be dropped on. */
@@ -399,7 +404,7 @@ export function Card(props: {
       )}
       {busy && card.stage !== "asking" && (
         <p className="muted card-stage">
-          <span className="spinner" /> {card.origin?.kind === "page" ? (card.origin.doc ? "Reading the PDF…" : "Reading the page…") : stageText(card)}
+          <span className="spinner" /> {card.origin?.kind === "page" ? (card.origin.doc ? "Reading the PDF…" : card.gdoc ? "Reading the Google Doc…" : "Reading the page…") : stageText(card)}
           {card.progress && (
             <span className="card-progress">
               {card.progress.tokens > 0 && `${card.progress.tokens.toLocaleString()} tokens · `}
@@ -421,6 +426,9 @@ export function Card(props: {
       )}
 
       <div ref={explainRef} className="card-explanation">
+      {card.gdoc && props.onGdocCheck && props.onGdocDraft && props.onGdocWrite && (
+        <GdocBar card={card} onCheck={props.onGdocCheck} onDraft={props.onGdocDraft} onWrite={props.onGdocWrite} onRedraw={props.onRetry} />
+      )}
       {pageCard && (
         <div className="view-switch" onPointerDown={(e) => e.stopPropagation()}>
           <button type="button" className={view === "shapes" ? "on" : ""} disabled={!card.sem} onClick={() => setView("shapes")}>

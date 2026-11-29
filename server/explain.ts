@@ -27,6 +27,7 @@ import { partialSvg, sanitizeSvg, svgLabels } from "./svg.ts";
 import { makeGraph, makePlot, makeTable } from "./figures.ts";
 import { makeMap } from "./maps.ts";
 import { captions, videoInfo } from "./video.ts";
+import { diffParas, GdocError, gdocHistory, gdocMeta, googleAccount, readGdoc, writeGdoc } from "./gdocs.ts";
 
 const IDENTIFY = `You help a curious, intelligent reader who is not a specialist. They selected part of an image because they don't understand it.
 The first image is the whole page with a red rectangle around their selection. The second image is the selection enlarged.
@@ -1380,7 +1381,7 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
     const sources = (card.sources ?? []).map((s) => `[${s.n}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n");
     const history: Message[] = (card.chat ?? []).slice(-20).map((m) => ({ role: m.role, content: m.text }));
     const reply = await chat(config.llm, [
-      { role: "system", content: `${CHAT}\n\nThe card:\n${about.text}${sources ? `\n\nIts sources:\n${sources}` : ""}${told ? `\n\n${told}` : ""}` },
+      { role: "system", content: `${CHAT}\n\nThe card:\n${about.text}${sources ? `\n\nIts sources:\n${sources}` : ""}${card.gdoc ? `\n\n${gdocChangesText(card)}` : ""}${told ? `\n\n${told}` : ""}` },
       ...history,
     ]);
     await store.record({ type: "chat", id: cardId, message: { role: "assistant", text: reply.trim(), at: new Date().toISOString() } });
@@ -2029,6 +2030,7 @@ export function readSource(store: CanvasStore, cardId: string, fresh = false) {
     if (card.origin?.kind !== "page") return;
     await store.update(cardId, { stage: "reading" });
     if (card.origin.doc) return readPdfSource(store, card);
+    if (card.gdoc) return readGdocSource(store, card);
     const linked = card.origin.url;
     const known = fresh ? undefined : await bestRead(linked);
     const page = known ? { url: known.finalUrl, title: known.title, site: known.site ?? "", text: known.text } : await readWebPage(linked);
@@ -2047,6 +2049,155 @@ export function readSource(store: CanvasStore, cardId: string, fresh = false) {
     void shapePage(store, cardId);
     void shapeSections(store, cardId);
   });
+}
+
+// ---- A Google Doc, read and followed as one more collaborator on it ----
+
+/**
+ * A Google Doc's reading, through Saseo's own Google account: its text, drawn like a linked page,
+ * and the doc's recent history (who changed what) the first time.
+ */
+async function readGdocSource(store: CanvasStore, card: CardItem) {
+  const link = card.gdoc!;
+  let doc, meta, history;
+  try {
+    doc = await readGdoc(link.id);
+    meta = await gdocMeta(link.id).catch(() => undefined);
+    history = link.changes ? undefined : await gdocHistory(link.id);
+  } catch (err) {
+    if (!(err instanceof GdocError)) throw err;
+    await store.update(card.id, { gdoc: { ...link, error: err.message, access: err.access } });
+    throw new Permanent(err.message);
+  }
+  await store.update(card.id, {
+    stage: "done",
+    subject: doc.title,
+    topic: doc.title,
+    pageText: doc.text,
+    origin: { kind: "page", url: link.url, title: doc.title, site: "Google Doc" },
+    gdoc: {
+      ...link,
+      ...(meta ? { modified: meta.modified, by: meta.by, canEdit: meta.canEdit } : {}),
+      checked: new Date().toISOString(),
+      changes: (() => {
+        // Read again: what changed since it was last taken in counts too.
+        const d = card.pageText ? diffParas(card.pageText, doc.text) : { added: [], removed: [] };
+        const since = d.added.length || d.removed.length ? [{ at: meta?.modified || new Date().toISOString(), by: meta?.by ?? "someone", added: d.added.slice(0, 8), removed: d.removed.slice(0, 8) }] : [];
+        return [...(link.changes ?? history ?? []), ...since].slice(-60);
+      })(),
+      stale: false,
+      error: undefined,
+      access: undefined,
+    },
+  });
+  void shapePage(store, card.id);
+  void shapeSections(store, card.id);
+}
+
+/** When each followed doc was last asked about, so many open canvases don't ask Google over and over. */
+const lastChecked = new Map<string, number>();
+
+/**
+ * Looks whether a followed doc changed; if it did, takes in its new text and records who changed
+ * what. The shapes stay as drawn (marked as from an earlier version) until the reader redraws them.
+ * Returns whether anything changed.
+ */
+export async function checkGdoc(store: CanvasStore, cardId: string, saseo = false): Promise<boolean> {
+  const card = await store.findItem(cardId);
+  if (card?.kind !== "card" || !card.gdoc || card.stage !== "done") return false;
+  const link = card.gdoc;
+  if (!saseo && Date.now() - (lastChecked.get(cardId) ?? 0) < 30_000) return false;
+  lastChecked.set(cardId, Date.now());
+  try {
+    const meta = await gdocMeta(link.id);
+    if (!saseo && meta.modified && meta.modified === link.modified && !link.error) return false;
+    const doc = await readGdoc(link.id);
+    const d = diffParas(card.pageText ?? "", doc.text);
+    const clip = (s: string) => (s.length > 300 ? `${s.slice(0, 300)}…` : s);
+    const change = d.added.length || d.removed.length ? { at: meta.modified || new Date().toISOString(), by: saseo ? "Saseo" : (meta.by ?? "someone"), added: d.added.slice(0, 8).map(clip), removed: d.removed.slice(0, 8).map(clip), ...(saseo ? { saseo: true } : {}) } : null;
+    await store.update(cardId, {
+      ...(doc.text !== card.pageText ? { pageText: doc.text } : {}),
+      ...(doc.title !== card.subject ? { subject: doc.title, topic: doc.title } : {}),
+      gdoc: {
+        ...link,
+        modified: meta.modified,
+        by: meta.by,
+        canEdit: meta.canEdit,
+        checked: new Date().toISOString(),
+        changes: change ? [...(link.changes ?? []), change].slice(-60) : link.changes,
+        stale: link.stale || doc.text !== card.pageText,
+        error: undefined,
+        access: undefined,
+      },
+    });
+    return Boolean(change);
+  } catch (err) {
+    if (!(err instanceof GdocError)) throw err;
+    if (err.message !== link.error) await store.update(cardId, { gdoc: { ...link, error: err.message, access: err.access } });
+    return false;
+  }
+}
+
+/** Who changed a followed doc and how, for a model to read: newest last. */
+export function gdocChangesText(card: CardItem): string {
+  const changes = card.gdoc?.changes ?? [];
+  if (!changes.length) return "";
+  const lines = changes.slice(-25).map((c) => {
+    const parts = [...c.added.map((a) => `added "${a}"`), ...c.removed.map((r) => `took out "${r}"`)];
+    return `- ${c.at}, ${c.by}: ${parts.length ? parts.join("; ") : "changed formatting or something Saseo can't compare"}`;
+  });
+  return `This card follows a shared Google Doc that others edit. Who changed what, oldest first:\n${lines.join("\n")}${card.gdoc?.modified ? `\nLast changed ${card.gdoc.modified}${card.gdoc.by ? ` by ${card.gdoc.by}` : ""}.` : ""}`;
+}
+
+const DRAFT = `You are Saseo, a research assistant, writing into a Google Doc that a team shares. Your reader asked you to add
+something to it. Write what goes in the doc: the words themselves, as a teammate would write them in this doc. Match the
+doc's own style (its language, how terse it is, whether it uses lists). Use what is on the reader's canvas when they refer
+to it ("the three methods", "what we found"). Add; never restate or rewrite what's already there.
+Lines starting "## " become headings and "- " list items; everything else is a plain paragraph. No markdown otherwise.
+Choose where it goes: "after" is the exact words of the heading whose section it belongs at the end of, or "" for the
+end of the doc.
+Return JSON only: {"after": "...", "text": "...", "say": "one short sentence to the reader about what you'll add and where"}`;
+
+/** What Saseo would write into a followed doc for what the reader asked: shown to them before anything is written. */
+export async function draftGdoc(store: CanvasStore, cardId: string, ask: string): Promise<{ after: string; text: string; say: string }> {
+  const card = (await store.findItem(cardId)) as CardItem;
+  const { items } = await store.getState();
+  const others = items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.id !== cardId && i.stage === "done");
+  const canvas = others
+    .slice(-12)
+    .map((c) => `"${c.subject ?? c.selection ?? "a card"}": ${cardText(c).slice(0, 1500)}`)
+    .join("\n\n");
+  const headings = (card.pageText ?? "").split(/\n\n+/).filter((p) => p.startsWith("## ")).map((p) => p.slice(3));
+  const r = await chatJson<{ after?: unknown; text?: unknown; say?: unknown }>((await loadConfig()).llm, [
+    { role: "system", content: DRAFT },
+    {
+      role: "user",
+      content: [
+        `What they asked: ${ask}`,
+        `The doc, "${card.subject}" (its headings: ${headings.length ? headings.map((h) => `"${h}"`).join(", ") : "none"}):\n${(card.pageText ?? "").slice(-20000)}`,
+        gdocChangesText(card),
+        canvas ? `The rest of their canvas:\n${canvas.slice(0, 15000)}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    },
+  ]);
+  const text = str(r.text).trim().slice(0, 8000);
+  if (!text) throw new Error("Couldn't work out what to write. Try saying it another way.");
+  const after = str(r.after).trim();
+  return { after: headings.includes(after) ? after : "", text, say: str(r.say).trim().slice(0, 300) };
+}
+
+/** Writes into a followed doc what the reader approved, then takes in the doc as it now is. */
+export async function writeToGdoc(store: CanvasStore, cardId: string, after: string, text: string) {
+  const card = await store.findItem(cardId);
+  if (card?.kind !== "card" || !card.gdoc) throw new GdocError("That card doesn't follow a Google Doc.");
+  if (!card.gdoc.canEdit) {
+    const who = (await googleAccount())?.email;
+    throw new GdocError(`Saseo can only read this doc. Let ${who ?? "Saseo's Google account"} edit it, or set it to "Anyone with the link can edit".`, true);
+  }
+  await writeGdoc(card.gdoc.id, after || undefined, text);
+  await checkGdoc(store, cardId, true);
 }
 
 /** A PDF's reading: its whole text from the file, then drawn like a linked page; its passages are embedded for finding things in it. */

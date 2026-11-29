@@ -169,6 +169,16 @@ Each feature has an ID. The tests carry the same ID in their `describe` names, s
 
 **Not covered automatically:** GitHub and Google sign-in; finding videos, reading, papers and notebooks (they need web search); running a notebook in the browser (Pyodide).
 
+## F-GDOC: a shared Google Doc, followed and written to
+
+How to set up Saseo's Google account: [GOOGLE-DOCS.md](GOOGLE-DOCS.md).
+
+| ID | What it does | Tests |
+|---|---|---|
+| F-GDOC | **Reading.** A Google Doc link in **+ Add** becomes a card read through Saseo's own Google account: the doc's text with its headings and lists, drawn in shapes like a linked page, under a bar saying when it was last edited and by whom, with a link to open it. Its recent saved versions give who changed what before it was followed. Without Saseo's account the card says Google Docs isn't set up; a doc Saseo can't open says which address to share it with, or to share it by link. | `unit/gdocs`, `api/gdocs`, `browser/gdocs` |
+| F-GDOC-2 | **Following.** While the canvas is open (and the tab in view), the card asks every minute whether the doc changed, at most every 30 seconds per doc on the server. A change is taken in: the new text, and who added and took out which paragraphs (a moved paragraph isn't a change). The shapes stay as drawn, marked "The doc has changed since these shapes were drawn", with **Redraw them**. **What changed** lists the changes, newest first. The card's conversation is told who changed what. | `api/gdocs`, `browser/gdocs` |
+| F-GDOC-3 | **Writing, with your OK.** **Write to the doc** (only when Saseo may edit it): say what to add; Saseo drafts the words, in the doc's own style and using the canvas, and where they go (the end of a section, or of the doc). You see and can edit them; nothing is written until **Add to the doc**. Lines starting "## " become headings and "- " list items. It is merged with others' typing, then recorded as Saseo's change, for you. A doc Saseo may only read refuses, saying whose access to give. | `api/gdocs`, `browser/gdocs` |
+
 ## F-SHARE: sharing a canvas, and coming back to what others changed
 
 | ID | What | Tests |

@@ -2452,6 +2452,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onPortDown={(side, e) => startLink(c.id, side, e)}
               onBookmark={() => bookmark(c)}
               onTint={(t) => tint(c, t)}
+              {...(c.gdoc
+                ? {
+                    onGdocCheck: () => api.gdocCheck(c.id).then((r) => (r.changed ? refresh() : undefined)),
+                    onGdocDraft: (ask: string) => api.gdocDraft(c.id, ask),
+                    onGdocWrite: (after: string, text: string) => api.gdocWrite(c.id, after, text).then(refresh),
+                  }
+                : {})}
               linking={!!link && link.from !== c.id}
               relatesNames={c.relates?.map((id) => {
                 const s = byId.get(id);

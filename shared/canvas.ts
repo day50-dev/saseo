@@ -524,6 +524,37 @@ export interface ReaderNote {
 }
 
 /** A question split into the approaches that answer it, and what they add up to. */
+/** One person's change to a followed Google Doc: the paragraphs they added and took out. */
+export interface GdocChange {
+  at: string;
+  by: string;
+  added: string[];
+  removed: string[];
+  /** Written by Saseo, for this canvas. */
+  saseo?: boolean;
+}
+
+/** A Google Doc a card follows, as Saseo's own Google account sees it. */
+export interface GdocLink {
+  id: string;
+  url: string;
+  /** When it last changed, and who changed it. */
+  modified?: string;
+  by?: string;
+  /** Saseo's account may write to it. */
+  canEdit?: boolean;
+  /** When Saseo last looked. */
+  checked?: string;
+  /** Who changed what, oldest first: the doc's recent versions, then what changed while it was followed. */
+  changes?: GdocChange[];
+  /** The shapes were drawn from an earlier version of the doc. */
+  stale?: boolean;
+  /** Why it can't be read now, in words to show. */
+  error?: string;
+  /** The error is about access: the doc has to be shared with Saseo's account. */
+  access?: boolean;
+}
+
 /** The colors a reader can tint a card, one per hue so no two look alike. */
 export const TINTS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"] as const;
 export type Tint = (typeof TINTS)[number];
@@ -555,6 +586,8 @@ export interface CardItem extends ItemState {
   relates?: [string, string];
   /** Kept to come back to: listed under Bookmarks on the canvas. */
   bookmarked?: boolean;
+  /** A Google Doc this card reads and follows (its text is in pageText, as a linked page's is). */
+  gdoc?: GdocLink;
   /** A color the reader gave the card to sort things for themselves: it means nothing to Saseo. */
   tint?: Tint | null;
   /** What the learner asked about the two (RELATION_KINDS); none is "relates", the open question. */

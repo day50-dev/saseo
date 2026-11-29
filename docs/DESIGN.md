@@ -287,3 +287,5 @@ Ideas still being worked out, such as video lectures and the course map, live in
 ### Later: meet people in the tools they already use
 
 People already work in Jupyter, Google Colab, Lean and Zotero. Integrations with these are for later, but the design should leave room for them: a notebook cell, a Lean goal or a Zotero item should be droppable onto the canvas like an image, and canvas content should be able to flow back out.
+
+Google Docs is the first of these that's built ([GOOGLE-DOCS.md](GOOGLE-DOCS.md)). Teams plan in a shared doc, not in a canvas product, so Saseo joins the doc as one more collaborator instead of asking the team to move: one person brings it onto their canvas, and the rest keep working where they are.
