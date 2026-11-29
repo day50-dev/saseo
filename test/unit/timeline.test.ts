@@ -47,6 +47,22 @@ describe("the timeline", () => {
     assert.equal(steps[5].by?.name, "Ana");
   });
 
+  test("a goal is a step when it's set, reworded or finished, not when a card joins it", () => {
+    const a = explained("a", "Ice cores");
+    const goal = { id: "g", text: "Past CO2", kind: "goal" as const, status: "open" as const, cards: [] as string[] };
+    const steps = timeline(
+      [
+        ev(0, { type: "goal", goal }),
+        ev(1, { type: "add", item: a }),
+        ev(2, { type: "goal", goal: { ...goal, cards: ["a"] } }),
+        ev(3, { type: "goal", goal: { ...goal, cards: ["a"], status: "done" } }),
+      ],
+      [a],
+      "u1",
+    );
+    assert.deepEqual(steps.map((s) => [s.what, s.label]), [["goal", "Past CO2"], ["added", "Ice cores"], ["goal", "done: Past CO2"]]);
+  });
+
   test("a change made long after a card was written is its own step", () => {
     const a = explained("a", "Ice cores");
     const steps = timeline([ev(0, { type: "add", item: a }), ev(3600, { type: "update", id: "a", patch: { tint: "green" } })], [a], "u1");

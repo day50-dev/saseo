@@ -18,6 +18,7 @@ import {
   type ItemPatch,
   type LoggedEvent,
   type TimelineStep,
+  type Goal,
   MIN_CHILD_GAP,
   type Move,
   type ReaderNote,
@@ -297,6 +298,7 @@ export function timeline(events: LoggedEvent[], items: Item[], me: string): Time
   const steps: TimelineStep[] = [];
   /** Each thing's latest step, to fold follow-on work into. */
   const last = new Map<string, TimelineStep>();
+  const goalsSeen = new Map<string, Goal>();
   const name = (ids: string[]) => (ids.length > 1 ? `${labelOf(byId.get(ids[0]))} and ${ids.length - 1} more` : labelOf(byId.get(ids[0])));
   const ms = (iso: string) => Date.parse(iso);
   const sameBy = (a?: Actor, b?: Actor) => (a?.id ?? "") === (b?.id ?? "");
@@ -330,7 +332,13 @@ export function timeline(events: LoggedEvent[], items: Item[], me: string): Time
       const t = ev.message.text.trim();
       push(e, "asked", [ev.id], t.length > 80 ? `${t.slice(0, 80)}…` : t);
     } else if (ev.type === "goal") {
-      push(e, "goal", ev.goal.cards.filter((id) => byId.has(id)), ev.goal.text);
+      // A goal set, reworded, or finished: not a card joining it.
+      const g = ev.goal;
+      const was = goalsSeen.get(g.id);
+      goalsSeen.set(g.id, g);
+      if (was && was.text === g.text && was.status === g.status) continue;
+      const how = !was ? "" : was.text !== g.text ? "reworded: " : g.status === "done" ? "done: " : g.status === "dropped" ? "dropped: " : "reopened: ";
+      push(e, "goal", g.cards.filter((id) => byId.has(id)), `${how}${g.text}`);
     }
   }
   return steps;

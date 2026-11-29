@@ -58,7 +58,8 @@ export function TimelinePanel(props: {
     } else if (e.key === "Enter" && at !== null) props.onShow(steps[at]);
     else if (e.key === "Escape") props.onClose();
   };
-  const people = new Set((steps ?? []).map((s) => s.by?.id ?? "")).size > 1;
+  // Who did it, only once more than one person has.
+  const people = new Set((steps ?? []).flatMap((s) => (s.by ? [s.by.id] : []))).size > 1;
   return (
     <aside className="timeline-panel" aria-label="Timeline">
       <header>
