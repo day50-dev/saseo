@@ -70,3 +70,28 @@ describe("F-WORK: looking at someone's own work", () => {
     assert.match((await card(id)).error ?? "", /Couldn't find any math/);
   });
 });
+
+describe("F-BOX-ASK: your own question about a box", () => {
+  test("the box is read and the question answered as the card's first message; it follows up like any card", async () => {
+    llm.reset();
+    llm.on(/./, {});
+    llm.on(/asked a question of their own/, (a) => {
+      assert.match(JSON.stringify(a.messages.at(-1)!.content), /My question: which of these are open on Sundays\?/);
+      return { subject: "Museums in Los Angeles County", transcription: "1. Adamson House\n2. African American Firefighter Museum", pageText: "Historic places", answer: "The list doesn't say; from what I know, **Adamson House** opens Wednesday to Sunday." };
+    });
+    const r = await s.api("POST", `${C}/regions`, { imageId: "hw", rect: { x: 10, y: 10, w: 400, h: 500 }, card: { x: 1000, y: 900 }, marked: PNG, crop: PNG, ask: "  which of these are open on Sundays?  " });
+    assert.equal(r.status, 200);
+    const id = (r.body as { card: CardItem }).card.id;
+    await until(async () => (await card(id)).stage === "done", 20000, "answered");
+    const c = await card(id);
+    assert.equal(c.boxQuestion, "which of these are open on Sundays?");
+    assert.equal(c.look, undefined);
+    assert.equal(c.subject, "Museums in Los Angeles County");
+    assert.match(c.transcription!, /Adamson House/);
+    assert.deepEqual(c.chat!.map((m) => [m.role, m.text]), [
+      ["user", "which of these are open on Sundays?"],
+      ["assistant", "The list doesn't say; from what I know, **Adamson House** opens Wednesday to Sunday."],
+    ]);
+  });
+});
+

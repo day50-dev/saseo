@@ -621,6 +621,8 @@ export interface CardItem extends ItemState {
   /** For a PDF's reading: each paragraph's page in the PDF (from 1; 0 when not known), as `paragraphs(pageText)` numbers them. */
   paraPages?: number[];
   /** A conversation about this card, held at the card (principle 4), oldest first. */
+  /** A box asked about in the reader's own words ("Ask…" on a box): their question, answered as the card's first message. */
+  boxQuestion?: string;
   chat?: ChatMessage[];
   /** The librarian is answering the last message. */
   chatPending?: boolean;

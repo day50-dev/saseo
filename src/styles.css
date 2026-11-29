@@ -1448,6 +1448,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); white-space: nowrap;
 }
 .box-ask button { font-size: 14px; padding: 7px 12px; }
+.box-ask-form { display: flex; gap: 6px; align-items: center; }
+.box-ask-form input { width: min(420px, 70vw); font-size: 14px; padding: 7px 10px; }
 
 /* ---- Someone's own work, looked at: their lines, the ideas named in them, where to go next ---- */
 .work { margin-top: 6px; }

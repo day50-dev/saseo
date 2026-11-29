@@ -1134,6 +1134,16 @@ describe("F-WORK: a photo of your work, looked at", () => {
     llm.on(/./, {});
     await idea.getByRole("button", { name: "Papers" }).click();
     await until(async () => ((await state("phot0001")).find((i) => i.kind === "card" && i.chat?.length) as CardItem | undefined)?.chat?.[0]?.text === "Find papers on Inverse operations", 5000, "asked for papers");
+    // Ask…: your own question about the box, answered as the card's first message.
+    llm.on(/asked a question of their own/, { subject: "Solving for x", transcription: "2x = 8", pageText: "", answer: "It's asking for **x**; dividing both sides by 2 gives it." });
+    await drag();
+    await p.locator(".box-ask").getByRole("button", { name: "Ask…" }).click();
+    const q = p.getByLabel("Your question about the box");
+    await q.fill("what is this asking for?");
+    await q.press("Enter");
+    const asked = p.locator(".card-item").filter({ hasText: "what is this asking for?" });
+    await asked.getByText("dividing both sides by 2 gives it").waitFor({ timeout: 20000 });
+    assert.equal(await asked.locator("strong", { hasText: "x" }).count(), 1, "bold shows as bold");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

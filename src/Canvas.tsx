@@ -166,7 +166,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // The card whose border a tap has readied for resizing by touch; picking anything else unreadies it.
   const [resizeArmed, setResizeArmed] = useState<string | null>(null);
   /** A box just drawn on a photo, waiting to be told: explain it, or look at the work in it. */
-  const [boxAsk, setBoxAsk] = useState<{ imageId: string; area: { x0: number; y0: number; x1: number; y1: number } } | null>(null);
+  const [boxAsk, setBoxAsk] = useState<{ imageId: string; area: { x0: number; y0: number; x1: number; y1: number }; asking?: string } | null>(null);
   useEffect(() => {
     if (resizeArmed && selected !== resizeArmed) setResizeArmed(null);
   }, [selected, resizeArmed]);
@@ -1297,7 +1297,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * Explains an area of an image (in canvas coordinates): a box drawn on it, or the lines of words
    * selected on a PDF page, with `text` their exact words.
    */
-  const explainArea = async (img: ImageItem, area: { x0: number; y0: number; x1: number; y1: number }, text?: string, look = false) => {
+  const explainArea = async (img: ImageItem, area: { x0: number; y0: number; x1: number; y1: number }, text?: string, look = false, ask?: string) => {
     // Clamp to the image, then convert to the image's natural pixels.
     const x0 = Math.max(img.x, area.x0);
     const y0 = Math.max(img.y, area.y0);
@@ -1310,11 +1310,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!el) return;
     const cardX = img.x + img.w + GAP;
     const cardY = slotY(cardX, Math.round(y0));
-    const done = expect({ x: cardX, y: cardY, label: text ?? "", ...(look ? { text: "Reading your work…" } : {}), box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
+    const done = expect({ x: cardX, y: cardY, label: text ?? "", ...(ask ? { text: "Reading the box for your question…" } : look ? { text: "Reading your work…" } : {}), box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
     try {
       const { marked, crop } = renderRegion(el, rect);
-      const res = await api.addRegion({ imageId: img.id, rect, card: { x: cardX, y: cardY }, marked, crop, ...(text ? { text } : {}), ...(look ? { look: true } : {}) });
-      added(look ? "look at work" : "box", [res.region.id]);
+      const res = await api.addRegion({ imageId: img.id, rect, card: { x: cardX, y: cardY }, marked, crop, ...(text ? { text } : {}), ...(ask ? { ask } : look ? { look: true } : {}) });
+      added(ask ? "ask about a box" : look ? "look at work" : "box", [res.region.id]);
       await refresh();
       // On a narrow screen the card lands off it, beside the photo: go to it, wide enough to read.
       const r = stageRef.current!.getBoundingClientRect();
@@ -2477,6 +2477,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             if (img?.kind !== "image") return null;
             const a = boxAsk.area;
             const go = (look: boolean) => (setBoxAsk(null), void explainArea(img, a, undefined, look));
+            const ask = (q: string) => (setBoxAsk(null), void explainArea(img, a, undefined, false, q));
             return (
               <>
                 <div className="region drafting" style={{ left: a.x0, top: a.y0, width: a.x1 - a.x0, height: a.y1 - a.y0, zIndex: 99998 }} />
@@ -2486,12 +2487,38 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   onPointerDown={(e) => e.stopPropagation()}
                   onKeyDown={(e) => e.key === "Escape" && setBoxAsk(null)}
                 >
-                  <button type="button" autoFocus onClick={() => go(false)} title="Explain what's in the box">
-                    Explain this
-                  </button>
-                  <button type="button" className="secondary" onClick={() => go(true)} title="Read the work in the box: what you're doing, what it's called, and where to read more">
-                    Look at my work
-                  </button>
+                  {boxAsk.asking === undefined ? (
+                    <>
+                      <button type="button" autoFocus onClick={() => go(false)} title="Explain what's in the box">
+                        Explain this
+                      </button>
+                      <button type="button" className="secondary" onClick={() => go(true)} title="Read the work in the box: what you're doing, what it's called, and where to read more">
+                        Look at my work
+                      </button>
+                      <button type="button" className="secondary" onClick={() => setBoxAsk({ ...boxAsk, asking: "" })} title="Ask your own question about what's in the box">
+                        Ask…
+                      </button>
+                    </>
+                  ) : (
+                    <form
+                      className="box-ask-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (boxAsk.asking?.trim()) ask(boxAsk.asking.trim());
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        value={boxAsk.asking}
+                        onChange={(e) => setBoxAsk({ ...boxAsk, asking: e.target.value })}
+                        placeholder="Ask about what's in the box"
+                        aria-label="Your question about the box"
+                      />
+                      <button type="submit" disabled={!boxAsk.asking?.trim()}>
+                        Ask
+                      </button>
+                    </form>
+                  )}
                   <button type="button" className="link" aria-label="Cancel" onClick={() => setBoxAsk(null)}>
                     ✕
                   </button>

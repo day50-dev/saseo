@@ -19,7 +19,7 @@ import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, 
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
 import { saveGoal } from "./goals.ts";
-import { lookAtWork } from "./work.ts";
+import { askAboutBox, lookAtWork } from "./work.ts";
 import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections } from "./explain.ts";
 import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
@@ -485,6 +485,8 @@ app.post("/api/canvases/:cid/regions", async (c) => {
     text?: string;
     /** Look at the work in the box (what it's doing, what that's called) rather than explain it. */
     look?: boolean;
+    /** The reader's own question about what's in the box, answered instead of an explanation. */
+    ask?: string;
   };
   const image = await store.findItem(body.imageId);
   if (image?.kind !== "image") return c.json({ error: "unknown image" }, 404);
@@ -493,11 +495,12 @@ app.post("/api/canvases/:cid/regions", async (c) => {
   }
   const region: RegionItem = { kind: "region", id: newId(), imageId: image.id, rect: body.rect };
   const text = typeof body.text === "string" ? body.text.replace(/\s+/g, " ").trim().slice(0, 2000) : "";
-  const look = body.look === true;
-  const card: CardItem = { kind: "card", id: newId(), parentId: region.id, x: body.card.x, y: body.card.y, w: CARD_WIDTH, stage: "reading", ...(text ? { selection: text } : {}), ...(look ? { look: true } : {}) };
+  const ask = typeof body.ask === "string" ? body.ask.trim().slice(0, 1000) : "";
+  const look = !ask && body.look === true;
+  const card: CardItem = { kind: "card", id: newId(), parentId: region.id, x: body.card.x, y: body.card.y, w: CARD_WIDTH, stage: "reading", ...(text ? { selection: text } : {}), ...(look ? { look: true } : {}), ...(ask ? { boxQuestion: ask } : {}) };
   await store.add(region);
   await store.add(card);
-  void (look ? lookAtWork : explainRegion)(store, card.id, { marked: body.marked, crop: body.crop });
+  void (ask ? askAboutBox : look ? lookAtWork : explainRegion)(store, card.id, { marked: body.marked, crop: body.crop });
   return c.json({ region, card });
 });
 
@@ -863,7 +866,7 @@ app.post("/api/canvases/:cid/cards/:id/retry", async (c) => {
     return c.json({ error: "marked and crop must be image data URLs" }, 400);
   }
   await store.update(card.id, { stage: "reading", error: "", retryAt: "", ...(body.auto ? {} : { retries: 0 }) });
-  void (card.look ? lookAtWork : explainRegion)(store, card.id, { marked: body.marked, crop: body.crop });
+  void (card.boxQuestion ? askAboutBox : card.look ? lookAtWork : explainRegion)(store, card.id, { marked: body.marked, crop: body.crop });
   return c.json({ ok: true });
 });
 

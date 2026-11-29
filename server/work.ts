@@ -77,6 +77,56 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 const FOLLOWS: Record<string, WorkLine["follows"]> = { ok: "yes", wrong: "no", unchecked: "unsure" };
 
+const ASK_BOX = `You are a research librarian. The reader drew a box on a picture (a photo, a slide, a page, a frame from a
+video) and asked a question of their own about what's in it. You are shown the whole picture with the box drawn on it, then the
+boxed part enlarged, then their question.
+Read what's in the box, then answer their question about it the way a well-read colleague would: plainly, directly, in a few
+sentences (a short list when they ask for several things). Use what the box shows, and what you know beyond it when the
+question needs that; say which is which when it matters ("the list doesn't say; from what I know, …"). If the box can't
+answer it and you don't know, say so and what would.
+Return JSON only:
+{"subject": "a short title in plain words for what's in the box (a few words)",
+ "transcription": "what the box says, as written: the words, numbers or math in it (the first 30 lines at most); \"\" if it's a picture without words",
+ "pageText": "the other words on the picture outside the box, as context (\"\" if none)",
+ "answer": "your answer to them"}
+Write math inline as LaTeX between \\( and \\). **Bold** a few key words if it helps; no headings.`;
+
+/** Answers the reader's own question about a box: what's in it, read, and their question answered as the card's first message. */
+export function askAboutBox(store: CanvasStore, cardId: string, images: { marked: string; crop: string }) {
+  return guard(store, cardId, async () => {
+    const config = await loadConfig();
+    await store.update(cardId, { stage: "reading" });
+    const card = (await store.findItem(cardId)) as CardItem;
+    const question = card.boxQuestion ?? "";
+    const told = await readerNotes(store, card);
+    const r = await chatJson<{ subject?: unknown; transcription?: unknown; pageText?: unknown; answer?: unknown }>(config.llm, [
+      { role: "system", content: ASK_BOX },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: `Here is the picture, and the part I boxed.${told ? `\n\n${told}` : ""}` },
+          { type: "image_url", image_url: { url: images.marked } },
+          { type: "image_url", image_url: { url: images.crop } },
+          { type: "text", text: `My question: ${question}` },
+        ],
+      },
+    ]);
+    const answer = unescapeTwice(str(r.answer)).slice(0, 4000);
+    if (!answer) throw new Error("The librarian didn't manage an answer. Try again, or box a little more.");
+    const now = new Date().toISOString();
+    await store.update(cardId, {
+      stage: "done",
+      subject: str(r.subject).slice(0, 200) || "Your box",
+      transcription: unescapeTwice(str(r.transcription)).slice(0, 3000) || undefined,
+      pageText: str(r.pageText).slice(0, 6000) || undefined,
+      chat: [
+        { role: "user", text: question, at: now },
+        { role: "assistant", text: answer, at: now },
+      ],
+    });
+  });
+}
+
 /** Reads the work in a box and says what it's doing, what that's called, and where to go next. */
 export function lookAtWork(store: CanvasStore, cardId: string, images: { marked: string; crop: string }) {
   return guard(store, cardId, async () => {
