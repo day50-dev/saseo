@@ -154,6 +154,22 @@ export async function heardCaptions(id: string): Promise<Caption[]> {
   }
 }
 
+/**
+ * What a video says, as far as it's known: YouTube's captions, else what we heard of it (each heard
+ * line covers PIECE seconds from its time). Never fetches anything: it's what's been kept.
+ */
+export async function knownTranscript(id: string): Promise<{ caps: Caption[]; piece?: number; upTo?: number; done?: boolean }> {
+  try {
+    const caps = JSON.parse(await readFile(path.join(DIR, `${id}.captions.json`), "utf8")) as Caption[];
+    if (caps.length) return { caps };
+  } catch {}
+  try {
+    const h = JSON.parse(await readFile(heardPath(id), "utf8")) as Heard;
+    return { caps: h.caps, piece: PIECE, upTo: h.upTo, done: h.done };
+  } catch {}
+  return { caps: [] };
+}
+
 // One video heard at a time: the recogniser is shared with calls and stopped moments.
 let hearingQueue: Promise<unknown> = Promise.resolve();
 const hearing = new Map<string, Promise<void>>();
@@ -180,13 +196,21 @@ export function hearWhole(id: string, hear: (wav: ArrayBuffer) => Promise<string
         ["-loglevel", "error", "-ss", String(from), "-t", String(PIECE), "-i", copyPath(id), "-vn", "-ac", "1", "-ar", "16000", "-f", "wav", "pipe:1"],
         { timeout: 60_000, encoding: "buffer", maxBuffer: 16 * 1024 * 1024 },
       );
-      const text = stdout.length ? (await hear(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.byteLength) as ArrayBuffer).catch(() => "")).trim() : "";
+      // The recogniser not answering (down, or busy) isn't silence: stop here, and carry on from
+      // this piece the next time the video is stopped or added.
+      let text = "";
+      try {
+        text = stdout.length ? (await hear(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.byteLength) as ArrayBuffer)).trim() : "";
+      } catch (err) {
+        console.warn(`hearing ${id} stopped at ${clock(from)}: ${err instanceof Error ? err.message : String(err)}`);
+        break;
+      }
       if (text) h.caps.push({ t: from, text });
       h.upTo = from + PIECE;
       h.done = h.upTo >= length;
       await writeFile(heardPath(id), JSON.stringify(h));
     }
-  }).catch(() => {}));
+  }).catch(() => {}).finally(() => hearing.delete(id)));
   hearing.set(id, p);
   return p;
 }

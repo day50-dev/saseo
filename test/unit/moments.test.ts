@@ -3,7 +3,7 @@
 // passed to the speech recogniser.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
@@ -61,5 +61,20 @@ describe("F-MOMENT-HEARD: what was said, from our own copy", () => {
     await hearWhole("lecture0001", async () => String(++again));
     assert.equal(again, 0);
     assert.deepEqual(await heardCaptions("nocopy00001"), [], "nothing for a video never heard");
+  });
+
+  test("when the recogniser doesn't answer, it stops there and carries on later: a failure isn't saved as silence", async () => {
+    const dir = path.join(env.LIBRARIAN_DATA, "videos");
+    copyFileSync(path.join(dir, "lecture0001.mp4"), path.join(dir, "lecture0002.mp4"));
+    let n = 0;
+    await hearWhole("lecture0002", async () => {
+      if (++n === 2) throw new Error("speech recognition: unreachable");
+      return `piece ${n}`;
+    });
+    assert.deepEqual(await heardCaptions("lecture0002"), [{ t: 0, text: "piece 1" }]);
+    const later: number[] = [];
+    await hearWhole("lecture0002", async (wav) => (later.push(seconds(wav)), `later ${later.length}`));
+    assert.equal(later.length, 3, "the three pieces not heard yet");
+    assert.deepEqual((await heardCaptions("lecture0002")).map((c) => c.t), [0, 30, 60, 90]);
   });
 });
