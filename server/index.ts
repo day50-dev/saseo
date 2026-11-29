@@ -1047,7 +1047,7 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
     // YouTube's captions when it gives them; otherwise our own copy, heard once and kept.
     void captions(yt)
       .catch(() => [])
-      .then((caps) => (caps.length || !SPEECH.stt ? undefined : fetchCopy(yt).then(() => hearWhole(yt, (wav) => listen(wav, info.title)))))
+      .then((caps) => (caps.length || !SPEECH.stt ? undefined : fetchCopy(yt).then(() => hearWhole(yt, (wav) => listen(wav, info.title, 180_000)))))
       .catch(() => {});
     return { image: video };
   }
@@ -1237,7 +1237,7 @@ app.post("/api/canvases/:cid/videos/:id/moments", async (c) => {
   let transcript = around(caps, t) || around(await heardCaptions(videoId), t);
   if (!transcript && SPEECH.stt) transcript = await heardAround(videoId, t, (wav) => listen(wav, title)).catch(() => "");
   // And the rest of it heard meanwhile (carrying on after a restart), so the next stop is instant.
-  if (!caps.length && SPEECH.stt) void hearWhole(videoId, (wav) => listen(wav, title));
+  if (!caps.length && SPEECH.stt) void hearWhole(videoId, (wav) => listen(wav, title, 180_000));
   const w = MOMENT_WIDTH;
   const h = Math.round((w * frame.h) / frame.w);
   const image: ImageItem = {

@@ -17,13 +17,17 @@ export const SPEECH = {
 /** Whether this server can speak aloud: a speech endpoint is set in Settings. */
 export const canSpeak = async () => Boolean((await loadConfig()).tts.baseUrl);
 
-/** Audio in, words out. `hint` primes the recogniser with the canvas's own vocabulary. */
-export async function listen(audio: ArrayBuffer, hint: string): Promise<string> {
+/**
+ * Audio in, words out. `hint` primes the recogniser with the canvas's own vocabulary. `wait`: how
+ * long to give it (a call is waiting on it; hearing a whole video in the background can wait longer,
+ * as some passages take the recogniser close to a minute).
+ */
+export async function listen(audio: ArrayBuffer, hint: string, wait = 60_000): Promise<string> {
   const r = await fetch(`${SPEECH.stt.replace(/\/$/, "")}/transcribe`, {
     method: "POST",
     body: audio,
     headers: { "content-type": "application/octet-stream", ...(hint ? { "x-prompt": hint.replace(/[^\x20-\x7e]/g, " ").slice(0, 400) } : {}) },
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(wait),
   });
   if (!r.ok) throw new Error(`speech recognition: HTTP ${r.status}`);
   const text = String(((await r.json()) as { text?: string }).text ?? "").trim();
