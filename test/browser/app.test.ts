@@ -544,19 +544,23 @@ describe("F-CAMERA: the live camera on the canvas", () => {
     // Flip asks for another camera without breaking the picture.
     await cam.getByRole("button", { name: "⟲ Flip" }).click();
     await p.waitForFunction(() => (document.querySelector(".camera-item video.camera-live") as HTMLVideoElement | null)?.videoWidth! > 0);
-    // Resizes like a video, keeping its shape.
+    // Resizes like a video, keeping its shape (smaller here, so it stays clear of the photo beside it).
     const b = (await cam.locator(".video-resize-grip").boundingBox())!;
     await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await p.mouse.down();
-    await p.mouse.move(b.x + 200, b.y + b.height / 2, { steps: 8 });
+    await p.mouse.move(b.x - 150, b.y + b.height / 2, { steps: 8 });
     await p.mouse.up();
     await until(async () => {
       const now = (await state("camr0001")).find((i) => i.id === camera.id)!;
-      return now.kind === "image" && now.w > camera.w + 100 && Math.abs(now.h / now.w - camera.h / camera.w) < 0.01;
-    }, 5000, "bigger, same shape");
+      return now.kind === "image" && now.w < camera.w - 100 && Math.abs(now.h / now.w - camera.h / camera.w) < 0.01;
+    }, 5000, "smaller, same shape");
     // Opening the canvas again doesn't turn a camera on by itself.
     await p.reload();
     await cam.getByRole("button", { name: "Turn on the camera" }).waitFor();
+    // × in its title line, above the picture, closes it.
+    await p.getByRole("button", { name: "Close the camera" }).click();
+    await until(async () => (await state("camr0001")).find((i) => i.id === camera.id)?.hidden === true, 5000, "closed");
+    await until(async () => (await p.locator(".camera-item").count()) === 0, 5000, "gone from the canvas");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

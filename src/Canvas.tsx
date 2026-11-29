@@ -2330,6 +2330,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 (img.topic ?? img.name)
               )}
               {img.collapsed && <span className="folded-count">{cardsBelow(img.id)} cards folded</span>}
+              {img.camera && (
+                <button type="button" className="camera-close" title="Close the camera (Ctrl+Z brings it back)" aria-label="Close the camera" onClick={() => remove(img.id, "close the camera")}>
+                  ×
+                </button>
+              )}
             </div>
           ))}
           {/* The circle on a slide's right edge: drag it to another slide or a card to ask how they relate. */}
@@ -2343,7 +2348,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onPointerDown={(e) => startLink(img.id, "right", e)}
             />
           ))}
-          {images.filter((img) => !img.collapsed).map((img) => (
+          {/* The camera's × is in its title line, above the picture. */}
+          {images.filter((img) => !img.collapsed && !img.camera).map((img) => (
             <button
               key={`x-${img.id}`}
               type="button"
