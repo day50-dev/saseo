@@ -1175,6 +1175,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .moment-head { fill: var(--sem-line); opacity: 0.85; }
 .connector.moment-line.lit { stroke: var(--accent); opacity: 1; }
 .moment-head.lit { fill: var(--accent); opacity: 1; }
+/* A survey's row: the category bus and drops, and the Y-connector into what they add up to. */
+.connector.survey-line { stroke: var(--sem-line); stroke-width: 2; opacity: 0.85; stroke-linejoin: round; }
+.survey-head { fill: var(--sem-line); opacity: 0.85; }
+.connector.survey-line.lit { stroke: var(--accent); opacity: 1; }
+.survey-head.lit { fill: var(--accent); opacity: 1; }
 @media (prefers-color-scheme: dark) { .connector.note-line { stroke: #8a7a3a; } }
 .note-add-btn { font-size: 13px; padding: 4px 10px; font-weight: 500; flex-shrink: 0; }
 /* A label (it holds the camera's file input) drawn as the buttons beside it. */

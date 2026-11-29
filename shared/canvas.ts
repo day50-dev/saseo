@@ -523,6 +523,12 @@ export interface ReaderNote {
   a: string;
 }
 
+/** A question split into the approaches that answer it, and what they add up to. */
+export interface Survey {
+  approaches: { name: string; gist: string }[];
+  together: string;
+}
+
 export interface CardItem extends ItemState {
   kind: "card";
   id: string;
@@ -607,6 +613,15 @@ export interface CardItem extends ItemState {
   sections?: PageSection[];
   /** Explains a typed question: its last section is how it unfolds, not how a page uses it. */
   flow?: boolean;
+  /**
+   * For a typed question answered by several approaches (methods, lines of evidence, schools): the
+   * model's split, decided once. This card then frames the question, and each approach is a card of
+   * its own in a row to its right, on a category bus, with a Y-connector into what they add up to.
+   * False when the model judged the question to have one answer.
+   */
+  survey?: Survey | false;
+  /** One card of a survey's row (`method`), or what they add up to (`sum`); `parentId` is the framing card. */
+  branch?: "method" | "sum";
   /** Where the card's subject has been seen taught (or assumed), from the course map. */
   taught?: CourseSighting[];
   lookImage?: string;

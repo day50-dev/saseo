@@ -359,7 +359,7 @@ export function Card(props: {
       {/* What this card is about, said plainly and big enough to see at a glance. */}
       {(card.selection || card.transcription) && (
         <div className="asked">
-          <span className="asked-label">{card.selection ? "You selected" : "Your box reads"}</span>
+          <span className="asked-label">{card.branch === "method" ? "One way to answer it" : card.branch === "sum" ? "What they add up to" : card.selection ? "You selected" : "Your box reads"}</span>
           <div className="asked-text">{card.selection ? withMath(card.selection) : transcription(card.transcription!)}</div>
         </div>
       )}

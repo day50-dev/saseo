@@ -3,7 +3,7 @@
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type Video } from "../shared/canvas.ts";
+import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type Survey, type Video } from "../shared/canvas.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
@@ -250,6 +250,8 @@ async function write(
   sources: FoundSource[],
   context = "",
   flow = false,
+  /** The question is answered by these approaches, each on a card of its own: this card frames it. */
+  framing?: Survey,
 ) {
   const config = await loadConfig();
   const told = await readerNotes(store, card);
@@ -265,9 +267,14 @@ async function write(
     sources.length
       ? `Sources found:\n${sources.map((s) => `[${s.n}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n")}`
       : "No sources were found; rely on standard knowledge.",
+    framing
+      ? `This card only frames the question. Each of these approaches gets a card of its own beside it, so don't explain them here: ${framing.approaches.map((a) => a.name).join("; ")}. Say why the question is hard and what kind of answer it has.`
+      : "",
   ].filter(Boolean);
   // A typed question has no page for "how it's used here"; that slot holds how it unfolds instead.
-  const system = flow
+  const system = framing
+    ? EXPLAIN.replace(' "here": ["1 to 3 steps: how it is used on this page specifically"],', ' "here": [],')
+    : flow
     ? EXPLAIN.replace(
         ' "here": ["1 to 3 steps: how it is used on this page specifically"],',
         ' "here": ["3 to 6 steps: how it unfolds, in order: the process, mechanism or sequence of events, one plain step each. For a cycle, end where it begins again."],',
@@ -278,7 +285,8 @@ async function write(
     { role: "user", content: lines.join("\n\n") },
   ];
   const first = await chatJson<Record<string, unknown>>(config.llm, messages);
-  let sem = cleanSem(first, flow ? 6 : 3);
+  const maxHere = framing ? 0 : flow ? 6 : 3;
+  let sem = cleanSem(first, maxHere);
   if (!sem.why.length && !sem.what.gist) {
     console.warn("explanation without why or what; the reply had:", JSON.stringify(first).slice(0, 600));
     throw new Error("The model's answer had no why and no what");
@@ -300,7 +308,7 @@ async function write(
               "A check found this climbs: it leans on terms more specialized than the subject. Rewrite it using only more familiar ideas, glossing anything technical in everyday words. Same JSON shape.",
           },
         );
-        const second = cleanSem(await chatJson<Record<string, unknown>>(config.llm, messages), flow ? 6 : 3);
+        const second = cleanSem(await chatJson<Record<string, unknown>>(config.llm, messages), maxHere);
         const secondClimb = await check(second);
         rewritten = true;
         // Keep whichever version the check judged to climb less.
@@ -942,7 +950,8 @@ export function explainSelection(store: CanvasStore, cardId: string) {
     // specialist material. Search for the concept itself, at beginner level.
     await store.update(cardId, { stage: "reading" });
     const resolved = await resolveSelection(selection, card.context, context);
-    const subject = resolved?.concept ?? selection;
+    // A card in a survey's row keeps the approach's name, as the row lists them.
+    const subject = card.branch ? selection : (resolved?.concept ?? selection);
     const quoted = card.context ? `“${selection}” in: ${card.context}` : selection;
     const register: RegisterNote | undefined = resolved?.register ? { text: selection, ...resolved.register } : undefined;
     const searchQuery = resolved ? `${resolved.searchQuery} introduction` : `${selection} explained introduction`;
@@ -974,19 +983,128 @@ async function finishSelection(store: CanvasStore, cardId: string) {
   const quoted = card.context ? `“${selection}” in: ${card.context}` : selection;
   const register = card.register;
   await store.update(cardId, { stage: "searching" });
+  // Explaining a question someone typed (a note at the root), not words picked from a page or card.
+  const parent = await store.findItem(card.parentId);
+  const flow = parent?.kind === "card" && parent.origin?.kind === "note" && !parent.parentId;
+  // A typed question may be answered by several approaches side by side: the model decides, once,
+  // on the reader's own question. Before searching: a search for the one concept the question was
+  // boiled down to ("ice core CO2 records") would only find that one approach.
+  const survey = flow ? (card.survey ?? (await surveyOf(selection, context))) : false;
+  if (flow && card.survey === undefined) await store.update(cardId, { survey, ...(survey ? { subject: selection } : {}) });
   const [linked, found] = await Promise.all([
     linkedArticle(store, card).catch(() => null),
-    search(card.searchQuery ?? `${selection} explained introduction`),
+    search(survey ? selection : (card.searchQuery ?? `${selection} explained introduction`)),
   ]);
   // Words that are a link in the Wikipedia article they were picked from lead to that article first.
   const sources = linked ? [linked, ...found.filter((f) => f.url !== linked.url)].map((s, i) => ({ ...s, n: i + 1 })) : found;
   await store.update(cardId, { stage: "writing", sources });
   const guidance = register ? `${REGISTER_GUIDANCE[register.register]}${register.means ? ` (${register.means})` : ""}` : "";
-  // Explaining a question someone typed (a note at the root), not words picked from a page or card.
-  const parent = await store.findItem(card.parentId);
-  const flow = parent?.kind === "card" && parent.origin?.kind === "note" && !parent.parentId;
-  await write(store, card, card.subject ?? selection, quoted, topic, path, sources, [context, guidance].filter(Boolean).join("\n\n"), flow);
+  await write(store, card, survey ? selection : (card.subject ?? selection), quoted, topic, path, sources, [context, guidance].filter(Boolean).join("\n\n"), flow, survey || undefined);
   void pointAt(store, cardId);
+  if (survey) void openSurvey(store, cardId, survey);
+}
+
+const SURVEY = `A reader typed a question. Decide, from the question and what you know of the subject, whether its real answer is
+several distinct approaches side by side: methods, techniques, lines of evidence or schools, each worth an explanation
+of its own (how past CO2 levels are known: ice cores, leaf stomata, boron isotopes and others, each covering a different
+stretch of time). Most questions have one answer; split only when the answer really is several approaches.
+Return JSON only: {"split": true | false,
+ "approaches": [{"name": "the approach, as the field names it (a few words)", "gist": "one sentence: what it is and which part of the answer it gives"}],
+ "together": "a short phrase: what the approaches add up to"}
+With a split, give 2 to 6 approaches in a sensible order (by the stretch of time or scale they cover, say).`;
+
+/** The approaches a typed question splits into, or false when it has one answer. */
+export async function surveyOf(question: string, context: string): Promise<Survey | false> {
+  try {
+    const r = await chatJson<{ split?: unknown; approaches?: unknown; together?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: SURVEY },
+      {
+        role: "user",
+        content: [`The question: ${question}`, context ? `How they got here:\n${context}` : ""].filter(Boolean).join("\n\n"),
+      },
+    ]);
+    const approaches = (Array.isArray(r.approaches) ? r.approaches : [])
+      .map((a) => (a && typeof a === "object" ? (a as Record<string, unknown>) : {}))
+      .map((a) => ({ name: str(a.name).slice(0, 120), gist: str(a.gist).slice(0, 400) }))
+      .filter((a) => a.name)
+      .slice(0, 6);
+    if (r.split !== true || approaches.length < 2) return false;
+    return { approaches, together: str(r.together).slice(0, 160) || "How they fit together" };
+  } catch {
+    return false; // one answer, as before
+  }
+}
+
+/** Roughly how tall a written card is drawn, for placing what goes under it before the page measures it. */
+function writtenHeight(c: CardItem): number {
+  if (!c.sem) return expectedHeight(c);
+  const sem = c.sem;
+  const pieces = [...sem.why, sem.what.gist, ...sem.what.details, ...sem.here, sem.name, sem.together, ...sem.parts.map((p) => `${p.symbol} ${p.meaning} ${p.note}`)].filter(Boolean);
+  // About 64 characters a line in a card's width, a 24px line, room between pieces and for each section.
+  const lines = pieces.reduce((n, t) => n + Math.ceil(t.length / 64), 0);
+  return 260 + lines * 24 + pieces.length * 18 + (c.sources?.length ?? 0) * 26;
+}
+
+const ROW_GAP = 48;
+
+/**
+ * Opens a survey's row: a card for each approach, side by side to the right of the framing card,
+ * then (once they are written) one under them for what they add up to.
+ */
+async function openSurvey(store: CanvasStore, cardId: string, survey: Survey) {
+  const frame = (await store.findItem(cardId)) as CardItem;
+  const question = frame.subject ?? frame.selection ?? "";
+  const { items } = await store.getState();
+  // Opened before (a retry): only what's missing.
+  const have = items.filter((i): i is CardItem => i.kind === "card" && i.parentId === cardId && !!i.branch);
+  const methods = have.filter((c) => c.branch === "method");
+  if (!methods.length) {
+    const x0 = frame.x + frame.w + 96;
+    const y = frame.y + 96;
+    for (const [i, a] of survey.approaches.entries()) {
+      const c: CardItem = {
+        kind: "card",
+        id: newId(),
+        parentId: cardId,
+        branch: "method",
+        selection: a.name,
+        context: `${a.name}: one of the ways to answer "${question}". ${a.gist}`,
+        x: x0 + i * (CARD_WIDTH + ROW_GAP),
+        y,
+        w: CARD_WIDTH,
+        stage: "reading",
+        subject: a.name,
+        // Opened together, so none stops to ask the reader something first.
+        clarify: { question: "", options: [], answer: "" },
+      };
+      await store.add(c);
+      methods.push(c);
+    }
+  }
+  // One at a time: several explanations at once can starve a local model.
+  for (const c of methods) if ((await store.findItem(c.id) as CardItem | undefined)?.stage !== "done") await explainSelection(store, c.id).catch(() => {});
+  if (have.some((c) => c.branch === "sum")) return;
+  const written = (await Promise.all(methods.map((c) => store.findItem(c.id)))).filter((c): c is CardItem => c?.kind === "card");
+  if (!written.length) return;
+  const left = Math.min(...written.map((c) => c.x));
+  const right = Math.max(...written.map((c) => c.x + c.w));
+  const bottom = Math.max(...written.map((c) => c.y + writtenHeight(c)));
+  const sum: CardItem = {
+    kind: "card",
+    id: newId(),
+    parentId: cardId,
+    branch: "sum",
+    selection: survey.together,
+    context: `What ${written.map((c) => c.subject ?? c.selection).join(", ")} add up to, as answers to "${question}": how they fit together, where they agree or disagree, and what none of them covers.`,
+    x: Math.round((left + right) / 2 - CARD_WIDTH / 2),
+    y: bottom + 140,
+    w: CARD_WIDTH,
+    stage: "reading",
+    subject: survey.together,
+    clarify: { question: "", options: [], answer: "" },
+  };
+  await store.add(sum);
+  await explainSelection(store, sum.id).catch(() => {});
 }
 
 // ---- Clarifying questions: about the reader's goal and context, before explaining ----

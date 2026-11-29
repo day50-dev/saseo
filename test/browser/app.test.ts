@@ -55,6 +55,16 @@ before(async () => {
     },
     { id: "note0001", name: "Notes", items: [explained("n1", "Bialgebras", 0, 0)] },
     {
+      id: "surv0001",
+      name: "Survey",
+      items: [
+        explained("q1", "Past CO2", 0, 0, { h: 400 }),
+        explained("m1", "Ice cores", 820, 96, { parentId: "q1", branch: "method", selection: "Ice cores", h: 500 }),
+        explained("m2", "Leaf stomata", 1590, 96, { parentId: "q1", branch: "method", h: 500 }),
+        explained("s1", "The composite record", 1205, 900, { parentId: "q1", branch: "sum", selection: "The composite record", h: 300 }),
+      ],
+    },
+    {
       id: "mome0001",
       name: "Moment",
       items: [
@@ -167,6 +177,23 @@ describe("F-SHAPES: an explanation drawn as a diagram", () => {
     await card.waitFor();
     for (const t of ["People needed Eigenvectors", "Eigenvectors in one line", "A detail about Eigenvectors"]) assert.ok((await card.textContent())!.includes(t), t);
     assert.ok((await card.locator("button", { hasText: "+" }).count()) >= 2);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-SURVEY: a row of approaches", () => {
+  test("a bus out of the framing card drops into each approach, and a Y-connector joins them into what they add up to", async () => {
+    const p = await open("/c/surv0001");
+    await p.locator(cardSel("s1")).waitFor();
+    // A drop with a head into each card of the row, and the line into what they add up to.
+    for (const id of ["m1", "m2", "s1"]) assert.equal(await p.locator(`path.survey-line[data-card="${id}"]`).count(), 1, id);
+    assert.equal(await p.locator("path.survey-head").count(), 3);
+    // Not the soft curve of an ordinary descent.
+    assert.equal(await p.locator('path.connector:not(.survey-line)[data-card="m1"]').count(), 0);
+    // Not "You selected": the reader didn't pick these words.
+    assert.match((await p.locator(`${cardSel("m1")} .asked-label`).textContent())!, /One way to answer it/);
+    assert.match((await p.locator(`${cardSel("s1")} .asked-label`).textContent())!, /What they add up to/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

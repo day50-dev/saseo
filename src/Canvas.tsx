@@ -1685,6 +1685,40 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <path key={`${c.id}-head`} d={head} className={lit ? "moment-head lit" : "moment-head"} />,
       ];
     }
+    // A survey: the approaches to a typed question in a row, on a category bus out of the card that
+    // frames it (a drop and an arrow into each), and a Y-connector from them into what they add up to.
+    if (c.branch) {
+      const frame = byId.get(c.parentId);
+      if (frame?.kind !== "card") return [];
+      const row = visibleCards.filter((m) => m.parentId === frame.id && m.branch === "method").sort((a, b) => a.x - b.x);
+      const lit = hover === frame.id || row.some((m) => hover === m.id) || hover === c.id;
+      const cls = `connector survey-line${lit ? " lit" : ""}`;
+      const hcls = `survey-head${lit ? " lit" : ""}`;
+      const HEAD = 9;
+      const down = (x: number, y: number) => `M${x - 5} ${y - HEAD} L${x + 5} ${y - HEAD} L${x} ${y} Z`;
+      if (c.branch === "method") {
+        // Drawn once, with the first card of the row.
+        if (row[0]?.id !== c.id) return [];
+        const y0 = frame.y + 28;
+        const centers = row.map((m) => m.x + Math.min(m.w / 2, 120));
+        const out: React.JSX.Element[] = [
+          <path key={`${frame.id}-bus`} d={`M${frame.x + frame.w} ${y0} H${Math.max(...centers)}`} className={cls} />,
+        ];
+        row.forEach((m, i) => {
+          out.push(<path key={`${m.id}-drop`} data-card={m.id} d={`M${centers[i]} ${y0} V${m.y - HEAD}`} className={cls} />);
+          out.push(<path key={`${m.id}-head`} d={down(centers[i], m.y)} className={hcls} />);
+        });
+        return out;
+      }
+      // What they add up to: a line from the bottom of each into one point above it, then an arrow in.
+      const jx = c.x + c.w / 2;
+      const jy = c.y - 36;
+      return [
+        ...row.map((m) => <path key={`${c.id}-${m.id}`} d={`M${m.x + m.w / 2} ${m.y + drawnHeight(m)} L${jx} ${jy}`} className={cls} />),
+        <path key={`${c.id}-in`} data-card={c.id} d={`M${jx} ${jy} V${c.y - HEAD}`} className={cls} />,
+        <path key={`${c.id}-head`} d={down(jx, c.y)} className={hcls} />,
+      ];
+    }
     const s = sourceBox(c);
     if (!s) return [];
     const dir = dirOf(c);
