@@ -66,6 +66,7 @@ before(async () => {
         explained("s1", "The composite record", 1205, 900, { parentId: "q1", branch: "sum", selection: "The composite record", h: 300 }),
       ],
     },
+    { id: "camr0001", name: "Camera", items: [explained("c1", "Algebra", 0, 0)] },
     {
       id: "time0001",
       name: "Timeline",
@@ -522,8 +523,47 @@ describe("F-NOTES: a call reads notes", () => {
   });
 });
 
+describe("F-CAMERA: the live camera on the canvas", () => {
+  test("Camera puts it on the canvas like a video; Stop here and ask snaps a photo beside it to box; Flip, and it resizes", async () => {
+    const p = await open("/c/camr0001", 1600, 1000);
+    await p.locator(cardSel("c1")).waitFor();
+    await p.locator(".camera-btn").click();
+    const cam = p.locator(".camera-item");
+    await cam.waitFor();
+    await p.waitForFunction(() => (document.querySelector(".camera-item video.camera-live") as HTMLVideoElement | null)?.videoWidth! > 0);
+    // The same bar as a YouTube video's.
+    assert.equal(await cam.locator(".video-bar .video-stop").innerText(), "⏸ Stop here and ask");
+    // Snap: a photo beside it, selected, ready to box.
+    await cam.getByRole("button", { name: "⏸ Stop here and ask" }).click();
+    await until(async () => (await state("camr0001")).some((i) => i.kind === "image" && !i.camera), 10000, "the snapped photo");
+    const items = await state("camr0001");
+    const camera = items.find((i) => i.kind === "image" && i.camera)!;
+    const photo = items.find((i) => i.kind === "image" && !i.camera)!;
+    assert.ok(photo.kind === "image" && camera.kind === "image" && photo.x > camera.x + camera.w, "to its right");
+    await p.locator(`img.source-image[data-image-id="${photo.id}"].selected`).waitFor();
+    // Flip asks for another camera without breaking the picture.
+    await cam.getByRole("button", { name: "⟲ Flip" }).click();
+    await p.waitForFunction(() => (document.querySelector(".camera-item video.camera-live") as HTMLVideoElement | null)?.videoWidth! > 0);
+    // Resizes like a video, keeping its shape.
+    const b = (await cam.locator(".video-resize-grip").boundingBox())!;
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(b.x + 200, b.y + b.height / 2, { steps: 8 });
+    await p.mouse.up();
+    await until(async () => {
+      const now = (await state("camr0001")).find((i) => i.id === camera.id)!;
+      return now.kind === "image" && now.w > camera.w + 100 && Math.abs(now.h / now.w - camera.h / camera.w) < 0.01;
+    }, 5000, "bigger, same shape");
+    // Opening the canvas again doesn't turn a camera on by itself.
+    await p.reload();
+    await cam.getByRole("button", { name: "Turn on the camera" }).waitFor();
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-CALL-11: the camera on a call", () => {
-  test("the camera shows live; a frame from while you spoke goes with your words, and what it looked at shows in the call", async () => {
+  test("Camera puts the live camera on the canvas; a frame from while you spoke goes with your words, and what it looked at shows in the call", async () => {
     llm.reset();
     llm.on(/voice call/, (a) => (a.messages.length === 2 ? { look: [{ tool: "camera" }] } : undefined));
     llm.on(/voice call/, (a) => (a.messages.length === 4 ? { say: "Yes, that line is right." } : undefined));
@@ -532,7 +572,7 @@ describe("F-CALL-11: the camera on a call", () => {
     await p.click(".call-btn");
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
     await p.locator(".call-cam").click();
-    await p.waitForFunction(() => (document.querySelector(".call-camera video") as HTMLVideoElement | null)?.videoWidth! > 0);
+    await p.waitForFunction(() => (document.querySelector(".camera-item video.camera-live") as HTMLVideoElement | null)?.videoWidth! > 0);
     await p.evaluate(() => {
       const rec = (window as unknown as { __rec: Record<string, (e: unknown) => void> }).__rec;
       rec.onspeechstart?.({});
@@ -543,9 +583,11 @@ describe("F-CALL-11: the camera on a call", () => {
     const parts = asked[1].messages.flatMap((m) => (Array.isArray(m.content) ? m.content : [])) as { type: string; image_url?: { url: string } }[];
     assert.match(parts.find((x) => x.type === "image_url")?.image_url?.url ?? "", /^data:image\/jpeg;base64,/);
     assert.match((await p.locator(".call-saw").getAttribute("src"))!, /^data:image\/jpeg/);
-    // Off again: the camera stops.
-    await p.locator(".call-cam").click();
-    assert.equal(await p.locator(".call-camera").count(), 0);
+    // Off again: the camera stops, and with it what the call can see.
+    await p.locator(".camera-item").getByRole("button", { name: "Turn off" }).click();
+    assert.equal(await p.locator(".camera-item video").count(), 0);
+    const cam = (await state("cnot0001")).find((i) => i.kind === "image" && i.camera)!;
+    await s.api("POST", "/api/canvases/cnot0001/hide", { ids: [cam.id] });
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

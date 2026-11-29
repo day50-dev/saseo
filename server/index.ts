@@ -379,6 +379,17 @@ app.get("/api/assets/:name", async (c) => {
   }
 });
 
+// A live camera on the canvas: a frame like a video's, showing whoever looks at it their own camera.
+app.post("/api/canvases/:cid/camera", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const { x, y } = (await c.req.json()) as { x?: unknown; y?: unknown };
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return c.json({ error: "x and y are required numbers" }, 400);
+  const item: ImageItem = { kind: "image", id: newId(), asset: "", name: "Camera", topic: "Camera", x: Math.round(x), y: Math.round(y), w: VIDEO_WIDTH, h: Math.round((VIDEO_WIDTH * 9) / 16), naturalW: 1280, naturalH: 720, camera: true };
+  await store.add(item);
+  return c.json({ image: item });
+});
+
 app.post("/api/canvases/:cid/images", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);

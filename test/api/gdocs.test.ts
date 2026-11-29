@@ -58,7 +58,7 @@ describe("F-GDOC: a Google Doc, followed and written to", () => {
     google.add(ID, "Q1 plan", PLAN, { by: "Olive" });
     google.edit(ID, "Ana", (p) => p.push({ text: "Ana: leaf stomata" }));
     const c = await settled((await add(ID)).id);
-    assert.equal(c.stage, "done", c.error);
+    assert.equal(c.stage, "done", c.error ?? "");
     assert.equal(c.subject, "Q1 plan");
     assert.equal(c.origin?.kind === "page" && c.origin.site, "Google Doc");
     assert.match(c.pageText!, /## Methods\n\nWe compare proxies\.\n\n## Owners/);

@@ -7,6 +7,7 @@ import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Ch
 import { Note } from "./Note.tsx";
 import { Card, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
+import { CameraView } from "./CameraView.tsx";
 import { PAGER_BAR, PdfReader } from "./PdfReader.tsx";
 import { players } from "./youtube.ts";
 import { assetUrl, CanvasNotFound, canvasApi, canvasesApi } from "./canvasApi.ts";
@@ -525,7 +526,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // ---- Dropping and pasting images ----
 
-  const placeImage = async (file: File, at: { x: number; y: number }) => {
+  const placeImage = async (file: File, at: { x: number; y: number }): Promise<string | undefined> => {
     if (!file.type.startsWith("image/")) return;
     const url = URL.createObjectURL(file);
     try {
@@ -537,6 +538,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const img = await api.addImage(file, { x: Math.round(at.x), y: Math.round(at.y), w, h, naturalW: el.naturalWidth, naturalH: el.naturalHeight });
       added("add image", [img.id]);
       await refresh();
+      return img.id;
     } catch (e) {
       setError(`Couldn't add image: ${e}`);
     } finally {
@@ -571,6 +573,39 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     } catch (e) {
       setError(`Couldn't add the photo: ${e}`);
     }
+  };
+
+  /**
+   * A live camera on the canvas (or the one already there, brought into view): to the right of
+   * everything, level with the top of the screen, started at once.
+   */
+  const addCamera = async () => {
+    const there = images.find((i) => i.camera);
+    if (there) {
+      setCameraStart(there.id);
+      focusOn(there.id);
+      return;
+    }
+    const r = stageRef.current!.getBoundingClientRect();
+    const right = Math.max(0, ...shown.filter((i) => i.kind !== "region").map((i) => i.x + i.w));
+    const x = shown.length ? right + 120 : 40;
+    const y = Math.round(toWorld(r.left, r.top + 60).y);
+    try {
+      const { image } = await api.addCamera(x, y);
+      added("add the camera", [image.id]);
+      setCameraStart(image.id);
+      await refresh();
+      setFocusNext(image.id);
+    } catch (e) {
+      setError(`Couldn't add the camera: ${e}`);
+    }
+  };
+
+  /** A frame snapped from a camera: a photo beside it, below earlier ones, selected to box things on. */
+  const snapFrom = async (cam: ImageItem, file: File) => {
+    const x = cam.x + cam.w + GAP;
+    const id = await placeImage(file, { x, y: slotY(x, cam.y) });
+    if (id) setSelected(id);
   };
 
   // ---- Starting from a link or a statement ----
@@ -608,6 +643,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * so it can be stopped where it loses you, like any other. One already there is gone to instead.
    */
   const [autoPlayId, setAutoPlayId] = useState<string | null>(null);
+  // A camera just put on the canvas starts at once; one already there waits to be turned on.
+  const [cameraStart, setCameraStart] = useState<string | null>(null);
   const playOnCanvas = async (from: CardItem, videoId: string, url: string) => {
     const there = images.find((i) => i.video?.videoId === videoId);
     if (there) {
@@ -1107,7 +1144,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const relBox = (id: string): { x: number; y: number; w: number; h: number } | null => {
     const i = byId.get(id);
     if (i?.kind === "card") return { x: i.x, y: i.y, w: i.w, h: drawnHeight(i) };
-    if (i?.kind === "image") return i.collapsed ? { x: i.x, y: i.y - 26, w: i.w, h: 22 } : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video ? STOP_BAR : i.doc ? PAGER_BAR : 0) };
+    if (i?.kind === "image") return i.collapsed ? { x: i.x, y: i.y - 26, w: i.w, h: 22 } : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video || i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) };
     return null;
   };
 
@@ -1887,6 +1924,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         {!viewOnly && (
         <div className="tb-group" role="group" aria-label="Add to the canvas">
           <PhotoButton onPhoto={addPhoto} />
+          <button type="button" className="secondary camera-btn" title="Put your camera on the canvas, live: hold your paper up to it and snap what you want explained" onClick={addCamera}>
+            Camera
+          </button>
           {/* Always in its place: on an empty canvas the start box is already open in the middle, so it's only disabled. */}
           <button
             type="button"
@@ -2155,6 +2195,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               />
             ))}
           {images
+            .filter((img) => img.camera)
+            .map((img) => (
+              <CameraView
+                key={img.id}
+                item={img}
+                z={rank.get(img.id)}
+                selected={selected === img.id || picked.has(img.id)}
+                startOn={cameraStart === img.id}
+                onSnap={(file) => snapFrom(img, file)}
+                onResize={(e) => startVideoResize(img.id, e)}
+              />
+            ))}
+          {images
             .filter((img) => img.doc)
             .map((img) => (
               <PdfReader
@@ -2170,7 +2223,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onResize={(e) => startVideoResize(img.id, e)}
               />
             ))}
-          {images.filter((img) => !img.video && !img.doc).map((img) => (
+          {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => (
             <img
               key={img.id}
               ref={(el) => {
@@ -2280,7 +2333,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             </div>
           ))}
           {/* The circle on a slide's right edge: drag it to another slide or a card to ask how they relate. */}
-          {images.filter((img) => !img.collapsed).map((img) => (
+          {images.filter((img) => !img.collapsed && !img.camera).map((img) => (
             <div
               key={`port-${img.id}`}
               className="port image-port port-right"
@@ -2508,7 +2561,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onClose={() => setNotebook(null)}
         />
       )}
-      {calling && <CallBar canvasId={canvasId} serverVoice={!!me.speech?.tts} serverEars={!!me.speech?.stt}
+      {calling && <CallBar canvasId={canvasId} onCamera={addCamera} serverVoice={!!me.speech?.tts} serverEars={!!me.speech?.stt}
           onChanged={(removed) => {
             if (removed?.length) pushStep({ label: "remove (on the call)", undo: () => api.show(removed), redo: () => api.hide(removed) });
             void refresh();
@@ -3033,7 +3086,7 @@ function PhotoButton({ onPhoto, label = "Photo" }: { onPhoto: (f: File) => void;
 }
 
 /** A picture of one's own (a photo, a scan, a screenshot): not a page from a paper or PDF, nor a video's frame. */
-const isPhoto = (img: ImageItem) => !img.pdf && !img.moment && !img.source && !img.video && !img.doc;
+const isPhoto = (img: ImageItem) => !img.pdf && !img.moment && !img.source && !img.video && !img.doc && !img.camera;
 
 /**
  * A phone photo is 12 megapixels or more: shrunk to 2400 pixels on its long side, which keeps

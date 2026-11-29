@@ -12,6 +12,9 @@ import { selectedText, textWithTex } from "./MathText.tsx";
 /** `saw`: the camera frame the librarian looked at for this answer. */
 type Turn = { role: "you" | "librarian"; text: string; saw?: string } | { role: "sent"; n: number; text: string; seen: boolean };
 
+/** The camera on the canvas, when one is on. */
+const liveCamera = () => document.querySelector<HTMLVideoElement>(".camera-item video.camera-live");
+
 /** A frame from the camera, at most 1600 pixels on its long side: sharp enough for handwriting. */
 function grabFrame(v: HTMLVideoElement | null): string | undefined {
   if (!v || !v.videoWidth) return undefined;
@@ -199,6 +202,7 @@ export function CallBar({
   onChanged,
   onOpened,
   onClose,
+  onCamera,
 }: {
   canvasId: string;
   serverVoice: boolean;
@@ -209,6 +213,8 @@ export function CallBar({
   /** The librarian put something new on the canvas: show it. */
   onOpened?: (id: string) => void;
   onClose: () => void;
+  /** Put the camera on the canvas (or bring it into view). */
+  onCamera?: () => void;
 }) {
   // The librarian's voice: the browser's own (instant) or the server's (Kokoro; nicer, slower).
   const [voice, setVoice] = useState<Voice>(() => {
@@ -273,12 +279,9 @@ export function CallBar({
     setTyped("");
   };
   const stateRef = useRef<State>("starting");
-  // The camera: a live view of their desk or board. A frame is kept from while they talk (where
-  // the pen is as they say "this"), and goes with what they said; the librarian looks at it only
-  // when their words need it.
-  const [camOn, setCamOn] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const camStream = useRef<MediaStream | null>(null);
+  // The camera is the one on the canvas, live. A frame is kept from while they talk (where the
+  // pen is as they say "this"), and goes with what they said; the librarian looks at it only when
+  // their words need it.
   const frame = useRef<{ url: string; at: number } | null>(null);
   stateRef.current = state;
   const muted = useRef(false);
@@ -436,32 +439,6 @@ export function CallBar({
     }
   };
 
-  useEffect(() => {
-    if (!camOn) return;
-    let stopped = false;
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } })
-      .then(
-        (s) => {
-          if (stopped) return s.getTracks().forEach((t) => t.stop());
-          camStream.current = s;
-          if (videoRef.current) {
-            videoRef.current.srcObject = s;
-            void videoRef.current.play().catch(() => {});
-          }
-        },
-        (e) => {
-          setError(`Couldn't open the camera: ${e instanceof Error ? e.message : e}`);
-          setCamOn(false);
-        },
-      );
-    return () => {
-      stopped = true;
-      camStream.current?.getTracks().forEach((t) => t.stop());
-      camStream.current = null;
-      frame.current = null;
-    };
-  }, [camOn]);
   type Ctx = ReturnType<typeof contextFor> & { picked?: number };
   const heard = async (said: Blob | string, pointing: Pointing, context?: Ctx) => {
     setState("hearing");
@@ -482,7 +459,8 @@ export function CallBar({
       // What was typed goes as its own list; the spoken history is just what was said.
       // The frame from while they spoke (or now, if none was kept), when the camera is on.
       const kept = frame.current && Date.now() - frame.current.at < 20_000 ? frame.current.url : undefined;
-      const camera = camStream.current ? (kept ?? grabFrame(videoRef.current)) : undefined;
+      const live = liveCamera();
+      const camera = live ? (kept ?? grabFrame(live)) : undefined;
       frame.current = null;
       const sent = before.flatMap((t) => (t.role === "sent" ? [{ n: t.n, text: t.text, ...(t.seen ? {} : { fresh: true }) }] : [])).slice(-10);
       const history = before.filter((t) => t.role !== "sent").map((t) => ({ role: t.role, text: t.text }));
@@ -547,15 +525,15 @@ export function CallBar({
   // While they talk, the newest frame, once a second.
   const talkingNow = state === "talking" || !!held || !!interim;
   useEffect(() => {
-    if (!camOn || !talkingNow) return;
+    if (!talkingNow) return;
     const keep = () => {
-      const url = grabFrame(videoRef.current);
+      const url = grabFrame(liveCamera());
       if (url) frame.current = { url, at: Date.now() };
     };
     keep();
     const t = setInterval(keep, 1000);
     return () => clearInterval(t);
-  }, [camOn, talkingNow]);
+  }, [talkingNow]);
 
 
   // The browser's recognizer, listening the whole call.
@@ -879,12 +857,6 @@ export function CallBar({
 
   return (
     <div className="call-bar" onPointerDown={(e) => e.stopPropagation()}>
-      {camOn && (
-        <div className="call-camera">
-          <video ref={videoRef} muted playsInline autoPlay aria-label="Your camera" />
-          <span className="call-camera-note">The librarian looks when you ask about what's here</span>
-        </div>
-      )}
       {marks.length > 0 && <Marks marks={marks} onPick={pick} />}
       {!folded && (
         <div className="call-log" ref={logRef}>
@@ -985,15 +957,16 @@ export function CallBar({
         >
           {state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"} <kbd>M</kbd>
         </button>
-        <button
-          type="button"
-          className={camOn ? "on call-cam" : "secondary call-cam"}
-          aria-pressed={camOn}
-          title={camOn ? "Turn the camera off" : "Show the librarian your paper or board: point your camera at it, and ask “is this right?”"}
-          onClick={() => setCamOn(!camOn)}
-        >
-          Camera
-        </button>
+        {onCamera && (
+          <button
+            type="button"
+            className="secondary call-cam"
+            title="Put your camera on the canvas: hold your paper or board up to it and ask “is this right?”. The librarian looks when your words need it."
+            onClick={onCamera}
+          >
+            Camera
+          </button>
+        )}
         <button type="button" className="call-end" onClick={onClose} title="Hang up">
           Hang up
         </button>

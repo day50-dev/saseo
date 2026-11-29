@@ -73,6 +73,8 @@ export function canvasApi(cid: string) {
     /** You've seen everything up to `seq`. */
     seen: (seq: number) => post(`${base}/seen`, { seq }).then((r) => json<{ ok: true }>(r)),
 
+    /** A live camera on the canvas. */
+    addCamera: (x: number, y: number) => post(`${base}/camera`, { x, y }).then((r) => json<{ image: ImageItem }>(r)),
     addImage: (
       file: File,
       place: { x: number; y: number; w: number; h: number; naturalW: number; naturalH: number },

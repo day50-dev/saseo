@@ -47,6 +47,11 @@ export interface ImageItem extends ItemState {
   topic?: string;
   /** A video on the canvas: played in place, and the asset is its thumbnail. */
   video?: VideoMeta;
+  /**
+   * A live camera on the canvas, played like a video: whoever opens the canvas sees their own
+   * camera in it. Its frames are snapped into photos beside it. It has no picture of its own.
+   */
+  camera?: true;
   /** A moment stopped at in a video: this image is the frame, `transcript` what was said around it. */
   moment?: { videoImageId: string; videoId: string; t: number; title: string };
   transcript?: string;
@@ -75,9 +80,9 @@ export const VIDEO_MAX_WIDTH = 1920;
 export const DOC_MIN_WIDTH = 480;
 export const DOC_MAX_WIDTH = 1920;
 /** The width bounds of an image that can be resized (a video or a PDF), or null for one that can't. */
-export function resizeBounds(item: { kind: string; video?: unknown; doc?: unknown }): { min: number; max: number } | null {
+export function resizeBounds(item: { kind: string; video?: unknown; doc?: unknown; camera?: unknown }): { min: number; max: number } | null {
   if (item.kind !== "image") return null;
-  if (item.video) return { min: VIDEO_MIN_WIDTH, max: VIDEO_MAX_WIDTH };
+  if (item.video || item.camera) return { min: VIDEO_MIN_WIDTH, max: VIDEO_MAX_WIDTH };
   if (item.doc) return { min: DOC_MIN_WIDTH, max: DOC_MAX_WIDTH };
   return null;
 }
