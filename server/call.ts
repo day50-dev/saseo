@@ -415,6 +415,7 @@ export async function callTurn(
     const plain = raw.replace(/```\w*|```/g, "").replace(/^\s*\[|\]\s*$/g, "").trim();
     r = { say: /^[{[]/.test(plain) ? "" : plain.slice(0, 600) };
   }
+  if (!String(r.say ?? "").trim()) console.warn(`call reply not understood: ${raw.replace(/\s+/g, " ").slice(0, 400)}`);
   let spoken = String(r.say ?? "").trim() || "Sorry, I didn't catch that. Could you say it again?";
   const actions = (Array.isArray(r.actions) ? r.actions : r.action ? [r.action] : []).slice(0, 3);
   const done: string[] = [];
