@@ -1681,13 +1681,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (c.branch !== "sum") {
         // Drawn once, with the first card of the row.
         if (row[0]?.id !== c.id) return [];
+        // Out of the card's side, down through the gap beside it to just above the row, then across:
+        // so it never runs behind another card that sits between them.
         const y0 = frame.y + 28;
+        const top = Math.min(...row.map((m) => m.y));
+        const busY = Math.max(y0, top - 40);
+        const stubX = frame.x + frame.w + 32;
         const centers = row.map((m) => m.x + Math.min(m.w / 2, 120));
         const out: React.JSX.Element[] = [
-          <path key={`${frame.id}-bus`} d={`M${frame.x + frame.w} ${y0} H${Math.max(...centers)}`} className={cls} />,
+          <path key={`${frame.id}-bus`} d={`M${frame.x + frame.w} ${y0} H${stubX} V${busY} H${Math.max(stubX, ...centers)}`} className={cls} />,
         ];
         row.forEach((m, i) => {
-          out.push(<path key={`${m.id}-drop`} data-card={m.id} d={`M${centers[i]} ${y0} V${m.y - HEAD}`} className={cls} />);
+          out.push(<path key={`${m.id}-drop`} data-card={m.id} d={`M${centers[i]} ${busY} V${m.y - HEAD}`} className={cls} />);
           out.push(<path key={`${m.id}-head`} d={down(centers[i], m.y)} className={hcls} />);
         });
         return out;
