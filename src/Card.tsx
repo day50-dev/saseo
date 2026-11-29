@@ -264,9 +264,27 @@ export function Card(props: {
   useEffect(() => () => clearMarks(card.id), [card.id]);
   const inText = (n: Node | null) => Boolean(n && (explainRef.current?.contains(n) || chatRef.current?.contains(n)));
 
+  /** Zoomed far out, Select text selects the card's words at once: they're too small there to drag across. */
+  const selectedAll = useRef(false);
+  const selectAllWords = () => {
+    const from = explainRef.current;
+    if (!from) return;
+    const range = document.createRange();
+    range.setStartBefore(from);
+    range.setEndAfter(chatRef.current ?? from);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    selectedAll.current = true;
+  };
   const onMouseUp = (e: React.MouseEvent) => {
     // Pressing the Explain button itself mustn't count as a new (empty) selection.
     if ((e.target as HTMLElement).closest(".descend")) return;
+    // The press on Select text that selected the whole card: not a selection to explain.
+    if (selectedAll.current) {
+      selectedAll.current = false;
+      return;
+    }
     const sel = window.getSelection();
     const text = sel ? selectedText(sel).replace(/\s+/g, " ").trim() : "";
     const el = ref.current;
@@ -541,11 +559,12 @@ export function Card(props: {
           </div>
           <div
             className="far-text"
-            title="Select this card's words"
+            title="Select this card's words (to copy them; drag to change what's selected)"
             onPointerDown={(e) => {
               e.stopPropagation();
               e.preventDefault();
               setTextMode(true);
+              selectAllWords();
             }}
           >
             <span>Select text</span>

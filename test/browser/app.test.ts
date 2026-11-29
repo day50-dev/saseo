@@ -874,7 +874,7 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
     if (shift) await p.keyboard.up("Shift");
   };
 
-  test("Move (the top two thirds) drags the card; Select text (the bottom third) lets its words be selected", async () => {
+  test("Move (the top two thirds) drags the card; Select text (the bottom third) selects its words", async () => {
     const p = await farOpen("far00001");
     const card = p.locator(cardSel("f2"));
     const b = (await card.boundingBox())!;
@@ -892,13 +892,19 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
     await until(async () => (await at("f2", "far00001")).y > 300, 5000, "f2 moved down");
     assert.equal(await p.evaluate(() => String(window.getSelection())), "", "no words selected");
     assert.equal((await at("f1", "far00001")).y, 0, "the others stay");
-    // Select text: the box steps aside, and a drag across the card selects its words.
+    // Select text: the box steps aside, and the card's words are selected, all of them, at once
+    // (too small to drag across at this zoom), with no offer to explain the whole card.
     const c1 = p.locator(cardSel("f1"));
     const b1 = (await c1.boundingBox())!;
     await p.mouse.move(b1.x + b1.width / 2, b1.y + b1.height * 0.3);
     const t1 = (await c1.locator(".far-text").boundingBox())!;
     await p.mouse.click(t1.x + t1.width / 2, t1.y + t1.height / 2);
     assert.equal(await c1.locator(".far-box").count(), 0);
+    const all = await p.evaluate(() => String(window.getSelection()));
+    assert.match(all, /People needed One/, "its words selected");
+    assert.match(all, /A detail about One/);
+    assert.equal(await c1.locator(".descend").count(), 0, "no Explain offer for the whole card");
+    // A drag still changes what's selected.
     await drag(p, { x: b1.x + b1.width * 0.1, y: b1.y + b1.height * 0.5 }, b1.width * 0.8, b1.height * 0.2);
     assert.notEqual(await p.evaluate(() => String(window.getSelection()).trim()), "", "its words selected");
     assert.equal((await at("f1", "far00001")).y, 0, "and it didn't move");
