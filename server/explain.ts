@@ -989,8 +989,10 @@ async function finishSelection(store: CanvasStore, cardId: string) {
   // A typed question may be answered by several approaches side by side: the model decides, once,
   // on the reader's own question. Before searching: a search for the one concept the question was
   // boiled down to ("ice core CO2 records") would only find that one approach.
-  const survey = flow ? (card.survey ?? (await surveyOf(selection, context))) : false;
-  if (flow && card.survey === undefined) await store.update(cardId, { survey, ...(survey ? { subject: selection } : {}) });
+  // Only the card answering the question itself: not cards opened on words of it.
+  const answering = flow && parent?.kind === "card" && selection === (parent.pageText ?? parent.subject);
+  const survey = answering ? (card.survey ?? (await surveyOf(selection, context))) : false;
+  if (answering && card.survey === undefined) await store.update(cardId, { survey, ...(survey ? { subject: selection } : {}) });
   const [linked, found] = await Promise.all([
     linkedArticle(store, card).catch(() => null),
     search(survey ? selection : (card.searchQuery ?? `${selection} explained introduction`)),
@@ -1060,7 +1062,8 @@ async function openSurvey(store: CanvasStore, cardId: string, survey: Survey) {
   const methods = have.filter((c) => c.branch === "method");
   if (!methods.length) {
     const x0 = frame.x + frame.w + 96;
-    const y = frame.y + 96;
+    const n = survey.approaches.length;
+    const y = await freeY(store, x0, n * CARD_WIDTH + (n - 1) * ROW_GAP, frame.y + 96, 1100);
     for (const [i, a] of survey.approaches.entries()) {
       const c: CardItem = {
         kind: "card",
@@ -1097,7 +1100,7 @@ async function openSurvey(store: CanvasStore, cardId: string, survey: Survey) {
     selection: survey.together,
     context: `What ${written.map((c) => c.subject ?? c.selection).join(", ")} add up to, as answers to "${question}": how they fit together, where they agree or disagree, and what none of them covers.`,
     x: Math.round((left + right) / 2 - CARD_WIDTH / 2),
-    y: bottom + 140,
+    y: await freeY(store, Math.round((left + right) / 2 - CARD_WIDTH / 2), CARD_WIDTH, bottom + 140, 1000),
     w: CARD_WIDTH,
     stage: "reading",
     subject: survey.together,
@@ -1495,6 +1498,34 @@ async function placeBeside(store: CanvasStore, from: CardItem): Promise<{ x: num
   return { x, y };
 }
 
+/**
+ * The first y at or below `wanted` where a block `width` wide and `height` tall at x overlaps
+ * nothing already on the canvas: a row of cards goes where its whole width is free.
+ */
+async function freeY(store: CanvasStore, x: number, width: number, wanted: number, height: number): Promise<number> {
+  const { items } = await store.getState();
+  const boxes = items
+    .filter((i) => !i.hidden && (i.kind === "card" || i.kind === "image" || i.kind === "note"))
+    .map((i) => {
+      const it = i as Item & { x: number; y: number; w: number; h?: number };
+      const h = it.kind === "card" ? (it.h ?? writtenHeight(it as CardItem)) : (it.h ?? 120);
+      return { x: it.x, y: it.y, w: it.w, h };
+    })
+    .filter((b) => b.x < x + width && x < b.x + b.w);
+  let y = wanted;
+  let moved = true;
+  while (moved) {
+    moved = false;
+    for (const b of boxes) {
+      if (y < b.y + b.h + 48 && y + height > b.y - 48) {
+        y = b.y + b.h + 48;
+        moved = true;
+      }
+    }
+  }
+  return y;
+}
+
 const QUERY = `Write a web search that would find what the reader asked for, given the card it was asked about.
 Use the words the people who write such material would use: the field's own names for the topic and its methods when they
 want depth, plain words when they want an introduction.
@@ -1887,6 +1918,8 @@ export async function handleChat(store: CanvasStore, cardId: string) {
 const CONCEPTS = `You pick concepts out of a text for a reader to explore, each to be explained on a card of its own.
 Pick 3 to 6 that fit what the reader asked for: the ideas the text rests on or introduces, the ones worth understanding
 to follow it. Prefer established concepts, and the text's own new ones, over passing mentions; never two for one idea.
+When what they asked refers to something said in the conversation ("a card for each approach", "one on each of those"),
+pick those things from the conversation, and quote where they were said.
 Return JSON only: {"concepts": [{"name": "the concept, named as the text names it (a few words)",
   "quote": "the sentence from the text where it appears, copied exactly"}]}`;
 
@@ -1899,7 +1932,17 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
     const told = await readerNotes(store, card);
     const r = await chatJson<{ concepts?: unknown }>((await loadConfig()).llm, [
       { role: "system", content: CONCEPTS },
-      { role: "user", content: [`What they asked for: ${request}`, told, `The text${card.subject ? ` ("${card.subject}")` : ""}:\n${source}`].filter(Boolean).join("\n\n") },
+      {
+        role: "user",
+        content: [
+          `What they asked for: ${request}`,
+          told,
+          `The text${card.subject ? ` ("${card.subject}")` : ""}:\n${source}`,
+          card.chat?.length ? `The conversation on the card so far:\n${card.chat.slice(-10).map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text}`).join("\n\n")}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      },
     ]);
     const concepts = (Array.isArray(r.concepts) ? r.concepts : [])
       .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
@@ -1907,11 +1950,13 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
       .filter((x) => x.name)
       .slice(0, 6);
     if (!concepts.length) return void (await say("(Couldn't pick out concepts to open. Try naming the ones you want.)"));
-    for (const c of concepts) {
-      const at = await placeBeside(store, card);
+    // Side by side in a row to its right, on a bus out of the card: a breakdown, not a stack.
+    const x0 = card.x + card.w + 96;
+    const at = { x: x0, y: await freeY(store, x0, concepts.length * CARD_WIDTH + (concepts.length - 1) * ROW_GAP, card.y + 96, 1100) };
+    for (const [i, c] of concepts.entries()) {
       // Opened together, so none stops to ask the reader something first: five cards asking much the
       // same question at once is noise (a skipped question, as if they'd passed on it).
-      const child: CardItem = { kind: "card", id: newId(), parentId: card.id, selection: c.name, ...(c.quote ? { context: c.quote } : {}), ...at, w: CARD_WIDTH, stage: "reading", subject: c.name, clarify: { question: "", options: [], answer: "" } };
+      const child: CardItem = { kind: "card", id: newId(), parentId: card.id, branch: "part", selection: c.name, ...(c.quote ? { context: c.quote } : {}), x: at.x + i * (CARD_WIDTH + ROW_GAP), y: at.y, w: CARD_WIDTH, stage: "reading", subject: c.name, clarify: { question: "", options: [], answer: "" } };
       await store.add(child);
       made.push(child);
     }

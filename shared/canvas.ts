@@ -620,8 +620,11 @@ export interface CardItem extends ItemState {
    * False when the model judged the question to have one answer.
    */
   survey?: Survey | false;
-  /** One card of a survey's row (`method`), or what they add up to (`sum`); `parentId` is the framing card. */
-  branch?: "method" | "sum";
+  /**
+   * One card of a row side by side on a bus out of its parent (`parentId`): an approach of a survey
+   * (`method`), or one of the concepts opened on a card (`part`); or what a survey's approaches add up to (`sum`).
+   */
+  branch?: "method" | "part" | "sum";
   /** Where the card's subject has been seen taught (or assumed), from the course map. */
   taught?: CourseSighting[];
   lookImage?: string;

@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 const cards = async () => ((await s.api("GET", "/api/canvases/surv0001")).body as CanvasState).items.filter((i): i is CardItem => i.kind === "card");
-const ask = async (q: string) => (await s.api("POST", "/api/canvases/surv0001/sources", { input: q, x: 0, y: 0 })).body as { card: CardItem; answer: CardItem };
+const ask = async (q: string, x = 0, y = 0) => (await s.api("POST", "/api/canvases/surv0001/sources", { input: q, x, y })).body as { card: CardItem; answer: CardItem };
 
 describe("F-SURVEY: a question answered by several approaches opens as a row", () => {
   test("one card per approach, side by side to the right, then what they add up to under them", async () => {
@@ -57,6 +57,55 @@ describe("F-SURVEY: a question answered by several approaches opens as a row", (
     assert.equal(sum.subject, "The composite record of past CO2");
     assert.ok(sum.y > row[0].y + 300, "under the row");
     assert.match(sum.context!, /Ice cores, Leaf stomata, Boron isotopes/);
+  });
+
+  test("the row goes where its whole width is free, not on top of what's there", async () => {
+    llm.on(/several distinct approaches/, { split: true, approaches: [{ name: "Ice cores", gist: "a" }, { name: "Leaf stomata", gist: "b" }], together: "Together" });
+    // The question at x 5000: its answer beside it, and the row would start at 6600, y 96. A note is there.
+    await s.api("POST", "/api/canvases/surv0001/notes", { text: "in the way", x: 6700, y: 200 });
+    const { answer } = await ask("How do we know historical CO2 concentration, again?", 5000, 0);
+    const row = await until(async () => {
+      const r = (await cards()).filter((c) => c.parentId === answer.id && c.branch === "method");
+      return r.length === 2 ? r : null;
+    }, 20000, "the row");
+    const notes = ((await s.api("GET", "/api/canvases/surv0001")).body as CanvasState).items.filter((i) => i.kind === "note");
+    for (const c of row) for (const n of notes) {
+      const overlaps = c.x < n.x + n.w && n.x < c.x + c.w && c.y < n.y + 120 && n.y < c.y + 1000;
+      assert.ok(!overlaps, `${c.subject} isn't on top of the note`);
+    }
+  });
+
+  test("asking for a card on each thing just listed opens them in a row, and those cards aren't split again", async () => {
+    llm.on(/several distinct approaches/, { split: false, approaches: [], together: "" });
+    const { card: question, answer } = await ask("How are the magnitudes of historical earthquakes determined?", 0, 20000);
+    await until(async () => ((await cards()).find((c) => c.id === answer.id)?.stage === "done" ? true : null), 20000, "the answer");
+    // Asked on the question: are there several methods? The answer lists them.
+    llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
+    llm.on(/talking with a curious/, "Yes: macroseismic intensity, and trenching faults.");
+    await s.api("POST", `/api/canvases/surv0001/cards/${question.id}/chat`, { text: "aren't there multiple methods?" });
+    await until(async () => ((await cards()).find((c) => c.id === question.id)?.chatPending === false ? true : null), 20000, "the reply");
+    // Then: a card for each. The concepts come from the conversation, not the question's words.
+    llm.on(/conversation box on a card/, { kind: "concepts", request: "a card for each method" });
+    llm.on(/You pick concepts/, (a) =>
+      a.user.includes("Reader: aren't there multiple methods?") && a.user.includes("You: Yes: macroseismic intensity")
+        ? { concepts: [{ name: "Macroseismic intensity", quote: "macroseismic intensity" }, { name: "Fault trenching", quote: "trenching faults" }] }
+        : { concepts: [{ name: "historical earthquakes", quote: "" }] },
+    );
+    // Were a card opened on these split, it would be split into these.
+    llm.on(/several distinct approaches/, { split: true, approaches: [{ name: "A", gist: "a" }, { name: "B", gist: "b" }], together: "T" });
+    await s.api("POST", `/api/canvases/surv0001/cards/${question.id}/chat`, { text: "so a card for each" });
+    const row = await until(async () => {
+      const r = (await cards()).filter((c) => c.parentId === question.id && c.branch === "part");
+      return r.length === 2 && r.every((c) => c.stage === "done") ? r.sort((a, b) => a.x - b.x) : null;
+    }, 20000, "a card for each");
+    assert.deepEqual(row.map((c) => c.subject), ["Macroseismic intensity", "Fault trenching"]);
+    assert.equal(row[0].y, row[1].y, "side by side");
+    assert.ok(row[1].x >= row[0].x + row[0].w);
+    const all = await cards();
+    for (const c of row) {
+      assert.ok(!c.survey, `${c.subject} isn't split: it's a card on part of the question, not its answer`);
+      assert.equal(all.filter((k) => k.parentId === c.id).length, 0);
+    }
   });
 
   test("a question with one answer gets one card, as before", async () => {

@@ -1690,13 +1690,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (c.branch) {
       const frame = byId.get(c.parentId);
       if (frame?.kind !== "card") return [];
-      const row = visibleCards.filter((m) => m.parentId === frame.id && m.branch === "method").sort((a, b) => a.x - b.x);
+      const row = visibleCards.filter((m) => m.parentId === frame.id && (m.branch === "method" || m.branch === "part")).sort((a, b) => a.x - b.x);
       const lit = hover === frame.id || row.some((m) => hover === m.id) || hover === c.id;
       const cls = `connector survey-line${lit ? " lit" : ""}`;
       const hcls = `survey-head${lit ? " lit" : ""}`;
       const HEAD = 9;
       const down = (x: number, y: number) => `M${x - 5} ${y - HEAD} L${x + 5} ${y - HEAD} L${x} ${y} Z`;
-      if (c.branch === "method") {
+      if (c.branch !== "sum") {
         // Drawn once, with the first card of the row.
         if (row[0]?.id !== c.id) return [];
         const y0 = frame.y + 28;
