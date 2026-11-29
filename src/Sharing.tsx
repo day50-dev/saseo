@@ -106,8 +106,10 @@ export function ShareDialog(props: {
                   <button type="button" className="secondary" onClick={() => copy(l.token)}>
                     {copied === l.token ? "Copied ✓" : "Copy"}
                   </button>
-                  <button type="button" className="secondary" aria-pressed={qr === l.token} onClick={() => setQr((q) => (q === l.token ? null : l.token))}>
-                    QR code
+                </div>
+                <div className="share-link-tools">
+                  <button type="button" className="link" aria-pressed={qr === l.token} onClick={() => setQr((q) => (q === l.token ? null : l.token))}>
+                    {qr === l.token ? "Hide the QR code" : "QR code"}
                   </button>
                   <button type="button" className="link" title="Stop this link working (whoever joined with it stays)" onClick={() => props.onRemoveLink(l.token)}>
                     Remove

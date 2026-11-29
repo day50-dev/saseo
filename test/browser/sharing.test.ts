@@ -54,7 +54,7 @@ describe("F-SHARE: sharing in the page", () => {
     const modules = (svg: string) => /stroke="#000000" d="([^"]+)"/.exec(svg)?.[1];
     assert.equal(modules(await qr.innerHTML()), modules(await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" })), "the QR code says the link");
     await shot(owner, "1-share");
-    // On a phone, the link keeps its width: the buttons go under it.
+    // On a phone, the link keeps its width.
     await op.setViewportSize({ width: 390, height: 844 });
     assert.ok((await op.locator(".share-links input").boundingBox())!.width > 200, "the link is readable on a phone");
     await shot(owner, "1-share-phone");
