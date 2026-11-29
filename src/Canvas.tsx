@@ -1700,10 +1700,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         const y0 = frame.y + 28;
         const top = Math.min(...row.map((m) => m.y));
         const busY = Math.max(y0, top - 40);
-        const stubX = frame.x + frame.w + 32;
         const centers = row.map((m) => m.x + Math.min(m.w / 2, 120));
+        // Leave by the side the row lies toward, and run the bus the whole width of the row, so it stays
+        // whole wherever the row is moved.
+        const left = (Math.min(...centers) + Math.max(...centers)) / 2 < frame.x + frame.w / 2;
+        const sideX = left ? frame.x : frame.x + frame.w;
+        const stubX = left ? frame.x - 32 : frame.x + frame.w + 32;
         const out: React.JSX.Element[] = [
-          <path key={`${frame.id}-bus`} d={`M${frame.x + frame.w} ${y0} H${stubX} V${busY} H${Math.max(stubX, ...centers)}`} className={cls} />,
+          <path
+            key={`${frame.id}-bus`}
+            d={`M${sideX} ${y0} H${stubX} V${busY} M${Math.min(stubX, ...centers)} ${busY} H${Math.max(stubX, ...centers)}`}
+            className={cls}
+          />,
         ];
         row.forEach((m, i) => {
           out.push(<path key={`${m.id}-drop`} data-card={m.id} d={`M${centers[i]} ${busY} V${m.y - HEAD}`} className={cls} />);

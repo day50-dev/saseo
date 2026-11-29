@@ -67,6 +67,15 @@ before(async () => {
       ],
     },
     {
+      id: "surv0002",
+      name: "Survey moved left",
+      items: [
+        explained("q1", "Past quakes", 2000, 0, { h: 400 }),
+        explained("m1", "Trenching", 0, 700, { parentId: "q1", branch: "method", h: 300 }),
+        explained("m2", "Tsunami sand", 800, 700, { parentId: "q1", branch: "method", h: 300 }),
+      ],
+    },
+    {
       id: "mome0001",
       name: "Moment",
       items: [
@@ -197,6 +206,18 @@ describe("F-SURVEY: a row of approaches", () => {
     assert.match((await p.locator(`${cardSel("m1")} .asked-label`).textContent())!, /One way to answer it/);
     assert.match((await p.locator(`${cardSel("s1")} .asked-label`).textContent())!, /What they add up to/);
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("moved to the left of the card that frames it, the row keeps its bus", async () => {
+    const p = await open("/c/surv0002");
+    await p.locator(cardSel("m2")).waitFor();
+    const nums = (d: string | null) => (d ?? "").match(/-?[\d.]+/g)!.map(Number);
+    const drops = await Promise.all(["m1", "m2"].map(async (id) => nums(await p.locator(`path.survey-line[data-card="${id}"]`).getAttribute("d"))[0]));
+    const bus = nums(await p.locator("path.survey-line:not([data-card])").getAttribute("d"));
+    // M side y0 H stub V busY M from busY H to: it leaves by the frame's left side and spans the row.
+    assert.equal(bus[0], 2000, "out of the side facing the row");
+    assert.ok(bus[4] <= Math.min(...drops) && bus[6] >= Math.max(...drops), `the bus ${bus.join(" ")} spans the drops ${drops.join(" ")}`);
     await p.context().close();
   });
 });
