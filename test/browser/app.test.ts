@@ -67,6 +67,11 @@ before(async () => {
       ],
     },
     {
+      id: "time0001",
+      name: "Timeline",
+      items: [explained("t1", "First thing", 0, 0), explained("t2", "Second thing", 900, 0), explained("t3", "Third thing", 1800, 0)],
+    },
+    {
       id: "surv0002",
       name: "Survey moved left",
       items: [
@@ -188,6 +193,37 @@ describe("F-SHAPES: an explanation drawn as a diagram", () => {
     await card.waitFor();
     for (const t of ["People needed Eigenvectors", "Eigenvectors in one line", "A detail about Eigenvectors"]) assert.ok((await card.textContent())!.includes(t), t);
     assert.ok((await card.locator("button", { hasText: "+" }).count()) >= 2);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-TIMELINE: what happened, in order", () => {
+  test("pointing at a step outlines what it touched and fades what came after it; clicking goes there", async () => {
+    const p = await open("/c/time0001");
+    await p.locator(cardSel("t3")).waitFor();
+    await p.locator(".timeline-btn").click();
+    const rows = p.locator(".tl-step");
+    await until(async () => (await rows.count()) === 3, 5000, "three steps");
+    assert.match((await rows.nth(0).textContent())!, /Added\s*First thing/);
+    // Removing one adds a step, and the panel follows.
+    await p.locator(`${cardSel("t2")} .remove-btn`).click();
+    await until(async () => (await rows.count()) === 4, 5000, "the removal listed");
+    assert.match((await rows.nth(3).textContent())!, /Removed\s*Second thing/);
+    assert.match((await rows.nth(1).getAttribute("class"))!, /gone/, "its adding is marked removed since");
+    // Point at the first: it's outlined, and what came later fades.
+    await rows.nth(0).hover();
+    await p.locator('.timeline-mark[data-for="t1"]').waitFor();
+    const opacity = (id: string) => p.locator(cardSel(id)).evaluate((e) => Number(getComputedStyle(e).opacity));
+    await until(async () => (await opacity("t3")) < 0.5, 3000, "the later card faded");
+    assert.equal(await opacity("t1"), 1);
+    // Away from the list, the canvas is whole again.
+    await p.mouse.move(5, 400);
+    await until(async () => (await opacity("t3")) === 1, 3000, "back");
+    assert.equal(await p.locator(".timeline-mark").count(), 0);
+    // Clicking a step goes to what it touched.
+    await rows.nth(2).click();
+    assert.match((await p.locator(cardSel("t3")).getAttribute("class"))!, /selected/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

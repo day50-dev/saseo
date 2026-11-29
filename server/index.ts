@@ -11,7 +11,7 @@ import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
-import { actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, newId, saveAsset, updateCanvas } from "./canvas.ts";
+import { actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, type User } from "./auth.ts";
 import { allSightings } from "./curriculum.ts";
@@ -333,6 +333,14 @@ app.post("/api/join/:token", async (c) => {
   const given = typeof name === "string" ? name.trim().replace(/\s+/g, " ").slice(0, 60) : "";
   const info = await joinByLink(c.req.param("token"), { id: user.id, name: given || user.name || "Someone" });
   return info ? c.json({ id: info.id, name: info.name }) : c.json({ error: "that link doesn't work any more" }, 404);
+});
+
+// Everything that happened here, oldest first, for the timeline.
+app.get("/api/canvases/:cid/timeline", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const state = await store.getState();
+  return c.json({ seq: state.seq, steps: timeline(await store.events(), state.items, c.get("user").id) });
 });
 
 // What other people did here since you last looked; the first time, nothing (you've seen it as it is).

@@ -793,6 +793,24 @@ export interface CanvasSummary extends CanvasInfo {
   pages: number;
 }
 
+/**
+ * One step in a canvas's history, for the timeline: what happened to which things, when, and by whom.
+ * Work done for a step (a card being written after it was added) belongs to it.
+ */
+export interface TimelineStep {
+  seq: number;
+  at: string;
+  what: "added" | "removed" | "restored" | "moved" | "changed" | "asked" | "goal";
+  /** The things it touched. */
+  ids: string[];
+  /** What they're called, or what was asked. */
+  label: string;
+  /** Who did it; absent for the server's own work and in old logs. */
+  by?: Actor;
+  /** Done by whoever is looking. */
+  mine?: boolean;
+}
+
 export interface LoggedEvent {
   seq: number;
   at: string;

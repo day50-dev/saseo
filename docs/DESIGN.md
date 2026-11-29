@@ -279,6 +279,7 @@ Ideas still being worked out, such as video lectures and the course map, live in
 
 - How forks are shown is a presentation question (principle 5) and is undecided. One candidate: open a history graph and traverse it.
 - Undo history currently lives in the open page and resets on reload; the log already holds what's needed to keep it.
+- The timeline (F-TIMELINE) reads the log; undo itself still lives in the open page.
 - The first card on a dense formula still tends to climb; better onramp sources and a stronger rewrite are the levers.
 - The course map's next step: flag an explanation whose own terms are usually taught later than its subject ("reaches ahead").
 - Cards start 720px wide (pages 960) and any card's right edge (or its corner grip) drags it wider or narrower; the cards it explains to its right move with its edge. Widening a card into free space automatically, when a horizontal shape needs room, is still open.

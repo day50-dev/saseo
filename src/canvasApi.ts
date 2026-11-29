@@ -1,6 +1,6 @@
 import { unreachable } from "./api.ts";
 export type { NoteHistory } from "../shared/canvas.ts";
-import type { Change, Role, ShareLink, NoteHistory, NoteItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint } from "../shared/canvas.ts";
+import type { Change, Role, ShareLink, NoteHistory, NoteItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (res.status === 401) location.reload();
@@ -57,6 +57,7 @@ export function canvasApi(cid: string) {
     removeLink: (token: string) => send("DELETE", `${base}/links/${encodeURIComponent(token)}`, {}).then((r) => json<{ ok: true }>(r)),
     removeMember: (id: string) => send("DELETE", `${base}/members/${encodeURIComponent(id)}`, {}).then((r) => json<{ ok: true }>(r)),
     /** What other people did since you last looked. */
+    timeline: () => fetch(`${base}/timeline`).then((r) => json<{ seq: number; steps: TimelineStep[] }>(r)),
     since: () => fetch(`${base}/since`).then((r) => json<{ since: number; latest: number; changes: Change[] }>(r)),
     /** You've seen everything up to `seq`. */
     seen: (seq: number) => post(`${base}/seen`, { seq }).then((r) => json<{ ok: true }>(r)),

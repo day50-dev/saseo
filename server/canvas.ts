@@ -17,6 +17,7 @@ import {
   type Item,
   type ItemPatch,
   type LoggedEvent,
+  type TimelineStep,
   MIN_CHILD_GAP,
   type Move,
   type ReaderNote,
@@ -285,6 +286,54 @@ export function changesSince(events: LoggedEvent[], since: number, me: string, i
   // Goals aren't items: they're named by their text.
   for (const c of out.values()) if (c.what === "goal") c.label = "a goal";
   return [...out.values()].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/**
+ * The canvas's whole history as steps, oldest first: one per thing someone did. A card's writing
+ * after it was added, and a run of drags of the same things, fold into the step that began them.
+ */
+export function timeline(events: LoggedEvent[], items: Item[], me: string): TimelineStep[] {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const steps: TimelineStep[] = [];
+  /** Each thing's latest step, to fold follow-on work into. */
+  const last = new Map<string, TimelineStep>();
+  const name = (ids: string[]) => (ids.length > 1 ? `${labelOf(byId.get(ids[0]))} and ${ids.length - 1} more` : labelOf(byId.get(ids[0])));
+  const ms = (iso: string) => Date.parse(iso);
+  const sameBy = (a?: Actor, b?: Actor) => (a?.id ?? "") === (b?.id ?? "");
+  const push = (e: LoggedEvent, what: TimelineStep["what"], ids: string[], label = name(ids)) => {
+    const step: TimelineStep = { seq: e.seq, at: e.at, what, ids, label, ...(e.by ? { by: e.by, mine: e.by.id === me } : {}) };
+    steps.push(step);
+    for (const id of ids) last.set(id, step);
+  };
+  for (const e of events) {
+    const ev = e.event;
+    if (ev.type === "add") {
+      if (ev.item.kind !== "region") push(e, "added", [ev.item.id]);
+    } else if (ev.type === "hide" || ev.type === "show") {
+      const ids = ev.ids.filter((id) => byId.get(id)?.kind !== "region");
+      if (ids.length) push(e, ev.type === "hide" ? "removed" : "restored", ids);
+    } else if (ev.type === "move") {
+      const ids = ev.moves.map((m) => m.id);
+      const prev = steps.at(-1);
+      // One drag after another of the same things is one rearrangement.
+      if (prev?.what === "moved" && sameBy(prev.by, e.by) && prev.ids.join() === ids.join() && ms(e.at) - ms(prev.at) < 60_000) prev.at = e.at;
+      else push(e, "moved", ids);
+    } else if (ev.type === "update") {
+      const p = ev.patch;
+      if (!("ext" in p || "text" in p || "sem" in p || "object" in p || "tint" in p || "bookmarked" in p)) continue;
+      // A card being written, or grown, soon after it was added or changed belongs to that step.
+      const prev = last.get(ev.id);
+      if (prev && (prev.what === "added" || prev.what === "changed") && (!e.by || sameBy(prev.by, e.by)) && ms(e.at) - ms(prev.at) < 10 * 60_000) continue;
+      push(e, "changed", [ev.id]);
+    } else if (ev.type === "chat") {
+      if (ev.message.role !== "user") continue;
+      const t = ev.message.text.trim();
+      push(e, "asked", [ev.id], t.length > 80 ? `${t.slice(0, 80)}…` : t);
+    } else if (ev.type === "goal") {
+      push(e, "goal", ev.goal.cards.filter((id) => byId.has(id)), ev.goal.text);
+    }
+  }
+  return steps;
 }
 
 /** A new canvas holding a copy of everything on another, as of now. */

@@ -1,8 +1,9 @@
 import { GoalsPanel } from "./GoalsPanel.tsx";
 import { Logo } from "./Logo.tsx";
+import { TimelinePanel } from "./Timeline.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, VIDEO_WIDTH, type Tint } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { Note } from "./Note.tsx";
 import { Card, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
@@ -128,6 +129,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [changes, setChanges] = useState<Change[] | null>(null);
   const [latestSeen, setLatestSeen] = useState(0);
   const [reviewing, setReviewing] = useState(false);
+  // The timeline: what happened here in order, and the step being pointed at.
+  const [timelineOpen, setTimelineOpen] = useState(false);
+  const [steps, setSteps] = useState<TimelineStep[] | null>(null);
+  const [pointed, setPointed] = useState<TimelineStep | null>(null);
   const viewOnly = role === "viewer";
   const [notFound, setNotFound] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
@@ -1502,6 +1507,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return of(selected) ?? of(newest?.id);
   })();
 
+  // The timeline follows the canvas while it's open.
+  useEffect(() => {
+    if (!timelineOpen) return;
+    let live = true;
+    api.timeline().then((t) => live && setSteps(t.steps), (e) => live && setError(`Couldn't load the timeline: ${e}`));
+    return () => {
+      live = false;
+    };
+  }, [timelineOpen, seq]);
+  // When each thing first came, so pointing at a step can fade what came after it.
+  const cameAt = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of steps ?? []) if (s.what === "added") for (const id of s.ids) if (!m.has(id)) m.set(id, s.seq);
+    return m;
+  }, [steps]);
+  const later = pointed ? [...cameAt].filter(([, at]) => at > pointed.seq).map(([id]) => id) : [];
+
   const focusOn = (id: string) => {
     const item = byId.get(id);
     const el = stageRef.current;
@@ -1937,6 +1959,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
           <button
             type="button"
+            className={timelineOpen ? "on timeline-btn" : "secondary timeline-btn"}
+            title="Everything that happened here, in order: point at a step to see it on the canvas"
+            onClick={() => {
+              setTimelineOpen(!timelineOpen);
+              setPointed(null);
+            }}
+          >
+            Timeline
+          </button>
+          <button
+            type="button"
             className={goalsOpen ? "on goals-btn" : "secondary goals-btn"}
             title="What you're after, and what it took to get there"
             onClick={() => {
@@ -2039,6 +2072,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           // --zoom lets handles keep the same size on screen at any zoom.
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, ["--zoom" as string]: view.scale }}
         >
+          {/* The timeline's step being pointed at: what it touched, outlined; what came after it, faded. */}
+          {pointed && later.length > 0 && (
+            <style>{`${later.map((id) => { const e = CSS.escape(id); return `.world [data-card-id="${e}"], .world [data-note-id="${e}"], .world [data-image-id="${e}"]`; }).join(", ")} { opacity: 0.12; transition: opacity 0.15s; }`}</style>
+          )}
+          {pointed?.ids.map((id) => {
+            const item = byId.get(id);
+            if (!item || item.kind === "region") return null;
+            const h = item.kind === "card" ? cardHeight(item) : item.kind === "note" ? (heights[item.id] ?? item.h ?? 70) : item.h;
+            return <div key={`tl-${id}`} className="timeline-mark" data-for={id} style={{ left: item.x - 8, top: item.y - 8, width: item.w + 16, height: h + 16 }} />;
+          })}
           {/* What others changed since you last looked, outlined in their colour until gone through. */}
           {(changes ?? []).map((c) => {
             const item = byId.get(c.id);
@@ -2507,6 +2550,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             await refresh();
           }}
           onClose={() => setShareOpen(false)}
+        />
+      )}
+      {timelineOpen && (
+        <TimelinePanel
+          steps={steps}
+          present={(id) => byId.has(id)}
+          onPoint={setPointed}
+          onShow={(s) => {
+            const id = s.ids.find((i) => byId.has(i));
+            if (id) focusOn(id);
+          }}
+          onClose={() => {
+            setTimelineOpen(false);
+            setPointed(null);
+          }}
         />
       )}
       {goalsOpen && (
