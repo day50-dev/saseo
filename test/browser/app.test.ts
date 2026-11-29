@@ -30,6 +30,8 @@ before(async () => {
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
+    { id: "far00001", name: "Far", items: [explained("f1", "One", 0, 0, { h: 600 }), explained("f2", "Two", 900, 0, { h: 600 }), explained("f3", "Three", 1800, 0, { h: 600 })] },
+    { id: "far00002", name: "Far group", items: [explained("g1", "One", 0, 0, { h: 600 }), explained("g2", "Two", 900, 0, { h: 600 }), explained("g3", "Stays", 1800, 0, { h: 600 })] },
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
     {
@@ -716,6 +718,52 @@ describe("F-PICK: Shift-drag a box round things to delete them together", () => 
     await p.locator('button[aria-label="Undo"][title^="Undo delete"]').waitFor();
     await p.keyboard.press("Control+z");
     await until(async () => (await state("pick0001")).every((i) => !i.hidden), 5000, "undo brings them back");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-FAR: zoomed far out, cards are easy to move", () => {
+  // Opens a canvas at 10%, the way the page remembers a view.
+  const farOpen = async (id: string) => {
+    const p = await open(`/c/${id}`);
+    await p.evaluate((id) => localStorage.setItem(`librarian.view.${id}`, JSON.stringify({ x: 100, y: 150, scale: 0.1 })), id);
+    await p.reload();
+    await p.locator(".card-item.far-out").first().waitFor();
+    return p;
+  };
+  const at = async (id: string, cid: string) => (await state(cid)).find((i) => i.id === id) as CardItem;
+  const drag = async (p: Page, from: { x: number; y: number }, dx: number, dy: number, shift = false) => {
+    if (shift) await p.keyboard.down("Shift");
+    await p.mouse.move(from.x, from.y);
+    await p.mouse.down();
+    for (let i = 1; i <= 8; i++) await p.mouse.move(from.x + (dx * i) / 8, from.y + (dy * i) / 8);
+    await p.mouse.up();
+    if (shift) await p.keyboard.up("Shift");
+  };
+
+  test("a drag from the middle of a card's words moves the card, and selects no text", async () => {
+    const p = await farOpen("far00001");
+    const b = (await p.locator(cardSel("f2")).boundingBox())!;
+    await drag(p, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, 0, 40);
+    await until(async () => (await at("f2", "far00001")).y > 300, 5000, "f2 moved down");
+    assert.equal(await p.evaluate(() => String(window.getSelection())), "");
+    assert.equal((await at("f1", "far00001")).y, 0, "the others stay");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("a shift-drag box started on a card picks several; dragging one moves them all", async () => {
+    const p = await farOpen("far00002");
+    const g1 = (await p.locator(cardSel("g1")).boundingBox())!;
+    const g2 = (await p.locator(cardSel("g2")).boundingBox())!;
+    // From inside the first card, across into the second (not as far as the third).
+    await drag(p, { x: g1.x + 10, y: g1.y + 10 }, g2.x + 20 - g1.x - 10, 20, true);
+    await p.locator(".picked-bar").getByText("2 selected").waitFor();
+    await drag(p, { x: g2.x + g2.width / 2, y: g2.y + g2.height / 2 }, 0, 50);
+    await until(async () => (await at("g1", "far00002")).y > 300 && (await at("g2", "far00002")).y > 300, 5000, "both moved");
+    assert.equal((await at("g3", "far00002")).y, 0, "the one not picked stays");
+    assert.equal((await at("g1", "far00002")).y, (await at("g2", "far00002")).y, "moved together, by the same amount");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

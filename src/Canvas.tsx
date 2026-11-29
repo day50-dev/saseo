@@ -29,6 +29,7 @@ const GAP = 64; // horizontal gap between a source and its explanations
 const STACK_GAP = 24; // vertical gap between cards in one column
 const GRIP = 30; // screen pixels above an image taken by its grip
 const PENDING_HEIGHT = 900; // space reserved for a card that hasn't been written yet; diagram cards run 700-1100px
+const FAR_OUT = 0.4; // below this zoom a card's words are too small to read, so a drag anywhere on it moves it
 const MAX_IMAGE_WIDTH = 900;
 
 /** Where a canvas opens: full size on a desk, zoomed so a card fits across on a phone. */
@@ -188,6 +189,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   // Holding Space pans from anywhere, even over a slide (where a drag draws a box).
   const panning = spaceHeld;
+  // Below this zoom the words are too small to read or select: a drag on a card or image moves it.
+  const farOut = view.scale < FAR_OUT;
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -770,12 +773,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return () => el.removeEventListener("wheel", stop);
   }, []);
 
-  // Shift-drag draws a box: whatever it touches is picked, to delete together. It starts anywhere
-  // but inside a card (where Shift extends a selection of words) or on a control.
+  // Shift-drag draws a box: whatever it touches is picked, to move or delete together. It starts
+  // anywhere but on a control, or inside a card while its words are readable (there Shift extends a
+  // selection of words); zoomed far out, cards are most of what's on screen, so it starts on them too.
   const onStagePointerDownCapture = (e: React.PointerEvent) => {
     if (!e.shiftKey || e.button !== 0 || panning) return;
     const t = e.target as HTMLElement;
-    if (t.closest("button, a, input, textarea, select, [data-card-id], .relation-menu, .picked-bar")) return;
+    if (t.closest("button, a, input, textarea, select, .relation-menu, .picked-bar")) return;
+    if (!farOut && t.closest("[data-card-id]")) return;
     e.preventDefault();
     e.stopPropagation();
     const p = toWorld(e.clientX, e.clientY);
@@ -885,10 +890,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   const startMove = (rootId: string, e: React.PointerEvent) => {
     if (panning || e.button !== 0) return;
-    setSelected(rootId);
     e.stopPropagation();
     e.preventDefault();
-    const ids = subtree(rootId);
+    // One of several picked (a shift-drag box): they all move together, each with what hangs off it.
+    const group = picked.has(rootId) && picked.size > 1;
+    if (!group) setSelected(rootId);
+    const ids = group ? [...new Set([...picked].flatMap((id) => subtree(id)))] : subtree(rootId);
     const orig: Record<string, { x: number; y: number }> = {};
     for (const id of ids) {
       const i = byId.get(id);
@@ -898,7 +905,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // source slides out to the nearest free edge.
     const root = byId.get(rootId);
     let avoid: NonNullable<typeof drag>["avoid"] = null;
-    if (root?.kind === "card" && !root.relates) {
+    if (!group && root?.kind === "card" && !root.relates) {
       const s = sourceBox(root);
       const g = MIN_CHILD_GAP;
       if (s) avoid = { box: { left: s.left - g, right: s.right + g, top: s.top - g, bottom: s.bottom + g }, w: root.w, h: cardHeight(root), x0: root.x, y0: root.y };
@@ -2107,6 +2114,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onPointerDown={(e) => {
                 // Holding Space, the event bubbles to the stage, which pans.
                 if (e.button !== 0 || panning) return;
+                // Zoomed far out, a drag on the image moves it rather than drawing a box (a finger still draws).
+                if (farOut && e.pointerType !== "touch") return startMove(img.id, e);
                 e.stopPropagation();
                 const p = toWorld(e.clientX, e.clientY);
                 setDraft({ imageId: img.id, start: p, end: p });
@@ -2367,6 +2376,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 }
               }}
               onGrab={(e) => startMove(c.id, e)}
+              farOut={farOut}
               onResize={(e) => startResize(c.id, e)}
               resizeArmed={resizeArmed === c.id}
               onPortDown={(side, e) => startLink(c.id, side, e)}
@@ -2440,7 +2450,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       {picked.size > 0 && (
         <div className="picked-bar" role="toolbar">
           <span>
-            {picked.size} selected <span className="muted small">· Shift-drag to add more</span>
+            {picked.size} selected <span className="muted small">· drag one to move them all · Shift-drag to add more</span>
           </span>
           <button type="button" className="danger" onClick={deletePicked} title="Delete them and what hangs off them (Delete). Undo brings them back.">
             Delete

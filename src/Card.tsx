@@ -146,6 +146,8 @@ export function Card(props: {
   onResize: (e: React.PointerEvent) => void;
   /** By touch, its border was tapped: a drag on it now resizes. */
   resizeArmed?: boolean;
+  /** Zoomed far out: the words are too small to read or select, so a drag anywhere on the card moves it. */
+  farOut?: boolean;
   onRemove: () => void;
   onRetry: () => void;
   /** Answers the librarian's question; "" means just explain. */
@@ -287,12 +289,16 @@ export function Card(props: {
     <div
       ref={ref}
       data-card-id={card.id}
-      className={`card-item ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
+      className={`card-item ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
       style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z }}
       onPointerEnter={() => props.onHover(true)}
       onPointerLeave={() => props.onHover(false)}
       onMouseUp={onMouseUp}
       onClick={onClick}
+      // Zoomed far out, the whole card is the handle (a mouse or pen; a finger still pans).
+      onPointerDownCapture={(e) => {
+        if (props.farOut && e.pointerType !== "touch" && e.button === 0) props.onGrab(e);
+      }}
       // The card's padding is a handle too, so there's always somewhere to grab.
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) props.onGrab(e);
