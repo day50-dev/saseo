@@ -1377,17 +1377,17 @@ async function placeBeside(store: CanvasStore, from: CardItem): Promise<{ x: num
   return { x, y };
 }
 
-const QUERY = `Write a short web search query, 2-6 plain words, for material on what the reader asked for, given the card it was asked about.
-Beginner material, unless they ask for something else (academic, from universities, advanced, by historians…): then put
-that in the query ("university lecture", "historian", "seminar").
-Never use terms specific to the page or paper. Return JSON only: {"searchQuery": "..."}`;
+const QUERY = `Write a web search that would find what the reader asked for, given the card it was asked about.
+Use the words the people who write such material would use: the field's own names for the topic and its methods when they
+want depth, plain words when they want an introduction.
+Return JSON only: {"searchQuery": "..."} (a few words).`;
 
-async function queryFor(request: string, about: string, fallback: string): Promise<string> {
+async function queryFor(request: string, about: string, fallback: string, finding: string): Promise<string> {
   const config = await loadConfig();
   try {
     const r = await chatJson<{ searchQuery?: string }>(config.llm, [
       { role: "system", content: QUERY },
-      { role: "user", content: `The card is about: ${about}\n\nThey asked for: ${request}` },
+      { role: "user", content: `The card is about: ${about}\n\nThey asked for: ${request}\n\nThe search is for ${finding}.` },
     ]);
     return str(r.searchQuery) || fallback;
   } catch {
@@ -1543,8 +1543,8 @@ export function makeObject(store: CanvasStore, cardId: string) {
       await store.update(cardId, { stage: "done", subject: g.title, object: { type: "gallery", ...g } });
     } else if (card.objectKind === "links") {
       await store.update(cardId, { stage: "searching" });
-      const q = await queryFor(request, about.text, `${about.name} introduction`);
-      const links = await search(`${q} introduction`);
+      const q = await queryFor(request, about.text, `${about.name} introduction`, "pages to read");
+      const links = await search(q);
       if (!links.length) throw new Error(`Nothing found for "${q}".`);
       await store.update(cardId, { stage: "done", subject: `Reading: ${request}`, object: { type: "links", links } });
     } else if (card.objectKind === "papers") {
@@ -1606,8 +1606,8 @@ export function makeObject(store: CanvasStore, cardId: string) {
     } else if (card.objectKind === "table") {
       // Figures come off real pages, credited; the previous table, when it's being redone, to change.
       await store.update(cardId, { stage: "searching" });
-      const q = await queryFor(request, about.text, `${about.name} statistics`);
-      const found = await search(`${q} data`);
+      const q = await queryFor(request, about.text, `${about.name} statistics`, "pages with the data or figures");
+      const found = await search(q);
       await store.update(cardId, { stage: "writing" });
       const before = card.replaced?.object.type === "table" ? card.replaced.object : undefined;
       const table = await makeTable(request, about.text, found, before);
