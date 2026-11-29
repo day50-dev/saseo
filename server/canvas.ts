@@ -1,5 +1,6 @@
 // Canvases: each is an append-only log (data/canvases/<id>.jsonl) named in data/canvases/index.json.
 // Image assets (data/assets/) are shared, stored by content hash.
+import { changed } from "./live.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { appendFile, copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -515,6 +516,7 @@ export class CanvasStore {
       await mkdir(CANVAS_DIR, { recursive: true });
       await appendFile(this.logPath, `${JSON.stringify(logged)}\n`);
       apply(s, logged);
+      changed(this.id, logged.seq);
       return logged;
     });
     this.queue = run.catch(() => {});

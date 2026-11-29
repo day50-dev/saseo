@@ -67,6 +67,7 @@ before(async () => {
       ],
     },
     { id: "camr0001", name: "Camera", items: [explained("c1", "Algebra", 0, 0)] },
+    { id: "livb0001", name: "Two devices", items: [explained("l1", "Algebra", 0, 0)] },
     {
       id: "time0001",
       name: "Timeline",
@@ -563,6 +564,30 @@ describe("F-CAMERA: the live camera on the canvas", () => {
     await until(async () => (await p.locator(".camera-item").count()) === 0, 5000, "gone from the canvas");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-LIVE: one canvas on a phone and a desktop", () => {
+  test("the phone's camera shows on the desktop a still a second; snapping it there puts the photo on both, at once", async () => {
+    const phone = await open("/c/livb0001", 900, 1000);
+    const desk = await open("/c/livb0001", 1600, 1000);
+    await phone.locator(cardSel("l1")).waitFor();
+    await desk.locator(cardSel("l1")).waitFor();
+    // The phone puts its camera on the canvas: the desktop sees the camera appear, then its stills.
+    await phone.locator(".camera-btn").click();
+    await phone.waitForFunction(() => (document.querySelector(".camera-item video.camera-live") as HTMLVideoElement | null)?.videoWidth! > 0);
+    const remote = desk.locator(".camera-item .camera-remote img");
+    await remote.waitFor({ timeout: 10000 });
+    await desk.waitForFunction(() => (document.querySelector(".camera-item .camera-remote img") as HTMLImageElement | null)?.naturalWidth! > 0);
+    assert.match(await desk.locator(".camera-remote-note").innerText(), /From your other device/);
+    // Snap on the desktop: the photo is the phone's still, and the phone shows it too, without reloading.
+    await desk.locator(".camera-item .video-stop").click();
+    await until(async () => (await state("livb0001")).some((i) => i.kind === "image" && !i.camera), 10000, "the photo");
+    const photo = (await state("livb0001")).find((i) => i.kind === "image" && !i.camera)!;
+    await phone.locator(`img.source-image[data-image-id="${photo.id}"]`).waitFor({ timeout: 5000 });
+    assert.deepEqual(errorsOf(desk), []);
+    await phone.context().close();
+    await desk.context().close();
   });
 });
 

@@ -21,6 +21,8 @@ import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from
 import { saveGoal } from "./goals.ts";
 import { lookAtWork } from "./work.ts";
 import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections } from "./explain.ts";
+import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
+import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
@@ -379,6 +381,50 @@ app.get("/api/assets/:name", async (c) => {
   }
 });
 
+// Every open copy of a canvas hears what changes on it, as it happens (server-sent events).
+app.get("/api/canvases/:cid/live", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const client = (c.req.query("client") ?? "").slice(0, 64) || newId();
+  // Not buffered or compressed on the way (Apache, nginx): each event goes out as it's written.
+  c.header("Cache-Control", "no-cache, no-transform");
+  c.header("X-Accel-Buffering", "no");
+  return streamSSE(c, async (stream) => {
+    let open = true;
+    const off = listenLive(store.id, { client, send: (event, data) => void stream.writeSSE({ event, data: JSON.stringify(data) }).catch(() => {}) });
+    stream.onAbort(() => {
+      open = false;
+      off();
+    });
+    // A comment now and then keeps the connection from looking idle to anything in between.
+    while (open) {
+      await stream.write(": ping\n\n").catch(() => (open = false));
+      await stream.sleep(20_000);
+    }
+    off();
+  });
+});
+
+// A camera's newest still, shared about once a second while another copy of the canvas is open.
+app.post("/api/canvases/:cid/camera/:id/frame", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const item = await store.findItem(c.req.param("id"));
+  if (item?.kind !== "image" || !item.camera) return c.json({ error: "not a camera" }, 404);
+  const jpeg = Buffer.from(await c.req.arrayBuffer());
+  if (!jpeg.length || jpeg.length > 1_500_000 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return c.json({ error: "a JPEG under 1.5 MB" }, 400);
+  putFrame(store.id, item.id, (c.req.query("client") ?? "").slice(0, 64), jpeg);
+  return c.json({ ok: true });
+});
+
+app.get("/api/canvases/:cid/camera/:id/frame", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const f = latestFrame(store.id, c.req.param("id"), 60_000);
+  if (!f) return c.json({ error: "no picture from this camera lately" }, 404);
+  return c.body(new Uint8Array(f.jpeg), 200, { "content-type": "image/jpeg", "cache-control": "no-store" });
+});
+
 // A live camera on the canvas: a frame like a video's, showing whoever looks at it their own camera.
 app.post("/api/canvases/:cid/camera", async (c) => {
   const store = await canvasFor(c);
@@ -517,6 +563,12 @@ app.post("/api/canvases/:cid/call", async (c) => {
   if (body.context && cam !== undefined && !(typeof cam === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(cam) && cam.length < 4_000_000)) delete body.context.camera;
   const text = body.text?.trim().slice(0, 2000);
   if (!text) return c.json({ error: "text is required" }, 400);
+  // No camera on this device, but one on another open copy of the canvas (the phone held over the
+  // paper): its newest still is what the librarian can look at.
+  if (!body.context?.camera) {
+    const f = latestFrame(store.id);
+    if (f) body.context = { ...body.context, camera: `data:image/jpeg;base64,${f.jpeg.toString("base64")}` };
+  }
   // A stray syllable or noise gets no answer at all (the call goes on listening).
   if (!substantive(text) && body.context?.picked === undefined) return c.json({ say: "" });
   const turn = await callTurn(store, text, body.pointing ?? {}, Array.isArray(body.history) ? body.history.slice(-12) : [], {

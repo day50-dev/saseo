@@ -24,6 +24,10 @@ export function CameraView({
   startOn = false,
   onSnap,
   onResize,
+  share = false,
+  remoteAt,
+  frameUrl,
+  onFrame,
 }: {
   item: ImageItem;
   z: number | undefined;
@@ -33,6 +37,13 @@ export function CameraView({
   /** A frame snapped: put it on the canvas as a photo. */
   onSnap: (file: File) => Promise<void>;
   onResize: (e: React.PointerEvent) => void;
+  /** Another copy of the canvas is open (your other device): share a still about once a second. */
+  share?: boolean;
+  /** When the newest still from this camera on another device arrived, if one has. */
+  remoteAt?: number;
+  /** Where that still is. */
+  frameUrl?: string;
+  onFrame?: (jpeg: Blob) => Promise<void>;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -73,6 +84,37 @@ export function CameraView({
     };
   }, [on, which]);
 
+  // While it's on and another copy of the canvas is open, a still about once a second goes to it.
+  const sendFrame = useRef(onFrame);
+  sendFrame.current = onFrame;
+  useEffect(() => {
+    if (!on || !share) return;
+    let busyNow = false;
+    const t = setInterval(() => {
+      const v = videoRef.current;
+      if (!v?.videoWidth || busyNow || !sendFrame.current) return;
+      const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(v.videoWidth * k);
+      c.height = Math.round(v.videoHeight * k);
+      c.getContext("2d")?.drawImage(v, 0, 0, c.width, c.height);
+      busyNow = true;
+      c.toBlob((b) => {
+        if (!b) return void (busyNow = false);
+        void sendFrame.current!(b).finally(() => (busyNow = false));
+      }, "image/jpeg", 0.75);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [on, share]);
+  // The other device's camera, while its stills keep coming (looked at again every few seconds).
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!remoteAt) return;
+    const t = setInterval(() => setNow(Date.now()), 3000);
+    return () => clearInterval(t);
+  }, [remoteAt]);
+  const remote = !on && remoteAt !== undefined && Math.max(now, remoteAt) - remoteAt < 15_000 && frameUrl ? `${frameUrl}?t=${remoteAt}` : null;
+
   const flip = async () => {
     const all = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === "videoinput");
     const now = stream.current?.getVideoTracks()[0]?.getSettings().deviceId;
@@ -82,10 +124,13 @@ export function CameraView({
 
   const snap = async () => {
     const v = videoRef.current;
-    if (!v || busy) return;
+    if ((!v && !remote) || busy) return;
     setBusy(true);
     try {
-      const file = await snapFrame(v);
+      // From the other device: its newest still.
+      const file = v
+        ? await snapFrame(v)
+        : await fetch(remote!).then(async (r) => (r.ok ? new File([await r.blob()], `Camera ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.jpg`, { type: "image/jpeg" }) : null));
       if (file) await onSnap(file);
     } finally {
       setBusy(false);
@@ -104,6 +149,16 @@ export function CameraView({
       <div className="video-frame" style={{ height: item.h }}>
         {on ? (
           <video ref={videoRef} className={`video-own camera-live ${mirrored ? "mirrored" : ""}`} muted playsInline autoPlay aria-label="Your camera" />
+        ) : remote ? (
+          <div className="camera-remote">
+            <img src={remote} alt="Your other device's camera" draggable={false} />
+            <span className="camera-remote-note">
+              From your other device, a picture a second ·{" "}
+              <button type="button" className="link" onClick={() => setOn(true)}>
+                use this one's camera
+              </button>
+            </span>
+          </div>
         ) : (
           <div className="video-wait camera-off">
             <button type="button" onClick={() => setOn(true)}>
@@ -114,7 +169,7 @@ export function CameraView({
         )}
       </div>
       <div className="video-bar" style={{ height: STOP_BAR }}>
-        <button type="button" className="video-stop" disabled={!on || busy} onClick={snap} title="Snap this frame onto the canvas, to box what you want explained">
+        <button type="button" className="video-stop" disabled={(!on && !remote) || busy} onClick={snap} title="Snap this frame onto the canvas, to box what you want explained">
           {busy ? (
             <>
               <span className="spinner" /> Snapping the frame…

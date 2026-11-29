@@ -249,6 +249,33 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     refresh();
   }, [refresh]);
 
+  // Live: every open copy of this canvas (your phone and your desktop, say) hears what changes as it
+  // happens, and sees the camera's stills from the other.
+  const [clientId] = useState(() => Math.random().toString(36).slice(2, 12));
+  const [viewers, setViewers] = useState(1);
+  const [frames, setFrames] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    const es = new EventSource(`/api/canvases/${encodeURIComponent(canvasId)}/live?client=${clientId}`);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => {
+      clearTimeout(t);
+      t = setTimeout(refresh, 150);
+    };
+    es.addEventListener("changed", soon);
+    // Back after a dropped connection: catch up on what was missed.
+    es.addEventListener("open", soon);
+    es.addEventListener("viewers", (e) => setViewers(JSON.parse((e as MessageEvent).data).n));
+    es.addEventListener("frame", (e) => {
+      const f = JSON.parse((e as MessageEvent).data) as { id: string; at: number };
+      setFrames((all) => ({ ...all, [f.id]: f.at }));
+    });
+    return () => {
+      clearTimeout(t);
+      es.close();
+    };
+  }, [canvasId, clientId, refresh]);
+
   // Poll only while some card is still being written.
   const pending = items.some(
     (i) =>
@@ -2204,6 +2231,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 selected={selected === img.id || picked.has(img.id)}
                 startOn={cameraStart === img.id}
                 onSnap={(file) => snapFrom(img, file)}
+                share={viewers > 1}
+                remoteAt={frames[img.id]}
+                frameUrl={`/api/canvases/${encodeURIComponent(canvasId)}/camera/${img.id}/frame`}
+                onFrame={(jpeg) => fetch(`/api/canvases/${encodeURIComponent(canvasId)}/camera/${img.id}/frame?client=${clientId}`, { method: "POST", headers: { "content-type": "image/jpeg" }, body: jpeg }).then(() => {})}
                 onResize={(e) => startVideoResize(img.id, e)}
               />
             ))}
