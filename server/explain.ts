@@ -26,6 +26,7 @@ import { runSearch } from "./providers.ts";
 import { partialSvg, sanitizeSvg, svgLabels } from "./svg.ts";
 import { makeGraph, makePlot, makeTable } from "./figures.ts";
 import { makeMap } from "./maps.ts";
+import { captions, videoInfo } from "./video.ts";
 
 const IDENTIFY = `You help a curious, intelligent reader who is not a specialist. They selected part of an image because they don't understand it.
 The first image is the whole page with a red rectangle around their selection. The second image is the selection enlarged.
@@ -1394,45 +1395,89 @@ async function queryFor(request: string, about: string, fallback: string): Promi
   }
 }
 
-/** Each video's channel, from YouTube's oEmbed (no key needed); left out where it can't be had. */
-async function withChannels(videos: Video[]): Promise<Video[]> {
-  return Promise.all(
-    videos.map(async (v) => {
+const VIDEO_QUERIES = `Write YouTube searches that would find videos on what the reader asked for, given the card it was asked about.
+Use the words the people who make such videos would put in their titles: the field's own names for the topic and its
+methods when they want depth, plain words when they want an introduction.
+Return JSON only: {"queries": ["...", "...", "..."]} (one to three searches, each a few words).`;
+
+/** The searches for videos on a request: the model's, or the fallback alone. */
+async function videoQueries(request: string, about: string, fallback: string): Promise<string[]> {
+  try {
+    const r = await chatJson<{ queries?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: VIDEO_QUERIES },
+      { role: "user", content: `The card is about: ${about}\n\nThey asked for: ${request}` },
+    ]);
+    const qs = (Array.isArray(r.queries) ? r.queries : []).map((q) => str(q).trim()).filter(Boolean).slice(0, 3);
+    return qs.length ? qs : [fallback];
+  } catch {
+    return [fallback];
+  }
+}
+
+// yt-dlp is a process per call: a handful at a time, not fifteen at once.
+let looking = 0;
+const lookQueue: (() => void)[] = [];
+async function oneAtATime<T>(f: () => Promise<T>): Promise<T> {
+  if (looking >= 4) await new Promise<void>((r) => lookQueue.push(r));
+  looking++;
+  try {
+    return await f();
+  } finally {
+    looking--;
+    lookQueue.shift()?.();
+  }
+}
+
+/** What a video is, for judging it: who posted it, how long it is, its description and what is said in it. */
+async function videoDossier(v: Video): Promise<{ video: Video; text: string }> {
+  const [info, caps] = await oneAtATime(() => Promise.all([videoInfo(v.videoId).catch(() => null), captions(v.videoId).catch(() => [])]));
+  const said = caps.map((c) => c.text).join(" ");
+  // The opening says what it sets out to cover; stretches from later say what it actually does.
+  const stretches = said.length <= 3000 ? said : [said.slice(0, 1500), ...[0.3, 0.55, 0.8].map((f) => `… ${said.slice(Math.floor(said.length * f), Math.floor(said.length * f) + 500)}`)].join(" ");
+  const video = { ...v, ...(info?.title ? { title: info.title } : {}), ...(info?.channel ? { channel: info.channel } : {}) };
+  const text = [
+    `Title: ${video.title}`,
+    `Channel: ${video.channel ?? "unknown"}`,
+    info?.duration ? `Length: ${clockOf(info.duration)}` : "",
+    info?.description ? `Description: ${info.description.slice(0, 1200)}` : `Search snippet: ${v.snippet}`,
+    stretches ? `What is said in it (captions):\n${stretches}` : "(no captions)",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return { video, text };
+}
+
+const JUDGE_VIDEO = `A reader asked for videos. Here is one found for them. Would it give them what they asked for?
+Return JSON only: {"fits": true | false, "score": 0-10 (how well it fits), "why": "a few words"}`;
+
+/**
+ * The videos that give the reader what they asked for, best first: each judged on its own against
+ * what it actually is (its channel, description and captions), not just its title.
+ */
+export async function judgeVideos(videos: Video[], request: string, subject: string): Promise<Video[]> {
+  const config = await loadConfig();
+  let failed = 0;
+  const judged = await Promise.all(
+    videos.map(async (found) => {
+      let v = found;
       try {
-        const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(v.url)}`, { signal: AbortSignal.timeout(5000) });
-        const j = r.ok ? ((await r.json()) as { author_name?: string; title?: string }) : {};
-        return { ...v, ...(j.author_name ? { channel: j.author_name } : {}), ...(j.title ? { title: j.title } : {}) };
+        const d = await videoDossier(found);
+        v = d.video;
+        const r = await chatJson<{ fits?: unknown; score?: unknown }>(config.llm, [
+          { role: "system", content: JUDGE_VIDEO },
+          { role: "user", content: `They asked for: ${request}\nThe card they asked on: ${subject}\n\n${d.text}` },
+        ]);
+        return { v, fits: r.fits === true, score: Number(r.score) || 0 };
       } catch {
-        return v;
+        failed++;
+        return { v, fits: false, score: 0 };
       }
     }),
   );
-}
-
-const JUDGE_VIDEOS = `You pick videos for a reader, from search results. Each has a title, the channel that posted it, and a snippet.
-Judge each against what the reader asked for, using the channel as much as the title:
-- If they asked for academic, scholarly or university material: prefer universities, museums, research institutes,
-  named professors and historians, conference or seminar talks; leave out general entertainment and explainer channels.
-- Otherwise prefer clear explanations of the subject from reliable channels.
-- Always leave out videos that aren't about the subject, reaction videos, and clips with no substance.
-Return JSON only: {"pick": [indices of the videos to show, best first, at most 6]}. An empty list if none fit.`;
-
-/** The videos that fit the request, best first (as found, if the judging fails). */
-async function judgeVideos(videos: Video[], request: string, subject: string): Promise<Video[]> {
-  if (videos.length <= 1) return videos;
-  try {
-    const list = videos.map((v, i) => `[${i}] ${v.title} | channel: ${v.channel ?? "unknown"} | ${v.snippet.slice(0, 160)}`).join("\n");
-    const r = await chatJson<{ pick?: unknown }>((await loadConfig()).llm, [
-      { role: "system", content: JUDGE_VIDEOS },
-      { role: "user", content: `Subject: ${subject}\nThey asked for: ${request}\n\nResults:\n${list}` },
-    ]);
-    const picked = (Array.isArray(r.pick) ? r.pick : []).map(Number).filter((i, k, a) => Number.isInteger(i) && videos[i] && a.indexOf(i) === k);
-    if (!picked.length) throw new Error("None of the videos found fit. Try asking differently.");
-    return picked.map((i) => videos[i]);
-  } catch (e) {
-    if (e instanceof Error && e.message.startsWith("None of")) throw e;
-    return videos;
-  }
+  if (failed === videos.length) throw new Error("Couldn't check the videos found against what you asked. Try again.");
+  const fit = judged.filter((j) => j.fits).sort((a, b) => b.score - a.score);
+  if (!fit.length) throw new Error("None of the videos found give what you asked for. Try asking differently.");
+  return fit.map((j) => j.v);
 }
 
 const YOUTUBE_ID = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
@@ -1471,11 +1516,11 @@ export function makeObject(store: CanvasStore, cardId: string) {
       });
     } else if (card.objectKind === "videos") {
       await store.update(cardId, { stage: "searching" });
-      const q = await queryFor(request, about.text, `${about.name} explained`);
-      const results = enabled.length ? await runSearch(config, `${q} lecture`, enabled, 10, "youtube.com") : {};
+      const qs = await videoQueries(request, about.text, `${about.name} explained`);
+      const results = enabled.length ? await Promise.all(qs.map((q) => runSearch(config, q, enabled, 10, "youtube.com"))) : [];
       const seen = new Set<string>();
       const videos: Video[] = [];
-      for (const r of Object.values(results)) {
+      for (const r of results.flatMap((r) => Object.values(r))) {
         for (const h of r?.ok ? r.hits : []) {
           const id = h.url.match(YOUTUBE_ID)?.[1];
           if (!id || seen.has(id)) continue;
@@ -1483,11 +1528,11 @@ export function makeObject(store: CanvasStore, cardId: string) {
           videos.push({ url: `https://www.youtube.com/watch?v=${id}`, videoId: id, title: h.title.replace(/\s*-\s*YouTube\s*$/i, ""), snippet: h.snippet.slice(0, 200) });
         }
       }
-      if (!videos.length) throw new Error(`No videos found for "${q}". Try asking differently, or enable another searcher.`);
-      // Who posted each one, then a second look at which really fit what was asked (a university's
-      // lecture, not a hobby channel's, when that's what they want).
+      if (!videos.length) throw new Error(`No videos found for "${qs.join("\", \"")}". Try asking differently, or enable another searcher.`);
+      // Each one looked at for what it really is (who posted it, what is said in it), so only those
+      // that give what was asked are shown.
       await store.update(cardId, { stage: "writing" });
-      const judged = await judgeVideos(await withChannels(videos.slice(0, 15)), request, goal ? `${about.name}\n${goal}` : about.name);
+      const judged = await judgeVideos(videos.slice(0, 15), request, goal ? `${about.name}\n${goal}` : about.name);
       await store.update(cardId, { stage: "done", subject: `Videos: ${request}`, object: { type: "videos", videos: judged.slice(0, 6) } });
     } else if (card.objectKind === "set") {
       await store.update(cardId, { stage: "writing" });
@@ -1617,21 +1662,26 @@ const REDOING: Record<ObjectKind, string> = {
 const REFINE = `A card on a reader's study canvas holds something found or made for them: videos, reading, research
 papers, pictures, a diagram, a notebook, a table of data, a plot, a graph or a map. They wrote a message on that card.
 Decide whether the message asks to change what the card holds: different, better, more academic, shorter, newer,
-in another language, from other sources, drawn differently, on another scale or range, with something added or taken out, and so on. A question about the content itself
+in another language, from other sources, drawn differently, on another scale or range, with something added or taken out, and so on.
+A complaint that what's there misses what they wanted ("these aren't about X", "that wasn't any good", "these are all
+about the modern method") also asks for a change: it asks for what they wanted instead. A question about the content itself
 ("what does the second video cover?", "why is this arrow here?") is NOT a change.
-If it asks for a change, rewrite what to find or make, as one request that keeps the original subject and adds
-what they now want.
-Return JSON only: {"change": true | false, "request": "the new request, a short phrase"}`;
+If it asks for a change, rewrite what to find or make, as one request that keeps the original subject and says
+what they now want (for a complaint, what they wanted, not what was wrong). Keep it under 25 words.
+Return JSON only: {"change": true | false, "request": "the new request"}`;
+
+/** Text cut to at most `n` characters, at a word, not mid-word. */
+const clip = (t: string, n: number) => (t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, ""));
 
 /** The card's request, rewritten by a message asking for something other than what it holds; or null. */
-async function refineRequest(card: CardItem, message: string): Promise<string | null> {
+export async function refineRequest(card: CardItem, message: string): Promise<string | null> {
   try {
     const r = await chatJson<{ change?: boolean; request?: string }>((await loadConfig()).llm, [
       { role: "system", content: REFINE },
       { role: "user", content: `The card holds ${card.objectKind}, found for: ${card.request ?? card.subject ?? ""}\n${card.selection ? `About these words: "${card.selection}"\n` : ""}\nTheir message: ${message}` },
     ]);
     const request = str(r.request).trim();
-    return r.change === true && request ? request.slice(0, 200) : null;
+    return r.change === true && request ? clip(request, 300) : null;
   } catch {
     return null;
   }
