@@ -2598,7 +2598,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onClose={() => setNotebook(null)}
         />
       )}
-      {calling && <CallBar canvasId={canvasId} onCamera={addCamera} serverVoice={!!me.speech?.tts} serverEars={!!me.speech?.stt}
+      {calling && <CallBar canvasId={canvasId} onCamera={addCamera} onShow={focusOn} serverVoice={!!me.speech?.tts} serverEars={!!me.speech?.stt}
           onChanged={(removed) => {
             if (removed?.length) pushStep({ label: "remove (on the call)", undo: () => api.show(removed), redo: () => api.hide(removed) });
             void refresh();

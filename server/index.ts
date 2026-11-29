@@ -16,7 +16,7 @@ import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin
 import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, type User } from "./auth.ts";
 import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
-import { around, captions, clock, heardAround, heardCaptions, hearWhole, copyPath, copyProgress, fetchCopy, frameAt, videoInfo, youtubeId } from "./video.ts";
+import { around, captions, clock, heardAround, heardCaptions, hearWhole, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
 import { saveGoal } from "./goals.ts";
 import { lookAtWork } from "./work.ts";
@@ -554,6 +554,17 @@ app.post("/api/speech/say", async (c) => {
 });
 
 // One turn of a call: what they said, what they're pointing at; the librarian answers and may act.
+// What a video on the canvas says, as far as it's known: on a call, the page drops the video's own
+// voice from what the microphone hears, as it does the librarian's.
+app.get("/api/canvases/:cid/videos/:id/transcript", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const v = (await store.getState()).items.find((i): i is ImageItem => i.id === c.req.param("id") && i.kind === "image" && Boolean(i.video));
+  if (!v) return c.json({ error: "no such video" }, 404);
+  const known = await knownTranscript(v.video!.videoId);
+  return c.json({ caps: known.caps, ...(known.piece ? { piece: known.piece } : {}) });
+});
+
 app.post("/api/canvases/:cid/call", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
@@ -584,6 +595,7 @@ app.post("/api/canvases/:cid/call", async (c) => {
     },
     note: (text, on) => addNote(store, { text, by: "librarian", via: "call", on, said: body.text }),
     relate: (a, b) => relate(store, a, b),
+    transcript: (videoId) => knownTranscript(videoId),
     open: async (input, near) => {
       // Beside what they're pointing at, else to the right of everything, level with the top.
       const { items } = await store.getState();

@@ -54,6 +54,7 @@ export function VideoPlayer({
   return (
     <div
       className={`video-item ${selected ? "selected" : ""}`}
+      data-video-id={item.id}
       style={{ left: item.x, top: item.y, width: item.w, zIndex: z, display: item.collapsed ? "none" : undefined }}
       onPointerDown={(e) => e.stopPropagation()}
     >

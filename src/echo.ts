@@ -6,8 +6,12 @@
 const RUN = 5;
 const key = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
 
-/** `heard` without any run of RUN or more words the librarian said (in `said`), in its own words. */
-export function withoutEcho(heard: string, said: string[]): string {
+/**
+ * `heard` without any run of RUN or more words the librarian said (in `said`), in its own words.
+ * `scraps`: also drop a short leftover made mostly of those words (right for the librarian's few
+ * sentences; not for a video's minutes of talk, where "next one" would be found too).
+ */
+export function withoutEcho(heard: string, said: string[], scraps = true): string {
   const toks = heard.split(/\s+/).filter((t) => key(t));
   const grams = new Set<string>();
   for (const s of said) {
@@ -21,7 +25,7 @@ export function withoutEcho(heard: string, said: string[]): string {
   }
   const left = toks.filter((_, i) => !drop[i]);
   // A scrap too short to match a run, but made of the librarian's words, is its echo too.
-  if (left.length && left.length < RUN) {
+  if (scraps && left.length && left.length < RUN) {
     const words = new Set(said.flatMap((s) => s.split(/\s+/).map(key)));
     if (left.filter((t) => words.has(key(t))).length / left.length > 0.6) return "";
   }

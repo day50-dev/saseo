@@ -254,3 +254,60 @@ describe("F-CALL-11: the camera, looked through only when the words need it", ()
     assert.equal(r.saw, undefined);
   });
 });
+
+describe("F-CALL-12: finding places in a video, and playing them one after another", () => {
+  const vid = { kind: "image", id: "vid1", x: 0, y: 2000, w: 640, h: 360, asset: "", video: { videoId: "abcdefghijk", title: "Flashlight review", channel: "Lumen Lab", duration: 1320 } };
+  const heard = {
+    caps: [
+      { t: 0, text: "Today we look at three lights." },
+      { t: 30, text: "First, beam patterns: flood versus throw, we'll get to it." },
+      { t: 300, text: "Beam pattern in detail: the reflector shapes the hotspot." },
+      { t: 900, text: "Battery life, and beam pattern again at low output." },
+    ],
+    piece: 30,
+    upTo: 960,
+    done: false,
+  };
+  const withVideo = { ...hooks, transcript: async (id: string) => (assert.equal(id, "abcdefghijk"), heard) };
+  const play = (text: string, ctx = {}) => callTurn(store, text, {}, [], withVideo as never, ctx);
+  before(async () => {
+    await store.add(structuredClone(vid) as never);
+  });
+
+  test("the glance lists the video, where it's at; the transcript comes with times, on request", async () => {
+    llm.on(/voice call/, (a) => (a.messages.length === 2 ? { look: [{ tool: "transcript", id: "vid1" }] } : undefined));
+    llm.on(/voice call/, (a) =>
+      a.messages.length === 4 ? { say: "There are three places; here's the first, where he only mentions it.", actions: [{ kind: "play", video: "vid1", at: "0:30", places: [900, 30, 300] }] } : undefined,
+    );
+    const r = await play("where do they talk about beam pattern?", { videos: [{ id: "vid1", t: 75.2, playing: true, visible: true }] });
+    assert.match(glance(), /vid1: "Flashlight review" \(Lumen Lab\), 22:00 long, at 1:15, playing \(on screen\)/);
+    const t = llm.askedFor(/voice call/)[1].user;
+    assert.match(t, /Each line is what was said in the 30 seconds from its time\. Heard so far up to 16:00; the rest is still being heard\./);
+    assert.match(t, /\[5:00\] Beam pattern in detail/);
+    assert.deepEqual(r.play, { id: "vid1", t: 30, places: [30, 300, 900] });
+    assert.deepEqual(r.looked, ["transcript(vid1)"]);
+  });
+
+  test("“the next one”: it's told the places it found and which it played, and moving on keeps them", async () => {
+    llm.on(/voice call/, { say: "Here's the second, where the reflector is explained.", actions: [{ kind: "play", video: "vid1", at: 300 }] });
+    const r = await play("no, that's just the intro, next one", { places: { video: "vid1", ts: [30, 300, 900], at: 0 } });
+    assert.match(glance(), /The places you found in "Flashlight review": 1\) 0:30 \(the one you played last\), 2\) 5:00, 3\) 15:00\./);
+    assert.deepEqual(r.play, { id: "vid1", t: 300, places: [30, 300, 900] });
+  });
+
+  test("past the end it plays the last second; a time it can't read is said, not guessed", async () => {
+    llm.on(/voice call/, { say: "Here's the end.", actions: [{ kind: "play", video: "vid1", at: 99999 }] });
+    assert.deepEqual((await play("go to the end")).play, { id: "vid1", t: 1319 });
+    llm.on(/voice call/, { say: "Playing.", actions: [{ kind: "play", video: "vid1", at: "soon" }] });
+    const r = await play("play it from somewhere");
+    assert.equal(r.play, undefined);
+    assert.match(r.say, /couldn't tell which video to play, or from where/);
+  });
+
+  test("the video's own voice, heard by the microphone, gets no answer", async () => {
+    llm.on(/voice call/, { ignore: true });
+    const r = await play("the reflector shapes the hotspot", { videos: [{ id: "vid1", t: 310, playing: true }] });
+    assert.equal(r.say, "");
+    assert.equal(r.ignored, true);
+  });
+});

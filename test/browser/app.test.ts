@@ -2,6 +2,9 @@
 // page, each kind of card drawing and responding to the mouse, removing and Undo, a card's
 // conversation, and a call that numbers things on screen and takes a pick.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { after, before, describe, test } from "node:test";
 import { chromium, type Browser, type Page } from "playwright-core";
@@ -107,6 +110,11 @@ before(async () => {
       ],
     },
     {
+      id: "vcal0001",
+      name: "Flashlights",
+      items: [{ kind: "image", id: "fv1", asset: "", name: "Flashlight review", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "Flashlight1", title: "Flashlight review", channel: "Lumen Lab", duration: 60, embeddable: false, hosted: "ready" } }],
+    },
+    {
       id: "call0001",
       name: "Call",
       items: [
@@ -116,6 +124,17 @@ before(async () => {
       ],
     },
   ]);
+  // A minute of video, our own copy, and what was heard of it (F-CALL-12).
+  const videos = path.join(env.LIBRARIAN_DATA, "videos");
+  mkdirSync(videos, { recursive: true });
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=10", "-f", "lavfi", "-i", "sine=frequency=440", "-t", "60", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-c:a", "aac", "-movflags", "+faststart", path.join(videos, "Flashlight1.mp4")]);
+  const heard = [
+    { t: 0, text: "Today we look at three lights and how they throw their beams" },
+    { t: 10, text: "beam patterns come up later so hold that thought for a minute" },
+    { t: 20, text: "the reflector shapes the hotspot into a tight beam for long throw" },
+    { t: 40, text: "at low output the beam pattern turns into a soft wide flood" },
+  ];
+  writeFileSync(path.join(videos, "Flashlight1.heard.json"), JSON.stringify({ upTo: 60, done: true, caps: heard }));
   s = await startServer(env);
   browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
 });
@@ -617,6 +636,50 @@ describe("F-CALL-11: the camera on a call", () => {
     assert.equal(await p.locator(".camera-item video").count(), 0);
     const cam = (await state("cnot0001")).find((i) => i.kind === "image" && i.camera)!;
     await s.api("POST", "/api/canvases/cnot0001/hide", { ids: [cam.id] });
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-CALL-12: finding places in a video on a call", () => {
+  test("it plays the first place it found once it has said so, then the next one; the video's own voice isn't taken for yours", async () => {
+    llm.reset();
+    llm.on(/voice call/, (a) => (/where do they talk/.test(a.user) && a.messages.length === 2 ? { look: [{ tool: "transcript", id: "fv1" }] } : undefined));
+    llm.on(/voice call/, (a) =>
+      a.messages.length === 4 && /where do they talk/.test(String(a.messages[1].content)) ? { say: "There are three places; here's the first, where he only mentions it.", actions: [{ kind: "play", video: "fv1", at: "0:10", places: [10, 20, 40] }] } : undefined,
+    );
+    llm.on(/voice call/, (a) => (/next one/.test(String(a.messages[1].content)) ? { say: "Here's the second, where the reflector is explained.", actions: [{ kind: "play", video: "fv1", at: 20 }] } : undefined));
+    const p = await open("/c/vcal0001");
+    const video = p.locator(".video-item video");
+    await p.waitForFunction(() => (document.querySelector(".video-item video") as HTMLVideoElement | null)?.readyState! >= 1);
+    await p.click(".call-btn");
+    await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
+    const say = (words: string) =>
+      p.evaluate((w) => {
+        const rec = (window as unknown as { __rec: Record<string, (e: unknown) => void> }).__rec;
+        rec.onspeechstart?.({});
+        rec.onresult({ resultIndex: 0, results: [Object.assign({ 0: { transcript: w } }, { isFinal: true })] });
+      }, words);
+    const at = () => video.evaluate((v: HTMLVideoElement) => ({ t: v.currentTime, playing: !v.paused }));
+    await say("where do they talk about the beam pattern");
+    await p.getByText("There are three places; here's the first, where he only mentions it.").waitFor({ timeout: 10000 });
+    await until(async () => (await at()).playing, 5000, "the video to play after the words");
+    assert.ok(Math.abs((await at()).t - 10) < 2, `from 0:10: ${(await at()).t}`);
+    const first = llm.askedFor(/voice call/)[0].user;
+    assert.match(first, /fv1: "Flashlight review" \(Lumen Lab\), 1:00 long, at 0:00/);
+    assert.match(llm.askedFor(/voice call/)[1].user, /\[0:20\] the reflector shapes the hotspot/);
+
+    // The video, heard by the microphone while it plays, is not you: nothing is sent.
+    const asked = llm.askedFor(/voice call/).length;
+    await p.waitForTimeout(500);
+    await say("beam patterns come up later so hold that thought");
+    await p.waitForTimeout(800);
+    assert.equal(llm.askedFor(/voice call/).length, asked, "the video's words went nowhere");
+
+    await say("no that's just the intro next one");
+    await p.getByText("Here's the second, where the reflector is explained.").waitFor({ timeout: 10000 });
+    assert.match(llm.askedFor(/voice call/).at(-1)!.user, /The places you found in "Flashlight review": 1\) 0:10 \(the one you played last\), 2\) 0:20, 3\) 0:40\./);
+    await until(async () => (await at()).playing && Math.abs((await at()).t - 20) < 3, 5000, "the second place playing");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

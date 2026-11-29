@@ -2,7 +2,7 @@
 // and changes the canvas as it goes (grows a piece, opens a deeper card). Speech runs on
 // OpenAI-compatible servers you point it at: Kokoro for speaking, a /transcribe endpoint
 // (faster-whisper) for listening. See docs/DESIGN.md, "A call with the librarian".
-import { CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
+import { CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type ImageItem, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chat, type Message } from "./llm.ts";
@@ -88,6 +88,56 @@ export interface CallContext {
    * model only if it decides their words need it.
    */
   camera?: string;
+  /** The videos on the canvas as the page has them: how far in each is, and whether it's playing, on screen or pointed at. */
+  videos?: { id: string; t: number; playing?: boolean; visible?: boolean; pointed?: boolean }[];
+  /** The places in a video the librarian found (seconds, in order), and which of them it played last. */
+  places?: { video: string; ts: number[]; at: number };
+}
+
+/** What a video says as far as it's known, for the "transcript" look-up (see knownTranscript in video.ts). */
+export interface KnownTranscript {
+  caps: { t: number; text: string }[];
+  /** Heard by us: each line covers this many seconds from its time. */
+  piece?: number;
+  /** Heard so far up to here (seconds), unless done. */
+  upTo?: number;
+  done?: boolean;
+}
+
+/** "3:20", "1:02:05". */
+export function clockOf(t: number): string {
+  const s = Math.max(0, Math.floor(t));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** Seconds from a number or "m:ss" / "h:mm:ss". */
+export function secondsOf(v: unknown): number | undefined {
+  if (typeof v === "number" && Number.isFinite(v)) return Math.max(0, v);
+  const m = typeof v === "string" ? v.trim().match(/^(?:(\d+):)?(\d+):(\d{1,2}(?:\.\d+)?)$|^(\d+(?:\.\d+)?)$/) : null;
+  if (!m) return undefined;
+  return m[4] !== undefined ? Number(m[4]) : Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+
+/** A video's transcript for the model: timed lines (YouTube's short captions joined into about 15 seconds each). */
+export function timedTranscript(video: { title: string; duration: number }, known: KnownTranscript): string {
+  const head = `"${video.title}", ${clockOf(video.duration)} long.`;
+  if (!known.caps.length) return `${head} Nothing of what it says is known yet${known.piece ? ": it's still being heard" : ""}.`;
+  const lines: { t: number; text: string }[] = [];
+  for (const c of known.caps) {
+    const last = lines.at(-1);
+    if (!known.piece && last && c.t - last.t < 15) last.text += ` ${c.text}`;
+    else lines.push({ t: c.t, text: c.text });
+  }
+  let out = lines.map((l) => `[${clockOf(l.t)}] ${l.text}`).join("\n");
+  if (out.length > 120_000) out = `${out.slice(0, 120_000)}\n…`;
+  const note = [
+    known.piece ? `Each line is what was said in the ${known.piece} seconds from its time.` : "Each line starts at its time.",
+    known.piece && !known.done && known.upTo !== undefined && known.upTo < video.duration ? `Heard so far up to ${clockOf(known.upTo)}; the rest is still being heard.` : "",
+  ].filter(Boolean).join(" ");
+  return `${head} ${note}\n${out}`;
 }
 
 const CALL = `You are a research librarian on a voice call with a curious, intelligent reader who is not a specialist.
@@ -116,6 +166,8 @@ weren't told or didn't look up.
   pointed at or selected that they could mean. Don't look for anything else: chatting, or questions about the canvas.
   When you do, say what you see briefly in your answer ("The step where you divide by x…"), so they know you're
   looking at the right thing.
+- {"tool": "transcript", "id": "..."}: what's said in a video on the canvas, line by line with times. Read it when they
+  ask what a video says, or where in it something comes up.
 If, even so, it could be more than one thing, don't guess: number the candidates on screen and ask, with the "mark" action,
 saying something like "Which one? I've numbered them: just say the number."
 
@@ -148,11 +200,19 @@ You can change the canvas while you talk, with up to three actions:
   Use it when they ask you to note, jot down or remember something, or when something is worth keeping for later
   that the canvas doesn't show: an open question, a caveat, something to come back to. Write the note itself, short,
   in plain words (their words when they dictate it), not a description of it. Say briefly that you've noted it.
+- {"kind": "play", "video": "id", "at": seconds, "places": [seconds, ...]}: play a video on the canvas from a moment.
+  When they ask where in a video something comes up, read its transcript, find every place it does, and give them
+  all as "places", in order, playing one of them (the first, unless they asked otherwise): say how many there are and
+  what this one is ("There are four places; here's the first, where he compares the beam patterns."). When they say
+  "next", "not that one", "the one where it's actually explained", play another of the places you found (you're told
+  them) and say briefly which, keeping "places" the same. They can also ask to go back, skip ahead or play from a time.
 - {"kind": "mark", "marks": [{"card": "id", "piece": "key (optional)", "label": "two or three words"}]}: number 2 to 5
   candidates on screen so they can say which they mean.
 Your words say briefly what you're doing ("Let me break that down on the card.", "I'll take those two off.").
 NEVER say you did, are doing or will do anything to the canvas that isn't one of your actions this turn: if they ask
 for something you can't do (move or resize things, for instance), say so plainly.
+While a video plays, the microphone can hear it. If what they "said" is plainly the video talking, not them talking
+to you, reply {"ignore": true}.
 Reply with JSON only: {"look": [...]} to look something up, or {"say": "...", "actions": [...]} (actions may be []).`;
 
 const DEICTIC = /^(this|that|these|those|here|there)$/i;
@@ -297,9 +357,11 @@ export async function callTurn(
     relate?: (a: string, b: string) => Promise<CardItem | null>;
     /** Leaves a note, about a card (and a piece of it) when one is pointed at. */
     note?: (text: string, on?: { id: string; key?: string; quote?: string }) => Promise<unknown>;
+    /** What a video says, as far as it's known (by its YouTube id). */
+    transcript?: (videoId: string) => Promise<KnownTranscript>;
   },
   ctx: CallContext = {},
-): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean }> {
+): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; ignored?: boolean }> {
   const state = await store.getState();
   const cards = state.items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
   // A number picked from the marks is what they mean now.
@@ -316,6 +378,9 @@ export async function callTurn(
   const info = await getCanvasInfo(store.id);
   const notes = (info?.reader ?? []).map((n) => n.a).filter(Boolean);
   const goals = goalsFor(state.goals ?? [], state.items, card);
+  const videos = state.items.filter((i): i is ImageItem & { video: NonNullable<ImageItem["video"]> } => i.kind === "image" && Boolean(i.video) && !i.hidden);
+  const videoOf = (id: unknown) => videos.find((v) => v.id === id) ?? (videos.length === 1 ? videos[0] : videos.find((v) => ctx.videos?.find((x) => x.id === v.id)?.pointed));
+  const placesVideo = ctx.places ? videos.find((v) => v.id === ctx.places!.video) : undefined;
 
   // The glance: only what nearly every turn needs.
   const distinct = said.filter((d, i) => said.findIndex((e) => e.p.cardId === d.p.cardId && e.p.key === d.p.key && e.p.figure === d.p.figure) === i);
@@ -341,6 +406,17 @@ export async function callTurn(
           .map((t) => `[text ${t.n}]${t.fresh ? " (new, sent since they last spoke)" : ""}: ${t.text.slice(0, 2000)}`)
           .join("\n")}`
       : "",
+    videos.length
+      ? `Videos on the canvas (read what's said in one, with times, with {"tool": "transcript", "id": "..."}):\n${videos
+          .map((v) => {
+            const live = ctx.videos?.find((x) => x.id === v.id);
+            return `${v.id}: "${v.video.title}"${v.video.channel ? ` (${v.video.channel})` : ""}, ${clockOf(v.video.duration)} long${live ? `, at ${clockOf(live.t)}${live.playing ? ", playing" : ""}` : ""}${live?.pointed ? " (pointed at)" : live?.visible ? " (on screen)" : ""}`;
+          })
+          .join("\n")}`
+      : "",
+    placesVideo && ctx.places!.ts.length
+      ? `The places you found in "${placesVideo.video.title}": ${ctx.places!.ts.map((t, i) => `${i + 1}) ${clockOf(t)}${i === ctx.places!.at ? " (the one you played last)" : ""}`).join(", ")}.`
+      : "",
     ctx.camera ? `Their camera is on, pointed at their own work: you can look through it with {"tool": "camera"}.` : "",
     ctx.marks?.length && !pick ? `Numbered on screen from your last turn: ${ctx.marks.map((m) => `${m.n} = ${m.label}`).join("; ")}` : "",
     history.length ? `The call so far:\n${history.slice(-8).map((t) => `${t.role === "you" ? "Reader" : "You"}: ${t.text}`).join("\n")}` : "",
@@ -348,8 +424,13 @@ export async function callTurn(
   ].filter(Boolean);
 
   // Look-ups, on request: at most two rounds, then it answers with what it has.
-  const tool = (t: Record<string, unknown>): string => {
+  const tool = async (t: Record<string, unknown>): Promise<string> => {
     switch (t.tool) {
+      case "transcript": {
+        const v = videoOf(t.id);
+        if (!v) return `No video "${String(t.id ?? "")}": the videos are listed above.`;
+        return timedTranscript(v.video, hooks.transcript ? await hooks.transcript(v.video.videoId) : { caps: [] });
+      }
       case "card": {
         const id = t.id ? resolveRef(String(t.id), cards, canvasNotes) : undefined;
         if (t.id && !id) return `No card or note "${String(t.id)}": look up the ids with {"tool": "cards"}.`;
@@ -378,7 +459,7 @@ export async function callTurn(
         return `Unknown tool ${String(t.tool)}.`;
     }
   };
-  type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; marks?: unknown; text?: unknown };
+  type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; marks?: unknown; text?: unknown; video?: unknown; at?: unknown; places?: unknown };
   const llm = (await loadConfig()).llm;
   const convo: Message[] = [
     { role: "system", content: CALL },
@@ -386,7 +467,7 @@ export async function callTurn(
   ];
   const looked: string[] = [];
   let saw = false;
-  let r: { say?: string; action?: Action; actions?: Action[]; look?: unknown } = {};
+  let r: { say?: string; action?: Action; actions?: Action[]; look?: unknown; ignore?: unknown } = {};
   let raw = "";
   for (let round = 0; round < 3; round++) {
     raw = await chat(llm, convo);
@@ -397,11 +478,13 @@ export async function callTurn(
       if (j0 >= 0 && j1 > j0) r = JSON.parse(raw.slice(j0, j1 + 1));
     } catch {}
     const looks = Array.isArray(r.look) ? (r.look as Record<string, unknown>[]).slice(0, 4) : [];
-    if (!looks.length || r.say) break;
-    const answers = looks.map((t) => {
-      looked.push(`${t.tool}${t.id ? `(${t.id})` : ""}`);
-      return `${t.tool}${t.id ? ` ${t.id}` : ""}:\n${tool(t)}`;
-    });
+    if (!looks.length || r.say || r.ignore) break;
+    const answers = await Promise.all(
+      looks.map(async (t) => {
+        looked.push(`${t.tool}${t.id ? `(${t.id})` : ""}`);
+        return `${t.tool}${t.id ? ` ${t.id}` : ""}:\n${await tool(t)}`;
+      }),
+    );
     convo.push({ role: "assistant", content: raw });
     const said = `${answers.join("\n\n")}\n\n${round === 1 ? "Now answer: no more look-ups." : "Answer now, or look up something else if you must."}`;
     // The camera's frame goes once, as an image beside the answers.
@@ -410,6 +493,8 @@ export async function callTurn(
     convo.push({ role: "user", content: look ? [{ type: "text", text: said }, { type: "image_url", image_url: { url: ctx.camera! } }] : said });
   }
   if (looked.length) console.log(`call looked up: ${looked.join(", ")}`);
+  // The microphone heard the video, not them: no answer.
+  if (r.ignore === true && !r.say) return { say: "", ignored: true, ...(looked.length ? { looked } : {}) };
   if (!r.say && !r.actions && !r.action) {
     // Plain words, minus a template's brackets or a stray code fence.
     const plain = raw.replace(/```\w*|```/g, "").replace(/^\s*\[|\]\s*$/g, "").trim();
@@ -422,6 +507,7 @@ export async function callTurn(
   const removed: string[] = [];
   let marks: Mark[] = [];
   let opened: string | undefined;
+  let play: { id: string; t: number; places?: number[] } | undefined;
   let failed = false;
   // What didn't work, in words, to say and to log.
   const problems: string[] = [];
@@ -475,6 +561,20 @@ export async function callTurn(
           await hooks.note(words, about ? { id: about.id, ...(pointing.key ? { key: pointing.key } : {}), ...(quote ? { quote } : {}) } : undefined);
           done.push(`left a note: ${words.slice(0, 80)}`);
         } else failed = true;
+      } else if (a.kind === "play") {
+        const v = videoOf(a.video);
+        const at = secondsOf(a.at);
+        if (!v || at === undefined) problems.push("I couldn't tell which video to play, or from where");
+        else {
+          const end = v.video.duration > 0 ? Math.max(0, v.video.duration - 1) : Infinity;
+          const t = Math.min(at, end);
+          const given = (Array.isArray(a.places) ? a.places : []).map(secondsOf).filter((x): x is number => x !== undefined && x <= end);
+          // Moving on to another of the places found before keeps them.
+          const kept = !given.length && ctx.places?.video === v.id && ctx.places.ts.some((x) => Math.abs(x - t) < 1) ? ctx.places.ts : undefined;
+          const places = given.length ? [...new Set(given)].sort((x, y) => x - y).slice(0, 20) : kept;
+          play = { id: v.id, t, ...(places ? { places } : {}) };
+          done.push(`played "${v.video.title}" from ${clockOf(t)}`);
+        }
       } else if (a.kind === "mark") {
         const list = ((Array.isArray(a.marks) ? a.marks : []) as Record<string, unknown>[]).map((m): Record<string, unknown> => ({ ...m, card: resolveRef(String(m.card ?? ""), cards, canvasNotes) }));
         marks = list
@@ -502,7 +602,7 @@ export async function callTurn(
     spoken += ` Though ${problems.join(", and ")}.`;
   }
   const did = done.length ? done.join("; ") : undefined;
-  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}) };
+  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}) };
 }
 
 /** Where a new card for a phrase in `from` goes: to its right, below anything already there. */

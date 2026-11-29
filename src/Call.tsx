@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { substantive } from "../shared/canvas.ts";
 import { pickedNumber } from "./callWords.ts";
 import { withoutEcho } from "./echo.ts";
+import { players } from "./youtube.ts";
 import { selectedText, textWithTex } from "./MathText.tsx";
 
 /** `saw`: the camera frame the librarian looked at for this answer. */
@@ -45,6 +46,28 @@ type Mark = { n: number; cardId: string; key?: string; label: string };
 const ITEM = '.card-item, .note-item:not([data-note-id="draft"])';
 const itemEl = (id: string) => document.querySelector<HTMLElement>(`.card-item[data-card-id="${id}"], .note-item[data-note-id="${id}"]`);
 const itemId = (el: HTMLElement) => el.dataset.cardId ?? el.dataset.noteId;
+const PLAYING = 1; // YouTube's state for playing (our own copy reports it the same way)
+
+/** The videos on the canvas: how far in each is, and whether it's playing, on screen or under the pointer. */
+function videosNow() {
+  return [...players].map(([id, p]) => {
+    const el = document.querySelector<HTMLElement>(`.video-item[data-video-id="${id}"]`);
+    const r = el?.getBoundingClientRect();
+    let t = 0;
+    let playing = false;
+    try {
+      t = Math.round(p.getCurrentTime() * 10) / 10;
+      playing = p.getPlayerState() === PLAYING;
+    } catch {}
+    return {
+      id,
+      t,
+      ...(playing ? { playing } : {}),
+      ...(r && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight ? { visible: true } : {}),
+      ...(el?.matches(":hover") ? { pointed: true } : {}),
+    };
+  });
+}
 
 /** A pointing in a few words, for what you did lately ("looked at …", "clicked …"). */
 function describe(p: Pointing): string {
@@ -203,6 +226,7 @@ export function CallBar({
   onOpened,
   onClose,
   onCamera,
+  onShow,
 }: {
   canvasId: string;
   serverVoice: boolean;
@@ -215,6 +239,8 @@ export function CallBar({
   onClose: () => void;
   /** Put the camera on the canvas (or bring it into view). */
   onCamera?: () => void;
+  /** Bring something on the canvas into view (a video it plays). */
+  onShow?: (id: string) => void;
 }) {
   // The librarian's voice: the browser's own (instant) or the server's (Kokoro; nicer, slower).
   const [voice, setVoice] = useState<Voice>(() => {
@@ -309,6 +335,8 @@ export function CallBar({
   const [marks, setMarks] = useState<Mark[]>([]);
   const marksRef = useRef<Mark[]>([]);
   marksRef.current = marks;
+  // The places in a video the librarian found, and which it played last, for "the next one".
+  const places = useRef<{ video: string; ts: number[]; at: number } | null>(null);
   /** What the page knows besides the words, for an utterance from `start` to `end`. */
   const contextFor = (start: number, end: number) => {
     const tl = timeline.current;
@@ -328,6 +356,8 @@ export function CallBar({
       visible,
       recent: recent.current.map((r) => ({ ago: end - r.t, what: r.what })),
       ...(marksRef.current.length ? { marks: marksRef.current } : {}),
+      ...(players.size ? { videos: videosNow() } : {}),
+      ...(places.current ? { places: places.current } : {}),
     };
   };
   // Utterances are answered one at a time, in order.
@@ -469,7 +499,24 @@ export function CallBar({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ text, pointing, history, context: { ...context, ...(picked !== undefined ? { picked } : {}), ...(sent.length ? { sent } : {}), ...(camera ? { camera } : {}) } }),
       });
-      const { say, did, removed, marks: numbered, opened, saw } = (await r.json()) as { say: string; did?: string; removed?: string[]; marks?: Mark[]; opened?: string; saw?: boolean };
+      const { say, did, removed, marks: numbered, opened, saw, play, ignored } = (await r.json()) as {
+        say: string;
+        did?: string;
+        removed?: string[];
+        marks?: Mark[];
+        opened?: string;
+        saw?: boolean;
+        play?: { id: string; t: number; places?: number[] };
+        ignored?: boolean;
+      };
+      // It was the video talking, not you.
+      if (ignored) {
+        setTurns((t) => {
+          const k = t.findLastIndex((x) => x.role === "you" && x.text === text);
+          return k >= 0 ? [...t.slice(0, k), ...t.slice(k + 1)] : t;
+        });
+        return;
+      }
       // It has seen what was typed now.
       if (sent.some((t) => t.fresh)) setTurns((all) => all.map((t) => (t.role === "sent" && !t.seen ? { ...t, seen: true } : t)));
       // Numbers last one turn: they're new, or gone.
@@ -482,8 +529,19 @@ export function CallBar({
       echoClear.current = () => (spoken.until = Date.now() + 4000);
       if (did) onChanged(removed);
       if (opened) onOpened?.(opened);
+      // A video to play from a moment: it waits there while the librarian says what it is, then plays.
+      const player = play ? players.get(play.id) : undefined;
+      if (play && player) {
+        places.current = play.places?.length ? { video: play.id, ts: play.places, at: Math.max(0, play.places.findIndex((x) => Math.abs(x - play.t) < 1)) } : null;
+        player.pauseVideo();
+        player.seekTo(play.t, true);
+        void hearVideo(play.id);
+        const el = document.querySelector(`.video-item[data-video-id="${play.id}"]`)?.getBoundingClientRect();
+        if (!el || el.right < 0 || el.bottom < 0 || el.left > innerWidth || el.top > innerHeight) onShow?.(play.id);
+      }
       deaf.current = true;
       await speak(say);
+      if (play && player) player.playVideo();
       if (deaf.current) {
         // A moment for the room (and the recognizer) to catch up, then a clean start.
         await new Promise((r) => setTimeout(r, 350));
@@ -501,11 +559,39 @@ export function CallBar({
   // What the librarian has just said, so the recognizer can tell its voice from yours.
   const speaking = useRef<{ text: string; until: number }[]>([]);
   const echoClear = useRef<() => void>(() => {});
+  // What the videos on the canvas say, by item id: while one plays, the microphone hears it too, and
+  // what it says around where it's at is taken out like the librarian's own voice.
+  const videoWords = useRef(new Map<string, { t: number; text: string }[]>());
+  const hearVideo = async (id: string) => {
+    if (videoWords.current.has(id)) return;
+    videoWords.current.set(id, []);
+    try {
+      const r = await fetch(`/api/canvases/${encodeURIComponent(canvasId)}/videos/${encodeURIComponent(id)}/transcript`);
+      if (r.ok) videoWords.current.set(id, ((await r.json()) as { caps: { t: number; text: string }[] }).caps);
+      else videoWords.current.delete(id);
+    } catch {
+      videoWords.current.delete(id);
+    }
+  };
+  const videoEchoes = () =>
+    [...players].flatMap(([id, p]) => {
+      let t = 0;
+      try {
+        if (p.getPlayerState() !== PLAYING) return [];
+        t = p.getCurrentTime();
+      } catch {
+        return [];
+      }
+      void hearVideo(id);
+      return (videoWords.current.get(id) ?? []).filter((c) => c.t > t - 60 && c.t < t + 20).map((c) => c.text);
+    });
   const echoes = () => speaking.current.filter((x) => x.until > Date.now()).map((x) => x.text);
   /** What was heard, without the librarian's own voice in it. */
   const yours = (heard: string) => {
     const said = echoes();
-    return said.length ? withoutEcho(heard, said) : heard.trim();
+    const mine = said.length ? withoutEcho(heard, said) : heard.trim();
+    const video = videoEchoes();
+    return video.length ? withoutEcho(mine, video, false) : mine;
   };
   const [BrowserSTT] = useState(browserSTT);
   // Who hears you: the browser's recognizer (it shows your words as you speak), or the server's.
