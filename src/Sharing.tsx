@@ -3,7 +3,8 @@
 //   who has joined (and can take them off).
 // - ChangesPanel: what other people did since you last looked, one line per thing, each with Show,
 //   Undo (where there's a plain way back) and Keep. The same changes are marked on the canvas.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import type { Change, Member, ShareLink } from "../shared/canvas.ts";
 import { when } from "./Note.tsx";
 import { stub } from "./router.ts";
@@ -22,6 +23,24 @@ const linkUrl = (token: string, name: string) => {
   return `${location.origin}/s/${token}${words ? `/${words}` : ""}`;
 };
 
+/** The link as a QR code, to open it on a phone by pointing its camera at the screen. */
+function LinkQr({ url }: { url: string }) {
+  const [svg, setSvg] = useState("");
+  useEffect(() => {
+    let live = true;
+    QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }).then((s) => live && setSvg(s), () => {});
+    return () => {
+      live = false;
+    };
+  }, [url]);
+  return (
+    <div className="share-qr">
+      <div className="share-qr-code" role="img" aria-label="QR code of the link" dangerouslySetInnerHTML={{ __html: svg }} />
+      <p className="muted small">Point your phone's camera at this to open the canvas there.</p>
+    </div>
+  );
+}
+
 export function ShareDialog(props: {
   name: string;
   links: ShareLink[];
@@ -34,6 +53,7 @@ export function ShareDialog(props: {
   const [role, setRole] = useState<ShareLink["role"]>("editor");
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [qr, setQr] = useState<string | null>(null);
   const copy = async (token: string) => {
     try {
       await navigator.clipboard.writeText(linkUrl(token, props.name));
@@ -80,14 +100,20 @@ export function ShareDialog(props: {
           <ul className="share-links">
             {props.links.map((l) => (
               <li key={l.token}>
-                <span className="share-role">{l.role === "editor" ? "Can edit" : "Can view"}</span>
-                <input readOnly value={linkUrl(l.token, props.name)} onFocus={(e) => e.target.select()} aria-label="Share link" />
-                <button type="button" className="secondary" onClick={() => copy(l.token)}>
-                  {copied === l.token ? "Copied ✓" : "Copy"}
-                </button>
-                <button type="button" className="link" title="Stop this link working (whoever joined with it stays)" onClick={() => props.onRemoveLink(l.token)}>
-                  Remove
-                </button>
+                <div className="share-link-row">
+                  <span className="share-role">{l.role === "editor" ? "Can edit" : "Can view"}</span>
+                  <input readOnly value={linkUrl(l.token, props.name)} onFocus={(e) => e.target.select()} aria-label="Share link" />
+                  <button type="button" className="secondary" onClick={() => copy(l.token)}>
+                    {copied === l.token ? "Copied ✓" : "Copy"}
+                  </button>
+                  <button type="button" className="secondary" aria-pressed={qr === l.token} onClick={() => setQr((q) => (q === l.token ? null : l.token))}>
+                    QR code
+                  </button>
+                  <button type="button" className="link" title="Stop this link working (whoever joined with it stays)" onClick={() => props.onRemoveLink(l.token)}>
+                    Remove
+                  </button>
+                </div>
+                {qr === l.token && <LinkQr url={linkUrl(l.token, props.name)} />}
               </li>
             ))}
           </ul>

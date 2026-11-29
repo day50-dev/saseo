@@ -3,6 +3,7 @@
 // the changes (each outlined on the canvas) and undoes one.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import QRCode from "qrcode";
 import { chromium, type Browser, type BrowserContext } from "playwright-core";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv, until } from "../helpers/env.ts";
@@ -46,6 +47,12 @@ describe("F-SHARE: sharing in the page", () => {
     await op.getByRole("button", { name: "Make a link" }).click();
     const url = await op.locator(".share-links input").inputValue();
     assert.match(url, /\/s\/[\w-]+\/yugoslavia$/, "the canvas's name after the token");
+    // The same link as a QR code, to open it on a phone.
+    await op.getByRole("button", { name: "QR code" }).click();
+    const qr = op.getByRole("img", { name: "QR code of the link" });
+    await qr.locator("svg").waitFor();
+    const modules = (svg: string) => /stroke="#000000" d="([^"]+)"/.exec(svg)?.[1];
+    assert.equal(modules(await qr.innerHTML()), modules(await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" })), "the QR code says the link");
     await shot(owner, "1-share");
     await op.keyboard.press("Escape");
     await op.locator(".panel-backdrop").click({ position: { x: 5, y: 5 } });
