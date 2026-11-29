@@ -819,7 +819,7 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
   });
 });
 
-describe("F-MARK: bookmark a card, copy a card", () => {
+describe("F-MARK: bookmark a card, copy a card, color a card", () => {
   test("the bookmark is kept and listed; copy puts the card's text on the clipboard", async () => {
     const p = await open("/c/mark0001");
     const card = p.locator(cardSel("m1"));
@@ -839,6 +839,33 @@ describe("F-MARK: bookmark a card, copy a card", () => {
     // Off again.
     await card.locator(".bookmark-btn").click();
     await until(async () => !((await state("mark0001")).find((i) => i.id === "m1") as CardItem).bookmarked, 5000, "unbookmarked");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("a card takes one of eight colors the reader picks, kept after a reload, and loses it again", async () => {
+    const p = await open("/c/mark0001");
+    const card = p.locator(cardSel("m1"));
+    await card.waitFor();
+    const bg0 = await card.evaluate((e) => getComputedStyle(e).backgroundColor);
+    await card.locator(".swatch-btn").click();
+    const picks = p.locator(".swatch-menu .swatch-pick[data-tint]");
+    assert.equal(await picks.count(), 8);
+    const colors = await picks.evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    assert.equal(new Set(colors).size, 8, "eight different colors");
+    await p.locator('.swatch-pick[data-tint="green"]').click();
+    assert.equal(await p.locator(".swatch-menu").count(), 0, "picking closes it");
+    await until(async () => ((await state("mark0001")).find((i) => i.id === "m1") as CardItem).tint === "green", 5000, "tinted");
+    await p.reload();
+    await card.waitFor();
+    assert.equal(await card.getAttribute("data-tint"), "green");
+    assert.notEqual(await card.evaluate((e) => getComputedStyle(e).backgroundColor), bg0, "the card is tinted");
+    await card.locator(".swatch-btn").click();
+    await p.locator(".swatch-none").click();
+    await until(async () => !((await state("mark0001")).find((i) => i.id === "m1") as CardItem).tint, 5000, "untinted");
+    await p.reload();
+    await card.waitFor();
+    assert.equal(await card.getAttribute("data-tint"), null);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

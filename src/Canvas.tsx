@@ -2,7 +2,7 @@ import { GoalsPanel } from "./GoalsPanel.tsx";
 import { Logo } from "./Logo.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, VIDEO_WIDTH } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, VIDEO_WIDTH, type Tint } from "../shared/canvas.ts";
 import { Note } from "./Note.tsx";
 import { Card, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
@@ -389,6 +389,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     await step.undo();
     redoStack.current.push(step);
     bump();
+    await refresh();
+  };
+
+  /** Tints a card, or takes its tint off: shown at once, saved, and undoable. */
+  const tint = async (c: CardItem, next: Tint | null) => {
+    const was = c.tint ?? null;
+    if (was === next) return;
+    setItems((all) => all.map((i) => (i.id === c.id ? { ...i, tint: next } : i)));
+    try {
+      await api.tint(c.id, next);
+      pushStep({ label: next ? "tint" : "remove tint", undo: () => api.tint(c.id, was), redo: () => api.tint(c.id, next) });
+    } catch (e) {
+      setError(`Couldn't tint it: ${e}`);
+    }
     await refresh();
   };
 
@@ -2394,6 +2408,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               resizeArmed={resizeArmed === c.id}
               onPortDown={(side, e) => startLink(c.id, side, e)}
               onBookmark={() => bookmark(c)}
+              onTint={(t) => tint(c, t)}
               linking={!!link && link.from !== c.id}
               relatesNames={c.relates?.map((id) => {
                 const s = byId.get(id);

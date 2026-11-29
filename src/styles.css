@@ -1401,6 +1401,28 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .bookmark-btn.on { color: var(--accent); }
 .bookmark-btn.on svg { fill: currentColor; }
 .copy-btn.ok { color: var(--ok); }
+/* Tints: the reader's own colors for sorting cards. One hue each, at the same lightness and chroma. */
+[data-tint="red"] { --tint: oklch(0.64 0.19 25); }
+[data-tint="orange"] { --tint: oklch(0.7 0.16 60); }
+[data-tint="yellow"] { --tint: oklch(0.82 0.15 98); }
+[data-tint="green"] { --tint: oklch(0.68 0.16 145); }
+[data-tint="teal"] { --tint: oklch(0.68 0.11 195); }
+[data-tint="blue"] { --tint: oklch(0.62 0.16 255); }
+[data-tint="purple"] { --tint: oklch(0.6 0.17 300); }
+[data-tint="pink"] { --tint: oklch(0.7 0.16 350); }
+.card-item[data-tint] { background: color-mix(in oklab, var(--tint) 16%, var(--card)); border-color: color-mix(in oklab, var(--tint) 70%, var(--card)); box-shadow: inset 0 4px 0 var(--tint), 0 1px 2px rgba(0, 0, 0, 0.06); }
+.card-item[data-tint].lit { border-color: var(--accent); }
+.swatch { position: relative; display: inline-flex; align-self: center; }
+.swatch-dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px dashed currentColor; box-sizing: border-box; }
+.swatch-dot[data-tint] { background: var(--tint); border: none; }
+.swatch-menu {
+  position: absolute; top: 30px; left: -6px; z-index: 20; display: grid; grid-template-columns: repeat(3, 28px); gap: 6px;
+  padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.swatch-pick { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--tint); cursor: pointer; }
+.swatch-pick.on { border-color: var(--text); }
+.swatch-pick:hover { outline: 2px solid var(--line); outline-offset: 1px; }
+.swatch-none { background: none; border: 1.5px dashed var(--muted); color: var(--muted); font-size: 15px; line-height: 1; }
 .copy-btn.ok .tick { stroke-width: 2; }
 .copy-btn.fail { color: var(--fail); }
 .bookmarks { position: relative; }

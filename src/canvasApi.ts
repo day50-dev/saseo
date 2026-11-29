@@ -1,6 +1,6 @@
 import { unreachable } from "./api.ts";
 export type { NoteHistory } from "../shared/canvas.ts";
-import type { Change, Role, ShareLink, NoteHistory, NoteItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem } from "../shared/canvas.ts";
+import type { Change, Role, ShareLink, NoteHistory, NoteItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint } from "../shared/canvas.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (res.status === 401) location.reload();
@@ -108,6 +108,7 @@ export function canvasApi(cid: string) {
     hide: (ids: string[]) => post(`${base}/hide`, { ids }).then((r) => json<{ ids: string[] }>(r)),
 
     bookmark: (id: string, on: boolean) => post(`${base}/cards/${id}/bookmark`, { on }).then((r) => json<{ ok: true }>(r)),
+    tint: (id: string, tint: Tint | null) => post(`${base}/cards/${id}/tint`, { tint }).then((r) => json<{ ok: true }>(r)),
     collapse: (ids: string[], collapsed: boolean) =>
       post(`${base}/collapse`, { ids, collapsed }).then((r) => json<{ ok: true }>(r)),
 

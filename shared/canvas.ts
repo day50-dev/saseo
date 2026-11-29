@@ -524,6 +524,10 @@ export interface ReaderNote {
 }
 
 /** A question split into the approaches that answer it, and what they add up to. */
+/** The colors a reader can tint a card, one per hue so no two look alike. */
+export const TINTS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"] as const;
+export type Tint = (typeof TINTS)[number];
+
 export interface Survey {
   approaches: { name: string; gist: string }[];
   together: string;
@@ -551,6 +555,8 @@ export interface CardItem extends ItemState {
   relates?: [string, string];
   /** Kept to come back to: listed under Bookmarks on the canvas. */
   bookmarked?: boolean;
+  /** A color the reader gave the card to sort things for themselves: it means nothing to Saseo. */
+  tint?: Tint | null;
   /** What the learner asked about the two (RELATION_KINDS); none is "relates", the open question. */
   relKind?: RelationKind;
   /**

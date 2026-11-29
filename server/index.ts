@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type Goal, type ImageItem, type NoteItem, type Move, type Rect, type RegionItem } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type Goal, type ImageItem, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -778,6 +778,18 @@ app.post("/api/canvases/:cid/cards/:id/bookmark", async (c) => {
   const { on } = (await c.req.json()) as { on?: unknown };
   if (typeof on !== "boolean") return c.json({ error: "on: boolean" }, 400);
   await store.update(card.id, { bookmarked: on });
+  return c.json({ ok: true });
+});
+
+// A color the reader gave a card, for their own sorting; null takes it off.
+app.post("/api/canvases/:cid/cards/:id/tint", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  const { tint } = (await c.req.json()) as { tint?: unknown };
+  if (tint !== null && !TINTS.includes(tint as Tint)) return c.json({ error: `tint: one of ${TINTS.join(", ")}, or null` }, 400);
+  await store.update(card.id, { tint: tint as Tint | null });
   return c.json({ ok: true });
 });
 

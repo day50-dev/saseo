@@ -26,6 +26,8 @@ import {
   RELATION_ASK,
   type RelationKind,
   RELATION_MARK,
+  TINTS,
+  type Tint,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
@@ -182,6 +184,8 @@ export function Card(props: {
   onToggleCollapse: () => void;
   /** Bookmark the card, or take its bookmark off. */
   onBookmark?: () => void;
+  /** Give the card a color, or take it off (null). */
+  onTint?: (tint: Tint | null) => void;
   /** Pointer down on a side port: start dragging a connection to ask how this relates to another card. */
   onPortDown: (side: Side, e: React.PointerEvent) => void;
   /** A connection is being dragged from another card: this one can be dropped on. */
@@ -298,6 +302,7 @@ export function Card(props: {
       ref={ref}
       data-card-id={card.id}
       className={`card-item ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
+      data-tint={card.tint ?? undefined}
       style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z }}
       onPointerEnter={() => props.onHover(true)}
       onPointerLeave={(e) => {
@@ -343,6 +348,7 @@ export function Card(props: {
           </button>
         )}
         <CopyCard card={card} labels={card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined} />
+        {props.onTint && <Swatch tint={card.tint ?? undefined} onTint={props.onTint} />}
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
         <h3>{showShapes && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
         {card.climb !== undefined && (
@@ -1432,6 +1438,41 @@ function RelationAsked({ card, names }: { card: CardItem; names: string[] }) {
 }
 
 /** Copies the whole card as text (Markdown): what was asked, the explanation, what was made, the sources. */
+/** The card's color, for the reader's own sorting: a dot that opens the eight to pick from. */
+function Swatch({ tint, onTint }: { tint?: Tint; onTint: (tint: Tint | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [open]);
+  const pick = (t: Tint | null) => {
+    setOpen(false);
+    onTint(t);
+  };
+  return (
+    <span className="swatch" ref={ref}>
+      <button type="button" className={`icon-btn swatch-btn ${tint ? "on" : ""}`} aria-expanded={open} title={tint ? `Colored ${tint}. Click to change it` : "Color this card, to sort cards your own way"} onClick={() => setOpen(!open)}>
+        <span className="swatch-dot" data-tint={tint} aria-hidden />
+      </button>
+      {open && (
+        <span className="swatch-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+          {TINTS.map((t) => (
+            <button key={t} type="button" role="menuitemradio" aria-checked={tint === t} className={`swatch-pick ${tint === t ? "on" : ""}`} data-tint={t} title={t} onClick={() => pick(t)} />
+          ))}
+          <button type="button" role="menuitemradio" aria-checked={!tint} className="swatch-pick swatch-none" title="No color" onClick={() => pick(null)}>
+            ×
+          </button>
+        </span>
+      )}
+    </span>
+  );
+}
+
 function CopyCard({ card, labels }: { card: CardItem; labels?: Partial<Record<"why" | "what" | "parts" | "here", string>> }) {
   const [done, setDone] = useState<"" | "ok" | "fail">("");
   return (
