@@ -750,6 +750,9 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
     await until(async () => (await card.locator(".far-box").evaluate((el) => getComputedStyle(el).opacity)) === "1", 2000, "shown on hover");
     assert.match((await card.locator(".far-move").textContent())!, /Move/);
     assert.match((await card.locator(".far-text").textContent())!, /Select text/);
+    // Which card it is, at a size that reads on screen (18px, at 10% drawn ten times as large).
+    assert.equal(await card.locator(".far-title").textContent(), "Two");
+    assert.equal(await card.locator(".far-title").evaluate((el) => getComputedStyle(el).fontSize), "180px");
     const move = (await card.locator(".far-move").boundingBox())!;
     const text = (await card.locator(".far-text").boundingBox())!;
     assert.ok(Math.abs(move.height / (move.height + text.height) - 2 / 3) < 0.05, "Move takes two thirds");

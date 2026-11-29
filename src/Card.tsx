@@ -521,6 +521,8 @@ export function Card(props: {
         // Above the card's words, under its circles and width grip (those stay usable at any zoom).
         <div className="far-box" aria-hidden>
           <div className="far-move" title="Drag to move this card and the cards below it; click to pick it" onPointerDown={props.onGrab}>
+            {/* Which card this is, readable at this zoom: the words below it are not. */}
+            <div className="far-title">{card.subject ?? card.origin?.title ?? card.selection ?? "…"}</div>
             <span>Move</span>
           </div>
           <div
