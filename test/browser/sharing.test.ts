@@ -45,7 +45,7 @@ describe("F-SHARE: sharing in the page", () => {
     await op.getByRole("button", { name: /^Share/ }).click();
     await op.getByRole("button", { name: "Make a link" }).click();
     const url = await op.locator(".share-links input").inputValue();
-    assert.match(url, /\/s\/[\w-]+$/);
+    assert.match(url, /\/s\/[\w-]+\/yugoslavia$/, "the canvas's name after the token");
     await shot(owner, "1-share");
     await op.keyboard.press("Escape");
     await op.locator(".panel-backdrop").click({ position: { x: 5, y: 5 } });

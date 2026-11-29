@@ -6,6 +6,7 @@
 import { useState } from "react";
 import type { Change, Member, ShareLink } from "../shared/canvas.ts";
 import { when } from "./Note.tsx";
+import { stub } from "./router.ts";
 
 /** A colour per person, the same every time, for their changes on the canvas and in the list. */
 const COLOURS = ["#d9480f", "#7048e8", "#0b7285", "#c2255c", "#2b8a3e", "#e67700"];
@@ -15,7 +16,11 @@ export function colourFor(id: string): string {
   return COLOURS[h % COLOURS.length];
 }
 
-const linkUrl = (token: string) => `${location.origin}/s/${token}`;
+/** The link, with the canvas's name after the token so it says what it opens. */
+const linkUrl = (token: string, name: string) => {
+  const words = stub(name);
+  return `${location.origin}/s/${token}${words ? `/${words}` : ""}`;
+};
 
 export function ShareDialog(props: {
   name: string;
@@ -31,7 +36,7 @@ export function ShareDialog(props: {
   const [busy, setBusy] = useState(false);
   const copy = async (token: string) => {
     try {
-      await navigator.clipboard.writeText(linkUrl(token));
+      await navigator.clipboard.writeText(linkUrl(token, props.name));
       setCopied(token);
       setTimeout(() => setCopied((c) => (c === token ? null : c)), 1500);
     } catch {
@@ -76,7 +81,7 @@ export function ShareDialog(props: {
             {props.links.map((l) => (
               <li key={l.token}>
                 <span className="share-role">{l.role === "editor" ? "Can edit" : "Can view"}</span>
-                <input readOnly value={linkUrl(l.token)} onFocus={(e) => e.target.select()} aria-label="Share link" />
+                <input readOnly value={linkUrl(l.token, props.name)} onFocus={(e) => e.target.select()} aria-label="Share link" />
                 <button type="button" className="secondary" onClick={() => copy(l.token)}>
                   {copied === l.token ? "Copied ✓" : "Copy"}
                 </button>
