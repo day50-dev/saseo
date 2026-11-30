@@ -1328,6 +1328,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .zotero-note { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; width: max-content; gap: 12px; align-items: center; max-width: min(560px, calc(100vw - 32px)); padding: 10px 14px; border-radius: 8px; background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
 .zotero-connect { margin: 24px 0; }
 .zotero-connect p { max-width: 560px; line-height: 1.6; }
+.zotero-key { margin-top: 20px; }
+.zotero-key-row { display: flex; gap: 8px; max-width: 560px; }
+.zotero-key-row input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
 .zotero-who { line-height: 1.6; }
 .zotero-search { display: flex; gap: 8px; margin: 20px 0 12px; max-width: 640px; }
 .zotero-search input { flex: 1; min-width: 0; }

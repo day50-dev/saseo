@@ -33,8 +33,8 @@ async function appKeys(): Promise<AppKeys | null> {
   }
 }
 
-/** Whether this server can offer Zotero at all. */
-export async function zoteroAvailable(): Promise<boolean> {
+/** Whether this server can link a library with Zotero's own sign-in (it's registered as a Zotero app). A pasted key always works. */
+export async function signInAvailable(): Promise<boolean> {
   return (await appKeys()) !== null;
 }
 
@@ -105,6 +105,10 @@ export interface ZoteroLink {
   username: string;
   /** The "Saseo" collection, once made or found. */
   collection?: string;
+  /** A key the reader made at zotero.org and pasted in, rather than one Zotero's sign-in made for Saseo. */
+  pasted?: boolean;
+  /** Whether the key may add to the library (a pasted key may be read-only). Unset: it may (sign-in asks for writing). */
+  write?: boolean;
 }
 
 const linkFile = (user: string) => path.join(DATA_DIR, "zotero", `${user.replace(/[^A-Za-z0-9_-]/g, "_")}.json`);
@@ -139,10 +143,29 @@ export async function finishLink(user: string, token: string, verifier: string):
   return p.back;
 }
 
-/** Unlinks, and asks Zotero to delete the key it made, so nothing is left with access. */
+/**
+ * Links a library with a key the reader made at zotero.org/settings/keys and pasted in: for servers
+ * not registered as a Zotero app, or readers who'd rather. Zotero says whose key it is and what it may do.
+ */
+export async function linkWithKey(user: string, key: string): Promise<ZoteroLink> {
+  key = key.trim();
+  if (!/^[A-Za-z0-9]{8,64}$/.test(key)) throw new Error("That doesn't look like a Zotero key: it's a run of letters and digits, from zotero.org/settings/keys.");
+  const res = await fetch(`${API}/keys/current`, { headers: { "Zotero-API-Key": key, "Zotero-API-Version": "3" }, signal: AbortSignal.timeout(15_000) });
+  if (res.status === 403 || res.status === 404) throw new Error("Zotero doesn't know that key. Check it was copied whole, or make a new one.");
+  if (!res.ok) throw new Error(`Zotero said: HTTP ${res.status}`);
+  const k = (await res.json()) as { userID?: number | string; username?: string; access?: { user?: { library?: boolean; write?: boolean } } };
+  if (!k.userID) throw new Error("Zotero didn't say whose key that is.");
+  if (!k.access?.user?.library) throw new Error("That key can't read your library. Make one with \"Allow library access\" checked.");
+  const link: ZoteroLink = { key, userID: String(k.userID), username: k.username ?? "", pasted: true, write: k.access.user.write === true };
+  await saveLink(user, link);
+  return link;
+}
+
+/** Unlinks. A key Zotero's sign-in made for Saseo is deleted at Zotero too, so nothing is left with access; a pasted one is the reader's own, to delete there if they want. */
 export async function unlink(user: string) {
   const link = await getLink(user);
   if (!link) return;
+  if (link.pasted) return void (await rm(linkFile(user), { force: true }));
   await fetch(`${API}/keys/current`, { method: "DELETE", headers: { "Zotero-API-Key": link.key, "Zotero-API-Version": "3" }, signal: AbortSignal.timeout(15_000) }).catch(() => {});
   await rm(linkFile(user), { force: true });
 }
@@ -276,6 +299,7 @@ const sameUrl = (a: string, b: string) => a.replace(/^https?:\/\/(www\.)?|\/$/g,
 export async function addToLibrary(user: string, it: ToAdd, retried = false): Promise<{ key: string; already: boolean }> {
   const link = await getLink(user);
   if (!link) throw new Error("Your Zotero library isn't connected");
+  if (link.write === false) throw new Error("Your Zotero key can only read your library. To add to it, make a key with \"Allow write access\" checked and connect again with it.");
   if (!/^https?:\/\//.test(it.url)) throw new Error("Only a web address can be added");
   const title = it.title.trim().slice(0, 500) || it.url;
   // Already in the library (same address, or same title)? Don't make a second copy.

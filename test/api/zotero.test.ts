@@ -11,7 +11,9 @@ import { startServer, type TestServer } from "../helpers/server.ts";
 import { oauthSignature } from "../../server/zotero.ts";
 
 const APP = { key: "app-key", secret: "app-secret" };
-const API_KEY = "reader-api-key";
+const API_KEY = "readerapikey0001";
+/** A key the reader made at zotero.org that may only read their library. */
+const READ_KEY = "readonlykey00001";
 
 // ---- A fake Zotero ----
 const zot = {
@@ -69,6 +71,13 @@ const zServer = createServer(async (req, res) => {
     if (!p || p.oauth_token !== "req-token" || p.oauth_verifier !== "the-verifier") return send(401, "bad", true);
     return send(200, `oauth_token=${API_KEY}&oauth_token_secret=${API_KEY}&userID=42&username=reader`, true);
   }
+  // Whose key it is, and what it may do.
+  if (u.pathname === "/keys/current" && req.method === "GET") {
+    const k = req.headers["zotero-api-key"];
+    if (k === API_KEY) return send(200, { key: k, userID: 42, username: "reader", access: { user: { library: true, write: true } } });
+    if (k === READ_KEY) return send(200, { key: k, userID: 42, username: "reader", access: { user: { library: true } } });
+    return send(403, "Forbidden");
+  }
   if (req.headers["zotero-api-key"] !== API_KEY) return send(403, "Forbidden");
   if (u.pathname === "/keys/current" && req.method === "DELETE") {
     zot.revoked = true;
@@ -113,7 +122,7 @@ const noFollow = (p: string) => fetch(`${s.url}${p}`, { redirect: "manual" });
 describe("F-ZOTERO: a reader's Zotero library", () => {
   test("the page is told Zotero is on offer, not yet linked", async () => {
     const me = await s.api("GET", "/api/me");
-    assert.deepEqual(me.body.zotero, { linked: null });
+    assert.deepEqual(me.body.zotero, { linked: null, signIn: true });
   });
 
   test("connecting goes to Zotero's sign-in, signed, asking to read and write the library", async () => {
@@ -133,7 +142,7 @@ describe("F-ZOTERO: a reader's Zotero library", () => {
     assert.equal(r.status, 302);
     assert.equal(r.headers.get("location"), "/c/abc?zotero=linked");
     assert.equal(zot.badSignatures, 0);
-    assert.deepEqual((await s.api("GET", "/api/me")).body.zotero, { linked: "reader" });
+    assert.deepEqual((await s.api("GET", "/api/me")).body.zotero, { linked: "reader", signIn: true });
   });
 
   test("the same sign-in can't be finished twice", async () => {
@@ -201,12 +210,38 @@ describe("F-ZOTERO: a reader's Zotero library", () => {
     const r = await s.api("DELETE", "/api/zotero");
     assert.equal(r.status, 200);
     assert.equal(zot.revoked, true);
-    assert.deepEqual((await s.api("GET", "/api/me")).body.zotero, { linked: null });
+    assert.deepEqual((await s.api("GET", "/api/me")).body.zotero, { linked: null, signIn: true });
     assert.equal((await s.api("GET", "/api/zotero/items")).status, 400);
   });
 
   test("turning Zotero down on its page comes back with a note", async () => {
     const r = await noFollow("/api/zotero/callback?oauth_token=req-token");
     assert.match(decodeURIComponent(r.headers.get("location")!), /zotero=Zotero wasn't connected/);
+  });
+  test("a key pasted in: Zotero is asked whose it is; a wrong one is turned away", async () => {
+    assert.match(((await s.api("POST", "/api/zotero/key", { key: "not a key!" })).body as { error: string }).error, /doesn't look like a Zotero key/);
+    assert.match(((await s.api("POST", "/api/zotero/key", { key: "unknownkey000001" })).body as { error: string }).error, /Zotero doesn't know that key/);
+    assert.deepEqual((await s.api("GET", "/api/me")).body.zotero, { linked: null, signIn: true });
+  });
+
+  test("a read-only key reads the library, but adding to it is refused plainly (and the link kept)", async () => {
+    const r = await s.api("POST", "/api/zotero/key", { key: `  ${READ_KEY} ` });
+    assert.deepEqual(r.body, { linked: "reader", readOnly: true });
+    assert.deepEqual((await s.api("GET", "/api/me")).body.zotero, { linked: "reader", signIn: true, readOnly: true });
+    const before = zot.added.length;
+    const add = await s.api("POST", "/api/zotero/items", { url: "https://example.org/x", title: "X" });
+    assert.equal(add.status, 400);
+    assert.match((add.body as { error: string }).error, /can only read your library/);
+    assert.equal(zot.added.length, before);
+    assert.equal((await s.api("GET", "/api/me")).body.zotero.linked, "reader", "still linked");
+  });
+
+  test("a pasted key that may write adds to the library; disconnecting forgets it but leaves the key at Zotero", async () => {
+    zot.revoked = false;
+    assert.deepEqual((await s.api("POST", "/api/zotero/key", { key: API_KEY })).body, { linked: "reader" });
+    assert.equal((await s.api("GET", "/api/zotero/items")).status, 200);
+    assert.equal((await s.api("DELETE", "/api/zotero")).status, 200);
+    assert.equal(zot.revoked, false, "the reader's own key stays theirs");
+    assert.deepEqual((await s.api("GET", "/api/me")).body.zotero, { linked: null, signIn: true });
   });
 });

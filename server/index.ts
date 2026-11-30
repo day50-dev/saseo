@@ -28,7 +28,7 @@ import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listModels, runSearch, testLlm, testSystemOne, testTts } from "./providers.ts";
-import { addToLibrary, beginLink, finishLink, getLink, listLibrary, safeBack, unlink, zoteroAvailable } from "./zotero.ts";
+import { addToLibrary, beginLink, finishLink, getLink, linkWithKey, listLibrary, safeBack, signInAvailable, unlink } from "./zotero.ts";
 
 const app = new Hono<{ Variables: { user: User } }>();
 
@@ -40,7 +40,9 @@ if (authHandler) app.on(["GET", "POST"], "/api/auth/*", (c) => authHandler.handl
 
 app.get("/api/me", async (c) => {
   const user = await currentUser(c.req.raw);
-  const zotero = (await zoteroAvailable()) ? { linked: user ? ((await getLink(user.id))?.username ?? null) : null } : undefined;
+  // Zotero is always on offer: by its own sign-in where this server is registered with it, else by pasting a key.
+  const link = user ? await getLink(user.id) : null;
+  const zotero = { linked: link ? link.username || `Zotero user ${link.userID}` : null, signIn: await signInAvailable(), ...(link?.write === false ? { readOnly: true } : {}) };
   return c.json({ accounts: AUTH_ON, providers: PROVIDERS, user, speech: { tts: await canSpeak(), stt: Boolean(SPEECH.stt) }, zotero });
 });
 
@@ -1349,6 +1351,17 @@ app.get("/api/zotero/callback", async (c) => {
     return c.redirect(zoteroBack(await finishLink(c.get("user").id, token, verifier)), 302);
   } catch (err) {
     return c.redirect(zoteroBack("/zotero", err instanceof Error ? err.message : String(err)), 302);
+  }
+});
+
+// Linking with a key the reader made at zotero.org and pasted in.
+app.post("/api/zotero/key", async (c) => {
+  const { key } = (await c.req.json().catch(() => ({}))) as { key?: unknown };
+  try {
+    const link = await linkWithKey(c.get("user").id, typeof key === "string" ? key : "");
+    return c.json({ linked: link.username || `Zotero user ${link.userID}`, ...(link.write ? {} : { readOnly: true }) });
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
   }
 });
 

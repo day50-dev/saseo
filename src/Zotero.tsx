@@ -1,4 +1,4 @@
-// Zotero: the reader's library, linked with Zotero's own sign-in (server/zotero.ts). They can start a
+// Zotero: the reader's library, linked with Zotero's own sign-in or a key they paste (server/zotero.ts). They can start a
 // canvas from anything in it, and add what the librarian finds with the "Add to Zotero" button.
 import { useEffect, useState } from "react";
 import { canvasesApi } from "./canvasApi.ts";
@@ -44,7 +44,7 @@ async function json<T>(res: Response): Promise<T> {
 export function AddToZotero({ item }: { item: ToZotero }) {
   const me = useMe();
   const [state, setState] = useState<"" | "adding" | "added" | "already" | string>("");
-  if (!me.zotero || !/^https?:\/\//.test(item.url)) return null;
+  if (!me.zotero || me.zotero.readOnly || !/^https?:\/\//.test(item.url)) return null;
   const linked = Boolean(me.zotero.linked);
   const label = { "": "+ Zotero", adding: "Adding…", added: "In Zotero ✓", already: "Already in Zotero ✓" }[state] ?? "+ Zotero";
   return (
@@ -56,7 +56,7 @@ export function AddToZotero({ item }: { item: ToZotero }) {
         title={linked ? "Add this to your Zotero library, in the Saseo collection" : "Connect your Zotero library to add this to it"}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={async () => {
-          if (!linked) return connectZotero();
+          if (!linked) return me.zotero?.signIn ? connectZotero() : navigate("/zotero");
           setState("adding");
           try {
             const r = await json<{ already: boolean }>(
@@ -147,19 +147,23 @@ export function ZoteroPage() {
       ) : !linked ? (
         <section className="zotero-connect">
           <p>Open papers from your Zotero library on a canvas, and add what the librarian finds to it.</p>
-          <button type="button" onClick={() => connectZotero()}>
-            Connect your Zotero library
-          </button>
+          {me.zotero.signIn && (
+            <button type="button" onClick={() => connectZotero()}>
+              Connect your Zotero library
+            </button>
+          )}
+          <KeyLink signIn={Boolean(me.zotero.signIn)} />
         </section>
       ) : (
         <>
           <p className="zotero-who">
-            Connected as <strong>{linked}</strong>. What you add goes in the Saseo collection.{" "}
+            Connected as <strong>{linked}</strong>.{" "}
+            {me.zotero.readOnly ? "Your key can only read your library, so Saseo can't add to it." : "What you add goes in the Saseo collection."}{" "}
             <button
               type="button"
               className="link"
               onClick={async () => {
-                if (!window.confirm("Disconnect your Zotero library? Saseo's access to it is removed. Nothing in it is deleted.")) return;
+                if (!window.confirm("Disconnect your Zotero library? Saseo forgets it. Nothing in it is deleted.")) return;
                 await fetch("/api/zotero", { method: "DELETE" });
                 location.reload();
               }}
@@ -208,5 +212,44 @@ export function ZoteroPage() {
         </>
       )}
     </main>
+  );
+}
+
+/** Linking with a key made at zotero.org: always on offer, and the only way where this server isn't registered with Zotero. */
+function KeyLink({ signIn }: { signIn: boolean }) {
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form
+      className="zotero-key"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+          await json(await fetch("/api/zotero/key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) }));
+          location.reload();
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+          setBusy(false);
+        }
+      }}
+    >
+      <p>
+        {signIn ? "Or connect it with a key: " : "Connect it with a key: "}
+        <a href="https://www.zotero.org/settings/keys/new" target="_blank" rel="noreferrer">
+          make one at zotero.org
+        </a>{" "}
+        with <strong>Allow library access</strong> checked (and <strong>Allow write access</strong>, to add to it), then paste it here.
+      </p>
+      <div className="zotero-key-row">
+        <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="Your Zotero key" aria-label="Your Zotero key" autoComplete="off" spellCheck={false} />
+        <button type="submit" disabled={busy || !key.trim()}>
+          {busy ? "Checking…" : "Connect"}
+        </button>
+      </div>
+      {error && <p className="fail small">{error}</p>}
+    </form>
   );
 }

@@ -12,7 +12,8 @@ export interface Me {
   /** Speech servers this server has; a browser's own speech covers what's missing. */
   speech?: { tts: boolean; stt: boolean };
   /** This server offers Zotero; `linked` is the reader's Zotero name once they've connected their library. */
-  zotero?: { linked: string | null };
+  /** Zotero: who is linked (null: nobody yet), whether its own sign-in is offered (else a pasted key), and a key that can only read. */
+  zotero?: { linked: string | null; signIn?: boolean; readOnly?: boolean };
 }
 
 export const authClient = createAuthClient({ baseURL: location.origin, plugins: [anonymousClient()] });

@@ -183,6 +183,13 @@ How to set up Saseo's Google account: [GOOGLE-DOCS.md](GOOGLE-DOCS.md).
 | F-GDOC-2 | **Following.** While the canvas is open (and the tab in view), the card asks every minute whether the doc changed, at most every 30 seconds per doc on the server. A change is taken in: the new text, and who added and took out which paragraphs (a moved paragraph isn't a change). The shapes stay as drawn, marked "The doc has changed since these shapes were drawn", with **Redraw them**. **What changed** lists the changes, newest first. The card's conversation is told who changed what. | `api/gdocs`, `browser/gdocs` |
 | F-GDOC-3 | **Writing, with your OK.** **Write to the doc** (only when Saseo may edit it): say what to add; Saseo drafts the words, in the doc's own style and using the canvas, and where they go (the end of a section, or of the doc). You see and can edit them; nothing is written until **Add to the doc**. Lines starting "## " become headings and "- " list items. It is merged with others' typing, then recorded as Saseo's change, for you. A doc Saseo may only read refuses, saying whose access to give. | `api/gdocs`, `browser/gdocs` |
 
+## F-ZOTERO: your Zotero library
+
+| ID | What | Tests |
+| --- | --- | --- |
+| F-ZOTERO | **Linking.** The Zotero page links a reader's own library: with Zotero's sign-in where the server is registered as a Zotero app (Saseo's key is deleted at Zotero on Disconnect), or always with a key they make at zotero.org and paste in. Zotero is asked whose a pasted key is and what it may do: one that can't read the library is turned away with what to check; a read-only one reads it, and Saseo doesn't offer to add to it; Disconnect leaves a pasted key at Zotero, as the reader's own. See docs/ZOTERO.md. | `api/zotero`, `browser/zotero` |
+| F-ZOTERO-2 | **Using it.** The page lists the library (papers, books and pages; most recently changed first; searchable) and opens any of it on a new canvas. **+ Zotero** beside what the librarian finds adds it to a "Saseo" collection (an arXiv paper as a preprint), never twice. | `api/zotero` |
+
 ## F-SHARE: sharing a canvas, and coming back to what others changed
 
 | ID | What | Tests |
