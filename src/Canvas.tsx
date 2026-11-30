@@ -1921,9 +1921,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   return (
     <div className="canvas-page">
       <div className="toolbar">
-        <a className="brand" {...linkTo("/")} title="All canvases">
+        <a className="brand" {...linkTo("/")} title="All canvases" aria-label="Saseo: all canvases">
           <Logo />
-          Saseo
+          <span className="brand-name">Saseo</span>
         </a>
         <span className="muted crumb-sep">/</span>
         <CanvasName name={name} onRename={rename} />

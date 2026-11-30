@@ -651,7 +651,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   /* Photo and Camera first, where a thumb reaches without scrolling: the logo, then what you add, then the canvas's name. */
   .toolbar .brand { order: -2; }
   .toolbar .tb-make { order: -1; }
-  .toolbar .crumb-sep { display: none; }
+  .toolbar .crumb-sep, .toolbar .brand-name { display: none; }
   .start-dock { bottom: 10px; }
   .empty h2 { font-size: 22px; }
 }
