@@ -28,15 +28,20 @@ Self-directed deep study does work somewhere: a library, with a good reference l
 
 Bring whatever's confusing you:
 
-- **A screenshot** of a slide, a page or a figure: drop or paste it, then drag a box over the part you don't get.
+- **A screenshot or a photo** of a slide, a page, a figure or your own working: drop or paste it, or take one with **Photo** or **Camera**, then drag a box over the part you care about. The box offers **Explain this**, **Look at my work** (it names what you're doing in each step, without grading it), and **Ask…**, for your own question about what's in the box.
 - **A link** to a Wikipedia page or an article: it's read whole and drawn as shapes. First an overview of the whole page, then **the whole page, section by section**, restructured into shapes without losing anything: every claim, number, name and example is carried by some piece, each piece points at the paragraphs it came from (¶), the page's figures sit with the text they illustrate, and anything the restructuring missed is kept as written. You can flip to the page's own text at any time.
 - **An arXiv paper:** paste its link, or search arXiv from **+ Add**, and lay its pages out on the canvas.
 - **A question** typed in your own words.
 - **A YouTube lecture**, which plays right on the canvas (see below).
+- **A Google Doc** your team plans in: Saseo reads it, follows it as people edit, and writes to it on your OK (see below).
 
-The home page has one-click examples: a Stanford lecture on evaluating large language models, Wikipedia's eigenvectors page, a tutorial on spectral clustering, the Hamiltonian, the breakup of Yugoslavia, and the synaptic vesicle cycle.
+![A photo of handwritten working on eigenvalues, boxed, and a Look at my work card naming each step: the characteristic polynomial, then the null space](docs/screenshots/work.png)
+
+The home page has one-click examples: a Stanford lecture on evaluating large language models, Wikipedia's eigenvectors page, a tutorial on spectral clustering, the Hamiltonian, the breakup of Yugoslavia, the synaptic vesicle cycle, and Renaissance paintings. Each opens as your own copy of a canvas that's already been explored, so you can see what a few minutes of asking looks like and carry on from there.
 
 The librarian may first ask one short question about where you're coming from and what you're after, and pitches everything after to your answer. Then it **looks for introductory material first** (lecture notes, textbook chapters, Khan Academy, Britannica) and draws an explanation beside what you pointed at, starting with *why the thing exists* and citing what it found. Each page it found has a **+ Add** button that puts the page itself on the canvas, beside the card.
+
+When a question is answered by several approaches side by side (how past CO2 is known from ice cores, leaf stomata and ocean sediments, say), it opens as a row of cards, one per approach. If you've set a goal, every card is written toward it.
 
 Explanations are drawn as diagrams, not paragraphs: why it exists as a chain of steps, what it is, a formula split into its parts and joined back together, how it's used on this page (or, for a question, how it unfolds), and what its name means. Math is rendered properly, and selecting a formula sends its LaTeX.
 
@@ -52,11 +57,23 @@ When an explanation says "the second equation" or "the diagram", the part of the
 
 ### Stop a lecture where it loses you
 
-Paste a YouTube link and the video plays on the canvas. When something goes by that you don't follow, press **Stop here and ask**: the exact frame lands beside the video, sharp enough to read the board, with what the lecturer was saying around that moment. Box anything in the frame or select words from the transcript to go down, and the explanation knows what was being said. Each moment's **▶** takes the video back there. Videos whose owners don't allow embedding play from the librarian's own copy instead (720p at most), with the download shown as it goes.
+Paste a YouTube link and the video plays on the canvas. When something goes by that you don't follow, press **Stop here and ask**: the exact frame lands beside the video, sharp enough to read the board, with what the lecturer was saying around that moment. Box anything in the frame or select words from the transcript to go down, and the explanation knows what was being said. Each moment's **▶** takes the video back there. Videos whose owners don't allow embedding play from the librarian's own copy instead (720p at most), with the download shown as it goes. Drag a video's corner to resize it.
+
+### The camera
+
+**Camera** puts your camera on the canvas, and it works like a video there: **Stop here and ask** snaps the frame into a photo beside it, ready to box, and **Flip** switches cameras. Point your phone at a whiteboard or your notebook. With the same canvas open on your laptop, the photos show up there too.
 
 ### PDFs
 
-Paste a link to a PDF (an arXiv paper, or any `.pdf`) and its pages land on the canvas, ten to a row, up to the first 80. Each is that page alone, as a single-page PDF sliced from the original with poppler: drawn sharp at any zoom, with its real text. Drag across words to select a paragraph and explain it, worded exactly as the PDF has it; drag around a figure or an equation to box it, as on any image. Each page links back to the PDF at that page.
+Paste a link to a PDF (an arXiv paper, or any `.pdf`) and it lands on the canvas whole, one page at a time, with a pager: previous and next, a page number to type, the arrow keys and the wheel. A box in its bar finds words anywhere in the PDF and marks them on the page. **Take this page out** puts that page beside the PDF as its own page, sharp at any zoom, with its real text: drag across words to select a paragraph and explain it, worded exactly as the PDF has it, or drag around a figure or an equation to box it, as on any image. The whole PDF is read too, so its card's conversation can find things anywhere in it.
+
+![An arXiv paper on the canvas with its pager, page box and Take this page out, beside its reading drawn as shapes](docs/screenshots/pdf.png)
+
+### Pictures
+
+Ask a card for pictures ("show me paintings from before and after perspective") and you get a gallery, found on the web and on Wikimedia Commons, each picture looked at and captioned. Every picture can go on the canvas to box and ask about.
+
+![A gallery of Renaissance paintings in date order, each captioned, with Put on the canvas and its source](docs/screenshots/gallery.png)
 
 ### Card sets
 
@@ -78,6 +95,8 @@ Your words show in the call bar as you say them, and go to the librarian only on
 
 To show it something you can't say, like a link, type or paste it into the box in the call bar. It appears as `[text 1: …]` and goes along with the next thing you say, so you can then say "I sent you a link, can you open it as a new card?". It opens links (pages, PDFs, YouTube) and questions as **+ Add** does.
 
+You can talk about a video on the canvas too. The librarian reads what the video says, with times, so "does this video go over X?" and "what were the main findings?" are answered from the whole thing. Ask "where do they talk about X?" and it finds every place, plays the first, and moves through the rest when you say "no, the next one". The video's own sound isn't mistaken for your voice. A call can also look through the camera when your words need it ("what's this I'm holding up?").
+
 Calls use the browser's own speech recognition and voice where it has them (Chrome, Edge and Safari do): words show as you say them and the answer starts speaking at once. A natural voice can be picked in the call bar when the server has one, and browsers without recognition (Firefox) send audio to the server's. Both are optional. The voice is set under **Speech** in Settings; `LIBRARIAN_TTS_URL` and `LIBRARIAN_VOICE` from older setups are its defaults. Recognition is set with `LIBRARIAN_STT_URL` (a `/transcribe` endpoint that takes raw audio and returns `{"text"}`, such as [faster-whisper](https://github.com/SYSTRAN/faster-whisper) behind a few lines of Python). Without them, calls use only the browser's speech.
 
 ### Where an idea is taught
@@ -98,7 +117,7 @@ When you box part of a page, it lists the phrases in your selection by register 
 
 ![A dashed relation card between two explanation cards, explaining how they connect](docs/screenshots/relation.png)
 
-Drag from the dot on any card's edge onto another card. You aren't claiming they're related; you're asking. A relation card appears between them with the connecting idea, or an honest "they're distinct concepts" when the link is weak.
+Drag from the dot on any card's edge onto another card, and pick what you're asking: are they **related**, how are they **different**, where do they **disagree**, how does one **lead to** the other, or is one **part of** the other. You aren't claiming any of it; you're asking. A relation card appears between them with the answer, or an honest "they're distinct concepts" when the link is weak. Each kind has its own line, so the canvas shows what was asked.
 
 ### Ask about anything, right where it is
 
@@ -115,10 +134,25 @@ Every card has an "Ask about this" box. The conversation stays on that card, and
 - **Goals (experimental).** What you're after, kept as a tree beside the canvas: each card the librarian makes is placed under the goal it serves, under a subgoal (something that goal turned out to need), or under a detour (curiosity off to the side). Click a goal to walk through its cards; reword one (what it was is kept), mark it done, or clear it.
 - **Figures.** Ask a card (or a call) for data, a plot or a graph. Data becomes a table read off real pages, credited, flagged when any of it came from the model's memory; it charts itself and copies as CSV. A plot draws functions, curves in t and points on axes, with the key points called out and values under the cursor. A graph draws nodes and edges: layered when it's a hierarchy, in its standard drawing when it's a named graph, and you can drag the nodes. The model writes each as data and the math is parsed, never run. Asking again on the card ("log scale", "add cos x") changes it, and the earlier one can be brought back.
 - **Maps.** Ask for a map ("map the places in Lagrange's life, in order"). The model only names the places, says why each matters, and picks countries or regions to outline; OpenStreetMap's geocoder places them and its boundaries draw the outlines. A place the geocoder can't find, or finds far from where the model expected, is put where the model thought and marked "roughly placed". Routes are numbered and joined in order; click a place in the list to go to it.
-- **Walk the tree.** Collapse any card or image to fold away everything below it. Untangle pushes overlapping cards apart. Bring to front and send to back work as you'd expect.
+- **Walk the tree.** Collapse any card or image to fold away everything below it. Untangle pushes overlapping cards apart. Bring to front and send to back work as you'd expect. Shift-drag a box around things to pick several, then move or delete them together.
+- **Your own colors.** A dot in a card's head colors it one of eight hues. It means nothing to Saseo; it's for your own sorting.
+- **The timeline.** Everything that happened on the canvas, in order. Pointing at a step outlines what it touched and fades what came after.
+- **Zoom far out** (to 10%) to see a whole line of inquiry. When cards are too small to read, hovering one shows its title big enough to read, and offers **Move** or **Select text**.
 - **Named canvases with stable URLs** at `/c/<id>`, so you can bookmark a line of inquiry and come back to it. A canvas you don't name is named after what you started it with.
-- **You can see it working.** A selection being explained is highlighted where you made it, a placeholder shows where its card will land, and work happening out of view gets a pointer at the edge of the screen.
-- **It works on a phone,** with pinch to zoom and one-finger panning.
+- **You can see it working.** A selection being explained is highlighted where you made it, a placeholder shows where its card will land, and work happening out of view gets a pointer at the edge of the screen. A card being written shows the tokens coming in and the seconds so far.
+- **It works on a phone,** with pinch to zoom and one-finger panning. Photo and Camera sit right after the logo in the toolbar.
+
+### Share a canvas
+
+**Share** makes a link to the canvas that lets whoever has it add and change things, or only look, with a QR code to open it on a phone. Every open copy of a canvas sees changes as they happen, whether it's a friend's or your own phone. Everything is recorded with who did it, and coming back, a bar says who changed how much since you last looked, with Undo or Keep for each.
+
+### Google Docs
+
+Paste a Google Doc link into **+ Add** and it becomes a card that follows the doc: its text drawn in shapes, who last edited it, and **What changed**, listing who added and took out which paragraphs. The card's conversation knows that history ("what did Ana change most recently?"). **Write to the doc** drafts what you ask for, shows you the words and where they'll go, and adds nothing until you click **Add to the doc**. Saseo uses its own Google account, so nobody links theirs. Setting that account up is in [docs/GOOGLE-DOCS.md](docs/GOOGLE-DOCS.md).
+
+### Zotero
+
+Link your [Zotero](https://www.zotero.org) library from the home page, by Zotero's own sign-in or with a key you make at zotero.org. Your library is listed and searchable, and any item in it opens on a new canvas. **+ Zotero** beside what the librarian finds adds it to a **Saseo** collection in your library. Saseo only ever adds; it never changes or deletes what's there. Details are in [docs/ZOTERO.md](docs/ZOTERO.md).
 
 ### Your models, your sources
 
@@ -145,7 +179,7 @@ Then open http://localhost:5173, set up a model under **Settings**, and press **
 
 Tests: `npm test` runs the unit, API and browser tests (headless Chrome), all against a fake model, so nothing leaves the machine. `npm run test:live` checks the real model's judgment. What each feature does, and which test checks it, is in [docs/FEATURES.md](docs/FEATURES.md).
 
-Shortcuts: **/** to start something new, **N** for a note, **V** for select and **H** for pan, **M** to mute on a call. Hold **Space** to pan. Ctrl+scroll zooms. **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo. **Ctrl+]** and **Ctrl+[** restack, and adding Shift goes all the way to the front or back.
+Shortcuts: **/** to start something new, **N** for a note, **M** to mute on a call. Hold **Space** to pan. Ctrl+scroll zooms. **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo. **Ctrl+]** and **Ctrl+[** restack, and adding Shift goes all the way to the front or back.
 
 ## Hosting it for other people
 
@@ -174,6 +208,8 @@ npm start
 - **Admins** are whoever gives the administrator password at `/settings` (`ADMIN_PASSWORD`, or the one kept in `data/admin-password`), signed in or not. That browser stays unlocked for 30 days, or until it's locked again from Settings or the password changes. Admins set up the models and searchers. Canvases from before accounts were turned on belong to the admins. The Settings link only shows for an admin.
 - **Accounts** are kept in `data/auth.db` (SQLite), created on first start. Accounts use [Better Auth](https://better-auth.com).
 - **Searching for everyone:** Keenable's free keyless use is limited per IP address, which every user on a server shares. Give it a free key, or run your own [SearXNG](https://docs.searxng.org).
+- **Google Docs** needs Saseo's own Google account, a free service account with no billing, as `data/google-account.json` ([docs/GOOGLE-DOCS.md](docs/GOOGLE-DOCS.md)).
+- **Zotero** works with no setup: readers paste a key they make. For a sign-in button instead, register a free Zotero app and put its key and secret in `data/zotero-app.json` ([docs/ZOTERO.md](docs/ZOTERO.md)).
 
 ## The explainer video
 
@@ -181,7 +217,7 @@ A short video of what Saseo is for and how it works, made from the real app with
 
 ## Design
 
-The principles, the worked examples from the talk that started this (Jason Zhao's *The Cauchy problem for Manton's Chern-Simons-Schrödinger equation*), prior art, and the roadmap are in [docs/DESIGN.md](docs/DESIGN.md). Planned and not built yet: linking a Zotero library to bring your reading in and save finds back, in [docs/ZOTERO.md](docs/ZOTERO.md).
+The principles, the worked examples from the talk that started this (Jason Zhao's *The Cauchy problem for Manton's Chern-Simons-Schrödinger equation*), prior art, and the roadmap are in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Data
 
@@ -189,6 +225,7 @@ The principles, the worked examples from the talk that started this (Jason Zhao'
 - Images are stored by content hash in `data/assets/`.
 - Videos' details, captions and any copies the librarian had to fetch are in `data/videos/`.
 - The course map is `data/curriculum.jsonl`, shared by every canvas; `GET /api/curriculum` returns it.
+- Each reader's Zotero link is in `data/zotero/<user>.json`, never sent to the browser or the model.
 - All of `data/` is gitignored.
 
 ## License
