@@ -905,10 +905,16 @@ describe("F-MOMENT: a stopped moment and what was said at it", () => {
 });
 
 describe("F-PHONE: it works on a phone", () => {
-  test("a canvas opens at phone width without the page scrolling sideways", async () => {
+  test("a canvas opens at phone width without the page scrolling sideways, with Photo and Camera in reach", async () => {
     const p = await open("/c/diag0001", 375, 812);
     await p.locator(cardSel("eig")).waitFor();
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+    // Photo and Camera are in reach without scrolling the toolbar: right after the logo.
+    for (const b of [p.locator(".toolbar .photo-btn"), p.locator(".toolbar .camera-btn")]) {
+      const r = (await b.boundingBox())!;
+      assert.ok(r.x >= 0 && r.x + r.width <= 375, `on screen: ${JSON.stringify(r)}`);
+    }
+    if (process.env.PHONE_SHOT) await p.screenshot({ path: process.env.PHONE_SHOT });
     await p.context().close();
   });
 });

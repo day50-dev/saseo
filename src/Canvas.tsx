@@ -1925,7 +1925,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <Logo />
           Saseo
         </a>
-        <span className="muted">/</span>
+        <span className="muted crumb-sep">/</span>
         <CanvasName name={name} onRename={rename} />
         <CanvasSwitcher currentId={canvasId} />
         {role !== "owner" && (
@@ -1949,7 +1949,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <span className="spacer" />
         {/* Making: what goes on the canvas, the call that does it with you, and taking it back. */}
         {!viewOnly && (
-        <div className="tb-group" role="group" aria-label="Add to the canvas">
+        <div className="tb-group tb-make" role="group" aria-label="Add to the canvas">
           <PhotoButton onPhoto={addPhoto} />
           <button type="button" className="secondary camera-btn" title="Put your camera on the canvas, live: hold your paper up to it and snap what you want explained" onClick={addCamera}>
             Camera
