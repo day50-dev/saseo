@@ -4,6 +4,7 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import type { ReactNode } from "react";
 import { dropStrayCloses, repairTex } from "../shared/tex.ts";
+import { dollarMath } from "./dollarMath.ts";
 
 const cache = new Map<string, string | null>();
 
@@ -45,9 +46,6 @@ export function Tex({ tex, display = false }: { tex: string; display?: boolean }
 // \( \), \[ \], $$ $$, and single $…$ as models and pages often write it. A single-dollar span
 // must hug its contents and not be followed by a digit, so "$5 and $10" stays money.
 const MATH = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\$(?![\s$])([^$\n]+?)(?<!\s)\$(?!\d)/g;
-
-/** Whether a single-dollar span is math rather than, say, prices. */
-const dollarMath = (t: string) => !/^\d/.test(t) || /\\|[_^]/.test(t);
 
 /** Text with formulas rendered; the plain stretches between them go through `plain`. */
 export function withMath(text: string, plain: (s: string) => ReactNode = (s) => s): ReactNode[] {

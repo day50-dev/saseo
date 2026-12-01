@@ -405,6 +405,10 @@ kbd {
   border: 1px solid color-mix(in srgb, var(--reg-c) 45%, transparent); background: color-mix(in srgb, var(--reg-c) 8%, transparent);
 }
 .term-text { font-weight: 600; }
+/* A term set as math sits inline in its chip: display math would scroll sideways inside it. */
+.term-chip .math-display { display: inline-block; overflow: visible; padding: 0; vertical-align: middle; }
+.term-chip .math-display .katex-display { display: inline; margin: 0; }
+.term-chip .math-display .katex-display > .katex { display: inline; }
 .term-reg { color: var(--reg-c); font-size: 11.5px; }
 .term-means { color: var(--text); }
 

@@ -57,7 +57,9 @@ First choose the shape that fits the subject and what the reader is looking at:
 - "concept": an idea, term, method or thing to understand: why it exists, what it is, its parts, how it's used.
 - "worked": a specific instance with actual values in front of the reader: a problem, a calculation, a formula with
   numbers filled in, someone's working. Say what it is and which values go where, work it through step by step with
-  those actual values, then say what the result means. Check every step of the arithmetic.
+  those actual values, then say what the result means. Check every step of the arithmetic. When what's in front of
+  them is already filled in, work each value out from where it sits there, minding its sign, and check that putting
+  your values back in gives exactly what they see.
 - "formula": a general formula, law or equation, not filled in: what it gives, the formula set out, what each symbol
   is, and when it holds.
 - "free": anything that fits none of these: 2 to 5 sections, titled by you.
