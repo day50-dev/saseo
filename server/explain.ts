@@ -3,7 +3,7 @@
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type Survey, type Video } from "../shared/canvas.ts";
+import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, type Survey, type Video } from "../shared/canvas.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
@@ -47,14 +47,23 @@ const EXPLAIN = `You are a research librarian with unlimited time, helping a cur
 Your explanation will be drawn as a diagram, not printed as paragraphs, so you return its STRUCTURE: short pieces and how they connect.
 Rules:
 - Descend, never climb. Use ideas MORE general and familiar than the subject. Never define it in terms more specialized than itself. If a technical term is unavoidable, it must be more basic than the subject, and you gloss it in plain words.
-- Start with why: the question or problem the idea answers, so it doesn't feel arbitrary.
+- For a concept, start with why: the question or problem the idea answers, so it doesn't feel arbitrary.
 - If the reader has said they are new to the field, never use a technical term bare: say it in plain words and list it as a
   stand-in, or gloss it in the same sentence ("clathrin, a protein that forms a cage around the membrane"). Lean on
   the plain picture; the terms are labels for it, not the explanation.
 - Be faithful. Don't invent facts. Where a numbered source supports a claim, cite it as [n]. Standard background needs no citation.
 - Every piece is short: one sentence, at most about 20 words. Plain text. Write math as LaTeX between \\( and \\), e.g. \\(\\mathrm{id}_B \\otimes \\Delta\\), never bare symbols with flattened subscripts.
-Return JSON only, no prose:
-{"why": ["2 to 4 steps forming a chain: the problem, then each step following from the one before"],
+First choose the shape that fits the subject and what the reader is looking at:
+- "concept": an idea, term, method or thing to understand: why it exists, what it is, its parts, how it's used.
+- "worked": a specific instance with actual values in front of the reader: a problem, a calculation, a formula with
+  numbers filled in, someone's working. Say what it is and which values go where, work it through step by step with
+  those actual values, then say what the result means. Check every step of the arithmetic.
+- "formula": a general formula, law or equation, not filled in: what it gives, the formula set out, what each symbol
+  is, and when it holds.
+- "free": anything that fits none of these: 2 to 5 sections, titled by you.
+Return JSON only, no prose. For "concept":
+{"shape": "concept",
+ "why": ["2 to 4 steps forming a chain: the problem, then each step following from the one before"],
  "what": {"gist": "one sentence: what it is, in familiar terms", "details": ["0 to 3 further facts about it"]},
  "parts": [{"symbol": "a piece of the formula or name, copied as written", "meaning": "what that piece is, 2-6 words", "note": "one short gloss"}],
  "together": "if there are parts: what they add up to, one sentence; otherwise empty",
@@ -62,8 +71,14 @@ Return JSON only, no prose:
  "name": "what the words of its name mean, or an empty string if that isn't illuminating",
  "terms": ["every technical term of art you used above, copied exactly as you wrote it"],
  "standIns": [{"phrase": "an everyday phrase you used above in place of a technical term, copied exactly", "concept": "the technical term it stands for"}]}
+For any other shape:
+{"shape": "worked" | "formula" | "free",
+ "sections": [{"title": "a short heading", "kind": "steps" | "list" | "math", "items": ["one sentence, or one formula, each"]}],
+ "name": "what the words of its name mean, or an empty string",
+ "terms": [...as above], "standIns": [...as above]}
+"steps" follow one from the next, "list" sit side by side, "math" are formulas in LaTeX, each set on its own line.
 Mark the register honestly: a reader can't otherwise tell your strict terms from your plain-language stand-ins.
-Use "parts" only when the subject is a formula or a compound whose pieces each mean something (2 to 5 parts); otherwise return [].`;
+For a concept, use "parts" only when the subject is a formula or a compound whose pieces each mean something (2 to 5 parts); otherwise return [].`;
 
 const CLIMB_QUESTION =
   "Does this explanation rely on terms or ideas that are more specialized or obscure than its subject, without explaining them in plain words?";
@@ -152,7 +167,7 @@ async function trail(store: CanvasStore, card: CardItem): Promise<string> {
         ? `The page${root.pageText.length > 16_000 ? " (the part around what they selected)" : ""} reads:\n${excerpt(root.pageText, chain.length === 1 ? card.context : "")}`
         : "",
     `Then, step by step, they asked about:`,
-    ...chain.map((c, i) => `${i + 1}. ${c.subject ?? c.selection ?? "?"}${c.sem?.what.gist ? `: ${c.sem.what.gist}` : ""}`),
+    ...chain.map((c, i) => `${i + 1}. ${c.subject ?? c.selection ?? "?"}${c.sem && semGist(c.sem) ? `: ${semGist(c.sem)}` : ""}`),
     // Selecting straight from the page: the page above is already what they selected from.
     parent === root && root.pageText
       ? parent.sem
@@ -200,8 +215,41 @@ function unwrapSem(raw: Record<string, unknown>): Record<string, unknown> {
   return raw;
 }
 
-function cleanSem(reply: Record<string, unknown>, maxHere = 3): Sem {
-  const raw = unwrapSem(reply);
+/** The sections of an explanation shaped other than as a concept. */
+function cleanSections(raw: unknown): SemSection[] {
+  return (Array.isArray(raw) ? raw : [])
+    .map((x) => (x ?? {}) as Record<string, unknown>)
+    .map((x) => ({
+      title: str(x.title).slice(0, 80),
+      kind: (["steps", "list", "math"] as const).find((k) => k === x.kind) ?? "list",
+      items: strs(x.items, 8).map((t) => t.slice(0, 600)),
+    }))
+    .filter((x) => x.title && x.items.length)
+    .slice(0, 6);
+}
+
+function cleanSem(reply: Record<string, unknown>, maxHere = 3, shapes = true): Sem {
+  const raw = reply.sections || reply.shape ? reply : unwrapSem(reply);
+  // Shaped other than as a concept: titled sections, and nothing in the concept's slots.
+  const shape = SEM_SHAPES.find((k) => k === raw.shape);
+  const sections = shapes && shape && shape !== "concept" ? cleanSections(raw.sections) : [];
+  if (sections.length)
+    return {
+      shape,
+      sections,
+      why: [],
+      what: { gist: "", details: [] },
+      parts: [],
+      together: "",
+      here: [],
+      name: str(raw.name),
+      terms: strs(raw.terms, 12),
+      standIns: (Array.isArray(raw.standIns) ? raw.standIns : [])
+        .map((s) => s as Record<string, unknown>)
+        .map((s) => ({ phrase: str(s.phrase), concept: str(s.concept) }))
+        .filter((s) => s.phrase && s.concept)
+        .slice(0, 8),
+    };
   const what = (raw.what ?? {}) as Record<string, unknown>;
   const parts = (Array.isArray(raw.parts) ? raw.parts : [])
     .map((p) => p as Record<string, unknown>)
@@ -209,6 +257,7 @@ function cleanSem(reply: Record<string, unknown>, maxHere = 3): Sem {
     .filter((p) => p.symbol && p.meaning)
     .slice(0, 5);
   return {
+    ...(shapes && shape === "concept" ? { shape } : {}),
     why: strs(raw.why, 4),
     what: { gist: typeof raw.what === "string" ? str(raw.what) : str(what.gist), details: strs(what.details, 3) },
     parts: parts.length >= 2 ? parts : [],
@@ -238,7 +287,15 @@ function cleanTerms(raw: unknown): RegisterNote[] {
 }
 
 const semText = (s: Sem) =>
-  [...s.why, s.what.gist, ...s.what.details, ...s.parts.map((p) => `${p.symbol}: ${p.meaning}, ${p.note}`), s.together, ...s.here]
+  [
+    ...(s.sections ?? []).flatMap((sec) => [`${sec.title}:`, ...sec.items]),
+    ...s.why,
+    s.what.gist,
+    ...s.what.details,
+    ...s.parts.map((p) => `${p.symbol}: ${p.meaning}, ${p.note}`),
+    s.together,
+    ...s.here,
+  ]
     .filter(Boolean)
     .join("\n");
 
@@ -288,8 +345,8 @@ async function write(
   ];
   const first = await chatJson<Record<string, unknown>>(config.llm, messages);
   const maxHere = framing ? 0 : flow ? 6 : 3;
-  let sem = cleanSem(first, maxHere);
-  if (!sem.why.length && !sem.what.gist) {
+  let sem = cleanSem(first, maxHere, !framing);
+  if (!sem.why.length && !sem.what.gist && !sem.sections?.length) {
     console.warn("explanation without why or what; the reply had:", JSON.stringify(first).slice(0, 600));
     throw new Error("The model's answer had no why and no what");
   }
@@ -307,10 +364,10 @@ async function write(
           {
             role: "user",
             content:
-              "A check found this climbs: it leans on terms more specialized than the subject. Rewrite it using only more familiar ideas, glossing anything technical in everyday words. Same JSON shape.",
+              "A check found this climbs: it leans on terms more specialized than the subject. Rewrite it using only more familiar ideas, glossing anything technical in everyday words. Same JSON, in the same shape.",
           },
         );
-        const second = cleanSem(await chatJson<Record<string, unknown>>(config.llm, messages), maxHere);
+        const second = cleanSem(await chatJson<Record<string, unknown>>(config.llm, messages), maxHere, !framing);
         const secondClimb = await check(second);
         rewritten = true;
         // Keep whichever version the check judged to climb less.
@@ -648,6 +705,11 @@ function pieceAt(sem: Sem, ext: Extension[], key: string): string {
     "cat-here": `How it's used:\n${sem.here.join("\n")}`,
   };
   if (sections[key]) return sections[key];
+  const sec = /^cat-s(\d+)$/.exec(key);
+  if (sec) {
+    const x = sem.sections?.[Number(sec[1])];
+    return x ? `${x.title}:\n${x.items.join("\n")}` : "";
+  }
   return pieces(sem).find(([k]) => k === key)?.[1] ?? (key === "aside" ? sem.name : "");
 }
 
@@ -759,15 +821,7 @@ Never box the page's title or a heading: it only names the topic, which the read
 Return JSON only, no prose: {"boxes": {"<key>": [x0, y0, x1, y1]}}`;
 
 /** The keys and texts of a Sem's pieces, as SemShapes draws them. */
-function pieces(sem: Sem): [string, string][] {
-  return [
-    ...sem.why.map((t, i): [string, string] => [`why-${i}`, t]),
-    ...[sem.what.gist, ...sem.what.details].filter(Boolean).map((t, i): [string, string] => [`what-${i}`, t]),
-    ...sem.parts.map((p, i): [string, string] => [`part-${i}`, `${p.symbol}: ${p.meaning}. ${p.note}`]),
-    ...(sem.together ? [["together", sem.together] as [string, string]] : []),
-    ...sem.here.map((t, i): [string, string] => [`here-${i}`, t]),
-  ];
-}
+const pieces = semPieces;
 
 /**
  * Finds words in a card: in a piece of its shapes, else a message of its conversation. Returns
@@ -1066,7 +1120,7 @@ export async function surveyOf(question: string, context: string): Promise<Surve
 function writtenHeight(c: CardItem): number {
   if (!c.sem) return expectedHeight(c);
   const sem = c.sem;
-  const pieces = [...sem.why, sem.what.gist, ...sem.what.details, ...sem.here, sem.name, sem.together, ...sem.parts.map((p) => `${p.symbol} ${p.meaning} ${p.note}`)].filter(Boolean);
+  const pieces = [...semPieces(sem).map(([, t]) => t), sem.name, ...(sem.sections ?? []).map((x) => x.title)].filter(Boolean);
   // About 64 characters a line in a card's width, a 24px line, room between pieces and for each section.
   const lines = pieces.reduce((n, t) => n + Math.ceil(t.length / 64), 0);
   return 260 + lines * 24 + pieces.length * 18 + (c.sources?.length ?? 0) * 26;

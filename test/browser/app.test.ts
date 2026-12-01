@@ -39,6 +39,24 @@ before(async () => {
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
     { id: "arrv0001", name: "Arrivals", items: [explained("a1", "Here", 0, 0)] },
+    {
+      id: "shap0001",
+      name: "Shapes",
+      items: [
+        explained("w1", "Solving 3y² + 2y + 7 = 0", 0, 0, {
+          sem: {
+            shape: "worked",
+            sections: [
+              { title: "What this is", kind: "list", items: ["The quadratic formula, with a = 3, b = 2 and c = 7."] },
+              { title: "Working it through", kind: "steps", items: ["Under the root: 4 − 84 = −80.", "A negative number has no real square root."] },
+              { title: "The formula", kind: "math", items: ["x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"] },
+            ],
+            why: [], what: { gist: "", details: [] }, parts: [], together: "", here: [], name: "",
+          },
+        }),
+        explained("w2", "Real roots", 900, 0, { parentId: "w1", selection: "no real square root", mark: { piece: "s1-1", text: "no real square root" } }),
+      ],
+    },
     { id: "play0001", name: "Quadratic", items: [objectCard("q", { type: "playground", ...quadratic })] },
     { id: "play0002", name: "Logistic", items: [objectCard("l", { type: "playground", ...logistic })] },
     { id: "play0003", name: "Bridges", items: [objectCard("k", { type: "playground", ...konigsberg })] },
@@ -309,6 +327,21 @@ describe("F-ARRIVE: something added out of view while you're looking", () => {
   });
 });
 
+describe("F-SHAPE: an explanation in sections", () => {
+  test("draws each section with its heading and connectors, sets formulas large, and links words in it", async () => {
+    const p = await open("/c/shap0001");
+    const card = p.locator(cardSel("w1"));
+    await card.waitFor();
+    assert.deepEqual(await card.locator(".sem-cat").allTextContents(), ["What this is", "Working it through", "The formula"]);
+    assert.match((await card.locator('[data-a="s1-1"]').textContent()) ?? "", /^A negative number has no real square root\./);
+    assert.equal(await card.locator(".sem-math .math-display").count(), 1, "a formula on its own line");
+    assert.ok((await card.locator("path.sem-edge").count()) >= 3, "arrows into the pieces");
+    if (process.env.SHAPE_SHOTS) await card.screenshot({ path: `${process.env.SHAPE_SHOTS}/worked.png` });
+    await until(async () => (await p.evaluate(() => [...((CSS as unknown as { highlights: Map<string, Set<Range>> }).highlights.get("explained") ?? [])].map((r) => String(r)))).includes("no real square root"), 5000, "the words link to their card");
+    await p.context().close();
+  });
+});
+
 describe("F-PLAY: a playground's picture follows its knobs, in a locked box", () => {
   const SHOT = process.env.PLAY_SHOTS; // a folder, to look at them
   const shot = async (p: Page, name: string) => {
@@ -483,8 +516,17 @@ describe("F-SURVEY: a row of approaches", () => {
     await p.locator(cardSel("s1")).waitFor();
     const top = (id: string) => p.locator(cardSel(id)).evaluate((e) => parseFloat((e as HTMLElement).style.top));
     const before = Object.fromEntries(await Promise.all(["q1", "m1", "m2", "s1"].map(async (id) => [id, await top(id)] as const)));
-    // Grab the vertical part of the bus, halfway down, and pull it up a little.
+    // Grab the vertical part of the bus, halfway down, and pull it up a little: once the cards have
+    // been measured and laid out, so the bus has stopped moving.
     const grab = p.locator(".bus-grab").first();
+    let was = "";
+    await until(async () => {
+      const now = JSON.stringify(await grab.boundingBox());
+      const still = now === was;
+      was = now;
+      if (!still) await p.waitForTimeout(150);
+      return still;
+    }, 5000, "the bus settled");
     const b = (await grab.boundingBox())!;
     const x = b.x + b.width / 2;
     const y = b.y + b.height / 3;

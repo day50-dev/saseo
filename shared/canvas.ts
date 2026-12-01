@@ -172,7 +172,29 @@ export interface Facets {
  * with Descriptions, parts are a horizontal bus joined by a Y-connector into `together`,
  * and name is an Aside. Text may cite found sources as [n].
  */
+/**
+ * A titled run of short pieces, for an explanation that isn't shaped as why / what / parts: "steps"
+ * follow one from the next, "list" sit side by side, "math" are formulas set on their own line.
+ */
+export interface SemSection {
+  title: string;
+  kind: "steps" | "list" | "math";
+  items: string[];
+}
+
+/**
+ * How an explanation is shaped, chosen by the model for its subject. "concept" is why / what /
+ * parts / here; the others are titled sections: "worked" reads what's there and works it through,
+ * "formula" gives a formula, each symbol and when it holds, "free" is whatever sections fit.
+ * Cards from before the choice have no shape, and are concepts.
+ */
+export type SemShape = "concept" | "worked" | "formula" | "free";
+export const SEM_SHAPES: SemShape[] = ["concept", "worked", "formula", "free"];
+
 export interface Sem {
+  shape?: SemShape;
+  /** For any shape but "concept": its sections, in order (piece keys s<i>-<j>, headings cat-s<i>). */
+  sections?: SemSection[];
   why: string[];
   what: { gist: string; details: string[] };
   parts: { symbol: string; meaning: string; note: string }[];
@@ -184,6 +206,21 @@ export interface Sem {
   /** Everyday phrases standing in for a real term ("an invisible push" for "magnetic field"). */
   standIns?: { phrase: string; concept: string }[];
 }
+
+/** Every piece of an explanation, by key and in reading order, whatever its shape. */
+export function semPieces(sem: Sem): [string, string][] {
+  return [
+    ...(sem.sections ?? []).flatMap((sec, i) => sec.items.map((t, j): [string, string] => [`s${i}-${j}`, t])),
+    ...sem.why.map((t, i): [string, string] => [`why-${i}`, t]),
+    ...[sem.what.gist, ...sem.what.details].filter(Boolean).map((t, i): [string, string] => [`what-${i}`, t]),
+    ...sem.parts.map((p, i): [string, string] => [`part-${i}`, `${p.symbol}: ${p.meaning}. ${p.note}`]),
+    ...(sem.together ? [["together", sem.together] as [string, string]] : []),
+    ...sem.here.map((t, i): [string, string] => [`here-${i}`, t]),
+  ];
+}
+
+/** An explanation in one line: its gist, or the first thing a sectioned one says. */
+export const semGist = (sem: Sem): string => sem.what.gist || sem.sections?.[0]?.items[0] || "";
 
 /**
  * A shape grown from one piece of an explanation because the reader wanted more there (the
@@ -634,7 +671,7 @@ export interface CardMark {
 }
 
 /** The pieces a mark can name: a piece of a card's shapes, or a message of its conversation. */
-export const MARK_PIECE = /^(?:(?:why|what|here|part|chat)-\d{1,3}|together)$/;
+export const MARK_PIECE = /^(?:(?:why|what|here|part|chat)-\d{1,3}|s\d{1,2}-\d{1,3}|together)$/;
 
 export interface Survey {
   approaches: { name: string; gist: string }[];

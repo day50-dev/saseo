@@ -1,0 +1,79 @@
+// F-SHAPE: an explanation's shape is the model's choice. A concept is why / what / parts / here; a
+// worked instance, a formula, or anything else comes as titled sections, which keep what makes a card
+// work: words in them can be picked and linked to cards of their own.
+import assert from "node:assert/strict";
+import { after, before, beforeEach, describe, test } from "node:test";
+import { fakeLlm } from "../helpers/fakeLlm.ts";
+import { testEnv, until } from "../helpers/env.ts";
+import { seed } from "../helpers/seed.ts";
+import { startServer, type TestServer } from "../helpers/server.ts";
+import type { CardItem, CanvasState } from "../../shared/canvas.ts";
+
+const llm = await fakeLlm();
+const env = testEnv(llm.url);
+let s: TestServer;
+before(async () => {
+  seed(env.LIBRARIAN_DATA, [{ id: "shap0001", name: "Shapes", items: [] }]);
+  s = await startServer(env);
+});
+after(async () => {
+  await s?.stop();
+  await llm.close();
+});
+beforeEach(() => {
+  llm.reset();
+  llm.on(/.*/, { ask: false, split: false, why: ["A fallback."], what: { gist: "Fallback.", details: [] }, here: [], name: "" });
+});
+
+const cards = async () => ((await s.api("GET", "/api/canvases/shap0001")).body as CanvasState).items.filter((i): i is CardItem => i.kind === "card");
+const ask = async (q: string, y = 0) => (await s.api("POST", "/api/canvases/shap0001/sources", { input: q, x: 0, y })).body as { answer: CardItem };
+
+describe("F-SHAPE: the model picks the shape of an explanation", () => {
+  test("a worked instance comes as titled sections, and nothing in the concept's slots", async () => {
+    llm.on(/unlimited time/, {
+      shape: "worked",
+      sections: [
+        { title: "What this is", kind: "list", items: ["The quadratic formula, with a = 3, b = 2 and c = 7."] },
+        { title: "Working it through", kind: "steps", items: ["Under the root: \\(2^2 - 4 \\cdot 3 \\cdot 7 = 4 - 84 = -80\\).", "A negative number has no real square root."] },
+        { title: "", kind: "list", items: ["a section with no title is dropped"] },
+        { title: "What it comes to", kind: "sideways", items: ["There are no real answers: the curve never reaches zero."] },
+      ],
+      name: "",
+      terms: ["discriminant"],
+      standIns: [{ phrase: "under the root", concept: "discriminant" }],
+    });
+    const { answer } = await ask("Solve 3y^2 + 2y + 7 = 0");
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the explanation");
+    const sem = c.sem!;
+    assert.equal(sem.shape, "worked");
+    assert.deepEqual(sem.sections!.map((x) => x.title), ["What this is", "Working it through", "What it comes to"]);
+    assert.deepEqual(sem.sections!.map((x) => x.kind), ["list", "steps", "list"], "an unknown kind is read as a list");
+    assert.deepEqual(sem.why, []);
+    assert.equal(sem.what.gist, "");
+    assert.deepEqual(sem.standIns, [{ phrase: "under the root", concept: "discriminant" }]);
+    assert.match(llm.askedFor(/unlimited time/)[0].system, /"worked"[\s\S]*"formula"[\s\S]*"free"/, "the shapes are offered");
+  });
+
+  test("words in a section can be linked to a card of their own", async () => {
+    llm.on(/unlimited time/, {
+      shape: "free",
+      sections: [{ title: "The story", kind: "steps", items: ["The bridges were mapped.", "Euler counted each land mass's bridges."] }],
+    });
+    const { answer } = await ask("The seven bridges", 3000);
+    await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the explanation");
+    llm.on(/unlimited time/, { why: ["To count."], what: { gist: "A count of edges.", details: [] }, here: [], name: "" });
+    const r = await s.api("POST", "/api/canvases/shap0001/descend", { parentId: answer.id, selection: "each land mass", context: "Euler counted each land mass's bridges.", piece: "s0-1", x: 900, y: 3000 });
+    assert.equal(r.status, 200);
+    const child = await until(async () => (await cards()).find((x) => x.parentId === answer.id), 20000, "the card for those words");
+    assert.deepEqual(child.mark, { piece: "s0-1", text: "each land mass" }, "where its words are, in the section");
+  });
+
+  test("a concept is still a concept", async () => {
+    llm.on(/unlimited time/, { shape: "concept", why: ["Things move."], what: { gist: "Momentum is mass times speed.", details: [] }, parts: [], here: [], name: "" });
+    const { answer } = await ask("What is momentum?", 6000);
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the explanation");
+    assert.equal(c.sem!.shape, "concept");
+    assert.equal(c.sem!.what.gist, "Momentum is mass times speed.");
+    assert.equal(c.sem!.sections, undefined);
+  });
+});

@@ -25,6 +25,7 @@ import { MARK_PIECE,
   RETRY_TRIES,
   type RegisterNote,
   type Sem,
+  semPieces,
   DIRECTED,
   RELATION_ASK,
   type RelationKind,
@@ -1134,14 +1135,11 @@ function PageFigures({ card, anchorKey }: { card: CardItem; anchorKey: string })
 
 /** The text of one piece of a Sem, by its key. */
 function pieceText(sem: Sem, key: string): string {
-  const [kind, n] = key.split("-");
-  const i = Number(n);
-  if (kind === "why") return sem.why[i] ?? "";
-  if (kind === "here") return sem.here[i] ?? "";
-  if (kind === "what") return [sem.what.gist, ...sem.what.details].filter(Boolean)[i] ?? "";
-  if (kind === "part") return sem.parts[i] ? `${sem.parts[i].symbol}: ${sem.parts[i].meaning}` : "";
-  if (kind === "together") return sem.together;
-  return "";
+  if (key.startsWith("part-")) {
+    const p = sem.parts[Number(key.slice(5))];
+    return p ? `${p.symbol}: ${p.meaning}` : "";
+  }
+  return semPieces(sem).find(([k]) => k === key)?.[1] ?? "";
 }
 
 /** The librarian's question before explaining: likely answers to click, your own words, or skip. */

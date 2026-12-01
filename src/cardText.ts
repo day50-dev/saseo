@@ -9,6 +9,8 @@ const SECTION: Record<"why" | "what" | "parts" | "here", string> = { why: "Why i
 function semMarkdown(sem: Sem, labels: Partial<Record<keyof typeof SECTION, string>> = {}): string[] {
   const out: string[] = [];
   const head = (k: keyof typeof SECTION) => `## ${labels[k] ?? SECTION[k]}`;
+  for (const sec of sem.sections ?? [])
+    out.push(`## ${sec.title}`, ...sec.items.map((t, i) => (sec.kind === "steps" ? `${i + 1}. ${t}` : sec.kind === "math" ? t : `- ${t}`)), "");
   if (sem.why.length) out.push(head("why"), ...sem.why.map((s, i) => `${i + 1}. ${s}`), "");
   if (sem.what.gist) out.push(head("what"), sem.what.gist, ...sem.what.details.map((d) => `- ${d}`), "");
   if (sem.parts.length) {

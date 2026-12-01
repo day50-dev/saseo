@@ -19,6 +19,10 @@ const SECTIONS: Section[] = [
   { key: "here", label: "How it's used here" },
 ];
 
+/** A formula on its own line, set large: bare LaTeX gets display delimiters; delimited text is left as it is. */
+const DISPLAY = "$$";
+const displayMath = (t: string) => (/[$]|\\\(|\\\[/.test(t) ? t : DISPLAY + t + DISPLAY);
+
 const LINE_MID = 10; // half the text line height: where an arrow meets the first line
 // Arrowhead length. Lines stop where the head begins and the head carries on to the target, so
 // a line never runs under the head and pokes out at its point.
@@ -80,6 +84,8 @@ export function SemShapes({
   const [drawn, setDrawn] = useState<Drawn>({ thick: [], thin: [], plain: [], story: [] });
   const marker = `sem-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
+  // A sectioned explanation (worked, formula, free) is drawn first: its sections in order.
+  const secs = sem.sections ?? [];
   const present = SECTIONS.filter((s) =>
     s.key === "why" ? sem.why.length : s.key === "what" ? sem.what.gist : s.key === "parts" ? sem.parts.length : sem.here.length,
   );
@@ -101,7 +107,7 @@ export function SemShapes({
 
       const d: Drawn = { thick: [], thin: [], plain: [], story: [] };
       const title = box("title");
-      const cats = present.map((s) => box(`cat-${s.key}`)).filter((b): b is Box => !!b);
+      const cats = [...secs.map((_, i) => `s${i}`), ...present.map((s) => s.key)].map((k) => box(`cat-${k}`)).filter((b): b is Box => !!b);
       const aside = box("aside");
 
       // Title to categories: begins under the title, bends down and left, then a bus with an arrow to each.
@@ -115,6 +121,37 @@ export function SemShapes({
           const y = aside.y + LINE_MID;
           const end = Math.max(busX + 8, aside.x - 2 - ARROW);
           d.thin.push(`M${busX} ${y - 8} Q${busX} ${y} ${Math.min(busX + 6, end - 2)} ${y} H${end}`);
+        }
+      }
+
+      for (const [i, sec] of secs.entries()) {
+        const cat = box(`cat-s${i}`);
+        const items = all(`s${i}-`);
+        if (!cat || !items.length) continue;
+        if (sec.kind === "steps") {
+          // As why and here: a story arrow into the first, a bended arrow from each to the next.
+          const first = items[0];
+          const sx = cat.x + 22;
+          const y0 = cat.y + cat.h + 2;
+          const y1 = first.y - 2;
+          if (y1 - y0 > 6) {
+            const neck = Math.max(y0 + 2, y1 - 9);
+            d.story.push(`${sx - 5},${y0} ${sx + 5},${y0} ${sx + 5},${neck} ${sx + 10},${neck} ${sx},${y1} ${sx - 10},${neck} ${sx - 5},${neck}`);
+          }
+          for (let j = 1; j < items.length; j++) {
+            const a = items[j - 1];
+            const b = items[j];
+            const y2 = b.y + LINE_MID;
+            const end = b.x - 3 - ARROW;
+            const x1 = Math.min(a.x + 14, end - 10);
+            d.thin.push(`M${x1} ${a.y + a.h} Q${x1} ${y2} ${end} ${y2}`);
+          }
+        } else {
+          // As what: the description bend, a bus, an arrow to each.
+          const busX = cat.x + 10;
+          const top = cat.y + cat.h;
+          d.plain.push(`M${busX + 12} ${top} L${busX} ${top + 12} V${items[items.length - 1].y + LINE_MID}`);
+          for (const t of items) d.thin.push(`M${busX} ${t.y + LINE_MID} H${Math.max(busX + 6, t.x - 3 - ARROW)}`);
         }
       }
 
@@ -240,6 +277,35 @@ export function SemShapes({
         {title}
       </div>
       <div className="sem-body">
+        {secs.map((sec, i) => (
+          <div
+            key={`s${i}`}
+            className={`sem-section sem-sectioned sem-kind-${sec.kind}`}
+            // The concept's four colors, in turn, so neighboring sections are told apart.
+            style={{ "--sem-c": `var(--sem-${["why", "what", "parts", "here"][i % 4]})` } as React.CSSProperties}
+          >
+            <div className="sem-cat-row">
+              <div className="sem-cat" data-a={`cat-s${i}`}>
+                {sec.title}
+              </div>
+              {head?.(`cat-s${i}`)}
+            </div>
+            <div className="sem-kids">
+              {sec.items.map((t, j) => (
+                <div
+                  key={j}
+                  className={sec.kind === "steps" ? "sem-step" : `sem-desc${sec.kind === "math" ? " sem-math" : ""}`}
+                  data-a={`s${i}-${j}`}
+                  style={sec.kind === "steps" ? { marginLeft: Math.min(j, 3) * 22 } : undefined}
+                >
+                  {render(sec.kind === "math" ? displayMath(t) : t)}
+                  {extra?.(`s${i}-${j}`)}
+                </div>
+              ))}
+              {extra?.(`cat-s${i}`)}
+            </div>
+          </div>
+        ))}
         {present.map((s) => (
           <div key={s.key} className={`sem-section facet-${s.key}`}>
             <div className="sem-cat-row">
