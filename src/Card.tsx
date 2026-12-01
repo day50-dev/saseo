@@ -2,7 +2,8 @@ import { AddToZotero } from "./Zotero.tsx";
 import { GdocBar } from "./Gdoc.tsx";
 import { cardMarkdown } from "./cardText.ts";
 import { splitTabulars } from "./tabular.ts";
-import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { distinctLooks } from "./looks.ts";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
 import { PlaygroundView } from "./Playground.tsx";
@@ -244,6 +245,7 @@ export function Card(props: {
   const explainRef = useRef<HTMLDivElement>(null);
   // A linked page shows as shapes or as its text, and each links to the other.
   const pageCard = card.origin?.kind === "page" && card.stage === "done";
+  const looksShown = useMemo(() => distinctLooks(card.looks), [card.looks]);
   const [view, setView] = useState<"shapes" | "page">("shapes");
   const showShapes = Boolean(card.sem) && (!pageCard || view === "shapes");
   const [flash, setFlash] = useState<string | null>(null);
@@ -525,7 +527,7 @@ export function Card(props: {
                 <Grown ext={card.ext ?? []} at={key} render={(t) => withRegister(t, card.sem!, sources)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
               )}
               {pageCard && <PageFigures card={card} anchorKey={key} />}
-              {card.looks?.[key] && props.lookImage && (
+              {looksShown.has(key) && card.looks?.[key] && props.lookImage && (
                 <Look image={props.lookImage} rect={card.looks[key]} onPeek={(on) => props.onPeek?.(on ? { imageId: props.lookImage!.id, rect: card.looks![key] } : null)} />
               )}
             </>
