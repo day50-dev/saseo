@@ -1127,18 +1127,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /**
-   * The learner's "make room": pushes overlapping cards straight down, each bringing the cards
-   * below it in the descent, until nothing overlaps. Only y changes, so every card stays right
-   * of what it explains. One undoable step.
+   * Pushes overlapping cards straight down, each bringing the cards below it in the descent, until
+   * nothing overlaps (or nothing that may move does). Only y changes, so every card stays right of
+   * what it explains. `movable` says which cards it may move.
    */
-  const untangle = async () => {
+  const settle = (movable: (c: CardItem) => boolean) => {
     const pos = new Map(cards.map((c) => [c.id, { x: c.x, y: c.y }]));
+    const free = new Set(cards.filter(movable).map((c) => c.id));
     const kids = new Map<string, string[]>();
     for (const c of cards) kids.set(c.parentId, [...(kids.get(c.parentId) ?? []), c.id]);
     const below = (id: string): string[] => (kids.get(id) ?? []).flatMap((k) => [k, ...below(k)]);
     const h = new Map(cards.map((c) => [c.id, cardHeight(c)]));
     const w = new Map(cards.map((c) => [c.id, c.w]));
-
+    const stuck = new Set<string>();
     for (let pass = 0; pass < 500; pass++) {
       let fix: { id: string; dy: number } | null = null;
       const order = [...pos.entries()].sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x);
@@ -1146,30 +1147,64 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         for (let j = i + 1; j < order.length; j++) {
           const [aId, a] = order[i];
           const [bId, b] = order[j];
+          if (!free.has(bId) || stuck.has(`${aId}>${bId}`)) continue;
           const xOverlap = a.x < b.x + w.get(bId)! && b.x < a.x + w.get(aId)!;
           const yOverlap = b.y < a.y + h.get(aId)! + STACK_GAP;
           if (xOverlap && yOverlap) {
             fix = { id: bId, dy: a.y + h.get(aId)! + STACK_GAP - b.y };
+            stuck.add(`${aId}>${bId}`);
             break outer;
           }
         }
       }
       if (!fix) break;
-      for (const id of [fix.id, ...below(fix.id)]) pos.get(id)!.y += fix.dy;
+      for (const id of [fix.id, ...below(fix.id)]) if (free.has(id)) pos.get(id)!.y += fix.dy;
     }
+    return pos;
+  };
 
+  /**
+   * The learner's "make room": everything overlapping is pushed down. The machine is placing them,
+   * so cards it placed stay free to be placed again; what the learner had placed stays theirs.
+   */
+  const untangle = async () => {
+    const pos = settle(() => true);
     const changed = cards.filter((c) => pos.get(c.id)!.y !== c.y);
     if (!changed.length) return;
     const to = changed.map((c) => ({ id: c.id, x: c.x, y: Math.round(pos.get(c.id)!.y), h: heights[c.id] }));
     const from = changed.map((c) => ({ id: c.id, x: c.x, y: c.y, h: heights[c.id] }));
+    const held = new Set(changed.filter((c) => c.held).map((c) => c.id));
+    // The machine's placing for its own cards; the learner's own cards are moved as theirs.
+    const send = async (m: typeof to) => {
+      const mine = m.filter((x) => held.has(x.id));
+      const machine = m.filter((x) => !held.has(x.id));
+      if (machine.length) await api.move(machine, true);
+      if (mine.length) await api.move(mine);
+    };
     try {
-      await api.move(to);
-      pushStep({ label: "untangle", undo: () => api.move(from), redo: () => api.move(to) });
+      await send(to);
+      pushStep({ label: "untangle", undo: () => send(from), redo: () => send(to) });
     } catch (e) {
       setError(`Couldn't untangle: ${e}`);
     }
     await refresh();
   };
+
+  // As cards grow, the machine makes room again among the cards it placed: a card pushed into the
+  // next is moved down, with the cards below it. Never what the learner moved themselves, never
+  // while something is being dragged, and only from a page that may change the canvas.
+  const settleKey = cards.map((c) => `${c.id}:${c.x}:${c.y}:${Math.round(cardHeight(c))}`).join("|");
+  useEffect(() => {
+    if (viewOnly || drag || !loaded) return;
+    const t = setTimeout(() => {
+      const pos = settle((c) => !c.held);
+      const to = cards.filter((c) => pos.get(c.id)!.y !== c.y).map((c) => ({ id: c.id, x: c.x, y: Math.round(pos.get(c.id)!.y), h: heights[c.id] }));
+      if (to.length) void api.move(to, true).then(refresh, () => {});
+    }, 700);
+    return () => clearTimeout(t);
+    // settleKey stands for the cards' places and heights.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settleKey, viewOnly, drag, loaded]);
 
   const finishMove = async (d: NonNullable<typeof drag>) => {
     setDrag(null);

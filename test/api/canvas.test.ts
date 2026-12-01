@@ -95,7 +95,7 @@ describe("F-DESK-2: nothing is lost", () => {
   });
 });
 
-describe("F-DESK-3: nothing moves unless you move it", () => {
+describe("F-DESK-3: what you place stays; the machine may only re-place what it placed", () => {
   test("a move is kept; one onto what a card explains is refused", async () => {
     assert.equal((await s.api("POST", "/api/canvases/desk0001/move", { moves: [{ id: "d", x: 5, y: 2500 }] })).status, 200);
     assert.deepEqual([(await item("d")).x, (await item("d")).y], [5, 2500]);
@@ -103,6 +103,22 @@ describe("F-DESK-3: nothing moves unless you move it", () => {
     assert.equal(bad.status, 409);
     assert.match(bad.body.error, /any side/);
     assert.equal((await s.api("POST", "/api/canvases/desk0001/move", { moves: [] })).status, 400);
+  });
+
+  test("your move holds a card where you put it; the machine's doesn't, and it can't move a held one", async () => {
+    // "c" was placed by the machine and never moved: the machine may move it, and that doesn't hold it.
+    const c0 = await item("c");
+    assert.equal(c0.held, undefined);
+    assert.equal((await s.api("POST", "/api/canvases/desk0001/move", { moves: [{ id: "c", x: c0.x, y: c0.y + 100 }], auto: true })).status, 200);
+    assert.equal((await item("c")).held, undefined, "still the machine's to place");
+    // "d" was moved by you above: it's held, and the machine is refused.
+    assert.equal((await item("d")).held, true);
+    const refused = await s.api("POST", "/api/canvases/desk0001/move", { moves: [{ id: "d", x: 5, y: 2700 }], auto: true });
+    assert.equal(refused.status, 409);
+    assert.deepEqual([(await item("d")).x, (await item("d")).y], [5, 2500], "it stays where you put it");
+    // Resizing in place isn't placing it.
+    await s.api("POST", "/api/canvases/desk0001/move", { moves: [{ id: "c", x: c0.x, y: c0.y + 100, w: 600 }] });
+    assert.equal((await item("c")).held, undefined);
   });
 });
 

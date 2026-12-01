@@ -10,6 +10,8 @@ export interface Rect {
 
 /** State every item can carry, set by events. */
 interface ItemState {
+  /** The learner moved it: it stays where they put it, and the machine doesn't move it again. */
+  held?: true;
   /** Set by a hide event. Hidden items stay in the log and can be shown again. */
   hidden?: boolean;
   /** Folded: an image or card shows only its title, and everything below it is out of view. */
@@ -838,8 +840,11 @@ export type CanvasEvent =
   | { type: "update"; id: string; patch: ItemPatch }
   | { type: "hide"; ids: string[] }
   | { type: "show"; ids: string[] }
-  /** The learner moved things. The system itself never moves anything. */
-  | { type: "move"; moves: Move[] }
+  /**
+   * Things moved. By the learner, unless `auto`: the machine may move what it placed (to make room
+   * as cards grow, or when asked to untangle), but never what the learner has moved themselves.
+   */
+  | { type: "move"; moves: Move[]; auto?: true }
   | { type: "collapse"; ids: string[]; collapsed: boolean }
   | { type: "chat"; id: string; message: ChatMessage }
   /** An edit or a retry: the conversation from message `from` on is taken out (kept in chatWas). */

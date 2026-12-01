@@ -126,8 +126,9 @@ export function canvasApi(cid: string) {
     collapse: (ids: string[], collapsed: boolean) =>
       post(`${base}/collapse`, { ids, collapsed }).then((r) => json<{ ok: true }>(r)),
 
-    move: (moves: { id: string; x: number; y: number; h?: number }[]) =>
-      post(`${base}/move`, { moves }).then((r) => json<{ ok: true }>(r)),
+    /** Moves things; `auto` when it's the machine placing them (they stay free to be placed again). */
+    move: (moves: { id: string; x: number; y: number; h?: number }[], auto = false) =>
+      post(`${base}/move`, { moves, ...(auto ? { auto: true } : {}) }).then((r) => json<{ ok: true }>(r)),
 
     /** Answers the librarian's question on a card; "" skips it. */
     /** Restructures the whole of a linked page, section by section. */

@@ -423,7 +423,10 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
   } else if (e.type === "move") {
     for (const m of e.moves) {
       const item = s.items.find((i) => i.id === m.id);
-      if (item && item.kind !== "region") Object.assign(item, { x: m.x, y: m.y }, (item.kind !== "image" || resizeBounds(item)) && m.h ? { h: m.h } : {}, (item.kind !== "image" || resizeBounds(item)) && m.w ? { w: m.w } : {});
+      if (!item || item.kind === "region") continue;
+      // Put somewhere by the learner (not just resized in place): theirs from now on.
+      if (!e.auto && (item.x !== m.x || item.y !== m.y)) item.held = true;
+      Object.assign(item, { x: m.x, y: m.y }, (item.kind !== "image" || resizeBounds(item)) && m.h ? { h: m.h } : {}, (item.kind !== "image" || resizeBounds(item)) && m.w ? { w: m.w } : {});
     }
   } else {
     const ids = new Set(e.ids);
@@ -661,7 +664,7 @@ export class CanvasStore {
    * Applies a set of moves if no card sits on what it explains. Any side is fine (left, right,
    * above, below), and a branch grows whichever way its first card was put.
    */
-  async moveItems(moves: Move[]): Promise<{ ok: true } | { ok: false; error: string }> {
+  async moveItems(moves: Move[], auto = false): Promise<{ ok: true } | { ok: false; error: string }> {
     const { items } = await this.getState();
     const moved = new Map(moves.map((m) => [m.id, m]));
     for (const m of moves) {
@@ -682,8 +685,10 @@ export class CanvasStore {
         return { ok: false, error: "an explanation can sit on any side of what it explains, but not on it" };
       }
     }
+    if (auto && moves.some((m) => items.find((i) => i.id === m.id)?.held)) return { ok: false, error: "the machine doesn't move what you've placed" };
     await this.record({
       type: "move",
+      ...(auto ? { auto: true as const } : {}),
       moves: moves.map((m) => {
         const item = items.find((i) => i.id === m.id);
         const at = { id: m.id, x: Math.round(m.x), y: Math.round(m.y) };

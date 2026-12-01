@@ -36,6 +36,21 @@ before(async () => {
     { id: "phot0001", name: "Photo", items: [] },
     { id: "turn0001", name: "Turned", items: [] },
     {
+      id: "grow0001",
+      name: "Grow",
+      items: (() => {
+        const tall = { why: Array.from({ length: 4 }, (_, i) => `A long reason number ${i + 1}, which takes up a line of its own on the card.`), what: { gist: "Something that takes room.", details: ["More.", "And more."] }, parts: [], together: "", here: ["Used here.", "And here."], name: "" };
+        return [
+          explained("g1", "Tall, placed by the machine", 0, 0, { sem: tall }),
+          // Placed under it by the machine, before it grew: in its way now.
+          explained("g2", "Below, placed by the machine", 0, 150),
+          explained("g3", "Tall too", 900, 0, { sem: tall }),
+          // Put here by the reader: it stays, even overlapped.
+          explained("g4", "Below, placed by you", 900, 150, { held: true }),
+        ];
+      })(),
+    },
+    {
       id: "edit0001",
       name: "Edit",
       items: [
@@ -1412,6 +1427,20 @@ describe("F-CHAT-EDIT: editing and retrying in a card's conversation", () => {
     await card.getByLabel("Edit your message").press("Enter");
     await card.getByText("By its eigenvalue.").waitFor({ timeout: 10000 });
     assert.deepEqual(await card.locator(".chat-text").allTextContents(), ["By how much does it stretch?", "By its eigenvalue."]);
+    await p.context().close();
+  });
+});
+
+describe("F-RESPACE: as cards grow, the machine makes room among what it placed", () => {
+  test("a card in a grown card's way moves down; one you placed stays", async () => {
+    const p = await open("/c/grow0001");
+    await p.locator(cardSel("g4")).waitFor();
+    const top = async (id: string) => ((await state("grow0001")).find((i) => i.id === id) as CardItem).y;
+    const g1 = (await p.locator(cardSel("g1")).boundingBox())!;
+    await until(async () => (await top("g2")) > 150, 8000, "the machine's card moved out of the way");
+    const g2 = (await p.locator(cardSel("g2")).boundingBox())!;
+    assert.ok(g2.y >= g1.y + g1.height, `below the grown card now (${g2.y} vs ${g1.y + g1.height})`);
+    assert.equal(await top("g4"), 150, "yours stays where you put it");
     await p.context().close();
   });
 });
