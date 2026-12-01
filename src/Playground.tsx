@@ -105,7 +105,10 @@ function Knob({ k, value, onChange }: { k: PlayKnob; value: Value; onChange: (v:
 }
 
 /** One picture: a locked box running the view's script with the knobs' values. */
-function Picture({ view, values, onSaid, onSet, onBroken }: { view: PlayView; values: Values; onSaid: (s: Said[]) => void; onSet: (id: string, v: Value) => void; onBroken?: (error: string) => void }) {
+/** Asks for a picture's script to be rewritten from its error; resolves to whether a rewrite is coming. */
+type Repair = (error: string) => Promise<boolean>;
+
+function Picture({ view, values, onSaid, onSet, onBroken }: { view: PlayView; values: Values; onSaid: (s: Said[]) => void; onSet: (id: string, v: Value) => void; onBroken?: Repair }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
@@ -124,9 +127,30 @@ function Picture({ view, values, onSaid, onSet, onBroken }: { view: PlayView; va
     if (brokenRef.current && repairsOf(view) < PLAY_REPAIRS && !askedOnce.current) {
       askedOnce.current = true;
       setAsked(true);
-      brokenRef.current(message);
+      // Declined (no tries left, say) or failed: say so rather than wait. A fixed script replaces
+      // this picture altogether, so a long silence means none is coming either.
+      const giveUp = setTimeout(() => setAsked(false), 90_000);
+      brokenRef.current(message).then(
+        (coming) => {
+          if (!coming) {
+            clearTimeout(giveUp);
+            setAsked(false);
+          }
+        },
+        () => {
+          clearTimeout(giveUp);
+          setAsked(false);
+        },
+      );
     }
   };
+  // A fixed script starts a fresh picture; a try counted here with the script unchanged means the
+  // model had no usable fix, so there's nothing more to wait for.
+  const triesSeen = useRef(repairsOf(view));
+  useEffect(() => {
+    if (repairsOf(view) > triesSeen.current) setAsked(false);
+    triesSeen.current = repairsOf(view);
+  }, [view]);
   const latest = useRef({ values, onSaid, onSet });
   latest.current = { values, onSaid, onSet };
   const height = view.height ?? 320;
@@ -187,10 +211,14 @@ function Picture({ view, values, onSaid, onSet, onBroken }: { view: PlayView; va
       ) : (
         <iframe key={tries} ref={frame} sandbox="allow-scripts" srcDoc={page} title={view.caption ?? "Playground picture"} style={{ height }} />
       )}
-      {error && (
+      {error && asked && (
+        <p className="small play-fixing">
+          <span className="spinner" /> Fixing this picture… <span className="muted">It failed with: {error}</span>
+        </p>
+      )}
+      {error && !asked && (
         <p className="fail small">
           This picture couldn't be drawn: {error}
-          {asked && <span className="muted"> Asking for a fix…</span>}
           {stopped && (
             <>
               {" "}
@@ -223,7 +251,7 @@ const fingerprint = (s: string) => {
   return (h >>> 0).toString(36);
 };
 
-export function PlaygroundView({ p, onRepair }: { p: Playground; onRepair?: (view: string, error: string, knobs: Record<string, unknown>) => void }) {
+export function PlaygroundView({ p, onRepair }: { p: Playground; onRepair?: (view: string, error: string, knobs: Record<string, unknown>) => Promise<boolean> }) {
   const [values, setValues] = useState<Values>(() => initial(p.knobs));
   const [said, setSaid] = useState<Record<string, Said[]>>({});
   const ids = useMemo(() => p.knobs.map((k) => k.id), [p.knobs]);

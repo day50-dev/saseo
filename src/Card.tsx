@@ -174,7 +174,7 @@ export function Card(props: {
   /** Brings back what an object card held before a message redid it. */
   onObjectBack: () => void;
   /** A playground's picture failed in this browser. */
-  onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => void;
+  onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => Promise<boolean>;
   /** Opens this card's notebook in the panel beside the canvas. */
   onOpenNotebook: () => void;
   /** Pointer down on the header: start moving this card and the cards below it. */
@@ -805,7 +805,7 @@ function ObjectView({
   onPlaceImage,
 }: {
   card: CardItem;
-  onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => void;
+  onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => Promise<boolean>;
   onPlayVideo?: (videoId: string, url: string) => void;
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   onAddPaper: (paper: Paper) => Promise<void>;

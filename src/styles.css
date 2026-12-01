@@ -1586,3 +1586,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* A sectioned explanation's formulas: each on its own line, set large. */
 .sem-desc.sem-math { font-size: 17px; overflow-x: auto; }
 .sem-desc.sem-math .math-display { display: block; text-align: left; margin: 2px 0; }
+
+/* A picture being fixed: the spinner, then what it failed with. */
+.play-fixing { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 0; }

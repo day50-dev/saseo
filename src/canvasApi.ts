@@ -139,7 +139,7 @@ export function canvasApi(cid: string) {
     /** Brings back what an object card held before it was redone (swapping, so it can go again). */
     /** A playground's picture failed here: asks for its script to be rewritten from the error (once). */
     repairPicture: (cardId: string, view: string, error: string, knobs: Record<string, unknown>) =>
-      post(`${base}/cards/${cardId}/playground/repair`, { view, error, knobs }).then((r) => json<{ ok: true }>(r)),
+      post(`${base}/cards/${cardId}/playground/repair`, { view, error, knobs }).then((r) => json<{ ok: true; already?: boolean }>(r)),
     /** Turns a picture a quarter turn (1 clockwise, -1 counterclockwise); its boxes turn with it. */
     rotateImage: (imageId: string, turn: 1 | -1) => post(`${base}/images/${imageId}/rotate`, { turn }).then((r) => json<{ ok: true }>(r)),
     objectBack: (cardId: string) => post(`${base}/cards/${cardId}/object/back`, {}).then((r) => json<{ ok: true }>(r)),

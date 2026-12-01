@@ -385,7 +385,8 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
   test("a picture that fails asks for a fix, and the fixed one takes its place", async () => {
     llm.on(/failed with this error/, { script: "kit.board({ boundingbox: [-1, 1, 1, -1] }); kit.say('Fixed', 'yes');" });
     const p = await open("/c/play0005");
-    await p.getByText("Asking for a fix").waitFor({ timeout: 8000 });
+    await p.locator(".play-fixing .spinner").waitFor({ timeout: 8000 });
+    await p.getByText("Fixing this picture").waitFor();
     await until(async () => (await readout(p, "Fixed").count()) === 1, 15000, "the fixed picture");
     assert.equal(await p.getByText("couldn't be drawn").count(), 0, "the error is gone");
     await p.context().close();
