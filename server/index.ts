@@ -560,7 +560,9 @@ app.post("/api/speech/listen", async (c) => {
   try {
     return c.json({ text: await listen(await c.req.arrayBuffer(), hint) });
   } catch (err) {
-    return c.json({ error: String(err) }, 502);
+    // Not answering at all (stopped, or its machine is down): said plainly, so the page can listen itself.
+    const down = err instanceof TypeError || /fetch failed|ECONNREFUSED|EHOSTUNREACH|ENOTFOUND/i.test(String(err));
+    return c.json(down ? { error: "The server's speech recognition isn't answering.", unavailable: true } : { error: String(err) }, down ? 503 : 502);
   }
 });
 

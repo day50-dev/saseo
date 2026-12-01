@@ -203,6 +203,11 @@ function rememberBrowserEarsFailed() {
     localStorage.setItem(EARS_KEY, String(Date.now()));
   } catch {}
 }
+function forgetBrowserEarsFailed() {
+  try {
+    localStorage.removeItem(EARS_KEY);
+  } catch {}
+}
 /** Before listening for speech, this long measuring the room's own noise. */
 const SETTLE_MS = 500;
 const WAIT_KEY = "librarian.callWait";
@@ -476,7 +481,9 @@ export function CallBar({
       let text = typeof said === "string" ? said : "";
       if (typeof said !== "string") {
         const l = await fetch(`/api/speech/listen?cid=${encodeURIComponent(canvasId)}`, { method: "POST", body: said });
-        const r = (await l.json()) as { text?: string; error?: string };
+        const r = (await l.json()) as { text?: string; error?: string; unavailable?: boolean };
+        // The server's recognizer is down: the browser's own listens from now on (that bit has to be said again).
+        if (r.unavailable && earsBackRef.current()) return;
         if (r.error) throw new Error(r.error);
         text = yours(r.text ?? "");
       }
@@ -604,6 +611,17 @@ export function CallBar({
     rememberBrowserEarsFailed();
     setSwitched(true);
     setEarsState(e);
+  };
+  // The server's recognizer isn't answering: back to the browser's own, when it has one.
+  const [earsBack, setEarsBack] = useState(false);
+  const earsBackRef = useRef<() => boolean>(() => false);
+  earsBackRef.current = () => {
+    if (!BrowserSTT) return false;
+    forgetBrowserEarsFailed();
+    setSwitched(false);
+    setEarsBack(true);
+    setEarsState("browser");
+    return true;
   };
   const [interim, setInterim] = useState("");
   // What you've said so far in this turn (the recognizer's finished phrases), held until the pause runs out.
@@ -960,6 +978,9 @@ export function CallBar({
               <span className="call-who">{t.role === "you" ? "You" : "Librarian"}</span> {t.text}
             </div>
           ),
+        )}
+        {ears === "browser" && earsBack && (
+          <div className="muted small call-ears">The server's speech recognition isn't answering, so your browser is listening instead. Say that last bit again.</div>
         )}
         {ears === "server" && switched && (
           <div className="muted small call-ears">This browser's speech recognition didn't work, so the server is listening instead: your words appear when you pause.</div>
