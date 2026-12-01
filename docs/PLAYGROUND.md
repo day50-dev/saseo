@@ -186,9 +186,16 @@ Cases 2, 3 and 6 are the tests along the way.
   (ranges and whole numbers with a slider and a box, choices as buttons, switches in a row), Reset, and
   "Try this". Turning knobs is yours alone: nothing is saved to the canvas.
 - **The locked box** (`shared/playbox.ts`): a sandboxed frame (scripts only, no same-origin) whose
-  content policy allows no network, running each script in a worker. A frame that takes more than about
-  a second is stopped, and the card says so. The drawing kit is the one described above, plus
-  `g.onPointer` and `g.set`, so a picture can be clicked: Königsberg's bridges are switched by clicking them.
+  content policy allows no network except two files from Saseo itself: **JSXGraph** (math: curves, points,
+  gliders, geometry) and **D3** (graphs, trees, networks). A script can also draw on a plain canvas. These
+  replaced a drawing kit of our own: libraries the model has seen many times beat a vocabulary it learns
+  from one paragraph. The script gets `kit.board()`, `kit.svg()` or `kit.canvas()`, the page's colors,
+  `kit.say` for numbers under the picture, and `kit.set` so a click or drag can turn a knob. It can return
+  a function to follow the knobs without being rebuilt.
+- **When a script hangs:** the frame reports in every half second, and one that goes quiet for 2.5 seconds is
+  removed, with **Try again**. Chrome runs sandboxed frames in a process apart from Saseo's, so Saseo keeps
+  working, but the frames on one page share that process: one stuck picture stops the others too. Firefox
+  and phone browsers aren't checked yet.
 - **Making one** (`server/playground.ts`): a "playground" request in a card's conversation (or a call). The
   reply is checked: bad knobs and readouts Saseo can't read are dropped, and scripts must parse. A script
   that doesn't parse gets one more try, with the error.
