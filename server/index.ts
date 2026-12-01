@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type Goal, type ImageItem, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, type Goal, type ImageItem, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -20,7 +20,7 @@ import { around, captions, clock, heardAround, heardCaptions, hearWhole, knownTr
 import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
-import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections } from "./explain.ts";
+import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections } from "./explain.ts";
 import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
@@ -509,13 +509,15 @@ app.post("/api/canvases/:cid/regions", async (c) => {
 app.post("/api/canvases/:cid/descend", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
-  const body = (await c.req.json()) as { parentId: string; selection: string; context?: string; x: number; y: number };
+  const body = (await c.req.json()) as { parentId: string; selection: string; context?: string; piece?: string; x: number; y: number };
   const parent = await store.findItem(body.parentId);
   if (parent?.kind !== "card") return c.json({ error: "unknown card" }, 404);
   const selection = body.selection?.trim().slice(0, 300);
   if (!selection) return c.json({ error: "selection is required" }, 400);
   const context = typeof body.context === "string" ? body.context.trim().slice(0, 500) : undefined;
-  const card: CardItem = { kind: "card", id: newId(), parentId: parent.id, selection, context, x: body.x, y: body.y, w: CARD_WIDTH, stage: "reading", subject: selection };
+  // The words were picked right there, so where they are is known, not looked for later.
+  const mark: CardMark = { ...(typeof body.piece === "string" && MARK_PIECE.test(body.piece) ? { piece: body.piece } : {}), text: selection };
+  const card: CardItem = { kind: "card", id: newId(), parentId: parent.id, selection, context, mark, x: body.x, y: body.y, w: CARD_WIDTH, stage: "reading", subject: selection };
   await store.add(card);
   void explainSelection(store, card.id);
   return c.json({ card });
@@ -617,7 +619,8 @@ app.post("/api/canvases/:cid/call", async (c) => {
     descend: async (card, phrase) => {
       const cards = (await store.getState()).items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
       const at = besideOf(cards, card, (x) => x.h ?? (x.sem ? 900 : 300));
-      const child: CardItem = { kind: "card", id: newId(), parentId: card.id, selection: phrase, ...at, w: CARD_WIDTH, stage: "reading", subject: phrase };
+      const mark = locate(card, phrase);
+      const child: CardItem = { kind: "card", id: newId(), parentId: card.id, selection: phrase, ...(mark ? { mark } : {}), ...at, w: CARD_WIDTH, stage: "reading", subject: phrase };
       await store.add(child);
       void explainSelection(store, child.id);
       return child;

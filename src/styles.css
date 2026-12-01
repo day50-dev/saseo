@@ -690,6 +690,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 }
 ::highlight(explained) { background-color: color-mix(in srgb, var(--accent) 16%, transparent); text-decoration: underline dotted var(--accent); }
 ::highlight(explaining) { background-color: color-mix(in srgb, var(--accent) 38%, transparent); }
+/* Over explained words (painted, so the card carries the pointer): they link to their card. */
+.card-item.on-link, .card-item.on-link * { cursor: pointer !important; }
 .offscreen {
   position: absolute; z-index: 50; display: flex; align-items: center; gap: 6px; max-width: 260px;
   font-size: 13px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; overflow: hidden;

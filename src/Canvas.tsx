@@ -1,4 +1,5 @@
 import { GoalsPanel } from "./GoalsPanel.tsx";
+import type { MarkFor } from "./marks.ts";
 import { Logo } from "./Logo.tsx";
 import { TimelinePanel } from "./Timeline.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
@@ -78,10 +79,12 @@ interface Pending {
   /** What the placeholder says, when it isn't explaining words. */
   text?: string;
   parentId?: string;
+  /** The piece of the parent the words were picked in. */
+  piece?: string;
   box?: { x: number; y: number; w: number; h: number };
 }
 
-const NONE: string[] = [];
+const NONE: MarkFor[] = [];
 const NO_STAGES: Record<string, CardStage> = {};
 
 function clock(t: number): string {
@@ -1360,16 +1363,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // ---- Descending from a card ----
 
-  const descend = async (parent: CardItem, selection: string, context: string, worldY: number) => {
+  const descend = async (parent: CardItem, selection: string, context: string, worldY: number, piece?: string) => {
     // Grow the same way as the branch: a card put left of, above or below its source sends its
     // own descents further that way.
     const dir = dirOf(parent);
     const x = dir === "left" ? parent.x - GAP - CARD_WIDTH : dir === "right" ? parent.x + parent.w + GAP : parent.x;
     const vertical = dir === "below" ? parent.y + cardHeight(parent) + STACK_GAP * 2 : dir === "above" ? parent.y - STACK_GAP * 2 - PENDING_HEIGHT : null;
     const y = vertical === null ? slotY(x, Math.round(worldY - 20)) : dir === "below" ? slotY(x, Math.round(vertical)) : Math.round(vertical);
-    const done = expect({ x, y, label: selection, parentId: parent.id });
+    const done = expect({ x, y, label: selection, parentId: parent.id, ...(piece ? { piece } : {}) });
     try {
-      const res = await api.descend({ parentId: parent.id, selection, context, x, y });
+      const res = await api.descend({ parentId: parent.id, selection, context, x, y, ...(piece ? { piece } : {}) });
       added(`explain “${selection.slice(0, 30)}”`, [res.card.id]);
       await refresh();
       return res.card.id;
@@ -1676,16 +1679,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   });
 
   // What each card's words have already been explained by, and what's still being explained.
-  const explainedIn = new Map<string, string[]>();
-  const explainingIn = new Map<string, string[]>();
-  for (const p of expected) if (p.parentId) explainingIn.set(p.parentId, [...(explainingIn.get(p.parentId) ?? []), p.label]);
+  const explainedIn = new Map<string, MarkFor[]>();
+  const explainingIn = new Map<string, MarkFor[]>();
+  for (const p of expected) if (p.parentId) explainingIn.set(p.parentId, [...(explainingIn.get(p.parentId) ?? []), { id: "", text: p.label, ...(p.piece ? { piece: p.piece } : {}) }]);
   // Child cards still being written, by parent, with what they're doing.
   const childStages = new Map<string, Record<string, CardStage>>();
   for (const c of cards) if (isPending(c)) childStages.set(c.parentId, { ...childStages.get(c.parentId), [c.id]: c.stage });
   for (const c of visibleCards) {
-    if (!c.selection) continue;
+    // Where its words are, as recorded when it was made; older cards are matched by what was selected.
+    const mark = c.mark ?? (c.selection ? { text: c.selection } : null);
+    if (!mark) continue;
     const into = isPending(c) ? explainingIn : explainedIn;
-    into.set(c.parentId, [...(into.get(c.parentId) ?? []), c.selection]);
+    into.set(c.parentId, [...(into.get(c.parentId) ?? []), { id: c.id, ...mark }]);
   }
 
   // Work in progress that's out of view gets a pointer at the edge of the screen, so nothing
@@ -2586,7 +2591,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id)}
               onHover={(on) => setHover(on ? c.id : null)}
               onHeight={(h) => setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h }))}
-              onDescend={(text, context, clientY) => descend(c, text, context, toWorld(0, clientY).y)}
+              onDescend={(text, context, clientY, piece) => descend(c, text, context, toWorld(0, clientY).y, piece)}
               onRetry={() => retry(c)}
               onAnswer={(text) => answer(c, text)}
               onFocus={focusOn}

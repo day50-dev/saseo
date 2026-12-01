@@ -8,7 +8,7 @@ import { GraphView, PlotView, TableView } from "./Figures.tsx";
 import { fitSvg } from "./fitSvg.ts";
 // OpenLayers is large: loaded only when a map is on the canvas.
 const MapView = lazy(() => import("./MapView.tsx"));
-import {
+import { MARK_PIECE,
   type CardItem,
   type CardStage,
   type Clarify,
@@ -34,7 +34,7 @@ import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
 import { type GrowRequest, GrowButton, Grown, ShapeBlock } from "./Grow.tsx";
 import { assetUrl } from "./canvasApi.ts";
-import { clearMarks, findPhrases, setMarks } from "./marks.ts";
+import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
 import { unescapeTwice } from "../shared/tex.ts";
 import { SemShapes } from "./SemShapes.tsx";
@@ -140,7 +140,7 @@ export function Card(props: {
   onHover: (on: boolean) => void;
   onHeight: (h: number) => void;
   /** Resolves to the new card's id once it's on the canvas. */
-  onDescend: (text: string, context: string, clientY: number) => Promise<string | undefined>;
+  onDescend: (text: string, context: string, clientY: number, piece?: string) => Promise<string | undefined>;
   /** This card's children still being written, and the stage each is at. */
   childStages: Record<string, CardStage>;
   /** Starts dragging the card's right edge, to make it wider or narrower. */
@@ -204,13 +204,13 @@ export function Card(props: {
   /** Hovering a piece's picture: show where it is on the image itself. */
   onPeek?: (peek: { imageId: string; rect: Rect } | null) => void;
   /** Words in this card that already have a card of their own. */
-  explained: string[];
+  explained: MarkFor[];
   /** Words in this card being explained right now. */
-  explaining: string[];
+  explaining: MarkFor[];
 }) {
   const { card, onHeight } = props;
   const ref = useRef<HTMLDivElement>(null);
-  const [picked, setPicked] = useState<{ text: string; context: string; top: number; left: number; clientY: number; plain?: string } | null>(null);
+  const [picked, setPicked] = useState<{ text: string; context: string; top: number; left: number; clientY: number; plain?: string; piece?: string } | null>(null);
   // Explanations asked for from this card that haven't landed yet: the button stays where it was,
   // turned into a working chip, so a press shows something at once.
   // Zoomed far out, Select text was chosen: the hover box steps aside until the pointer leaves.
@@ -252,11 +252,13 @@ export function Card(props: {
     return () => clearTimeout(t);
   }, [flash, showShapes]);
   const chatRef = useRef<HTMLDivElement>(null);
+  // The pointer is over marked words, which lead to the card that explains them.
+  const [onLink, setOnLink] = useState(false);
   // Mark what has been explained, and what's on its way, right where it was selected.
   const markKey = JSON.stringify([props.explained, props.explaining]);
   useEffect(() => {
     const roots = [explainRef.current, chatRef.current];
-    setMarks(card.id, { explained: findPhrases(roots, props.explained), explaining: findPhrases(roots, props.explaining) });
+    setMarks(card.id, { explained: findMarks(roots, props.explained), explaining: findMarks(roots, props.explaining) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markKey, card, view, showShapes]);
   useEffect(() => () => clearMarks(card.id), [card.id]);
@@ -304,11 +306,22 @@ export function Card(props: {
     const line = node?.closest(".sem-step, .sem-desc, .sem-part, .sem-together, .sem-aside, .facet p, .chat-text, .source-para");
     const context = (line ? textWithTex(line) : "").replace(/\s+/g, " ").trim().slice(0, 500);
     // Under the start of the words (kept inside the card by the button itself, once it's drawn).
-    setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain });
+    // Which piece of the card the words are in, so the mark goes there and nowhere else.
+    const key = node?.closest<HTMLElement>("[data-a]")?.dataset.a;
+    const piece = key && MARK_PIECE.test(key) ? key : undefined;
+    setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece });
   };
 
   // A click on a marked term (or a stand-in) offers to explain it, without having to select it.
   const onClick = (e: React.MouseEvent) => {
+    // Marked words go to the card that explains them.
+    const linked = window.getSelection()?.isCollapsed !== false ? linkAt(card.id, e.clientX, e.clientY) : undefined;
+    if (linked) {
+      e.stopPropagation();
+      setPicked(null);
+      props.onFocus(linked);
+      return;
+    }
     const t = (e.target as HTMLElement).closest<HTMLElement>(".sem-term, .sem-standin");
     if (!t || !inText(t) || !window.getSelection()?.isCollapsed) return;
     const text = t.dataset.explain ?? t.textContent ?? "";
@@ -322,7 +335,7 @@ export function Card(props: {
     <div
       ref={ref}
       data-card-id={card.id}
-      className={`card-item ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
+      className={`card-item ${onLink ? "on-link" : ""} ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
       data-tint={card.tint ?? undefined}
       style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z }}
       onPointerEnter={() => props.onHover(true)}
@@ -333,6 +346,12 @@ export function Card(props: {
       }}
       onMouseUp={onMouseUp}
       onClick={onClick}
+      // Over marked words, the pointer says they lead somewhere.
+      onMouseMove={(e) => {
+        const on = !!linkAt(card.id, e.clientX, e.clientY);
+        if (on !== onLink) setOnLink(on);
+      }}
+      title={onLink ? "Explained on its own card: click to go to it" : undefined}
       // The card's padding is a handle too, so there's always somewhere to grab.
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) props.onGrab(e);
@@ -617,7 +636,7 @@ export function Card(props: {
               const key = Date.now() + Math.random();
               setSent((all) => [...all, { key, text: picked.text, top: picked.top, left: picked.left }]);
               void props
-                .onDescend(picked.text, picked.context, picked.clientY)
+                .onDescend(picked.text, picked.context, picked.clientY, picked.piece)
                 .then((cardId) => setSent((all) => (cardId ? all.map((x) => (x.key === key ? { ...x, cardId } : x)) : all.filter((x) => x.key !== key))));
               setPicked(null);
               window.getSelection()?.removeAllRanges();
@@ -700,7 +719,7 @@ function ChatBox({
   return (
     <div className="chat">
       {messages.map((m, i) => (
-        <div key={i} className={`chat-msg chat-${m.role}`}>
+        <div key={i} className={`chat-msg chat-${m.role}`} data-a={`chat-${i}`}>
           <span className="chat-who">{m.role === "user" ? "You" : "Librarian"}</span>
           {m.objectId ? (
             // What the conversation made lives on its own card; this line just points to it.

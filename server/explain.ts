@@ -3,7 +3,7 @@
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type Survey, type Video } from "../shared/canvas.ts";
+import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type Survey, type Video } from "../shared/canvas.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
@@ -269,7 +269,7 @@ async function write(
       ? `Sources found:\n${sources.map((s) => `[${s.n}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n")}`
       : "No sources were found; rely on standard knowledge.",
     framing
-      ? `This card only frames the question. Each of these approaches gets a card of its own beside it, so don't explain them here: ${framing.approaches.map((a) => a.name).join("; ")}. Say why the question is hard and what kind of answer it has.`
+      ? `This card only frames the question. Each of these approaches gets a card of its own beside it, so don't explain them here: ${framing.approaches.map((a) => a.name).join("; ")}. Say why the question is hard and what kind of answer it has. Name each approach once where it fits, written exactly as given here: the reader goes from those words to its card.`
       : "",
   ].filter(Boolean);
   // A typed question has no page for "how it's used here"; that slot holds how it unfolds instead.
@@ -768,6 +768,29 @@ function pieces(sem: Sem): [string, string][] {
   ];
 }
 
+/**
+ * Finds words in a card: in a piece of its shapes, else a message of its conversation. Returns
+ * where they are and the words as they're written there, or nothing when they aren't in it. Case
+ * and runs of spaces don't matter; anything else does: it's a check, not a guess.
+ */
+export function locate(card: CardItem, words: string): CardMark | undefined {
+  const flat = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  const want = flat(words);
+  if (want.length < 2) return undefined;
+  const where: [string, string][] = [
+    ...(card.sem ? pieces(card.sem) : []),
+    ...(card.chat ?? []).map((m, i): [string, string] => [`chat-${i}`, m.text]),
+  ];
+  for (const [piece, text] of where) {
+    // The words as written there: same letters, the original case and spacing.
+    const at = flat(text).indexOf(want);
+    if (at < 0) continue;
+    const exact = new RegExp(want.split(" ").map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"), "i").exec(text);
+    return { piece, text: exact ? exact[0] : words.trim() };
+  }
+  return undefined;
+}
+
 /** The image a card's explanation is ultimately about, if it came from a box on one. */
 async function sourceImage(store: CanvasStore, card: CardItem): Promise<ImageItem | undefined> {
   let cur: Item | undefined = card;
@@ -1066,12 +1089,14 @@ async function openSurvey(store: CanvasStore, cardId: string, survey: Survey) {
     const n = survey.approaches.length;
     const y = await freeY(store, x0, n * CARD_WIDTH + (n - 1) * ROW_GAP, frame.y + 96, 1100);
     for (const [i, a] of survey.approaches.entries()) {
+      const mark = locate(frame, a.name);
       const c: CardItem = {
         kind: "card",
         id: newId(),
         parentId: cardId,
         branch: "method",
         selection: a.name,
+        ...(mark ? { mark } : {}),
         context: `${a.name}: one of the ways to answer "${question}". ${a.gist}`,
         x: x0 + i * (CARD_WIDTH + ROW_GAP),
         y,
@@ -1929,7 +1954,11 @@ Pick 3 to 6 that fit what the reader asked for: the ideas the text rests on or i
 to follow it. Prefer established concepts, and the text's own new ones, over passing mentions; never two for one idea.
 When what they asked refers to something said in the conversation ("a card for each approach", "one on each of those"),
 pick those things from the conversation, and quote where they were said.
-Return JSON only: {"concepts": [{"name": "the concept, named as the text names it (a few words)",
+Each card is linked from the words it explains, so the reader can go from those words to it. Give those words exactly as
+they are written in the text or the conversation: a few words, copied letter for letter, even when the concept's
+established name is different ("geological traces" in the text, for a card named "Paleo-tsunami geology").
+Return JSON only: {"concepts": [{"name": "the concept, named as the field names it (a few words)",
+  "words": "the words in the text or conversation this card explains, copied exactly",
   "quote": "the sentence from the text where it appears, copied exactly"}]}`;
 
 /** Opens a card on each of a few concepts in what a card is about (for a PDF, found in its passages), hung from it. */
@@ -1955,7 +1984,7 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
     ]);
     const concepts = (Array.isArray(r.concepts) ? r.concepts : [])
       .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
-      .map((x) => ({ name: str(x.name).slice(0, 120), quote: str(x.quote).slice(0, 600) }))
+      .map((x) => ({ name: str(x.name).slice(0, 120), words: str(x.words).slice(0, 200), quote: str(x.quote).slice(0, 600) }))
       .filter((x) => x.name)
       .slice(0, 6);
     if (!concepts.length) return void (await say("(Couldn't pick out concepts to open. Try naming the ones you want.)"));
@@ -1965,7 +1994,9 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
     for (const [i, c] of concepts.entries()) {
       // Opened together, so none stops to ask the reader something first: five cards asking much the
       // same question at once is noise (a skipped question, as if they'd passed on it).
-      const child: CardItem = { kind: "card", id: newId(), parentId: card.id, branch: "part", selection: c.name, ...(c.quote ? { context: c.quote } : {}), x: at.x + i * (CARD_WIDTH + ROW_GAP), y: at.y, w: CARD_WIDTH, stage: "reading", subject: c.name, clarify: { question: "", options: [], answer: "" } };
+      // The words it explains, checked to be there; none rather than a guess.
+      const mark = (c.words && locate(card, c.words)) || locate(card, c.name);
+      const child: CardItem = { kind: "card", id: newId(), parentId: card.id, branch: "part", selection: c.name, ...(c.quote ? { context: c.quote } : {}), ...(mark ? { mark } : {}), x: at.x + i * (CARD_WIDTH + ROW_GAP), y: at.y, w: CARD_WIDTH, stage: "reading", subject: c.name, clarify: { question: "", options: [], answer: "" } };
       await store.add(child);
       made.push(child);
     }

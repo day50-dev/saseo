@@ -88,7 +88,7 @@ describe("F-SURVEY: a question answered by several approaches opens as a row", (
     llm.on(/conversation box on a card/, { kind: "concepts", request: "a card for each method" });
     llm.on(/You pick concepts/, (a) =>
       a.user.includes("Reader: aren't there multiple methods?") && a.user.includes("You: Yes: macroseismic intensity")
-        ? { concepts: [{ name: "Macroseismic intensity", quote: "macroseismic intensity" }, { name: "Fault trenching", quote: "trenching faults" }] }
+        ? { concepts: [{ name: "Macroseismic intensity", words: "macroseismic intensity", quote: "macroseismic intensity" }, { name: "Fault trenching", words: "trenching faults", quote: "trenching faults" }] }
         : { concepts: [{ name: "historical earthquakes", quote: "" }] },
     );
     // Were a card opened on these split, it would be split into these.
@@ -99,6 +99,8 @@ describe("F-SURVEY: a question answered by several approaches opens as a row", (
       return r.length === 2 && r.every((c) => c.stage === "done") ? r.sort((a, b) => a.x - b.x) : null;
     }, 20000, "a card for each");
     assert.deepEqual(row.map((c) => c.subject), ["Macroseismic intensity", "Fault trenching"]);
+    // Each records the words it explains, where they were said, even when named differently.
+    assert.deepEqual(row.map((c) => c.mark), [{ piece: "chat-1", text: "macroseismic intensity" }, { piece: "chat-1", text: "trenching faults" }]);
     assert.equal(row[0].y, row[1].y, "side by side");
     assert.ok(row[1].x >= row[0].x + row[0].w);
     const all = await cards();

@@ -4,7 +4,17 @@
 
 type Kind = "explained" | "explaining";
 
+/** Words in a card that have a card of their own: where they are (the piece, when known) and that card. */
+export interface MarkFor {
+  /** The card that explains them; "" while it's still on its way. */
+  id: string;
+  text: string;
+  piece?: string;
+}
+type Link = { range: Range; id: string };
+
 const owned = new Map<string, Record<Kind, Range[]>>();
+const links = new Map<string, Link[]>();
 
 function repaint(kind: Kind) {
   const reg = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
@@ -59,15 +69,43 @@ export function findPhrases(roots: (Element | null)[], phrases: string[]): Range
   return ranges;
 }
 
-/** Sets the marks one card owns. */
-export function setMarks(owner: string, marks: Record<Kind, Range[]>) {
-  owned.set(owner, marks);
+/**
+ * Finds each mark's words: in its piece when the mark says which (the first piece of that key
+ * holding them), else anywhere in the card, as older cards are matched. Each found range links to
+ * the card that explains it.
+ */
+export function findMarks(roots: (Element | null)[], marks: MarkFor[]): Link[] {
+  const out: Link[] = [];
+  for (const m of marks) {
+    const scope = m.piece ? roots.flatMap((r) => (r ? Array.from(r.querySelectorAll(`[data-a="${m.piece}"]`)) : [])) : [];
+    let found: Range[] = [];
+    for (const el of scope) if ((found = findPhrases([el], [m.text])).length) break;
+    if (!found.length) found = findPhrases(roots, [m.text]);
+    if (found.length) out.push({ range: found[0], id: m.id });
+  }
+  return out;
+}
+
+/** The card a mark at this point on the screen links to, if any. */
+export function linkAt(owner: string, x: number, y: number): string | undefined {
+  for (const l of links.get(owner) ?? []) {
+    if (!l.id) continue;
+    for (const r of Array.from(l.range.getClientRects())) if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return l.id;
+  }
+  return undefined;
+}
+
+/** Sets the marks one card owns, and what each links to. */
+export function setMarks(owner: string, marks: Record<Kind, Link[]>) {
+  links.set(owner, [...marks.explained, ...marks.explaining]);
+  owned.set(owner, { explained: marks.explained.map((l) => l.range), explaining: marks.explaining.map((l) => l.range) });
   repaint("explained");
   repaint("explaining");
 }
 
 export function clearMarks(owner: string) {
   owned.delete(owner);
+  links.delete(owner);
   repaint("explained");
   repaint("explaining");
 }

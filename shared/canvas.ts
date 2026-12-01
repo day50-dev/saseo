@@ -564,6 +564,15 @@ export interface GdocLink {
 export const TINTS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"] as const;
 export type Tint = (typeof TINTS)[number];
 
+/** Exact words in a card, and the piece of it they're in, when known. */
+export interface CardMark {
+  piece?: string;
+  text: string;
+}
+
+/** The pieces a mark can name: a piece of a card's shapes, or a message of its conversation. */
+export const MARK_PIECE = /^(?:(?:why|what|here|part|chat)-\d{1,3}|together)$/;
+
 export interface Survey {
   approaches: { name: string; gist: string }[];
   together: string;
@@ -578,6 +587,14 @@ export interface CardItem extends ItemState {
   selection?: string;
   /** The sentence or line those words sat in, which says what they refer to. */
   context?: string;
+  /**
+   * Where this card's words are in its parent, recorded when the card is made (never searched for
+   * afterwards): the piece of the parent's shapes ("why-0", "what-1", "part-2", "together",
+   * "here-0") or message of its conversation ("chat-3"), and the exact words there. The parent
+   * marks those words, and they link to this card. Older cards have none, and are matched by
+   * `selection` instead.
+   */
+  mark?: CardMark;
   /** For a descent: whether the selected words were a strict term, an idiom, casual, or notation. */
   register?: RegisterNote;
   /** For a box on a page: the whole page's text, so every later step knows the context. */

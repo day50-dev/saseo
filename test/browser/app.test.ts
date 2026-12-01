@@ -38,6 +38,17 @@ before(async () => {
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
     {
+      id: "link0001",
+      name: "Links",
+      items: [
+        explained("p1", "Tsunamis", 0, 0, { sem: { why: ["The quake left geological traces inland"], what: { gist: "Tsunamis in one line", details: ["A detail about waves"] }, parts: [], together: "", here: ["Tsunamis in one line, again"], name: "" } }),
+        // Made with its words recorded: named differently from them.
+        explained("p2", "Paleo-tsunami geology", 900, 0, { parentId: "p1", branch: "part", selection: "Paleo-tsunami geology", mark: { piece: "why-0", text: "geological traces" } }),
+        // An older card: only what was selected, matched in the text.
+        explained("p3", "Waves", 900, 700, { parentId: "p1", selection: "about waves" }),
+      ],
+    },
+    {
       id: "set00001",
       name: "Set",
       items: [
@@ -245,6 +256,61 @@ describe("F-TIMELINE: what happened, in order", () => {
     // Clicking a step goes to what it touched.
     await rows.nth(2).click();
     assert.match((await p.locator(cardSel("t3")).getAttribute("class"))!, /selected/);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-LINK: words that have a card of their own", () => {
+  test("are marked where the card says they are, and lead to it; newly picked words record their piece", async () => {
+    // A fresh page for each step: going to a card moves the view, and the view is remembered.
+    let p = await open("/c/link0001");
+    await p.locator(cardSel("p3")).waitFor();
+    const marked = () => p.evaluate(() => [...((CSS as unknown as { highlights: Map<string, Set<Range>> }).highlights.get("explained") ?? [])].map((r) => String(r).replace(/\s+/g, " ")));
+    await until(async () => (await marked()).length === 2, 5000, "two marks");
+    assert.deepEqual((await marked()).sort(), ["about waves", "geological traces"], "the recorded words, and the older card's selection");
+    // Where a marked word is on the screen.
+    const at = (words: string) =>
+      p.evaluate((w) => {
+        const r = [...((CSS as unknown as { highlights: Map<string, Set<Range>> }).highlights.get("explained") ?? [])].find((x) => String(x).replace(/\s+/g, " ") === w)!;
+        const b = r.getClientRects()[0];
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      }, words);
+    // Over it, the pointer says it leads somewhere; a click goes to its card.
+    const g = await at("geological traces");
+    await p.mouse.move(g.x, g.y);
+    await until(async () => /on-link/.test((await p.locator(cardSel("p1")).getAttribute("class")) ?? ""), 3000, "the pointer");
+    await p.mouse.click(g.x, g.y);
+    await until(async () => /selected/.test((await p.locator(cardSel("p2")).getAttribute("class")) ?? ""), 3000, "went to its card");
+    // An older card's mark leads to it too.
+    await p.context().close();
+    p = await open("/c/link0001");
+    await until(async () => (await marked()).length === 2, 5000, "two marks again");
+    const w = await at("about waves");
+    await p.mouse.click(w.x, w.y);
+    await until(async () => /selected/.test((await p.locator(cardSel("p3")).getAttribute("class")) ?? ""), 3000, "went to the older card");
+    // Words picked now record the piece they were picked in.
+    await p.context().close();
+    p = await open("/c/link0001");
+    await until(async () => (await marked()).length === 2, 5000, "the marks drawn");
+    const word = await p.evaluate(() => {
+      const el = document.querySelector('[data-card-id="p1"] [data-a="what-0"]')!;
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const i = n.textContent!.indexOf("line");
+        if (i < 0) continue;
+        const r = document.createRange();
+        r.setStart(n, i);
+        r.setEnd(n, i + 4);
+        const b = r.getBoundingClientRect();
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      }
+      return null;
+    });
+    await p.mouse.dblclick(word!.x, word!.y);
+    await p.locator(cardSel("p1")).locator(".descend").click();
+    const made = await until(async () => (await state("link0001")).find((i) => i.kind === "card" && i.parentId === "p1" && (i as CardItem).selection === "line") as CardItem | undefined, 5000, "the new card");
+    assert.deepEqual(made.mark, { piece: "what-0", text: "line" }, "the piece it was picked in, not the first place the word appears");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
