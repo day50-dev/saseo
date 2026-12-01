@@ -128,4 +128,22 @@ describe("F-SHARE: sharing in the page", () => {
     await owner.close();
     await viewer.close();
   });
+
+  test("a visitor can go in without giving a name", async () => {
+    const owner = await browser.newContext();
+    const op = await owner.newPage();
+    await op.goto(s.url);
+    const req = (path: string, data?: unknown) => op.request.post(`${s.url}${path}`, { data, headers: { origin: s.url } });
+    await req("/api/auth/sign-in/email", { email: "owner@example.test", password: "test-password-123" });
+    const cid = (await (await req("/api/canvases", { name: "No names" })).json()).id;
+    const token = (await (await req(`/api/canvases/${cid}/links`, { role: "editor" })).json()).token;
+    const visitor = await browser.newContext();
+    const vp = await visitor.newPage();
+    await vp.goto(`${s.url}/s/${token}`);
+    await vp.getByRole("button", { name: "View anonymously" }).click();
+    await vp.waitForURL(`**/c/${cid}`);
+    await vp.locator(".role-chip").getByText("Shared with you").waitFor();
+    await owner.close();
+    await visitor.close();
+  });
 });

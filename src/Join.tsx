@@ -2,6 +2,7 @@
 // so the owner can tell who changed what).
 import { useEffect, useState } from "react";
 import { canvasesApi } from "./canvasApi.ts";
+import { Explainer } from "./Home.tsx";
 import { linkTo } from "./router.ts";
 import { useIsAnonymous, useMe } from "./session.ts";
 
@@ -17,10 +18,11 @@ export function Join({ token }: { token: string }) {
     canvasesApi.joinInfo(token).then(setInfo, () => setError("This link doesn't work any more. Ask whoever sent it for a new one."));
   }, [token]);
 
-  const join = async () => {
+  // Without a name, what you change shows as Anonymous's.
+  const join = async (as = name.trim()) => {
     setBusy(true);
     try {
-      const { id } = await canvasesApi.join(token, name.trim());
+      const { id } = await canvasesApi.join(token, as);
       history.replaceState(null, "", `/c/${id}`);
       window.dispatchEvent(new PopStateEvent("popstate"));
     } catch (e) {
@@ -43,6 +45,8 @@ export function Join({ token }: { token: string }) {
             {info.ownerName} shared this canvas with you. You'll be able to {info.role === "editor" ? "add to it and change things on it" : "look at it, but not change it"}.
             {info.role === "editor" && <> What you change is marked as yours, so {info.ownerName} can see it when they come back.</>}
           </p>
+          {/* A share link may be someone's first sight of Saseo. */}
+          <Explainer label="What's Saseo? Watch a short video" />
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -58,6 +62,11 @@ export function Join({ token }: { token: string }) {
             <button type="submit" disabled={busy || (anonymous && !name.trim())}>
               {info.already ? "Open it" : "Join and open it"}
             </button>
+            {anonymous && !info.already && (
+              <button type="button" className="link" disabled={busy} onClick={() => void join("Anonymous")}>
+                View anonymously
+              </button>
+            )}
           </form>
         </>
       )}

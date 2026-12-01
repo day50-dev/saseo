@@ -305,7 +305,7 @@ function Intro() {
 }
 
 /** The short video explainer of what Saseo is for, when this server has one. */
-function Explainer() {
+export function Explainer({ label = "What is this? Watch this short video" }: { label?: string }) {
   const [has, setHas] = useState(false);
   useEffect(() => {
     fetch("/explainer.mp4", { method: "HEAD" }).then((r) => setHas(r.ok && (r.headers.get("content-type") ?? "").startsWith("video/")), () => {});
@@ -313,7 +313,7 @@ function Explainer() {
   if (!has) return null;
   return (
     <details className="explainer">
-      <summary>What is this? Watch this short video</summary>
+      <summary>{label}</summary>
       <video src="/explainer.mp4" poster="/explainer.jpg" controls preload="none" playsInline />
     </details>
   );
