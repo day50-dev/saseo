@@ -4,7 +4,7 @@ import { Logo } from "./Logo.tsx";
 import { TimelinePanel } from "./Timeline.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { Note } from "./Note.tsx";
 import { Card, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
@@ -508,8 +508,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const regionWorld = (region: RegionItem): Rect | null => {
     const img = byId.get(region.imageId);
     if (img?.kind !== "image") return null;
-    const k = img.w / img.naturalW;
-    return { x: img.x + region.rect.x * k, y: img.y + region.rect.y * k, w: region.rect.w * k, h: region.rect.h * k };
+    const r = shownRect(region.rect, img);
+    return { x: img.x + r.x, y: img.y + r.y, w: r.w, h: r.h };
   };
 
   /** How tall a card is, or will be: an unfinished card still grows, so it gets the full reserve. */
@@ -1336,15 +1336,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const x1 = Math.min(img.x + img.w, area.x1);
     const y1 = Math.min(img.y + img.h, area.y1);
     if (x1 - x0 < 8 || y1 - y0 < 8) return;
-    const k = img.naturalW / img.w;
-    const rect = { x: Math.round((x0 - img.x) * k), y: Math.round((y0 - img.y) * k), w: Math.round((x1 - x0) * k), h: Math.round((y1 - y0) * k) };
+    // As drawn on the picture (turned, maybe), in the picture's own pixels.
+    const rect = ownRect({ x: x0 - img.x, y: y0 - img.y, w: x1 - x0, h: y1 - y0 }, img);
     const el = imgRefs.current[img.id];
     if (!el) return;
     const cardX = img.x + img.w + GAP;
     const cardY = slotY(cardX, Math.round(y0));
     const done = expect({ x: cardX, y: cardY, label: text ?? "", ...(ask ? { text: "Reading the box for your question…" } : look ? { text: "Reading your work…" } : {}), box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
     try {
-      const { marked, crop } = renderRegion(el, rect);
+      const { marked, crop } = renderRegion(el, rect, turnsOf(img));
       const res = await api.addRegion({ imageId: img.id, rect, card: { x: cardX, y: cardY }, marked, crop, ...(text ? { text } : {}), ...(ask ? { ask } : look ? { look: true } : {}) });
       added(ask ? "ask about a box" : look ? "look at work" : "box", [res.region.id]);
       await refresh();
@@ -1479,7 +1479,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (parent?.kind === "region") {
         const el = imgRefs.current[parent.imageId];
         if (!el) throw new Error("its image isn't on the canvas");
-        await api.retry(card.id, renderRegion(el, parent.rect), auto);
+        const img = byId.get(parent.imageId);
+        await api.retry(card.id, renderRegion(el, parent.rect, img?.kind === "image" ? turnsOf(img) : 0), auto);
       } else {
         await api.retry(card.id, undefined, auto);
       }
@@ -2439,8 +2440,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               draggable={false}
               data-image-id={img.id}
               className={`source-image ${selected === img.id || picked.has(img.id) ? "selected" : ""} ${link && link.from !== img.id ? "link-target" : ""}`}
-              // A collapsed image stays loaded (retry reads its pixels) but out of view.
-              style={{ left: img.x, top: img.y, width: img.w, height: img.h, display: img.collapsed ? "none" : undefined, zIndex: rank.get(img.id) }}
+              // A collapsed image stays loaded (retry reads its pixels) but out of view. A turned one is
+              // drawn at its own proportions and turned about its middle, filling its footprint.
+              style={{ ...turnedStyle(img), display: img.collapsed ? "none" : undefined, zIndex: rank.get(img.id) }}
               onPointerDown={(e) => {
                 // Holding Space, the event bubbles to the stage, which pans.
                 if (e.button !== 0 || panning) return;
@@ -2648,13 +2650,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             (() => {
               const img = byId.get(peek.imageId);
               if (img?.kind !== "image" || img.collapsed) return null;
-              const k = img.w / img.naturalW;
-              return (
-                <div
-                  className="region peek"
-                  style={{ left: img.x + peek.rect.x * k, top: img.y + peek.rect.y * k, width: peek.rect.w * k, height: peek.rect.h * k, zIndex: 99999 }}
-                />
-              );
+              const r = shownRect(peek.rect, img);
+              return <div className="region peek" style={{ left: img.x + r.x, top: img.y + r.y, width: r.w, height: r.h, zIndex: 99999 }} />;
             })()}
 
           {boxAsk && (() => {
@@ -2910,8 +2907,25 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   );
 }
 
-/** Builds the two images the model reads: the page with the box drawn on it, and the box enlarged. */
-function renderRegion(img: HTMLImageElement, rect: Rect): { marked: string; crop: string } {
+/** A canvas turned a quarter `t` times clockwise. */
+function turned(src: HTMLCanvasElement, t: number): HTMLCanvasElement {
+  if (!t) return src;
+  const out = document.createElement("canvas");
+  const odd = t % 2 === 1;
+  out.width = odd ? src.height : src.width;
+  out.height = odd ? src.width : src.height;
+  const c = out.getContext("2d")!;
+  c.translate(out.width / 2, out.height / 2);
+  c.rotate((t * Math.PI) / 2);
+  c.drawImage(src, -src.width / 2, -src.height / 2);
+  return out;
+}
+
+/**
+ * Builds the two images the model reads: the page with the box drawn on it, and the box enlarged.
+ * A picture shown turned is sent the way it's shown, so the model reads it the right way up.
+ */
+function renderRegion(img: HTMLImageElement, rect: Rect, turn = 0): { marked: string; crop: string } {
   const page = document.createElement("canvas");
   const k = Math.min(1, 1280 / img.naturalWidth);
   page.width = Math.round(img.naturalWidth * k);
@@ -2933,7 +2947,18 @@ function renderRegion(img: HTMLImageElement, rect: Rect): { marked: string; crop
   cc.fillRect(0, 0, crop.width, crop.height);
   cc.drawImage(img, rect.x, rect.y, rect.w, rect.h, 0, 0, crop.width, crop.height);
 
-  return { marked: page.toDataURL("image/jpeg", 0.88), crop: crop.toDataURL("image/png") };
+  return { marked: turned(page, turn).toDataURL("image/jpeg", 0.88), crop: turned(crop, turn).toDataURL("image/png") };
+}
+
+/**
+ * Where a picture's element goes: its footprint on the canvas, or, turned, an element of the
+ * picture's own proportions centered in the footprint and turned about its middle.
+ */
+function turnedStyle(img: ImageItem): React.CSSProperties {
+  const t = turnsOf(img);
+  if (!t) return { left: img.x, top: img.y, width: img.w, height: img.h };
+  const [w, h] = t % 2 ? [img.h, img.w] : [img.w, img.h];
+  return { left: img.x + (img.w - w) / 2, top: img.y + (img.h - h) / 2, width: w, height: h, transform: `rotate(${t * 90}deg)` };
 }
 
 /** The canvas's name, edited in place: click it, type, press Enter or click away. */

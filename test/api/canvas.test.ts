@@ -1,7 +1,6 @@
 // F-DESK through HTTP, as the page uses it: canvases, images, boxes, moving, removing and bringing
 // back, collapsing, restacking, relations, settings, and serving the app.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -145,28 +144,25 @@ describe("F-START-1: a screenshot, and a box on it", () => {
   });
 });
 
-describe("F-TURN: a picture taken sideways is turned, and its boxes turn with it", () => {
-  test("a quarter turn left: the picture's size swaps, and the box points at the same thing", async () => {
-    // A real 40 × 20 picture, left half red, so the turn is a turn of actual pixels.
-    const pic = execFileSync("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", "color=c=blue:s=40x20", "-vf", "drawbox=x=0:y=0:w=20:h=20:color=red:t=fill", "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "pipe:1"]);
+describe("F-TURN: a picture taken sideways is shown turned; nothing else changes", () => {
+  test("a quarter turn left: the footprint swaps, the picture and its box stay as they were", async () => {
     const form = new FormData();
-    form.set("file", new Blob([pic], { type: "image/png" }), "sideways.png");
+    form.set("file", new Blob([PNG], { type: "image/png" }), "sideways.png");
     for (const [k, v] of Object.entries({ x: 0, y: 6000, w: 400, h: 200, naturalW: 40, naturalH: 20 })) form.set(k, String(v));
     const img = await (await fetch(`${s.url}/api/canvases/desk0001/images`, { method: "POST", body: form })).json();
     llm.on(/./, "{}");
     const box = (await s.api("POST", "/api/canvases/desk0001/regions", { imageId: img.id, rect: { x: 0, y: 0, w: 20, h: 20 }, card: { x: 900, y: 6000 }, marked: "data:image/png;base64,AAAA", crop: "data:image/png;base64,AAAA" })).body;
     assert.equal((await s.api("POST", `/api/canvases/desk0001/images/${img.id}/rotate`, { turn: 2 })).status, 400);
-    const r = await s.api("POST", `/api/canvases/desk0001/images/${img.id}/rotate`, { turn: -1 });
-    assert.equal(r.status, 200);
+    assert.equal((await s.api("POST", `/api/canvases/desk0001/images/${img.id}/rotate`, { turn: -1 })).status, 200);
     const turned = (await item(img.id)) as unknown as ImageItem;
-    assert.deepEqual([turned.naturalW, turned.naturalH, turned.w, turned.h], [20, 40, 200, 400]);
-    assert.notEqual(turned.asset, img.asset, "a new picture; the old one stays among the assets");
-    // The red half was on the left; turned left, it's at the bottom.
-    const px = execFileSync("ffmpeg", ["-loglevel", "error", "-i", "pipe:0", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"], { input: Buffer.from(await (await fetch(`${s.url}/api/assets/${turned.asset}`)).arrayBuffer()) });
-    const at = (x: number, y: number) => [...px.subarray((y * 20 + x) * 3, (y * 20 + x) * 3 + 3)];
-    assert.ok(at(10, 30)[0] > 200 && at(10, 30)[2] < 60, "red at the bottom");
-    assert.ok(at(10, 5)[2] > 200, "blue at the top");
-    assert.deepEqual(((await item(box.region.id)) as unknown as RegionItem).rect, { x: 0, y: 20, w: 20, h: 20 }, "the box is still on the red half");
+    assert.equal(turned.turn, 3, "a quarter left is three right");
+    assert.deepEqual([turned.w, turned.h], [200, 400], "the footprint swaps");
+    assert.deepEqual([turned.asset, turned.naturalW, turned.naturalH], [img.asset, 40, 20], "the picture itself doesn't change");
+    assert.deepEqual(((await item(box.region.id)) as unknown as RegionItem).rect, { x: 0, y: 0, w: 20, h: 20 }, "nor does the box");
+    // Turned back, it's as it was.
+    await s.api("POST", `/api/canvases/desk0001/images/${img.id}/rotate`, { turn: 1 });
+    const back = (await item(img.id)) as unknown as ImageItem;
+    assert.deepEqual([back.turn, back.w, back.h], [0, 400, 200]);
   });
 });
 

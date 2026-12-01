@@ -13,7 +13,7 @@ import { testEnv, until } from "../helpers/env.ts";
 import { explained, objectCard, seed } from "../helpers/seed.ts";
 import { konigsberg, logistic, quadratic } from "../helpers/playgrounds.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
-import type { CanvasState, CardItem } from "../../shared/canvas.ts";
+import type { CanvasState, CardItem, RegionItem } from "../../shared/canvas.ts";
 
 const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
 const llm = await fakeLlm();
@@ -34,6 +34,7 @@ before(async () => {
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
+    { id: "turn0001", name: "Turned", items: [] },
     { id: "far00001", name: "Far", items: [explained("f1", "One", 0, 0, { h: 600 }), explained("f2", "Two", 900, 0, { h: 600 }), explained("f3", "Three", 1800, 0, { h: 600 })] },
     { id: "far00002", name: "Far group", items: [explained("g1", "One", 0, 0, { h: 600 }), explained("g2", "Two", 900, 0, { h: 600 }), explained("g3", "Stays", 1800, 0, { h: 600 })] },
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
@@ -1374,6 +1375,40 @@ function whitePng(w: number, h: number): Buffer {
   const raw = Buffer.concat(Array.from({ length: h }, () => row));
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
+
+describe("F-TURN: a photo taken sideways, turned", () => {
+  test("is drawn at its own proportions and turned, never stretched; a box drawn on it lands on the pixels under it", async () => {
+    // An 800 × 400 photo, shown 400 × 200, turned a quarter left: its footprint is 200 × 400.
+    const form = new FormData();
+    form.set("file", new Blob([new Uint8Array(whitePng(800, 400))], { type: "image/png" }), "sideways.png");
+    for (const [k, v] of Object.entries({ x: 0, y: 0, w: 400, h: 200, naturalW: 800, naturalH: 400 })) form.set(k, String(v));
+    const img = await (await fetch(`${s.url}/api/canvases/turn0001/images`, { method: "POST", body: form })).json();
+    await s.api("POST", `/api/canvases/turn0001/images/${img.id}/rotate`, { turn: -1 });
+    const p = await open("/c/turn0001");
+    const el = p.locator(`img[data-image-id="${img.id}"]`);
+    await el.waitFor();
+    const css = await el.evaluate((e) => ({ w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight, t: getComputedStyle(e).transform }));
+    assert.deepEqual([css.w, css.h], [400, 200], "drawn at the photo's own proportions");
+    assert.notEqual(css.t, "none", "and turned");
+    const b = (await el.boundingBox())!;
+    assert.ok(Math.abs(b.width / b.height - 0.5) < 0.02, `on screen as tall as the turned photo (${b.width} × ${b.height})`);
+    // A box over the top of the turned photo: that's the photo's right-hand end.
+    llm.on(/./, "{}");
+    await p.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.1);
+    await p.mouse.down();
+    await p.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.4, { steps: 6 });
+    await p.mouse.up();
+    await p.locator(".box-ask").getByRole("button", { name: "Explain this" }).click();
+    const region = await until(async () => (await state("turn0001")).find((i) => i.kind === "region") as RegionItem | undefined, 8000, "the box");
+    const r = region.rect;
+    assert.ok(r.x >= 400 && r.x + r.w <= 800, `in the photo's right half (${JSON.stringify(r)})`);
+    assert.ok(Math.abs(r.w - 240) < 8 && Math.abs(r.h - 240) < 8, `the size drawn, in the photo's pixels (${JSON.stringify(r)})`);
+    // And it's drawn where it was drawn.
+    const shown = (await p.locator(".region").first().boundingBox())!;
+    assert.ok(Math.abs(shown.y - (b.y + b.height * 0.1)) < 4 && Math.abs(shown.x - (b.x + b.width * 0.2)) < 4, "shown where it was drawn");
+    await p.context().close();
+  });
+});
 
 describe("F-WORK: a photo of your work, looked at", () => {
   test("a photo goes on the canvas; a box on it asks: explain it, or look at the work; ideas become cards", async () => {

@@ -26,6 +26,7 @@ import { MARK_PIECE,
   type RegisterNote,
   type Sem,
   semPieces,
+  turnsOf,
   DIRECTED,
   RELATION_ASK,
   type RelationKind,
@@ -1091,10 +1092,18 @@ function Look({ image, rect, onPeek }: { image: ImageItem; rect: Rect; onPeek: (
   // Sized from how big the image is on the canvas, not its full resolution: a 1920-pixel video
   // frame shown 640 wide would otherwise blow a slide's title up into a banner. A little larger
   // than on the canvas, to be readable; never taller than 220 or wider than half a card, so a
-  // picture never outweighs the words it illustrates.
-  const onCanvas = image.naturalW ? image.w / image.naturalW : 1;
-  const k = Math.min(1.5 * onCanvas, 1.25, 220 / rect.h, 360 / rect.w);
+  // picture never outweighs the words it illustrates. A picture shown turned shows this turned too.
+  const t = turnsOf(image);
+  const odd = t % 2 === 1;
+  const [sw, sh] = odd ? [rect.h, rect.w] : [rect.w, rect.h];
+  const onCanvas = image.naturalW ? (odd ? image.h : image.w) / image.naturalW : 1;
+  const k = Math.min(1.5 * onCanvas, 1.25, 220 / sh, 360 / sw);
   const pct = (at: number, size: number, whole: number) => (whole > size ? (at / (whole - size)) * 100 : 0);
+  const crop: React.CSSProperties = {
+    backgroundImage: `url(${assetUrl(image.asset)})`,
+    backgroundSize: `${(image.naturalW / rect.w) * 100}% ${(image.naturalH / rect.h) * 100}%`,
+    backgroundPosition: `${pct(rect.x, rect.w, image.naturalW)}% ${pct(rect.y, rect.h, image.naturalH)}%`,
+  };
   return (
     <span
       className="look"
@@ -1103,14 +1112,24 @@ function Look({ image, rect, onPeek }: { image: ImageItem; rect: Rect; onPeek: (
       aria-label="The part of the page this refers to"
       onPointerEnter={() => onPeek(true)}
       onPointerLeave={() => onPeek(false)}
-      style={{
-        width: Math.round(rect.w * k),
-        aspectRatio: `${rect.w} / ${rect.h}`,
-        backgroundImage: `url(${assetUrl(image.asset)})`,
-        backgroundSize: `${(image.naturalW / rect.w) * 100}% ${(image.naturalH / rect.h) * 100}%`,
-        backgroundPosition: `${pct(rect.x, rect.w, image.naturalW)}% ${pct(rect.y, rect.h, image.naturalH)}%`,
-      }}
-    />
+      style={{ width: Math.round(sw * k), aspectRatio: `${sw} / ${sh}`, ...(t ? { position: "relative", overflow: "hidden" } : crop) }}
+    >
+      {t > 0 && (
+        // The crop at its own proportions, turned about its middle to fill the shown box.
+        <span
+          style={{
+            ...crop,
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            width: odd ? `${(sh / sw) * 100}%` : "100%",
+            height: odd ? `${(sw / sh) * 100}%` : "100%",
+            backgroundRepeat: "no-repeat",
+            transform: `translate(-50%, -50%) rotate(${t * 90}deg)`,
+          }}
+        />
+      )}
+    </span>
   );
 }
 

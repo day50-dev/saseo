@@ -47,6 +47,8 @@ export interface ImageItem extends ItemState {
   topic?: string;
   /** A video on the canvas: played in place, and the asset is its thumbnail. */
   video?: VideoMeta;
+  /** Quarter turns clockwise it's shown at (a photo taken sideways). Its pixels and boxes don't change. */
+  turn?: number;
   /**
    * A live camera on the canvas, played like a video: whoever opens the canvas sees their own
    * camera in it. Its frames are snapped into photos beside it. It has no picture of its own.
@@ -843,10 +845,47 @@ export type CanvasEvent =
   /** A goal, as it now is (added, reworded, finished, cleared, or given another card). */
   | { type: "goal"; goal: Goal }
   /**
-   * The learner turned an image a quarter turn (1 clockwise, -1 counterclockwise): `asset` is the
-   * turned picture. Boxes drawn on it and spots that point into it turn with it.
+   * The learner turned an image a quarter turn (1 clockwise, -1 counterclockwise). Only how it's
+   * shown changes: the picture, its size in pixels and the boxes on it stay as they are. (The
+   * first turns recorded an `asset`, a turned copy; it's not used.)
    */
-  | { type: "rotate"; id: string; turn: 1 | -1; asset: string };
+  | { type: "rotate"; id: string; turn: 1 | -1; asset?: string };
+
+/** The image's footprint, size in pixels and how it's turned: all that's needed to place things on it. */
+type Shown = { w: number; h: number; naturalW: number; naturalH: number; turn?: number };
+
+/** How many quarter turns clockwise an image is shown at, 0 to 3. */
+export const turnsOf = (img: { turn?: number }) => (((img.turn ?? 0) % 4) + 4) % 4;
+
+/**
+ * Where a rectangle in an image's own pixels shows on it, from its top-left corner on the canvas,
+ * as the image is turned. The image's footprint (`w` by `h`) is as shown, already turned.
+ */
+export function shownRect(r: Rect, img: Shown): Rect {
+  const t = turnsOf(img);
+  // The picture's shown size before turning, and how much it's scaled from its pixels.
+  let [W, H] = t % 2 ? [img.h, img.w] : [img.w, img.h];
+  const k = W / img.naturalW;
+  let out = { x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k };
+  for (let i = 0; i < t; i++) {
+    out = turnRect(out, W, H, 1);
+    [W, H] = [H, W];
+  }
+  return out;
+}
+
+/** The other way: a rectangle as shown on the image (from its top-left) in the image's own pixels. */
+export function ownRect(r: Rect, img: Shown): Rect {
+  const t = turnsOf(img);
+  let [W, H] = [img.w, img.h];
+  let out = r;
+  for (let i = 0; i < t; i++) {
+    out = turnRect(out, W, H, -1);
+    [W, H] = [H, W];
+  }
+  const k = img.naturalW / W;
+  return { x: Math.round(out.x * k), y: Math.round(out.y * k), w: Math.round(out.w * k), h: Math.round(out.h * k) };
+}
 
 /** A rectangle in an image's pixels, after the image (`w` by `h` before) turns a quarter. */
 export function turnRect(r: Rect, w: number, h: number, turn: 1 | -1): Rect {
