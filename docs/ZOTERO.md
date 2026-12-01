@@ -9,11 +9,11 @@ links their own library; nobody else on the server sees it.
 - **The Zotero page** (`/zotero`, linked from the home page) lists the library's papers, books and
   pages, most recently changed first, with a search box. Notes and attachments aren't listed. **Open on a new canvas**
   starts a canvas from an item: its link is read as a page, or its title is asked about if it has no link.
-- **+ Zotero** sits beside every source the librarian finds and every paper it lists. It adds the
+- **Ⓩ** ("Add to Zotero") sits beside every source the librarian finds and every paper it lists. It adds the
   item to the reader's library, in a collection called **Saseo**, which is made the first time it's
   needed. An arXiv paper goes in as a preprint with its authors, date and abstract; anything else as a
   web page. Something already in the library (the same address, or the same title) isn't added again:
-  the button says "Already in Zotero ✓".
+  the button turns to Ⓩ✓, and its title says "Already in Zotero".
 - **Disconnect**, on the Zotero page, makes Saseo forget the library. Nothing in it is deleted.
 
 Saseo only ever adds items. It never changes or deletes what's in someone's library.

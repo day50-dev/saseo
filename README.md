@@ -152,7 +152,7 @@ Paste a Google Doc link into **+ Add** and it becomes a card that follows the do
 
 ### Zotero
 
-Link your [Zotero](https://www.zotero.org) library from the home page, by Zotero's own sign-in or with a key you make at zotero.org. Your library is listed and searchable, and any item in it opens on a new canvas. **+ Zotero** beside what the librarian finds adds it to a **Saseo** collection in your library. Saseo only ever adds; it never changes or deletes what's there. Details are in [docs/ZOTERO.md](docs/ZOTERO.md).
+Link your [Zotero](https://www.zotero.org) library from the home page, by Zotero's own sign-in or with a key you make at zotero.org. Your library is listed and searchable, and any item in it opens on a new canvas. **Ⓩ** beside what the librarian finds adds it to a **Saseo** collection in your library. Saseo only ever adds; it never changes or deletes what's there. Details are in [docs/ZOTERO.md](docs/ZOTERO.md).
 
 ### Your models, your sources
 
