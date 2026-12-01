@@ -278,10 +278,18 @@ describe("F-LINK: words that have a card of their own", () => {
       }, words);
     // Over it, the pointer says it leads somewhere; a click goes to its card.
     const g = await at("geological traces");
+    const before = (await p.locator(cardSel("p1")).boundingBox())!;
     await p.mouse.move(g.x, g.y);
     await until(async () => /on-link/.test((await p.locator(cardSel("p1")).getAttribute("class")) ?? ""), 3000, "the pointer");
     await p.mouse.click(g.x, g.y);
     await until(async () => /selected/.test((await p.locator(cardSel("p2")).getAttribute("class")) ?? ""), 3000, "went to its card");
+    // Back returns to where you were looking; Forward goes to the card again.
+    await p.goBack();
+    await until(async () => Math.abs((await p.locator(cardSel("p1")).boundingBox())!.x - before.x) < 1, 3000, "back where it was");
+    assert.doesNotMatch((await p.locator(cardSel("p2")).getAttribute("class")) ?? "", /selected/);
+    assert.match(p.url(), /\/c\/link0001$/, "still on the canvas");
+    await p.goForward();
+    await until(async () => /selected/.test((await p.locator(cardSel("p2")).getAttribute("class")) ?? ""), 3000, "forward to the card again");
     // An older card's mark leads to it too.
     await p.context().close();
     p = await open("/c/link0001");

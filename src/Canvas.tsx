@@ -1629,6 +1629,29 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     setSelected(id);
   };
 
+  /**
+   * Goes to a card from something in another one (marked words, a link in its conversation): a step
+   * in the tab's history, so Back returns to where you were looking, and Forward goes there again.
+   */
+  const follow = (id: string) => {
+    history.replaceState({ ...(history.state ?? {}), saseo: { view, selected } }, "", location.href);
+    history.pushState({ saseo: { to: id } }, "", location.href);
+    focusOn(id);
+  };
+  const focusRef = useRef(focusOn);
+  focusRef.current = focusOn;
+  useEffect(() => {
+    const on = (e: PopStateEvent) => {
+      const step = (e.state as { saseo?: { view?: View; selected?: string | null; to?: string } } | null)?.saseo;
+      if (step?.view) {
+        setView(step.view);
+        setSelected(step.selected ?? null);
+      } else if (step?.to) focusRef.current(step.to);
+    };
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
+
   useEffect(() => {
     if (focusNext && byId.has(focusNext)) {
       focusOn(focusNext);
@@ -2594,7 +2617,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onDescend={(text, context, clientY, piece) => descend(c, text, context, toWorld(0, clientY).y, piece)}
               onRetry={() => retry(c)}
               onAnswer={(text) => answer(c, text)}
-              onFocus={focusOn}
+              onFocus={follow}
               onObjectBack={() => api.objectBack(c.id).then(refresh, (e) => setError(`Couldn't bring that back: ${e}`))}
               onAddPaper={(paper) => addPaperPages(paper, "1-2", { x: c.x + c.w + GAP, y: c.y })}
               onAddLink={(url) => startFrom(url, { x: c.x + c.w + GAP, y: slotY(c.x + c.w + GAP, c.y) }).then(() => {})}
