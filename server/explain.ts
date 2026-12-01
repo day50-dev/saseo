@@ -1467,7 +1467,8 @@ Rules:
 - Say plainly when a word is a strict technical term and when it is being used loosely.
 - Be faithful. Where one of the card's numbered sources supports a claim, cite it as [n]. If you don't know, say so.
 - Be brief: 1 to 4 sentences unless the reader asks for more. Plain text, math as plain text.
-- The canvas makes things when the reader asks for them in this box: cards on each of several concepts or methods,
+- The canvas makes things when the reader asks for them in this box: cards on each of several concepts or methods, or a
+  card for every item in a list (all of them, dozens if need be),
   videos, reading, papers, pictures, diagrams, tables, plots, graphs, maps, notebooks, notes. Never say you can't make
   cards or find things; you're answering in words because this message was read as a question. If they wanted something
   made, say what to ask for ("ask for a card on each").`;
@@ -1508,7 +1509,7 @@ export type Intent = "answer" | "note" | "concepts" | ObjectKind;
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "A question to be answered in words.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
-  concepts: "A request to open cards on several of the concepts, ideas, methods or terms in what the card is about, each explained on its own card.",
+  concepts: "A request to open cards on several of the concepts, ideas, methods or terms in what the card is about, or on each item of a list, each explained on its own card. Not a message that says not to open anything, or asks for a plan or a list first.",
   videos: "A request for videos, lectures or talks to watch.",
   links: "A request for reading: articles, notes, papers, textbooks or other pages.",
   diagram: "A request to draw, sketch or diagram something: a picture made for them.",
@@ -1546,9 +1547,11 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "set" | "gallery" | 
 - "note": they ask you to note, jot down or remember something for later ("note that…", "remind me to check this",
   "remember: the 1 is the unit"). "request" is then the note itself, as it should read (their point, in their words).
 - "concepts": they ask for cards on several of the concepts, ideas, methods or terms in this, each on its own card ("open
-  up a few cards on the concepts in this paper", "explain the main ideas separately"). "request" is what to pick them by
-  ("the key concepts", "the math it relies on").
-- "answer": anything else.
+  up a few cards on the concepts in this paper", "explain the main ideas separately"), or a card for each item of a list
+  ("a card for each of these museums", "look them all up"). "request" is what to pick them by ("the key concepts", "every
+  item in the list").
+- "answer": anything else. Always "answer" when they say not to open or make anything ("don't open cards"), or ask what
+  you'd do, what you have, or for a list first ("tell me your plan first", "list the ones you'd open"): answer in words.
 A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
 decide by that, and restate it in "request".`;
 
@@ -2032,9 +2035,12 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   await makeObject(store, object.id);
 }
 
-const CONCEPTS = `You pick concepts out of a text for a reader to explore, each to be explained on a card of its own.
-Pick 3 to 6 that fit what the reader asked for: the ideas the text rests on or introduces, the ones worth understanding
-to follow it. Prefer established concepts, and the text's own new ones, over passing mentions; never two for one idea.
+const CONCEPTS = `You pick what a reader asked to have cards on, out of a text, each to be explained on a card of its own.
+When they ask for a card on each thing in a list ("a card for each of these", "look them all up", "every one"), take the
+list's items themselves, as written, every one of them in order (up to 40): never a category they belong to ("Museums"),
+never something from elsewhere on the page, and never one twice.
+Otherwise, pick 3 to 6 that fit what they asked for: the ideas the text rests on or introduces, the ones worth
+understanding to follow it. Prefer established concepts, and the text's own new ones, over passing mentions; never two for one idea.
 When what they asked refers to something said in the conversation ("a card for each approach", "one on each of those"),
 pick those things from the conversation, and quote where they were said.
 Each card is linked from the words it explains, so the reader can go from those words to it. Give those words exactly as
@@ -2049,7 +2055,10 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
   const say = (text: string) => store.record({ type: "chat", id: card.id, message: { role: "assistant", text, at: new Date().toISOString() } });
   const made: CardItem[] = [];
   try {
-    const source = pdfReading(card) ? await pdfContext(card, request, 10) : [cardText(card), card.pageText && !card.origin ? excerpt(card.pageText) : ""].filter(Boolean).join("\n\n");
+    // What the card holds first: what was boxed or selected (a list, say) is what "these" means.
+    const source = pdfReading(card)
+      ? await pdfContext(card, request, 10)
+      : [card.transcription ? `What the reader boxed or selected:\n${card.transcription}` : "", cardText(card), card.pageText && !card.origin ? `Elsewhere on the page:\n${excerpt(card.pageText)}` : ""].filter(Boolean).join("\n\n");
     const told = await readerNotes(store, card);
     const r = await chatJson<{ concepts?: unknown }>((await loadConfig()).llm, [
       { role: "system", content: CONCEPTS },
@@ -2065,21 +2074,27 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
           .join("\n\n"),
       },
     ]);
+    // Not one already opened from this card, and not one twice.
+    const have = new Set(
+      (await store.getState()).items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.parentId === card.id).map((i) => (i.subject ?? i.selection ?? "").trim().toLowerCase()),
+    );
     const concepts = (Array.isArray(r.concepts) ? r.concepts : [])
       .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
       .map((x) => ({ name: str(x.name).slice(0, 120), words: str(x.words).slice(0, 200), quote: str(x.quote).slice(0, 600) }))
-      .filter((x) => x.name)
-      .slice(0, 6);
-    if (!concepts.length) return void (await say("(Couldn't pick out concepts to open. Try naming the ones you want.)"));
-    // Side by side in a row to its right, on a bus out of the card: a breakdown, not a stack.
+      .filter((x) => x.name && !have.has(x.name.toLowerCase()) && (have.add(x.name.toLowerCase()), true))
+      .slice(0, 40);
+    if (!concepts.length) return void (await say("(Nothing new to open: those have cards already, or none were found. Name the ones you want.)"));
+    // Side by side to its right, on a bus out of the card: a breakdown, not a stack; a long list wraps into rows of six.
+    const cols = Math.min(concepts.length, 6);
+    const rows = Math.ceil(concepts.length / cols);
     const x0 = card.x + card.w + 96;
-    const at = { x: x0, y: await freeY(store, x0, concepts.length * CARD_WIDTH + (concepts.length - 1) * ROW_GAP, card.y + 96, 1100) };
+    const at = { x: x0, y: await freeY(store, x0, cols * CARD_WIDTH + (cols - 1) * ROW_GAP, card.y + 96, rows * 1100) };
     for (const [i, c] of concepts.entries()) {
       // Opened together, so none stops to ask the reader something first: five cards asking much the
       // same question at once is noise (a skipped question, as if they'd passed on it).
       // The words it explains, checked to be there; none rather than a guess.
       const mark = (c.words && locate(card, c.words)) || locate(card, c.name);
-      const child: CardItem = { kind: "card", id: newId(), parentId: card.id, branch: "part", selection: c.name, ...(c.quote ? { context: c.quote } : {}), ...(mark ? { mark } : {}), x: at.x + i * (CARD_WIDTH + ROW_GAP), y: at.y, w: CARD_WIDTH, stage: "reading", subject: c.name, clarify: { question: "", options: [], answer: "" } };
+      const child: CardItem = { kind: "card", id: newId(), parentId: card.id, branch: "part", selection: c.name, ...(c.quote ? { context: c.quote } : {}), ...(mark ? { mark } : {}), x: at.x + (i % cols) * (CARD_WIDTH + ROW_GAP), y: at.y + Math.floor(i / cols) * 1100, w: CARD_WIDTH, stage: "reading", subject: c.name, clarify: { question: "", options: [], answer: "" } };
       await store.add(child);
       made.push(child);
     }

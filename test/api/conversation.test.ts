@@ -56,13 +56,25 @@ describe("F-ASK: ask about anything, right where it is", () => {
     assert.match(asked.system, /Eigenvectors in one line/, "the card's explanation went with it");
   });
 
-  test("an empty message, or one while it's still answering, is refused", async () => {
+  test("an empty message is refused; one sent while it's still answering is kept, and answered next", async () => {
     assert.equal((await chat("eig", "  ")).status, 400);
     llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
-    llm.on(/talking with a curious/, () => new Promise((r) => setTimeout(() => r("Slowly."), 1500)));
+    let n = 0;
+    llm.on(/talking with a curious/, () => new Promise((r) => setTimeout(() => r(++n === 1 ? "Slowly." : "And then quickly."), 1500)));
+    const before = (await card("eig")).chat?.length ?? 0;
     assert.equal((await chat("eig", "first")).status, 200);
-    assert.equal((await chat("eig", "second")).status, 409);
-    await settled("eig");
+    await new Promise((r) => setTimeout(r, 400)); // while the first is being answered
+    const second = await chat("eig", "and then?");
+    assert.equal(second.status, 200, "not refused");
+    assert.equal((second.body as { queued?: boolean }).queued, true);
+    await until(async () => ((await card("eig")).chat?.length ?? 0) === before + 4 && !(await card("eig")).chatPending, 15000, "both answered");
+    assert.deepEqual((await card("eig")).chat!.slice(before).map((m) => [m.role, m.text]), [
+      ["user", "first"],
+      ["user", "and then?"],
+      ["assistant", "Slowly."],
+      ["assistant", "And then quickly."],
+    ]);
+    assert.match(llm.askedFor(/talking with a curious/).at(-1)!.user, /and then\?/, "the second is answered with it in view");
   });
 
   test("a model failure is said on the card, not swallowed", async () => {

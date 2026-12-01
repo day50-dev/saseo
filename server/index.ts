@@ -1033,15 +1033,33 @@ app.post("/api/canvases/:cid/cards/:id/chat", async (c) => {
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
   if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
-  if (card.chatPending) return c.json({ error: "still answering the last message" }, 409);
   const { text } = (await c.req.json()) as { text?: string };
   const clean = typeof text === "string" ? text.trim().slice(0, 4000) : "";
   if (!clean) return c.json({ error: "text is required" }, 400);
   await store.record({ type: "chat", id: card.id, message: { role: "user", text: clean, at: new Date().toISOString() } });
-  await store.update(card.id, { chatPending: true });
-  void handleChat(store, card.id);
+  // Still answering: what they added is in the conversation, and is answered when this reply is done.
+  const key = `${store.id}:${card.id}`;
+  if (chatting.has(key)) return c.json({ ok: true, queued: true });
+  chatting.add(key);
+  void (async () => {
+    try {
+      // Again only when something new came in meanwhile, so a reply that fails can't go round.
+      for (let i = 0; i < 20; i++) {
+        const asked = (((await store.findItem(card.id)) as CardItem | undefined)?.chat ?? []).filter((m) => m.role === "user").length;
+        await store.update(card.id, { chatPending: true });
+        await handleChat(store, card.id).catch((err) => console.error("chat:", err));
+        const now = ((await store.findItem(card.id)) as CardItem | undefined)?.chat ?? [];
+        if (now.filter((m) => m.role === "user").length === asked) break;
+      }
+    } finally {
+      chatting.delete(key);
+      await store.update(card.id, { chatPending: false }).catch(() => {});
+    }
+  })();
   return c.json({ ok: true });
 });
+/** Cards whose conversation is being answered right now. */
+const chatting = new Set<string>();
 
 app.post("/api/canvases/:cid/z", async (c) => {
   const store = await canvasFor(c);

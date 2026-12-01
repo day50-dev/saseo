@@ -12,7 +12,19 @@ const llm = await fakeLlm();
 const env = testEnv(llm.url);
 let s: TestServer;
 before(async () => {
-  seed(env.LIBRARIAN_DATA, [{ id: "para0001", name: "Parallel", items: [explained("t", "Tsunamis", 0, 0, { h: 400 })] }]);
+  const museums = Array.from({ length: 10 }, (_, i) => `${i + 1}. Museum number ${i + 1}`).join("\n");
+  seed(env.LIBRARIAN_DATA, [
+    {
+      id: "para0001",
+      name: "Parallel",
+      items: [
+        explained("t", "Tsunamis", 0, 0, { h: 400 }),
+        // A box on a photo of a list: what it says, and the fine print around it.
+        { ...explained("list", "Museums in the county", 0, 6000, { h: 400 }), sem: undefined, transcription: museums, pageText: "Collect a stamp at each museum for a voucher." },
+        explained("had", "Museum number 2", 900, 6000, { parentId: "list", selection: "Museum number 2" }),
+      ],
+    },
+  ]);
   s = await startServer(env);
 });
 after(async () => {
@@ -26,7 +38,7 @@ describe("F-PARALLEL: work runs at once where it can", () => {
   test("cards opened together are written together", async () => {
     llm.on(/.*/, { ask: false, why: ["A fallback."], what: { gist: "Fallback.", details: [] }, here: [], name: "" });
     llm.on(/conversation box on a card/, { kind: "concepts", request: "the key ideas" });
-    llm.on(/You pick concepts/, { concepts: [{ name: "Seismic waves", quote: "" }, { name: "Plate boundaries", quote: "" }, { name: "Coastal flooding", quote: "" }] });
+    llm.on(/You pick what a reader asked to have cards on/, { concepts: [{ name: "Seismic waves", quote: "" }, { name: "Plate boundaries", quote: "" }, { name: "Coastal flooding", quote: "" }] });
     // Each explanation takes a while; count how many are being written at once.
     let now = 0;
     let most = 0;
@@ -39,5 +51,23 @@ describe("F-PARALLEL: work runs at once where it can", () => {
     await s.api("POST", "/api/canvases/para0001/cards/t/chat", { text: "Open cards on the key ideas" });
     await until(async () => (await cards()).filter((c) => c.parentId === "t" && c.stage === "done").length === 3, 30000, "three cards written");
     assert.equal(most, 3, "all three at once, not one after another");
+  });
+
+  test("a card for each item of a boxed list: the list is what's picked from, every item, none twice", async () => {
+    llm.reset();
+    llm.on(/.*/, { ask: false, why: ["A fallback."], what: { gist: "Fallback.", details: [] }, here: [], name: "" });
+    llm.on(/conversation box on a card/, { kind: "concepts", request: "every item in the list" });
+    llm.on(/You pick what a reader asked to have cards on/, (a) => {
+      assert.match(a.user, /What the reader boxed or selected:\n1\. Museum number 1[\s\S]*10\. Museum number 10/, "the list itself goes to the picker");
+      return { concepts: Array.from({ length: 10 }, (_, i) => ({ name: `Museum number ${i + 1}`, words: `Museum number ${i + 1}` })) };
+    });
+    await s.api("POST", "/api/canvases/para0001/cards/list/chat", { text: "a card for each of these, look them all up" });
+    const kids = await until(async () => {
+      const k = (await cards()).filter((c) => c.parentId === "list" && c.id !== "had");
+      return k.length === 9 ? k : null;
+    }, 20000, "nine new cards: the tenth already had one");
+    assert.ok(!kids.some((c) => c.subject === "Museum number 2"), "not opened twice");
+    const rows = new Set(kids.map((c) => c.y));
+    assert.equal(rows.size, 2, "more than six wrap into rows");
   });
 });

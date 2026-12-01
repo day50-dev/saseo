@@ -86,7 +86,7 @@ describe("F-SURVEY: a question answered by several approaches opens as a row", (
     await until(async () => ((await cards()).find((c) => c.id === question.id)?.chatPending === false ? true : null), 20000, "the reply");
     // Then: a card for each. The concepts come from the conversation, not the question's words.
     llm.on(/conversation box on a card/, { kind: "concepts", request: "a card for each method" });
-    llm.on(/You pick concepts/, (a) =>
+    llm.on(/You pick what a reader asked to have cards on/, (a) =>
       a.user.includes("Reader: aren't there multiple methods?") && a.user.includes("You: Yes: macroseismic intensity")
         ? { concepts: [{ name: "Macroseismic intensity", words: "macroseismic intensity", quote: "macroseismic intensity" }, { name: "Fault trenching", words: "trenching faults", quote: "trenching faults" }] }
         : { concepts: [{ name: "historical earthquakes", quote: "" }] },
@@ -122,7 +122,7 @@ describe("F-SURVEY: a question answered by several approaches opens as a row", (
     llm.on(/conversation box on a card/, (a) =>
       a.user.includes("Reader: a card for each method please") ? { kind: "concepts", request: "a card on each method" } : { kind: "answer", request: "x" },
     );
-    llm.on(/You pick concepts/, { concepts: [{ name: "Coral terraces", quote: "" }, { name: "Salt-marsh cores", quote: "" }] });
+    llm.on(/You pick what a reader asked to have cards on/, { concepts: [{ name: "Coral terraces", quote: "" }, { name: "Salt-marsh cores", quote: "" }] });
     await s.api("POST", `/api/canvases/surv0001/cards/${question.id}/chat`, { text: "ok try that again" });
     const row = await until(async () => {
       const r = (await cards()).filter((c) => c.parentId === question.id && c.branch === "part");

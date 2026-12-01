@@ -99,7 +99,7 @@ describe("F-PDF-READ: a PDF's reading", () => {
 
   test("asking for cards on its concepts opens one on each, hung from the reading, none stopping to ask first", async () => {
     llm.on(/conversation box on a card/, { kind: "concepts", request: "the key concepts" });
-    llm.on(/pick concepts out of a text/, {
+    llm.on(/You pick what a reader asked to have cards on/, {
       concepts: [
         { name: "Huzita axioms", quote: "We use the Huzita axioms to place each fold, as in [3]." },
         { name: "Crease pattern", quote: "The crease pattern decides the final shape." },
@@ -107,7 +107,7 @@ describe("F-PDF-READ: a PDF's reading", () => {
     });
     assert.equal((await chat("open up a few cards on the concepts in this paper")).status, 200);
     assert.equal(await replied(), "Opened cards on Huzita axioms, Crease pattern.");
-    assert.match(llm.askedFor(/pick concepts out of a text/).at(-1)!.user, /\[p\. 2; 2 Method\]/, "it picked from the paper's passages");
+    assert.match(llm.askedFor(/You pick what a reader asked to have cards on/).at(-1)!.user, /\[p\. 2; 2 Method\]/, "it picked from the paper's passages");
     const kids = ((await s.api("GET", C)).body as CanvasState).items.filter((i): i is CardItem => i.kind === "card" && i.parentId === "read1");
     assert.deepEqual(kids.map((k) => [k.selection, k.context, k.clarify?.answer]), [
       ["Huzita axioms", "We use the Huzita axioms to place each fold, as in [3].", ""],

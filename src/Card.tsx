@@ -719,7 +719,8 @@ function ChatBox({
   const messages = card.chat ?? [];
   const send = () => {
     const text = draft.trim();
-    if (!text || card.chatPending) return;
+    // Sendable while the librarian answers: it's answered next.
+    if (!text) return;
     onAsk(text);
     setDraft("");
   };
@@ -748,7 +749,6 @@ function ChatBox({
         rows={1}
         value={draft}
         placeholder={messages.length ? "Ask a follow-up…" : "Ask about this…"}
-        disabled={card.chatPending}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           // Enter sends; Shift+Enter starts a new line.
