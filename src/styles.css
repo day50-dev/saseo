@@ -1555,6 +1555,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .play-view { margin: 0; }
 .play-view iframe { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .play-view figcaption { margin-top: 4px; }
+.play-stopped { border: 1px dashed var(--line); border-radius: 8px; }
 .play-gap { border: 1px dashed var(--line); border-radius: 8px; padding: 24px; text-align: center; }
 .play-readouts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
 .play-readouts > div { display: flex; flex-direction: column; }

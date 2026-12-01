@@ -15,38 +15,37 @@ const PLAYGROUND = `You make a playground for a reader studying a topic: a pictu
 quantity does by changing it. Make it for what they asked, in the context of the card.
 
 Choose the knobs that matter (at most 8; switches, at most 12): the quantities a reader would want to push on. Give each a
-plain "meaning" saying what it does in the picture ("how steep, and which way the U opens"). Start every knob at a value
-from a real, typical example (the quadratic x^2 - 2x - 3: a = 1, b = -2, c = -3), with a range that shows the interesting
-behavior. Knob types:
+plain "meaning" saying what it does in the picture, not what it's called. Start every knob at a value from a real,
+typical case, with a range that shows the interesting behavior. Knob types:
 - "range": a number between min and max, moved in steps of "step".
 - "whole": a whole number between min and max (a dimension, a count).
 - "choice": one of "options" (a list of short words). Its value is the option's text.
-- "switch": on or off (true or false): a bridge that's there or not, a force that's on or off.
-A knob that only matters for some choice of another can say "shownWhen": {"knob": "solve", "is": ["V"]}.
-Knob ids are short names used in scripts and readouts (a, b, c, r, q1, n, bridge_a). Don't use e or pi as an id.
+- "switch": on or off (true or false): a part that's there or not, an effect that's on or off.
+A knob that only matters for some value of another can say "shownWhen": {"knob": "<id>", "is": ["<option>"]} (or "min"/"max").
+Knob ids are short names used in scripts and readouts (letters, digits and _). Don't use e or pi as an id.
 
-Draw it in one to three views. Each view is a script: the body of draw(k, g), drawing on its own canvas.
+Draw it in one to three views. Each view is a script, drawing in a box of its own.
 ${HELPERS_DOC}
-A view may apply only for some knob values: "when": {"knob": "n", "max": 3}. Give a view a "height" in pixels
-(160 to 520; the width is about 560). Prefer one clear picture to several busy ones. Show the thing itself where you can
-(the charges with force arrows, the bridges and land, the magnet in the coil) and a graph where the idea is a relation.
-Mark what matters (roots, the vertex, the current value on a curve), and use g.say for numbers that come from the
-picture's own working (a count, a result of iterating).
+A view may apply only for some knob values: "when": {"knob": "<id>", "min": ..., "max": ...} or {"knob": "<id>", "is": [...]}.
+Give a view a "height" in pixels (160 to 520; the width is about 560). Prefer one clear picture to several busy ones.
+Show the thing itself where you can (the objects, and what acts on them), and a graph where the idea is a relation.
+Mark what matters in it, and use kit.say for numbers that come from the picture's own working (a count, a result of
+iterating). Don't say again what a readout already shows.
 
-Readouts are numbers that follow the knobs, written as plain math over the knob ids, e.g. "b^2 - 4*a*c"
+Readouts are numbers that follow the knobs, written as plain math over the knob ids, like "2*pi*sqrt(L/g0)"
 (functions: sin cos tan exp ln log sqrt abs min max floor ceil; a choice counts as its position from 0, a switch as 1 or 0).
 Put a readout in "when" to show it only sometimes. Give each a short label and a unit if it has one.
 
 "formula" is the formula in TeX between $…$ (leave it out if there isn't one). "symbols" says, for each symbol in it,
-what it is in plain words. "tryThis" is two or three things to try, as short instructions ("Push r past 3 and watch it split.").
+what it is in plain words. "tryThis" is two or three things to try, as short instructions.
 Everything is for someone who walked out of a lecture lost: plain words, no jargon the picture doesn't show.
 
 Return JSON only:
 {"title": "...", "caption": "one sentence on what this shows", "formula": "$...$",
- "symbols": [{"symbol": "$a$", "meaning": "..."}],
- "knobs": [{"id": "a", "label": "a", "meaning": "...", "type": "range", "min": -5, "max": 5, "step": 0.1, "value": 1, "unit": ""}],
- "views": [{"id": "curve", "caption": "...", "height": 320, "script": "..."}],
- "readouts": [{"label": "Discriminant", "expr": "b^2 - 4*a*c", "digits": 3}],
+ "symbols": [{"symbol": "$...$", "meaning": "..."}],
+ "knobs": [{"id": "...", "label": "...", "meaning": "...", "type": "range", "min": 0, "max": 10, "step": 0.1, "value": 1, "unit": ""}],
+ "views": [{"id": "...", "caption": "...", "height": 320, "script": "..."}],
+ "readouts": [{"label": "...", "expr": "...", "unit": "", "digits": 3}],
  "tryThis": ["..."]}`;
 
 const ID = /^[A-Za-z_][A-Za-z0-9_]{0,23}$/;
@@ -93,7 +92,7 @@ function knobOf(v: unknown): PlayKnob | null {
 function parses(script: string): string | null {
   try {
     // Builds the function to check its syntax, and never calls it.
-    new Function("k", "g", script);
+    new Function("k", "kit", script);
     return null;
   } catch (err) {
     return err instanceof Error ? err.message : String(err);

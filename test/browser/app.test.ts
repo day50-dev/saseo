@@ -51,8 +51,8 @@ before(async () => {
           title: "Misbehaving",
           knobs: [{ id: "n", label: "n", type: "range", min: 0, max: 10, step: 1, value: 1 }],
           views: [
-            { id: "net", height: 160, script: "fetch('http://127.0.0.1:9/from-the-box').catch(() => {}); g.say('Drew', 'yes');" },
-            { id: "spin", height: 160, script: "if (k.n > 5) { while (true) {} } g.say('Spun', 'no');" },
+            { id: "net", height: 160, script: "fetch('http://127.0.0.1:9/from-the-box').catch(() => {}); kit.say('Drew', 'yes');" },
+            { id: "spin", height: 160, script: "if (k.n > 5) { while (true) {} } kit.say('Spun', 'no');" },
           ],
         }),
       ],
@@ -354,10 +354,13 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     p.on("request", (r) => asked.push(r.url()));
     await until(async () => (await readout(p, "Drew").textContent()) === "yes", 8000, "the first picture drew");
     await p.getByLabel("n value").fill("8");
-    await p.getByText("took too long to draw").waitFor({ timeout: 6000 });
-    // The page still answers.
+    // Pictures on a page share a process apart from Saseo's: a stuck one stops them all, never the page.
+    await p.getByText("took too long to draw").first().waitFor({ timeout: 6000 });
     await p.getByLabel("n value").fill("2");
-    assert.equal(await p.getByLabel("n value").inputValue(), "2");
+    assert.equal(await p.getByLabel("n value").inputValue(), "2", "the page still answers");
+    // Try again, with the knob back where it doesn't hang: it draws.
+    while (await p.getByRole("button", { name: "Try again" }).count()) await p.getByRole("button", { name: "Try again" }).first().click();
+    await until(async () => (await readout(p, "Spun").count()) === 1 && (await p.getByText("took too long to draw").count()) === 0, 8000, "drawn again");
     assert.ok(!asked.some((u) => u.includes("from-the-box")), "nothing left the box");
     await p.context().close();
   });

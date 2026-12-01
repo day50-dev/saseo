@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlayKnob, PlayView, PlayWhen, Playground } from "../shared/canvas.ts";
 import { compile } from "../shared/expr.ts";
-import { boxPage, workerSource } from "../shared/playbox.ts";
+import { boxPage } from "../shared/playbox.ts";
 import { withMath } from "./MathText.tsx";
 
 type Value = number | string | boolean;
@@ -109,19 +109,37 @@ function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Valu
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
+  const heard = useRef(0);
   const [error, setError] = useState<string | null>(null);
+  // A frame that stops reporting in is stuck: it's removed, which ends its script.
+  const [stopped, setStopped] = useState(false);
+  const [tries, setTries] = useState(0);
   const latest = useRef({ values, onSaid, onSet });
   latest.current = { values, onSaid, onSet };
   const height = view.height ?? 320;
+  const page = useMemo(() => boxPage(location.origin), []);
   const post = (m: unknown) => frame.current?.contentWindow?.postMessage(m, "*");
+  useEffect(() => {
+    const born = Date.now();
+    const t = setInterval(() => {
+      if (ready.current ? Date.now() - heard.current > 2500 : Date.now() - born > 20000) {
+        clearInterval(t);
+        setStopped(true);
+        setError(ready.current ? "it took too long to draw, so it was stopped." : "the drawing box didn't load.");
+      }
+    }, 500);
+    return () => clearInterval(t);
+  }, [view.script, tries]);
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (!frame.current || e.source !== frame.current.contentWindow) return;
       const m = e.data as { type: string; said?: Said[]; message?: string; id?: string; value?: Value };
+      heard.current = Date.now();
+      if (m.type === "alive") return;
       if (m.type === "ready") {
         ready.current = true;
         const w = wrap.current?.clientWidth || 520;
-        post({ type: "start", src: workerSource(view.script), knobs: latest.current.values, w, h: height, dpr: devicePixelRatio || 1, color: colors() });
+        post({ type: "start", script: view.script, knobs: latest.current.values, w, h: height, color: colors() });
       } else if (m.type === "done") {
         setError(null);
         latest.current.onSaid(Array.isArray(m.said) ? m.said.slice(0, 12) : []);
@@ -142,7 +160,7 @@ function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Valu
       const w = el.clientWidth;
       if (!ready.current || !w || Math.abs(w - last) < 2) return;
       last = w;
-      post({ type: "size", w, h: height, dpr: devicePixelRatio || 1, color: colors() });
+      post({ type: "size", w, h: height });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -150,8 +168,34 @@ function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Valu
   return (
     <figure className="play-view" ref={wrap}>
       {/* Scripts only: no same-origin, so it can't reach the page, your account or the network. */}
-      <iframe ref={frame} sandbox="allow-scripts" srcDoc={boxPage} title={view.caption ?? "Playground picture"} style={{ height }} />
-      {error && <p className="fail small">This picture couldn't be drawn: {error}</p>}
+      {stopped ? (
+        <div className="play-stopped" style={{ height }} />
+      ) : (
+        <iframe key={tries} ref={frame} sandbox="allow-scripts" srcDoc={page} title={view.caption ?? "Playground picture"} style={{ height }} />
+      )}
+      {error && (
+        <p className="fail small">
+          This picture couldn't be drawn: {error}
+          {stopped && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  // Pictures on a page share one process, so one stuck picture stops the others too.
+                  ready.current = false;
+                  setError(null);
+                  setStopped(false);
+                  setTries((n) => n + 1);
+                }}
+              >
+                Try again
+              </button>
+            </>
+          )}
+        </p>
+      )}
       {view.caption && <figcaption className="muted small">{withMath(view.caption)}</figcaption>}
     </figure>
   );

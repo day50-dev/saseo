@@ -1,5 +1,5 @@
 // Playgrounds written by hand, the way the model is asked to write them: for tests, and to check
-// that the drawing kit is enough for real cases (docs/PLAYGROUND.md).
+// that the box and its libraries (JSXGraph, D3) are enough for real cases (docs/PLAYGROUND.md).
 import type { Playground } from "../../shared/canvas.ts";
 
 export const quadratic: Playground = {
@@ -20,22 +20,24 @@ export const quadratic: Playground = {
     {
       id: "curve",
       height: 320,
-      script: `const { a, b, c } = k;
-const f = (x) => a * x * x + b * x + c;
-const P = g.axes({ x: [-8, 8], y: [-10, 10], xLabel: "x", yLabel: "y" });
-P.fn(f);
-if (a !== 0) {
-  const vx = -b / (2 * a), vy = f(vx), d = b * b - 4 * a * c;
-  P.vline(vx, { color: g.color.muted });
-  P.dot(vx, vy, { color: g.color.bad, label: "lowest point" });
-  if (d >= 0) {
-    const r1 = (-b - Math.sqrt(d)) / (2 * a), r2 = (-b + Math.sqrt(d)) / (2 * a);
-    const lo = Math.min(r1, r2), hi = Math.max(r1, r2);
-    P.dot(lo, 0, { color: g.color.good, label: g.fmt(lo, 2) });
-    if (d > 0) P.dot(hi, 0, { color: g.color.good, label: g.fmt(hi, 2) });
-    g.say("Answers", d > 0 ? g.fmt(lo) + " and " + g.fmt(hi) : g.fmt(lo) + " (just touches)");
-  } else g.say("Answers", "none: the curve never reaches zero");
-} else g.say("Answers", b !== 0 ? g.fmt(-c / b) + " (a = 0 makes it a straight line)" : "none to find: a and b are both 0");`,
+      script: `const board = kit.board({ boundingbox: [-8, 10, 8, -10], axis: true });
+const f = (x) => k.a * x * x + k.b * x + k.c;
+const d = () => k.b * k.b - 4 * k.a * k.c;
+board.create("functiongraph", [f], { strokeWidth: 2 });
+const root = (s) => () => (-k.b + s * Math.sqrt(Math.max(0, d()))) / (2 * k.a);
+const r1 = board.create("point", [root(-1), 0], { name: "", fixed: true, size: 3, color: kit.color.good });
+const r2 = board.create("point", [root(1), 0], { name: "", fixed: true, size: 3, color: kit.color.good });
+const low = board.create("point", [() => -k.b / (2 * k.a), () => f(-k.b / (2 * k.a))], { name: "lowest point", fixed: true, size: 3, color: kit.color.bad });
+const follow = () => {
+  const two = k.a !== 0 && d() > 0, one = k.a !== 0 && d() === 0;
+  r1.setAttribute({ visible: two || one }); r2.setAttribute({ visible: two }); low.setAttribute({ visible: k.a !== 0 });
+  board.update();
+  if (k.a === 0) kit.say("Answers", k.b !== 0 ? kit.fmt(-k.c / k.b) + " (a = 0 makes it a straight line)" : "none to find: a and b are both 0");
+  else if (d() < 0) kit.say("Answers", "none: the curve never reaches zero");
+  else { const lo = Math.min(root(-1)(), root(1)()), hi = Math.max(root(-1)(), root(1)()); kit.say("Answers", two ? kit.fmt(lo) + " and " + kit.fmt(hi) : kit.fmt(lo) + " (just touches)"); }
+};
+follow();
+return follow;`,
     },
   ],
   readouts: [{ label: "Discriminant $b^2 - 4ac$", expr: "b^2 - 4*a*c", digits: 2 }],
@@ -55,28 +57,38 @@ export const logistic: Playground = {
       id: "series",
       caption: "Step by step.",
       height: 220,
-      script: `const { r, x0 } = k;
-let x = x0; const pts = [[0, x]];
-for (let n = 1; n <= 60; n++) { x = r * x * (1 - x); pts.push([n, x]); }
-const P = g.axes({ x: [0, 60], y: [0, 1], xLabel: "step", yLabel: "x" });
-P.path(pts, { color: g.color.series[0], width: 1.5 });
-P.points(pts, { r: 3 });
-const tail = []; let y = x;
-for (let i = 0; i < 64; i++) { y = r * y * (1 - y); tail.push(y.toFixed(4)); }
-const n = new Set(tail).size;
-g.say("Where it ends up", n === 1 ? "settles at " + tail[0] : n <= 16 ? "repeats " + n + " values" : "never settles");`,
+      script: `const board = kit.board({ boundingbox: [-3, 1.08, 62, -0.1], axis: true });
+const xs = kit.range(0, 60, 61);
+let ys = xs.map(() => 0);
+const line = board.create("curve", [[0], [0]], { strokeWidth: 1.5 });
+line.updateDataArray = function () { this.dataX = xs; this.dataY = ys; };
+const follow = () => {
+  let x = k.x0; ys = [x];
+  for (let n = 1; n <= 60; n++) { x = k.r * x * (1 - x); ys.push(x); }
+  board.update();
+  const tail = []; let y = x;
+  for (let i = 0; i < 64; i++) { y = k.r * y * (1 - y); tail.push(y.toFixed(4)); }
+  const n = new Set(tail).size;
+  kit.say("Where it ends up", n === 1 ? "settles at " + tail[0] : n <= 16 ? "repeats " + n + " values" : "never settles");
+};
+follow();
+return follow;`,
     },
     {
       id: "cobweb",
       caption: "The cobweb: up to the curve, across to the diagonal, again.",
       height: 300,
-      script: `const { r, x0 } = k;
-const P = g.axes({ x: [0, 1], y: [0, 1], equal: true, xLabel: "x now", yLabel: "x next" });
-P.fn((x) => r * x * (1 - x), { from: 0, to: 1 });
-P.line(0, 0, 1, 1, { color: g.color.muted });
-let x = x0; const pts = [[x, 0]];
-for (let i = 0; i < 80; i++) { const y = r * x * (1 - x); pts.push([x, y], [y, y]); x = y; }
-P.path(pts, { color: g.color.series[1], width: 1 });`,
+      script: `const board = kit.board({ boundingbox: [-0.05, 1.05, 1.05, -0.05], axis: true, keepaspectratio: true });
+board.create("functiongraph", [(x) => k.r * x * (1 - x), 0, 1], { strokeWidth: 2 });
+board.create("functiongraph", [(x) => x, 0, 1], { strokeColor: kit.color.muted, dash: 2 });
+const web = board.create("curve", [[0], [0]], { strokeColor: kit.color.series[1], strokeWidth: 1 });
+web.updateDataArray = function () {
+  let x = k.x0; const X = [x], Y = [0];
+  for (let i = 0; i < 80; i++) { const y = k.r * x * (1 - x); X.push(x, y); Y.push(y, y); x = y; }
+  this.dataX = X; this.dataY = Y;
+};
+board.update();
+return () => board.update();`,
     },
   ],
   tryThis: ["Push r past 3 and watch it split in two.", "Past about 3.57 it never settles. Try 3.83, where it calms down again."],
@@ -91,12 +103,11 @@ export const konigsberg: Playground = {
     {
       id: "town",
       height: 340,
-      script: `const W = g.w, H = g.h;
-const water = "rgba(70, 140, 210, 0.35)", land = "rgba(120, 170, 90, 0.18)";
-g.rect(0, 0, W, H, { fill: land });
-g.rect(0, H * 0.25, W, H * 0.12, { fill: water });
-g.rect(0, H * 0.63, W, H * 0.12, { fill: water });
-g.rect(W * 0.62, H * 0.37, W * 0.06, H * 0.26, { fill: water });
+      script: `const W = kit.w, H = kit.h, svg = kit.svg();
+const water = "rgba(70, 140, 210, 0.35)";
+svg.append("rect").attr("width", W).attr("height", H).attr("fill", "rgba(120, 170, 90, 0.18)");
+for (const [x, y, w, h] of [[0, H * 0.25, W, H * 0.12], [0, H * 0.63, W, H * 0.12], [W * 0.62, H * 0.37, W * 0.06, H * 0.26]])
+  svg.append("rect").attr("x", x).attr("y", y).attr("width", w).attr("height", h).attr("fill", water);
 const spot = { C: [W * 0.4, H * 0.1], A: [W * 0.33, H * 0.5], D: [W * 0.4, H * 0.9], B: [W * 0.84, H * 0.5] };
 // Each bridge: where it is, which way it crosses, and the two land masses it joins.
 const bridges = {
@@ -105,29 +116,40 @@ const bridges = {
   e: [W * 0.84, H * 0.31, "v", "C", "B"], f: [W * 0.84, H * 0.69, "v", "B", "D"],
   g: [W * 0.65, H * 0.5, "h", "A", "B"],
 };
-const degree = { A: 0, B: 0, C: 0, D: 0 };
-for (const [id, [x, y, dir, p, q]] of Object.entries(bridges)) {
-  const on = k[id], w = dir === "v" ? 18 : 48, h = dir === "v" ? 48 : 18;
-  if (on) { degree[p]++; degree[q]++; }
-  g.rect(x - w / 2, y - h / 2, w, h, on ? { fill: "#b08a5a" } : { stroke: g.color.muted, width: 1 });
-  g.text(id, x + (dir === "v" ? 14 : 0), y + (dir === "v" ? 4 : -14), { color: on ? g.color.text : g.color.muted, size: 13, align: dir === "v" ? "left" : "center" });
-}
-for (const [name, [x, y]] of Object.entries(spot)) {
-  const odd = degree[name] % 2 === 1;
-  g.text(name, x, y, { size: 22, bold: true, align: "center", baseline: "middle", color: odd ? g.color.bad : g.color.text });
-  g.text(degree[name] + " bridge" + (degree[name] === 1 ? "" : "s"), x, y + 18, { size: 11, align: "center", baseline: "middle", color: odd ? g.color.bad : g.color.muted });
-}
-g.onPointer((px, py, kind) => {
-  if (kind !== "down") return;
-  for (const [id, [x, y]] of Object.entries(bridges)) if (Math.hypot(px - x, py - y) < 28) return g.set(id, !k[id]);
-});
-// A walk needs every bridge reachable from every other, and at most two land masses with an odd count.
-const used = Object.keys(degree).filter((n) => degree[n] > 0);
-const seen = new Set(used.slice(0, 1)), queue = used.slice(0, 1);
-while (queue.length) { const n = queue.pop(); for (const [id, [, , , p, q]] of Object.entries(bridges)) if (k[id] && (p === n || q === n)) for (const m of [p, q]) if (!seen.has(m)) { seen.add(m); queue.push(m); } }
-const odd = used.filter((n) => degree[n] % 2 === 1);
-g.say("Land masses with an odd number of bridges", odd.length);
-g.say("Can you cross every bridge once?", !used.length ? "no bridges left" : seen.size < used.length ? "no: the bridges don't all connect" : odd.length === 0 ? "yes, and end where you started" : odd.length === 2 ? "yes, starting at " + odd[0] + " and ending at " + odd[1] : "no: more than two land masses have an odd count");`,
+const layer = svg.append("g");
+const follow = () => {
+  layer.selectAll("*").remove();
+  const degree = { A: 0, B: 0, C: 0, D: 0 };
+  for (const [id, [x, y, dir, p, q]] of Object.entries(bridges)) {
+    const on = k[id], w = dir === "v" ? 18 : 48, h = dir === "v" ? 48 : 18;
+    if (on) { degree[p]++; degree[q]++; }
+    const hit = layer.append("g").style("cursor", "pointer").on("click", () => kit.set(id, !k[id]));
+    hit.append("rect").attr("x", x - 28).attr("y", y - 28).attr("width", 56).attr("height", 56).attr("fill", "transparent");
+    hit.append("rect").attr("x", x - w / 2).attr("y", y - h / 2).attr("width", w).attr("height", h)
+      .attr("fill", on ? "#b08a5a" : "none").attr("stroke", on ? "none" : kit.color.muted);
+    hit.append("text").text(id).attr("x", x + (dir === "v" ? 14 : 0)).attr("y", y + (dir === "v" ? 4 : -14))
+      .attr("text-anchor", dir === "v" ? "start" : "middle").attr("fill", on ? kit.color.text : kit.color.muted);
+  }
+  for (const [name, [x, y]] of Object.entries(spot)) {
+    const odd = degree[name] % 2 === 1, c = odd ? kit.color.bad : kit.color.text;
+    layer.append("text").text(name).attr("x", x).attr("y", y).attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+      .attr("font-size", 22).attr("font-weight", 600).attr("fill", c);
+    layer.append("text").text(degree[name] + " bridge" + (degree[name] === 1 ? "" : "s")).attr("x", x).attr("y", y + 18)
+      .attr("text-anchor", "middle").attr("font-size", 11).attr("fill", odd ? c : kit.color.muted);
+  }
+  // A walk needs every bridge reachable from every other, and at most two land masses with an odd count.
+  const used = Object.keys(degree).filter((n) => degree[n] > 0);
+  const seen = new Set(used.slice(0, 1)), queue = used.slice(0, 1);
+  while (queue.length) {
+    const n = queue.pop();
+    for (const [id, [, , , p, q]] of Object.entries(bridges)) if (k[id] && (p === n || q === n)) for (const m of [p, q]) if (!seen.has(m)) { seen.add(m); queue.push(m); }
+  }
+  const odd = used.filter((n) => degree[n] % 2 === 1);
+  kit.say("Land masses with an odd number of bridges", odd.length);
+  kit.say("Can you cross every bridge once?", !used.length ? "no bridges left" : seen.size < used.length ? "no: the bridges don't all connect" : odd.length === 0 ? "yes, and end where you started" : odd.length === 2 ? "yes, starting at " + odd[0] + " and ending at " + odd[1] : "no: more than two land masses have an odd count");
+};
+follow();
+return follow;`,
     },
   ],
   tryThis: ["Take away one bridge. Which ones make a walk possible?", "Look at the red letters: a walk needs at most two."],
