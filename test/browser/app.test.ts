@@ -11,6 +11,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv, until } from "../helpers/env.ts";
 import { explained, objectCard, seed } from "../helpers/seed.ts";
+import { konigsberg, logistic, quadratic } from "../helpers/playgrounds.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
 import type { CanvasState, CardItem } from "../../shared/canvas.ts";
 
@@ -38,6 +39,24 @@ before(async () => {
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
     { id: "arrv0001", name: "Arrivals", items: [explained("a1", "Here", 0, 0)] },
+    { id: "play0001", name: "Quadratic", items: [objectCard("q", { type: "playground", ...quadratic })] },
+    { id: "play0002", name: "Logistic", items: [objectCard("l", { type: "playground", ...logistic })] },
+    { id: "play0003", name: "Bridges", items: [objectCard("k", { type: "playground", ...konigsberg })] },
+    {
+      id: "play0004",
+      name: "Misbehaving",
+      items: [
+        objectCard("bad", {
+          type: "playground",
+          title: "Misbehaving",
+          knobs: [{ id: "n", label: "n", type: "range", min: 0, max: 10, step: 1, value: 1 }],
+          views: [
+            { id: "net", height: 160, script: "fetch('http://127.0.0.1:9/from-the-box').catch(() => {}); g.say('Drew', 'yes');" },
+            { id: "spin", height: 160, script: "if (k.n > 5) { while (true) {} } g.say('Spun', 'no');" },
+          ],
+        }),
+      ],
+    },
     {
       id: "link0001",
       name: "Links",
@@ -286,6 +305,61 @@ describe("F-ARRIVE: something added out of view while you're looking", () => {
     for (const [i, y] of [0, 300, 600].entries()) await add(`Left ${i}`, -6000, y);
     await until(async () => (await marker.count()) === 1 && /3 new things this way/.test((await marker.textContent()) ?? ""), 8000, "one marker for three");
     assert.match((await marker.textContent()) ?? "", /^←/);
+  });
+});
+
+describe("F-PLAY: a playground's picture follows its knobs, in a locked box", () => {
+  const SHOT = process.env.PLAY_SHOTS; // a folder, to look at them
+  const shot = async (p: Page, name: string) => {
+    if (SHOT) await p.locator(".card-item").first().screenshot({ path: `${SHOT}/${name}.png` });
+  };
+  const readout = (p: Page, label: string) => p.locator(".play-readouts > div").filter({ has: p.locator("dt", { hasText: label }) }).locator("dd");
+  test("the quadratic: its answers move with c, and go when the curve never reaches zero", async () => {
+    const p = await open("/c/play0001");
+    await until(async () => (await readout(p, "Answers").textContent()) === "−1 and 3", 8000, "the picture's own answers");
+    assert.equal(await readout(p, "Discriminant").textContent(), "16", "worked out from the knobs");
+    await shot(p, "quadratic");
+    assert.equal(await p.locator(".play-view iframe").getAttribute("sandbox"), "allow-scripts", "scripts only: no same-origin");
+    await p.getByLabel("c value").fill("5");
+    await until(async () => /^none/.test((await readout(p, "Answers").textContent()) ?? ""), 5000, "no answers");
+    assert.equal(await readout(p, "Discriminant").textContent(), "−16");
+    await p.getByRole("button", { name: "Reset" }).click();
+    await until(async () => (await readout(p, "Answers").textContent()) === "−1 and 3", 5000, "back as it was");
+    await p.context().close();
+  });
+  test("the logistic map settles, then splits in two", async () => {
+    const p = await open("/c/play0002");
+    await until(async () => /^settles at 0\.642/.test((await readout(p, "Where it ends up").textContent()) ?? ""), 8000, "one value");
+    await p.getByLabel("r value").fill("3.2");
+    await until(async () => (await readout(p, "Where it ends up").textContent()) === "repeats 2 values", 5000, "two values");
+    assert.equal(await p.locator(".play-view iframe").count(), 2, "time series and cobweb");
+    await shot(p, "logistic");
+    await p.context().close();
+  });
+  test("Königsberg: clicking a bridge in the picture takes it away, and the walk becomes possible", async () => {
+    const p = await open("/c/play0003");
+    await until(async () => (await readout(p, "odd number").textContent()) === "4", 8000, "four odd land masses");
+    assert.match((await readout(p, "every bridge").textContent()) ?? "", /^no/);
+    const box = (await p.locator(".play-view iframe").boundingBox())!;
+    await p.mouse.click(box.x + box.width * 0.65, box.y + box.height * 0.5);
+    await until(async () => (await readout(p, "odd number").textContent()) === "2", 5000, "bridge g gone");
+    assert.match((await readout(p, "every bridge").textContent()) ?? "", /^yes, starting at/);
+    assert.equal(await p.getByRole("checkbox").nth(6).isChecked(), false, "its switch follows");
+    await shot(p, "konigsberg");
+    await p.context().close();
+  });
+  test("a script can't reach the network, and one that never ends is stopped without freezing the page", async () => {
+    const p = await open("/c/play0004");
+    const asked: string[] = [];
+    p.on("request", (r) => asked.push(r.url()));
+    await until(async () => (await readout(p, "Drew").textContent()) === "yes", 8000, "the first picture drew");
+    await p.getByLabel("n value").fill("8");
+    await p.getByText("took too long to draw").waitFor({ timeout: 6000 });
+    // The page still answers.
+    await p.getByLabel("n value").fill("2");
+    assert.equal(await p.getByLabel("n value").inputValue(), "2");
+    assert.ok(!asked.some((u) => u.includes("from-the-box")), "nothing left the box");
+    await p.context().close();
   });
 });
 

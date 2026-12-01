@@ -391,7 +391,68 @@ export type CardObject =
   | ({ type: "table" } & DataTable)
   | { type: "plot"; title: string; caption?: string; plot: Plot }
   | ({ type: "graph" } & NodeGraph)
-  | ({ type: "map" } & PlaceMap);
+  | ({ type: "map" } & PlaceMap)
+  | ({ type: "playground" } & Playground);
+
+// ---- Playgrounds: a picture with knobs (docs/PLAYGROUND.md) ----
+
+/** When a knob or view applies: another knob's value within a range, or one of some choices. */
+export interface PlayWhen {
+  knob: string;
+  min?: number;
+  max?: number;
+  /** For a choice: the options it applies to. For a switch: [true] or [false]. */
+  is?: (string | boolean)[];
+}
+
+/** Something to turn. Knobs are data, so Saseo draws them alike everywhere, and a join can match them. */
+export interface PlayKnob {
+  id: string;
+  label: string;
+  /** What it does, in plain words: "how steep, and which way the U opens". */
+  meaning?: string;
+  type: "range" | "whole" | "choice" | "switch";
+  min?: number;
+  max?: number;
+  step?: number;
+  options?: string[];
+  value: number | string | boolean;
+  unit?: string;
+  shownWhen?: PlayWhen;
+}
+
+/** A picture: a short script the model wrote, drawn in a locked box with the knobs' values. */
+export interface PlayView {
+  id: string;
+  caption?: string;
+  when?: PlayWhen;
+  /** Height in pixels at the card's width (the width follows the card). */
+  height?: number;
+  script: string;
+}
+
+/** A number that follows the knobs, worked out with Saseo's own math reader (no code runs). */
+export interface PlayReadout {
+  label: string;
+  expr: string;
+  unit?: string;
+  digits?: number;
+  when?: PlayWhen;
+}
+
+export interface Playground {
+  title: string;
+  caption?: string;
+  /** The formula, in TeX between $…$, set above the knobs. */
+  formula?: string;
+  /** Each symbol and what it does. */
+  symbols?: { symbol: string; meaning: string }[];
+  knobs: PlayKnob[];
+  views: PlayView[];
+  readouts?: PlayReadout[];
+  /** What to try: "push r past 3 and watch it split". */
+  tryThis?: string[];
+}
 
 // ---- Figures: data in a table, curves and points on axes, nodes and edges ----
 

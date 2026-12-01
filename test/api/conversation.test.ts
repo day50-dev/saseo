@@ -92,6 +92,35 @@ describe("F-FIG: figures made from a card's conversation", () => {
     assert.equal(p.subject, "Sine and cosine");
   });
 
+  test("asking to play with it makes a playground; a script that doesn't parse is asked for again", async () => {
+    llm.on(/conversation box on a card/, { kind: "playground", request: "the quadratic's coefficients" });
+    let asked = 0;
+    const reply = (script: string) => ({
+      title: "Quadratic",
+      formula: "$ax^2 + bx + c$",
+      knobs: [
+        { id: "a", label: "a", type: "range", min: -5, max: 5, step: 0.1, value: 1 },
+        { id: "c", label: "c", type: "range", min: 5, max: -5, value: 0 },
+        { id: "on", label: "Show roots", type: "switch", value: true },
+        { id: "bad id", label: "x", type: "range", min: 0, max: 1, value: 0 },
+      ],
+      views: [{ id: "curve", height: 9999, script }],
+      readouts: [{ label: "Doubled", expr: "2*a" }, { label: "Nonsense", expr: "a +* )" }],
+    });
+    llm.on(/You make a playground/, () => (asked++ === 0 ? reply("const P = g.axes({ ;") : reply("g.axes({ x: [-5, 5], y: [-5, 5] });")));
+    await chat("eig", "Can I play with the coefficients?");
+    const c = await settled("eig");
+    assert.equal(c.chat!.at(-1)!.text, "Making a playground: the quadratic's coefficients");
+    const p = await made(c.chat!.at(-1)!.objectId!);
+    assert.equal(p.object!.type, "playground");
+    const pg = p.object as Extract<NonNullable<typeof p.object>, { type: "playground" }>;
+    assert.equal(asked, 2, "asked again, with what didn't parse");
+    assert.match(llm.askedFor(/You make a playground/)[1].user, /don't parse/);
+    assert.deepEqual(pg.knobs.map((k) => k.id), ["a", "on"], "a range backwards and a bad id are dropped");
+    assert.equal(pg.views[0].height, 520, "a height is kept within reason");
+    assert.deepEqual(pg.readouts!.map((r) => r.label), ["Doubled"], "math Saseo can't read is dropped");
+  });
+
   test("asking the plot card for a change redoes it in place, given the plot it had", async () => {
     llm.on(/holds something found or made/, { change: true, request: "sin x and cos x, from -10 to 10" });
     llm.on(/You plot mathematics/, { title: "Wider", x: { min: -10, max: 10 }, y: {}, series: [{ fn: "sin(x)" }] });

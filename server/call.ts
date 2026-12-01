@@ -182,12 +182,12 @@ You can change the canvas while you talk, with up to three actions:
   canvas, or when a diagram would help more than talk.
 - {"kind": "descend", "phrase": "..."}: open a new card that explains a phrase (they selected it, or it's in the piece
   they point at). Use it when they ask what a term means and it deserves a full explanation.
-- {"kind": "find", "find": "set" | "gallery" | "videos" | "links" | "papers" | "diagram" | "notebook" | "table" | "plot" | "graph" | "map", "request": "..."}:
+- {"kind": "find", "find": "set" | "gallery" | "videos" | "links" | "papers" | "diagram" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "..."}:
   put something new on the canvas: set (a collection to look through as a grid of cards: the top artists, key works,
   notable people or places of something; "list", "the top", "the main ones", "show me some"), gallery (pictures to look
   through: what something looks or looked like, artwork, photographs, drawings), videos (lectures, explainers), links (reading), papers (arXiv), diagram (draw one),
   notebook (a runnable example), table (figures and data, read off real pages), plot (functions, curves or data on
-  x-y axes), graph (nodes and edges: graph theory, a network) or map (places, routes, countries). "request" says what,
+  x-y axes), playground (a picture with sliders to play with: what changes when a quantity changes), graph (nodes and edges: graph theory, a network) or map (places, routes, countries). "request" says what,
   in a few words.
 - {"kind": "remove", "ids": ["..."]}: take cards off the canvas (they can undo it). Only cards they clearly mean;
   look up their ids with "cards" if you don't have them. Never guess here: if more than one card fits their words
@@ -230,6 +230,7 @@ const KIND_WORDS: Record<string, string[]> = {
   notebook: ["notebook", "code"],
   table: ["table", "data"],
   plot: ["plot", "chart"],
+  playground: ["playground", "sliders", "simulation"],
   graph: ["graph", "network"],
   map: ["map"],
   set: ["set", "list", "collection", "catalog"],
@@ -303,6 +304,8 @@ export const objectSummary = (c: CardItem): string => {
       return `A map${o.route ? " of a route, in order" : ""}. Places: ${o.places.map((p, i) => `${i + 1}. ${p.name}${p.note ? ` (${p.note})` : ""}`).join("; ")}${o.areas?.length ? `. Outlined: ${o.areas.map((a) => a.name).join(", ")}` : ""}`;
     case "graph":
       return `A graph of ${o.nodes.length} nodes. Nodes: ${o.nodes.map((n) => n.label).join(", ")}. Edges: ${o.edges.slice(0, 40).map((e) => `${e.from}→${e.to}${e.label ? ` (${e.label})` : ""}`).join(", ")}`;
+    case "playground":
+      return `A playground: ${o.title}. Knobs: ${o.knobs.map((k) => `${k.label}${k.meaning ? ` (${k.meaning})` : ""}`).join("; ")}${o.caption ? `. ${o.caption}` : ""}`;
     case "plot":
       return `A plot. x: ${o.plot.x.label ?? "x"}; y: ${o.plot.y.label ?? "y"}. ${o.plot.series.map((s) => s.label ?? s.fn ?? "points").join("; ")}${o.caption ? `. ${o.caption}` : ""}`;
     case "table":
@@ -530,7 +533,7 @@ export async function callTurn(
           done.push(`opened a card on "${phrase}"`);
         }
       } else if (a.kind === "find") {
-        const what = (["set", "gallery", "videos", "links", "papers", "diagram", "notebook", "table", "plot", "graph", "map"] as const).find((k) => k === a.find) ?? "videos";
+        const what = (["set", "gallery", "videos", "links", "papers", "diagram", "notebook", "table", "plot", "playground", "graph", "map"] as const).find((k) => k === a.find) ?? "videos";
         const request = (a.request || pointing.selection || text).trim().slice(0, 300);
         const focus = card ? pointing.selection || (pointing.pieceText && pointing.pieceText.length <= 240 ? pointing.pieceText : undefined) : undefined;
         // Beside what they're pointing at, else beside the newest card.

@@ -24,6 +24,7 @@ import { embedPassages, passagesOf, passageText, searchPassages } from "./passag
 import { readPdf } from "./pdftext.ts";
 import { runSearch } from "./providers.ts";
 import { partialSvg, sanitizeSvg, svgLabels } from "./svg.ts";
+import { makePlayground } from "./playground.ts";
 import { makeGraph, makePlot, makeTable } from "./figures.ts";
 import { makeMap } from "./maps.ts";
 import { captions, videoInfo } from "./video.ts";
@@ -1440,6 +1441,7 @@ const INTENT_CRITERIA: Record<Intent, string> = {
   notebook: "A request for code, a worked example to run, or a Jupyter notebook.",
   table: "A request for data, figures, statistics or numbers, as a table or to compare.",
   plot: "A request to plot or graph a function, equation or curve, or data points, on axes.",
+  playground: "A request to play with, explore or get a feel for something by changing its quantities: sliders, a simulation, an interactive picture, what happens when a value changes.",
   graph: "A request for a network of nodes and edges: a graph in graph theory, a tree, a map of how things connect.",
   map: "A request for a geographic map: where places are, a route, countries or regions.",
   set: "A request for a collection to look through: the top, main or notable people, groups, works or things of something, as a list.",
@@ -1448,7 +1450,7 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "note" | "concepts" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "graph" | "map", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "note" | "concepts" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for things to read: articles, notes, papers, textbook chapters.
 - "diagram": they ask you to draw, sketch or diagram something (a drawing made for them).
@@ -1458,6 +1460,8 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "set" | "gallery" | 
 - "notebook": they ask for code, an example to run or play with, or a Jupyter notebook.
 - "table": they ask for data, figures, statistics, numbers over time, or a comparison in numbers.
 - "plot": they ask to plot or graph a function, an equation, a curve, or data on x and y axes.
+- "playground": they want to play with it, get a feel for it, or see what changes when a quantity changes: sliders,
+  a simulation, something interactive ("let me play with this", "what happens if I change r", "can I try the bridges").
 - "graph": they ask for nodes and edges: a graph in graph theory, a tree, a network, a map of how things connect.
 - "map": they ask for a geographic map, or where places are on the earth: cities, battles, routes, countries.
 - "set": they ask for a collection to look through: the top, main, best-known or notable people, bands, works, books,
@@ -1507,6 +1511,7 @@ function expectedHeight(c: CardItem): number {
   if (c.objectKind === "diagram") return 1100;
   if (c.objectKind === "links") return 900;
   if (c.objectKind === "table" || c.objectKind === "plot" || c.objectKind === "graph" || c.objectKind === "map") return 800;
+  if (c.objectKind === "playground") return 1000;
   return 1000;
 }
 
@@ -1800,6 +1805,11 @@ export function makeObject(store: CanvasStore, cardId: string) {
       const before = card.replaced?.object.type === "plot" ? { title: card.replaced.object.title, plot: card.replaced.object.plot } : undefined;
       const p = await makePlot(request, about.text, before);
       await store.update(cardId, { stage: "done", subject: p.title, object: { type: "plot", ...p } });
+    } else if (card.objectKind === "playground") {
+      await store.update(cardId, { stage: "writing" });
+      const before = card.replaced?.object.type === "playground" ? card.replaced.object : undefined;
+      const p = await makePlayground(request, about.text, before);
+      await store.update(cardId, { stage: "done", subject: p.title, object: { type: "playground", ...p } });
     } else if (card.objectKind === "graph") {
       await store.update(cardId, { stage: "writing" });
       const before = card.replaced?.object.type === "graph" ? card.replaced.object : undefined;
@@ -1824,6 +1834,7 @@ const MADE: Record<ObjectKind, string> = {
   notebook: "Finding an example notebook",
   table: "Gathering the figures",
   plot: "Plotting",
+  playground: "Making a playground",
   graph: "Drawing the graph",
   map: "Making a map",
 };
@@ -1838,12 +1849,13 @@ const REDOING: Record<ObjectKind, string> = {
   notebook: "Finding another notebook",
   table: "Gathering the figures again",
   plot: "Plotting it again",
+  playground: "Making the playground again",
   graph: "Drawing the graph again",
   map: "Making the map again",
 };
 
 const REFINE = `A card on a reader's study canvas holds something found or made for them: videos, reading, research
-papers, pictures, a diagram, a notebook, a table of data, a plot, a graph or a map. They wrote a message on that card.
+papers, pictures, a diagram, a notebook, a table of data, a plot, a playground, a graph or a map. They wrote a message on that card.
 Decide whether the message asks to change what the card holds: different, better, more academic, shorter, newer,
 in another language, from other sources, drawn differently, on another scale or range, with something added or taken out, and so on.
 A complaint that what's there misses what they wanted ("these aren't about X", "that wasn't any good", "these are all

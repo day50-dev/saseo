@@ -5,6 +5,7 @@ import { splitTabulars } from "./tabular.ts";
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
+import { PlaygroundView } from "./Playground.tsx";
 import { fitSvg } from "./fitSvg.ts";
 // OpenLayers is large: loaded only when a map is on the canvas.
 const MapView = lazy(() => import("./MapView.tsx"));
@@ -809,6 +810,7 @@ function ObjectView({
   if (o.type === "notebook") return null;
   if (o.type === "table") return <TableView table={o} />;
   if (o.type === "plot") return <PlotView title={o.title} caption={o.caption} plot={o.plot} />;
+  if (o.type === "playground") return <PlaygroundView p={o} />;
   if (o.type === "graph") return <GraphView graph={o} />;
   if (o.type === "map")
     return (
