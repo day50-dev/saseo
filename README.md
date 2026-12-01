@@ -179,7 +179,7 @@ Then open http://localhost:5173, set up a model under **Settings**, and press **
 
 Tests: `npm test` runs the unit, API and browser tests (headless Chrome), all against a fake model, so nothing leaves the machine. `npm run test:live` checks the real model's judgment. What each feature does, and which test checks it, is in [docs/FEATURES.md](docs/FEATURES.md).
 
-Shortcuts: **/** to start something new, **N** for a note, **M** to mute on a call. Hold **Space** to pan. Ctrl+scroll zooms. **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo. **Ctrl+]** and **Ctrl+[** restack, and adding Shift goes all the way to the front or back.
+Shortcuts: **+** to start something new, **N** for a note, **M** to mute on a call. Hold **Space** to pan. Ctrl+scroll zooms. **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo. **Ctrl+]** and **Ctrl+[** restack, and adding Shift goes all the way to the front or back.
 
 ## Hosting it for other people
 

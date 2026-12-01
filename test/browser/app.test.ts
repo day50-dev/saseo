@@ -1056,7 +1056,7 @@ describe("F-START: arXiv from Add", () => {
       asked = new URL(r.request().url()).searchParams.get("q") ?? "";
       return r.fulfill({ json: { total: 1, papers: [{ id: "1234.5678", title: "BPS monopoles", authors: ["A. Person"], summary: "On monopoles.", published: "2020-01-01", category: "hep-th", url: "https://arxiv.org/abs/1234.5678" }] } });
     });
-    await p.keyboard.press("/");
+    await p.keyboard.press("+");
     await p.locator(".start-dock input").fill("BPS monopoles");
     await p.getByRole("button", { name: "Search arXiv for “BPS monopoles”" }).click();
     await p.getByRole("dialog", { name: "Add from arXiv" }).getByText("BPS monopoles", { exact: false }).first().waitFor();

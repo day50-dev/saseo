@@ -211,7 +211,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (e.key === " ") {
         e.preventDefault();
         setSpaceHeld(true);
-      } else if (e.key === "/") {
+      } else if (e.key === "+" || e.key === "=") {
+        // + adds, like the button says (= is the same key without Shift). / is kept for search.
         e.preventDefault();
         setDockOpen(true);
       } else if (e.key === "n" || e.key === "N") {
@@ -2120,10 +2121,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             type="button"
             className={dockOpen && shown.length > 0 ? "add-btn on" : "secondary add-btn"}
             disabled={shown.length === 0}
-            title={shown.length ? "Add a link, a PDF, a video, a question, or papers from arXiv (/)" : "The canvas is empty: start in the box in the middle"}
+            title={shown.length ? "Add a link, a PDF, a video, a question, or papers from arXiv (+)" : "The canvas is empty: start in the box in the middle"}
             onClick={() => setDockOpen(!dockOpen)}
           >
-            + Add <kbd>/</kbd>
+            + Add <kbd>+</kbd>
           </button>
           <button
             type="button"
