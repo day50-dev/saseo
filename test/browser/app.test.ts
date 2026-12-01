@@ -277,6 +277,36 @@ describe("F-SURVEY: a row of approaches", () => {
     assert.ok(bus[4] <= Math.min(...drops) && bus[6] >= Math.max(...drops), `the bus ${bus.join(" ")} spans the drops ${drops.join(" ")}`);
     await p.context().close();
   });
+
+  test("dragging the bus up shortens it: the row and what it adds up to move up, the framing card stays", async () => {
+    const p = await open("/c/surv0001");
+    await p.locator(cardSel("s1")).waitFor();
+    const top = (id: string) => p.locator(cardSel(id)).evaluate((e) => parseFloat((e as HTMLElement).style.top));
+    const before = Object.fromEntries(await Promise.all(["q1", "m1", "m2", "s1"].map(async (id) => [id, await top(id)] as const)));
+    // Grab the vertical part of the bus, halfway down, and pull it up a little.
+    const grab = p.locator(".bus-grab").first();
+    const b = (await grab.boundingBox())!;
+    const x = b.x + b.width / 2;
+    const y = b.y + b.height / 3;
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + 40, y - 10, { steps: 5 });
+    await p.mouse.up();
+    await until(async () => (await top("m1")) < before.m1, 5000, "the row moved up");
+    const up = before.m1 - (await top("m1"));
+    assert.equal(before.m2 - (await top("m2")), up, "the whole row moves together");
+    assert.equal(before.s1 - (await top("s1")), up, "what they add up to comes along");
+    assert.equal(await top("q1"), before.q1, "the framing card stays");
+    // Pulled far past the card, it stops where the bus is as short as it gets.
+    const g = (await grab.boundingBox())!;
+    await p.mouse.move(g.x + g.width / 2, g.y + g.height / 3);
+    await p.mouse.down();
+    await p.mouse.move(g.x + g.width / 2, g.y - 2000, { steps: 5 });
+    await p.mouse.up();
+    await until(async () => (await top("m1")) === before.q1 + 68, 5000, `stopped 68 below the card's top (${await top("m1")})`);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
 });
 
 describe("F-FIG: figures on the canvas", () => {

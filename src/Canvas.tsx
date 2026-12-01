@@ -156,6 +156,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     dy: number;
     /** Zoomed far out: a click without a drag picks the card (to delete, or move with others). */
     pickOnClick?: string;
+    /** A row dragged by its bus: up and down only, and no higher than the bus can come down to. */
+    upDown?: { minDy: number };
   } | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   // The image or card the stacking buttons act on.
@@ -1000,6 +1002,29 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /**
+   * Drags a survey row by its bus: grabbing the line and pulling it up shortens it. The row moves up
+   * or down with what hangs off it, and what it adds up to comes along.
+   */
+  const startBusMove = (frameId: string, e: React.PointerEvent) => {
+    if (panning || e.button !== 0) return;
+    const frame = byId.get(frameId);
+    if (frame?.kind !== "card") return;
+    e.stopPropagation();
+    e.preventDefault();
+    const row = visibleCards.filter((m) => m.parentId === frameId && m.branch);
+    const ids = [...new Set(row.flatMap((m) => subtree(m.id)))];
+    const orig: Record<string, { x: number; y: number }> = {};
+    for (const id of ids) {
+      const i = byId.get(id);
+      if (i && i.kind !== "region") orig[id] = { x: i.x, y: i.y };
+    }
+    // The bus leaves the card 28 below its top and runs 40 above the row, so that's as short as it gets.
+    const top = Math.min(...row.filter((m) => m.branch !== "sum").map((m) => m.y));
+    setDrag({ ids, start: toWorld(e.clientX, e.clientY), orig, avoid: null, dx: 0, dy: 0, upDown: { minDy: frame.y + 28 + 40 - top } });
+    stageRef.current?.setPointerCapture(e.pointerId);
+  };
+
+  /**
    * Drags a card's right edge: wider (or narrower). The cards it explains that sit to its right
    * keep their distance from its edge, moving with it.
    */
@@ -1262,6 +1287,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           dx = outs[0].x - a.x0;
           dy = outs[0].y - a.y0;
         }
+      }
+      if (drag.upDown) {
+        dx = 0;
+        dy = Math.max(drag.upDown.minDy, dy);
       }
       setDrag({ ...drag, dx, dy });
     } else if (draft) {
@@ -1682,6 +1711,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // ---- Connectors ----
 
+  // Strips over each survey bus, to drag it (filled in as the connectors are drawn).
+  const busGrabs: React.JSX.Element[] = [];
   const connectors = visibleCards.flatMap((c) => {
     // A relation joins the two things it relates to its card with semshapes connectors: straight
     // runs, 45° bends, heads. What was asked (its kind) picks the shape: a Y-connector for "related",
@@ -1806,13 +1837,27 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         const left = (Math.min(...centers) + Math.max(...centers)) / 2 < frame.x + frame.w / 2;
         const sideX = left ? frame.x : frame.x + frame.w;
         const stubX = left ? frame.x - 32 : frame.x + frame.w + 32;
+        const busD = `M${sideX} ${y0} H${stubX} V${busY} M${Math.min(stubX, ...centers)} ${busY} H${Math.max(stubX, ...centers)}`;
         const out: React.JSX.Element[] = [
-          <path
-            key={`${frame.id}-bus`}
-            d={`M${sideX} ${y0} H${stubX} V${busY} M${Math.min(stubX, ...centers)} ${busY} H${Math.max(stubX, ...centers)}`}
-            className={cls}
-          />,
+          <path key={`${frame.id}-bus`} d={busD} className={cls} />,
         ];
+        // Over it, unseen strips to grab (lines outside the connectors' box can't be pointed at):
+        // dragging the bus up or down moves the row with it.
+        const grab = (key: string, left: number, top: number, w: number, h: number) =>
+          busGrabs.push(
+            <div
+              key={key}
+              className="bus-grab"
+              style={{ left, top, width: w, height: h }}
+              title="Drag up or down to move the row"
+              onPointerDown={(e) => startBusMove(frame.id, e)}
+              onPointerEnter={() => setHover(frame.id)}
+              onPointerLeave={() => setHover(null)}
+            />,
+          );
+        grab(`${frame.id}-grab-v`, stubX - 7, Math.min(y0, busY), 14, Math.abs(busY - y0));
+        const bx0 = Math.min(stubX, ...centers);
+        grab(`${frame.id}-grab-h`, bx0, busY - 7, Math.max(stubX, ...centers) - bx0, 14);
         row.forEach((m, i) => {
           out.push(<path key={`${m.id}-drop`} data-card={m.id} d={`M${centers[i]} ${busY} V${m.y - HEAD}`} className={cls} />);
           out.push(<path key={`${m.id}-head`} d={down(centers[i], m.y)} className={hcls} />);
@@ -2170,6 +2215,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {connectors}
             {noteLines}
           </svg>
+          {busGrabs}
           {notes.map((n) => (
             <Note
               key={n.id}

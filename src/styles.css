@@ -1195,6 +1195,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .connector.survey-line { stroke: var(--sem-line); stroke-width: 2; opacity: 0.85; stroke-linejoin: round; }
 .survey-head { fill: var(--sem-line); opacity: 0.85; }
 .connector.survey-line.lit { stroke: var(--accent); opacity: 1; }
+/* The survey bus can be grabbed: unseen strips over it, dragged up or down. */
+.bus-grab { position: absolute; z-index: 0; cursor: ns-resize; }
 .survey-head.lit { fill: var(--accent); opacity: 1; }
 @media (prefers-color-scheme: dark) { .connector.note-line { stroke: #8a7a3a; } }
 .note-add-btn { font-size: 13px; padding: 4px 10px; font-weight: 500; flex-shrink: 0; }
