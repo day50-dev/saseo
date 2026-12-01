@@ -93,5 +93,24 @@ describe("F-BOX-ASK: your own question about a box", () => {
       ["assistant", "The list doesn't say; from what I know, **Adamson House** opens Wednesday to Sunday."],
     ]);
   });
+
+  test("asked to make something of what's in the box (cards for each), it's made, from what the box says, not written out", async () => {
+    llm.reset();
+    llm.on(/./, {});
+    llm.on(/asked a question of their own/, { subject: "Museums in Los Angeles County", transcription: "1. Adamson House\n2. Banning Museum\n3. The Gamble House", answer: "A long wall of words about every museum." });
+    llm.on(/conversation box on a card/, { kind: "set", request: "the museums in the list" });
+    llm.on(/notable people, groups, works, places or things/, (a) => {
+      assert.match(a.user, /Adamson House[\s\S]*Gamble House/, "made from what the box says");
+      return { title: "Museums in the list", entries: [{ name: "Adamson House", subtitle: "museum", note: "A 1930 house on the beach." }, { name: "Banning Museum", subtitle: "museum", note: "A Greek Revival mansion." }] };
+    });
+    const r = await s.api("POST", `${C}/regions`, { imageId: "hw", rect: { x: 10, y: 10, w: 400, h: 500 }, card: { x: 1000, y: 3000 }, marked: PNG, crop: PNG, ask: "look up these museums and make cards for them" });
+    const id = (r.body as { card: CardItem }).card.id;
+    const made = await until(async () => ((await s.api("GET", C)).body as CanvasState).items.find((i): i is CardItem => i.kind === "card" && i.parentId === id && i.objectKind === "set" && i.stage === "done"), 20000, "the set");
+    assert.deepEqual(made.object?.type === "set" ? made.object.entries.map((e) => e.title) : [], ["Adamson House", "Banning Museum"]);
+    const c = await card(id);
+    assert.equal(c.subject, "Museums in Los Angeles County", "the box is still read");
+    assert.equal(c.chat![0].text, "look up these museums and make cards for them");
+    assert.ok(!c.chat!.some((m) => m.text.includes("wall of words")), "no answer written instead");
+  });
 });
 

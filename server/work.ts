@@ -11,7 +11,7 @@ import type { CardItem, WorkIdea, WorkLine, WorkLook } from "../shared/canvas.ts
 import { unescapeTwice } from "../shared/tex.ts";
 import type { CanvasStore } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
-import { guard, readerNotes } from "./explain.ts";
+import { decideIntent, guard, handleChat, readerNotes } from "./explain.ts";
 import { chatJson } from "./llm.ts";
 
 const CHECKER = path.join(path.dirname(fileURLToPath(import.meta.url)), "check_steps.py");
@@ -112,13 +112,25 @@ export function askAboutBox(store: CanvasStore, cardId: string, images: { marked
       },
     ]);
     const answer = unescapeTwice(str(r.answer)).slice(0, 4000);
-    if (!answer) throw new Error("The librarian didn't manage an answer. Try again, or box a little more.");
     const now = new Date().toISOString();
-    await store.update(cardId, {
-      stage: "done",
+    const read = {
       subject: str(r.subject).slice(0, 200) || "Your box",
       transcription: unescapeTwice(str(r.transcription)).slice(0, 3000) || undefined,
       pageText: str(r.pageText).slice(0, 6000) || undefined,
+    };
+    // Asked for something other than an answer ("make cards for these", "put them on a map"): it's
+    // handled as a message in the card's conversation, which knows how to make what's asked for,
+    // from what the box says.
+    const { kind } = await decideIntent(question, `${read.subject}${read.transcription ? `: ${read.transcription.slice(0, 600)}` : ""}`);
+    if (kind !== "answer") {
+      await store.update(cardId, { stage: "done", ...read, chat: [{ role: "user", text: question, at: now }], chatPending: true });
+      await handleChat(store, cardId);
+      return;
+    }
+    if (!answer) throw new Error("The librarian didn't manage an answer. Try again, or box a little more.");
+    await store.update(cardId, {
+      stage: "done",
+      ...read,
       chat: [
         { role: "user", text: question, at: now },
         { role: "assistant", text: answer, at: now },

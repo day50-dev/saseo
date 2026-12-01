@@ -1532,7 +1532,7 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "set" | "gallery" | 
 A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
 decide by that, and restate it in "request".`;
 
-async function decideIntent(text: string, about: string, before: { role: string; text: string }[] = []): Promise<{ kind: Intent; request: string }> {
+export async function decideIntent(text: string, about: string, before: { role: string; text: string }[] = []): Promise<{ kind: Intent; request: string }> {
   const config = await loadConfig();
   let kind: Intent = "answer";
   let request = text;
