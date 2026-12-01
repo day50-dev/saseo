@@ -99,10 +99,10 @@ export async function listModels(ep: Endpoint): Promise<string[]> {
 }
 
 /**
- * Text as it should be spoken: the name spelled so the voice says it right ("Sahso"). Only what's
+ * Text as it should be spoken: the name spelled so the voice says it right ("Sah-soe"). Only what's
  * heard changes; what's written stays "Saseo".
  */
-export const forSpeech = (text: string) => text.replace(/\bSaseo(?=\b|'s)/g, "Sahso").replace(/\bSASEO\b/g, "Sahso");
+export const forSpeech = (text: string) => text.replace(/\bSaseo(?=\b|'s)/g, "Sah-soe").replace(/\bSASEO\b/g, "Sah-soe");
 
 /** Words in, speech out (wav), from an OpenAI-compatible POST {base}/audio/speech. */
 export async function speak(tts: Tts, text: string, timeoutMs = 60_000): Promise<ArrayBuffer> {
