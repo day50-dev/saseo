@@ -20,6 +20,7 @@ before(async () => {
       items: [
         explained("eig", "Eigenvectors", 0, 0, { h: 400 }),
         objectCard("g1", { type: "graph", title: "K4", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 3000, { h: 300 }),
+        explained("g1kid", "Complete graphs", 900, 3000, { parentId: "g1", h: 300 }),
         objectCard("g2", { type: "graph", title: "Petersen", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 4000, { h: 300 }),
         objectCard("pg1", { type: "playground", title: "Broken", knobs: [{ id: "r", label: "r", type: "range", min: 0, max: 4, step: 0.1, value: 2 }], views: [{ id: "v1", script: "board.setAttr({});" }] }, 0, 5000, { h: 300 }),
       ],
@@ -279,6 +280,11 @@ describe("F-CALL over HTTP", () => {
     r = (await call({ text: "collapse everything" })).body;
     assert.match(r.did, /collapsed every card/);
     assert.ok((await items()).filter((c) => !c.hidden).every((c) => c.collapsed), "every card");
+    // Expanding one whose parent is folded opens the parent too, so it can be seen.
+    llm.on(/voice call/, { say: "Opening that one back up.", actions: [{ kind: "expand", ids: ["g1kid"] }] });
+    await call({ text: "expand the complete graphs card" });
+    assert.equal((await card("g1kid")).collapsed, false);
+    assert.equal((await card("g1")).collapsed, false, "its folded parent opened too");
     llm.on(/voice call/, { say: "Opening them up.", actions: [{ kind: "expand", all: true }] });
     await call({ text: "open them all back up" });
     assert.ok((await items()).every((c) => !c.collapsed));

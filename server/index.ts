@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -621,7 +621,18 @@ app.post("/api/canvases/:cid/call", async (c) => {
       const { items } = await store.getState();
       const shown = items.filter((i) => !i.hidden && (i.kind === "card" || i.kind === "image"));
       const valid = ids === "all" ? shown.filter((i) => i.kind === "card").map((i) => i.id) : ids.filter((id) => shown.some((i) => i.id === id));
-      if (valid.length) await store.record({ type: "collapse", ids: valid, collapsed });
+      // A folded card hides what hangs below it: to be seen again, a card's folded ancestors open too.
+      const opened = new Set(valid);
+      if (!collapsed)
+        for (const id of valid) {
+          let up = items.find((i) => i.id === id);
+          for (let n = 0; up && n < 100; n++) {
+            const parent: Item | undefined = items.find((i) => i.id === (up!.kind === "card" ? up!.parentId : up!.kind === "region" ? up!.imageId : ""));
+            if ((parent?.kind === "card" || parent?.kind === "image") && parent.collapsed) opened.add(parent.id);
+            up = parent;
+          }
+        }
+      if (opened.size) await store.record({ type: "collapse", ids: [...opened], collapsed });
       return valid.length;
     },
     relate: (a, b) => relate(store, a, b),
