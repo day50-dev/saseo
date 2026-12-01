@@ -27,9 +27,13 @@ import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
 import { repairView } from "./playground.ts";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listModels, runSearch, testLlm, testSystemOne, testTts } from "./providers.ts";
 import { addToLibrary, beginLink, finishLink, getLink, linkWithKey, listLibrary, safeBack, signInAvailable, unlink } from "./zotero.ts";
+
+const runFile = promisify(execFile);
 
 const app = new Hono<{ Variables: { user: User } }>();
 
@@ -473,6 +477,33 @@ app.post("/api/canvases/:cid/images", async (c) => {
   }
   await store.add(item);
   return c.json(item);
+});
+
+// Turns an image a quarter turn (a photo taken sideways): a new, turned picture, with its boxes and
+// the spots its explanations point at turned too. The picture it was stays among the assets.
+app.post("/api/canvases/:cid/images/:id/rotate", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const img = await store.findItem(c.req.param("id"));
+  if (img?.kind !== "image" || img.camera || img.video || img.doc || !img.asset) return c.json({ error: "only a picture can be turned" }, 400);
+  const { turn } = (await c.req.json()) as { turn?: number };
+  if (turn !== 1 && turn !== -1) return c.json({ error: "turn is 1 (clockwise) or -1" }, 400);
+  const found = assetPath(img.asset);
+  if (!found) return c.json({ error: "the picture is missing" }, 404);
+  const png = found.mime === "image/png";
+  try {
+    // transpose=1 turns clockwise, 2 counterclockwise.
+    const { stdout } = await runFile(
+      "ffmpeg",
+      ["-loglevel", "error", "-i", found.file, "-vf", `transpose=${turn === 1 ? 1 : 2}`, "-frames:v", "1", "-f", "image2pipe", ...(png ? ["-c:v", "png"] : ["-c:v", "mjpeg", "-q:v", "2"]), "pipe:1"],
+      { encoding: "buffer", maxBuffer: 64 * 1024 * 1024, timeout: 30000 },
+    );
+    const asset = await saveAsset(stdout as Buffer, png ? "image/png" : "image/jpeg");
+    await store.record({ type: "rotate", id: img.id, turn, asset });
+    return c.json({ ok: true, asset });
+  } catch (err) {
+    return c.json({ error: `Couldn't turn the picture: ${err instanceof Error ? err.message : err}` }, 500);
+  }
 });
 
 app.post("/api/canvases/:cid/regions", async (c) => {

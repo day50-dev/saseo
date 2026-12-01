@@ -2535,6 +2535,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 (img.topic ?? img.name)
               )}
               {img.collapsed && <span className="folded-count">{cardsBelow(img.id)} cards folded</span>}
+              {/* A photo taken sideways: turn it, and its boxes turn with it. */}
+              {!img.camera && !img.video && !img.doc && !viewOnly && (
+                <span className="image-turn">
+                  <button type="button" title="Turn the picture to the left" aria-label="Turn left" onClick={() => api.rotateImage(img.id, -1).then(refresh, (e) => setError(`Couldn't turn the picture: ${e}`))}>
+                    ↺
+                  </button>
+                  <button type="button" title="Turn the picture to the right" aria-label="Turn right" onClick={() => api.rotateImage(img.id, 1).then(refresh, (e) => setError(`Couldn't turn the picture: ${e}`))}>
+                    ↻
+                  </button>
+                </span>
+              )}
               {img.camera && (
                 <button type="button" className="camera-close" title="Close the camera (Ctrl+Z brings it back)" aria-label="Close the camera" onClick={() => remove(img.id, "close the camera")}>
                   ×

@@ -833,7 +833,17 @@ export type CanvasEvent =
   /** The learner restacked things: front, back, forward, backward. */
   | { type: "z"; order: { id: string; z: number }[] }
   /** A goal, as it now is (added, reworded, finished, cleared, or given another card). */
-  | { type: "goal"; goal: Goal };
+  | { type: "goal"; goal: Goal }
+  /**
+   * The learner turned an image a quarter turn (1 clockwise, -1 counterclockwise): `asset` is the
+   * turned picture. Boxes drawn on it and spots that point into it turn with it.
+   */
+  | { type: "rotate"; id: string; turn: 1 | -1; asset: string };
+
+/** A rectangle in an image's pixels, after the image (`w` by `h` before) turns a quarter. */
+export function turnRect(r: Rect, w: number, h: number, turn: 1 | -1): Rect {
+  return turn === 1 ? { x: h - (r.y + r.h), y: r.x, w: r.h, h: r.w } : { x: r.y, y: w - (r.x + r.w), w: r.h, h: r.w };
+}
 
 /**
  * What the learner is after, and what they had to go and find out on the way. Goals form a tree

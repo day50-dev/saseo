@@ -140,6 +140,8 @@ export function canvasApi(cid: string) {
     /** A playground's picture failed here: asks for its script to be rewritten from the error (once). */
     repairPicture: (cardId: string, view: string, error: string, knobs: Record<string, unknown>) =>
       post(`${base}/cards/${cardId}/playground/repair`, { view, error, knobs }).then((r) => json<{ ok: true }>(r)),
+    /** Turns a picture a quarter turn (1 clockwise, -1 counterclockwise); its boxes turn with it. */
+    rotateImage: (imageId: string, turn: 1 | -1) => post(`${base}/images/${imageId}/rotate`, { turn }).then((r) => json<{ ok: true }>(r)),
     objectBack: (cardId: string) => post(`${base}/cards/${cardId}/object/back`, {}).then((r) => json<{ ok: true }>(r)),
     /** A goal of your own, or one that something needs. */
     addGoal: (text: string, parentId?: string) => post(`${base}/goals`, { text, parentId }).then((r) => json<{ goal: Goal }>(r)),

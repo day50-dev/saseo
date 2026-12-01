@@ -26,6 +26,7 @@ import {
   RETRY_TRIES,
   type Role,
   type ShareLink,
+  turnRect,
 } from "../shared/canvas.ts";
 
 export const DATA_DIR = process.env.LIBRARIAN_DATA ?? path.resolve("data");
@@ -392,6 +393,16 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
     else if (item?.kind === "note") Object.assign(item, { text: e.patch.text ?? item.text, was: e.patch.was ?? item.was, edited: e.patch.edited ?? item.edited });
     else if (item?.kind === "image")
       Object.assign(item, { pageText: e.patch.pageText ?? item.pageText, topic: e.patch.topic ?? item.topic, video: e.patch.video ?? item.video });
+  } else if (e.type === "rotate") {
+    const img = s.items.find((i) => i.id === e.id);
+    if (img?.kind !== "image") return;
+    const [W, H] = [img.naturalW, img.naturalH];
+    Object.assign(img, { asset: e.asset, naturalW: H, naturalH: W, w: img.h, h: img.w });
+    for (const i of s.items) {
+      if (i.kind === "region" && i.imageId === img.id) i.rect = turnRect(i.rect, W, H, e.turn);
+      if (i.kind === "card" && i.lookImage === img.id && i.looks)
+        i.looks = Object.fromEntries(Object.entries(i.looks).map(([k, r]) => [k, turnRect(r, W, H, e.turn)]));
+    }
   } else if (e.type === "goal") {
     const goals = (s.goals ??= []);
     const at = goals.findIndex((g) => g.id === e.goal.id);
