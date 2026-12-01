@@ -7,6 +7,7 @@ import { after, before, describe, test } from "node:test";
 import { chromium, type Browser } from "playwright-core";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv } from "../helpers/env.ts";
+import { explained, seed } from "../helpers/seed.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
 
 const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
@@ -25,7 +26,11 @@ const llm = await fakeLlm();
 let s: TestServer;
 let browser: Browser;
 before(async () => {
-  s = await startServer(testEnv(llm.url, { ZOTERO_API_URL: `http://127.0.0.1:${(zServer.address() as AddressInfo).port}` }));
+  const env = testEnv(llm.url, { ZOTERO_API_URL: `http://127.0.0.1:${(zServer.address() as AddressInfo).port}` });
+  seed(env.LIBRARIAN_DATA, [
+    { id: "zsrc0001", name: "Sources", items: [explained("z1", "Transformers", 0, 0, { sources: [{ n: 1, url: "https://arxiv.org/abs/1706.03762", title: "Attention Is All You Need", snippet: "", searcher: "keenable" }] })] },
+  ]);
+  s = await startServer(env);
   browser = await chromium.launch({ executablePath: CHROME });
 });
 after(async () => {
@@ -51,6 +56,15 @@ describe("F-ZOTERO: connecting with a key you made", () => {
     await p.getByText("Connected as").waitFor();
     await p.getByText("Attention Is All You Need").waitFor();
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/zotero-linked.png` });
+    // Beside a source on a canvas, just Ⓩ, named for what it does; this one is in the library already.
+    await p.goto(`${s.url}/c/zsrc0001`);
+    const z = p.getByRole("button", { name: "Add to Zotero" });
+    await z.waitFor();
+    assert.equal((await z.textContent())?.trim(), "Ⓩ");
+    await z.click();
+    const done = p.getByRole("button", { name: "Already in Zotero" });
+    await done.waitFor();
+    assert.equal((await done.textContent())?.trim(), "Ⓩ✓");
     await p.context().close();
   });
 });

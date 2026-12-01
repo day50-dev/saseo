@@ -46,14 +46,17 @@ export function AddToZotero({ item }: { item: ToZotero }) {
   const [state, setState] = useState<"" | "adding" | "added" | "already" | string>("");
   if (!me.zotero || me.zotero.readOnly || !/^https?:\/\//.test(item.url)) return null;
   const linked = Boolean(me.zotero.linked);
-  const label = { "": "+ Zotero", adding: "Adding…", added: "In Zotero ✓", already: "Already in Zotero ✓" }[state] ?? "+ Zotero";
+  // Just Ⓩ beside each source (a word per source was a lot of noise); what it does is in its name.
+  const label = { "": "Ⓩ", adding: "Ⓩ…", added: "Ⓩ✓", already: "Ⓩ✓" }[state] ?? "Ⓩ";
+  const name = { "": "Add to Zotero", adding: "Adding to Zotero", added: "In Zotero", already: "Already in Zotero" }[state] ?? "Add to Zotero";
   return (
     <>
       <button
         type="button"
         className="link small add-zotero"
         disabled={state === "adding" || state === "added" || state === "already"}
-        title={linked ? "Add this to your Zotero library, in the Saseo collection" : "Connect your Zotero library to add this to it"}
+        aria-label={name}
+        title={state ? name : linked ? "Add this to your Zotero library, in the Saseo collection" : "Connect your Zotero library to add this to it"}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={async () => {
           if (!linked) return me.zotero?.signIn ? connectZotero() : navigate("/zotero");

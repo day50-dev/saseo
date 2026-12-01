@@ -1345,6 +1345,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .zotero-items { list-style: none; padding: 0; margin: 0; max-width: 720px; }
 .zotero-items li { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .zotero-title { font-weight: 600; line-height: 1.4; }
+.add-zotero { font-size: 15px; line-height: 1; padding: 0 2px; text-decoration: none; }
 .zotero-actions { display: flex; gap: 14px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
 
 /* ---- Relations: each kind of question draws its own line (semantics first, this is the theme) ---- */
