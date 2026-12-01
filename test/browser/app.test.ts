@@ -283,6 +283,7 @@ describe("F-LINK: words that have a card of their own", () => {
     await until(async () => /on-link/.test((await p.locator(cardSel("p1")).getAttribute("class")) ?? ""), 3000, "the pointer");
     await p.mouse.click(g.x, g.y);
     await until(async () => /selected/.test((await p.locator(cardSel("p2")).getAttribute("class")) ?? ""), 3000, "went to its card");
+    assert.match(p.url(), /\/c\/link0001#p2$/, "the address names the card, as an anchor link would");
     // Back returns to where you were looking; Forward goes to the card again.
     await p.goBack();
     await until(async () => Math.abs((await p.locator(cardSel("p1")).boundingBox())!.x - before.x) < 1, 3000, "back where it was");
@@ -290,6 +291,13 @@ describe("F-LINK: words that have a card of their own", () => {
     assert.match(p.url(), /\/c\/link0001$/, "still on the canvas");
     await p.goForward();
     await until(async () => /selected/.test((await p.locator(cardSel("p2")).getAttribute("class")) ?? ""), 3000, "forward to the card again");
+    assert.match(p.url(), /#p2$/);
+    // An address with the card in it opens there.
+    await p.context().close();
+    p = await open("/c/link0001#p3");
+    await until(async () => /selected/.test((await p.locator(cardSel("p3")).getAttribute("class")) ?? ""), 5000, "opened at the card");
+    const b3 = (await p.locator(cardSel("p3")).boundingBox())!;
+    assert.ok(b3.y >= 0 && b3.y < 400, `the card in view (${b3.y})`);
     // An older card's mark leads to it too.
     await p.context().close();
     p = await open("/c/link0001");

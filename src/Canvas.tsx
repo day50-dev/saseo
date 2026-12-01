@@ -1630,12 +1630,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /**
-   * Goes to a card from something in another one (marked words, a link in its conversation): a step
-   * in the tab's history, so Back returns to where you were looking, and Forward goes there again.
+   * Goes to a card from something in another one (marked words, a link in its conversation), like an
+   * anchor link on a page: the address ends in #<card>, and it's a step in the tab's history, so Back
+   * returns to where you were looking and Forward goes there again.
    */
   const follow = (id: string) => {
     history.replaceState({ ...(history.state ?? {}), saseo: { view, selected } }, "", location.href);
-    history.pushState({ saseo: { to: id } }, "", location.href);
+    history.pushState({ saseo: { to: id } }, "", `${location.pathname}${location.search}#${id}`);
     focusOn(id);
   };
   const focusRef = useRef(focusOn);
@@ -1647,10 +1648,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         setView(step.view);
         setSelected(step.selected ?? null);
       } else if (step?.to) focusRef.current(step.to);
+      // An address with #<card> typed or pasted in: go to that card.
+      else if (location.hash.length > 1) focusRef.current(decodeURIComponent(location.hash.slice(1)));
     };
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
   }, []);
+
+  // Opened at an address ending in #<card> (a link to a card): start there, not where you last looked.
+  const hashDone = useRef(false);
+  useEffect(() => {
+    if (!loaded || hashDone.current) return;
+    hashDone.current = true;
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id && byId.has(id)) setFocusNext(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
 
   useEffect(() => {
     if (focusNext && byId.has(focusNext)) {
