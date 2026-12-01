@@ -14,6 +14,17 @@ interface Meter {
 }
 const meter = new AsyncLocalStorage<Meter>();
 
+/**
+ * A stop the reader can press: every model call made inside `job`, and in anything it starts (the
+ * cards a conversation opens), is cancelled when `signal` aborts.
+ */
+const stopper = new AsyncLocalStorage<AbortSignal>();
+export function stoppable<T>(signal: AbortSignal, job: () => Promise<T>): Promise<T> {
+  return stopper.run(signal, job);
+}
+/** Whether the work this runs in was stopped by the reader. */
+export const wasStopped = () => stopper.getStore()?.aborted ?? false;
+
 /** Runs `job`, reporting the tokens all its model calls have received so far as they come. */
 export function metered<T>(report: (tokens: number) => void, job: () => Promise<T>): Promise<T> {
   return meter.run({ done: 0, flowing: new Set(), report }, job);
@@ -50,6 +61,11 @@ function headers(ep: Endpoint): Record<string, string> {
  * Not on a timeout or an HTTP error: those are answers, and repeating them only adds waiting.
  */
 async function send(url: string, init: RequestInit): Promise<Response> {
+  const stop = stopper.getStore();
+  if (stop) {
+    if (stop.aborted) throw new DOMException("Stopped", "AbortError");
+    init = { ...init, signal: init.signal ? AbortSignal.any([init.signal, stop]) : stop };
+  }
   try {
     return await fetch(url, init);
   } catch (err) {

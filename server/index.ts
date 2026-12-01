@@ -27,6 +27,7 @@ import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
 import { repairView } from "./playground.ts";
+import { stoppable } from "./llm.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listModels, runSearch, testLlm, testSystemOne, testTts } from "./providers.ts";
 import { addToLibrary, beginLink, finishLink, getLink, linkWithKey, listLibrary, safeBack, signInAvailable, unlink } from "./zotero.ts";
@@ -1040,26 +1041,51 @@ app.post("/api/canvases/:cid/cards/:id/chat", async (c) => {
   // Still answering: what they added is in the conversation, and is answered when this reply is done.
   const key = `${store.id}:${card.id}`;
   if (chatting.has(key)) return c.json({ ok: true, queued: true });
-  chatting.add(key);
-  void (async () => {
+  // Stop cancels every model call this conversation makes, and the cards it opens.
+  const stop = new AbortController();
+  chatting.set(key, stop);
+  void stoppable(stop.signal, async () => {
     try {
       // Again only when something new came in meanwhile, so a reply that fails can't go round.
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 20 && !stop.signal.aborted; i++) {
         const asked = (((await store.findItem(card.id)) as CardItem | undefined)?.chat ?? []).filter((m) => m.role === "user").length;
         await store.update(card.id, { chatPending: true });
-        await handleChat(store, card.id).catch((err) => console.error("chat:", err));
+        await handleChat(store, card.id).catch((err) => stop.signal.aborted || console.error("chat:", err));
         const now = ((await store.findItem(card.id)) as CardItem | undefined)?.chat ?? [];
         if (now.filter((m) => m.role === "user").length === asked) break;
       }
     } finally {
-      chatting.delete(key);
-      await store.update(card.id, { chatPending: false }).catch(() => {});
+      if (chatting.get(key) === stop) chatting.delete(key);
+      // The cards it opened are still being written: Stop reaches them for a while yet.
+      if (!stop.signal.aborted) {
+        opened.set(key, stop);
+        setTimeout(() => opened.get(key) === stop && opened.delete(key), 15 * 60_000).unref?.();
+        await store.update(card.id, { chatPending: false }).catch(() => {});
+      }
     }
-  })();
+  });
   return c.json({ ok: true });
 });
-/** Cards whose conversation is being answered right now. */
-const chatting = new Set<string>();
+/** Cards whose conversation is being answered right now, and the stop for each. */
+const chatting = new Map<string, AbortController>();
+/** The stop for what a card's conversation opened, after its reply, while those may still be written. */
+const opened = new Map<string, AbortController>();
+
+// Stops what a card's conversation is doing: its reply, and any cards it opened that are still being written.
+app.post("/api/canvases/:cid/cards/:id/chat/stop", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  const key = `${store.id}:${card.id}`;
+  const stop = chatting.get(key) ?? opened.get(key);
+  chatting.delete(key);
+  opened.delete(key);
+  stop?.abort();
+  await store.record({ type: "chat", id: card.id, message: { role: "assistant", text: "Stopped.", at: new Date().toISOString() } });
+  await store.update(card.id, { chatPending: false });
+  return c.json({ ok: true, stopped: Boolean(stop) });
+});
 
 app.post("/api/canvases/:cid/z", async (c) => {
   const store = await canvasFor(c);

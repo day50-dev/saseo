@@ -17,7 +17,7 @@ import { snap } from "./snap.ts";
 import { exampleNotebook } from "./notebooks.ts";
 import { goalLens, goalsFor } from "./goals.ts";
 import { bestRead, editVersion, hashText, pageVersion, readOf, remember } from "./pagecache.ts";
-import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured } from "./llm.ts";
+import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { matchWikiLink, Permanent, readPage as readWebPage, wikiLead, wikiLinks } from "./pages.ts";
 import { embedPassages, passagesOf, passageText, searchPassages } from "./passages.ts";
@@ -491,12 +491,15 @@ export async function guard(store: CanvasStore, cardId: string, run: () => Promi
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || /aborted due to timeout/.test(message));
-    await failCard(
-      store,
-      cardId,
-      timedOut ? `The language model didn't answer within ${limit} seconds. Retry, or raise the timeout in Settings.` : message,
-      err instanceof Permanent,
-    );
+    // Stopped by the reader: said so, and not tried again by itself.
+    if (wasStopped()) await failCard(store, cardId, "Stopped.", true);
+    else
+      await failCard(
+        store,
+        cardId,
+        timedOut ? `The language model didn't answer within ${limit} seconds. Retry, or raise the timeout in Settings.` : message,
+        err instanceof Permanent,
+      );
   } finally {
     store.endProgress(cardId);
   }
@@ -1491,6 +1494,8 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || /aborted due to timeout/.test(message));
+    // Stopped by the reader: the conversation already says so.
+    if (wasStopped()) return;
     const text = timedOut
       ? `(No answer within ${config.llm.timeoutSeconds} seconds. Ask again, or raise the timeout in Settings.)`
       : `(Couldn't answer: ${message})`;
@@ -2100,7 +2105,7 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
     }
     await say(`Opened cards on ${concepts.map((c) => c.name).join(", ")}.`);
   } catch (err) {
-    await say(`(Couldn't open cards on its concepts: ${err instanceof Error ? err.message : String(err)})`);
+    if (!wasStopped()) await say(`(Couldn't open cards on its concepts: ${err instanceof Error ? err.message : String(err)})`);
   } finally {
     await store.update(card.id, { chatPending: false });
   }

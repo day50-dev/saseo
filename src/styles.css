@@ -1589,3 +1589,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 /* A picture being fixed: the spinner, then what it failed with. */
 .play-fixing { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 0; }
+
+/* The conversation at work, and the way to stop it. */
+.chat-busy { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chat-stop { margin-left: auto; padding: 2px 10px; font-size: 12px; }

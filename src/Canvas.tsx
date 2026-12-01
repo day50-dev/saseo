@@ -2745,6 +2745,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   setError(`Couldn't send: ${e}`);
                 }
               }}
+              onStop={() => api.stopChat(c.id).then(refresh, (e) => setError(`Couldn't stop: ${e}`))}
+              openedWorking={cards.some((k) => k.parentId === c.id && k.branch === "part" && isPending(k))}
               onGrab={(e) => startMove(c.id, e)}
               farOut={farOut}
               onResize={(e) => startResize(c.id, e)}

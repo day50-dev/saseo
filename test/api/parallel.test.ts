@@ -70,4 +70,39 @@ describe("F-PARALLEL: work runs at once where it can", () => {
     const rows = new Set(kids.map((c) => c.y));
     assert.equal(rows.size, 2, "more than six wrap into rows");
   });
+
+  test("Stop cancels the reply: the conversation says so, and the slow answer never lands", async () => {
+    llm.reset();
+    llm.on(/.*/, { ask: false, why: ["A fallback."], what: { gist: "Fallback.", details: [] }, here: [], name: "" });
+    llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
+    llm.on(/talking with a curious/, () => new Promise((r) => setTimeout(() => r("Too late."), 3000)));
+    await s.api("POST", "/api/canvases/para0001/cards/t/chat", { text: "Why do they get taller near shore?" });
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal((await s.api("POST", "/api/canvases/para0001/cards/t/chat/stop", {})).status, 200);
+    await new Promise((r) => setTimeout(r, 3500));
+    const t = (await cards()).find((c) => c.id === "t")!;
+    assert.equal(t.chat!.at(-1)!.text, "Stopped.");
+    assert.ok(!t.chat!.some((m) => m.text === "Too late."), "the answer was cancelled, not just hidden");
+    assert.ok(!t.chatPending);
+  });
+
+  test("Stop also reaches the cards it opened that are still being written", async () => {
+    llm.reset();
+    llm.on(/.*/, { ask: false, why: ["A fallback."], what: { gist: "Fallback.", details: [] }, here: [], name: "" });
+    llm.on(/conversation box on a card/, { kind: "concepts", request: "the key ideas" });
+    llm.on(/You pick what a reader asked to have cards on/, { concepts: [{ name: "Run-up", quote: "" }, { name: "Shoaling", quote: "" }] });
+    llm.on(/unlimited time/, () => new Promise((r) => setTimeout(() => r({ why: ["Late."], what: { gist: "Late.", details: [] }, here: [], name: "" }), 4000)));
+    await s.api("POST", "/api/canvases/para0001/cards/t/chat", { text: "Open cards on run-up and shoaling" });
+    await until(async () => (await cards()).filter((c) => c.parentId === "t" && (c.subject === "Run-up" || c.subject === "Shoaling")).length === 2, 10000, "the two cards opened");
+    await new Promise((r) => setTimeout(r, 600));
+    await s.api("POST", "/api/canvases/para0001/cards/t/chat/stop", {});
+    const kids = await until(async () => {
+      const k = (await cards()).filter((c) => c.parentId === "t" && (c.subject === "Run-up" || c.subject === "Shoaling"));
+      return k.every((c) => c.stage === "failed") ? k : null;
+    }, 8000, "both stopped");
+    for (const k of kids) {
+      assert.equal(k.error, "Stopped.");
+      assert.ok(!k.retryAt, "not tried again by itself");
+    }
+  });
 });

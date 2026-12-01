@@ -162,6 +162,10 @@ export function Card(props: {
   onAnswer: (answer: string) => void;
   /** Sends a message in this card's conversation. */
   onAsk: (text: string) => void;
+  /** Stops what its conversation is doing: the reply, and the cards it opened still being written. */
+  onStop?: () => void;
+  /** Cards its conversation opened are still being written. */
+  openedWorking?: boolean;
   /** Brings an object a conversation made into view. */
   onFocus: (id: string) => void;
   /** Adds the first pages of a paper from a papers card to the canvas. */
@@ -572,7 +576,7 @@ export function Card(props: {
       )}
 
       <div ref={chatRef}>
-        <ChatBox card={card} sources={sources} onAsk={props.onAsk} onFocus={props.onFocus} />
+        <ChatBox card={card} sources={sources} onAsk={props.onAsk} onFocus={props.onFocus} onStop={props.onStop} openedWorking={props.openedWorking} />
       </div>
       </>
       )}
@@ -709,11 +713,15 @@ function ChatBox({
   sources,
   onAsk,
   onFocus,
+  onStop,
+  openedWorking,
 }: {
   card: CardItem;
   sources: FoundSource[];
   onAsk: (text: string) => void;
   onFocus: (id: string) => void;
+  onStop?: () => void;
+  openedWorking?: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const messages = card.chat ?? [];
@@ -739,9 +747,14 @@ function ChatBox({
           )}
         </div>
       ))}
-      {card.chatPending && (
-        <p className="muted card-stage">
-          <span className="spinner" /> Thinking about it…
+      {(card.chatPending || openedWorking) && (
+        <p className="muted card-stage chat-busy">
+          <span className="spinner" /> {card.chatPending ? "Thinking about it…" : "Writing the cards it opened…"}
+          {onStop && (
+            <button type="button" className="secondary chat-stop" onClick={onStop} onPointerDown={(e) => e.stopPropagation()} title="Stop: the answer, and the cards it opened that aren't written yet">
+              ■ Stop
+            </button>
+          )}
         </p>
       )}
       <textarea
