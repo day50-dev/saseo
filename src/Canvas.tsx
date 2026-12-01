@@ -1732,23 +1732,97 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // Work in progress that's out of view gets a pointer at the edge of the screen, so nothing
   // happens out of sight, and the view only moves if you ask it to.
   const stageBox = stageRef.current?.getBoundingClientRect();
+
+  // Things that come while you're looking (from someone else, your other tab, or work finishing)
+  // and land out of view: a marker at the edge says what came and which way, until you've seen it.
+  const known = useRef<Set<string> | null>(null);
+  const [arrived, setArrived] = useState<string[]>([]);
+  useEffect(() => {
+    if (!loaded) return;
+    if (!known.current) {
+      known.current = new Set(items.map((i) => i.id));
+      return;
+    }
+    const fresh = items.filter((i) => !known.current!.has(i.id) && i.kind !== "region").map((i) => i.id);
+    for (const i of items) known.current.add(i.id);
+    if (fresh.length) setArrived((a) => [...a, ...fresh]);
+  }, [items, loaded]);
+  const arrivalBox = (i: Item) =>
+    i.kind === "card" ? { x: i.x, y: i.y, w: i.w, h: drawnHeight(i) } : i.kind === "note" ? { x: i.x, y: i.y, w: i.w, h: heights[i.id] ?? 120 } : i.kind === "image" ? { x: i.x, y: i.y, w: i.w, h: i.h } : null;
+  const inView = (b: { x: number; y: number; w: number; h: number }) => {
+    if (!stageBox) return false;
+    const sx = b.x * view.scale + view.x;
+    const sy = b.y * view.scale + view.y;
+    return sx + b.w * view.scale > 0 && sx < stageBox.width && sy + b.h * view.scale > 0 && sy < stageBox.height;
+  };
+  // Seen (scrolled to, or it came where you were looking): its marker goes.
+  const seenArrivals = arrived.filter((id) => {
+    const i = byId.get(id);
+    const b = i && arrivalBox(i);
+    return !b || inView(b);
+  });
+  useEffect(() => {
+    if (seenArrivals.length) setArrived((a) => a.filter((id) => !seenArrivals.includes(id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seenArrivals.join(" ")]);
+  const arrivalLabel = (i: Item) => {
+    const cut = (t: string) => (t.length > 32 ? `${t.slice(0, 32)}…` : t);
+    if (i.kind === "card") {
+      const t = i.subject ?? i.selection;
+      return t ? `“${cut(t)}” was added` : "A card was added";
+    }
+    if (i.kind === "note") return "A note was added";
+    if (i.kind === "image") return i.camera ? "A camera view was added" : i.video ? "A video was added" : i.doc || i.pdf ? "A PDF was added" : "A picture was added";
+    return "Something was added";
+  };
   const offscreen = !stageBox
     ? []
     : [
         ...expected.map((p) => ({ key: p.key, id: null as string | null, x: p.x, y: p.y, label: p.label || (p.text ? "a moment" : "the box you drew") })),
         ...visibleCards.filter(isPending).map((c) => ({ key: c.id, id: c.id as string | null, x: c.x, y: c.y, label: c.selection ?? c.subject ?? "a new card" })),
-      ].flatMap((w) => {
+        // A card still being written has its own marker above; it gets this one when it's done.
+        ...arrived.flatMap((id) => {
+          const i = byId.get(id);
+          const b = i && arrivalBox(i);
+          if (!i || !b || (i.kind === "card" && isPending(i)) || seenArrivals.includes(id)) return [];
+          return [{ key: `new-${id}`, id: id as string | null, x: b.x, y: b.y, w: b.w, h: b.h, label: arrivalLabel(i), arrival: true }];
+        }),
+      ].flatMap((w: { key: string; id: string | null; x: number; y: number; w?: number; h?: number; label: string; arrival?: boolean }) => {
         const sx = w.x * view.scale + view.x;
         const sy = w.y * view.scale + view.y;
-        const ex = sx + CARD_WIDTH * view.scale;
-        const ey = sy + 120 * view.scale;
+        const ex = sx + (w.w ?? CARD_WIDTH) * view.scale;
+        const ey = sy + (w.h ?? 120) * view.scale;
         if (ex > 0 && sx < stageBox.width && ey > 0 && sy < stageBox.height) return [];
         const dir = sy >= stageBox.height ? "↓" : ey <= 0 ? "↑" : sx >= stageBox.width ? "→" : "←";
         const m = 12;
         const left = dir === "→" ? undefined : dir === "←" ? m : Math.min(Math.max(sx, m), stageBox.width - 260);
         const top = dir === "↓" ? undefined : dir === "↑" ? m : Math.min(Math.max(sy, m + 40), stageBox.height - 60);
-        return [{ ...w, dir, style: { left, top, right: dir === "→" ? m : undefined, bottom: dir === "↓" ? 72 : undefined } }];
+        return [{ ...w, dir, group: undefined as string[] | undefined, style: { left, top, right: dir === "→" ? m : undefined, bottom: dir === "↓" ? 72 : undefined } as React.CSSProperties }];
       });
+  // Three or more came the same way (a camera's stills, a survey's rows): one marker says how many,
+  // and goes to the newest.
+  for (const dir of ["←", "→", "↑", "↓"]) {
+    const came = offscreen.filter((w) => w.dir === dir && w.arrival);
+    if (came.length < 3) continue;
+    const newest = came[came.length - 1];
+    newest.label = `${came.length} new things this way`;
+    newest.group = came.map((w) => w.id!);
+    for (const w of came.slice(0, -1)) offscreen.splice(offscreen.indexOf(w), 1);
+  }
+  // Markers on the same edge don't sit on each other: each steps clear of the one before.
+  for (const dir of ["←", "→", "↑", "↓"]) {
+    const on = offscreen.filter((w) => w.dir === dir);
+    if (dir === "←" || dir === "→") {
+      on.sort((a, b) => (a.style.top as number) - (b.style.top as number));
+      on.forEach((w, k) => k && (w.style.top = Math.max(w.style.top as number, (on[k - 1].style.top as number) + 38)));
+    } else {
+      on.sort((a, b) => (a.style.left as number) - (b.style.left as number));
+      on.forEach((w, k) => {
+        const near = on.slice(0, k).filter((o) => Math.abs((o.style.left as number) - (w.style.left as number)) < 270).length;
+        if (near) w.style[dir === "↑" ? "top" : "bottom"] = ((w.style[dir === "↑" ? "top" : "bottom"] as number) ?? 0) + near * 38;
+      });
+    }
+  }
 
   // ---- Connectors ----
 
@@ -2187,17 +2261,30 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <button
             key={w.key}
             type="button"
-            className="offscreen"
+            className={w.arrival ? "offscreen arrival" : "offscreen"}
             style={w.style}
             title="Show it"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => {
+              if (w.arrival && w.id) {
+                const gone = w.group ?? [w.id];
+                setArrived((a) => a.filter((id) => !gone.includes(id)));
+                return follow(w.id);
+              }
               if (w.id) return focusOn(w.id);
               const r = stageRef.current!.getBoundingClientRect();
               setView((v) => ({ ...v, x: r.width / 2 - (w.x + CARD_WIDTH / 2) * v.scale, y: 80 - w.y * v.scale }));
             }}
           >
-            <span className="spinner" /> {w.dir} Explaining “{w.label.length > 32 ? `${w.label.slice(0, 32)}…` : w.label}”
+            {w.arrival ? (
+              <>
+                {w.dir} {w.label}
+              </>
+            ) : (
+              <>
+                <span className="spinner" /> {w.dir} Explaining “{w.label.length > 32 ? `${w.label.slice(0, 32)}…` : w.label}”
+              </>
+            )}
           </button>
         ))}
         {loaded && shown.length === 0 && (

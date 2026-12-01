@@ -697,6 +697,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   font-size: 13px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; overflow: hidden;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
+.offscreen.arrival { max-width: 300px; text-overflow: ellipsis; }
 .add-btn kbd { opacity: 0.7; margin-left: 4px; }
 @media (max-width: 700px) { .add-btn kbd { display: none; } }
 

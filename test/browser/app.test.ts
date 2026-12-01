@@ -37,6 +37,7 @@ before(async () => {
     { id: "far00002", name: "Far group", items: [explained("g1", "One", 0, 0, { h: 600 }), explained("g2", "Two", 900, 0, { h: 600 }), explained("g3", "Stays", 1800, 0, { h: 600 })] },
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
+    { id: "arrv0001", name: "Arrivals", items: [explained("a1", "Here", 0, 0)] },
     {
       id: "link0001",
       name: "Links",
@@ -258,6 +259,33 @@ describe("F-TIMELINE: what happened, in order", () => {
     assert.match((await p.locator(cardSel("t3")).getAttribute("class"))!, /selected/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-ARRIVE: something added out of view while you're looking", () => {
+  test("is marked at the edge it's past, saying what came; a click goes to it", async () => {
+    const p = await open("/c/arrv0001");
+    await p.locator(cardSel("a1")).waitFor();
+    const add = (text: string, x: number, y: number) => p.request.post(`${s.url}/api/canvases/arrv0001/notes`, { data: { text, x, y }, headers: { origin: s.url } });
+    // Where you're looking: no marker, it's in plain sight.
+    await add("Close by", 40, 400);
+    await p.getByText("Close by").waitFor();
+    // Far to the right: a marker on the right edge says what came.
+    const far = (await (await add("Far away", 6000, 0)).json()).note.id as string;
+    const marker = p.locator(".offscreen.arrival");
+    await marker.waitFor({ timeout: 8000 });
+    assert.equal((await marker.textContent())?.trim(), "→ A note was added");
+    assert.equal(await marker.count(), 1, "nothing for the one in view");
+    const box = (await marker.boundingBox())!;
+    assert.ok(box.x + box.width > 1600 - 40, "at the right edge");
+    await marker.click();
+    await until(async () => (await marker.count()) === 0, 3000, "the marker goes once it's seen");
+    assert.match(p.url(), new RegExp(`#${far}$`), "gone to it, as a link would");
+    assert.ok(await p.getByText("Far away").isVisible());
+    // Three or more the same way are one marker.
+    for (const [i, y] of [0, 300, 600].entries()) await add(`Left ${i}`, -6000, y);
+    await until(async () => (await marker.count()) === 1 && /3 new things this way/.test((await marker.textContent()) ?? ""), 8000, "one marker for three");
+    assert.match((await marker.textContent()) ?? "", /^←/);
   });
 });
 
