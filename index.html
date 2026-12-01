@@ -5,9 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Saseo</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      /* Shown only if the app hasn't started after a moment (scripts off or blocked); the app replaces it. */
+      .no-app { opacity: 0; animation: no-app-show 0s 2s forwards; }
+      @keyframes no-app-show { to { opacity: 1; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <p class="no-app" style="font: 16px/1.5 system-ui, sans-serif; max-width: 32em; margin: 4em auto; padding: 0 16px">
+        Saseo needs JavaScript. If your browser or an extension like NoScript blocks scripts, allow them for saseo.app and reload.
+      </p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
