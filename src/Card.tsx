@@ -803,6 +803,12 @@ function ChatBox({
       {(card.chatPending || openedWorking) && (
         <p className="muted card-stage chat-busy">
           <span className="spinner" /> {card.chatPending ? "Thinking about it…" : "Writing the cards it opened…"}
+          {card.chatPending && card.progress && (
+            <span className="card-progress">
+              {card.progress.tokens > 0 && `${card.progress.tokens.toLocaleString()} tokens · `}
+              {Math.round(card.progress.ms / 1000)} s
+            </span>
+          )}
           {onStop && (
             <button type="button" className="secondary chat-stop" onClick={onStop} onPointerDown={(e) => e.stopPropagation()} title="Stop: the answer, and the cards it opened that aren't written yet">
               ■ Stop

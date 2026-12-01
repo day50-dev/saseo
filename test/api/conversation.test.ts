@@ -99,6 +99,19 @@ describe("F-ASK: ask about anything, right where it is", () => {
     assert.equal((await s.api("POST", "/api/canvases/talk0001/cards/eig/chat/edit", { index: n - 1, text: "not mine" })).status, 400, "only your own messages");
   });
 
+  test("while it thinks, the card shows its progress, as any card's work does", async () => {
+    llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
+    llm.on(/talking with a curious/, () => new Promise((r) => setTimeout(() => r("Done thinking."), 2000)));
+    await chat("eig", "Take your time.");
+    const during = await until(async () => {
+      const c = await card("eig");
+      return c.chatPending && c.progress ? c.progress : null;
+    }, 5000, "progress while pending");
+    assert.equal(typeof during.ms, "number");
+    await until(async () => (await card("eig")).chat!.at(-1)!.text === "Done thinking.", 10000, "answered");
+    assert.equal((await card("eig")).progress, undefined, "gone when it's done");
+  });
+
   test("a model failure is said on the card, not swallowed", async () => {
     llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
     // No rule for the answer: the fake model errors.

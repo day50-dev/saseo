@@ -27,7 +27,7 @@ import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
 import { repairView } from "./playground.ts";
-import { stoppable } from "./llm.ts";
+import { metered, stoppable } from "./llm.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listModels, runSearch, testLlm, testSystemOne, testTts } from "./providers.ts";
 import { addToLibrary, beginLink, finishLink, getLink, linkWithKey, listLibrary, safeBack, signInAvailable, unlink } from "./zotero.ts";
@@ -1057,7 +1057,11 @@ function answerChat(store: CanvasStore, cardId: string): boolean {
       for (let i = 0; i < 20 && !stop.signal.aborted; i++) {
         const asked = (((await store.findItem(cardId)) as CardItem | undefined)?.chat ?? []).filter((m) => m.role === "user").length;
         await store.update(cardId, { chatPending: true });
-        await handleChat(store, cardId).catch((err) => stop.signal.aborted || console.error("chat:", err));
+        // Counted like any card's work: the tokens so far and the seconds, shown while it thinks.
+        store.startProgress(cardId);
+        await metered((tokens) => store.setLive(cardId, { progress: { tokens, ms: 0 } }), () => handleChat(store, cardId))
+          .catch((err) => stop.signal.aborted || console.error("chat:", err))
+          .finally(() => store.endProgress(cardId));
         const now = ((await store.findItem(cardId)) as CardItem | undefined)?.chat ?? [];
         if (now.filter((m) => m.role === "user").length === asked) break;
       }
