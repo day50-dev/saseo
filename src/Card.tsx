@@ -103,7 +103,7 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Marks the register of an explanation's own words (principle 9): terms of art read as strict
- * terms, and everyday stand-ins say which real term they stand for. Citations render inside.
+ * terms, and an everyday stand-in shows the real term in its place, with its plain words on hover. Citations render inside.
  */
 function withRegister(text: string, sem: Sem, sources: FoundSource[]): ReactNode[] {
   // Terms are marked only in the words, never inside a formula.
@@ -125,10 +125,8 @@ function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNod
         {part}
       </span>
     ) : (
-      <span key={i} className="sem-standin" data-explain={m.concept} title={`Plain-language stand-in for: ${m.concept}. Click to have that explained.`}>
-        {/* The tint is on the words alone: on the whole span it would show through the box's last line. */}
-        <span className="sem-standin-word">{part}</span>
-        <span className="sem-standin-for">{m.concept}</span>
+      <span key={i} className="sem-standin" data-explain={m.concept} title={`In plain words: "${part}". Click to have ${m.concept} explained.`}>
+        {m.concept}
       </span>
     );
   });

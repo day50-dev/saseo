@@ -382,16 +382,12 @@ kbd {
 .reg-idiom { --reg-c: var(--sem-parts); }
 .reg-casual { --reg-c: #b06a1d; }
 .reg-notation { --reg-c: #8a5a00; }
-/* A term of art reads as one; a stand-in names the real term it replaces. */
+/* A term of art reads as one; a stand-in shows the real term it replaces, tinted. */
 .sem-term, .sem-standin { cursor: pointer !important; }
 .sem-term:hover { background: color-mix(in srgb, var(--sem-what) 18%, transparent); border-radius: 3px; }
 .sem-term { text-decoration: underline dotted var(--sem-what); text-underline-offset: 3px; text-decoration-thickness: 2px; }
-.sem-standin-word { background: color-mix(in srgb, #b06a1d 10%, transparent); border-radius: 3px; padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.sem-standin-for {
-  font-size: 10.5px; font-style: normal; color: #b06a1d; margin-left: 4px; padding: 0 4px;
-  border: 1px solid color-mix(in srgb, #b06a1d 45%, transparent); border-radius: 8px; white-space: nowrap;
-  user-select: none;
-}
+.sem-standin { background: color-mix(in srgb, #b06a1d 10%, transparent); border-radius: 3px; padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.sem-standin:hover { background: color-mix(in srgb, #b06a1d 20%, transparent); }
 .terms-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin-top: 10px; font-size: 14px; }
 .terms-title { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-right: 2px; }
 .term-chip {
@@ -514,10 +510,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .found li, .object-links li, .transcription, .register-banner, .relation-banner { overflow-wrap: anywhere; }
 /* The chat's pointer to a made object reads as a line of text, so it wraps like one. */
 .chat-object { display: block; width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
-/* Narrow formula-part boxes: hyphenate long words, and let a stand-in's tag wrap inside the box. */
+/* Narrow formula-part boxes: hyphenate long words. */
 .sem-part { overflow-wrap: anywhere; hyphens: auto; }
-.sem-standin-for { white-space: normal; display: inline-block; max-width: 100%; overflow-wrap: anywhere; line-height: 1.25; }
-.sem-part .sem-standin-for { margin-left: 0; }
 
 /* Ports on a slide are placed by the page at its edge points; the side rules above are for cards. */
 .port.image-port { opacity: 0.55; }
