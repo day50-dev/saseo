@@ -11,6 +11,13 @@ type Value = number | string | boolean;
 type Values = Record<string, Value>;
 type Said = { label: string; value: string; unit?: string };
 
+/** A formula written inline (single dollars) as display math, so it's set large. */
+const display = (f: string) => {
+  const t = f.trim();
+  const inline = t.startsWith("$") && !t.startsWith("$$") && t.endsWith("$") && t.indexOf("$", 1) === t.length - 1;
+  return inline ? `$${t}$` : t;
+};
+
 const initial = (knobs: PlayKnob[]): Values => Object.fromEntries(knobs.map((k) => [k.id, k.value]));
 
 /** Whether a knob, view or readout applies at these values. */
@@ -182,7 +189,8 @@ export function PlaygroundView({ p }: { p: Playground }) {
   return (
     <div className="playground" onPointerDown={(e) => e.stopPropagation()}>
       {p.caption && <p className="play-caption">{withMath(p.caption)}</p>}
-      {p.formula && <div className="play-formula">{withMath(p.formula)}</div>}
+      {/* The formula on its own line, set large, however it was delimited. */}
+      {p.formula && <div className="play-formula">{withMath(display(p.formula))}</div>}
       {p.symbols && p.symbols.length > 0 && (
         <ul className="play-symbols">
           {p.symbols.map((s, i) => (
@@ -211,7 +219,8 @@ export function PlaygroundView({ p }: { p: Playground }) {
             return [{ label: r.label, value: fmt(n, r.digits ?? 3), unit: r.unit }];
           }),
           ...views.flatMap((v) => said[v.id] ?? []),
-        ];
+          // A number given twice (a readout and the picture both saying it) shows once.
+        ].filter((l, i, all) => all.findIndex((m) => m.label.trim().toLowerCase() === l.label.trim().toLowerCase()) === i);
         return lines.length ? (
           <dl className="play-readouts">
             {lines.map((l, i) => (
