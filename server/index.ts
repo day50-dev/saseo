@@ -20,7 +20,7 @@ import { around, captions, clock, heardAround, heardCaptions, hearWhole, knownTr
 import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
-import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections } from "./explain.ts";
+import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, webSearch } from "./explain.ts";
 import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
@@ -637,6 +637,7 @@ app.post("/api/canvases/:cid/call", async (c) => {
     },
     relate: (a, b) => relate(store, a, b),
     transcript: (videoId) => knownTranscript(videoId),
+    search: (query) => webSearch(query),
     open: async (input, near) => {
       // Beside what they're pointing at, else to the right of everything, level with the top.
       const { items } = await store.getState();

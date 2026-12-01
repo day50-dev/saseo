@@ -2,7 +2,7 @@
 // and changes the canvas as it goes (grows a piece, opens a deeper card). Speech runs on
 // OpenAI-compatible servers you point it at: Kokoro for speaking, a /transcribe endpoint
 // (faster-whisper) for listening. See docs/DESIGN.md, "A call with the librarian".
-import { CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type ImageItem, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
+import { CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chat, type Message } from "./llm.ts";
@@ -161,6 +161,8 @@ just looking at", "those two"), or you need a card's content to answer, look it 
 The canvas also holds notes: free-form words the reader (or you) wrote, read as they are. "My note", "what I wrote"
 mean one of those; when they point at or select in a note, you're told what it says. Never claim to see something you
 weren't told or didn't look up.
+- {"tool": "search", "query": "..."}: search the web, for facts the canvas doesn't hold (when something opens, a date,
+  a figure, who did what, recent news). Answer from what comes back, and say briefly where it's from ("Their site says…").
 - {"tool": "recent"}: what they did lately: what they looked at and clicked, newest last.
 - {"tool": "goals"}: what they're after on this canvas.
 - {"tool": "camera"}: a frame from their camera as they spoke, only when their camera is on (you're told). The camera
@@ -372,6 +374,8 @@ export async function callTurn(
     note?: (text: string, on?: { id: string; key?: string; quote?: string }) => Promise<unknown>;
     /** What a video says, as far as it's known (by its YouTube id). */
     transcript?: (videoId: string) => Promise<KnownTranscript>;
+    /** A web search: pages with their titles and snippets. */
+    search?: (query: string) => Promise<FoundSource[]>;
   },
   ctx: CallContext = {},
 ): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; ignored?: boolean }> {
@@ -460,6 +464,13 @@ export async function callTurn(
           .concat(canvasNotes.slice(-40).map((n) => `${n.id}: note by ${n.by === "you" ? "them" : "you"}, "${n.text.replace(/\s+/g, " ").slice(0, 160)}"${vis.has(n.id) ? " (on screen)" : ""}${n.id === pointing.cardId ? " (pointed at)" : ""}`))
           .join("\n");
       }
+      case "search": {
+        const q = String(t.query ?? "").trim().slice(0, 200);
+        if (!q) return "Give a query to search for.";
+        if (!hooks.search) return "Web search isn't available here.";
+        const found = await hooks.search(q);
+        return found.length ? found.slice(0, 6).map((f, i) => `[${i + 1}] ${f.title} (${f.url})\n${f.snippet.slice(0, 500)}`).join("\n\n") : "Nothing came back for that.";
+      }
       case "recent":
         return ctx.recent?.length ? ctx.recent.map((r) => `${Math.round(r.ago / 1000)}s ago: ${r.what}`).join("\n") : "Nothing recorded.";
       case "goals": {
@@ -494,7 +505,7 @@ export async function callTurn(
     if (!looks.length || r.say || r.ignore) break;
     const answers = await Promise.all(
       looks.map(async (t) => {
-        looked.push(`${t.tool}${t.id ? `(${t.id})` : ""}`);
+        looked.push(`${t.tool}${t.id ? `(${t.id})` : t.query ? `(${String(t.query).slice(0, 80)})` : ""}`);
         return `${t.tool}${t.id ? ` ${t.id}` : ""}:\n${await tool(t)}`;
       }),
     );

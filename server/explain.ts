@@ -425,6 +425,9 @@ function searchFor(cardId: string, query: string): Promise<FoundSource[]> {
   return run ?? search(query);
 }
 
+/** A web search with the searchers turned on in Settings: pages, titled the way a person would recognize them. */
+export const webSearch = (query: string) => search(query);
+
 async function search(query: string): Promise<FoundSource[]> {
   const config = await loadConfig();
   const enabled = SEARCHER_IDS.filter((id) => config.searchers[id].enabled);

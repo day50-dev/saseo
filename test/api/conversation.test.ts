@@ -291,6 +291,17 @@ describe("F-CALL over HTTP", () => {
     assert.match(llm.askedFor(/voice call/).at(-1)!.system, /"collapse" \| "expand"/, "it's told it can");
   });
 
+  test("on a call, the librarian can search the web and answer from it", async () => {
+    llm.on(/voice call/, { say: "From what I found, it opens at ten." });
+    llm.on(/voice call/, { look: [{ tool: "search", query: "Adamson House opening hours" }] }, 1);
+    const r = (await call({ text: "when does the Adamson House open?" })).body;
+    assert.equal(r.say, "From what I found, it opens at ten.");
+    assert.deepEqual(r.looked, ["search(Adamson House opening hours)"]);
+    const second = llm.askedFor(/voice call/).at(-1)!;
+    assert.match(JSON.stringify(second.messages), /search Adamson House opening hours|Nothing came back for that/, "the search's results went back to it");
+    assert.match(second.system, /"tool": "search"/, "it's told it can");
+  });
+
   test("finding on a call puts a new card beside what they point at", async () => {
     llm.on(/voice call/, { say: "Plotting it.", actions: [{ kind: "find", find: "plot", request: "x squared" }] });
     llm.on(/You plot mathematics/, { title: "x squared", series: [{ fn: "x^2" }] });
