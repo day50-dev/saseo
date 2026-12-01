@@ -22,7 +22,7 @@ export function findPhrases(roots: (Element | null)[], phrases: string[]): Range
     if (!root) continue;
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       // Rendered formulas don't read as their source; skip them.
-      acceptNode: (n) => ((n.parentElement?.closest(".katex, button, .descend") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)),
+      acceptNode: (n) => ((n.parentElement?.closest(".katex, button, .descend, .descend-wrap") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)),
     });
     for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n as Text);
   }

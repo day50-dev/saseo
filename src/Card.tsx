@@ -125,7 +125,7 @@ function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNod
         {part}
       </span>
     ) : (
-      <span key={i} className="sem-standin" data-explain={m.concept} title={`In plain words: "${part}". Click to have ${m.concept} explained.`}>
+      <span key={i} className="sem-standin" data-explain={m.concept} data-plain={part} title={`“${part}”. Click to have it explained.`}>
         {m.concept}
       </span>
     );
@@ -210,7 +210,7 @@ export function Card(props: {
 }) {
   const { card, onHeight } = props;
   const ref = useRef<HTMLDivElement>(null);
-  const [picked, setPicked] = useState<{ text: string; context: string; top: number; left: number; clientY: number } | null>(null);
+  const [picked, setPicked] = useState<{ text: string; context: string; top: number; left: number; clientY: number; plain?: string } | null>(null);
   // Explanations asked for from this card that haven't landed yet: the button stays where it was,
   // turned into a working chip, so a press shows something at once.
   // Zoomed far out, Select text was chosen: the hover box steps aside until the pointer leaves.
@@ -277,7 +277,7 @@ export function Card(props: {
   };
   const onMouseUp = (e: React.MouseEvent) => {
     // Pressing the Explain button itself mustn't count as a new (empty) selection.
-    if ((e.target as HTMLElement).closest(".descend")) return;
+    if ((e.target as HTMLElement).closest(".descend, .descend-wrap")) return;
     // The press on Select text that selected the whole card: not a selection to explain.
     if (selectedAll.current) {
       selectedAll.current = false;
@@ -295,7 +295,7 @@ export function Card(props: {
   };
 
   /** Offers to explain some words, with a button just under where they sit. */
-  const pick = (text: string, r: DOMRect, node: Element | null | undefined) => {
+  const pick = (text: string, r: DOMRect, node: Element | null | undefined, plain?: string) => {
     const el = ref.current;
     if (!el) return;
     const box = el.getBoundingClientRect();
@@ -304,7 +304,7 @@ export function Card(props: {
     const line = node?.closest(".sem-step, .sem-desc, .sem-part, .sem-together, .sem-aside, .facet p, .chat-text, .source-para");
     const context = (line ? textWithTex(line) : "").replace(/\s+/g, " ").trim().slice(0, 500);
     // Under the start of the words (kept inside the card by the button itself, once it's drawn).
-    setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top });
+    setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain });
   };
 
   // A click on a marked term (or a stand-in) offers to explain it, without having to select it.
@@ -312,7 +312,7 @@ export function Card(props: {
     const t = (e.target as HTMLElement).closest<HTMLElement>(".sem-term, .sem-standin");
     if (!t || !inText(t) || !window.getSelection()?.isCollapsed) return;
     const text = t.dataset.explain ?? t.textContent ?? "";
-    if (text.trim()) pick(text.trim(), t.getBoundingClientRect(), t);
+    if (text.trim()) pick(text.trim(), t.getBoundingClientRect(), t, t.dataset.plain);
   };
 
   const sources = card.sources ?? [];
@@ -601,25 +601,26 @@ export function Card(props: {
         );
       })}
       {picked && (
-        <button
-          key={`${picked.top}:${picked.left}`}
-          type="button"
-          className="descend"
-          ref={keepInside}
-          style={{ top: picked.top, left: picked.left }}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            const key = Date.now() + Math.random();
-            setSent((all) => [...all, { key, text: picked.text, top: picked.top, left: picked.left }]);
-            void props
-              .onDescend(picked.text, picked.context, picked.clientY)
-              .then((cardId) => setSent((all) => (cardId ? all.map((x) => (x.key === key ? { ...x, cardId } : x)) : all.filter((x) => x.key !== key))));
-            setPicked(null);
-            window.getSelection()?.removeAllRanges();
-          }}
-        >
-          Explain “{picked.text.length > 60 && !/\\[(\[]|\$/.test(picked.text) ? `${picked.text.slice(0, 60)}…` : withMath(picked.text)}”
-        </button>
+        // A stand-in shows its plain words above the offer to explain the real term.
+        <div key={`${picked.top}:${picked.left}`} className="descend-wrap" ref={keepInside} style={{ top: picked.top, left: picked.left }}>
+          {picked.plain && <div className="descend-plain">“{picked.plain}”</div>}
+          <button
+            type="button"
+            className="descend"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const key = Date.now() + Math.random();
+              setSent((all) => [...all, { key, text: picked.text, top: picked.top, left: picked.left }]);
+              void props
+                .onDescend(picked.text, picked.context, picked.clientY)
+                .then((cardId) => setSent((all) => (cardId ? all.map((x) => (x.key === key ? { ...x, cardId } : x)) : all.filter((x) => x.key !== key))));
+              setPicked(null);
+              window.getSelection()?.removeAllRanges();
+            }}
+          >
+            Explain “{picked.text.length > 60 && !/\\[(\[]|\$/.test(picked.text) ? `${picked.text.slice(0, 60)}…` : withMath(picked.text)}”
+          </button>
+        </div>
       )}
     </div>
   );

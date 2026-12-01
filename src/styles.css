@@ -249,6 +249,13 @@ a { color: var(--accent); }
 }
 .descend.sent b { font-weight: 600; flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 .descend.sent .sent-go { margin-left: auto; padding-left: 8px; color: var(--accent); font-weight: 600; }
+/* A stand-in's plain words sit above the Explain button. */
+.descend-wrap { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: calc(100% - 32px); }
+.descend-wrap .descend { position: static; max-width: 100%; }
+.descend-plain {
+  font-size: 13px; padding: 4px 10px; border-radius: 7px; background: var(--card); color: var(--text);
+  border: 1px solid color-mix(in srgb, #b06a1d 45%, transparent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
 @keyframes sent-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
 
 kbd {
