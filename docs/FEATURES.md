@@ -188,7 +188,7 @@ How to set up Saseo's Google account: [GOOGLE-DOCS.md](GOOGLE-DOCS.md).
 | ID | What | Tests |
 | --- | --- | --- |
 | F-ZOTERO | **Linking.** The Zotero page links a reader's own library: with Zotero's sign-in where the server is registered as a Zotero app (Saseo's key is deleted at Zotero on Disconnect), or always with a key they make at zotero.org and paste in. Zotero is asked whose a pasted key is and what it may do: one that can't read the library is turned away with what to check; a read-only one reads it, and Saseo doesn't offer to add to it; Disconnect leaves a pasted key at Zotero, as the reader's own. See docs/ZOTERO.md. | `api/zotero`, `browser/zotero` |
-| F-ZOTERO-2 | **Using it.** The page lists the library (papers, books and pages; most recently changed first; searchable) and opens any of it on a new canvas. **+ Zotero** beside what the librarian finds adds it to a "Saseo" collection (an arXiv paper as a preprint), never twice. | `api/zotero` |
+| F-ZOTERO-2 | **Using it.** The page lists the library (papers, books and pages; most recently changed first; searchable) and opens any of it on a new canvas. **Ⓩ** beside what the librarian finds adds it to a "Saseo" collection (an arXiv paper as a preprint), never twice. | `api/zotero` |
 
 ## F-SHARE: sharing a canvas, and coming back to what others changed
 

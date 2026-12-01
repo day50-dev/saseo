@@ -40,7 +40,7 @@ make a key at [zotero.org/settings/keys/new](https://www.zotero.org/settings/key
 asks Zotero whose key it is and what it may do:
 
 - A key that can't read the library is turned away, with what to check.
-- A read-only key lists and opens the library, but Saseo hides **+ Zotero** and says it can only read.
+- A read-only key lists and opens the library, but Saseo hides **Ⓩ** and says it can only read.
 - Disconnecting forgets the key but leaves it at Zotero: it's the reader's own, to delete there.
 
 ## What's kept
