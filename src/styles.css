@@ -278,7 +278,10 @@ kbd {
 .remove-btn.on-image { position: absolute; opacity: 0.35; z-index: 1; }
 .remove-btn.on-image:hover { opacity: 1; }
 .remove-btn.on-region { position: absolute; right: -11px; top: -11px; }
-.card-head h3 { flex: 1; }
+/* The head's buttons float at the start of the title's first line; a long title wraps under them. */
+.card-head-main { flex: 1; min-width: 0; }
+.card-head-main h3 { line-height: 22px; overflow-wrap: anywhere; }
+.card-tools { float: left; display: inline-flex; align-items: center; gap: 8px; height: 22px; margin-right: 8px; }
 
 .card-error { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; }
 .card-error p { margin: 4px 0 0; flex: 1; overflow-wrap: anywhere; }

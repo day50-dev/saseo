@@ -346,6 +346,9 @@ export function Card(props: {
           props.onGrab(e);
         }}
       >
+        {/* The buttons float at the start of the title, so a long title's later lines run under them. */}
+        <div className="card-head-main">
+        <span className="card-tools">
         <button
           type="button"
           className="fold-btn"
@@ -370,8 +373,10 @@ export function Card(props: {
         )}
         <CopyCard card={card} labels={card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined} />
         {props.onTint && <Swatch tint={card.tint ?? undefined} onTint={props.onTint} />}
+        </span>
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
         <h3>{showShapes && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
+        </div>
         {card.climb !== undefined && (
           <span
             className={`badge ${card.climb < 0.5 ? "ok" : "fail"}`}
