@@ -344,9 +344,12 @@ kbd {
   border-radius: 6px 6px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .image-grip:hover { background: var(--card); color: var(--text); }
-.stage.mode-select .card-head,
-.stage.mode-select .sem-title,
+/* Only what moves a card shows the move cursor: its edge, its head and its title. What's inside it
+   keeps its own (text, buttons, boxes to type in). */
 .stage.mode-select .card-item { cursor: move; }
+.stage.mode-select .card-item > * { cursor: auto; }
+.stage.mode-select .card-head,
+.stage.mode-select .sem-title { cursor: move; }
 .stage.mode-select .card-explanation, .stage.mode-select .found { cursor: text; }
 .card-head, .sem-title, .badge { user-select: none; }
 .card-head h3 { user-select: none; }
@@ -1593,3 +1596,13 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* The conversation at work, and the way to stop it. */
 .chat-busy { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .chat-stop { margin-left: auto; padding: 2px 10px; font-size: 12px; }
+
+/* Editing and retrying in a card's conversation. */
+.chat-actions { display: flex; gap: 10px; margin-top: 2px; opacity: 0; transition: opacity 0.15s; }
+.chat-msg:hover .chat-actions, .chat-actions:focus-within { opacity: 1; }
+@media (hover: none) { .chat-actions { opacity: 0.7; } }
+.chat-actions .link { font-size: 12px; padding: 0; }
+.chat-user .chat-actions { justify-content: flex-end; }
+.chat-edit { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.chat-edit textarea { width: 100%; min-height: 60px; box-sizing: border-box; font: inherit; }
+.chat-edit-actions { display: flex; gap: 8px; justify-content: flex-end; }

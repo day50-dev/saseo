@@ -166,6 +166,10 @@ export function Card(props: {
   onStop?: () => void;
   /** Cards its conversation opened are still being written. */
   openedWorking?: boolean;
+  /** Asks again for the reply to your latest message. */
+  onChatRetry?: () => void;
+  /** Sends your message at `index`, edited, in its place. */
+  onChatEdit?: (index: number, text: string) => void;
   /** Brings an object a conversation made into view. */
   onFocus: (id: string) => void;
   /** Adds the first pages of a paper from a papers card to the canvas. */
@@ -576,7 +580,7 @@ export function Card(props: {
       )}
 
       <div ref={chatRef}>
-        <ChatBox card={card} sources={sources} onAsk={props.onAsk} onFocus={props.onFocus} onStop={props.onStop} openedWorking={props.openedWorking} />
+        <ChatBox card={card} sources={sources} onAsk={props.onAsk} onFocus={props.onFocus} onStop={props.onStop} openedWorking={props.openedWorking} onRetry={props.onChatRetry} onEdit={props.onChatEdit} />
       </div>
       </>
       )}
@@ -715,6 +719,8 @@ function ChatBox({
   onFocus,
   onStop,
   openedWorking,
+  onRetry,
+  onEdit,
 }: {
   card: CardItem;
   sources: FoundSource[];
@@ -722,8 +728,14 @@ function ChatBox({
   onFocus: (id: string) => void;
   onStop?: () => void;
   openedWorking?: boolean;
+  onRetry?: () => void;
+  onEdit?: (index: number, text: string) => void;
 }) {
   const [draft, setDraft] = useState("");
+  // Your message being edited: its place in the conversation and the words so far.
+  const [editing, setEditing] = useState<{ index: number; text: string } | null>(null);
+  const lastUser = (card.chat ?? []).map((m) => m.role).lastIndexOf("user");
+  const idle = !card.chatPending;
   const messages = card.chat ?? [];
   const send = () => {
     const text = draft.trim();
@@ -737,13 +749,54 @@ function ChatBox({
       {messages.map((m, i) => (
         <div key={i} className={`chat-msg chat-${m.role}`} data-a={`chat-${i}`}>
           <span className="chat-who">{m.role === "user" ? "You" : "Librarian"}</span>
-          {m.objectId ? (
+          {editing?.index === i ? (
+            <form
+              className="chat-edit"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (editing.text.trim()) onEdit?.(i, editing.text.trim());
+                setEditing(null);
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <textarea autoFocus aria-label="Edit your message" value={editing.text} onChange={(e) => setEditing({ index: i, text: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setEditing(null);
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+              />
+              <span className="chat-edit-actions">
+                <button type="submit">Send</button>
+                <button type="button" className="secondary" onClick={() => setEditing(null)}>
+                  Cancel
+                </button>
+              </span>
+            </form>
+          ) : m.objectId ? (
             // What the conversation made lives on its own card; this line just points to it.
             <button type="button" className="chat-object" onClick={() => onFocus(m.objectId!)}>
               {m.text} →
             </button>
           ) : (
             <p className="chat-text">{m.role === "assistant" ? withCitations(m.text, sources) : m.text}</p>
+          )}
+          {/* Edit any of yours; ask again for the reply to your latest. What's replaced is kept in the card's history. */}
+          {idle && editing?.index !== i && (
+            <span className="chat-actions" onPointerDown={(e) => e.stopPropagation()}>
+              {m.role === "user" && onEdit && (
+                <button type="button" className="link" title="Edit and send again (what came after is replaced)" onClick={() => setEditing({ index: i, text: m.text })}>
+                  Edit
+                </button>
+              )}
+              {m.role === "assistant" && i === messages.length - 1 && lastUser >= 0 && lastUser < i && onRetry && (
+                <button type="button" className="link" title="Ask again for an answer to your last message" onClick={onRetry}>
+                  ↻ Retry
+                </button>
+              )}
+            </span>
           )}
         </div>
       ))}

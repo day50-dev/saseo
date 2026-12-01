@@ -35,6 +35,18 @@ before(async () => {
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
     { id: "turn0001", name: "Turned", items: [] },
+    {
+      id: "edit0001",
+      name: "Edit",
+      items: [
+        explained("e1", "Eigenvalues", 0, 0, {
+          chat: [
+            { role: "user", text: "Why does it stretch?", at: "2026-12-01T00:00:00Z" },
+            { role: "assistant", text: "Because of the matrix.", at: "2026-12-01T00:00:01Z" },
+          ],
+        }),
+      ],
+    },
     { id: "far00001", name: "Far", items: [explained("f1", "One", 0, 0, { h: 600 }), explained("f2", "Two", 900, 0, { h: 600 }), explained("f3", "Three", 1800, 0, { h: 600 })] },
     { id: "far00002", name: "Far group", items: [explained("g1", "One", 0, 0, { h: 600 }), explained("g2", "Two", 900, 0, { h: 600 }), explained("g3", "Stays", 1800, 0, { h: 600 })] },
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
@@ -1375,6 +1387,34 @@ function whitePng(w: number, h: number): Buffer {
   const raw = Buffer.concat(Array.from({ length: h }, () => row));
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
+
+describe("F-CHAT-EDIT: editing and retrying in a card's conversation", () => {
+  test("your message can be edited and sent again, the reply retried; the move cursor is only where a card moves", async () => {
+    const p = await open("/c/edit0001");
+    const card = p.locator(cardSel("e1"));
+    await card.locator(".chat-text").first().waitFor();
+    const cursor = (sel: string) => card.locator(sel).first().evaluate((e) => getComputedStyle(e).cursor);
+    assert.equal(await cursor(".card-head"), "move", "the head moves the card");
+    assert.notEqual(await cursor(".chat-text"), "move", "the conversation doesn't");
+    assert.notEqual(await cursor(".chat-input"), "move");
+    // Retry the reply.
+    llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
+    llm.on(/talking with a curious/, "Because it scales the vector.");
+    await card.locator(".chat-assistant").last().hover();
+    await card.getByRole("button", { name: "↻ Retry" }).click();
+    await card.getByText("Because it scales the vector.").waitFor({ timeout: 10000 });
+    assert.equal(await card.getByText("Because of the matrix.").count(), 0, "replaced");
+    // Edit your message.
+    llm.on(/talking with a curious/, "By its eigenvalue.");
+    await card.locator(".chat-user").first().hover();
+    await card.getByRole("button", { name: "Edit" }).click();
+    await card.getByLabel("Edit your message").fill("By how much does it stretch?");
+    await card.getByLabel("Edit your message").press("Enter");
+    await card.getByText("By its eigenvalue.").waitFor({ timeout: 10000 });
+    assert.deepEqual(await card.locator(".chat-text").allTextContents(), ["By how much does it stretch?", "By its eigenvalue."]);
+    await p.context().close();
+  });
+});
 
 describe("F-TURN: a photo taken sideways, turned", () => {
   test("is drawn at its own proportions and turned, never stretched; a box drawn on it lands on the pixels under it", async () => {

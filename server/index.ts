@@ -1038,9 +1038,16 @@ app.post("/api/canvases/:cid/cards/:id/chat", async (c) => {
   const clean = typeof text === "string" ? text.trim().slice(0, 4000) : "";
   if (!clean) return c.json({ error: "text is required" }, 400);
   await store.record({ type: "chat", id: card.id, message: { role: "user", text: clean, at: new Date().toISOString() } });
-  // Still answering: what they added is in the conversation, and is answered when this reply is done.
-  const key = `${store.id}:${card.id}`;
-  if (chatting.has(key)) return c.json({ ok: true, queued: true });
+  return c.json({ ok: true, ...(answerChat(store, card.id) ? {} : { queued: true }) });
+});
+
+/**
+ * Answers a card's conversation, again when more came in meanwhile. Returns false when it's already
+ * being answered: what was added is answered when that reply is done.
+ */
+function answerChat(store: CanvasStore, cardId: string): boolean {
+  const key = `${store.id}:${cardId}`;
+  if (chatting.has(key)) return false;
   // Stop cancels every model call this conversation makes, and the cards it opens.
   const stop = new AbortController();
   chatting.set(key, stop);
@@ -1048,10 +1055,10 @@ app.post("/api/canvases/:cid/cards/:id/chat", async (c) => {
     try {
       // Again only when something new came in meanwhile, so a reply that fails can't go round.
       for (let i = 0; i < 20 && !stop.signal.aborted; i++) {
-        const asked = (((await store.findItem(card.id)) as CardItem | undefined)?.chat ?? []).filter((m) => m.role === "user").length;
-        await store.update(card.id, { chatPending: true });
-        await handleChat(store, card.id).catch((err) => stop.signal.aborted || console.error("chat:", err));
-        const now = ((await store.findItem(card.id)) as CardItem | undefined)?.chat ?? [];
+        const asked = (((await store.findItem(cardId)) as CardItem | undefined)?.chat ?? []).filter((m) => m.role === "user").length;
+        await store.update(cardId, { chatPending: true });
+        await handleChat(store, cardId).catch((err) => stop.signal.aborted || console.error("chat:", err));
+        const now = ((await store.findItem(cardId)) as CardItem | undefined)?.chat ?? [];
         if (now.filter((m) => m.role === "user").length === asked) break;
       }
     } finally {
@@ -1060,12 +1067,46 @@ app.post("/api/canvases/:cid/cards/:id/chat", async (c) => {
       if (!stop.signal.aborted) {
         opened.set(key, stop);
         setTimeout(() => opened.get(key) === stop && opened.delete(key), 15 * 60_000).unref?.();
-        await store.update(card.id, { chatPending: false }).catch(() => {});
+        await store.update(cardId, { chatPending: false }).catch(() => {});
       }
     }
   });
+  return true;
+}
+
+// Retry: the librarian's reply to your latest message is taken out (kept in the card's history) and
+// it answers again. Edit: your message, and everything after it, is taken out the same way, and the
+// edited one is sent in its place.
+app.post("/api/canvases/:cid/cards/:id/chat/retry", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  if (chatting.has(`${store.id}:${card.id}`)) return c.json({ error: "still answering: stop it first" }, 409);
+  const chat = card.chat ?? [];
+  const last = chat.map((m) => m.role).lastIndexOf("user");
+  if (last < 0) return c.json({ error: "nothing to answer again" }, 400);
+  if (last + 1 < chat.length) await store.record({ type: "chatTrim", id: card.id, from: last + 1 });
+  answerChat(store, card.id);
   return c.json({ ok: true });
 });
+
+app.post("/api/canvases/:cid/cards/:id/chat/edit", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  if (chatting.has(`${store.id}:${card.id}`)) return c.json({ error: "still answering: stop it first" }, 409);
+  const { index, text } = (await c.req.json()) as { index?: number; text?: string };
+  const clean = typeof text === "string" ? text.trim().slice(0, 4000) : "";
+  const chat = card.chat ?? [];
+  if (!clean || typeof index !== "number" || chat[index]?.role !== "user") return c.json({ error: "which message of yours, and its new words" }, 400);
+  await store.record({ type: "chatTrim", id: card.id, from: index });
+  await store.record({ type: "chat", id: card.id, message: { role: "user", text: clean, at: new Date().toISOString() } });
+  answerChat(store, card.id);
+  return c.json({ ok: true });
+});
+
 /** Cards whose conversation is being answered right now, and the stop for each. */
 const chatting = new Map<string, AbortController>();
 /** The stop for what a card's conversation opened, after its reply, while those may still be written. */

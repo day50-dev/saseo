@@ -411,6 +411,12 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
   } else if (e.type === "chat") {
     const item = s.items.find((i) => i.id === e.id);
     if (item?.kind === "card") item.chat = [...(item.chat ?? []), e.message];
+  } else if (e.type === "chatTrim") {
+    const item = s.items.find((i) => i.id === e.id);
+    if (item?.kind === "card" && item.chat) {
+      item.chatWas = [...(item.chatWas ?? []), ...item.chat.slice(e.from)];
+      item.chat = item.chat.slice(0, e.from);
+    }
   } else if (e.type === "collapse") {
     const ids = new Set(e.ids);
     for (const item of s.items) if (ids.has(item.id)) item.collapsed = e.collapsed;

@@ -751,6 +751,8 @@ export interface CardItem extends ItemState {
   /** A box asked about in the reader's own words ("Ask…" on a box): their question, answered as the card's first message. */
   boxQuestion?: string;
   chat?: ChatMessage[];
+  /** Messages taken out of the conversation by an edit or a retry, oldest first: kept, not shown. */
+  chatWas?: ChatMessage[];
   /** The librarian is answering the last message. */
   chatPending?: boolean;
   /** While the model writes: tokens received and milliseconds since it began. Shown live, never logged. */
@@ -840,6 +842,8 @@ export type CanvasEvent =
   | { type: "move"; moves: Move[] }
   | { type: "collapse"; ids: string[]; collapsed: boolean }
   | { type: "chat"; id: string; message: ChatMessage }
+  /** An edit or a retry: the conversation from message `from` on is taken out (kept in chatWas). */
+  | { type: "chatTrim"; id: string; from: number }
   /** The learner restacked things: front, back, forward, backward. */
   | { type: "z"; order: { id: string; z: number }[] }
   /** A goal, as it now is (added, reworded, finished, cleared, or given another card). */

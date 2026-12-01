@@ -137,6 +137,10 @@ export function canvasApi(cid: string) {
       post(`${base}/cards/${cardId}/extend`, body).then((r) => json<{ ext: Extension }>(r)),
     unextend: (cardId: string, extId: string) => post(`${base}/cards/${cardId}/extend/${extId}/remove`, {}).then((r) => json<{ removed: string[]; taken: Extension[] }>(r)),
     /** Brings back what an object card held before it was redone (swapping, so it can go again). */
+    /** Answers your latest message again (the reply it replaces is kept in the card's history). */
+    retryChat: (cardId: string) => post(`${base}/cards/${cardId}/chat/retry`, {}).then((r) => json<{ ok: true }>(r)),
+    /** Sends an edited message in place of yours at `index`; what followed it is kept in the history. */
+    editChat: (cardId: string, index: number, text: string) => post(`${base}/cards/${cardId}/chat/edit`, { index, text }).then((r) => json<{ ok: true }>(r)),
     /** Stops what a card's conversation is doing: its reply, and the cards it opened that are still being written. */
     stopChat: (cardId: string) => post(`${base}/cards/${cardId}/chat/stop`, {}).then((r) => json<{ ok: true }>(r)),
     /** A playground's picture failed here: asks for its script to be rewritten from the error (once). */

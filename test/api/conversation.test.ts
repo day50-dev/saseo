@@ -77,6 +77,28 @@ describe("F-ASK: ask about anything, right where it is", () => {
     assert.match(llm.askedFor(/talking with a curious/).at(-1)!.user, /and then\?/, "the second is answered with it in view");
   });
 
+  test("retry answers your latest message again; edit sends yours again, changed; what's replaced is kept, not shown", async () => {
+    llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
+    llm.on(/talking with a curious/, "First try.");
+    await chat("eig", "What does it stretch?");
+    await until(async () => (await card("eig")).chat!.at(-1)!.text === "First try.", 10000, "answered");
+    const n = (await card("eig")).chat!.length;
+    llm.on(/talking with a curious/, "Second try.");
+    assert.equal((await s.api("POST", "/api/canvases/talk0001/cards/eig/chat/retry", {})).status, 200);
+    await until(async () => (await card("eig")).chat!.at(-1)!.text === "Second try.", 10000, "answered again");
+    let c = await card("eig");
+    assert.equal(c.chat!.length, n, "the reply replaced, not added to");
+    assert.equal(c.chatWas!.at(-1)!.text, "First try.", "the first is kept");
+    // Edit your message: it and everything after it are replaced.
+    llm.on(/talking with a curious/, "About vectors.");
+    assert.equal((await s.api("POST", "/api/canvases/talk0001/cards/eig/chat/edit", { index: n - 2, text: "What does it stretch, exactly?" })).status, 200);
+    await until(async () => (await card("eig")).chat!.at(-1)!.text === "About vectors.", 10000, "answered the edit");
+    c = await card("eig");
+    assert.deepEqual(c.chat!.slice(-2).map((m) => m.text), ["What does it stretch, exactly?", "About vectors."]);
+    assert.deepEqual(c.chatWas!.slice(-2).map((m) => m.text), ["What does it stretch?", "Second try."]);
+    assert.equal((await s.api("POST", "/api/canvases/talk0001/cards/eig/chat/edit", { index: n - 1, text: "not mine" })).status, 400, "only your own messages");
+  });
+
   test("a model failure is said on the card, not swallowed", async () => {
     llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
     // No rule for the answer: the fake model errors.
