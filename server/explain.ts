@@ -404,6 +404,27 @@ export async function mapCourses(store: CanvasStore, cardId: string, subject: st
   }
 }
 
+/**
+ * Searches started early for a card (while the librarian decides whether to ask the reader
+ * something first), by card and query, so writing doesn't wait for a search that already ran.
+ */
+const early = new Map<string, Promise<FoundSource[]>>();
+function searchEarly(cardId: string, query: string) {
+  const key = `${cardId}\n${query}`;
+  if (!early.has(key)) {
+    const run = search(query).catch(() => [] as FoundSource[]);
+    early.set(key, run);
+    // Kept a while for a reader who answers a question first; dropped after.
+    setTimeout(() => early.delete(key), 10 * 60_000).unref?.();
+  }
+}
+function searchFor(cardId: string, query: string): Promise<FoundSource[]> {
+  const key = `${cardId}\n${query}`;
+  const run = early.get(key);
+  early.delete(key);
+  return run ?? search(query);
+}
+
 async function search(query: string): Promise<FoundSource[]> {
   const config = await loadConfig();
   const enabled = SEARCHER_IDS.filter((id) => config.searchers[id].enabled);
@@ -595,6 +616,7 @@ export function explainRegion(store: CanvasStore, cardId: string, images: { mark
     // Ask for introductions explicitly; left alone, searches on a slide's words find the paper itself.
     const searchQuery = `${id.searchQuery?.trim() || subject} introduction`;
     await store.update(cardId, { stage: "searching", subject, transcription: id.transcription, topic: id.topic, pageText, terms, searchQuery });
+    searchEarly(cardId, searchQuery);
     if (await askFirst(store, cardId)) return;
     await finishRegion(store, cardId);
   });
@@ -606,7 +628,7 @@ async function finishRegion(store: CanvasStore, cardId: string) {
   const subject = card.subject ?? "this";
   const { pageText, terms = [] } = card;
   await store.update(cardId, { stage: "searching" });
-  const sources = await search(card.searchQuery ?? `${subject} introduction`);
+  const sources = await searchFor(cardId, card.searchQuery ?? `${subject} introduction`);
   await store.update(cardId, { stage: "writing", sources });
   card = (await store.findItem(cardId)) as CardItem;
   const context = [
@@ -1037,6 +1059,7 @@ export function explainSelection(store: CanvasStore, cardId: string) {
     const register: RegisterNote | undefined = resolved?.register ? { text: selection, ...resolved.register } : undefined;
     const searchQuery = resolved ? `${resolved.searchQuery} introduction` : `${selection} explained introduction`;
     await store.update(cardId, { stage: "searching", subject, topic, transcription: card.context ? quoted : undefined, register, searchQuery });
+    searchEarly(cardId, searchQuery);
     if (await askFirst(store, cardId)) return;
     await finishSelection(store, cardId);
   });
@@ -1076,7 +1099,7 @@ async function finishSelection(store: CanvasStore, cardId: string) {
   if (answering && card.survey === undefined) await store.update(cardId, { survey, ...(survey ? { subject: selection } : {}) });
   const [linked, found] = await Promise.all([
     linkedArticle(store, card).catch(() => null),
-    search(survey ? selection : (card.searchQuery ?? `${selection} explained introduction`)),
+    searchFor(cardId, survey ? selection : (card.searchQuery ?? `${selection} explained introduction`)),
   ]);
   // Words that are a link in the Wikipedia article they were picked from lead to that article first.
   const sources = linked ? [linked, ...found.filter((f) => f.url !== linked.url)].map((s, i) => ({ ...s, n: i + 1 })) : found;
@@ -1167,8 +1190,7 @@ async function openSurvey(store: CanvasStore, cardId: string, survey: Survey) {
       methods.push(c);
     }
   }
-  // One at a time: several explanations at once can starve a local model.
-  for (const c of methods) if ((await store.findItem(c.id) as CardItem | undefined)?.stage !== "done") await explainSelection(store, c.id).catch(() => {});
+  await Promise.all(methods.map(async (c) => ((await store.findItem(c.id)) as CardItem | undefined)?.stage !== "done" && explainSelection(store, c.id).catch(() => {})));
   if (have.some((c) => c.branch === "sum")) return;
   const written = (await Promise.all(methods.map((c) => store.findItem(c.id)))).filter((c): c is CardItem => c?.kind === "card");
   if (!written.length) return;
@@ -1404,9 +1426,7 @@ export function explainRelation(store: CanvasStore, cardId: string) {
     const card = (await store.findItem(cardId)) as CardItem;
     const [aId, bId] = card.relates!;
     await store.update(cardId, { stage: "reading" });
-    // One at a time: reading a whole slide is a vision call, and two at once can starve a local model.
-    const a = await describe(store, aId);
-    const b = await describe(store, bId);
+    const [a, b] = await Promise.all([describe(store, aId), describe(store, bId)]);
     const config = await loadConfig();
     const goal = await goalLine(store, card);
     const both = `FIRST: ${a.text}\n\nSECOND: ${b.text}${goal ? `\n\n${goal}. Compare them as it matters for that.` : ""}`;
@@ -1483,7 +1503,7 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-type Intent = "answer" | "note" | "concepts" | ObjectKind;
+export type Intent = "answer" | "note" | "concepts" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "A question to be answered in words.",
@@ -1538,25 +1558,20 @@ export async function decideIntent(text: string, about: string, before: { role: 
   let request = text;
   // What came before: "so a card for each" or "try that again" means what was just talked about.
   const said = before.length ? `The conversation so far:\n${before.map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text.slice(0, 600)}`).join("\n\n")}\n\n` : "";
-  try {
-    const r = await chatJson<{ kind?: string; request?: string }>(config.llm, [
+  // Both deciders at once: the LLM (which also restates the request) and the fast decision model,
+  // whose typed choice wins when it's sure.
+  const [llmSaid, fast] = await Promise.all([
+    chatJson<{ kind?: string; request?: string }>(config.llm, [
       { role: "system", content: INTENT },
       { role: "user", content: `The card is about: ${about}\n\n${said}Their message: ${text}` },
-    ]);
-    if (isIntent(r.kind)) kind = r.kind;
-    request = str(r.request) || text;
-  } catch {
-    // Default to answering.
-  }
-  // What a message asks for is a typed choice, which is the fast decision model's job.
-  if (systemOneConfigured(config.systemOne)) {
-    try {
-      const d = await decideChoice(config.systemOne, { message: text, card: about, ...(said ? { conversation: said.slice(-2000) } : {}) }, "What does this message ask for?", INTENT_CRITERIA);
-      if (isIntent(d.choice) && d.confidence >= 0.6) kind = d.choice;
-    } catch {
-      // Keep the LLM's call.
-    }
-  }
+    ]).catch(() => null),
+    systemOneConfigured(config.systemOne)
+      ? decideChoice(config.systemOne, { message: text, card: about, ...(said ? { conversation: said.slice(-2000) } : {}) }, "What does this message ask for?", INTENT_CRITERIA).catch(() => null)
+      : null,
+  ]);
+  if (llmSaid && isIntent(llmSaid.kind)) kind = llmSaid.kind;
+  if (llmSaid) request = str(llmSaid.request) || text;
+  if (fast && isIntent(fast.choice) && fast.confidence >= 0.6) kind = fast.choice;
   return { kind, request };
 }
 
@@ -1982,7 +1997,7 @@ Use 2-5 precise technical keywords that would appear in paper titles or abstract
 Return JSON only: {"query": "..."}`;
 
 /** Handles the latest message in a card's conversation: answers it, or makes what it asks for. */
-export async function handleChat(store: CanvasStore, cardId: string) {
+export async function handleChat(store: CanvasStore, cardId: string, decided?: { kind: Intent; request: string }) {
   const card = (await store.findItem(cardId)) as CardItem;
   const last = [...(card.chat ?? [])].reverse().find((m) => m.role === "user");
   if (!last) return store.update(cardId, { chatPending: false });
@@ -1997,7 +2012,7 @@ export async function handleChat(store: CanvasStore, cardId: string) {
       return;
     }
   }
-  const { kind, request } = await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6));
+  const { kind, request } = decided ?? (await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6)));
   if (kind === "answer") return chatAbout(store, cardId);
   if (kind === "concepts") return openConcepts(store, card, request);
   if (kind === "note") {
@@ -2074,10 +2089,7 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
   } finally {
     await store.update(card.id, { chatPending: false });
   }
-  // One at a time: several explanations at once can starve a local model.
-  void (async () => {
-    for (const c of made) await explainSelection(store, c.id).catch(() => {});
-  })();
+  for (const c of made) void explainSelection(store, c.id).catch(() => {});
 }
 
 /** Puts a card that will hold videos, reading, papers or a diagram beside `from`; returns it at once. */

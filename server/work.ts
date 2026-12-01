@@ -99,6 +99,8 @@ export function askAboutBox(store: CanvasStore, cardId: string, images: { marked
     const card = (await store.findItem(cardId)) as CardItem;
     const question = card.boxQuestion ?? "";
     const told = await readerNotes(store, card);
+    // What the question asks for is decided while the box is read, not after.
+    const deciding = decideIntent(question, "a box the reader drew on a picture of a page");
     const r = await chatJson<{ subject?: unknown; transcription?: unknown; pageText?: unknown; answer?: unknown }>(config.llm, [
       { role: "system", content: ASK_BOX },
       {
@@ -121,10 +123,10 @@ export function askAboutBox(store: CanvasStore, cardId: string, images: { marked
     // Asked for something other than an answer ("make cards for these", "put them on a map"): it's
     // handled as a message in the card's conversation, which knows how to make what's asked for,
     // from what the box says.
-    const { kind } = await decideIntent(question, `${read.subject}${read.transcription ? `: ${read.transcription.slice(0, 600)}` : ""}`);
-    if (kind !== "answer") {
+    const decided = await deciding;
+    if (decided.kind !== "answer") {
       await store.update(cardId, { stage: "done", ...read, chat: [{ role: "user", text: question, at: now }], chatPending: true });
-      await handleChat(store, cardId);
+      await handleChat(store, cardId, decided);
       return;
     }
     if (!answer) throw new Error("The librarian didn't manage an answer. Try again, or box a little more.");

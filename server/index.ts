@@ -1480,14 +1480,16 @@ void (async () => {
       pages.push([store!, c.id]);
     }
   }
-  for (const [store, id] of pages) await refillSections(store, id).catch(() => {});
+  await Promise.all(pages.map(([store, id]) => refillSections(store, id).catch(() => {})));
   if (pages.length) console.log(`page store: ${pages.length} linked pages remembered`);
-  // PDFs added before they came with a reading get one now, one at a time.
-  let read = 0;
-  for (const info of await listCanvases()) {
-    const store = await canvasStore(info.id).catch(() => undefined);
-    if (store) read += await readingsForPdfs(store).catch(() => 0);
-  }
+  // PDFs added before they came with a reading get one now, every canvas at once.
+  const counts = await Promise.all(
+    (await listCanvases()).map(async (info) => {
+      const store = await canvasStore(info.id).catch(() => undefined);
+      return store ? await readingsForPdfs(store).catch(() => 0) : 0;
+    }),
+  );
+  const read = counts.reduce((a, b) => a + b, 0);
   if (read) console.log(`PDF readings: ${read} added beside PDFs that had none`);
 })();
 
