@@ -98,8 +98,15 @@ export async function listModels(ep: Endpoint): Promise<string[]> {
     .sort();
 }
 
+/**
+ * Text as it should be spoken: the name spelled so the voice says it right ("Sahso"). Only what's
+ * heard changes; what's written stays "Saseo".
+ */
+export const forSpeech = (text: string) => text.replace(/\bSaseo(?=\b|'s)/g, "Sahso").replace(/\bSASEO\b/g, "Sahso");
+
 /** Words in, speech out (wav), from an OpenAI-compatible POST {base}/audio/speech. */
 export async function speak(tts: Tts, text: string, timeoutMs = 60_000): Promise<ArrayBuffer> {
+  text = forSpeech(text);
   if (!tts.baseUrl) throw new Error("speech isn't set up (Settings)");
   const res = await fetch(`${tts.baseUrl}/audio/speech`, {
     method: "POST",
