@@ -71,7 +71,7 @@ Return JSON only, no prose. For "concept":
  "together": "if there are parts: what they add up to, one sentence; otherwise empty",
  "here": ["1 to 3 steps: how it is used on this page specifically"],
  "name": "what the words of its name mean, or an empty string if that isn't illuminating",
- "terms": ["every technical term of art you used above, copied exactly as you wrote it"],
+ "terms": [{"term": "every technical term of art you used above, copied exactly as you wrote it", "means": "what it means, in a few plain words"}],
  "standIns": [{"phrase": "an everyday phrase you used above in place of a technical term, copied exactly", "concept": "the technical term it stands for"}]}
 For any other shape:
 {"shape": "worked" | "formula" | "free",
@@ -230,6 +230,21 @@ function cleanSections(raw: unknown): SemSection[] {
     .slice(0, 6);
 }
 
+/** Terms of art as written, and what each means for the hover; bare strings still count. */
+function semTerms(raw: unknown): Pick<Sem, "terms" | "termMeans"> {
+  const terms: string[] = [];
+  const termMeans: Record<string, string> = {};
+  for (const t of Array.isArray(raw) ? raw : []) {
+    const o = (typeof t === "string" ? { term: t } : (t ?? {})) as Record<string, unknown>;
+    const term = str(o.term ?? o.text);
+    if (!term || terms.length >= 12) continue;
+    terms.push(term);
+    const means = str(o.means).slice(0, 200);
+    if (means) termMeans[term.toLowerCase()] = means;
+  }
+  return Object.keys(termMeans).length ? { terms, termMeans } : { terms };
+}
+
 function cleanSem(reply: Record<string, unknown>, maxHere = 3, shapes = true): Sem {
   const raw = reply.sections || reply.shape ? reply : unwrapSem(reply);
   // Shaped other than as a concept: titled sections, and nothing in the concept's slots.
@@ -245,7 +260,7 @@ function cleanSem(reply: Record<string, unknown>, maxHere = 3, shapes = true): S
       together: "",
       here: [],
       name: str(raw.name),
-      terms: strs(raw.terms, 12),
+      ...semTerms(raw.terms),
       standIns: (Array.isArray(raw.standIns) ? raw.standIns : [])
         .map((s) => s as Record<string, unknown>)
         .map((s) => ({ phrase: str(s.phrase), concept: str(s.concept) }))
@@ -266,7 +281,7 @@ function cleanSem(reply: Record<string, unknown>, maxHere = 3, shapes = true): S
     together: parts.length >= 2 ? str(raw.together) : "",
     here: strs(raw.here ?? raw.how, maxHere),
     name: str(raw.name),
-    terms: strs(raw.terms, 12),
+    ...semTerms(raw.terms),
     standIns: (Array.isArray(raw.standIns) ? raw.standIns : [])
       .map((s) => s as Record<string, unknown>)
       .map((s) => ({ phrase: str(s.phrase), concept: str(s.concept) }))

@@ -207,6 +207,8 @@ export interface Sem {
   name: string;
   /** Terms of art the explanation itself uses, as written: drawn so they read as strict terms. */
   terms?: string[];
+  /** What each of those terms means, in a few plain words, keyed by the term in lower case: shown on hover. */
+  termMeans?: Record<string, string>;
   /** Everyday phrases standing in for a real term ("an invisible push" for "magnetic field"). */
   standIns?: { phrase: string; concept: string }[];
 }

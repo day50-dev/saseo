@@ -125,7 +125,7 @@ function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNod
     const m = marks.get(part.toLowerCase());
     if (!m) return <span key={i}>{citations(part, sources)}</span>;
     return m.kind === "term" ? (
-      <span key={i} className="sem-term" title="Term of art: a technical term with a strict definition. Click it to have it explained.">
+      <span key={i} className="sem-term" title={sem.termMeans?.[part.toLowerCase()] ? `${part}: ${sem.termMeans[part.toLowerCase()]}` : "Click to have it explained."}>
         {part}
       </span>
     ) : (

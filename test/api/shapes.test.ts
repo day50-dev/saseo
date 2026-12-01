@@ -39,7 +39,7 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
         { title: "What it comes to", kind: "sideways", items: ["There are no real answers: the curve never reaches zero."] },
       ],
       name: "",
-      terms: ["discriminant"],
+      terms: [{ term: "discriminant", means: "the part under the root that says how many answers there are" }, "vertex"],
       standIns: [{ phrase: "under the root", concept: "discriminant" }],
     });
     const { answer } = await ask("Solve 3y^2 + 2y + 7 = 0");
@@ -51,6 +51,8 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     assert.deepEqual(sem.why, []);
     assert.equal(sem.what.gist, "");
     assert.deepEqual(sem.standIns, [{ phrase: "under the root", concept: "discriminant" }]);
+    assert.deepEqual(sem.terms, ["discriminant", "vertex"], "a term given with its meaning, or bare");
+    assert.deepEqual(sem.termMeans, { discriminant: "the part under the root that says how many answers there are" }, "what a term means, for its hover");
     assert.match(llm.askedFor(/unlimited time/)[0].system, /"worked"[\s\S]*"formula"[\s\S]*"free"/, "the shapes are offered");
   });
 
