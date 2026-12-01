@@ -213,12 +213,13 @@ function Picture({ view, values, onSaid, onSet, onBroken }: { view: PlayView; va
       )}
       {error && asked && (
         <p className="small play-fixing">
-          <span className="spinner" /> Fixing this picture… <span className="muted">It failed with: {error}</span>
+          <span className="spinner" /> Fixing this picture… <span className="muted">{stopped ? `It ${error}` : `Part of it went wrong: ${error}`}</span>
         </p>
       )}
       {error && !asked && (
         <p className="fail small">
-          This picture couldn't be drawn: {error}
+          {/* What was drawn before the error stays on screen: only a stopped picture is gone. */}
+          {stopped ? `This picture couldn't be drawn: ${error}` : `Part of this picture went wrong: ${error}`}
           {stopped && (
             <>
               {" "}

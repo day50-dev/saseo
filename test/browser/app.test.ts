@@ -388,7 +388,7 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     await p.locator(".play-fixing .spinner").waitFor({ timeout: 8000 });
     await p.getByText("Fixing this picture").waitFor();
     await until(async () => (await readout(p, "Fixed").count()) === 1, 15000, "the fixed picture");
-    assert.equal(await p.getByText("couldn't be drawn").count(), 0, "the error is gone");
+    assert.equal(await p.getByText("went wrong").count(), 0, "the error is gone");
     await p.context().close();
   });
 
@@ -405,7 +405,8 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     await p.getByLabel("n value").fill("2");
     assert.equal(await p.getByLabel("n value").inputValue(), "2", "the page still answers");
     // Try again, with the knob back where it doesn't hang: it draws.
-    await until(async () => (await p.getByRole("button", { name: "Try again" }).count()) === 2, 8000, "both pictures stopped");
+    // Each stopped picture first asks for a fix (this model has none to give), then offers Try again.
+    await until(async () => (await p.getByRole("button", { name: "Try again" }).count()) === 2, 20000, "both pictures stopped");
     while (await p.getByRole("button", { name: "Try again" }).count()) await p.getByRole("button", { name: "Try again" }).first().click();
     await until(async () => (await readout(p, "Spun").count()) === 1 && (await p.getByText("took too long to draw").count()) === 0, 8000, "drawn again");
     assert.ok(!asked.some((u) => u.includes("from-the-box")), "nothing left the box");
