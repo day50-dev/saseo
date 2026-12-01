@@ -1,7 +1,7 @@
 // A map on an object card: OpenStreetMap tiles, the places the geocoder found (labeled, colored by
 // group, joined in order for a route), and outlined areas. Loaded on demand: OpenLayers is large.
 // Wheel scrolling stays with the canvas; drag pans the map, the buttons zoom.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import OlMap from "ol/Map";
 import View from "ol/View";
 import TileLayer from "ol/layer/Tile";
@@ -33,6 +33,9 @@ export default function MapView({ map }: { map: PlaceMap }) {
   const el = useRef<HTMLDivElement>(null);
   const olRef = useRef<OlMap | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  // Every refresh of the canvas brings the same map as a new object: it's drawn again only when
+  // what it shows changes (a redo), not on each refresh, which made it blink.
+  const drawn = useMemo(() => JSON.stringify(map), [map]);
   const groups = [...new Set([...map.places.map((p) => p.group), ...(map.areas ?? []).map((a) => a.group)].filter(Boolean))] as string[];
   const colorOf = (g?: string) => css(`--fig-${((g ? groups.indexOf(g) : 0) % 6) + 1}`);
 
@@ -128,9 +131,9 @@ export default function MapView({ map }: { map: PlaceMap }) {
       ol.setTarget(undefined);
       olRef.current = null;
     };
-    // The map is drawn once per object; a redo makes a new object.
+    // `drawn` stands for the map's contents.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map]);
+  }, [drawn]);
 
   const go = (i: number) => {
     const p = map.places[i];

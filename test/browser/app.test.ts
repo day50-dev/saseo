@@ -677,6 +677,11 @@ describe("F-FIG: figures on the canvas", () => {
     const p = await open("/c/map00001");
     const card = p.locator(cardSel("m"));
     await card.locator(".map-box canvas").first().waitFor({ timeout: 15000 });
+    // A change elsewhere on the canvas refreshes it; the map isn't drawn again (it blinked when it was).
+    await card.locator(".map-box canvas").first().evaluate((c) => ((c as unknown as { __kept: boolean }).__kept = true));
+    await p.request.post(`${s.url}/api/canvases/map00001/notes`, { data: { text: "a change elsewhere", x: 3000, y: 3000 }, headers: { origin: s.url } });
+    await p.getByText("a change elsewhere").waitFor();
+    assert.equal(await card.locator(".map-box canvas").first().evaluate((c) => (c as unknown as { __kept?: boolean }).__kept === true), true, "the same map, not a new one");
     const items = card.locator(".map-places li");
     assert.deepEqual(await items.allTextContents().then((t) => t.map((x) => x.split(":")[0].replace(" roughly placed", "").trim())), ["Turin", "Berlin", "Paris"]);
     assert.ok((await items.nth(2).textContent())!.includes("roughly placed"));
