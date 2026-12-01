@@ -269,6 +269,22 @@ describe("F-CALL over HTTP", () => {
     assert.equal((await card("g2")).hidden, false);
   });
 
+  test("on a call, cards can be collapsed and expanded: named ones, or all of them", async () => {
+    llm.on(/voice call/, { say: "Folding it up.", actions: [{ kind: "collapse", ids: ["g1"] }] });
+    let r = (await call({ text: "collapse the K4 card" })).body;
+    assert.match(r.did, /collapsed 1 card/);
+    assert.equal((await card("g1")).collapsed, true);
+    assert.notEqual((await card("eig")).collapsed, true, "only the one they meant");
+    llm.on(/voice call/, { say: "Tidying up.", actions: [{ kind: "collapse", all: true }] });
+    r = (await call({ text: "collapse everything" })).body;
+    assert.match(r.did, /collapsed every card/);
+    assert.ok((await items()).filter((c) => !c.hidden).every((c) => c.collapsed), "every card");
+    llm.on(/voice call/, { say: "Opening them up.", actions: [{ kind: "expand", all: true }] });
+    await call({ text: "open them all back up" });
+    assert.ok((await items()).every((c) => !c.collapsed));
+    assert.match(llm.askedFor(/voice call/).at(-1)!.system, /"collapse" \| "expand"/, "it's told it can");
+  });
+
   test("finding on a call puts a new card beside what they point at", async () => {
     llm.on(/voice call/, { say: "Plotting it.", actions: [{ kind: "find", find: "plot", request: "x squared" }] });
     llm.on(/You plot mathematics/, { title: "x squared", series: [{ fn: "x^2" }] });

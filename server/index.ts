@@ -617,6 +617,13 @@ app.post("/api/canvases/:cid/call", async (c) => {
       return hidden;
     },
     note: (text, on) => addNote(store, { text, by: "librarian", via: "call", on, said: body.text }),
+    collapse: async (ids, collapsed) => {
+      const { items } = await store.getState();
+      const shown = items.filter((i) => !i.hidden && (i.kind === "card" || i.kind === "image"));
+      const valid = ids === "all" ? shown.filter((i) => i.kind === "card").map((i) => i.id) : ids.filter((id) => shown.some((i) => i.id === id));
+      if (valid.length) await store.record({ type: "collapse", ids: valid, collapsed });
+      return valid.length;
+    },
     relate: (a, b) => relate(store, a, b),
     transcript: (videoId) => knownTranscript(videoId),
     open: async (input, near) => {

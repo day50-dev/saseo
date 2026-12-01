@@ -192,6 +192,10 @@ You can change the canvas while you talk, with up to three actions:
 - {"kind": "remove", "ids": ["..."]}: take cards off the canvas (they can undo it). Only cards they clearly mean;
   look up their ids with "cards" if you don't have them. Never guess here: if more than one card fits their words
   ("the other graph" with two graphs, "the chart" with a plot and a table, "that" with nothing pointed at), mark them and ask.
+- {"kind": "collapse" | "expand", "ids": ["..."]} or {"kind": "collapse" | "expand", "all": true}: fold cards down to
+  their titles (and what hangs below them out of view), or open them up again. Use it when they ask to collapse, fold,
+  minimize, tidy or close up cards, or to expand or open them again. "all" means every card on the canvas. As with
+  removing, only cards they clearly mean: look up ids with "cards" if you need them, and mark and ask if it's unclear.
 - {"kind": "open", "text": "..."}: put something new on the canvas from a link or words: a web page (read and drawn
   as shapes), a YouTube video, a PDF (its pages), or a question or statement (explained). "text" is the link or the
   words themselves; for something they typed into the call, "text" can be just "text 1". Use it when they ask you to
@@ -358,6 +362,8 @@ export async function callTurn(
     find: (near: CardItem | undefined, kind: ObjectKind, request: string, focus?: string) => Promise<CardItem>;
     /** Hides cards (and what hangs from them); returns everything hidden. */
     remove: (ids: string[]) => Promise<string[]>;
+    /** Folds cards to their titles, or opens them again; no ids means every card. Returns how many. */
+    collapse?: (ids: string[] | "all", collapsed: boolean) => Promise<number>;
     /** Opens a link or words as something new on the canvas, beside `near`; returns what was made. */
     open?: (input: string, near?: CardItem) => Promise<{ id: string; what: string }>;
     /** A card relating two things, hung from both. */
@@ -466,7 +472,7 @@ export async function callTurn(
         return `Unknown tool ${String(t.tool)}.`;
     }
   };
-  type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; marks?: unknown; text?: unknown; video?: unknown; at?: unknown; places?: unknown };
+  type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; all?: unknown; marks?: unknown; text?: unknown; video?: unknown; at?: unknown; places?: unknown };
   const llm = (await loadConfig()).llm;
   const convo: Message[] = [
     { role: "system", content: CALL },
@@ -589,6 +595,13 @@ export async function callTurn(
           .slice(0, 5)
           .map((m, i) => ({ n: i + 1, cardId: String(m.card), ...(m.piece ? { key: String(m.piece) } : {}), label: String(m.label ?? "").slice(0, 40) || `option ${i + 1}` }));
         if (marks.length) done.push(`numbered ${marks.length} on screen`);
+      } else if ((a.kind === "collapse" || a.kind === "expand") && hooks.collapse) {
+        const fold = a.kind === "collapse";
+        const asked = Array.isArray(a.ids) ? a.ids : typeof a.ids === "string" ? [a.ids] : [];
+        const ids = a.all === true ? ("all" as const) : [...new Set(refs(a.ids).filter((x): x is string => Boolean(x)))];
+        const n = ids === "all" || ids.length ? await hooks.collapse(ids, fold) : 0;
+        if (n) done.push(`${fold ? "collapsed" : "expanded"} ${ids === "all" ? "every card" : `${n} card${n > 1 ? "s" : ""}`}`);
+        if (ids !== "all" && ids.length < asked.length) problems.push(`I couldn't tell which card to ${fold ? "collapse" : "expand"}${asked.length ? ` (${asked.map(String).join(", ")})` : ""}`);
       } else if (a.kind === "remove") {
         const asked = Array.isArray(a.ids) ? a.ids : typeof a.ids === "string" ? [a.ids] : [];
         const ids = [...new Set(refs(a.ids).filter((x): x is string => Boolean(x)))];
