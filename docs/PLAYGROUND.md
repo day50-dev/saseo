@@ -1,11 +1,13 @@
-# Playgrounds: a picture with knobs (not built yet)
+# Playgrounds: a picture with knobs
 
 Some ideas only make sense once you can push on them. In the quadratic formula, the parts that
 matter are what *a*, *b* and *c* do to the curve, and a slider shows that faster than a paragraph.
 A **playground** is a card for that: a picture, a few knobs, and numbers that update as you turn
 them.
 
-This is a plan, not a build. It's written against the six cases at the end. A framework is only
+The first part is built: ask a card to let you play with something ("let me play with a, b and c") and a
+playground card is made beside it. See **What's built** at the end. The rest is still a plan, written
+against the six cases below. A framework is only
 right if it handles all six without special cases, and it should say plainly what it can't do.
 
 ## Why a new card, not a better template
@@ -177,3 +179,22 @@ drawn.
 5. Looked-up readouts and view rules (case 5).
 
 Cases 2, 3 and 6 are the tests along the way.
+
+## What's built (December 1, 2026)
+
+- **The card** (`src/Playground.tsx`): the formula, each symbol, the pictures, the readouts, then the knobs
+  (ranges and whole numbers with a slider and a box, choices as buttons, switches in a row), Reset, and
+  "Try this". Turning knobs is yours alone: nothing is saved to the canvas.
+- **The locked box** (`shared/playbox.ts`): a sandboxed frame (scripts only, no same-origin) whose
+  content policy allows no network, running each script in a worker. A frame that takes more than about
+  a second is stopped, and the card says so. The drawing kit is the one described above, plus
+  `g.onPointer` and `g.set`, so a picture can be clicked: Königsberg's bridges are switched by clicking them.
+- **Making one** (`server/playground.ts`): a "playground" request in a card's conversation (or a call). The
+  reply is checked: bad knobs and readouts Saseo can't read are dropped, and scripts must parse. A script
+  that doesn't parse gets one more try, with the error.
+- **Tests:** the quadratic formula, the logistic map and Königsberg, written by hand in
+  `test/helpers/playgrounds.ts`, run in a real browser (F-PLAY), along with a script that never ends and
+  one that tries the network.
+
+Not yet: the model choosing a playground on its own, joining two playgrounds, looked-up readouts, and the
+other card shapes.
