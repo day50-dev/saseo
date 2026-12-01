@@ -2719,6 +2719,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onAnswer={(text) => answer(c, text)}
               onFocus={follow}
               onObjectBack={() => api.objectBack(c.id).then(refresh, (e) => setError(`Couldn't bring that back: ${e}`))}
+              onRepairPicture={role === "viewer" ? undefined : (view, error, knobs) => void api.repairPicture(c.id, view, error, knobs).catch(() => {})}
               onAddPaper={(paper) => addPaperPages(paper, "1-2", { x: c.x + c.w + GAP, y: c.y })}
               onAddLink={(url) => startFrom(url, { x: c.x + c.w + GAP, y: slotY(c.x + c.w + GAP, c.y) }).then(() => {})}
               onPlayVideo={(videoId, url) => playOnCanvas(c, videoId, url)}

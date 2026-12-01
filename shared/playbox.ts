@@ -35,9 +35,10 @@ Nothing outside the box: no network, no storage, no other page. Label what you d
 export function boxPage(origin: string): string {
   const src = (p: string) => `${origin}${p}`;
   return String.raw`<!doctype html><html><head><meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' ${src("/vendor/")}; style-src 'unsafe-inline' ${src("/vendor/")}; img-src data: blob:; font-src data:">
 <link rel="stylesheet" href="${src(VENDOR.jsxgraphCss)}">
-<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;font:13px system-ui,sans-serif}#pic{position:relative}#pic>*{display:block}.jxgbox{border:0!important;border-radius:0;background:transparent!important}.JXGtext,.JXGinfobox{font-family:system-ui,sans-serif!important}</style>
+<style>:root{color-scheme:light dark}html,body{margin:0;padding:0;background:transparent;overflow:hidden;font:13px system-ui,sans-serif}#pic{position:relative}#pic>*{display:block}.jxgbox{border:0!important;border-radius:0;background:transparent!important}.JXGtext,.JXGinfobox{font-family:system-ui,sans-serif!important}</style>
 <script src="${src(VENDOR.jsxgraph)}"></script>
 <script src="${src(VENDOR.d3)}"></script>
 </head><body><div id="pic"></div><script>` + FRAME_SCRIPT + `</script></body></html>`;

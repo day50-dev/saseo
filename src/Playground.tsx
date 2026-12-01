@@ -105,7 +105,7 @@ function Knob({ k, value, onChange }: { k: PlayKnob; value: Value; onChange: (v:
 }
 
 /** One picture: a locked box running the view's script with the knobs' values. */
-function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Values; onSaid: (s: Said[]) => void; onSet: (id: string, v: Value) => void }) {
+function Picture({ view, values, onSaid, onSet, onBroken }: { view: PlayView; values: Values; onSaid: (s: Said[]) => void; onSet: (id: string, v: Value) => void; onBroken?: (error: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
@@ -114,6 +114,19 @@ function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Valu
   // A frame that stops reporting in is stuck: it's removed, which ends its script.
   const [stopped, setStopped] = useState(false);
   const [tries, setTries] = useState(0);
+  // A failure is reported once, for the script to be rewritten from it (a fixed one replaces this picture).
+  const [asked, setAsked] = useState(false);
+  const askedOnce = useRef(false);
+  const brokenRef = useRef(onBroken);
+  brokenRef.current = onBroken;
+  const broke = (message: string) => {
+    setError(message);
+    if (brokenRef.current && !view.repaired && !askedOnce.current) {
+      askedOnce.current = true;
+      setAsked(true);
+      brokenRef.current(message);
+    }
+  };
   const latest = useRef({ values, onSaid, onSet });
   latest.current = { values, onSaid, onSet };
   const height = view.height ?? 320;
@@ -125,7 +138,8 @@ function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Valu
       if (ready.current ? Date.now() - heard.current > 2500 : Date.now() - born > 20000) {
         clearInterval(t);
         setStopped(true);
-        setError(ready.current ? "it took too long to draw, so it was stopped." : "the drawing box didn't load.");
+        if (ready.current) broke("it took too long to draw, so it was stopped.");
+        else setError("the drawing box didn't load.");
       }
     }, 500);
     return () => clearInterval(t);
@@ -143,7 +157,7 @@ function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Valu
       } else if (m.type === "done") {
         setError(null);
         latest.current.onSaid(Array.isArray(m.said) ? m.said.slice(0, 12) : []);
-      } else if (m.type === "error") setError(String(m.message ?? "The picture's script failed.").slice(0, 300));
+      } else if (m.type === "error") broke(String(m.message ?? "The picture's script failed.").slice(0, 300));
       else if (m.type === "set" && typeof m.id === "string") latest.current.onSet(m.id, m.value as Value);
     };
     addEventListener("message", on);
@@ -176,6 +190,7 @@ function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Valu
       {error && (
         <p className="fail small">
           This picture couldn't be drawn: {error}
+          {asked && <span className="muted"> Asking for a fix…</span>}
           {stopped && (
             <>
               {" "}
@@ -201,7 +216,14 @@ function Picture({ view, values, onSaid, onSet }: { view: PlayView; values: Valu
   );
 }
 
-export function PlaygroundView({ p }: { p: Playground }) {
+/** A short fingerprint of a script, so a rewritten one starts a fresh picture. */
+const fingerprint = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+};
+
+export function PlaygroundView({ p, onRepair }: { p: Playground; onRepair?: (view: string, error: string, knobs: Record<string, unknown>) => void }) {
   const [values, setValues] = useState<Values>(() => initial(p.knobs));
   const [said, setSaid] = useState<Record<string, Said[]>>({});
   const ids = useMemo(() => p.knobs.map((k) => k.id), [p.knobs]);
@@ -245,7 +267,16 @@ export function PlaygroundView({ p }: { p: Playground }) {
         </ul>
       )}
       {views.length ? (
-        views.map((v) => <Picture key={v.id} view={v} values={values} onSaid={(s) => setSaid((all) => ({ ...all, [v.id]: s }))} onSet={set} />)
+        views.map((v) => (
+          <Picture
+            key={`${v.id}:${fingerprint(v.script)}`}
+            view={v}
+            values={values}
+            onSaid={(s) => setSaid((all) => ({ ...all, [v.id]: s }))}
+            onSet={set}
+            onBroken={onRepair && ((error) => onRepair(v.id, error, values))}
+          />
+        ))
       ) : (
         <p className="muted small play-gap">There's nothing to draw for these settings.</p>
       )}

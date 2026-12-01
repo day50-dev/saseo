@@ -42,6 +42,7 @@ before(async () => {
     { id: "play0001", name: "Quadratic", items: [objectCard("q", { type: "playground", ...quadratic })] },
     { id: "play0002", name: "Logistic", items: [objectCard("l", { type: "playground", ...logistic })] },
     { id: "play0003", name: "Bridges", items: [objectCard("k", { type: "playground", ...konigsberg })] },
+    { id: "play0005", name: "Repair", items: [objectCard("fix", { type: "playground", title: "Needs a fix", knobs: [{ id: "r", label: "r", type: "range", min: 0, max: 4, step: 0.1, value: 2 }], views: [{ id: "v1", height: 160, script: "const board = kit.board(); board.setAttr({});" }] })] },
     {
       id: "play0004",
       name: "Misbehaving",
@@ -348,7 +349,18 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     await shot(p, "konigsberg");
     await p.context().close();
   });
+  test("a picture that fails asks for a fix, and the fixed one takes its place", async () => {
+    llm.on(/failed with this error/, { script: "kit.board({ boundingbox: [-1, 1, 1, -1] }); kit.say('Fixed', 'yes');" });
+    const p = await open("/c/play0005");
+    await p.getByText("Asking for a fix").waitFor({ timeout: 8000 });
+    await until(async () => (await readout(p, "Fixed").count()) === 1, 15000, "the fixed picture");
+    assert.equal(await p.getByText("couldn't be drawn").count(), 0, "the error is gone");
+    await p.context().close();
+  });
+
   test("a script can't reach the network, and one that never ends is stopped without freezing the page", async () => {
+    // A model that can't fix anything, so the stuck pictures stay stopped until Try again.
+    llm.on(/failed with this error/, {});
     const p = await open("/c/play0004");
     const asked: string[] = [];
     p.on("request", (r) => asked.push(r.url()));
@@ -359,6 +371,7 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     await p.getByLabel("n value").fill("2");
     assert.equal(await p.getByLabel("n value").inputValue(), "2", "the page still answers");
     // Try again, with the knob back where it doesn't hang: it draws.
+    await until(async () => (await p.getByRole("button", { name: "Try again" }).count()) === 2, 8000, "both pictures stopped");
     while (await p.getByRole("button", { name: "Try again" }).count()) await p.getByRole("button", { name: "Try again" }).first().click();
     await until(async () => (await readout(p, "Spun").count()) === 1 && (await p.getByText("took too long to draw").count()) === 0, 8000, "drawn again");
     assert.ok(!asked.some((u) => u.includes("from-the-box")), "nothing left the box");

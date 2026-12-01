@@ -21,6 +21,7 @@ before(async () => {
         explained("eig", "Eigenvectors", 0, 0, { h: 400 }),
         objectCard("g1", { type: "graph", title: "K4", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 3000, { h: 300 }),
         objectCard("g2", { type: "graph", title: "Petersen", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 4000, { h: 300 }),
+        objectCard("pg1", { type: "playground", title: "Broken", knobs: [{ id: "r", label: "r", type: "range", min: 0, max: 4, step: 0.1, value: 2 }], views: [{ id: "v1", script: "board.setAttr({});" }] }, 0, 5000, { h: 300 }),
       ],
     },
   ]);
@@ -119,6 +120,23 @@ describe("F-FIG: figures made from a card's conversation", () => {
     assert.deepEqual(pg.knobs.map((k) => k.id), ["a", "on"], "a range backwards and a bad id are dropped");
     assert.equal(pg.views[0].height, 520, "a height is kept within reason");
     assert.deepEqual(pg.readouts!.map((r) => r.label), ["Doubled"], "math Saseo can't read is dropped");
+  });
+
+  test("a picture that failed in a browser is rewritten once, from the error", async () => {
+    llm.on(/failed with this error/, { script: "kit.say('Fixed', 'yes');" });
+    const repair = () => s.api("POST", "/api/canvases/talk0001/cards/pg1/playground/repair", { view: "v1", error: "board.setAttr is not a function", knobs: { r: 3 } });
+    assert.equal((await repair()).status, 200);
+    const fixed = await until(async () => {
+      const c = (await items()).find((i) => i.id === "pg1")!;
+      return c.object?.type === "playground" && c.object.views[0].repaired ? c.object.views[0] : null;
+    }, 15000, "the rewrite");
+    assert.equal(fixed.script, "kit.say('Fixed', 'yes');");
+    const asked = llm.askedFor(/failed with this error/)[0].user;
+    assert.match(asked, /board\.setAttr is not a function/, "given the error");
+    assert.match(asked, /"r":3/, "and the knobs it failed at");
+    // Never twice: a rewrite that fails too stays as it is.
+    assert.equal(((await repair()).body as { already?: boolean }).already, true);
+    assert.equal(llm.askedFor(/failed with this error/).length, 1);
   });
 
   test("asking the plot card for a change redoes it in place, given the plot it had", async () => {

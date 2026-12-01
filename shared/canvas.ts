@@ -429,6 +429,8 @@ export interface PlayView {
   /** Height in pixels at the card's width (the width follows the card). */
   height?: number;
   script: string;
+  /** Its script failed in a browser and was rewritten once from the error (never again: no loops). */
+  repaired?: true;
 }
 
 /** A number that follows the knobs, worked out with Saseo's own math reader (no code runs). */

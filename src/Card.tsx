@@ -171,6 +171,8 @@ export function Card(props: {
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   /** Brings back what an object card held before a message redid it. */
   onObjectBack: () => void;
+  /** A playground's picture failed in this browser. */
+  onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => void;
   /** Opens this card's notebook in the panel beside the canvas. */
   onOpenNotebook: () => void;
   /** Pointer down on the header: start moving this card and the cards below it. */
@@ -492,7 +494,7 @@ export function Card(props: {
       {card.objectKind === "notebook" ? (
         <NotebookCard card={card} onOpen={props.onOpenNotebook} />
       ) : (
-        card.object && <ObjectView card={card} onAddPaper={props.onAddPaper} onExplain={props.onDescend} onAddLink={props.onAddLink} onPlayVideo={props.onPlayVideo} onPlaceImage={props.onPlaceImage} />
+        card.object && <ObjectView card={card} onRepairPicture={props.onRepairPicture} onAddPaper={props.onAddPaper} onExplain={props.onDescend} onAddLink={props.onAddLink} onPlayVideo={props.onPlayVideo} onPlaceImage={props.onPlaceImage} />
       )}
       {card.replaced && card.stage === "done" && (
         <button type="button" className="link small object-back" onPointerDown={(e) => e.stopPropagation()} onClick={props.onObjectBack}>
@@ -792,6 +794,7 @@ function NotebookCard({ card, onOpen }: { card: CardItem; onOpen: () => void }) 
 
 function ObjectView({
   card,
+  onRepairPicture,
   onAddPaper,
   onExplain,
   onAddLink,
@@ -799,6 +802,7 @@ function ObjectView({
   onPlaceImage,
 }: {
   card: CardItem;
+  onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => void;
   onPlayVideo?: (videoId: string, url: string) => void;
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   onAddPaper: (paper: Paper) => Promise<void>;
@@ -810,7 +814,7 @@ function ObjectView({
   if (o.type === "notebook") return null;
   if (o.type === "table") return <TableView table={o} />;
   if (o.type === "plot") return <PlotView title={o.title} caption={o.caption} plot={o.plot} />;
-  if (o.type === "playground") return <PlaygroundView p={o} />;
+  if (o.type === "playground") return <PlaygroundView p={o} onRepair={onRepairPicture} />;
   if (o.type === "graph") return <GraphView graph={o} />;
   if (o.type === "map")
     return (

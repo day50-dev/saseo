@@ -26,6 +26,7 @@ import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
+import { repairView } from "./playground.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listModels, runSearch, testLlm, testSystemOne, testTts } from "./providers.ts";
 import { addToLibrary, beginLink, finishLink, getLink, linkWithKey, listLibrary, safeBack, signInAvailable, unlink } from "./zotero.ts";
@@ -792,6 +793,38 @@ app.post("/api/canvases/:cid/cards/:id/object/back", async (c) => {
   if (card?.kind !== "card" || !card.replaced) return c.json({ error: "nothing to bring back" }, 409);
   const now = card.object ? { object: card.object, request: card.request, subject: card.subject } : undefined;
   await store.update(card.id, { object: card.replaced.object, request: card.replaced.request, subject: card.replaced.subject, stage: "done", replaced: now });
+  return c.json({ ok: true });
+});
+
+// A playground's picture failed in a reader's browser: its script is rewritten once, from the error.
+// Answers at once; the fixed picture arrives like any other change to the canvas.
+const repairing = new Set<string>();
+app.post("/api/canvases/:cid/cards/:id/playground/repair", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card" || card.object?.type !== "playground") return c.json({ error: "not a playground" }, 404);
+  const body = (await c.req.json()) as { view?: string; error?: string; knobs?: Record<string, unknown> };
+  const view = card.object.views.find((v) => v.id === body.view);
+  const error = typeof body.error === "string" ? body.error.trim().slice(0, 500) : "";
+  if (!view || !error) return c.json({ error: "which picture, and what went wrong" }, 400);
+  const key = `${store.id}:${card.id}:${view.id}`;
+  if (view.repaired || repairing.has(key)) return c.json({ ok: true, already: true });
+  repairing.add(key);
+  void (async () => {
+    try {
+      const script = await repairView(card.object as Extract<typeof card.object, { type: "playground" }>, view.id, error, body.knobs && typeof body.knobs === "object" ? body.knobs : {});
+      // The card as it is now (it may have changed meanwhile); a failed repair is marked too, so it isn't asked again.
+      const now = await store.findItem(card.id);
+      if (now?.kind !== "card" || now.object?.type !== "playground") return;
+      const views = now.object.views.map((v) => (v.id === view.id && v.script === view.script ? { ...v, ...(script ? { script } : {}), repaired: true as const } : v));
+      await store.update(card.id, { object: { ...now.object, views } });
+    } catch (err) {
+      console.error("repairing a playground picture:", err);
+    } finally {
+      repairing.delete(key);
+    }
+  })();
   return c.json({ ok: true });
 });
 

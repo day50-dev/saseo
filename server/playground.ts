@@ -193,3 +193,29 @@ export async function makePlayground(request: string, about: string, previous?: 
   if (!read.playground.views.length) throw new Error("The picture's script couldn't be read. Try again.");
   return read.playground;
 }
+
+/**
+ * A picture whose script failed in a reader's browser (a method the library doesn't have, say): the
+ * model gets the playground and the exact error, and rewrites that one script. Null when it can't.
+ */
+export async function repairView(pg: Playground, viewId: string, error: string, knobs: Record<string, unknown>): Promise<string | null> {
+  const view = pg.views.find((v) => v.id === viewId);
+  if (!view) return null;
+  const config = await loadConfig();
+  const ask = [
+    `The playground:\n${JSON.stringify(pg).slice(0, 14000)}`,
+    `In the browser, the view "${viewId}" failed with this error:\n${error.slice(0, 500)}`,
+    `The knobs were: ${JSON.stringify(knobs).slice(0, 600)}`,
+    `Rewrite that view's script so it works. Use only methods you are sure exist in JSXGraph 1.14 and D3 7, or draw it another way you are sure of (a plain canvas works too). Return JSON only: {"script": "..."}`,
+  ].join("\n\n");
+  try {
+    const r = await chatJson<{ script?: string }>(config.llm, [
+      { role: "system", content: PLAYGROUND },
+      { role: "user", content: ask },
+    ]);
+    const script = typeof r.script === "string" ? r.script.slice(0, 16000) : "";
+    return script.trim() && !parses(script) ? script : null;
+  } catch {
+    return null;
+  }
+}

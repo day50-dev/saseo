@@ -137,6 +137,9 @@ export function canvasApi(cid: string) {
       post(`${base}/cards/${cardId}/extend`, body).then((r) => json<{ ext: Extension }>(r)),
     unextend: (cardId: string, extId: string) => post(`${base}/cards/${cardId}/extend/${extId}/remove`, {}).then((r) => json<{ removed: string[]; taken: Extension[] }>(r)),
     /** Brings back what an object card held before it was redone (swapping, so it can go again). */
+    /** A playground's picture failed here: asks for its script to be rewritten from the error (once). */
+    repairPicture: (cardId: string, view: string, error: string, knobs: Record<string, unknown>) =>
+      post(`${base}/cards/${cardId}/playground/repair`, { view, error, knobs }).then((r) => json<{ ok: true }>(r)),
     objectBack: (cardId: string) => post(`${base}/cards/${cardId}/object/back`, {}).then((r) => json<{ ok: true }>(r)),
     /** A goal of your own, or one that something needs. */
     addGoal: (text: string, parentId?: string) => post(`${base}/goals`, { text, parentId }).then((r) => json<{ goal: Goal }>(r)),
