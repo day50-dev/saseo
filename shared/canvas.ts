@@ -466,9 +466,17 @@ export interface PlayView {
   /** Height in pixels at the card's width (the width follows the card). */
   height?: number;
   script: string;
-  /** Its script failed in a browser and was rewritten once from the error (never again: no loops). */
+  /** Older pictures: rewritten once from an error. Counts as one repair. */
   repaired?: true;
+  /** How many times its script was rewritten from an error in a browser (at most PLAY_REPAIRS). */
+  repairs?: number;
+  /** The errors it was rewritten from, latest last, so a rewrite knows what earlier ones got wrong. */
+  errors?: string[];
 }
+
+/** A picture that fails is rewritten from its error at most this many times, so it can't loop. */
+export const PLAY_REPAIRS = 3;
+export const repairsOf = (v: { repaired?: true; repairs?: number }) => v.repairs ?? (v.repaired ? 1 : 0);
 
 /** A number that follows the knobs, worked out with Saseo's own math reader (no code runs). */
 export interface PlayReadout {

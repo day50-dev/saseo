@@ -2,7 +2,7 @@
 // the pictures (each drawn by the model's script in a locked box), and numbers that follow the
 // knobs. Turning a knob is yours alone: nothing is saved to the canvas, and Reset puts it back.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PlayKnob, PlayView, PlayWhen, Playground } from "../shared/canvas.ts";
+import { PLAY_REPAIRS, type PlayKnob, type PlayView, type PlayWhen, type Playground, repairsOf } from "../shared/canvas.ts";
 import { compile } from "../shared/expr.ts";
 import { boxPage } from "../shared/playbox.ts";
 import { withMath } from "./MathText.tsx";
@@ -121,7 +121,7 @@ function Picture({ view, values, onSaid, onSet, onBroken }: { view: PlayView; va
   brokenRef.current = onBroken;
   const broke = (message: string) => {
     setError(message);
-    if (brokenRef.current && !view.repaired && !askedOnce.current) {
+    if (brokenRef.current && repairsOf(view) < PLAY_REPAIRS && !askedOnce.current) {
       askedOnce.current = true;
       setAsked(true);
       brokenRef.current(message);

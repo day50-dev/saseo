@@ -122,21 +122,29 @@ describe("F-FIG: figures made from a card's conversation", () => {
     assert.deepEqual(pg.readouts!.map((r) => r.label), ["Doubled"], "math Saseo can't read is dropped");
   });
 
-  test("a picture that failed in a browser is rewritten once, from the error", async () => {
-    llm.on(/failed with this error/, { script: "kit.say('Fixed', 'yes');" });
-    const repair = () => s.api("POST", "/api/canvases/talk0001/cards/pg1/playground/repair", { view: "v1", error: "board.setAttr is not a function", knobs: { r: 3 } });
-    assert.equal((await repair()).status, 200);
-    const fixed = await until(async () => {
+  test("a picture that failed in a browser is rewritten from the error, up to three times, each told the earlier errors", async () => {
+    let n = 0;
+    llm.on(/failed with this error/, () => ({ script: `kit.say('Try', '${++n}');` }));
+    const view = async () => {
       const c = (await items()).find((i) => i.id === "pg1")!;
-      return c.object?.type === "playground" && c.object.views[0].repaired ? c.object.views[0] : null;
-    }, 15000, "the rewrite");
-    assert.equal(fixed.script, "kit.say('Fixed', 'yes');");
-    const asked = llm.askedFor(/failed with this error/)[0].user;
-    assert.match(asked, /board\.setAttr is not a function/, "given the error");
-    assert.match(asked, /"r":3/, "and the knobs it failed at");
-    // Never twice: a rewrite that fails too stays as it is.
-    assert.equal(((await repair()).body as { already?: boolean }).already, true);
-    assert.equal(llm.askedFor(/failed with this error/).length, 1);
+      return c.object?.type === "playground" ? c.object.views[0] : null;
+    };
+    const repair = (error: string) => s.api("POST", "/api/canvases/talk0001/cards/pg1/playground/repair", { view: "v1", error, knobs: { r: 3 } });
+    for (const [i, error] of ["board.setAttr is not a function", "Can't create line with parent types", "Parse error on line 1"].entries()) {
+      assert.equal((await repair(error)).status, 200);
+      await until(async () => ((await view())?.repairs === i + 1 ? true : null), 15000, `rewrite ${i + 1}`);
+    }
+    const v = (await view())!;
+    assert.equal(v.script, "kit.say('Try', '3');");
+    assert.deepEqual(v.errors, ["board.setAttr is not a function", "Can't create line with parent types", "Parse error on line 1"]);
+    const asked = llm.askedFor(/failed with this error/);
+    assert.match(asked[0].user, /board\.setAttr is not a function/, "given the error");
+    assert.match(asked[0].user, /"r":3/, "and the knobs it failed at");
+    assert.doesNotMatch(asked[0].user, /Earlier rewrites/, "the first has nothing earlier");
+    assert.match(asked[2].user, /Earlier rewrites[\s\S]*setAttr[\s\S]*Can't create line/, "the third knows what the first two got wrong");
+    // Not a fourth time: it can't loop.
+    assert.equal(((await repair("still broken")).body as { already?: boolean }).already, true);
+    assert.equal(llm.askedFor(/failed with this error/).length, 3);
   });
 
   test("asking the plot card for a change redoes it in place, given the plot it had", async () => {

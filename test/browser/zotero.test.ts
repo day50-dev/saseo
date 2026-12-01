@@ -1,6 +1,8 @@
 // F-ZOTERO in the page, on a server not registered as a Zotero app: the Zotero page offers only a
 // pasted key, explains where to make one, and shows Zotero's refusal plainly; a good key links it.
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, describe, test } from "node:test";
@@ -25,8 +27,9 @@ await new Promise<void>((r) => zServer.listen(0, "127.0.0.1", () => r()));
 const llm = await fakeLlm();
 let s: TestServer;
 let browser: Browser;
+let env: Record<string, string>;
 before(async () => {
-  const env = testEnv(llm.url, { ZOTERO_API_URL: `http://127.0.0.1:${(zServer.address() as AddressInfo).port}` });
+  env = testEnv(llm.url, { ZOTERO_API_URL: `http://127.0.0.1:${(zServer.address() as AddressInfo).port}` });
   seed(env.LIBRARIAN_DATA, [
     { id: "zsrc0001", name: "Sources", items: [explained("z1", "Transformers", 0, 0, { sources: [{ n: 1, url: "https://arxiv.org/abs/1706.03762", title: "Attention Is All You Need", snippet: "", searcher: "keenable" }] })] },
   ]);
@@ -66,5 +69,24 @@ describe("F-ZOTERO: connecting with a key you made", () => {
     await done.waitFor();
     assert.equal((await done.textContent())?.trim(), "Ⓩ✓");
     await p.context().close();
+  });
+});
+
+describe("F-ZOTERO: Zotero's own sign-in", () => {
+  test("opens in a tab of its own, so the page you were on stays", async () => {
+    // Registered as a Zotero app (read each time, so no restart).
+    writeFileSync(path.join(env.LIBRARIAN_DATA, "zotero-app.json"), JSON.stringify({ key: "appkey", secret: "appsecret" }));
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    const p = await ctx.newPage();
+    await p.goto(`${s.url}/zotero`);
+    // The library linked above is the same reader's (one person, no accounts): disconnect it first.
+    p.once("dialog", (d) => void d.accept());
+    await p.getByRole("button", { name: "Disconnect" }).click();
+    await p.getByRole("button", { name: "Connect your Zotero library" }).waitFor();
+    const [tab] = await Promise.all([ctx.waitForEvent("page"), p.getByRole("button", { name: "Connect your Zotero library" }).click()]);
+    await tab.waitForLoadState();
+    assert.match(tab.url(), /\/api\/zotero\/connect|zotero/, "the sign-in, in the new tab");
+    assert.equal(new URL(p.url()).pathname, "/zotero", "this page didn't go anywhere");
+    await ctx.close();
   });
 });

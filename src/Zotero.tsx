@@ -27,8 +27,12 @@ export interface ToZotero {
 }
 
 /** Off to Zotero's sign-in; back to `back` (this page, by default) afterwards. */
+/**
+ * Zotero's sign-in opens in a tab of its own, so you don't lose your place here. It comes back to
+ * Saseo in that tab when it's done; this one checks again when you return to it.
+ */
 export function connectZotero(back = location.pathname) {
-  location.href = `/api/zotero/connect?back=${encodeURIComponent(back)}`;
+  window.open(`/api/zotero/connect?back=${encodeURIComponent(back)}`, "_blank");
 }
 
 async function json<T>(res: Response): Promise<T> {

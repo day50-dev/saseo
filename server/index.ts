@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, type Goal, type ImageItem, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -827,7 +827,8 @@ app.post("/api/canvases/:cid/cards/:id/object/back", async (c) => {
   return c.json({ ok: true });
 });
 
-// A playground's picture failed in a reader's browser: its script is rewritten once, from the error.
+// A playground's picture failed in a reader's browser: its script is rewritten from the error, up to
+// PLAY_REPAIRS times, each rewrite told what the earlier ones got wrong.
 // Answers at once; the fixed picture arrives like any other change to the canvas.
 const repairing = new Set<string>();
 app.post("/api/canvases/:cid/cards/:id/playground/repair", async (c) => {
@@ -840,15 +841,18 @@ app.post("/api/canvases/:cid/cards/:id/playground/repair", async (c) => {
   const error = typeof body.error === "string" ? body.error.trim().slice(0, 500) : "";
   if (!view || !error) return c.json({ error: "which picture, and what went wrong" }, 400);
   const key = `${store.id}:${card.id}:${view.id}`;
-  if (view.repaired || repairing.has(key)) return c.json({ ok: true, already: true });
+  if (repairsOf(view) >= PLAY_REPAIRS || repairing.has(key)) return c.json({ ok: true, already: true });
   repairing.add(key);
   void (async () => {
     try {
-      const script = await repairView(card.object as Extract<typeof card.object, { type: "playground" }>, view.id, error, body.knobs && typeof body.knobs === "object" ? body.knobs : {});
+      const script = await repairView(card.object as Extract<typeof card.object, { type: "playground" }>, view.id, error, body.knobs && typeof body.knobs === "object" ? body.knobs : {}, view.errors ?? []);
       // The card as it is now (it may have changed meanwhile); a failed repair is marked too, so it isn't asked again.
       const now = await store.findItem(card.id);
       if (now?.kind !== "card" || now.object?.type !== "playground") return;
-      const views = now.object.views.map((v) => (v.id === view.id && v.script === view.script ? { ...v, ...(script ? { script } : {}), repaired: true as const } : v));
+      // Counted even when no usable rewrite came back, so it can't be asked forever.
+      const views = now.object.views.map((v) =>
+        v.id === view.id && v.script === view.script ? { ...v, ...(script ? { script } : {}), repairs: repairsOf(v) + 1, errors: [...(v.errors ?? []), error].slice(-PLAY_REPAIRS) } : v,
+      );
       await store.update(card.id, { object: { ...now.object, views } });
     } catch (err) {
       console.error("repairing a playground picture:", err);

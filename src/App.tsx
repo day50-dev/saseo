@@ -32,6 +32,15 @@ export function App() {
     })().catch((e) => setError(String(e)));
   }, []);
 
+  // Back from another tab (Zotero's sign-in, say): what's linked to you may have changed there.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === "visible") fetchMe().then(setMe, () => {});
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
+
   if (error) return <p className="error">Couldn't reach the server: {error}</p>;
   if (!me) return <p className="muted" style={{ padding: 32 }}>Loading…</p>;
   if (route.page === "signin" || (me.accounts && !me.user)) return <SignIn providers={me.providers} anonymous={Boolean(me.user?.anonymous)} />;
