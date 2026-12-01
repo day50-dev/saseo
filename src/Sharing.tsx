@@ -1,9 +1,9 @@
 // Sharing a canvas, and coming back to what others changed on it.
-// - ShareDialog: the owner makes a link (to edit, or only to view), copies it, removes it, and sees
-//   who has joined (and can take them off).
+// - ShareDialog: opens on a link's QR code (made on the spot), then who it lets do what, then the
+//   link to copy; and who has joined (the owner can take them off).
 // - ChangesPanel: what other people did since you last looked, one line per thing, each with Show,
 //   Undo (where there's a plain way back) and Keep. The same changes are marked on the canvas.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import type { Change, Member, ShareLink } from "../shared/canvas.ts";
 import { when } from "./Note.tsx";
@@ -33,14 +33,13 @@ function LinkQr({ url }: { url: string }) {
       live = false;
     };
   }, [url]);
-  return (
-    <div className="share-qr">
-      <div className="share-qr-code" role="img" aria-label="QR code of the link" dangerouslySetInnerHTML={{ __html: svg }} />
-      <p className="muted small">Point your phone's camera at this to open the canvas there.</p>
-    </div>
-  );
+  return <div className="share-qr-code" role="img" aria-label="QR code of the link" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
+/**
+ * Share opens on the QR code of a link, made on the spot if there isn't one yet; below it, who the
+ * link lets do what (adding and changing things, unless you pick only looking), then the link itself.
+ */
 export function ShareDialog(props: {
   name: string;
   links: ShareLink[];
@@ -51,14 +50,35 @@ export function ShareDialog(props: {
   onClose: () => void;
 }) {
   const [role, setRole] = useState<ShareLink["role"]>("editor");
-  const [copied, setCopied] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [qr, setQr] = useState<string | null>(null);
-  const copy = async (token: string) => {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [making, setMaking] = useState(false);
+  // One link per setting is made for you, once: removing it doesn't make another until you ask.
+  const asked = useRef(new Set<ShareLink["role"]>());
+  const link = props.links.find((l) => l.role === role);
+  const others = props.links.filter((l) => l !== link);
+  const make = async (r: ShareLink["role"]) => {
+    asked.current.add(r);
+    setFailed(false);
+    setMaking(true);
     try {
-      await navigator.clipboard.writeText(linkUrl(token, props.name));
-      setCopied(token);
-      setTimeout(() => setCopied((c) => (c === token ? null : c)), 1500);
+      await props.onAddLink(r);
+    } catch {
+      setFailed(true);
+    } finally {
+      setMaking(false);
+    }
+  };
+  useEffect(() => {
+    if (!link && !asked.current.has(role)) void make(role);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, link]);
+  const url = link ? linkUrl(link.token, props.name) : "";
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
     } catch {
       // No clipboard (an insecure page): the link is selectable in its box.
     }
@@ -72,53 +92,51 @@ export function ShareDialog(props: {
             ×
           </button>
         </div>
-        <p className="muted small">Anyone with a link can join. What they change is marked as theirs, and you'll see it when you come back.</p>
-        <div className="share-new">
-          <label>
+        <div className="share-main">
+          {link ? <LinkQr url={url} /> : <div className="share-qr-code share-qr-wait">{making ? "Making a link…" : failed ? "Couldn't make a link." : "No link yet."}</div>}
+          <p className="muted small">Point a phone's camera at it to open the canvas there.</p>
+          <label className="share-role-pick">
             Anyone with the link can{" "}
             <select value={role} onChange={(e) => setRole(e.target.value as ShareLink["role"])}>
               <option value="editor">add and change things</option>
               <option value="viewer">only look</option>
             </select>
           </label>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await props.onAddLink(role);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Make a link
-          </button>
+          {link ? (
+            <div className="share-link-row">
+              <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Share link" />
+              <button type="button" className="secondary" onClick={copy}>
+                {copied ? "Copied ✓" : "Copy"}
+              </button>
+            </div>
+          ) : (
+            !making && (
+              <button type="button" onClick={() => make(role)}>
+                Make a link
+              </button>
+            )
+          )}
+          {link && (
+            <button type="button" className="link share-remove" title="Whoever joined with it stays" onClick={() => props.onRemoveLink(link.token)}>
+              Stop this link working
+            </button>
+          )}
         </div>
-        {props.links.length > 0 && (
-          <ul className="share-links">
-            {props.links.map((l) => (
-              <li key={l.token}>
-                <div className="share-link-row">
+        {others.length > 0 && (
+          <>
+            <h3>Other links</h3>
+            <ul className="share-links">
+              {others.map((l) => (
+                <li key={l.token} className="share-link-row">
                   <span className="share-role">{l.role === "editor" ? "Can edit" : "Can view"}</span>
-                  <input readOnly value={linkUrl(l.token, props.name)} onFocus={(e) => e.target.select()} aria-label="Share link" />
-                  <button type="button" className="secondary" onClick={() => copy(l.token)}>
-                    {copied === l.token ? "Copied ✓" : "Copy"}
-                  </button>
-                </div>
-                <div className="share-link-tools">
-                  <button type="button" className="link" aria-pressed={qr === l.token} onClick={() => setQr((q) => (q === l.token ? null : l.token))}>
-                    {qr === l.token ? "Hide the QR code" : "QR code"}
-                  </button>
+                  <input readOnly value={linkUrl(l.token, props.name)} onFocus={(e) => e.target.select()} aria-label="Other share link" />
                   <button type="button" className="link" title="Stop this link working (whoever joined with it stays)" onClick={() => props.onRemoveLink(l.token)}>
                     Remove
                   </button>
-                </div>
-                {qr === l.token && <LinkQr url={linkUrl(l.token, props.name)} />}
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         <h3>People</h3>
         {props.members.length === 0 ? (

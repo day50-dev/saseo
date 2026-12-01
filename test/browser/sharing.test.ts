@@ -42,22 +42,26 @@ describe("F-SHARE: sharing in the page", () => {
     await op.goto(`${s.url}/c/${cid}`);
     await op.locator(".note-item").waitFor();
 
-    // Share → a link that lets them edit.
+    // Share opens straight on a QR code, of a link made on the spot that lets them edit.
     await op.getByRole("button", { name: /^Share/ }).click();
-    await op.getByRole("button", { name: "Make a link" }).click();
-    const url = await op.locator(".share-links input").inputValue();
-    assert.match(url, /\/s\/[\w-]+\/yugoslavia$/, "the canvas's name after the token");
-    // The same link as a QR code, to open it on a phone.
-    await op.getByRole("button", { name: "QR code" }).click();
     const qr = op.getByRole("img", { name: "QR code of the link" });
     await qr.locator("svg").waitFor();
+    assert.equal(await op.getByLabel("Anyone with the link can").inputValue(), "editor", "adding and changing things, unless you pick otherwise");
+    const url = await op.getByLabel("Share link", { exact: true }).inputValue();
+    assert.match(url, /\/s\/[\w-]+\/yugoslavia$/, "the canvas's name after the token");
     const modules = (svg: string) => /stroke="#000000" d="([^"]+)"/.exec(svg)?.[1];
     assert.equal(modules(await qr.innerHTML()), modules(await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" })), "the QR code says the link");
     await shot(owner, "1-share");
     // On a phone, the link keeps its width.
     await op.setViewportSize({ width: 390, height: 844 });
-    assert.ok((await op.locator(".share-links input").boundingBox())!.width > 200, "the link is readable on a phone");
+    assert.ok((await op.getByLabel("Share link", { exact: true }).boundingBox())!.width > 200, "the link is readable on a phone");
     await shot(owner, "1-share-phone");
+    // Picking only looking shows a view-only link's code; going back shows the first one, not a third.
+    await op.getByLabel("Anyone with the link can").selectOption("viewer");
+    await op.waitForFunction((u) => (document.querySelector("[aria-label='Share link']") as HTMLInputElement | null)?.value !== u && !!(document.querySelector("[aria-label='Share link']") as HTMLInputElement | null)?.value, url);
+    await op.getByLabel("Anyone with the link can").selectOption("editor");
+    assert.equal(await op.getByLabel("Share link", { exact: true }).inputValue(), url);
+    assert.equal(await op.getByLabel("Other share link").count(), 1, "the view-only link is listed below");
     await op.setViewportSize({ width: 1400, height: 900 });
     await op.keyboard.press("Escape");
     await op.locator(".panel-backdrop").click({ position: { x: 5, y: 5 } });
