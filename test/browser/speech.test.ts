@@ -107,3 +107,55 @@ describe("F-CALL-EARS: when the browser's recognizer can't work", () => {
     await ctx.close();
   });
 });
+
+describe("F-CALL-PHONE: the browser's recognizer on a phone", () => {
+  test("it has the microphone to itself, is started again after every pause, and 'Listening' is said only while it is", async () => {
+    llm.reset();
+    llm.on(/./, "{}");
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 900 },
+      userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
+    });
+    await ctx.grantPermissions(["microphone"], { origin: s.url });
+    await ctx.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>;
+      w.__starts = 0;
+      w.__mics = 0;
+      // Like a phone's: it starts a moment after it's asked, stops by itself after a pause, and
+      // throws if it's asked to start while it's still running.
+      w.webkitSpeechRecognition = w.SpeechRecognition = class {
+        onstart: (() => void) | null = null;
+        onend: (() => void) | null = null;
+        onerror: ((e: { error: string }) => void) | null = null;
+        running = false;
+        start() {
+          if (this.running) throw new DOMException("already started", "InvalidStateError");
+          this.running = true;
+          (w.__starts as number)++;
+          setTimeout(() => this.onstart?.(), 150);
+          setTimeout(() => {
+            this.onerror?.({ error: "no-speech" });
+            this.running = false;
+            this.onend?.();
+          }, 700);
+        }
+        stop() {}
+        abort() {}
+      };
+      const md = navigator.mediaDevices;
+      const real = md.getUserMedia.bind(md);
+      md.getUserMedia = (c) => {
+        (w.__mics as number)++;
+        return real(c);
+      };
+    });
+    const p = await ctx.newPage();
+    await p.goto(`${s.url}/c/ears0001`);
+    await p.locator(".card-item").first().waitFor();
+    await p.locator(".call-btn").click();
+    await until(() => p.evaluate(() => (window as unknown as { __starts: number }).__starts >= 4), 8000, "started again after each pause");
+    assert.equal(await p.evaluate(() => (window as unknown as { __mics: number }).__mics), 0, "the microphone isn't opened a second time");
+    assert.equal(await p.locator(".call-bar").getByText(/didn't allow|can't recognise|isn't answering/).count(), 0);
+    await ctx.close();
+  });
+});

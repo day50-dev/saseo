@@ -137,6 +137,7 @@ type Recognition = {
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onspeechstart: (() => void) | null;
+  onstart: (() => void) | null;
 };
 /** Whether a call can happen here: something to hear you, and something to speak. */
 export const canCallWith = (server?: { tts: boolean; stt: boolean }) =>
@@ -722,6 +723,7 @@ export function CallBar({
       }
     };
     rec.onerror = (e) => {
+      // "no-speech" and "aborted" only end this stretch of listening; onend starts the next.
       if (e.error === "not-allowed") {
         stopped = true;
         stopMeter();
@@ -735,10 +737,34 @@ export function CallBar({
         else setError("This browser can't recognise speech here. Try Chrome or Edge.");
       }
     };
-    // It stops by itself after a while; for the whole call it keeps being restarted.
-    rec.onend = () => {
-      if (!stopped) setTimeout(() => !stopped && rec.start(), 100);
+    // It stops by itself after a while (on a phone, after every pause); for the whole call it keeps
+    // being started again. "Listening" is said only while it really is: when it's off for more than a
+    // moment, the call says it's opening the microphone, until it's back.
+    let live = false;
+    let offSince = Date.now();
+    const begin = () => {
+      if (stopped || live) return;
+      try {
+        rec.start();
+      } catch {
+        // Still winding down from the last stretch: try again shortly.
+        setTimeout(begin, 300);
+      }
     };
+    rec.onstart = () => {
+      live = true;
+      if (stateRef.current === "starting") setState(muted.current ? "muted" : "listening");
+    };
+    rec.onend = () => {
+      live = false;
+      offSince = Date.now();
+      if (!stopped) setTimeout(begin, 100);
+    };
+    const watch = setInterval(() => {
+      if (stopped || live || Date.now() - offSince < 1500) return;
+      if (stateRef.current === "listening") setState("starting");
+      begin();
+    }, 500);
     // The recognizer says nothing about what the microphone hears, so the call measures it too:
     // for the level meter, and to notice a recognizer that never answers (some browsers' don't,
     // without any error): after a few seconds of you talking and nothing back, the server's takes over.
@@ -753,6 +779,9 @@ export function CallBar({
       void meterCtx?.close().catch(() => {});
     };
     void (async () => {
+      // On a phone the microphone has one holder at a time: opened again here, it would cut off the
+      // recognizer. There, the recognizer alone hears you.
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return;
       try {
         meterStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       } catch {
@@ -789,12 +818,13 @@ export function CallBar({
         }
       }, 80);
     })();
-    rec.start();
-    setState("listening");
+    setState("starting");
+    begin();
     return () => {
       stopped = true;
       stopMeter();
       clearInterval(tick);
+      clearInterval(watch);
       rec.abort();
       hush();
     };

@@ -300,10 +300,13 @@ async function open(path: string, width = 1600, height = 1000): Promise<Page> {
   await ctx.addInitScript(() => {
     const w = window as unknown as Record<string, unknown>;
     w.webkitSpeechRecognition = w.SpeechRecognition = class {
+      onstart: (() => void) | null = null;
       constructor() {
         w.__rec = this;
       }
-      start() {}
+      start() {
+        setTimeout(() => this.onstart?.(), 0);
+      }
       stop() {}
       abort() {}
     };
