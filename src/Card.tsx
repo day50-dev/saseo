@@ -401,7 +401,7 @@ export function Card(props: {
           props.onGrab(e);
         }}
       >
-        {/* The buttons float at the start of the title, so a long title's later lines run under them. */}
+        {/* The controls on the top row; the title on its own row under them. */}
         <div className="card-head-main">
         <span className="card-tools">
         <button

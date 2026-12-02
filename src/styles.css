@@ -279,9 +279,12 @@ kbd {
 .remove-btn.on-image:hover { opacity: 1; }
 .remove-btn.on-region { position: absolute; right: -11px; top: -11px; }
 /* The head's buttons float at the start of the title's first line; a long title wraps under them. */
-.card-head-main { flex: 1; min-width: 0; }
-.card-head-main h3 { line-height: 22px; overflow-wrap: anywhere; }
-.card-tools { float: left; display: inline-flex; align-items: center; gap: 8px; height: 22px; margin-right: 8px; }
+/* The top row is the card's controls (with room for more); the title gets a row of its own under them. */
+.card-head { flex-wrap: wrap; align-items: center; row-gap: 6px; }
+.card-head-main { display: contents; }
+.card-tools { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; height: 22px; }
+.card-head-main h3 { order: 1; flex: 0 0 100%; line-height: 22px; overflow-wrap: anywhere; }
+.card-head-main h3:empty { display: none; }
 
 .card-error { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; }
 .card-error p { margin: 4px 0 0; flex: 1; overflow-wrap: anywhere; }
@@ -1599,3 +1602,14 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .chat-edit { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .chat-edit textarea { width: 100%; min-height: 60px; box-sizing: border-box; font: inherit; }
 .chat-edit-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ---- Find on the canvas (/) ---- */
+.find-bar {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+.find-bar input { width: min(280px, 50vw); border: none; background: transparent; color: var(--text); font: inherit; outline: none; }
+.find-count { min-width: 64px; text-align: right; margin-right: 4px; white-space: nowrap; }
+::highlight(find) { background-color: color-mix(in srgb, #e0b000 35%, transparent); }
+::highlight(find-now) { background-color: #f0a000; color: #000; }

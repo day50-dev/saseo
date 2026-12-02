@@ -1,3 +1,4 @@
+import { FindBar } from "./FindBar.tsx";
 import { GoalsPanel } from "./GoalsPanel.tsx";
 import type { MarkFor } from "./marks.ts";
 import { Logo } from "./Logo.tsx";
@@ -200,6 +201,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const imgRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
+  // Find on the canvas, opened with /.
+  const [finding, setFinding] = useState(false);
   // Holding Space pans from anywhere, even over a slide (where a drag draws a box).
   const panning = spaceHeld;
   // Below this zoom the words are too small to read: cards offer Move or Select text on hover.
@@ -218,6 +221,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       } else if (e.key === "n" || e.key === "N") {
         e.preventDefault();
         startNoteRef.current();
+      } else if (e.key === "/") {
+        e.preventDefault();
+        setFinding(true);
       }
     };
     const up = (e: KeyboardEvent) => e.key === " " && setSpaceHeld(false);
@@ -2343,6 +2349,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <div className="start-dock">
             <StartBox onStart={startFrom} onClose={() => setDockOpen(false)} onArxiv={(q) => setArxivOpen(q)} />
           </div>
+        )}
+        {finding && (
+          <FindBar
+            world={() => stageRef.current?.querySelector(".world") ?? null}
+            stage={() => stageRef.current}
+            view={view}
+            setView={setView}
+            changed={items}
+            onClose={() => setFinding(false)}
+          />
         )}
         <div
           className="world"

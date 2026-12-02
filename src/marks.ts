@@ -25,8 +25,8 @@ function repaint(kind: Kind) {
   else reg.delete(kind);
 }
 
-/** Finds the first place each phrase appears in the text under `roots`, ignoring differences in whitespace. */
-export function findPhrases(roots: (Element | null)[], phrases: string[]): Range[] {
+/** The text under `roots` as one lowercase string with whitespace collapsed, and where each character came from. */
+function flatten(roots: (Element | null)[]): { flat: string; from: { node: Text; at: number }[] } {
   const nodes: Text[] = [];
   for (const root of roots) {
     if (!root) continue;
@@ -36,7 +36,6 @@ export function findPhrases(roots: (Element | null)[], phrases: string[]): Range
     });
     for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n as Text);
   }
-  // One flat string with whitespace collapsed, and where each of its characters came from.
   let flat = "";
   const from: { node: Text; at: number }[] = [];
   for (const node of nodes) {
@@ -53,18 +52,38 @@ export function findPhrases(roots: (Element | null)[], phrases: string[]): Range
       from.push({ node, at: s.length });
     }
   }
+  return { flat, from };
+}
+
+function rangeOf(from: { node: Text; at: number }[], i: number, length: number): Range {
+  const a = from[i];
+  const b = from[i + length - 1];
+  const r = document.createRange();
+  r.setStart(a.node, a.at);
+  r.setEnd(b.node, Math.min(b.at + 1, b.node.length));
+  return r;
+}
+
+/** Every place the words appear under `roots`, in document order, ignoring case and differences in whitespace. */
+export function findAll(roots: (Element | null)[], words: string, limit = 2000): Range[] {
+  const p = words.replace(/\s+/g, " ").trim().toLowerCase();
+  if (!p) return [];
+  const { flat, from } = flatten(roots);
+  const out: Range[] = [];
+  for (let i = flat.indexOf(p); i >= 0 && out.length < limit; i = flat.indexOf(p, i + p.length)) out.push(rangeOf(from, i, p.length));
+  return out;
+}
+
+/** Finds the first place each phrase appears in the text under `roots`, ignoring differences in whitespace. */
+export function findPhrases(roots: (Element | null)[], phrases: string[]): Range[] {
+  const { flat, from } = flatten(roots);
   const ranges: Range[] = [];
   for (const phrase of phrases) {
     const p = phrase.replace(/\s+/g, " ").trim().toLowerCase();
     if (p.length < 2) continue;
     const i = flat.indexOf(p);
     if (i < 0) continue;
-    const a = from[i];
-    const b = from[i + p.length - 1];
-    const r = document.createRange();
-    r.setStart(a.node, a.at);
-    r.setEnd(b.node, Math.min(b.at + 1, b.node.length));
-    ranges.push(r);
+    ranges.push(rangeOf(from, i, p.length));
   }
   return ranges;
 }

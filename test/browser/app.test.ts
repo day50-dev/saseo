@@ -597,6 +597,44 @@ describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
   });
 });
 
+describe("F-FIND: / finds words on the canvas", () => {
+  test("marks every place as it's typed, and Enter goes to each one zoomed in to read", async () => {
+    const p = await open("/c/link0002");
+    await p.locator(cardSel("t1")).waitFor();
+    await p.locator(".stage").click({ position: { x: 5, y: 5 } });
+    await p.keyboard.press("/");
+    const bar = p.locator(".find-bar input");
+    await bar.waitFor();
+    await bar.fill("wave height");
+    await until(async () => /found/.test((await p.locator(".find-count").textContent()) ?? ""), 3000, "found as typed");
+    const n = Number(/(\d+)/.exec((await p.locator(".find-count").textContent())!)![1]);
+    assert.ok(n >= 3, `in both cards: ${n}`);
+    assert.ok(await p.evaluate(() => (CSS as unknown as { highlights: Map<string, unknown> }).highlights.has("find")), "marked");
+    const zoom = () => p.locator(".world").evaluate((w) => Number(getComputedStyle(w).getPropertyValue("--zoom")));
+    await bar.press("Enter");
+    await until(async () => Math.abs((await zoom()) - 1.25) < 0.01, 3000, "zoomed to read");
+    assert.equal(await p.locator(".find-count").textContent(), `1 of ${n}`);
+    // The place it went to is in the middle of the screen.
+    const mid = await p.evaluate(() => {
+      const h = (CSS as unknown as { highlights: Map<string, Set<Range>> }).highlights.get("find-now")!;
+      const r = [...h][0].getBoundingClientRect();
+      const s = document.querySelector(".stage")!.getBoundingClientRect();
+      return { dx: r.left + r.width / 2 - (s.left + s.width / 2), dy: r.top + r.height / 2 - (s.top + s.height / 2) };
+    });
+    assert.ok(Math.abs(mid.dx) < 4 && Math.abs(mid.dy) < 4, JSON.stringify(mid));
+    await bar.press("Enter");
+    assert.equal(await p.locator(".find-count").textContent(), `2 of ${n}`);
+    await bar.press("Shift+Enter");
+    await bar.press("Shift+Enter");
+    assert.equal(await p.locator(".find-count").textContent(), `${n} of ${n}`, "wraps around");
+    await bar.press("Escape");
+    await p.locator(".find-bar").waitFor({ state: "detached" });
+    assert.ok(!(await p.evaluate(() => (CSS as unknown as { highlights: Map<string, unknown> }).highlights.has("find"))), "marks gone");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-BLOCK-SOURCE: a page block's ¶", () => {
   test("opens the page's words under the block, pushing the next block down", async () => {
     const p = await open("/c/blks0001");
