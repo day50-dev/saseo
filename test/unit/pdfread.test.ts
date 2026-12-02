@@ -6,7 +6,7 @@ import { useEnv } from "../helpers/env.ts";
 
 // No settings file: no embeddings, so searching is by keywords alone.
 useEnv({ SEMSHAPES_CONFIG: "/nonexistent/config.json" });
-const { pageParagraphs, placeOnPages, withoutReferences } = await import("../../server/pdftext.ts");
+const { pageParagraphs, placeOnPages, withoutReferences, withoutRunningHeads } = await import("../../server/pdftext.ts");
 const { keywordScores, passagesOf, passageText, searchPassages } = await import("../../server/passages.ts");
 
 describe("F-PDF-READ: a PDF read whole", () => {
@@ -34,9 +34,20 @@ describe("F-PDF-READ: a PDF read whole", () => {
   });
 
   test("References on a line of its own, run on from the paragraph before, is still their heading", () => {
-    assert.deepEqual(pageParagraphs("Question 8.42. Is it related?\nReferences\n[AI82]\n\nAraki, A book."), ["Question 8.42. Is it related?", "## References", "[AI82]", "Araki, A book."]);
+    assert.deepEqual(pageParagraphs("Question 8.42. Is it related?\nReferences\n[AI82]\n\nAraki, A book."), ["## Question 8.42.", "Is it related?", "## References", "[AI82]", "Araki, A book."]);
     const paras = ["Contents", "## References", ...Array.from({ length: 20 }, (_, i) => `Text ${i}.`)].map((text) => ({ text, page: 1 }));
     assert.equal(withoutReferences(paras).length, 22, "only a contents line, early on: nothing is cut");
+  });
+
+  test("running heads come off every page, and a heading run on into its paragraph is found", () => {
+    const pages = [2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${n}\n\n${n % 2 ? "PERIODIC PHENOMENA" : "MARK BEHRENS AND JACK CARLISLE"}\n\nBody of page ${n}.`);
+    pages[1] = "3\n\nPERIODIC PHENOMENA\n\n1. Introduction\nThe nilpotence theorems.\nTheorem 1.2 (Devinatz-Hopkins-Smith). Every x is y.\nProof. Clear.";
+    const clean = withoutRunningHeads(pages);
+    assert.ok(clean.every((p) => !/BEHRENS|PERIODIC/.test(p)));
+    assert.deepEqual(pageParagraphs(clean[1]), ["## 1. Introduction", "The nilpotence theorems.", "## Theorem 1.2 (Devinatz-Hopkins-Smith).", "Every x is y.", "## Proof.", "Clear."]);
+    // A formula that starts with a number isn't a section, nor is a number glued to the line after it.
+    assert.deepEqual(pageParagraphs("Text ends.\n2 MU∗ [e± s2 (β) , bi\nmore."), ["Text ends. 2 MU∗ [e± s2 (β) , bi more."]);
+    assert.deepEqual(pageParagraphs("24\n\nSetting β = 1 in the above proposition immediately gives:"), ["Setting β = 1 in the above proposition immediately gives:"]);
   });
 
   test("paragraphs read elsewhere (arXiv's HTML) are placed on the PDF's pages, despite citations and formulas", () => {

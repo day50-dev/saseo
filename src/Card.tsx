@@ -4,7 +4,7 @@ import { GdocBar } from "./Gdoc.tsx";
 import { cardMarkdown } from "./cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
 import { PlaygroundView } from "./Playground.tsx";
@@ -1260,6 +1260,9 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
           </summary>
           <div className="ol-body">
             {body(n.index)}
+            {n.more.map((m) => (
+              <Fragment key={m}>{body(m)}</Fragment>
+            ))}
             {n.children.map(node)}
           </div>
         </details>
@@ -1283,6 +1286,9 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
           </summary>
           <div className="ol-stmt-body">
             {body(n.index)}
+            {n.more.map((m) => (
+              <Fragment key={m}>{body(m)}</Fragment>
+            ))}
             {n.proofs.map((p) => (
               <div key={p} className="ol-proof">
                 <div className="ol-proof-head">Proof</div>
@@ -1306,7 +1312,10 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
           )}
           <SectionStatus sec={sec} />
         </summary>
-        <div className="ol-stmt-body">{body(n.index)}</div>
+        <div className="ol-stmt-body">{body(n.index)}
+            {n.more.map((m) => (
+              <Fragment key={m}>{body(m)}</Fragment>
+            ))}</div>
       </details>
     );
   };

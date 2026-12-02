@@ -53,14 +53,23 @@ describe("F-OUTLINE: a paper's sections as an outline", () => {
     assert.equal(t15?.kind === "statement" && t15.provedIn, "4.2");
     assert.ok(four.kind === "section");
     assert.deepEqual(four.children.map((c) => c.kind === "section" && c.num), ["4.1", "4.2"]);
-    assert.deepEqual(four.children[0].kind === "section" && four.children[0].children, [{ kind: "other", index: 16, name: "Setup" }], "an unnumbered title stays in its section");
+    assert.deepEqual(four.children[0].kind === "section" && four.children[0].children, [{ kind: "other", index: 16, more: [], name: "Setup" }], "an unnumbered title stays in its section");
     const t12 = intro.kind === "section" ? intro.children[1] : undefined;
     assert.equal(t12?.kind === "statement" && t12.provedIn, "4.1", "a section named as its proof");
     const sub = four.children[1];
     assert.ok(sub.kind === "section");
     assert.deepEqual(sub.children.map((c) => c.kind), ["proof", "statement"]);
-    assert.deepEqual(ack, { kind: "other", index: 21, name: "Acknowledgements" });
+    assert.deepEqual(ack, { kind: "other", index: 21, more: [], name: "Acknowledgements" });
     assert.deepEqual(outlineIndexes(o).sort((a, b) => a - b), PAPER.map((_, i) => i), "every section is shown");
+  });
+
+  test("a long section read in parts is one section, and a long proof one proof", () => {
+    const o = outlineOf(["T", "1. Intro", "1. Intro (2)", "Lemma 1.1.", "Proof.", "Proof. (2)", "2. More"])!;
+    const [intro] = o.body;
+    assert.ok(intro.kind === "section");
+    assert.deepEqual(intro.more, [2]);
+    assert.deepEqual(intro.children[0].kind === "statement" && intro.children[0].proofs, [4, 5]);
+    assert.deepEqual(outlineIndexes(o).sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6]);
   });
 
   test("a page without numbered sections has no outline", () => {

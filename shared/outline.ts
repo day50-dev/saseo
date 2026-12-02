@@ -64,12 +64,12 @@ export function proofOf(title: string): { of?: string } | undefined {
 }
 
 export type OutlineNode =
-  | { kind: "section"; index: number; num: string; name: string; depth: number; children: OutlineNode[] }
-  | { kind: "statement"; index: number; statement: Statement; proofs: number[]; provedIn?: string }
+  | { kind: "section"; index: number; more: number[]; num: string; name: string; depth: number; children: OutlineNode[] }
+  | { kind: "statement"; index: number; more: number[]; statement: Statement; proofs: number[]; provedIn?: string }
   /** A proof of something earlier ("Proof of Theorem 1.5."), where it stands in the paper. */
-  | { kind: "proof"; index: number; of: string }
+  | { kind: "proof"; index: number; more: number[]; of: string }
   /** A section with no number, after the first numbered one: Acknowledgements, References. */
-  | { kind: "other"; index: number; name: string };
+  | { kind: "other"; index: number; more: number[]; name: string };
 
 export interface Outline {
   /** What comes before the first numbered section: the title, abstract, key words. */
@@ -88,15 +88,25 @@ export function outlineOf(titles: string[]): Outline | undefined {
   const open: Extract<OutlineNode, { kind: "section" }>[] = [];
   const here = () => (open.length ? open[open.length - 1].children : body);
   const statements = new Map<string, Extract<OutlineNode, { kind: "statement" }>>();
+  // A long section is read in parts ("1. Introduction (2)"): each part after the first goes with it.
+  let addPart: ((j: number) => void) | undefined;
+  let lastTitle = "";
   for (let i = first; i < titles.length; i++) {
-    const t = titles[i];
+    const part = /^(.*\S)\s+\((\d+)\)$/.exec(titles[i].trim());
+    if (part && Number(part[2]) > 1 && addPart && part[1] === lastTitle) {
+      addPart(i);
+      continue;
+    }
+    const t = part ? part[1] : titles[i];
+    lastTitle = t;
     const sec = numberedOf(t);
     if (sec) {
       const depth = sec.num.split(".").length;
       while (open.length && open[open.length - 1].depth >= depth) open.pop();
-      const node = { kind: "section" as const, index: i, num: sec.num, name: sec.name, depth, children: [] };
+      const node = { kind: "section" as const, index: i, more: [] as number[], num: sec.num, name: sec.name, depth, children: [] };
       here().push(node);
       open.push(node);
+      addPart = (j) => node.more.push(j);
       // "4.1. The proof of Theorem 1.2": where that theorem is proved.
       const proves = /\bproofs? of ([A-Za-z]+)\s+(\d+(?:\.\d+)*)/i.exec(sec.name);
       const of = proves && statements.get(`${proves[1].toLowerCase()} ${proves[2]}`);
@@ -105,32 +115,40 @@ export function outlineOf(titles: string[]): Outline | undefined {
     }
     const st = statementOf(t);
     if (st) {
-      const node = { kind: "statement" as const, index: i, statement: st, proofs: [] };
+      const node = { kind: "statement" as const, index: i, more: [] as number[], statement: st, proofs: [] as number[] };
       here().push(node);
+      addPart = (j) => node.more.push(j);
       statements.set(`${st.word.toLowerCase()} ${st.num}`, node);
       continue;
     }
     const pr = proofOf(t);
     if (pr) {
-      const last = here()[here().length - 1];
-      if (!pr.of && last?.kind === "statement") {
-        last.proofs.push(i);
+      const prev = here()[here().length - 1];
+      if (!pr.of && prev?.kind === "statement") {
+        prev.proofs.push(i);
+        addPart = (j) => prev.proofs.push(j);
         continue;
       }
       const ofKey = pr.of ? /^([A-Za-z]+)\s+(\d+(?:\.\d+)*)/.exec(pr.of) : null;
       const target = ofKey ? statements.get(`${ofKey[1].toLowerCase()} ${ofKey[2]}`) : undefined;
       // Right after what it proves: it's that statement's proof. Elsewhere it stays where the paper put it.
-      if (target && last === target) target.proofs.push(i);
-      else {
+      if (target && prev === target) {
+        target.proofs.push(i);
+        addPart = (j) => target.proofs.push(j);
+      } else {
         if (target && open.length) target.provedIn = open[open.length - 1].num;
-        here().push({ kind: "proof", index: i, of: tidy(pr.of ?? "") });
+        const node = { kind: "proof" as const, index: i, more: [] as number[], of: tidy(pr.of ?? "") };
+        here().push(node);
+        addPart = (j) => node.more.push(j);
       }
       continue;
     }
     // A section with no number: the end matter stands outside every numbered section; anything else
     // stays where it is.
     if (END_MATTER.test(t)) open.length = 0;
-    here().push({ kind: "other", index: i, name: tidy(t) });
+    const node = { kind: "other" as const, index: i, more: [] as number[], name: tidy(t) };
+    here().push(node);
+    addPart = (j) => node.more.push(j);
   }
   return { front, body };
 }
@@ -140,7 +158,7 @@ export function outlineIndexes(o: Outline): number[] {
   const out = [...o.front];
   const walk = (ns: OutlineNode[]) => {
     for (const n of ns) {
-      out.push(n.index);
+      out.push(n.index, ...n.more);
       if (n.kind === "section") walk(n.children);
       if (n.kind === "statement") out.push(...n.proofs);
     }

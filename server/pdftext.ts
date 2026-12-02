@@ -16,7 +16,7 @@ import { Permanent, readPage } from "./pages.ts";
 const run = promisify(execFile);
 const DIR = path.join(DATA_DIR, "pdftext");
 /** Readings made before the table of contents' "References" stopped cutting off the paper are read again. */
-const VERSION = 3;
+const VERSION = 4;
 
 export interface PdfText {
   /** Paragraphs separated by blank lines; "## " starts a heading. */
@@ -36,22 +36,79 @@ async function pagesOf(file: string): Promise<string[]> {
 // "A Proofs" alone is too like an ordinary title ("A Paper on Folding"); "A.1 Proofs" and "Appendix A" are headings.
 const HEADING = /^(?:(?:\d+(?:\.\d+)*|[A-Z](?:\.\d+)+)\.?\s+[A-Z][^.]{1,80}|Abstract|References|Bibliography|Acknowledge?ments?|Appendix(?:\s+[A-Z])?.{0,80})$/;
 
+/** The words a theorem, lemma or the like starts with, and a proof. */
+const STATEMENT = "(?:Theorem|Proposition|Corollary|Lemma|Claim|Definition|Notation|Construction|Example|Exercise|Remark|Conjecture|Question|Problem|Observation|Algorithm|Fact)";
+/** "Theorem 2.3." or "Lemma 4.1 (Quillen)." starting a line: the statement's own heading. */
+const STATEMENT_START = new RegExp(`^(${STATEMENT}\\s+\\d+(?:\\.\\d+)*(?![\\d.]\\d)\\.?(?:\\s*\\([^)]{0,80}\\))?\\.|Proof(?:\\s+of\\s+${STATEMENT}\\s+\\d+(?:\\.\\d+)*)?\\.)\\s*(.*)$`);
+/** "1. Introduction" alone on a line: a section's heading, even run on into its first paragraph. */
+const NUMBERED_LINE = /^\d{1,2}(?:\.\d{1,2})*\.?\s+[A-Z][^.]{1,80}(?<!:)$/;
+/** Mostly words: a heading, not a formula that happens to start with a number ("2 MU∗ [e± s2 (β)"). */
+const wordy = (t: string) => (t.match(/[\p{L}\s'’,-]/gu) ?? []).length >= 0.85 * t.length && !/[∗→↦≅⊗]|:$/u.test(t);
+
+/**
+ * Lines at the top or bottom of many pages, numbers aside ("2 MARK BEHRENS AND JACK CARLISLE", a
+ * journal's name): the running heads and feet, taken off each page.
+ */
+export function withoutRunningHeads(pages: string[]): string[] {
+  const key = (l: string) => l.replace(/\d+/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const edges = (page: string) => {
+    const lines = page.split("\n").map((l) => l.trim()).filter(Boolean);
+    return [...lines.slice(0, 3), ...lines.slice(-3)];
+  };
+  const seen = new Map<string, number>();
+  for (const page of pages) for (const k of new Set(edges(page).map(key))) if (k.length >= 4) seen.set(k, (seen.get(k) ?? 0) + 1);
+  const least = Math.max(3, Math.ceil(pages.length / 4));
+  const running = new Set([...seen].filter(([, n]) => n >= least).map(([k]) => k));
+  if (!running.size) return pages;
+  return pages.map((page) => {
+    const lines = page.split("\n");
+    const filled = lines.map((l, i) => (l.trim() ? i : -1)).filter((i) => i >= 0);
+    const edge = new Set([...filled.slice(0, 3), ...filled.slice(-3)]);
+    return lines.filter((l, i) => !(edge.has(i) && running.has(key(l)))).join("\n");
+  });
+}
+
 /** A page's text cut into paragraphs: lines rejoined, words split by a hyphen at a line's end mended, headings marked. */
 export function pageParagraphs(page: string): string[] {
   // "References" on a line of its own starts the list even with no blank line around it.
-  const blocks = page
+  const rough = page
     .split(/\n\s*\n|\n(?=(?:References|Bibliography)\s*\n)|(?<=\n(?:References|Bibliography))\s*\n/)
     .map((b) => b.trim())
     .filter(Boolean);
+  // A heading, a statement's start or a proof's, on a line after a finished sentence (or first in its
+  // block), starts a block of its own, though no blank line comes before it.
+  const blocks: string[] = [];
+  for (const b of rough) {
+    let cur: string[] = [];
+    const lines = b.split("\n");
+    lines.forEach((line, i) => {
+      const t = line.trim();
+      const after = i === 0 || /[.:!?)]$/.test(lines[i - 1].trim());
+      const st = after ? STATEMENT_START.exec(t) : null;
+      if (after && i < lines.length - 1 + (i > 0 ? 1 : 0) && NUMBERED_LINE.test(t) && wordy(t.replace(/^[\d.]+\s*/, ""))) {
+        if (cur.length) blocks.push(cur.join("\n"));
+        // A stray symbol from a formula beside it ("3. Equivariant formal group laws ∨") isn't the title's.
+        blocks.push(t.replace(/\s+[^\p{L}\p{N})\]]$/u, ""));
+        cur = [];
+      } else if (st) {
+        if (cur.length) blocks.push(cur.join("\n"));
+        blocks.push(`\u0000${st[1]}`);
+        cur = st[2] ? [st[2]] : [];
+      } else cur.push(line);
+    });
+    if (cur.length) blocks.push(cur.join("\n"));
+  }
   const out: string[] = [];
   for (let i = 0; i < blocks.length; i++) {
     let b = blocks[i];
     // A section number on a line of its own, then its title ("1", "Introduction").
-    if (/^\d+(\.\d+)*$/.test(b) && blocks[i + 1] && blocks[i + 1].length < 80 && !blocks[i + 1].includes("\n")) b = `${b} ${blocks[++i]}`;
+    const next = blocks[i + 1];
+    if (/^\d+(\.\d+)*$/.test(b) && next && next.length < 80 && !next.includes("\n") && !/^[\d\u0000]/.test(next) && wordy(next)) b = `${b} ${blocks[++i]}`;
     const joined = b.replace(/(\p{L})-\n(\p{Ll})/gu, "$1$2").replace(/\s*\n\s*/g, " ").trim();
     // Page numbers, running heads and arXiv's stamp in the margin carry nothing.
     if (/^\d{1,3}$/.test(joined) || /^arXiv:\d{4}\.\d{4,5}/.test(joined)) continue;
-    out.push(joined.length < 90 && HEADING.test(joined) ? `## ${joined}` : joined);
+    if (joined.startsWith("\u0000")) out.push(`## ${joined.slice(1)}`);
+    else out.push(joined.length < 90 && HEADING.test(joined) && wordy(joined.replace(/^[\d.]+\s*/, "")) ? `## ${joined}` : joined);
   }
   return out;
 }
@@ -122,7 +179,7 @@ export async function readPdf(doc: { file: string; url: string; title: string })
   } catch {}
   const found = assetPath(doc.file);
   if (!found) throw new Permanent("That PDF's file is missing.");
-  const pages = await pagesOf(found.file);
+  const pages = withoutRunningHeads(await pagesOf(found.file));
   let read: PdfText | null = null;
   const id = arxivIdOf(doc.url);
   if (id) {
