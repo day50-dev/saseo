@@ -1045,7 +1045,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* pdf.js's page view (its own stylesheet does the rest), placed at the page's size on the canvas. */
 .pdf-sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .pdf-sheet .page { margin: 0; border: none; box-shadow: none; }
-.pdf-page :is(.textLayer span, .textLayer br, .textLayer .endOfContent, .annotationLayer section, .annotationLayer a) { pointer-events: auto; }
+/* Only the words and links catch the pointer, as a PDF viewer has it; the rest of the page is the canvas's. */
+.pdf-sheet .page { pointer-events: none; }
+.pdf-sheet :is(.textLayer span, .textLayer br, .textLayer .endOfContent, .annotationLayer section, .annotationLayer a) { pointer-events: auto; }
 .textLayer span.doc-hit { background: rgba(255, 196, 0, 0.38); }
 .pdf-explain { position: fixed; z-index: 3000000; }
 
