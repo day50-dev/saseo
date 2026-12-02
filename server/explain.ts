@@ -1638,14 +1638,16 @@ async function fixSources(store: CanvasStore, card: CardItem, request: string, s
   const which = sources.filter((x) => nums.has(x.n) && !x.broken);
   if (!which.length) return reply(sources.length ? `Which source do you mean? They're numbered 1 to ${last} under "Found by the librarian".` : "This card has no sources to fix.");
   const lines: string[] = [];
-  const query = card.searchQuery ?? card.subject ?? card.selection ?? "";
-  // A search for the replacements runs while the reported pages are checked.
-  const found = search(query).catch(() => [] as FoundSource[]);
+  // Searches for replacements run while the reported pages are checked: the card's own query finds what
+  // it already has, so its subject is searched too, a few ways.
+  const subject = card.subject ?? card.selection ?? "";
+  const queries = [...new Set([card.searchQuery, subject, subject && `${subject} lecture notes`, subject && `${subject} explained`].filter((q): q is string => !!q))];
+  const found = Promise.all(queries.map((q) => search(q).catch(() => [] as FoundSource[]))).then((all) => all.flat());
   const checked = await Promise.all(which.map(async (x) => ({ x, check: await loads(x.url) })));
   let next = last;
   const fresh: FoundSource[] = [];
   const known = new Set(sources.map((x) => x.url));
-  const candidates = (await found).filter((f) => !known.has(f.url));
+  const candidates = (await found).filter((f) => !known.has(f.url) && (known.add(f.url), true));
   for (const { x, check } of checked) {
     // Taken at its word: a page can answer 200 and still be a "not found" page.
     x.broken = check.ok ? "reported as not working" : `it ${check.said}`;
