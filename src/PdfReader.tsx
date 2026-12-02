@@ -158,7 +158,11 @@ export function PdfReader({
       className={`doc-item ${selected ? "selected" : ""}`}
       data-image-id={item.id}
       style={{ left: item.x, top: item.y, width: item.w, zIndex: z, display: item.collapsed ? "none" : undefined }}
-      onPointerDown={(e) => e.stopPropagation()}
+      // Kept from the canvas, except on the page's words and links: pdf.js follows a selection from the
+      // document, so it has to hear the press (the canvas only pans from its empty background anyway).
+      onPointerDown={(e) => {
+        if (!(e.target as HTMLElement).closest(".textLayer, .annotationLayer")) e.stopPropagation();
+      }}
       onKeyDown={(e) => {
         if ((e.target as HTMLElement).tagName === "INPUT") return;
         if (e.key === "ArrowRight" || e.key === "PageDown") (e.preventDefault(), go(page + 1));

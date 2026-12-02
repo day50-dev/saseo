@@ -94,10 +94,8 @@ export function PdfPage({
       className="pdf-page"
       data-image-id={img.id}
       style={{ left: img.x, top: img.y, width: img.w, height: img.h, zIndex: z, display: img.collapsed ? "none" : undefined, opacity: drawn ? 1 : 0 }}
-      // Selecting words or following a link, not drawing a box or panning.
-      onPointerDown={(e) => {
-        if ((e.target as HTMLElement).closest(".textLayer span, .annotationLayer a")) e.stopPropagation();
-      }}
+      // A press on its words or links isn't stopped: pdf.js follows a selection from the document, and the
+      // canvas only pans from its empty background (the box-drawing image is underneath, not around it).
     >
       {visible && src && <PdfSheet doc={src.doc} page={src.page} width={img.w} zoom={zoom} onPage={onDocPage} onDrawn={() => setDrawn(true)} />}
     </div>
