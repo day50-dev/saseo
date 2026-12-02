@@ -1394,7 +1394,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sem-within-part { margin: 18px 0 8px 64px; }
 
 /* A PDF read in one place, a page at a time (PdfReader), like a video with its timeline. */
-.doc-item { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; outline: none; }
+/* Its edge is a shadow, not a border: with a border, Chrome starts a selection over again at every move
+   of a drag across the page's words. */
+.doc-item { position: absolute; background: var(--card); box-shadow: 0 0 0 1px var(--line); border-radius: 6px; overflow: hidden; outline: none; }
 .doc-item.selected, .doc-item:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .doc-frame { position: relative; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); overflow: hidden; }
 .doc-cover { max-width: 100%; max-height: 100%; }
