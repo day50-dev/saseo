@@ -1612,6 +1612,9 @@ export async function decideIntent(text: string, about: string, before: { role: 
 
 const ORDINALS: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, last: -1 };
 
+/** An arXiv paper by its number, whatever form its link takes; any other page by its address without the scheme. */
+const paperKey = (u: string) => /\b(\d{4}\.\d{4,5})/.exec(u)?.[1] ?? u.replace(/^https?:\/\/(www\.)?/, "").replace(/[#?].*$/, "");
+
 /** Whether a page loads: its status, or why it couldn't be reached. */
 async function loads(url: string): Promise<{ ok: boolean; said: string }> {
   try {
@@ -1647,7 +1650,13 @@ async function fixSources(store: CanvasStore, card: CardItem, request: string, s
   let next = last;
   const fresh: FoundSource[] = [];
   const known = new Set(sources.map((x) => x.url));
-  const candidates = (await found).filter((f) => !known.has(f.url) && (known.add(f.url), true));
+  // Never the paper or page the card is about: a source is something else to read.
+  const own = new Set<string>();
+  const img = await sourceImage(store, card);
+  const { root } = await ancestry(store, card);
+  const pageOf = (c?: CardItem) => (c?.origin?.kind === "page" ? c.origin.url : undefined);
+  for (const u of [img?.doc?.url, img?.pdf?.url, pageOf(card), pageOf(root)]) if (u) own.add(paperKey(u));
+  const candidates = (await found).filter((f) => !known.has(f.url) && !own.has(paperKey(f.url)) && (known.add(f.url), true));
   for (const { x, check } of checked) {
     // Taken at its word: a page can answer 200 and still be a "not found" page.
     x.broken = check.ok ? "reported as not working" : `it ${check.said}`;
