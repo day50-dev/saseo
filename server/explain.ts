@@ -2809,7 +2809,20 @@ export async function nameStatements(store: CanvasStore, cardId: string) {
 /** Shapes being drawn right now, by the text they're drawn from, so two canvases share one run. */
 const drawing = new Map<string, Promise<unknown>>();
 
-/** Restructures every section of a linked page, in parallel, each saved as it finishes. */
+/** How many of a page's sections are drawn at once. */
+const SECTIONS_AT_ONCE = 6;
+
+/** Runs `job` on each item, at most `n` at a time. */
+async function inTurn<T>(items: readonly T[], n: number, job: (item: T) => Promise<void>) {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length) await job(items[next++]);
+    }),
+  );
+}
+
+/** Restructures every section of a linked page, a few at a time, each saved as it finishes. */
 export async function shapeSections(store: CanvasStore, cardId: string) {
   const card = (await store.findItem(cardId)) as CardItem | undefined;
   if (!card?.pageText) return;
@@ -2828,8 +2841,8 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
   await store.update(cardId, { sections: secs.map((sec, i) => kept(sec, i) ?? { ...sec, status: "working" as const }) });
   const save = (i: number, patch: Partial<PageSection>) =>
     store.edit(cardId, (now) => (now?.kind === "card" && now.sections ? { sections: now.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) } : null));
-  await Promise.all(
-    secs.map(async (sec, i) => {
+  // A few at a time: a long paper has well over a hundred, and all at once they'd wait in line past their time.
+  await inTurn(secs.map((sec, i) => [sec, i] as const), SECTIONS_AT_ONCE, async ([sec, i]) => {
       if (kept(sec, i)) return;
       try {
         // The same section of the same text being drawn for another canvas right now: share it.
@@ -2852,8 +2865,7 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
           blocks: nums.length ? [{ id: newId(), at: `sec-${i}`, shape: "facts", status: "done", label: "As written", from: nums, items: nums.flatMap((n) => sentences(paras[n])).slice(0, 60) }] : [],
         });
       }
-    }),
-  );
+    });
   await nameStatements(store, cardId).catch(() => {});
 }
 
