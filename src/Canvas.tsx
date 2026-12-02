@@ -7,6 +7,7 @@ import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
+import { setFinding as setFindingOpen } from "./finding.ts";
 import { Note } from "./Note.tsx";
 import { Card, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
@@ -204,6 +205,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   // Find on the canvas, opened with /.
   const [finding, setFinding] = useState(false);
+  // While it's open, closed sections are built so their words can be found.
+  useEffect(() => setFindingOpen(finding), [finding]);
   // Holding Space pans from anywhere, even over a slide (where a drag draws a box).
   const panning = spaceHeld;
   // Below this zoom the words are too small to read: cards offer Move or Select text on hover.

@@ -43,6 +43,7 @@ import { assetUrl } from "./canvasApi.ts";
 import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
 import { unescapeTwice } from "../shared/tex.ts";
+import { useFinding } from "./finding.ts";
 import { outlineOf, type Outline, type OutlineNode, type Statement } from "../shared/outline.ts";
 import { SemShapes } from "./SemShapes.tsx";
 import { WorkView } from "./WorkView.tsx";
@@ -1197,16 +1198,37 @@ function PageSections({
         <OutlineView outline={outline} sections={sections} body={body} />
       ) : (
         sections.map((sec, i) => (
-          <details key={i} className="page-section" open={i < 3}>
-            <summary>
-              <span className="page-section-title">{withMath(sec.title)}</span>
-              <SectionStatus sec={sec} />
-            </summary>
+          <Fold
+            key={i}
+            className="page-section"
+            open={i < 3}
+            summary={
+              <>
+                <span className="page-section-title">{withMath(sec.title)}</span>
+                <SectionStatus sec={sec} />
+              </>
+            }
+          >
             {body(i)}
-          </details>
+          </Fold>
         ))
       )}
     </section>
+  );
+}
+
+/**
+ * A section that opens and closes. What's in it is built only once it's first opened (or while
+ * the canvas is being searched): a long paper has hundreds of sections, nearly all closed.
+ */
+function Fold({ className, open: startOpen = false, summary, children }: { className: string; open?: boolean; summary: ReactNode; children: ReactNode }) {
+  const finding = useFinding();
+  const [built, setBuilt] = useState(startOpen);
+  return (
+    <details className={className} open={startOpen} onToggle={(e) => e.currentTarget.open && setBuilt(true)}>
+      <summary>{summary}</summary>
+      {(built || finding) && children}
+    </details>
   );
 }
 
@@ -1252,16 +1274,22 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
       const open = n.depth === 1 && firstTop;
       if (n.depth === 1) firstTop = false;
       return (
-        <details key={n.index} className={`ol-sec ol-depth-${Math.min(n.depth, 3)}`} open={open}>
-          <summary>
-            <span className="ol-title">
-              <span className="ol-num">{n.num}</span>
-              {withMath(n.name)}
-              {count && <span className="ol-count">{count}</span>}
-              <SectionStatus sec={sec} />
-            </span>
-            {hint && <span className="ol-hint">{withMath(hint)}</span>}
-          </summary>
+        <Fold
+          key={n.index}
+          className={`ol-sec ol-depth-${Math.min(n.depth, 3)}`}
+          open={open}
+          summary={
+            <>
+              <span className="ol-title">
+                <span className="ol-num">{n.num}</span>
+                {withMath(n.name)}
+                {count && <span className="ol-count">{count}</span>}
+                <SectionStatus sec={sec} />
+              </span>
+              {hint && <span className="ol-hint">{withMath(hint)}</span>}
+            </>
+          }
+        >
           <div className="ol-body">
             {body(n.index)}
             {n.more.map((m) => (
@@ -1269,25 +1297,30 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
             ))}
             {n.children.map(node)}
           </div>
-        </details>
+        </Fold>
       );
     }
     if (n.kind === "statement") {
       const st = n.statement;
       const gist = gistOf(sec, st);
       return (
-        <details key={n.index} className="ol-stmt">
-          <summary>
-            <span className={`ol-tag ol-${st.kind}`}>
-              {st.tag} {st.num}
-            </span>
-            <span className="ol-gist">
-              {gist ? withMath(gist) : <span className="muted">{st.word}</span>}
-              {st.aside && <span className="ol-aside"> {st.aside}</span>}
-              {n.proofs.length > 0 ? <span className="ol-aside"> · with proof</span> : n.provedIn ? <span className="ol-aside"> · proof in {n.provedIn}</span> : null}
-              <SectionStatus sec={sec} />
-            </span>
-          </summary>
+        <Fold
+          key={n.index}
+          className="ol-stmt"
+          summary={
+            <>
+              <span className={`ol-tag ol-${st.kind}`}>
+                {st.tag} {st.num}
+              </span>
+              <span className="ol-gist">
+                {gist ? withMath(gist) : <span className="muted">{st.word}</span>}
+                {st.aside && <span className="ol-aside"> {st.aside}</span>}
+                {n.proofs.length > 0 ? <span className="ol-aside"> · with proof</span> : n.provedIn ? <span className="ol-aside"> · proof in {n.provedIn}</span> : null}
+                <SectionStatus sec={sec} />
+              </span>
+            </>
+          }
+        >
           <div className="ol-stmt-body">
             {body(n.index)}
             {n.more.map((m) => (
@@ -1300,34 +1333,40 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
               </div>
             ))}
           </div>
-        </details>
+        </Fold>
       );
     }
     return (
-      <details key={n.index} className="ol-stmt">
-        <summary>
-          {n.kind === "proof" ? (
-            <>
-              <span className="ol-tag ol-other">Proof</span>
-              <span className="ol-gist">of {withMath(n.of)}</span>
-            </>
-          ) : (
-            <span className="ol-gist ol-plain">{withMath(n.name)}</span>
-          )}
-          <SectionStatus sec={sec} />
-        </summary>
-        <div className="ol-stmt-body">{body(n.index)}
-            {n.more.map((m) => (
-              <Fragment key={m}>{body(m)}</Fragment>
-            ))}</div>
-      </details>
+      <Fold
+        key={n.index}
+        className="ol-stmt"
+        summary={
+          <>
+            {n.kind === "proof" ? (
+              <>
+                <span className="ol-tag ol-other">Proof</span>
+                <span className="ol-gist">of {withMath(n.of)}</span>
+              </>
+            ) : (
+              <span className="ol-gist ol-plain">{withMath(n.name)}</span>
+            )}
+            <SectionStatus sec={sec} />
+          </>
+        }
+      >
+        <div className="ol-stmt-body">
+          {body(n.index)}
+          {n.more.map((m) => (
+            <Fragment key={m}>{body(m)}</Fragment>
+          ))}
+        </div>
+      </Fold>
     );
   };
   return (
     <div className="ol">
       {outline.front.length > 0 && (
-        <details className="ol-front">
-          <summary>{withMath(frontLabel)}</summary>
+        <Fold className="ol-front" summary={withMath(frontLabel)}>
           <div className="ol-body">
             {outline.front.map((i) => (
               <div key={i} className="ol-front-part">
@@ -1336,7 +1375,7 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
               </div>
             ))}
           </div>
-        </details>
+        </Fold>
       )}
       {outline.body.map(node)}
     </div>

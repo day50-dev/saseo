@@ -726,8 +726,31 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
     await lemma.locator(".ol-proof .page-block").waitFor();
     assert.match(await lemma.locator(".ol-proof").innerText(), /First case/);
     assert.equal(await ol.locator(":scope > .ol-stmt .ol-plain").innerText(), "Acknowledgements");
+    // What's inside a section never opened isn't built: a long paper would be too much to carry.
+    assert.equal(await tops.nth(2).locator(".page-block").count(), 0, "section 3, never opened, holds nothing yet");
     // A paper whose summary couldn't be drawn still shows its sections.
     await p.locator(`${cardSel("op2")} .ol`).waitFor();
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-OUTLINE-FIND: / finds words in sections never opened", () => {
+  test("they're built while finding, and going to one opens its section", async () => {
+    const p = await open("/c/outl0001");
+    const card = p.locator(cardSel("op"));
+    await card.locator(".ol").waitFor();
+    assert.equal(await card.getByText("It follows.").count(), 0, "not built before finding");
+    await p.locator(".stage").click({ position: { x: 5, y: 5 } });
+    await p.keyboard.press("/");
+    const bar = p.locator(".find-bar input");
+    await bar.waitFor();
+    await bar.fill("It follows");
+    await until(async () => /found/.test((await p.locator(".find-count").textContent()) ?? ""), 3000, "found");
+    await bar.press("Enter");
+    const proof = card.locator(".ol-stmt").filter({ hasText: "of Theorem 1.1" });
+    await until(async () => (await proof.getAttribute("open")) !== null, 3000, "its section opened");
+    assert.ok(await card.getByText("It follows.").first().isVisible());
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
