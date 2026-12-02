@@ -6,7 +6,7 @@
 
 **Try it: [saseo.app](https://saseo.app).** Free, unlimited, no account needed. Sign in only if you want to keep your canvases.
 
-![A slide from a research talk with two boxed phrases, each explained by a card drawn as a diagram](docs/screenshots/overview.png)
+![The first page of an arXiv paper on monomial complete intersections, with two phrases boxed, each explained by a card drawn as a diagram](docs/screenshots/overview.png)
 
 ## The pain
 
@@ -105,25 +105,27 @@ Each explanation notes the courses that teach its subject, and those that assume
 
 ### It tells you which words are strict and which are loose
 
-![A card opening with an "Informal" banner that says what the phrase actually means, with stand-in phrases tagged with the real term](docs/screenshots/register.png)
+![A card opening with a "Term of art" banner that says what the selected phrase means, its math typeset](docs/screenshots/register.png)
 
 Before explaining what you selected, the librarian decides whether it's a **term of art**, an **insider idiom**, **informal language**, or **loosened notation**. For loose language it says what's actually meant. Its own plain-language stand-ins ("small push", "tiny bits") are tagged with the real term they replace, so you learn the vocabulary as you go. Strict terms get a dotted underline.
 
-![A card listing the phrases in the boxed selection by register](docs/screenshots/terms.png)
+![A card for a phrase selected on a paper, listing the phrases in the selection by register: "weak Lefschetz property", a term of art](docs/screenshots/terms.png)
 
 When you box part of a page, it lists the phrases in your selection by register before it explains anything.
 
 ### Ask how two things are related
 
-![A dashed relation card between two explanation cards, explaining how they connect](docs/screenshots/relation.png)
+![A dashed relation card hung from two explanation cards, saying how the weak Lefschetz property and monomial complete intersections connect](docs/screenshots/relation.png)
 
 Drag from the dot on any card's edge onto another card, and pick what you're asking: are they **related**, how are they **different**, where do they **disagree**, how does one **lead to** the other, or is one **part of** the other. You aren't claiming any of it; you're asking. A relation card appears between them with the answer, or an honest "they're distinct concepts" when the link is weak. Each kind has its own line, so the canvas shows what was asked.
 
 ### Ask about anything, right where it is
 
-![A conversation at the foot of a card: "What does it mean for a function to be in L^1? Is that a strict term?" and the answer](docs/screenshots/conversation.png)
+![A conversation at the foot of a card: "Is 'maximal rank' a strict term here, or just a loose way of saying the map is as big as it can be?" and the answer](docs/screenshots/conversation.png)
 
 Every card has an "Ask about this" box. The conversation stays on that card, and the model gets everything the card knows: the page, how you got there, the explanation, and its sources. No scrolling back through one endless chat.
+
+Ask it to change the card and it does: a step reworded, a mistake corrected, a dead source replaced with a page that loads. When you say something is wrong, it checks first, and if the card was right it says why and leaves it. The card keeps how it was before each change.
 
 ### The desk stays put
 
