@@ -44,7 +44,12 @@ beforeEach(() => llm.reset());
 const items = async () => ((await s.api("GET", "/api/canvases/talk0001")).body as CanvasState).items.filter((i): i is CardItem => i.kind === "card");
 const card = async (id: string) => (await items()).find((c) => c.id === id)!;
 const chat = (id: string, text: string) => s.api("POST", `/api/canvases/talk0001/cards/${id}/chat`, { text });
-const settled = (id: string) => until(async () => ((await card(id))?.chatPending === false ? card(id) : null), 15000, "the answer");
+// Done when it isn't pending and the last word is a reply: just after a message is sent, it isn't marked pending yet.
+const settled = (id: string) =>
+  until(async () => {
+    const c = await card(id);
+    return c?.chatPending === false && c.chat?.at(-1)?.role === "assistant" ? c : null;
+  }, 15000, "the answer");
 const made = (id: string) => until(async () => {
   const c = await card(id);
   return c && (c.stage === "done" || c.stage === "failed") ? c : null;
@@ -391,5 +396,44 @@ describe("F-SPEECH: the server's voice and ears", () => {
       const r = await fetch(`${s.url}/api/speech/listen`, { method: "POST", body: Buffer.from("x") });
       assert.deepEqual(await r.json(), { text: "" }, noise);
     }
+  });
+});
+
+describe("F-DIAGRAM-NO: diagrams are numbered, and can be changed from any card", () => {
+  const svg = (label: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><title>A network</title><text x="10" y="50">${label}</text></svg>`;
+  test("each new diagram gets the next number, in its title", async () => {
+    llm.on(/conversation box on a card/, { kind: "diagram", request: "a small network" });
+    llm.on(/draw clear explanatory diagrams/, svg("inputs"));
+    await chat("g1kid", "Draw a small network");
+    const one = await made((await settled("g1kid")).chat!.at(-1)!.objectId!);
+    await chat("g1kid", "Draw another one");
+    const two = await made((await settled("g1kid")).chat!.at(-1)!.objectId!);
+    assert.equal(one.number, 1);
+    assert.equal(two.number, 2);
+    assert.equal(one.subject, "Diagram 1: A network");
+    assert.equal(two.subject, "Diagram 2: A network");
+  });
+
+  test("asked from another card, the diagram named by number is changed from how it is, keeping its number", async () => {
+    const two = (await items()).find((c) => c.number === 2)!;
+    llm.on(/conversation box on a card/, { kind: "redraw", request: "add the bias to each neuron" });
+    llm.on(/draw clear explanatory diagrams/, svg("inputs and bias"));
+    await chat("src", "Can you add this concept to diagram 2?");
+    const c = await settled("src");
+    assert.equal(c.chat!.at(-1)!.text, "Changing Diagram 2: A network: add the bias to each neuron");
+    assert.equal(c.chat!.at(-1)!.objectId, two.id);
+    const after = await until(async () => ((await card(two.id)).object?.type === "diagram" && (await card(two.id)).stage === "done" && /bias/.test(JSON.stringify((await card(two.id)).object)) ? card(two.id) : null), 15000, "redrawn");
+    assert.equal(after.number, 2, "keeps its number");
+    assert.equal(after.subject, "Diagram 2: A network");
+    const asked = llm.askedFor(/draw clear explanatory diagrams/).at(-1)!;
+    assert.match(asked.user, /The diagram as it is now[\s\S]*inputs<\/text>/, "drawn from how it was");
+    assert.match(asked.user, /Linear forms/, "with the card the concept came from");
+    assert.equal((await items()).filter((i) => i.objectKind === "diagram").length, 2, "no new diagram");
+  });
+
+  test("a number that isn't there is said so", async () => {
+    llm.on(/conversation box on a card/, { kind: "redraw", request: "add it" });
+    await chat("src", "add this to diagram 9");
+    assert.equal((await settled("src")).chat!.at(-1)!.text, "There's no diagram 9 on this canvas.");
   });
 });

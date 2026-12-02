@@ -74,6 +74,15 @@ describe("F-CALL: what a model's card reference means", () => {
     assert.equal(resolveRef("Bosnia", cards), undefined, "three titles say Bosnia");
     assert.equal(resolveRef("nothing like it", cards), undefined);
   });
+  test("a diagram by its number", () => {
+    const ds = [
+      { kind: "card", id: "d1", parentId: "", x: 0, y: 0, w: 1, stage: "done", objectKind: "diagram", number: 1, subject: "Diagram 1: A network" },
+      { kind: "card", id: "d12", parentId: "", x: 0, y: 0, w: 1, stage: "done", objectKind: "diagram", number: 12, subject: "Diagram 12: Layers" },
+    ] as never[];
+    assert.equal(resolveRef("diagram 1", ds), "d1", "not the 12");
+    assert.equal(resolveRef("Diagram #12", ds), "d12");
+    assert.equal(resolveRef("diagram 3", ds), undefined);
+  });
 });
 
 describe("F-SET: an article vouches only for the thing it's about", async () => {

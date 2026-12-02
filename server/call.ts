@@ -253,6 +253,9 @@ export function resolveRef(ref: string, cards: CardItem[], notes: NoteItem[] = [
   if (!r) return undefined;
   if (cards.some((c) => c.id === r) || notes.some((n) => n.id === r)) return r;
   const low = r.toLowerCase().replace(/\s+card$/, "");
+  // "diagram 3": the diagram with that number.
+  const no = /^diagram\s*(?:no\.?|number|#)?\s*(\d+)$/.exec(low)?.[1];
+  if (no) return cards.find((c) => c.objectKind === "diagram" && c.number === Number(no))?.id;
   const kind = Object.entries(KIND_WORDS).find(([, words]) => words.includes(low))?.[0];
   const of = kind ? cards.filter((c) => c.objectKind === kind) : [];
   if (of.length === 1) return of[0].id;

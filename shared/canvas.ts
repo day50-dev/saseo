@@ -792,6 +792,8 @@ export interface CardItem extends ItemState {
   progress?: { tokens: number; ms: number };
   /** An object card: what was asked for, and once made, the object itself. */
   objectKind?: ObjectKind;
+  /** A diagram's number on its canvas (Diagram 1, 2, …), in its title too, so it can be asked for by number. Kept when it's redrawn, never reused. */
+  number?: number;
   request?: string;
   object?: CardObject;
   /** What it held before a message asked for something else (and what it was asked for), to bring back. */

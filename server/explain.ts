@@ -808,7 +808,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         return;
       }
       // Asking a piece for "the concepts in it" (or about the card's sources) is answered in the piece itself, as more words.
-      if (kind !== "answer" && kind !== "concepts" && kind !== "edit") {
+      if (kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw") {
         const made = await findFor(store, card, kind, request, ext.focus || piece);
         await save({ status: "done", made: made.id, items: [request.trim().toLowerCase() === ext.ask!.trim().toLowerCase() ? MADE[kind] : `${MADE[kind]}: ${request}`] });
         return;
@@ -1533,11 +1533,12 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "note" | "concepts" | "edit" | ObjectKind;
+export type Intent = "answer" | "note" | "concepts" | "edit" | "redraw" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "A question to be answered in words.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
+  redraw: "A request to change a diagram already drawn on the canvas: add something to it, take something out, relabel or correct it. It may name the diagram by number (diagram 2) or as the diagram.",
   edit: "A request to change the card itself: correct, reword, simplify, remove or replace something in its explanation or one of its numbered sources (a mistake, a confusing step, a dead or wrong link).",
   concepts: "A request to open cards on several of the concepts, ideas, methods or terms in what the card is about, or on each item of a list, each explained on its own card. Not a message that says not to open anything, or asks for a plan or a list first.",
   videos: "A request for videos, lectures or talks to watch.",
@@ -1557,7 +1558,7 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for things to read: articles, notes, papers, textbook chapters.
 - "diagram": they ask you to draw, sketch or diagram something (a drawing made for them).
@@ -1583,6 +1584,9 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "set" | "ga
 - "edit": they want the card itself changed: something in it is wrong, unclear or unwanted (a step, a claim, a term, the
   name), or one of its numbered sources doesn't work or is no good (a 404, a dead or wrong page, off topic). "request"
   restates the change they want.
+- "redraw": they want a diagram already on the canvas changed: something added to it (this concept, these words, a label),
+  taken out, relabeled or corrected. They may name it by its number ("diagram 3") or say "the diagram". "request" restates the
+  change ("add the bias term to each hidden neuron"). A new drawing is "diagram".
 - "answer": anything else. Always "answer" when they say not to open or make anything ("don't open cards"), or ask what
   you'd do, what you have, or for a list first ("tell me your plan first", "list the ones you'd open"): answer in words.
 A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
@@ -1991,6 +1995,8 @@ export function makeObject(store: CanvasStore, cardId: string) {
       }
     } else if (card.objectKind === "diagram") {
       await store.update(cardId, { stage: "writing" });
+      // Redrawn: the diagram as it was is changed, not drawn again from nothing.
+      const before = card.replaced?.object.type === "diagram" ? card.replaced.object : undefined;
       // Draw it as it streams: each frame is the SVG so far, closed and cleaned, shown to viewers
       // but not logged. Only the finished diagram is recorded.
       let lastFrame = 0;
@@ -2000,7 +2006,12 @@ export function makeObject(store: CanvasStore, cardId: string) {
           diagramEndpoint(config),
           [
             { role: "system", content: DIAGRAM },
-            { role: "user", content: `They asked for: ${request}\n\nThe card it is about:\n${about.text}` },
+            {
+              role: "user",
+              content: `They asked for: ${request}\n\nThe card it is about:\n${about.text}${
+                before ? `\n\nThe diagram as it is now. Change it as they asked, and keep everything else as it is:\n${before.svg}` : ""
+              }`,
+            },
           ],
           (soFar) => {
             const now = Date.now();
@@ -2016,7 +2027,10 @@ export function makeObject(store: CanvasStore, cardId: string) {
       const svg = sanitizeSvg(drawn);
       if (!svg) throw new Error("The model's drawing wasn't a usable SVG. Try again.");
       const { title, caption } = svgLabels(svg);
-      await store.update(cardId, { stage: "done", subject: title || `Diagram: ${request}`, object: { type: "diagram", svg, caption } });
+      // Numbered on its canvas, in its title: "Diagram 3: …", so it can be asked for again by number.
+      const number = card.number ?? nextDiagramNumber((await store.getState()).items);
+      const name = (title || request).replace(/^diagram\s*\d*\s*[:.\-–—]\s*/i, "");
+      await store.update(cardId, { stage: "done", number, subject: `Diagram ${number}: ${name}`, object: { type: "diagram", svg, caption } });
     } else if (card.objectKind === "table") {
       // Figures come off real pages, credited; the previous table, when it's being redone, to change.
       await store.update(cardId, { stage: "searching" });
@@ -2171,6 +2185,7 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   if (kind === "answer") return chatAbout(store, cardId);
   if (kind === "concepts") return openConcepts(store, card, request);
   if (kind === "edit") return editCard(store, card, request, last.text);
+  if (kind === "redraw") return redrawDiagram(store, card, request, last.text);
   if (kind === "note") {
     const note = await addNote(store, { text: request, by: "librarian", via: "chat", on: { id: cardId }, said: last.text });
     await store.record({ type: "chat", id: cardId, message: { role: "assistant", text: `Noted beside the card: ${request}`, at: new Date().toISOString(), ...(note ? { objectId: note.id } : {}) } });
@@ -2297,6 +2312,46 @@ export async function findFor(store: CanvasStore, from: CardItem | undefined, ki
   return object;
 }
 
+/** The number the next diagram on a canvas gets: one past the highest so far, counting removed ones, so none is reused. */
+export function nextDiagramNumber(items: Item[]): number {
+  return Math.max(0, ...items.map((i) => (i.kind === "card" && i.objectKind === "diagram" ? (i.number ?? 0) : 0))) + 1;
+}
+
+/**
+ * Changes a diagram already on the canvas, asked from any card's conversation ("add this concept to
+ * diagram 2"): the one named by number, else this card if it is one, else the one drawn from or
+ * nearest to this card, else the newest. It's redrawn from how it is now, with what was asked.
+ */
+async function redrawDiagram(store: CanvasStore, card: CardItem, request: string, said: string) {
+  const say = (text: string, objectId?: string) => store.record({ type: "chat", id: card.id, message: { role: "assistant", text, at: new Date().toISOString(), ...(objectId ? { objectId } : {}) } });
+  try {
+    const items = (await store.getState()).items;
+    const diagrams = items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.objectKind === "diagram" && i.object?.type === "diagram");
+    const n = /\bdiagram\s*(?:no\.?|number|#)?\s*(\d+)/i.exec(said)?.[1];
+    const target = n
+      ? diagrams.find((d) => d.number === Number(n))
+      : (diagrams.find((d) => d.id === card.id) ??
+        diagrams.filter((d) => d.parentId === card.id).at(-1) ??
+        diagrams.filter((d) => d.parentId === card.parentId || d.id === card.parentId).at(-1) ??
+        diagrams.at(-1));
+    if (!target) {
+      await say(n ? `There's no diagram ${n} on this canvas.` : "There's no diagram on this canvas to change. Ask for one to be drawn.");
+      return;
+    }
+    // What's to go in it, when it's this card's own concept: the card's gist goes along.
+    const from = target.id === card.id ? "" : ` (from the card "${card.subject ?? card.selection ?? ""}"${card.sem ? `: ${semGist(card.sem)}` : ""})`;
+    const ask = clip(`${request}${from}`, 600);
+    await say(`Changing ${target.subject ?? "the diagram"}: ${request}`, target.id);
+    await store.update(target.id, { request: ask, stage: "reading", object: undefined, replaced: { object: target.object!, request: target.request, subject: target.subject } });
+    await store.update(card.id, { chatPending: false });
+    await makeObject(store, target.id);
+  } catch (err) {
+    if (!wasStopped()) await say(`(Couldn't change the diagram: ${err instanceof Error ? err.message : String(err)})`);
+  } finally {
+    await store.update(card.id, { chatPending: false });
+  }
+}
+
 // ---- Starting from a link or a statement ----
 
 /**
@@ -2311,7 +2366,7 @@ export async function startStatement(store: CanvasStore, answerId: string, input
     // Undecided: it's explained, as before.
   }
   const kind = decided?.kind;
-  if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "note") {
+  if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note") {
     const request = decided!.request || input;
     await store.update(answerId, { objectKind: kind, request, subject: request, ...(kind === "set" || kind === "gallery" ? { w: SOURCE_WIDTH } : {}) });
     return makeObject(store, answerId);
