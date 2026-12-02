@@ -1,3 +1,4 @@
+import { texText } from "./texText.ts";
 import { AddToZotero } from "./Zotero.tsx";
 import { GdocBar } from "./Gdoc.tsx";
 import { cardMarkdown } from "./cardText.ts";
@@ -125,7 +126,7 @@ function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNod
     const m = marks.get(part.toLowerCase());
     if (!m) return <span key={i}>{citations(part, sources)}</span>;
     return m.kind === "term" ? (
-      <span key={i} className="sem-term" title={sem.termMeans?.[part.toLowerCase()] ? `${part}: ${sem.termMeans[part.toLowerCase()]}` : "Click to have it explained."}>
+      <span key={i} className="sem-term" title={sem.termMeans?.[part.toLowerCase()] ? `${part}: ${texText(sem.termMeans[part.toLowerCase()])}` : "Click to have it explained."}>
         {part}
       </span>
     ) : (
@@ -327,6 +328,15 @@ export function Card(props: {
     setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece });
   };
 
+  /** The card that already explains these words, if there is one. */
+  const haveCard = (words: string) => props.explained.find((m) => m.id && same(m.text) === same(words))?.id;
+  /** The card that already explains a term's words (or, for a stand-in, the term it stands for). */
+  const same = (a: string) => a.replace(/\s+/g, " ").trim().toLowerCase();
+  const cardFor = (t: HTMLElement) => {
+    const words = [t.dataset.explain, t.dataset.plain, t.textContent].filter((w): w is string => !!w?.trim()).map(same);
+    return props.explained.find((m) => m.id && words.includes(same(m.text)))?.id;
+  };
+
   // A click on a marked term (or a stand-in) offers to explain it, without having to select it.
   const onClick = (e: React.MouseEvent) => {
     // Marked words go to the card that explains them.
@@ -340,6 +350,14 @@ export function Card(props: {
     const t = (e.target as HTMLElement).closest<HTMLElement>(".sem-term, .sem-standin");
     if (!t || !inText(t) || !window.getSelection()?.isCollapsed) return;
     const text = t.dataset.explain ?? t.textContent ?? "";
+    // A term that already has a card, wherever else in this card it was selected: go to that card.
+    const has = cardFor(t);
+    if (has) {
+      e.stopPropagation();
+      setPicked(null);
+      props.onFocus(has);
+      return;
+    }
     if (text.trim()) pick(text.trim(), t.getBoundingClientRect(), t, t.dataset.plain);
   };
 
@@ -363,7 +381,8 @@ export function Card(props: {
       onClick={onClick}
       // Over marked words, the pointer says they lead somewhere.
       onMouseMove={(e) => {
-        const on = !!linkAt(card.id, e.clientX, e.clientY);
+        const term = (e.target as HTMLElement).closest<HTMLElement>(".sem-term, .sem-standin");
+        const on = !!linkAt(card.id, e.clientX, e.clientY) || !!(term && cardFor(term));
         if (on !== onLink) setOnLink(on);
       }}
       title={onLink ? "Explained on its own card: click to go to it" : undefined}
@@ -405,6 +424,21 @@ export function Card(props: {
             </svg>
           </button>
         )}
+        <a
+          className="icon-btn link-btn"
+          href={`#${card.id}`}
+          title="Link to this card: its address goes in the address bar, to share or keep"
+          // The address changes, and the view stays where it is: you're already looking at the card.
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            if (location.hash !== `#${card.id}`) history.pushState({ saseo: { to: card.id } }, "", `${location.pathname}${location.search}#${card.id}`);
+          }}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden>
+            <path d="M6.6 9.4l2.8-2.8M7.2 4.6l1.2-1.2a2.4 2.4 0 0 1 3.4 3.4l-1.2 1.2M8.8 11.4l-1.2 1.2a2.4 2.4 0 0 1-3.4-3.4l1.2-1.2" />
+          </svg>
+        </a>
         <CopyCard card={card} labels={card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined} />
         {props.onTint && <Swatch tint={card.tint ?? undefined} onTint={props.onTint} />}
         </span>
@@ -643,6 +677,22 @@ export function Card(props: {
         // A stand-in shows its plain words above the offer to explain the real term.
         <div key={`${picked.top}:${picked.left}`} className="descend-wrap" ref={keepInside} style={{ top: picked.top, left: picked.left }}>
           {picked.plain && <div className="descend-plain">“{picked.plain}”</div>}
+          {haveCard(picked.text) ? (
+            // Words that already have a card: the way there, not a second card on the same words.
+            <button
+              type="button"
+              className="descend"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                const id = haveCard(picked.text)!;
+                setPicked(null);
+                window.getSelection()?.removeAllRanges();
+                props.onFocus(id);
+              }}
+            >
+              Go to its card
+            </button>
+          ) : (
           <button
             type="button"
             className="descend"
@@ -659,6 +709,7 @@ export function Card(props: {
           >
             Explain “{picked.text.length > 60 && !/\\[(\[]|\$/.test(picked.text) ? `${picked.text.slice(0, 60)}…` : withMath(picked.text)}”
           </button>
+          )}
         </div>
       )}
     </div>

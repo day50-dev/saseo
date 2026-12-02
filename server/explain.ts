@@ -39,7 +39,7 @@ Return JSON only, no prose:
  "pageText": "the full text of the WHOLE page in reading order (math as LaTeX), so later steps know the context",
  "terms": [{"text": "a word, phrase or symbol INSIDE the rectangle, copied as written",
             "register": "term (a technical term with a strict definition) | idiom (an insider phrase or move with a precise meaning rarely spelled out) | casual (everyday words used loosely) | notation (ONLY a symbol or formula visibly used loosely: in quote marks, with ≈ or "morally"; a precise symbol such as L^1(R^2) or a defined function is a term)",
-            "means": "for casual words or notation: what is actually meant; for a term or idiom: a one-line plain gloss",
+            "means": "for casual words or notation: what is actually meant; for a term or idiom: a one-line plain gloss; any math in it as LaTeX between \\( and \\)",
             "field": "for a term borrowed from another area, that area; otherwise empty"}],
  "searchQuery": "a short web search query, 2-6 plain words, for BEGINNER material (intro lecture notes, textbook chapters, videos) on the most general idea behind the subject. Never the paper's title, its notation, or terms specific to this page."}`;
 
@@ -71,7 +71,7 @@ Return JSON only, no prose. For "concept":
  "together": "if there are parts: what they add up to, one sentence; otherwise empty",
  "here": ["1 to 3 steps: how it is used on this page specifically"],
  "name": "what the words of its name mean, or an empty string if that isn't illuminating",
- "terms": [{"term": "every technical term of art you used above, copied exactly as you wrote it", "means": "what it means, in a few plain words"}],
+ "terms": [{"term": "every technical term of art you used above, copied exactly as you wrote it", "means": "what it means, in a few plain words, any math as LaTeX between \\( and \\)"}],
  "standIns": [{"phrase": "an everyday phrase you used above in place of a technical term, copied exactly", "concept": "the technical term it stands for"}]}
 For any other shape:
 {"shape": "worked" | "formula" | "free",
@@ -990,7 +990,7 @@ Return JSON only, no prose:
 {"concept": "the standard name of the idea, 2-6 words; for a particular person, place, group, event or work, its role in what the page is about, up to 12 words",
  "searchQuery": "2-6 plain words for BEGINNER material (intro notes, textbook chapters, videos) on that concept, without terms specific to the page; for a role, the thing and what it was a role in",
  "register": "term" | "idiom" | "casual" | "notation",
- "means": "for casual words or notation: what is actually meant, precisely, in one sentence; for a term or idiom: a one-line plain gloss",
+ "means": "for casual words or notation: what is actually meant, precisely, in one sentence; for a term or idiom: a one-line plain gloss; any math in it as LaTeX between \\( and \\)",
  "field": "for a term borrowed from another area of mathematics or physics, that area; otherwise empty"}`;
 
 const REGISTER_QUESTION =

@@ -116,6 +116,14 @@ before(async () => {
       ],
     },
     {
+      id: "link0002",
+      name: "Terms with cards",
+      items: [
+        explained("t1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: ["Measure the wave height at the coast"], name: "", terms: ["wave height"] } }),
+        explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height", mark: { piece: "why-0", text: "wave height" } }),
+      ],
+    },
+    {
       id: "set00001",
       name: "Set",
       items: [
@@ -508,6 +516,60 @@ describe("F-LINK: words that have a card of their own", () => {
     await p.locator(cardSel("p1")).locator(".descend").click();
     const made = await until(async () => (await state("link0001")).find((i) => i.kind === "card" && i.parentId === "p1" && (i as CardItem).selection === "line") as CardItem | undefined, 5000, "the new card");
     assert.deepEqual(made.mark, { piece: "what-0", text: "line" }, "the piece it was picked in, not the first place the word appears");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
+  test("goes to that card, not to explaining it again", async () => {
+    const p = await open("/c/link0002");
+    await p.locator(cardSel("t1")).waitFor();
+    // The same term, in a different place than where it was selected.
+    const term = p.locator(`${cardSel("t1")} [data-a="here-0"] .sem-term`);
+    await term.waitFor();
+    await term.hover();
+    await until(async () => /on-link/.test((await p.locator(cardSel("t1")).getAttribute("class")) ?? ""), 3000, "the pointer");
+    await term.click();
+    await until(async () => /selected/.test((await p.locator(cardSel("t2")).getAttribute("class")) ?? ""), 3000, "went to its card");
+    assert.equal(await p.locator(".descend").count(), 0, "no offer to explain it again");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("selected, the same words offer the way to their card instead of a second one", async () => {
+    const p = await open("/c/link0002");
+    await p.locator(cardSel("t1")).waitFor();
+    // Select "Measure the wave height" as plain words: they hold the term, so it's not the same words.
+    const select = (from: string, words: string) =>
+      p.evaluate(([sel, w]) => {
+        const el = document.querySelector(sel)!;
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let start: [Node, number] | null = null;
+        let flat = "";
+        const at: [Node, number][] = [];
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) for (let i = 0; i < n.textContent!.length; i++) (flat += n.textContent![i], at.push([n, i]));
+        const i = flat.indexOf(w);
+        start = at[i];
+        const end = at[i + w.length - 1];
+        const r = document.createRange();
+        r.setStart(start[0], start[1]);
+        r.setEnd(end[0], end[1] + 1);
+        getSelection()!.removeAllRanges();
+        getSelection()!.addRange(r);
+        const b = r.getBoundingClientRect();
+        return { x: b.right - 2, y: b.top + b.height / 2 };
+      }, [from, words] as const);
+    const pt = await select(`${cardSel("t1")} [data-a="here-0"]`, "wave height");
+    await p.mouse.move(pt.x, pt.y);
+    await p.mouse.up();
+    await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });
+    await p.getByRole("button", { name: "Go to its card" }).click();
+    await until(async () => /selected/.test((await p.locator(cardSel("t2")).getAttribute("class")) ?? ""), 3000, "went to its card");
+    // Other words still offer an explanation.
+    const pt2 = await select(`${cardSel("t1")} [data-a="here-0"]`, "coast");
+    await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt2.x, clientY: pt2.y });
+    await p.getByRole("button", { name: /Explain/ }).waitFor();
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
@@ -1357,6 +1419,20 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     // Off again.
     await card.locator(".bookmark-btn").click();
     await until(async () => !((await state("mark0001")).find((i) => i.id === "m1") as CardItem).bookmarked, 5000, "unbookmarked");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("a card's link puts its address in the address bar without moving the view, and opens there", async () => {
+    const p = await open("/c/mark0001");
+    const card = p.locator(cardSel("m1"));
+    await card.waitFor();
+    const before = await card.boundingBox();
+    await card.locator(".link-btn").click();
+    assert.equal(new URL(p.url()).hash, "#m1");
+    const after = await card.boundingBox();
+    assert.deepEqual([after!.x, after!.y], [before!.x, before!.y], "the view stays put");
+    assert.equal(await card.locator(".link-btn").getAttribute("href"), "#m1", "a real link, to copy or open in a new tab");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
