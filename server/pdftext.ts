@@ -15,6 +15,8 @@ import { Permanent, readPage } from "./pages.ts";
 
 const run = promisify(execFile);
 const DIR = path.join(DATA_DIR, "pdftext");
+/** Readings made before the table of contents' "References" stopped cutting off the paper are read again. */
+const VERSION = 2;
 
 export interface PdfText {
   /** Paragraphs separated by blank lines; "## " starts a heading. */
@@ -53,10 +55,18 @@ export function pageParagraphs(page: string): string[] {
 /** Leaves out the references: from their heading to the next heading that isn't part of them (an appendix), or the end. */
 export function withoutReferences(paras: { text: string; page: number }[]): { text: string; page: number }[] {
   const out: { text: string; page: number }[] = [];
+  // Only the last such heading starts them: an earlier one is the table of contents' line for them.
+  const refs = /^## (?:\d+\.?\s+)?(References|Bibliography)\b/i;
+  const start = paras.findLastIndex((p) => refs.test(p.text));
   let skipping = false;
-  for (const p of paras) {
-    if (/^## (?:\d+\.?\s+)?(References|Bibliography)\b/i.test(p.text)) {
+  for (const [i, p] of paras.entries()) {
+    if (i === start) {
       skipping = true;
+      continue;
+    }
+    // The table of contents' line for them is only a line, not a section.
+    if (!skipping && refs.test(p.text)) {
+      out.push({ ...p, text: p.text.replace(/^## /, "") });
       continue;
     }
     if (skipping && /^## /.test(p.text) && /appendix|^## [A-Z](\.\d+)*\s/i.test(p.text)) skipping = false;
@@ -100,7 +110,7 @@ const arxivIdOf = (url: string) => /arxiv\.org\/(?:pdf|abs)\/([^?#\s]+?)(?:\.pdf
 
 /** Reads a PDF on the canvas (its kept file) whole; once per file. */
 export async function readPdf(doc: { file: string; url: string; title: string }): Promise<PdfText> {
-  const kept = path.join(DIR, `${doc.file}.json`);
+  const kept = path.join(DIR, `${doc.file}.v${VERSION}.json`);
   try {
     return JSON.parse(await readFile(kept, "utf8")) as PdfText;
   } catch {}

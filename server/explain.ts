@@ -2590,7 +2590,20 @@ async function readPdfSource(store: CanvasStore, card: CardItem) {
   const img = docId ? await store.findItem(docId) : undefined;
   if (img?.kind !== "image" || !img.doc) throw new Permanent("The PDF this reads isn't on the canvas any more.");
   const read = await readPdf(img.doc);
-  await store.update(card.id, { stage: "done", subject: img.doc.title, topic: img.doc.title, pageText: read.text, paraPages: read.pageOf });
+  // Named only by a number from its address ("10694394"): its own title, read off its first page.
+  let title = img.doc.title;
+  if (!/\p{L}{3}/u.test(title)) {
+    const r = await chatJson<{ title?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: `Below is the start of a document's first page. What is the document's title? Write it as a person would, in title case if the page has it in capitals, without the authors. Return JSON only: {"title": "..."}` },
+      { role: "user", content: read.text.slice(0, 1200) },
+    ]).catch(() => ({}) as { title?: unknown });
+    const found = str(r.title).trim().slice(0, 200);
+    if (found) {
+      title = found;
+      await store.update(img.id, { topic: found });
+    }
+  }
+  await store.update(card.id, { stage: "done", subject: title, topic: title, pageText: read.text, paraPages: read.pageOf, ...(card.origin ? { origin: { ...card.origin, title } } : {}) });
   void embedPassages(passagesOf(read.text, read.pageOf));
   void shapePage(store, card.id);
   void shapeSections(store, card.id);

@@ -28,6 +28,11 @@ describe("F-PDF-READ: a PDF read whole", () => {
     assert.deepEqual(withoutReferences(paras).map((p) => p.text), ["## 1 Intro", "Text.", "## Appendix A Proofs", "Proof."]);
   });
 
+  test("a table of contents' References line doesn't cut off the paper", () => {
+    const paras = ["Contents 1.", "Introduction", "## References", "## 1. Introduction", "Text.", "## References", "[1] A book."].map((text, i) => ({ text, page: i < 3 ? 1 : 2 }));
+    assert.deepEqual(withoutReferences(paras).map((p) => p.text), ["Contents 1.", "Introduction", "References", "## 1. Introduction", "Text."]);
+  });
+
   test("paragraphs read elsewhere (arXiv's HTML) are placed on the PDF's pages, despite citations and formulas", () => {
     const pages = ["Introduction\n\nLarge language models based on the Transformer architecture [1] have trans-\nformed language processing.", "Method\n\nWe represent weights via low-rank latent matrix factorization and binarize the factors."];
     const paras = ["## 1 Introduction", "Large language models based on the Transformer architecture have transformed language processing.", "## 2 Method", "We represent weights via low-rank latent matrix factorization \\(W \\approx UV^T\\) and binarize the factors."];
