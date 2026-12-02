@@ -17,7 +17,8 @@ with whichever fits best:
   gives a JSXGraph board filling the box. Then board.create("functiongraph", [x => k.amp * Math.sin(k.freq * x)]), "point", "line", "segment",
   "arrow", "circle", "polygon", "curve", "text", "glider", "slopefield", "vectorfield" and the rest, as usual. Coordinates and
   attributes may be functions, so elements follow the knobs: board.create("point", [() => k.x0, 0], {name: "P"}).
-  A "line", "segment" or "arrow" joins two points, each a point or an [x, y] pair: [[x1, y1], [x2, y2]], never four numbers.
+  A "line", "segment" or "arrow" joins two points, each a point or an [x, y] pair: [[x1, y1], [x2, y2]], never four numbers;
+  a "circle" is a center (a point or an [x, y] pair) and a radius: [[x, y], r], never three numbers.
 - D3 (kit.d3), for graphs, trees, networks and data. const svg = kit.svg() gives an <svg> filling the box, as a d3 selection.
   d3.forceSimulation, d3.tree, d3.hierarchy, scales and axes work as usual.
 - Or a plain canvas: const ctx = kit.canvas() gives a 2D context filling the box.
