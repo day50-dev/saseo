@@ -119,7 +119,7 @@ before(async () => {
       id: "link0002",
       name: "Terms with cards",
       items: [
-        explained("t1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: ["Measure the wave height at the coast"], name: "", terms: ["wave height"] } }),
+        explained("t1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: ["Measure the wave height at the coast"], name: "", terms: ["wave height"] }, register: { text: "tsunami", register: "term", field: "oceanography", means: "A train of waves set off by moving the sea floor" } }),
         explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height", mark: { piece: "why-0", text: "wave height" } }),
       ],
     },
@@ -569,6 +569,33 @@ describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
     // Other words still offer an explanation.
     const pt2 = await select(`${cardSel("t1")} [data-a="here-0"]`, "coast");
     await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt2.x, clientY: pt2.y });
+    await p.getByRole("button", { name: /Explain/ }).waitFor();
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-BANNER-WORDS: the term-of-art banner's words", () => {
+  test("selected, offer an explanation like the card's own words", async () => {
+    const p = await open("/c/link0002");
+    const banner = p.locator(`${cardSel("t1")} .register-banner`);
+    await banner.waitFor();
+    const pt = await p.evaluate((sel) => {
+      const el = document.querySelector(sel)!.querySelector(".register-means")!;
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n = walk.nextNode();
+      while (n && !n.textContent!.includes("sea floor")) n = walk.nextNode();
+      if (!n) throw new Error(`not in the banner: ${el.outerHTML}`);
+      const i = n.textContent!.indexOf("sea floor");
+      const r = document.createRange();
+      r.setStart(n, i);
+      r.setEnd(n, i + "sea floor".length);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(r);
+      const b = r.getBoundingClientRect();
+      return { x: b.right - 2, y: b.top + b.height / 2 };
+    }, cardSel("t1"));
+    await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });
     await p.getByRole("button", { name: /Explain/ }).waitFor();
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();

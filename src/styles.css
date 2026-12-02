@@ -320,8 +320,9 @@ kbd {
 .sem-desc.gist { font-weight: 500; }
 
 .sem-parts { display: flex; gap: 8px; margin-top: 24px; } /* one row, in the formula's own order */
+.sem-parts > .sem-part { flex: 1 1 0; max-width: 320px; } /* the room the card has, so words don't wrap for nothing */
 .sem-part {
-  flex: 1 1 0; min-width: 0; max-width: 150px; padding: 6px 8px; font-size: 13px; line-height: 17px;
+  min-width: 0; max-width: 150px; padding: 6px 8px; font-size: 13px; line-height: 17px;
   border-top: 3px solid var(--sem-parts); background: color-mix(in srgb, var(--sem-parts) 10%, transparent);
 }
 .sem-part code { display: block; font-size: 11.5px; color: var(--sem-line); overflow-wrap: anywhere; margin-bottom: 3px; }

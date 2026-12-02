@@ -254,6 +254,8 @@ export function Card(props: {
   // Only the explanation and the conversation can be selected to go further down: not the
   // header, badge or buttons.
   const explainRef = useRef<HTMLDivElement>(null);
+  // The term-of-art banner: its words can be selected and explained like the card's own.
+  const bannerRef = useRef<HTMLDivElement>(null);
   // A linked page shows as shapes or as its text, and each links to the other.
   const pageCard = card.origin?.kind === "page" && card.stage === "done";
   const looksShown = useMemo(() => distinctLooks(card.looks), [card.looks]);
@@ -273,12 +275,12 @@ export function Card(props: {
   // Mark what has been explained, and what's on its way, right where it was selected.
   const markKey = JSON.stringify([props.explained, props.explaining]);
   useEffect(() => {
-    const roots = [explainRef.current, chatRef.current];
+    const roots = [bannerRef.current, explainRef.current, chatRef.current];
     setMarks(card.id, { explained: findMarks(roots, props.explained), explaining: findMarks(roots, props.explaining) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markKey, card, view, showShapes]);
   useEffect(() => () => clearMarks(card.id), [card.id]);
-  const inText = (n: Node | null) => Boolean(n && (explainRef.current?.contains(n) || chatRef.current?.contains(n)));
+  const inText = (n: Node | null) => Boolean(n && (bannerRef.current?.contains(n) || explainRef.current?.contains(n) || chatRef.current?.contains(n)));
 
   /** Zoomed far out, Select text selects the card's words at once: they're too small there to drag across. */
   const selectedAll = useRef(false);
@@ -319,7 +321,7 @@ export function Card(props: {
     const box = el.getBoundingClientRect();
     const scale = box.height / el.offsetHeight || 1;
     // The line the words sit in tells the librarian what they refer to.
-    const line = node?.closest(".sem-step, .sem-desc, .sem-part, .sem-together, .sem-aside, .facet p, .chat-text, .source-para");
+    const line = node?.closest(".sem-step, .sem-desc, .sem-part, .sem-together, .sem-aside, .facet p, .chat-text, .source-para, .register-banner");
     const context = (line ? textWithTex(line) : "").replace(/\s+/g, " ").trim().slice(0, 500);
     // Under the start of the words (kept inside the card by the button itself, once it's drawn).
     // Which piece of the card the words are in, so the mark goes there and nowhere else.
@@ -482,7 +484,11 @@ export function Card(props: {
           <RelationAsked card={card} names={props.relatesNames} />
         </div>
       )}
-      {card.register && <RegisterBanner note={card.register} />}
+      {card.register && (
+        <div ref={bannerRef}>
+          <RegisterBanner note={card.register} />
+        </div>
+      )}
       {card.terms && card.terms.length > 0 && <TermsList terms={card.terms} />}
 
       {card.clarify && card.stage === "asking" && <AskView clarify={card.clarify} onAnswer={props.onAnswer} />}
