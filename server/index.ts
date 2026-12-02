@@ -1275,7 +1275,8 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
   }
   // A statement is what you want to understand, so it is explained right away, beside it.
   const note: CardItem = { kind: "card", id: newId(), parentId: "", origin: { kind: "note", title: input }, ...at, w: CARD_WIDTH, stage: "done", subject: input, pageText: input };
-  const answer: CardItem = { kind: "card", id: newId(), parentId: note.id, selection: input, x: at.x + CARD_WIDTH + 64, y: at.y, w: CARD_WIDTH, stage: "reading", subject: input };
+  // Its selection is set once it's known to be explained (not something to make).
+  const answer: CardItem = { kind: "card", id: newId(), parentId: note.id, x: at.x + CARD_WIDTH + 64, y: at.y, w: CARD_WIDTH, stage: "reading", subject: input };
   await store.add(note);
   await store.add(answer);
   void startStatement(store, answer.id, input);

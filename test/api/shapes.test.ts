@@ -41,6 +41,8 @@ describe("F-START-ASK: what's typed in the start box can ask for something made"
     assert.equal(c.objectKind, "playground");
     assert.equal(c.object?.type, "playground");
     assert.equal(c.selection, undefined, "not the words, explained");
+    const log = (await s.api("GET", "/api/canvases/shap0001")).body as CanvasState;
+    assert.equal((log.items.find((i) => i.id === answer.id) as CardItem).selection, undefined, "and none in what's saved");
     assert.equal(llm.askedFor(/unlimited time/).length, 0, "no explanation was written");
   });
 

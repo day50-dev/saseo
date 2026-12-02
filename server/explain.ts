@@ -2313,15 +2313,10 @@ export async function startStatement(store: CanvasStore, answerId: string, input
   const kind = decided?.kind;
   if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "note") {
     const request = decided!.request || input;
-    await store.update(answerId, {
-      objectKind: kind,
-      request,
-      subject: request,
-      selection: undefined,
-      ...(kind === "set" || kind === "gallery" ? { w: SOURCE_WIDTH } : {}),
-    });
+    await store.update(answerId, { objectKind: kind, request, subject: request, ...(kind === "set" || kind === "gallery" ? { w: SOURCE_WIDTH } : {}) });
     return makeObject(store, answerId);
   }
+  await store.update(answerId, { selection: input });
   return explainSelection(store, answerId);
 }
 
