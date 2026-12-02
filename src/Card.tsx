@@ -601,12 +601,18 @@ export function Card(props: {
           <h4>Found by the librarian</h4>
           <ol>
             {sources.map((s) => (
-              <li key={s.n} value={s.n}>
+              <li key={s.n} value={s.n} className={s.broken ? "found-broken" : undefined}>
                 <a href={s.url} target="_blank" rel="noreferrer">
                   {s.title || domain(s.url)}
                 </a>{" "}
-                <span className="muted small">{domain(s.url)}</span> <AddLink url={s.url} onAdd={props.onAddLink} />{" "}
-                <AddToZotero item={{ url: s.url, title: s.title }} />
+                <span className="muted small">{domain(s.url)}</span>{" "}
+                {s.broken ? (
+                  <span className="muted small">· doesn't work: {s.broken}</span>
+                ) : (
+                  <>
+                    <AddLink url={s.url} onAdd={props.onAddLink} /> <AddToZotero item={{ url: s.url, title: s.title }} />
+                  </>
+                )}
               </li>
             ))}
           </ol>

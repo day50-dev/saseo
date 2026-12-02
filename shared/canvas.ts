@@ -305,6 +305,8 @@ export interface FoundSource {
   title: string;
   snippet: string;
   searcher: string;
+  /** Reported or found not to work (a 404, the wrong page): kept, struck through, with why. */
+  broken?: string;
 }
 
 /** How far along a course sits; course codes aren't comparable across institutions, so this is the common scale. */

@@ -19,6 +19,13 @@ before(async () => {
       name: "Talk",
       items: [
         explained("eig", "Eigenvectors", 0, 0, { h: 400 }),
+        explained("src", "Linear forms", 0, 6000, {
+          h: 400,
+          sources: [
+            { n: 1, url: `${llm.url}/no-such-page`, title: "Gone", snippet: "", searcher: "keenable" },
+            { n: 2, url: "http://127.0.0.1:9/nothing-listens", title: "Unreachable", snippet: "", searcher: "keenable" },
+          ],
+        }),
         objectCard("g1", { type: "graph", title: "K4", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 3000, { h: 300 }),
         explained("g1kid", "Complete graphs", 900, 3000, { parentId: "g1", h: 300 }),
         objectCard("g2", { type: "graph", title: "Petersen", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 4000, { h: 300 }),
@@ -119,6 +126,30 @@ describe("F-ASK: ask about anything, right where it is", () => {
     await chat("eig", "Why does it matter?");
     const c = await settled("eig");
     assert.match(c.chat!.at(-1)!.text, /Couldn't answer/);
+  });
+});
+
+describe("F-ASK-SOURCES: a source that doesn't work", () => {
+  test("is checked, struck from the list with why, and said so; nothing is noted beside the card", async () => {
+    llm.on(/conversation box on a card/, { kind: "sources", request: "1" });
+    assert.equal((await chat("src", "the 1st reference here is a 404 page")).status, 200);
+    const c = await settled("src");
+    const gone = c.sources!.find((x) => x.n === 1)!;
+    assert.match(gone.broken ?? "", /404/, "what was found when it was checked");
+    assert.equal(c.sources!.find((x) => x.n === 2)!.broken, undefined, "only the one they meant");
+    const said = c.chat!.at(-1)!;
+    assert.equal(said.role, "assistant");
+    assert.match(said.text, /\[1\] returns 404, not found\. Struck it from the list/);
+    assert.doesNotMatch(said.text, /Noted beside/);
+    const notes = ((await s.api("GET", "/api/canvases/talk0001")).body as CanvasState).items.filter((i) => i.kind === "note");
+    assert.equal(notes.length, 0);
+  });
+
+  test("without a number it can find, it asks which", async () => {
+    llm.on(/conversation box on a card/, { kind: "sources", request: "the broken one" });
+    await chat("src", "one of these links is broken");
+    const c = await settled("src");
+    assert.match(c.chat!.at(-1)!.text, /Which source do you mean\? They're numbered 1 to 2/);
   });
 });
 

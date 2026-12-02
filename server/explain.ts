@@ -807,8 +807,8 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         await store.edit(cardId, (now) => (now?.kind === "card" && now.ext ? { ext: now.ext.filter((e) => e.id !== extId) } : null));
         return;
       }
-      // Asking a piece for "the concepts in it" is answered in the piece itself, as more words.
-      if (kind !== "answer" && kind !== "concepts") {
+      // Asking a piece for "the concepts in it" (or about the card's sources) is answered in the piece itself, as more words.
+      if (kind !== "answer" && kind !== "concepts" && kind !== "sources") {
         const made = await findFor(store, card, kind, request, ext.focus || piece);
         await save({ status: "done", made: made.id, items: [request.trim().toLowerCase() === ext.ask!.trim().toLowerCase() ? MADE[kind] : `${MADE[kind]}: ${request}`] });
         return;
@@ -1533,11 +1533,12 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "note" | "concepts" | ObjectKind;
+export type Intent = "answer" | "note" | "concepts" | "sources" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "A question to be answered in words.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
+  sources: "A report that one of the card's numbered sources (Found by the librarian) doesn't work or is no good: a 404, a dead or wrong page, a paywall, off topic; or a request to replace or drop one.",
   concepts: "A request to open cards on several of the concepts, ideas, methods or terms in what the card is about, or on each item of a list, each explained on its own card. Not a message that says not to open anything, or asks for a plan or a list first.",
   videos: "A request for videos, lectures or talks to watch.",
   links: "A request for reading: articles, notes, papers, textbooks or other pages.",
@@ -1556,7 +1557,7 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "note" | "concepts" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "note" | "concepts" | "sources" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for things to read: articles, notes, papers, textbook chapters.
 - "diagram": they ask you to draw, sketch or diagram something (a drawing made for them).
@@ -1579,6 +1580,8 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "set" | "gallery" | 
   up a few cards on the concepts in this paper", "explain the main ideas separately"), or a card for each item of a list
   ("a card for each of these museums", "look them all up"). "request" is what to pick them by ("the key concepts", "every
   item in the list").
+- "sources": they say one of the card's numbered sources doesn't work or is no good (a 404, a dead or wrong page, a
+  paywall, off topic), or ask to replace or drop one. "request" is the numbers of the sources they mean, e.g. "4" or "2, 3".
 - "answer": anything else. Always "answer" when they say not to open or make anything ("don't open cards"), or ask what
   you'd do, what you have, or for a list first ("tell me your plan first", "list the ones you'd open"): answer in words.
 A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
@@ -1605,6 +1608,58 @@ export async function decideIntent(text: string, about: string, before: { role: 
   if (llmSaid) request = str(llmSaid.request) || text;
   if (fast && isIntent(fast.choice) && fast.confidence >= 0.6) kind = fast.choice;
   return { kind, request };
+}
+
+const ORDINALS: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, last: -1 };
+
+/** Whether a page loads: its status, or why it couldn't be reached. */
+async function loads(url: string): Promise<{ ok: boolean; said: string }> {
+  try {
+    const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(12_000), headers: { "user-agent": "Mozilla/5.0 (compatible; Saseo)" } });
+    await r.body?.cancel().catch(() => {});
+    return { ok: r.status < 400, said: r.status < 400 ? `loads (HTTP ${r.status})` : `returns ${r.status === 404 ? "404, not found" : `HTTP ${r.status}`}` };
+  } catch (e) {
+    return { ok: false, said: `can't be reached (${(e as Error).name === "TimeoutError" ? "it timed out" : (e as Error).message})` };
+  }
+}
+
+/**
+ * A reader says some of a card's sources don't work: each is checked, struck from the list (kept, with
+ * why, since the card's words may cite it), and a working page found in its place, added at the end.
+ */
+async function fixSources(store: CanvasStore, card: CardItem, request: string, said: string) {
+  const reply = (text: string) => store.record({ type: "chat", id: card.id, message: { role: "assistant", text, at: new Date().toISOString() } });
+  const sources = [...(card.sources ?? [])];
+  const last = sources.length ? Math.max(...sources.map((x) => x.n)) : 0;
+  const words = `${request} ${said}`.toLowerCase();
+  const nums = new Set<number>();
+  for (const m of words.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\b/g)) nums.add(Number(m[1]));
+  for (const [w, n] of Object.entries(ORDINALS)) if (new RegExp(`\\b${w}\\b`).test(words)) nums.add(n < 0 ? last : n);
+  const which = sources.filter((x) => nums.has(x.n) && !x.broken);
+  if (!which.length) return reply(sources.length ? `Which source do you mean? They're numbered 1 to ${last} under "Found by the librarian".` : "This card has no sources to fix.");
+  const lines: string[] = [];
+  const query = card.searchQuery ?? card.subject ?? card.selection ?? "";
+  // A search for the replacements runs while the reported pages are checked.
+  const found = search(query).catch(() => [] as FoundSource[]);
+  const checked = await Promise.all(which.map(async (x) => ({ x, check: await loads(x.url) })));
+  let next = last;
+  const fresh: FoundSource[] = [];
+  const known = new Set(sources.map((x) => x.url));
+  const candidates = (await found).filter((f) => !known.has(f.url));
+  for (const { x, check } of checked) {
+    // Taken at its word: a page can answer 200 and still be a "not found" page.
+    x.broken = check.ok ? "reported as not working" : `it ${check.said}`;
+    let put: FoundSource | undefined;
+    while (candidates.length && !put) {
+      const c = candidates.shift()!;
+      if ((await loads(c.url)).ok) put = { ...c, n: ++next };
+    }
+    if (put) fresh.push(put);
+    const what = check.ok ? `[${x.n}] ${check.said} from here, but I've taken your word that it's not the page it should be` : `[${x.n}] ${check.said}`;
+    lines.push(put ? `${what}. Struck it from the list and added [${put.n}], ${put.title || new URL(put.url).hostname}, in its place.` : `${what}. Struck it from the list; I couldn't find another page on this that loads.`);
+  }
+  await store.update(card.id, { sources: [...sources.map((x) => ({ ...x })), ...fresh] });
+  await reply(lines.join("\n"));
 }
 
 /** A card's likely height before it has ever been measured: object cards vary by what they hold. */
@@ -2047,6 +2102,7 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   const { kind, request } = decided ?? (await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6)));
   if (kind === "answer") return chatAbout(store, cardId);
   if (kind === "concepts") return openConcepts(store, card, request);
+  if (kind === "sources") return fixSources(store, card, request, last.text);
   if (kind === "note") {
     const note = await addNote(store, { text: request, by: "librarian", via: "chat", on: { id: cardId }, said: last.text });
     await store.record({ type: "chat", id: cardId, message: { role: "assistant", text: `Noted beside the card: ${request}`, at: new Date().toISOString(), ...(note ? { objectId: note.id } : {}) } });
