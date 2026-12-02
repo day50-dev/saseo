@@ -2788,7 +2788,11 @@ export async function nameStatements(store: CanvasStore, cardId: string) {
       ]);
       for (const [n, v] of Object.entries(raw.names ?? {})) {
         const name = str(v).trim().replace(/\.$/, "").slice(0, 90);
-        if (name && batch.some(({ i }) => i === Number(n))) names.set(Number(n), name);
+        const at = batch.find(({ i }) => i === Number(n));
+        // "Lemma 2.15" names nothing: it's already the tag.
+        const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        const own = at && statementOf(at.sec.title);
+        if (name && at && !(own && plain(name).startsWith(plain(`${own.word} ${own.num}`)))) names.set(Number(n), name);
       }
     }
     if (!names.size) return;
