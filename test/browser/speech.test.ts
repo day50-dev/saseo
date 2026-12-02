@@ -159,3 +159,49 @@ describe("F-CALL-PHONE: the browser's recognizer on a phone", () => {
     await ctx.close();
   });
 });
+
+describe("F-CALL-HONEST: 'Listening' only while the microphone is on", () => {
+  test("a recognizer that never starts isn't called listening, and a button starts it from a tap", async () => {
+    llm.reset();
+    llm.on(/./, "{}");
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 900 },
+      userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
+    });
+    await ctx.grantPermissions(["microphone"], { origin: s.url });
+    await ctx.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>;
+      w.__tapped = false;
+      w.__allow = false;
+      // Starts only when asked from a tap, as a phone's may.
+      w.webkitSpeechRecognition = w.SpeechRecognition = class {
+        onstart: (() => void) | null = null;
+        onend: (() => void) | null = null;
+        onerror: ((e: { error: string }) => void) | null = null;
+        start() {
+          // Refused until the test lets it, as a phone's may refuse.
+          if (w.__allow) {
+            w.__tapped = true;
+            setTimeout(() => this.onstart?.(), 50);
+          }
+        }
+        stop() {}
+        abort() {}
+      };
+    });
+    const p = await ctx.newPage();
+    await p.goto(`${s.url}/c/ears0001`);
+    await p.locator(".card-item").first().waitFor();
+    await p.locator(".call-btn").click();
+    const status = p.locator(".call-status");
+    await p.waitForTimeout(1500);
+    assert.doesNotMatch(await status.innerText(), /Listening/);
+    const start = p.getByRole("button", { name: "Start the microphone" });
+    await start.waitFor({ timeout: 6000 });
+    await p.evaluate(() => ((window as unknown as { __allow: boolean }).__allow = true));
+    await start.click();
+    await until(async () => /Listening/.test(await status.innerText()), 5000, "listening once it started");
+    assert.equal(await p.evaluate(() => (window as unknown as { __tapped: boolean }).__tapped), true);
+    await ctx.close();
+  });
+});

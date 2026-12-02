@@ -278,6 +278,13 @@ export function CallBar({
     } catch {}
   };
   const [state, setState] = useState<State>("starting");
+  // Whether the microphone really is on: the recognizer has said it started, or the server's has the
+  // microphone open. "Listening" is said only then.
+  const earsLive = useRef(false);
+  const listeningOr = () => (muted.current ? "muted" : earsLive.current ? "listening" : "starting");
+  // It hasn't come on by itself: a button starts it (on a phone, a tap is what lets it start).
+  const [stuck, setStuck] = useState(false);
+  const startEars = useRef<() => void>(() => {});
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pointed, setPointed] = useState<Pointing>({});
@@ -560,7 +567,7 @@ export function CallBar({
     } catch (e) {
       setError(String(e));
     } finally {
-      setState(muted.current ? "muted" : "listening");
+      setState(listeningOr());
     }
   };
 
@@ -753,18 +760,32 @@ export function CallBar({
     };
     rec.onstart = () => {
       live = true;
-      if (stateRef.current === "starting") setState(muted.current ? "muted" : "listening");
+      earsLive.current = true;
+      setStuck(false);
+      if (stateRef.current === "starting") setState(listeningOr());
     };
     rec.onend = () => {
       live = false;
+      earsLive.current = false;
       offSince = Date.now();
       if (!stopped) setTimeout(begin, 100);
     };
     const watch = setInterval(() => {
       if (stopped || live || Date.now() - offSince < 1500) return;
       if (stateRef.current === "listening") setState("starting");
+      if (Date.now() - offSince > 3000) setStuck(true);
       begin();
     }, 500);
+    // From a tap: started right there, in the tap, which a phone allows when it wouldn't otherwise.
+    startEars.current = () => {
+      offSince = Date.now();
+      try {
+        rec.start();
+      } catch {
+        rec.abort();
+        setTimeout(begin, 200);
+      }
+    };
     // The recognizer says nothing about what the microphone hears, so the call measures it too:
     // for the level meter, and to notice a recognizer that never answers (some browsers' don't,
     // without any error): after a few seconds of you talking and nothing back, the server's takes over.
@@ -822,6 +843,7 @@ export function CallBar({
     begin();
     return () => {
       stopped = true;
+      earsLive.current = false;
       stopMeter();
       clearInterval(tick);
       clearInterval(watch);
@@ -880,7 +902,8 @@ export function CallBar({
           settleN++;
           if (settling <= 0) {
             floor = Math.max(0.002, settleSum / settleN);
-            setState("listening");
+            earsLive.current = true;
+            setState(listeningOr());
           }
           return;
         }
@@ -938,6 +961,7 @@ export function CallBar({
     })();
     return () => {
       stopped = true;
+      earsLive.current = false;
       stream?.getTracks().forEach((t) => t.stop());
       void ctx?.close();
       hush();
@@ -947,7 +971,7 @@ export function CallBar({
 
   const toggleMute = () => {
     muted.current = !muted.current;
-    if (stateRef.current === "listening" || stateRef.current === "talking" || stateRef.current === "muted") setState(muted.current ? "muted" : "listening");
+    if (stateRef.current === "listening" || stateRef.current === "talking" || stateRef.current === "muted") setState(listeningOr());
   };
 
   // M mutes and unmutes (not while typing somewhere).
@@ -1050,6 +1074,11 @@ export function CallBar({
       <div className="call-status-line">
         <span className="call-status">
           {(state === "hearing" || state === "thinking" || state === "starting") && <span className="spinner" />} {status}
+          {stuck && state === "starting" && (
+            <button type="button" className="call-start-mic" onClick={() => startEars.current()}>
+              Start the microphone
+            </button>
+          )}
 
         </span>
         <button type="button" className="link call-fold" onClick={() => setFolded(!folded)} aria-expanded={!folded}>

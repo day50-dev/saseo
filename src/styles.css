@@ -1660,3 +1660,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol-stmt-body { padding: 2px 0 6px 20px; }
 .ol-proof { margin-top: 6px; padding-top: 4px; border-top: 1px dashed var(--line); }
 .ol-proof-head { font-size: 12px; font-weight: 600; color: var(--muted); }
+.call-start-mic { margin-left: 8px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--sem-line); background: var(--sem-line); color: var(--card); font-weight: 600; cursor: pointer; }
