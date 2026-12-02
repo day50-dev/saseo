@@ -33,6 +33,12 @@ describe("F-PDF-READ: a PDF read whole", () => {
     assert.deepEqual(withoutReferences(paras).map((p) => p.text), ["Contents 1.", "Introduction", "References", "## 1. Introduction", "Text."]);
   });
 
+  test("References on a line of its own, run on from the paragraph before, is still their heading", () => {
+    assert.deepEqual(pageParagraphs("Question 8.42. Is it related?\nReferences\n[AI82]\n\nAraki, A book."), ["Question 8.42. Is it related?", "## References", "[AI82]", "Araki, A book."]);
+    const paras = ["Contents", "## References", ...Array.from({ length: 20 }, (_, i) => `Text ${i}.`)].map((text) => ({ text, page: 1 }));
+    assert.equal(withoutReferences(paras).length, 22, "only a contents line, early on: nothing is cut");
+  });
+
   test("paragraphs read elsewhere (arXiv's HTML) are placed on the PDF's pages, despite citations and formulas", () => {
     const pages = ["Introduction\n\nLarge language models based on the Transformer architecture [1] have trans-\nformed language processing.", "Method\n\nWe represent weights via low-rank latent matrix factorization and binarize the factors."];
     const paras = ["## 1 Introduction", "Large language models based on the Transformer architecture have transformed language processing.", "## 2 Method", "We represent weights via low-rank latent matrix factorization \\(W \\approx UV^T\\) and binarize the factors."];

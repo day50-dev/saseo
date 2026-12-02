@@ -16,7 +16,7 @@ import { Permanent, readPage } from "./pages.ts";
 const run = promisify(execFile);
 const DIR = path.join(DATA_DIR, "pdftext");
 /** Readings made before the table of contents' "References" stopped cutting off the paper are read again. */
-const VERSION = 2;
+const VERSION = 3;
 
 export interface PdfText {
   /** Paragraphs separated by blank lines; "## " starts a heading. */
@@ -38,7 +38,11 @@ const HEADING = /^(?:(?:\d+(?:\.\d+)*|[A-Z](?:\.\d+)+)\.?\s+[A-Z][^.]{1,80}|Abst
 
 /** A page's text cut into paragraphs: lines rejoined, words split by a hyphen at a line's end mended, headings marked. */
 export function pageParagraphs(page: string): string[] {
-  const blocks = page.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  // "References" on a line of its own starts the list even with no blank line around it.
+  const blocks = page
+    .split(/\n\s*\n|\n(?=(?:References|Bibliography)\s*\n)|(?<=\n(?:References|Bibliography))\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
   const out: string[] = [];
   for (let i = 0; i < blocks.length; i++) {
     let b = blocks[i];
@@ -57,7 +61,9 @@ export function withoutReferences(paras: { text: string; page: number }[]): { te
   const out: { text: string; page: number }[] = [];
   // Only the last such heading starts them: an earlier one is the table of contents' line for them.
   const refs = /^## (?:\d+\.?\s+)?(References|Bibliography)\b/i;
-  const start = paras.findLastIndex((p) => refs.test(p.text));
+  // Never in the first tenth of the paper: that's the contents.
+  const found = paras.findLastIndex((p) => refs.test(p.text));
+  const start = found >= paras.length / 10 ? found : -1;
   let skipping = false;
   for (const [i, p] of paras.entries()) {
     if (i === start) {
