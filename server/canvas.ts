@@ -94,17 +94,23 @@ export const DEFAULT_NAME = "Untitled canvas";
 export function nameFromItems(items: Item[]): string {
   const shown = items.filter((i) => !i.hidden);
   const usable = (t: string | undefined) => {
-    const s = (t ?? "").replace(/\s+/g, " ").trim();
-    // Not a bare link (a page not read yet), a file name, or a placeholder.
-    if (!s || /^https?:\/\//.test(s) || /\.(png|jpe?g|webp|gif|pdf)$/i.test(s) || s === "…" || s === "this") return "";
-    if (s.length <= 80) return s;
-    const cut = s.slice(0, 80);
+    // "arXiv 2609.09534: Lefschetz properties…" is named by its title; the number is in the card.
+    const s = (t ?? "").replace(/\s+/g, " ").trim().replace(/^arXiv\s+\d{4}\.\d{4,5}(?:v\d+)?\s*:\s*/i, "");
+    // Not a bare link (a page not read yet), a file name, a number from an address ("10694394"), or a placeholder.
+    if (!s || /^https?:\/\//.test(s) || /\.(png|jpe?g|webp|gif|pdf)$/i.test(s) || !/\p{L}{3}/u.test(s) || s === "…" || s === "this") return "";
+    const upper = s[0].toUpperCase() + s.slice(1);
+    if (upper.length <= 80) return upper;
+    const cut = upper.slice(0, 80);
     return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 40))}…`;
   };
   for (const i of shown) {
     let name = "";
     if (i.kind === "image") name = usable(i.video?.title) || usable(i.source?.title) || usable(i.moment?.title) || usable(i.topic);
-    else if (i.kind === "card" && !i.parentId) name = usable(i.origin?.title) || usable(i.subject);
+    else if (i.kind === "card" && !i.parentId && i.origin?.kind === "note") {
+      // Something typed: what the explanation of it settled on ("Feed-forward neural network"), not the words as typed.
+      const answer = shown.find((c) => c.kind === "card" && c.parentId === i.id && !c.objectKind && c.subject && c.subject !== i.subject);
+      name = usable(answer?.kind === "card" ? answer.subject : undefined) || usable(i.subject);
+    } else if (i.kind === "card" && !i.parentId) name = usable(i.origin?.title) || usable(i.subject);
     else if (i.kind === "card") {
       // A box on a slide nobody has read whole yet: what the box was about.
       const parent = shown.find((p) => p.id === i.parentId);
@@ -115,12 +121,29 @@ export function nameFromItems(items: Item[]): string {
   return "";
 }
 
-/** Names a canvas that still has the default name; a name someone chose is never replaced. */
-export const autoName = (id: string, name: string) =>
+/**
+ * Whether a canvas's name came from what's on it rather than from a person: marked so, or still the
+ * default, or (named before that was marked) exactly the raw title of something on it.
+ */
+export function namedByItems(info: CanvasInfo, items: Item[]): boolean {
+  if (info.name === DEFAULT_NAME || info.autoNamed) return true;
+  const raw = (t?: string) => cleanName(t ?? "");
+  return items.some(
+    (i) =>
+      (i.kind === "card" && !i.parentId && (raw(i.origin?.title) === info.name || raw(i.subject) === info.name)) ||
+      (i.kind === "image" && (raw(i.topic) === info.name || raw(i.video?.title) === info.name || raw(i.source?.title) === info.name)),
+  );
+}
+
+/** Names a canvas after what's on it; a name someone chose is never replaced. */
+export const autoName = (id: string, name: string, items: Item[]) =>
   changeIndex((list) => {
     const info = list.find((c) => c.id === id);
     const clean = cleanName(name);
-    if (info && clean && info.name === DEFAULT_NAME) info.name = clean;
+    if (info && clean && clean !== info.name && namedByItems(info, items)) {
+      info.name = clean;
+      info.autoNamed = true;
+    }
     return info;
   });
 
@@ -142,7 +165,11 @@ export const updateCanvas = (id: string, change: { name?: string; trashed?: bool
     const info = list.find((c) => c.id === id);
     if (!info) return null;
     const clean = cleanName(change.name);
-    if (clean) info.name = clean;
+    if (clean) {
+      info.name = clean;
+      // Named by a person now: kept as they named it.
+      delete info.autoNamed;
+    }
     if (change.trashed === true && !info.trashedAt) info.trashedAt = new Date().toISOString();
     if (change.trashed === false) delete info.trashedAt;
     return info;

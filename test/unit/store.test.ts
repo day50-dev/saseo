@@ -30,12 +30,25 @@ describe("F-DESK-1: canvases", () => {
     assert.equal(await C.updateCanvas("nope", { name: "z" }), null);
   });
 
-  test("an untitled canvas is named after what's on it, once; a chosen name never is", async () => {
+  test("a canvas is named after what's on it, renamed as better titles come, and a chosen name is kept", async () => {
     const a = await C.createCanvas("");
-    const items = [card("c1", "", 0, 0, { origin: { kind: "page", url: "https://x", title: "Eigenvalues and eigenvectors" } as CardItem["origin"] })];
-    assert.equal(C.nameFromItems(items), "Eigenvalues and eigenvectors");
-    assert.equal((await C.autoName(a.id, "Eigenvalues and eigenvectors"))!.name, "Eigenvalues and eigenvectors");
-    assert.equal((await C.autoName(a.id, "Something else"))!.name, "Eigenvalues and eigenvectors");
+    const page = (title: string) => [card("c1", "", 0, 0, { origin: { kind: "page", url: "https://x", title } as CardItem["origin"] })];
+    // A number from an address names nothing; the paper's own title, once read, does.
+    assert.equal(C.nameFromItems(page("10694394")), "");
+    assert.equal(C.nameFromItems(page("arXiv 2609.09534: Lefschetz properties")), "Lefschetz properties");
+    assert.equal((await C.autoName(a.id, "Eigenvalues", page("Eigenvalues")))!.name, "Eigenvalues");
+    assert.equal((await C.autoName(a.id, "Eigenvalues and eigenvectors", page("Eigenvalues and eigenvectors")))!.name, "Eigenvalues and eigenvectors");
+    // Renamed by a person: kept.
+    await C.updateCanvas(a.id, { name: "My notes" });
+    assert.equal((await C.autoName(a.id, "Something else", page("Something else")))!.name, "My notes");
+    // Named before automatic names were marked, with an item's raw title: still counts as automatic.
+    const b = await C.createCanvas("explain feed forward nueral networks");
+    const typed = [
+      card("n", "", 0, 0, { subject: "explain feed forward nueral networks", origin: { kind: "note", title: "explain feed forward nueral networks" } as CardItem["origin"] }),
+      card("a", "n", 900, 0, { subject: "feed-forward neural network" }),
+    ];
+    assert.equal(C.nameFromItems(typed), "Feed-forward neural network", "what the explanation settled on, not the words as typed");
+    assert.equal((await C.autoName(b.id, C.nameFromItems(typed), typed))!.name, "Feed-forward neural network");
     assert.equal(C.nameFromItems([card("c", "", 0, 0, { subject: "https://bare.link" })]), "");
     assert.equal(C.nameFromItems([card("c", "", 0, 0, { subject: "x".repeat(200) })]).length <= 81, true);
   });

@@ -986,6 +986,8 @@ export const paragraphs = (text: string): string[] =>
 export interface CanvasInfo {
   id: string;
   name: string;
+  /** Named after what's on it, not by a person: it's renamed as better titles arrive. */
+  autoNamed?: boolean;
   createdAt: string;
   /** Who it belongs to when accounts are on. Canvases from before accounts belong to the admins. */
   owner?: string;

@@ -11,7 +11,7 @@ import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
-import { actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, newId, saveAsset, updateCanvas } from "./canvas.ts";
+import { actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, type User } from "./auth.ts";
 import { allSightings } from "./curriculum.ts";
@@ -224,8 +224,8 @@ app.get("/api/canvases", async (c) => {
       const state = await (await canvasStore(info.id))!.getState();
       const visible = state.items.filter((i) => !i.hidden);
       // Untitled ones are named after what's on them here too, not only when opened.
-      const name = info.name === DEFAULT_NAME ? nameFromItems(state.items) : "";
-      if (name) info = (await autoName(info.id, name)) ?? info;
+      const name = namedByItems(info, state.items) ? nameFromItems(state.items) : "";
+      if (name && name !== info.name) info = (await autoName(info.id, name, state.items)) ?? info;
       return {
         ...infoFor(info, roleOf(info, user, AUTH_ON)!),
         updatedAt: state.updatedAt ?? info.createdAt,
@@ -282,9 +282,9 @@ app.get("/api/canvases/:cid", async (c) => {
   const view = await store.view();
   let info = await getCanvasInfo(store.id);
   // Still "Untitled canvas": name it after what it was started from, once that has a title.
-  if (info?.name === DEFAULT_NAME) {
+  if (info && namedByItems(info, view.items)) {
     const name = nameFromItems(view.items);
-    if (name) info = (await autoName(store.id, name)) ?? info;
+    if (name && name !== info.name) info = (await autoName(store.id, name, view.items)) ?? info;
   }
   return c.json({ ...infoFor(info!, roleOf(info!, c.get("user"), AUTH_ON)!), ...view });
 });
