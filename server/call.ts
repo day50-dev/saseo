@@ -8,6 +8,7 @@ import { loadConfig } from "./config.ts";
 import { chat, type Message } from "./llm.ts";
 import { goalsFor } from "./goals.ts";
 import { speak } from "./providers.ts";
+import { languageOf, outputText, runOnce } from "./sandbox.ts";
 
 // Listening is a server named in the environment; speaking is set up in Settings (config.tts).
 export const SPEECH = {
@@ -166,6 +167,10 @@ mean one of those; when they point at or select in a note, you're told what it s
 weren't told or didn't look up.
 - {"tool": "search", "query": "..."}: search the web, for facts the canvas doesn't hold (when something opens, a date,
   a figure, who did what, recent news). Answer from what comes back, and say briefly where it's from ("Their site says…").
+- {"tool": "run", "language": "python" | "julia", "code": "..."}: run code in a sandbox, to work something out rather
+  than guess it: a number, a sum, an integral or a simplification (SymPy), a matrix, a quick simulation. Python has numpy,
+  scipy, sympy and pandas; Julia its standard library. No internet, no files, 20 seconds. Print what you need. You get
+  what it printed and the last line's value; say the result in words.
 - {"tool": "recent"}: what they did lately: what they looked at and clicked, newest last.
 - {"tool": "goals"}: what they're after on this canvas.
 - {"tool": "camera"}: a frame from their camera as they spoke, only when their camera is on (you're told). The camera
@@ -532,6 +537,12 @@ export async function callTurn(
         if (!hooks.search) return "Web search isn't available here.";
         const found = await hooks.search(q);
         return found.length ? found.slice(0, 6).map((f, i) => `[${i + 1}] ${f.title} (${f.url})\n${f.snippet.slice(0, 500)}`).join("\n\n") : "Nothing came back for that.";
+      }
+      case "run": {
+        const lang = languageOf(t.language ?? "python");
+        const code = String(t.code ?? "").slice(0, 20_000);
+        if (!lang || !code.trim()) return "Give a language (python or julia) and code.";
+        return outputText(await runOnce(lang, code, 20_000));
       }
       case "recent":
         return ctx.recent?.length ? ctx.recent.map((r) => `${Math.round(r.ago / 1000)}s ago: ${r.what}`).join("\n") : "Nothing recorded.";

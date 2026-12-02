@@ -29,8 +29,22 @@ interface Candidate {
   language: string;
 }
 
-/** Python 3 runs in the browser; other languages show their author's saved outputs. */
-export const runsHere = (language: string) => language === "python";
+/** Python 3 runs in the browser and Julia on the server (sandbox.ts); other languages show their author's saved outputs. */
+export const runsHere = (language: string) => language === "python" || language === "julia";
+
+/** Julia's standard library, which the server's Julia has; any other package it doesn't. */
+const JULIA_STDLIB = new Set(
+  "Base Core LinearAlgebra Statistics Random Printf Dates SparseArrays Test DelimitedFiles Distributed SharedArrays Unicode InteractiveUtils Markdown Serialization Mmap Logging REPL Sockets UUIDs SHA Base64 Profile Libdl SuiteSparse TOML Downloads Tar Pkg".split(" "),
+);
+
+/** The packages Julia cells load (using X, Y / import X). */
+const juliaPackages = (cells: NotebookCell[]) => [
+  ...new Set(
+    cells
+      .filter((c) => c.kind === "code")
+      .flatMap((c) => [...c.source.matchAll(/^\s*(?:using|import)\s+([^\n#]+)/gm)].flatMap((m) => m[1].split(",").map((x) => x.trim().split(/[.:\s]/)[0]))),
+  ),
+].filter(Boolean);
 
 /** The raw file behind a notebook link on GitHub, nbviewer or Colab; undefined if it isn't one. */
 export function rawUrl(url: string): { raw: string; page: string; title: string; binder?: string } | undefined {
@@ -97,7 +111,7 @@ async function fetchCandidate(link: { raw: string; page: string; title: string; 
     const body = await r.text();
     if (body.length > 8_000_000) return undefined;
     const nb = JSON.parse(body) as { metadata?: { kernelspec?: { name?: string; language?: string }; language_info?: { name?: string; version?: string } } };
-    // Course notebooks are often Julia, R or MATLAB, and old ones Python 2: only Python 3 runs here;
+    // Course notebooks are often Julia, R or MATLAB, and old ones Python 2: Python 3 and Julia run here;
     // the rest show what they showed their author.
     const meta = nb.metadata ?? {};
     const cells = cellsOf(nb);
@@ -110,7 +124,7 @@ async function fetchCandidate(link: { raw: string; page: string; title: string; 
         cells.some((c) => c.kind === "code" && /^\s*print\s+["'\w]/m.test(c.source) && !/^\s*print\s*\(/m.test(c.source));
       language = py2 ? "python 2" : "python";
     }
-    return { ...link, cells, imports: language === "python" ? importsOf(cells) : [], language };
+    return { ...link, cells, imports: language === "python" ? importsOf(cells) : language === "julia" ? juliaPackages(cells) : [], language };
   } catch {
     return undefined;
   }
@@ -148,8 +162,8 @@ Choose the ONE that best gives them a clear, runnable example of what they asked
 cells to keep: a focused sequence, usually 4 to 20 cells, that runs top to bottom on its own. Keep every cell
 the kept code needs (imports, definitions, data it uses) and the markdown that explains it; leave out
 unrelated sections, exercises, installs, and cells that need files or network access. Never rewrite cells:
-you only choose them. Python notebooks marked runnable run live for the reader, so prefer them; a notebook in
-another language (Julia, R…) or needing other packages is shown with its author's own outputs, which is fine
+you only choose them. Notebooks marked runnable (Python, or Julia using only its standard library) run live for the
+reader, so prefer them; a notebook in another language (R…) or needing other packages is shown with its author's own outputs, which is fine
 when it fits what they asked clearly better.
 If none of them fits what they asked for, pick -1.
 Return JSON only: {"pick": 0, "cells": [0, 1, 2], "title": "a short title for the example", "why": "one sentence: what it shows"}`;
@@ -190,7 +204,7 @@ export async function exampleNotebook(request: string, about: string, onStage?: 
   if (candidates.length) {
     const listing = candidates
       .map((c, i) => {
-        const runnable = runsHere(c.language) && c.imports.every((m) => RUNNABLE.has(m));
+        const runnable = runsHere(c.language) && c.imports.every((m) => (c.language === "julia" ? JULIA_STDLIB.has(m) : RUNNABLE.has(m)));
         const cells = c.cells
           .slice(0, 80)
           .map((cell, j) => `  [${j}] ${cell.kind}: ${cell.source.replace(/\s+/g, " ").slice(0, 140)}`)

@@ -14,7 +14,8 @@ import { startServer, type TestServer } from "../helpers/server.ts";
 import type { CanvasState, CardItem, ImageItem } from "../../shared/canvas.ts";
 
 const llm = await fakeLlm();
-const env = testEnv(llm.url);
+// The sandbox runs as a plain local process here (no Docker in tests).
+const env = testEnv(llm.url, { SANDBOX_LOCAL: "1" });
 let s: TestServer;
 const C = "/api/canvases/pdfr0001";
 const FILE = "0123456789abcdef.pdf";
@@ -135,5 +136,13 @@ describe("F-CALL-CANVAS: what the call knows is on the canvas", () => {
     const fresh = await until(async () => (await items()).find((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === "doc2" && i.stage === "done"), 15_000, "the new reading");
     assert.notEqual(fresh.id, first.id);
     assert.match(fresh.pageText!, /Huzita axioms/);
+  });
+
+  test("the call works things out in the sandbox rather than guessing, and says the result", async () => {
+    llm.on(/voice call/, (a) => (/It ran|Printed:/.test(a.user) ? { say: "It comes to 1024.", actions: [] } : { look: [{ tool: "run", language: "python", code: "print(2 ** 10)" }] }));
+    const r = await s.api("POST", "/api/canvases/pdfr0002/call", { text: "what's two to the ten" });
+    assert.equal(r.body.say, "It comes to 1024.");
+    const [, looked] = llm.askedFor(/voice call/).slice(-2).map((x) => x.user);
+    assert.match(looked, /run:\nPrinted:\n1024/);
   });
 });

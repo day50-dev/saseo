@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv, until } from "../helpers/env.ts";
-import { explained, seed } from "../helpers/seed.ts";
+import { explained, objectCard, seed } from "../helpers/seed.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
 import type { CardItem, CanvasState, Extension, Goal } from "../../shared/canvas.ts";
 
 const llm = await fakeLlm();
-const env = testEnv(llm.url);
+// The sandbox runs as a plain local process here (no Docker in tests).
+const env = testEnv(llm.url, { SANDBOX_LOCAL: "1" });
 let s: TestServer;
 before(async () => {
   seed(env.LIBRARIAN_DATA, [{ id: "grow0001", name: "Grow", items: [
@@ -24,6 +25,7 @@ before(async () => {
             { title: "2. More", start: 0, end: 0, status: "done", blocks: [] },
           ],
         }),
+        objectCard("nbj", { type: "notebook", title: "Sums", language: "python", cells: [{ id: "c1", kind: "code", source: "x = 1" }] }, 4000, 0),
       ] }]);
   s = await startServer(env);
 });
@@ -104,8 +106,33 @@ describe("F-GROW: grow the diagram from any piece", () => {
     assert.deepEqual([e.status, e.items], ["done", ["A direction a matrix only stretches"]]);
     const asked = llm.askedFor(/asked for more right there/);
     assert.equal(asked.length, 2);
-    assert.match(asked[0].user, /A web search is available/);
+    assert.match(asked[0].user, /A web search and a code sandbox are available/);
     assert.match(asked[1].user, /No more searching/);
+  });
+
+  test("code can be run instead of worked out in its head: run once, and it writes from what it printed", async () => {
+    llm.on(/asked for more right there/, (a) => (/It gave:\nPrinted:\n42/.test(a.user) ? { items: ["Six sevens make 42"] } : { run: { language: "python", code: "print(6 * 7)" } }));
+    const e = await grown(((await grow({ at: "what-0", shape: "why" })).body as { ext: Extension }).ext.id);
+    assert.deepEqual([e.status, e.items], ["done", ["Six sevens make 42"]]);
+    const asked = llm.askedFor(/asked for more right there/);
+    assert.equal(asked.length, 2);
+    assert.match(asked[1].user, /You ran:\nprint\(6 \* 7\)/);
+  });
+
+  test("a notebook's cells run on the server in a session of its own: what one defines, the next sees, until restarted", async () => {
+    const run = (body: object) => s.api("POST", "/api/canvases/grow0001/cards/nbj/run", body);
+    assert.equal((await run({ language: "python", code: "x = 20" })).status, 200);
+    const out = (await run({ language: "python", code: "print('hi')\nx + 1" })).body as { stdout: string; result: string };
+    assert.deepEqual([out.stdout, out.result], ["hi\n", "21"]);
+    const bad = (await run({ language: "python", code: "1/0" })).body as { error: boolean; stderr: string };
+    assert.equal(bad.error, true);
+    assert.match(bad.stderr, /ZeroDivisionError/);
+    assert.doesNotMatch(bad.stderr, /runner\.py/, "the runner's own frames are left out");
+    await run({ language: "python", restart: true });
+    const gone = (await run({ language: "python", code: "x" })).body as { error: boolean; stderr: string };
+    assert.match(gone.stderr, /NameError/);
+    assert.equal((await run({ language: "r", code: "1" })).status, 400);
+    assert.equal((await s.api("POST", "/api/canvases/grow0001/cards/eig/run", { language: "python", code: "1" })).status, 409, "only a notebook runs code");
   });
 
   test("a paper's theorems and lemmas get names, once, and only those", async () => {

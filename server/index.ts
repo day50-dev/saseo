@@ -27,6 +27,7 @@ import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
 import { repairView } from "./playground.ts";
+import { languageOf, restartSession, runInSession } from "./sandbox.ts";
 import { metered, stoppable } from "./llm.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listModels, runSearch, testLlm, testSystemOne, testTts } from "./providers.ts";
@@ -952,6 +953,25 @@ app.put("/api/canvases/:cid/cards/:id/notebook", async (c) => {
     now?.kind === "card" && now.object?.type === "notebook" ? { object: { ...now.object, cells: clean } } : null,
   );
   return c.json({ ok: true, done });
+});
+
+// Runs a notebook cell on the server (languages the browser can't run), in the notebook's own
+// session, so what earlier cells defined is still there.
+app.post("/api/canvases/:cid/cards/:id/run", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const { code, language, restart } = (await c.req.json()) as { code?: string; language?: string; restart?: boolean };
+  const lang = languageOf(language);
+  if (!lang) return c.json({ error: "Only Python and Julia run here" }, 400);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card" || card.object?.type !== "notebook") return c.json({ error: "not a notebook" }, 409);
+  const key = `${c.req.param("cid")}/${card.id}`;
+  if (restart) {
+    restartSession(key, lang);
+    return c.json({ ok: true });
+  }
+  if (typeof code !== "string") return c.json({ error: "code is required" }, 400);
+  return c.json(await runInSession(key, lang, code.slice(0, 100_000)));
 });
 
 app.post("/api/canvases/:cid/cards/:id/retry", async (c) => {

@@ -30,6 +30,7 @@ import { makeGraph, makePlot, makeTable } from "./figures.ts";
 import { makeMap } from "./maps.ts";
 import { captions, videoInfo } from "./video.ts";
 import { diffParas, GdocError, gdocHistory, gdocMeta, googleAccount, readGdoc, writeGdoc } from "./gdocs.ts";
+import { languageOf, outputText, runOnce } from "./sandbox.ts";
 
 const IDENTIFY = `You help a curious, intelligent reader who is not a specialist. They selected part of an image because they don't understand it.
 The first image is the whole page with a red rectangle around their selection. The second image is the selection enlarged.
@@ -733,7 +734,7 @@ Rules:
 - Every piece is short: one sentence, at most about 20 words. Plain text. Math as LaTeX between \\( and \\).
 Return JSON only, no prose.`;
 
-const SEARCH_OFFER = `A web search is available. What you write must rest on something: the explanation, the sources above, or what you find. If what you'd write goes past those (a definition, a fact, a result, a name, a date), return only {"search": "<query>"} instead, and you'll be given what it finds. If those already cover it, write it now.`;
+const SEARCH_OFFER = `A web search and a code sandbox are available. What you write must rest on something: the explanation, the sources above, or what you find. If what you'd write goes past those (a definition, a fact, a result, a name, a date), return {"search": "<query>"} instead, and you'll be given what it finds. If it needs something worked out (a number, a worked example, an integral or simplification, a matrix), don't do it in your head: return {"run": {"language": "python", "code": "..."}} (numpy, scipy, sympy; print what you need; no internet) and you'll be given what it printed. You may return both at once. If none of that is needed, write it now.`;
 
 /** The text of a piece by key: a part of the Sem, a whole section, or a piece of an extension. */
 function pieceAt(sem: Sem, ext: Extension[], key: string): string {
@@ -838,6 +839,16 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       { role: "user", content: `${first}\n\n${SEARCH_OFFER}` },
     ]);
     const query = str(raw.search).trim();
+    // Worked out in the sandbox: what it printed goes in with whatever the search found.
+    const ask = raw.run && typeof raw.run === "object" ? (raw.run as Record<string, unknown>) : null;
+    const runLang = ask ? languageOf(ask.language ?? "python") : null;
+    const ran = ask && runLang && str(ask.code) ? { code: str(ask.code).slice(0, 20_000), out: outputText(await runOnce(runLang, str(ask.code).slice(0, 20_000), 30_000)) } : null;
+    const ranText = ran ? `You ran:\n${ran.code}\nIt gave:\n${ran.out}` : "";
+    if (ran && !query)
+      raw = await chatJson<Record<string, unknown>>(llm, [
+        { role: "system", content: EXTEND },
+        { role: "user", content: `${first}\n\n${ranText}\nNow write it, using what it gave. No more searching or running.` },
+      ]);
     if (query) {
       // New pages only: not one the card has, nor the same page again at another address.
       const name = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -856,7 +867,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
             fresh.length
               ? `You searched the web for "${query}" and found:\n${fresh.map((s) => `[${s.n}] ${s.title}: ${s.snippet.slice(0, 400)}`).join("\n")}`
               : `You searched the web for "${query}" and found nothing.`
-          }\nNow write it. No more searching.`,
+          }${ranText ? `\n\n${ranText}` : ""}\nNow write it. No more searching or running.`,
         },
       ]);
     }

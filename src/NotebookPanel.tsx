@@ -1,5 +1,6 @@
 // A notebook beside the canvas: an example to run and play with, found online (credited) or, when
-// none could be found, written by the librarian (and saying so). Python runs in the browser.
+// none could be found, written by the librarian (and saying so). Python runs in the browser, Julia on
+// the server (in a sandbox of its own per notebook).
 import Prism from "prismjs";
 import "prismjs/components/prism-python";
 import "prismjs/components/prism-julia";
@@ -161,14 +162,18 @@ export function NotebookPanel(props: {
   /** Run every cell once it's loaded (a notebook just asked for). */
   autoRun: boolean;
   onSave: (cells: NotebookCell[]) => Promise<unknown>;
+  /** Runs a cell on the server (Julia), in the notebook's own session; restart starts it over. */
+  onRunRemote: (language: string, code: string) => Promise<CellOutput>;
+  onRestartRemote: (language: string) => Promise<unknown>;
   onShowCard: () => void;
   onClose: () => void;
 }) {
   const { card } = props;
   const nb = card.object?.type === "notebook" ? card.object : null;
-  // Python runs here; other languages (Julia, R…) show what they showed their author.
+  // Python runs here and Julia on the server; other languages (R…) show what they showed their author.
   const language = nb?.language ?? "python";
-  const live = language === "python";
+  const remote = language === "julia";
+  const live = language === "python" || remote;
   const langName = language.replace(/^./, (c) => c.toUpperCase());
   const [cells, setCells] = useState<NotebookCell[]>(nb?.cells ?? []);
   const [outputs, setOutputs] = useState<Record<string, CellOutput | "running">>({});
@@ -184,8 +189,8 @@ export function NotebookPanel(props: {
 
   useEffect(() => onPythonStatus(setStatus), []);
   useEffect(() => {
-    if (live) warmPython();
-  }, [live]);
+    if (language === "python") warmPython();
+  }, [language]);
 
   // The notebook arrives (or changes on the server) while the panel is open: take it, unless
   // you've edited it here since.
@@ -204,7 +209,9 @@ export function NotebookPanel(props: {
   const runCell = async (cell: NotebookCell) => {
     if (cell.kind !== "code") return;
     setOutputs((o) => ({ ...o, [cell.id]: "running" }));
-    const out = await runPython(cell.source);
+    const out = remote
+      ? await props.onRunRemote(language, cell.source).catch((e: Error) => ({ stdout: "", stderr: e.message, images: [], error: true }))
+      : await runPython(cell.source);
     setOutputs((o) => ({ ...o, [cell.id]: out }));
     return out;
   };
@@ -312,10 +319,11 @@ export function NotebookPanel(props: {
                 type="button"
                 className="secondary"
                 onClick={() => {
-                  restartPython();
+                  if (remote) void props.onRestartRemote(language);
+                  else restartPython();
                   setOutputs({});
                 }}
-                title="Start Python over, with nothing defined"
+                title={`Start ${langName} over, with nothing defined`}
               >
                 Restart
               </button>
@@ -357,7 +365,9 @@ export function NotebookPanel(props: {
                   <Markdown source={cell.source} />
                 </div>
               )}
-              {outputs[cell.id] ? <Output out={outputs[cell.id]} /> : cell.saved ? <Saved saved={cell.saved} /> : null}
+              {outputs[cell.id] ? <Output out={outputs[cell.id]} /> : null}
+              {/* Where it couldn't run here (a package the server doesn't have), what it showed its author still shows. */}
+              {cell.saved && (!outputs[cell.id] || (outputs[cell.id] !== "running" && (outputs[cell.id] as CellOutput).error && remote)) ? <Saved saved={cell.saved} /> : null}
               <div className="nb-cell-tools">
                 <button type="button" className="link" onClick={() => insertAfter(i, "code")}>
                   + code

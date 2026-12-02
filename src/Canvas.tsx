@@ -2932,6 +2932,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           card={byId.get(notebook.id) as CardItem}
           autoRun={notebook.autoRun}
           onSave={(cells) => api.saveNotebook(notebook.id, cells)}
+          onRunRemote={(language, code) => api.runCell(notebook.id, language, code)}
+          onRestartRemote={(language) => api.restartCells(notebook.id, language)}
           onShowCard={() => focusOn(notebook.id)}
           onClose={() => setNotebook(null)}
         />

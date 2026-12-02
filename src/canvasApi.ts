@@ -1,3 +1,4 @@
+import type { CellOutput } from "./python.ts";
 import { unreachable } from "./api.ts";
 export type { NoteHistory } from "../shared/canvas.ts";
 import type { Change, Role, ShareLink, NoteHistory, NoteItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
@@ -160,6 +161,10 @@ export function canvasApi(cid: string) {
     courses: (cardId: string) => post(`${base}/cards/${cardId}/courses`, {}).then((r) => json<{ ok: true }>(r)),
     /** Saves a notebook's cells as you've edited them. */
     saveNotebook: (cardId: string, cells: NotebookCell[]) => send("PUT", `${base}/cards/${cardId}/notebook`, { cells }).then((r) => json<{ ok: true }>(r)),
+    /** Runs a notebook cell on the server, in the notebook's own session. */
+    runCell: (cardId: string, language: string, code: string) =>
+      send("POST", `${base}/cards/${cardId}/run`, { language, code }).then((r) => json<CellOutput>(r)),
+    restartCells: (cardId: string, language: string) => send("POST", `${base}/cards/${cardId}/run`, { language, restart: true }).then((r) => json<{ ok: true }>(r)),
     look: (cardId: string) => post(`${base}/cards/${cardId}/look`, {}).then((r) => json<{ ok: true }>(r)),
     answer: (cardId: string, answer: string) => post(`${base}/cards/${cardId}/answer`, { answer }).then((r) => json<{ ok: true }>(r)),
     /** `auto`: the page trying again by itself (a box on a slide), which keeps the count of tries. */
