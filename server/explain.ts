@@ -732,6 +732,8 @@ Rules:
 - Every piece is short: one sentence, at most about 20 words. Plain text. Math as LaTeX between \\( and \\).
 Return JSON only, no prose.`;
 
+const SEARCH_OFFER = `A web search is available. What you write must rest on something: the explanation, the sources above, or what you find. If what you'd write goes past those (a definition, a fact, a result, a name, a date), return only {"search": "<query>"} instead, and you'll be given what it finds. If those already cover it, write it now.`;
+
 /** The text of a piece by key: a part of the Sem, a whole section, or a piece of an extension. */
 function pieceAt(sem: Sem, ext: Extension[], key: string): string {
   // Extension pieces: x<id>.<n> a line, .p<n> a part, .t what the parts add up to,
@@ -827,10 +829,32 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       told ? `${told}\nPitch it to that.` : "",
       sources.length ? `Sources found earlier:\n${sources.map((s) => `[${s.n}] ${s.title}: ${s.snippet.slice(0, 300)}`).join("\n")}` : "",
     ].filter(Boolean);
-    const raw = await chatJson<Record<string, unknown>>((await loadConfig()).llm, [
+    // A web search is on offer, once: when it needs facts it isn't sure of, it asks for one instead of answering.
+    const llm = (await loadConfig()).llm;
+    const first = lines.join("\n\n");
+    let raw = await chatJson<Record<string, unknown>>(llm, [
       { role: "system", content: EXTEND },
-      { role: "user", content: lines.join("\n\n") },
+      { role: "user", content: `${first}\n\n${SEARCH_OFFER}` },
     ]);
+    const query = str(raw.search).trim();
+    if (query) {
+      const known = new Set(sources.map((x) => x.url));
+      const found = (await search(query.slice(0, 200)).catch(() => [] as FoundSource[])).filter((f) => !known.has(f.url) && (known.add(f.url), true)).slice(0, 5);
+      let next = Math.max(0, ...sources.map((x) => x.n));
+      const fresh = found.map((f) => ({ ...f, n: ++next }));
+      if (fresh.length) await store.edit(cardId, (now) => (now?.kind === "card" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
+      raw = await chatJson<Record<string, unknown>>(llm, [
+        { role: "system", content: EXTEND },
+        {
+          role: "user",
+          content: `${first}\n\n${
+            fresh.length
+              ? `You searched the web for "${query}" and found:\n${fresh.map((s) => `[${s.n}] ${s.title}: ${s.snippet.slice(0, 400)}`).join("\n")}`
+              : `You searched the web for "${query}" and found nothing.`
+          }\nNow write it. No more searching.`,
+        },
+      ]);
+    }
     const chosen = str(raw.shape) as ExtensionShape;
     const shape = choosing && EXTENSION_SHAPES.includes(chosen) ? chosen : target;
     const patch: Partial<Extension> = { shape, status: "done", label: str(raw.label).slice(0, 40) || undefined };

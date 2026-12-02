@@ -86,6 +86,16 @@ describe("F-GROW: grow the diagram from any piece", () => {
     assert.equal(made.selection, "Eigenvectors in one line", "hung from the piece's words");
   });
 
+  test("a web search is on offer: asked for, it's run once, and then it writes", async () => {
+    llm.on(/asked for more right there/, (a) => (/You searched the web for "eigenvector definition"/.test(a.user) ? { items: ["A direction a matrix only stretches"] } : { search: "eigenvector definition" }));
+    const e = await grown(((await grow({ at: "what-0", shape: "why" })).body as { ext: Extension }).ext.id);
+    assert.deepEqual([e.status, e.items], ["done", ["A direction a matrix only stretches"]]);
+    const asked = llm.askedFor(/asked for more right there/);
+    assert.equal(asked.length, 2);
+    assert.match(asked[0].user, /A web search is available/);
+    assert.match(asked[1].user, /No more searching/);
+  });
+
   test("a piece and a shape (or words) are required", async () => {
     assert.equal((await grow({ at: "what-0" })).status, 400);
     assert.equal((await grow({ shape: "why" })).status, 400);
