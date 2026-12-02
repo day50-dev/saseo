@@ -511,9 +511,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     [view],
   );
 
+  /** A drawn diagram's picture on the canvas, in canvas coordinates, measured where it's laid out in its card. */
+  const diagramWorld = (cardId: string): (Rect & { el: HTMLImageElement }) | null => {
+    const el = diagramEl(cardId);
+    const stage = stageRef.current;
+    if (!el || !stage || !el.clientWidth) return null;
+    const b = el.getBoundingClientRect();
+    const s = stage.getBoundingClientRect();
+    return { el, x: (b.left - s.left - view.x) / view.scale, y: (b.top - s.top - view.y) / view.scale, w: b.width / view.scale, h: b.height / view.scale };
+  };
   /** Where a region's rectangle sits on the canvas. */
   const regionWorld = (region: RegionItem): Rect | null => {
     const img = byId.get(region.imageId);
+    // A box on a drawn diagram keeps its place as fractions of the picture.
+    if (img?.kind === "card") {
+      const d = diagramWorld(img.id);
+      return d ? { x: d.x + region.rect.x * d.w, y: d.y + region.rect.y * d.h, w: region.rect.w * d.w, h: region.rect.h * d.h } : null;
+    }
     if (img?.kind !== "image") return null;
     const r = shownRect(region.rect, img);
     return { x: img.x + r.x, y: img.y + r.y, w: r.w, h: r.h };
@@ -874,6 +888,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // anywhere but on a control, or inside a card while its words are readable (there Shift extends a
   // selection of words); zoomed far out, cards are most of what's on screen, so it starts on them too.
   const onStagePointerDownCapture = (e: React.PointerEvent) => {
+    // A drag on a drawn diagram draws a box on it, as on any picture.
+    const fig = (e.target as HTMLElement).closest?.(".object-diagram img");
+    const figCard = fig?.closest<HTMLElement>("[data-card-id]")?.dataset.cardId;
+    if (fig && figCard && e.button === 0 && !panning && !e.shiftKey && !farOut) {
+      e.preventDefault();
+      e.stopPropagation();
+      const p = toWorld(e.clientX, e.clientY);
+      setDraft({ imageId: figCard, start: p, end: p });
+      stageRef.current?.setPointerCapture(e.pointerId);
+      return;
+    }
     if (!e.shiftKey || e.button !== 0 || panning) return;
     const t = e.target as HTMLElement;
     if (t.closest("button, a, input, textarea, select, .relation-menu, .picked-bar")) return;
@@ -1358,13 +1383,38 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const d = draft;
     setDraft(null);
     const img = byId.get(d.imageId);
-    if (img?.kind !== "image") return;
     const area = { x0: Math.min(d.start.x, d.end.x), y0: Math.min(d.start.y, d.end.y), x1: Math.max(d.start.x, d.end.x), y1: Math.max(d.start.y, d.end.y) };
+    if (img?.kind === "card") return explainDiagramArea(img, area);
+    if (img?.kind !== "image") return;
     if (area.x1 - area.x0 < 8 || area.y1 - area.y0 < 8) return;
     // A photo (of someone's own work, often): explain what's boxed, or look at the work in it.
     // Slides, papers, PDF pages and video frames are other people's: those are explained.
     if (isPhoto(img)) return setBoxAsk({ imageId: img.id, area });
     await explainArea(img, area);
+  };
+
+  /** Explains a box drawn on a diagram in a card, like a box on a picture. */
+  const explainDiagramArea = async (card: CardItem, area: { x0: number; y0: number; x1: number; y1: number }) => {
+    const d = diagramWorld(card.id);
+    if (!d) return;
+    const x0 = Math.max(d.x, area.x0);
+    const y0 = Math.max(d.y, area.y0);
+    const x1 = Math.min(d.x + d.w, area.x1);
+    const y1 = Math.min(d.y + d.h, area.y1);
+    if (x1 - x0 < 8 || y1 - y0 < 8) return;
+    const rect = { x: (x0 - d.x) / d.w, y: (y0 - d.y) / d.h, w: (x1 - x0) / d.w, h: (y1 - y0) / d.h };
+    const cardX = card.x + card.w + GAP;
+    const cardY = slotY(cardX, Math.round(y0));
+    const done = expect({ x: cardX, y: cardY, label: "", box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
+    try {
+      const res = await api.addRegion({ imageId: card.id, rect, card: { x: cardX, y: cardY }, ...renderDiagramRegion(d.el, rect) });
+      added("box", [res.region.id]);
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't send the box: ${e}`);
+    } finally {
+      done();
+    }
   };
 
   /**
@@ -1518,7 +1568,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const retry = async (card: CardItem, auto = false) => {
     try {
       const parent = byId.get(card.parentId);
-      if (parent?.kind === "region") {
+      const on = parent?.kind === "region" ? byId.get(parent.imageId) : undefined;
+      if (parent?.kind === "region" && on?.kind === "card") {
+        const el = diagramEl(on.id);
+        if (!el) throw new Error("its diagram isn't showing");
+        await api.retry(card.id, renderDiagramRegion(el, parent.rect), auto);
+      } else if (parent?.kind === "region") {
         const el = imgRefs.current[parent.imageId];
         if (!el) throw new Error("its image isn't on the canvas");
         const img = byId.get(parent.imageId);
@@ -2648,7 +2703,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 key={r.id}
                 className={lit ? "region lit" : "region"}
                 // Boxes stack with their image.
-                style={{ left: w.x, top: w.y, width: w.w, height: w.h, zIndex: rank.get(r.imageId) }}
+                style={{ left: w.x, top: w.y, width: w.w, height: w.h, zIndex: (rank.get(r.imageId) ?? 0) + (byId.get(r.imageId)?.kind === "card" ? 1 : 0) }}
                 onPointerEnter={() => setHover(r.id)}
                 onPointerLeave={() => setHover(null)}
                 onPointerDown={(e) => {
@@ -2987,11 +3042,36 @@ function turned(src: HTMLCanvasElement, t: number): HTMLCanvasElement {
  * A picture shown turned is sent the way it's shown, so the model reads it the right way up.
  */
 function renderRegion(img: HTMLImageElement, rect: Rect, turn = 0): { marked: string; crop: string } {
+  return renderRegionOf(img, img.naturalWidth, img.naturalHeight, rect, turn);
+}
+
+/** The diagram in a card, by its id: the picture its SVG is drawn as. */
+function diagramEl(cardId: string): HTMLImageElement | null {
+  return document.querySelector<HTMLImageElement>(`.card-item[data-card-id="${CSS.escape(cardId)}"] .object-diagram img`);
+}
+
+/** A box on a diagram (its rect in fractions of the picture): the SVG drawn sharp at twice its size on white, then boxed. */
+function renderDiagramRegion(el: HTMLImageElement, rect: Rect): { marked: string; crop: string } {
+  const w = Math.round(el.clientWidth * 2);
+  const h = Math.round(el.clientHeight * 2);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const cx = c.getContext("2d")!;
+  cx.fillStyle = "#fff";
+  cx.fillRect(0, 0, w, h);
+  cx.drawImage(el, 0, 0, w, h);
+  return renderRegionOf(c, w, h, { x: rect.x * w, y: rect.y * h, w: rect.w * w, h: rect.h * h });
+}
+
+function renderRegionOf(img: CanvasImageSource, naturalWidth: number, naturalHeight: number, rect: Rect, turn = 0): { marked: string; crop: string } {
   const page = document.createElement("canvas");
-  const k = Math.min(1, 1280 / img.naturalWidth);
-  page.width = Math.round(img.naturalWidth * k);
-  page.height = Math.round(img.naturalHeight * k);
+  const k = Math.min(1, 1280 / naturalWidth);
+  page.width = Math.round(naturalWidth * k);
+  page.height = Math.round(naturalHeight * k);
   const pc = page.getContext("2d")!;
+  pc.fillStyle = "#fff";
+  pc.fillRect(0, 0, page.width, page.height);
   pc.drawImage(img, 0, 0, page.width, page.height);
   pc.strokeStyle = "#e01e1e";
   pc.lineWidth = Math.max(3, Math.round(page.width / 300));

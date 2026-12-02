@@ -20,7 +20,7 @@ import { around, captions, clock, heardAround, heardCaptions, hearWhole, knownTr
 import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
-import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, webSearch } from "./explain.ts";
+import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, webSearch } from "./explain.ts";
 import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
@@ -507,11 +507,13 @@ app.post("/api/canvases/:cid/regions", async (c) => {
     ask?: string;
   };
   const image = await store.findItem(body.imageId);
-  if (image?.kind !== "image") return c.json({ error: "unknown image" }, 404);
+  // A picture, or a card holding a drawn diagram (the box's rect is then fractions of the diagram).
+  const diagram = image?.kind === "card" && image.object?.type === "diagram";
+  if (image?.kind !== "image" && !diagram) return c.json({ error: "unknown image" }, 404);
   if (!body.marked?.startsWith("data:image/") || !body.crop?.startsWith("data:image/")) {
     return c.json({ error: "marked and crop must be image data URLs" }, 400);
   }
-  const region: RegionItem = { kind: "region", id: newId(), imageId: image.id, rect: body.rect };
+  const region: RegionItem = { kind: "region", id: newId(), imageId: image!.id, rect: body.rect };
   const text = typeof body.text === "string" ? body.text.replace(/\s+/g, " ").trim().slice(0, 2000) : "";
   const ask = typeof body.ask === "string" ? body.ask.trim().slice(0, 1000) : "";
   const look = !ask && body.look === true;
@@ -1276,7 +1278,7 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
   const answer: CardItem = { kind: "card", id: newId(), parentId: note.id, selection: input, x: at.x + CARD_WIDTH + 64, y: at.y, w: CARD_WIDTH, stage: "reading", subject: input };
   await store.add(note);
   await store.add(answer);
-  void explainSelection(store, answer.id);
+  void startStatement(store, answer.id, input);
   return { card: note, answer };
 }
 

@@ -28,6 +28,31 @@ beforeEach(() => {
 const cards = async () => ((await s.api("GET", "/api/canvases/shap0001")).body as CanvasState).items.filter((i): i is CardItem => i.kind === "card");
 const ask = async (q: string, y = 0) => (await s.api("POST", "/api/canvases/shap0001/sources", { input: q, x: 0, y })).body as { answer: CardItem };
 
+describe("F-START-ASK: what's typed in the start box can ask for something made", () => {
+  test("asking for a playground makes one beside the note, not an explanation of the words", async () => {
+    llm.on(/conversation box on a card/, { kind: "playground", request: "feed-forward networks" });
+    llm.on(/You make a playground/, {
+      title: "A feed-forward network",
+      knobs: [{ id: "w", label: "weight", type: "range", min: -2, max: 2, step: 0.1, value: 1 }],
+      views: [{ id: "net", script: "g.axes({ x: [-5, 5], y: [-5, 5] });" }],
+    });
+    const { answer } = await ask("explain feed forward neural networks through a playground", 3000);
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the playground");
+    assert.equal(c.objectKind, "playground");
+    assert.equal(c.object?.type, "playground");
+    assert.equal(c.selection, undefined, "not the words, explained");
+    assert.equal(llm.askedFor(/unlimited time/).length, 0, "no explanation was written");
+  });
+
+  test("a question is still explained", async () => {
+    llm.on(/conversation box on a card/, { kind: "answer", request: "what a gradient is" });
+    const { answer } = await ask("What is a gradient?", 6000);
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the explanation");
+    assert.equal(c.objectKind, undefined);
+    assert.ok(c.sem, "explained");
+  });
+});
+
 describe("F-SHAPE: the model picks the shape of an explanation", () => {
   test("a worked instance comes as titled sections, and nothing in the concept's slots", async () => {
     llm.on(/unlimited time/, {

@@ -460,6 +460,8 @@ function bounds(items: Item[], id: string, moved: Map<string, Move>): Box | null
   }
   if (item.kind === "region") {
     const img = items.find((i) => i.id === item.imageId);
+    // A box on a diagram in a card: the card stands for it.
+    if (img?.kind === "card" && !img.hidden) return bounds(items, img.id, moved);
     if (img?.kind !== "image" || img.hidden) return null;
     const k = img.w / img.naturalW;
     const m = moved.get(img.id);

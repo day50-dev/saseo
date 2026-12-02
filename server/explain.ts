@@ -2300,6 +2300,32 @@ export async function findFor(store: CanvasStore, from: CardItem | undefined, ki
 // ---- Starting from a link or a statement ----
 
 /**
+ * What was typed in the start box, beside the note that holds it: explained, or, when it asks for
+ * something made ("explain X through a playground", "a map of …", "videos on …"), that thing made.
+ */
+export async function startStatement(store: CanvasStore, answerId: string, input: string) {
+  let decided: { kind: Intent; request: string } | null = null;
+  try {
+    decided = await decideIntent(input, input);
+  } catch {
+    // Undecided: it's explained, as before.
+  }
+  const kind = decided?.kind;
+  if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "note") {
+    const request = decided!.request || input;
+    await store.update(answerId, {
+      objectKind: kind,
+      request,
+      subject: request,
+      selection: undefined,
+      ...(kind === "set" || kind === "gallery" ? { w: SOURCE_WIDTH } : {}),
+    });
+    return makeObject(store, answerId);
+  }
+  return explainSelection(store, answerId);
+}
+
+/**
  * Reads the page a source card links to, keeping its text as the card's page. A page read before
  * (on any canvas) comes from the page store, unless `fresh` asks for it to be fetched again.
  */

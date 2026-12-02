@@ -1341,6 +1341,30 @@ describe("F-DIAGRAM: nothing drawn is cut off", () => {
     assert.doesNotMatch(src, /width="400"/, "sized by its frame");
     await p.context().close();
   });
+
+  test("a box drawn on a diagram explains that part, like a box on a picture", async () => {
+    llm.on(/./, "{}");
+    const p = await open("/c/diag0002");
+    const img = p.locator(`${cardSel("d1")} .object-diagram img`);
+    await img.waitFor();
+    const b = (await img.boundingBox())!;
+    await p.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.2);
+    await p.mouse.down();
+    await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.7, { steps: 6 });
+    await p.mouse.up();
+    const region = await until(async () => (await state("diag0002")).find((i) => i.kind === "region") as RegionItem | undefined, 8000, "the box");
+    assert.equal(region.imageId, "d1", "on the diagram's card");
+    const r = region.rect;
+    assert.ok(Math.abs(r.x - 0.1) < 0.02 && Math.abs(r.w - 0.4) < 0.02 && Math.abs(r.y - 0.2) < 0.03 && Math.abs(r.h - 0.5) < 0.03, `fractions of the diagram (${JSON.stringify(r)})`);
+    const card = await until(async () => (await state("diag0002")).find((i) => i.kind === "card" && i.parentId === region.id) as CardItem | undefined, 8000, "its card");
+    assert.ok(card.x >= 0 + 720, "beside the diagram's card");
+    const sent = llm.askedFor(/the part I selected/)[0];
+    assert.ok(sent, "the boxed picture went to the model");
+    const shown = (await p.locator(".region").first().boundingBox())!;
+    assert.ok(Math.abs(shown.x - (b.x + b.width * 0.1)) < 4 && Math.abs(shown.y - (b.y + b.height * 0.2)) < 4, "shown where it was drawn");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
 });
 
 describe("F-MOMENT: a stopped moment and what was said at it", () => {
