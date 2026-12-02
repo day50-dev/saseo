@@ -4,9 +4,11 @@
 // on the image underneath.
 import { getDocument, GlobalWorkerOptions, type PDFPageProxy, TextLayer } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ImageItem } from "../shared/canvas.ts";
 import { assetUrl } from "./canvasApi.ts";
+import { linksOf, PdfLinks } from "./PdfLinks.tsx";
+import { docOf } from "./PdfReader.tsx";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -27,8 +29,14 @@ export function PdfPage({
   zoom,
   z,
   onSelectText,
+  docFile,
+  onDocPage,
 }: {
   img: ImageItem;
+  /** The whole PDF it was taken from, when it's still on the canvas: its links inside the paper work too. */
+  docFile?: string;
+  /** Follows a link inside the paper: turns the PDF it came from to that page. */
+  onDocPage?: (n: number) => void;
   /** The canvas's zoom, so the page is redrawn sharp for it. */
   zoom: number;
   z?: number;
@@ -122,6 +130,17 @@ export function PdfPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, asset, img.w, zoom]);
 
+  // Its links: from the whole PDF when it's here (pulling a page out loses where its links inside the
+  // paper go), otherwise the page's own, which keeps its links out.
+  const n = img.pdf!.page;
+  const links = useCallback(
+    () =>
+      docFile
+        ? docOf(docFile).then(async (doc) => linksOf(await doc.getPage(n), doc))
+        : pageOf(asset).then((page) => linksOf(page)),
+    [docFile, asset, n],
+  );
+
   return (
     <div
       ref={box}
@@ -138,6 +157,7 @@ export function PdfPage({
           if ((e.target as HTMLElement).closest("span")) e.stopPropagation();
         }}
       />
+      <PdfLinks load={visible ? links : null} onPage={onDocPage} />
     </div>
   );
 }

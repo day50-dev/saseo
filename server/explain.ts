@@ -610,8 +610,14 @@ export function explainRegion(store: CanvasStore, cardId: string, images: { mark
     const moment = await momentNote(store, card);
     // Words selected on a PDF page come with their exact text: read them, don't guess them from pixels.
     const exact = card.selection ? `\n\nThe part I selected is this text, exactly as the PDF has it (use it as the transcription): "${card.selection}"` : "";
+    // A PDF page is already text: give it, rather than have the whole page read back out of its picture.
+    const img = await sourceImage(store, card);
+    const known = img?.pdf && img.pageText ? img.pageText : "";
+    const given = known
+      ? `\n\nThe page's own text, as the PDF has it (its math may come out garbled; the picture shows it right):\n${known.slice(0, 16_000)}`
+      : "";
     const content = [
-      { type: "text" as const, text: `Here is the page and the part I selected.${moment ? `\n\n${moment}` : ""}${exact}` },
+      { type: "text" as const, text: `Here is the page and the part I selected.${moment ? `\n\n${moment}` : ""}${exact}${given}` },
       { type: "image_url" as const, image_url: { url: images.marked } },
       { type: "image_url" as const, image_url: { url: images.crop } },
     ];
@@ -625,14 +631,14 @@ export function explainRegion(store: CanvasStore, cardId: string, images: { mark
     }>(
       config.llm,
       [
-        { role: "system", content: IDENTIFY },
+        { role: "system", content: known ? `${IDENTIFY}\nThe page's own text is given, so return "pageText" as an empty string.` : IDENTIFY },
         { role: "user", content },
       ],
     );
     if (card.selection) id.transcription = card.selection;
     else if (typeof id.transcription === "string") id.transcription = unescapeTwice(id.transcription);
     const subject = id.subject?.trim() || "this";
-    const pageText = str(id.pageText).slice(0, 6000) || undefined;
+    const pageText = (known || str(id.pageText)).slice(0, 6000) || undefined;
     const terms = cleanTerms(id.terms);
     // Ask for introductions explicitly; left alone, searches on a slide's words find the paper itself.
     const searchQuery = `${id.searchQuery?.trim() || subject} introduction`;

@@ -64,6 +64,31 @@ describe("F-PDF: reading a PDF and taking pages out", () => {
     assert.deepEqual([p.x, p.y], [700, 0]);
   });
 
+  test("a box on a taken-out page is read with the page's own text, not read back out of its picture", async () => {
+    const page = (await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 2, x: 700, y: 900 })).body.image;
+    llm.on(/selected part of an image/, { transcription: "Gauss", subject: "Gauss", topic: "pages", pageText: "a page read wrongly from its picture", terms: [], searchQuery: "Gauss" });
+    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const r = await s.api("POST", "/api/canvases/pdfs0001/regions", { imageId: page.id, rect: { x: 0, y: 0, w: 50, h: 20 }, card: { x: 1400, y: 900 }, marked: PNG, crop: PNG });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const asked = await (async () => {
+      for (let i = 0; i < 100; i++) {
+        const a = llm.askedFor(/selected part of an image/);
+        if (a.length) return a[0];
+        await new Promise((ok) => setTimeout(ok, 50));
+      }
+      throw new Error("never asked");
+    })();
+    assert.match(asked.user, /The page's own text, as the PDF has it[\s\S]*Gauss on the second page/);
+    assert.match(asked.system, /return "pageText" as an empty string/);
+    let card;
+    for (let i = 0; i < 100; i++) {
+      card = (await s.api("GET", "/api/canvases/pdfs0001")).body.items.find((x: { id: string }) => x.id === r.body.card.id);
+      if (card?.pageText) break;
+      await new Promise((ok) => setTimeout(ok, 50));
+    }
+    assert.match(card.pageText, /Gauss on the second page/, "the PDF's text is kept, not the model's reading");
+  });
+
   test("only pages it has", async () => {
     assert.equal((await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 4, x: 0, y: 0 })).status, 400);
     assert.equal((await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 0, x: 0, y: 0 })).status, 400);

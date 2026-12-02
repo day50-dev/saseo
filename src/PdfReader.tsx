@@ -1,9 +1,10 @@
 // A whole PDF on the canvas, read in one place a page at a time, with a pager, the way a video plays
 // in one place with its timeline. Where a page is worth working on, "Take this page out" puts it on
 // the canvas as its own page (as stopping a video puts its frame there), to box and select on.
-import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy, Util } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy, type PDFPageProxy, TextLayer, Util } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { linksOf, PdfLinks } from "./PdfLinks.tsx";
 import type { ImageItem } from "../shared/canvas.ts";
 import { assetUrl } from "./canvasApi.ts";
 
@@ -13,7 +14,7 @@ export const PAGER_BAR = 52; // world pixels under the page taken by its pager
 
 const docs = new Map<string, Promise<PDFDocumentProxy>>();
 /** A kept PDF, loaded once however many times it's drawn. */
-function docOf(file: string): Promise<PDFDocumentProxy> {
+export function docOf(file: string): Promise<PDFDocumentProxy> {
   let p = docs.get(file);
   if (!p) {
     p = getDocument({ url: assetUrl(file) }).promise;
@@ -72,7 +73,10 @@ export function PdfReader({
 }) {
   const d = item.doc!;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState(false);
+  // The page showing, with its size on the canvas, for its words and links.
+  const [shown, setShown] = useState<{ pg: PDFPageProxy; doc: PDFDocumentProxy; w: number; h: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState(String(page));
   const [failed, setFailed] = useState<string | null>(null);
@@ -153,6 +157,7 @@ export function PdfReader({
         c.getContext("2d")!.drawImage(off, 0, 0);
         setDrawn(true);
         setFailed(null);
+        setShown((was) => (was?.pg === pg && was.w === base.width * fit ? was : { pg, doc, w: base.width * fit, h: base.height * fit }));
       } catch (e) {
         if (!cancelled && !(e instanceof Error && e.name === "RenderingCancelledException")) setFailed(String(e));
       }
@@ -164,6 +169,19 @@ export function PdfReader({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.file, page, item.w, item.h, zoom, mark]);
+
+  // The page's own words over its drawing, to select and copy, laid out at the page's size here.
+  useEffect(() => {
+    const el = words.current;
+    if (!el || !shown) return;
+    el.replaceChildren();
+    const viewport = shown.pg.getViewport({ scale: shown.w / shown.pg.getViewport({ scale: 1 }).width });
+    el.style.setProperty("--total-scale-factor", String(viewport.scale));
+    const layer = new TextLayer({ textContentSource: shown.pg.streamTextContent(), container: el, viewport });
+    layer.render().catch((e) => console.warn("text layer", e));
+    return () => layer.cancel();
+  }, [shown]);
+  const links = useCallback(() => (shown ? linksOf(shown.pg, shown.doc) : Promise.resolve([])), [shown]);
 
   const go = (n: number) => onPage(Math.min(Math.max(1, n), d.pages));
   const take = async () => {
@@ -205,7 +223,11 @@ export function PdfReader({
       >
         {/* The first page as the server drew it, until pdf.js has drawn the one asked for. */}
         {!drawn && <img className="doc-cover" src={assetUrl(item.asset)} alt="" draggable={false} />}
-        <canvas ref={canvas} className="doc-canvas" style={{ opacity: drawn ? 1 : 0 }} />
+        <div className="doc-sheet" style={{ opacity: drawn ? 1 : 0, position: drawn ? "relative" : "absolute" }}>
+          <canvas ref={canvas} className="doc-canvas" />
+          <div ref={words} className="textLayer" style={shown ? { width: shown.w, height: shown.h } : undefined} />
+          <PdfLinks load={shown ? links : null} onPage={go} />
+        </div>
         {failed && <p className="fail small doc-failed">Couldn't draw this page: {failed}</p>}
       </div>
       <div className="doc-bar" style={{ height: PAGER_BAR }}>

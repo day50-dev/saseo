@@ -2496,6 +2496,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               zoom={view.scale}
               z={rank.get(img.id)}
               onSelectText={(text, rect) => setPdfSel(text && rect ? { imageId: img.id, text, rect } : null)}
+              docFile={(() => {
+                const d = img.pdf!.doc ? byId.get(img.pdf!.doc) : undefined;
+                return d?.kind === "image" && d.doc && !d.hidden ? d.doc.file : undefined;
+              })()}
+              onDocPage={img.pdf!.doc ? (n) => (turnTo(img.pdf!.doc!, n), follow(img.pdf!.doc!)) : undefined}
             />
           ))}
           {images.map((img) => (
