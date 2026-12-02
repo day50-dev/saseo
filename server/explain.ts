@@ -838,8 +838,12 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
     ]);
     const query = str(raw.search).trim();
     if (query) {
-      const known = new Set(sources.map((x) => x.url));
-      const found = (await search(query.slice(0, 200)).catch(() => [] as FoundSource[])).filter((f) => !known.has(f.url) && (known.add(f.url), true)).slice(0, 5);
+      // New pages only: not one the card has, nor the same page again at another address.
+      const name = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      const known = new Set([...sources.map((x) => x.url), ...sources.map((x) => name(x.title)).filter(Boolean)]);
+      const found = (await search(query.slice(0, 200)).catch(() => [] as FoundSource[]))
+        .filter((f) => !known.has(f.url) && !known.has(name(f.title)) && (known.add(f.url), name(f.title) && known.add(name(f.title)), true))
+        .slice(0, 5);
       let next = Math.max(0, ...sources.map((x) => x.n));
       const fresh = found.map((f) => ({ ...f, n: ++next }));
       if (fresh.length) await store.edit(cardId, (now) => (now?.kind === "card" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
