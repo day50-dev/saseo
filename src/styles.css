@@ -1045,6 +1045,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* pdf.js's page view (its own stylesheet does the rest), placed at the page's size on the canvas. */
 .pdf-sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .pdf-sheet .page { margin: 0; border: none; box-shadow: none; }
+/* pdf.js tracks a drag from the document, which the canvas keeps pointer presses from reaching: its
+   cover over the blank parts of the page would then stop a selection, so it is left out. */
+.pdf-sheet .textLayer .endOfContent { display: none; }
 .pdf-page :is(.textLayer span, .textLayer br, .annotationLayer section, .annotationLayer a) { pointer-events: auto; }
 .textLayer span.doc-hit { background: rgba(255, 196, 0, 0.38); }
 .pdf-explain { position: fixed; z-index: 3000000; }
