@@ -548,7 +548,8 @@ export function Card(props: {
       ) : (
         card.object && <ObjectView card={card} onRepairPicture={props.onRepairPicture} onAddPaper={props.onAddPaper} onExplain={props.onDescend} onAddLink={props.onAddLink} onPlayVideo={props.onPlayVideo} onPlaceImage={props.onPlaceImage} />
       )}
-      {card.replaced && card.stage === "done" && (
+      {/* After a redo that failed, too: what it held is one click away. */}
+      {card.replaced && (card.stage === "done" || card.stage === "failed") && (
         <button type="button" className="link small object-back" onPointerDown={(e) => e.stopPropagation()} onClick={props.onObjectBack}>
           ↶ Bring back the earlier {card.objectKind === "diagram" ? "drawing" : card.objectKind === "links" ? "reading" : card.objectKind}
         </button>
