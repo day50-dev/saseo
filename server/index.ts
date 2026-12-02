@@ -642,6 +642,20 @@ app.post("/api/canvases/:cid/call", async (c) => {
     relate: (a, b) => relate(store, a, b),
     transcript: (videoId) => knownTranscript(videoId),
     search: (query) => webSearch(query),
+    read: async (pdfId) => {
+      const { items } = await store.getState();
+      const shown = items.filter((i) => !i.hidden);
+      const pdf = shown.find((i): i is ImageItem => i.kind === "image" && i.id === pdfId && Boolean(i.doc));
+      if (!pdf) return null;
+      // Its reading, if it's on the canvas, is read again; otherwise one is made beside it.
+      const reading = shown.find((i): i is CardItem => i.kind === "card" && i.origin?.kind === "page" && i.origin.doc === pdf.id);
+      if (reading) {
+        void readSource(store, reading.id, true);
+        return { id: reading.id, what: `reading "${pdf.doc!.title}" again` };
+      }
+      void readingsForPdfs(store, pdf.id);
+      return { id: pdf.id, what: `a card reading "${pdf.doc!.title}"` };
+    },
     open: async (input, near) => {
       // Beside what they're pointing at, else to the right of everything, level with the top.
       const { items } = await store.getState();
@@ -1620,14 +1634,15 @@ void (async () => {
  * Gives every PDF on a canvas that has no reading one, beside it on free space (the canvas is a
  * record: nothing already there moves). Returns how many it added.
  */
-export async function readingsForPdfs(store: CanvasStore): Promise<number> {
+export async function readingsForPdfs(store: CanvasStore, only?: string): Promise<number> {
   const { items } = await store.getState();
   const shown = items.filter((i) => !i.hidden && i.kind !== "region") as (CardItem | ImageItem | NoteItem)[];
-  const reads = new Set(items.flatMap((i) => (i.kind === "card" && i.origin?.kind === "page" && i.origin.doc ? [i.origin.doc] : [])));
+  // Asked for one PDF's reading: a reading that was taken off the canvas doesn't count, so it gets a new one.
+  const reads = new Set(items.flatMap((i) => (i.kind === "card" && i.origin?.kind === "page" && i.origin.doc && !(only && i.hidden) ? [i.origin.doc] : [])));
   const placed: Rect[] = shown.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h ?? 900 }));
   let added = 0;
   for (const img of shown) {
-    if (img.kind !== "image" || !img.doc || reads.has(img.id)) continue;
+    if (img.kind !== "image" || !img.doc || reads.has(img.id) || (only && img.id !== only)) continue;
     // To its right, past anything in the way.
     const at = { x: img.x + img.w + 64, y: img.y, w: SOURCE_WIDTH, h: 1600 };
     for (let tries = 0; tries < 200; tries++) {

@@ -115,3 +115,25 @@ describe("F-PDF-READ: a PDF's reading", () => {
     ]);
   });
 });
+
+describe("F-CALL-CANVAS: what the call knows is on the canvas", () => {
+  test("a PDF is in the call's summary and its data; a PDF whose card was taken off gets a new one, read", async () => {
+    const C2 = "/api/canvases/pdfr0002";
+    const items = async () => ((await s.api("GET", C2)).body as CanvasState).items;
+    const first = await until(async () => (await items()).find((i): i is CardItem => i.kind === "card" && i.origin?.kind === "page" && i.origin.doc === "doc2" && i.stage === "done"), 15_000, "the first reading");
+    // Taken off the canvas.
+    llm.on(/voice call/, { say: "Taking it off.", actions: [{ kind: "remove", ids: [first.id] }] });
+    await s.api("POST", `${C2}/call`, { text: "take the reading off" });
+    assert.ok((await items()).every((i) => i.id !== first.id || i.hidden));
+    // What's there is said, and the whole canvas can be looked at as data.
+    llm.on(/voice call/, (a) => (/"tool": "canvas"/.test(a.system) && !/\[\{"id"/.test(a.user) ? { look: [{ tool: "canvas" }] } : { say: "I'll read it.", actions: [{ kind: "read" }] }));
+    const r = await s.api("POST", `${C2}/call`, { text: "can you do a card for this PDF please" });
+    const [glance, looked] = llm.askedFor(/voice call/).slice(-2).map((x) => x.user);
+    assert.match(glance, /On the canvas: 1 pdf \("A Paper on Folding", id doc2\)/);
+    assert.match(looked, /"id":"doc2","kind":"pdf"[^}]*"readBy":null/, "the data says it has no reading on the canvas");
+    assert.match(r.body.did, /a card reading "A Paper on Folding"/);
+    const fresh = await until(async () => (await items()).find((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === "doc2" && i.stage === "done"), 15_000, "the new reading");
+    assert.notEqual(fresh.id, first.id);
+    assert.match(fresh.pageText!, /Huzita axioms/);
+  });
+});

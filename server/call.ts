@@ -2,7 +2,7 @@
 // and changes the canvas as it goes (grows a piece, opens a deeper card). Speech runs on
 // OpenAI-compatible servers you point it at: Kokoro for speaking, a /transcribe endpoint
 // (faster-whisper) for listening. See docs/DESIGN.md, "A call with the librarian".
-import { CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
+import { CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type Item, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chat, type Message } from "./llm.ts";
@@ -158,6 +158,9 @@ just looking at", "those two"), or you need a card's content to answer, look it 
 {"look": [{"tool": "...", ...}]} and you'll get the answers. Tools:
 - {"tool": "card", "id": "..."}: what a card or note holds, with its pieces' keys (or the pointed card, without an id).
 - {"tool": "cards"}: every card and note on the canvas: id, kind, title (a note's words), and which are on screen.
+- {"tool": "canvas"}: the whole canvas as data: every card, note, PDF, picture, slide and video, with its id, kind,
+  title, what it hangs from, what reads it (a PDF's reading card), and which are on screen. Use it to answer what's on
+  the canvas, or to find the id of a PDF, picture or video.
 The canvas also holds notes: free-form words the reader (or you) wrote, read as they are. "My note", "what I wrote"
 mean one of those; when they point at or select in a note, you're told what it says. Never claim to see something you
 weren't told or didn't look up.
@@ -202,6 +205,8 @@ You can change the canvas while you talk, with up to three actions:
   as shapes), a YouTube video, a PDF (its pages), or a question or statement (explained). "text" is the link or the
   words themselves; for something they typed into the call, "text" can be just "text 1". Use it when they ask you to
   open, add or put up a link or something they sent, or to start on a new question of its own.
+- {"kind": "read", "id": "..."}: read a PDF that's already on the canvas into a card beside it, drawn section by
+  section (or read its card again if it has one). Use it when they ask for a card for a PDF, or to read one.
 - {"kind": "relate", "ids": ["id1", "id2"]}: connect two cards (or a card and a slide) to show how they're related: a new
   card hangs from both with a Y connector and explains the relationship. Use it when they ask to connect, link, relate or
   compare two things on the canvas. Use the ids you're given (pointed at, or from "cards"); "these two" are what they
@@ -224,6 +229,55 @@ for something you can't do (move or resize things, for instance), say so plainly
 While a video plays, the microphone can hear it. If what they "said" is plainly the video talking, not them talking
 to you, reply {"ignore": true}.
 Reply with JSON only: {"look": [...]} to look something up, or {"say": "...", "actions": [...]} (actions may be []).`;
+
+/** What kind of thing an item is, in the words a reader would use. */
+function kindOf(i: Item): string {
+  if (i.kind === "image") return i.doc ? "pdf" : i.video ? "video" : "picture";
+  if (i.kind === "card") return i.objectKind ? (i.objectKind === "links" ? "reading" : i.objectKind) : i.origin?.kind === "page" ? (i.origin.doc ? "pdf reading" : "page") : i.origin?.kind === "note" ? "typed start" : "card";
+  return i.kind;
+}
+
+/** A line saying what's on the canvas, by kind: never "empty" when it isn't. */
+export function onCanvas(items: Item[]): string {
+  const shown = items.filter((i) => !i.hidden && i.kind !== "region");
+  if (!shown.length) return "nothing yet";
+  const titleOf = (i: Item) => (i.kind === "image" ? (i.doc?.title ?? i.video?.title ?? i.topic ?? i.name) : i.kind === "card" ? (i.subject ?? i.selection) : i.kind === "note" ? i.text : "") ?? "";
+  const counts = new Map<string, Item[]>();
+  for (const i of shown) counts.set(kindOf(i), [...(counts.get(kindOf(i)) ?? []), i]);
+  return [...counts]
+    // Counts, to stay small; PDFs by name, since they're few and asked about by what they are.
+    .map(([k, list]) => (k === "pdf" ? list.map((i) => `1 pdf ("${titleOf(i).replace(/\s+/g, " ").slice(0, 80)}", id ${i.id})`).join(", ") : `${list.length} ${k}${list.length === 1 ? "" : "s"}`))
+    .join(", ");
+}
+
+/** The canvas as data, for the "canvas" tool. */
+export function canvasData(items: Item[], visible: string[], pointed?: string) {
+  const vis = new Set(visible);
+  const shown = items.filter((i) => !i.hidden);
+  const readBy = new Map(shown.flatMap((i) => (i.kind === "card" && i.origin?.kind === "page" && i.origin.doc ? [[i.origin.doc, i.id] as const] : [])));
+  return shown.slice(-200).map((i) => {
+    const base = { id: i.id, kind: kindOf(i), ...(vis.has(i.id) ? { onScreen: true } : {}), ...(i.id === pointed ? { pointedAt: true } : {}) };
+    if (i.kind === "image")
+      return {
+        ...base,
+        title: i.doc?.title ?? i.video?.title ?? i.topic ?? i.name ?? "",
+        ...(i.doc ? { pages: i.doc.pages, url: i.doc.url, ...(readBy.has(i.id) ? { readBy: readBy.get(i.id) } : { readBy: null }) } : {}),
+        ...(i.video ? { url: `https://youtu.be/${i.video.videoId}` } : {}),
+      };
+    if (i.kind === "card")
+      return {
+        ...base,
+        title: (i.subject ?? i.selection ?? i.request ?? "").slice(0, 160),
+        ...(i.parentId ? { hangsFrom: i.parentId } : {}),
+        ...(i.origin?.kind === "page" && i.origin.doc ? { reads: i.origin.doc } : {}),
+        ...(i.sections?.length ? { sections: i.sections.length } : {}),
+        ...(i.collapsed ? { collapsed: true } : {}),
+      };
+    if (i.kind === "note") return { ...base, text: i.text.replace(/\s+/g, " ").slice(0, 200), ...(i.on?.id ? { about: i.on.id } : {}) };
+    if (i.kind === "region") return { ...base, kind: "box", on: i.imageId };
+    return base;
+  });
+}
 
 const DEICTIC = /^(this|that|these|those|here|there)$/i;
 
@@ -369,6 +423,8 @@ export async function callTurn(
     remove: (ids: string[]) => Promise<string[]>;
     /** Folds cards to their titles, or opens them again; no ids means every card. Returns how many. */
     collapse?: (ids: string[] | "all", collapsed: boolean) => Promise<number>;
+    /** Reads a PDF already on the canvas into a card beside it (or reads its card again); null when there's no such PDF. */
+    read?: (pdfId: string) => Promise<{ id: string; what: string } | null>;
     /** Opens a link or words as something new on the canvas, beside `near`; returns what was made. */
     open?: (input: string, near?: CardItem) => Promise<{ id: string; what: string }>;
     /** A card relating two things, hung from both. */
@@ -426,6 +482,7 @@ export async function callTurn(
           .map((t) => `[text ${t.n}]${t.fresh ? " (new, sent since they last spoke)" : ""}: ${t.text.slice(0, 2000)}`)
           .join("\n")}`
       : "",
+    `On the canvas: ${onCanvas(state.items)}. (Everything on it, as data: {"tool": "canvas"}.)`,
     videos.length
       ? `Videos on the canvas (read what's said in one, with times, with {"tool": "transcript", "id": "..."}):\n${videos
           .map((v) => {
@@ -467,6 +524,8 @@ export async function callTurn(
           .concat(canvasNotes.slice(-40).map((n) => `${n.id}: note by ${n.by === "you" ? "them" : "you"}, "${n.text.replace(/\s+/g, " ").slice(0, 160)}"${vis.has(n.id) ? " (on screen)" : ""}${n.id === pointing.cardId ? " (pointed at)" : ""}`))
           .join("\n");
       }
+      case "canvas":
+        return JSON.stringify(canvasData(state.items, ctx.visible ?? [], pointing.cardId));
       case "search": {
         const q = String(t.query ?? "").trim().slice(0, 200);
         if (!q) return "Give a query to search for.";
@@ -486,7 +545,7 @@ export async function callTurn(
         return `Unknown tool ${String(t.tool)}.`;
     }
   };
-  type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; all?: unknown; marks?: unknown; text?: unknown; video?: unknown; at?: unknown; places?: unknown };
+  type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; all?: unknown; marks?: unknown; text?: unknown; video?: unknown; at?: unknown; places?: unknown; id?: unknown };
   const llm = (await loadConfig()).llm;
   const convo: Message[] = [
     { role: "system", content: CALL },
@@ -559,6 +618,16 @@ export async function callTurn(
         // Beside what they're pointing at, else beside the newest card.
         const made = await hooks.find(card ?? cards.at(-1), what, request, focus);
         done.push(`finding ${what}: ${request} (${made.id})`);
+      } else if (a.kind === "read" && hooks.read) {
+        const pdfs = state.items.filter((i): i is ImageItem => i.kind === "image" && !i.hidden && Boolean(i.doc));
+        // The PDF named, or the one they point at, or the only one there is.
+        const id = String(a.id ?? "");
+        const pdf = pdfs.find((p) => p.id === id) ?? pdfs.find((p) => p.id === pointing.cardId) ?? (pdfs.length === 1 ? pdfs[0] : undefined);
+        const made = pdf ? await hooks.read(pdf.id) : null;
+        if (made) {
+          opened = made.id;
+          done.push(made.what);
+        } else problems.push(pdfs.length ? "I couldn't tell which PDF" : "there's no PDF on the canvas");
       } else if (a.kind === "open" && hooks.open) {
         let input = String(a.text ?? "").trim();
         // "text 2" (or "[text 2]") is what they typed into the call.
