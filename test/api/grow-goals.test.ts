@@ -12,7 +12,19 @@ const llm = await fakeLlm();
 const env = testEnv(llm.url);
 let s: TestServer;
 before(async () => {
-  seed(env.LIBRARIAN_DATA, [{ id: "grow0001", name: "Grow", items: [explained("eig", "Eigenvectors", 0, 0, { h: 500 })] }]);
+  seed(env.LIBRARIAN_DATA, [{ id: "grow0001", name: "Grow", items: [
+        explained("eig", "Eigenvectors", 0, 0, { h: 500 }),
+        explained("ppr", "A paper", 2000, 0, {
+          origin: { kind: "page", title: "A paper", url: "https://example.org/paper" },
+          pageText: "One paragraph.",
+          sections: [
+            { title: "1. Introduction", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "Theorem 1.1.", start: 0, end: 0, status: "done", blocks: [{ id: "b1", at: "sec-1", shape: "facts", status: "done", items: ["Every x is y."] }] },
+            { title: "Proof.", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "2. More", start: 0, end: 0, status: "done", blocks: [] },
+          ],
+        }),
+      ] }]);
   s = await startServer(env);
 });
 after(async () => {
@@ -94,6 +106,16 @@ describe("F-GROW: grow the diagram from any piece", () => {
     assert.equal(asked.length, 2);
     assert.match(asked[0].user, /A web search is available/);
     assert.match(asked[1].user, /No more searching/);
+  });
+
+  test("a paper's theorems and lemmas get names, once, and only those", async () => {
+    llm.on(/numbered statements of a paper/, { names: { "1": "Every x is y", "2": "not a statement" } });
+    assert.equal((await s.api("POST", "/api/canvases/grow0001/cards/ppr/names", {})).status, 200);
+    const named = await until(async () => ((await card("ppr")).sections?.[1].name ? card("ppr") : null), 15000, "the names");
+    assert.deepEqual(named.sections!.map((x) => x.name), [undefined, "Every x is y", undefined, undefined]);
+    assert.match(llm.askedFor(/numbered statements of a paper/)[0].user, /\[1\] Theorem 1\.1\. Every x is y\./);
+    await s.api("POST", "/api/canvases/grow0001/cards/ppr/names", {});
+    assert.equal(llm.askedFor(/numbered statements of a paper/).length, 1, "nothing left to name, so no call");
   });
 
   test("a piece and a shape (or words) are required", async () => {

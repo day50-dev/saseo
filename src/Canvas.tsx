@@ -6,6 +6,7 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { outlineOf, statementOf } from "../shared/outline.ts";
 import { Note } from "./Note.tsx";
 import { Card, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
@@ -1779,6 +1780,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (c.origin?.kind !== "page" || c.stage !== "done" || !c.pageText || c.sections || mapped.current.has(`s${c.id}`)) continue;
       mapped.current.add(`s${c.id}`);
       api.sections(c.id).then(refresh, () => {});
+    }
+    // Papers read before their theorems and lemmas had names: name them, once.
+    for (const c of cards) {
+      const secs = c.sections;
+      if (!secs?.length || secs.some((s) => s.status === "working") || mapped.current.has(`n${c.id}`)) continue;
+      if (!secs.some((s) => !s.name && s.status === "done" && statementOf(s.title)) || !outlineOf(secs.map((s) => s.title))) continue;
+      mapped.current.add(`n${c.id}`);
+      api.names(c.id).then(() => window.setTimeout(refresh, 30000), () => {});
     }
     // Cards written before the course map: look up where their subject is taught, once.
     for (const c of cards) {

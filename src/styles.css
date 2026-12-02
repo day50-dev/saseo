@@ -1619,3 +1619,44 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .find-count { min-width: 64px; text-align: right; margin-right: 4px; white-space: nowrap; }
 ::highlight(find) { background-color: color-mix(in srgb, #e0b000 35%, transparent); }
 ::highlight(find-now) { background-color: #f0a000; color: #000; }
+
+/* ---- A numbered paper's sections, as an outline ---- */
+.ol summary { list-style: none; cursor: pointer; }
+.ol summary::-webkit-details-marker { display: none; }
+.ol summary::before { content: "▶"; display: inline-block; width: 14px; font-size: 10px; color: var(--muted); transition: transform 0.15s; vertical-align: 2px; }
+.ol details[open] > summary::before { transform: rotate(90deg); }
+.ol-front > summary { color: var(--muted); font-size: 13px; padding: 6px 0; }
+.ol-front-head { font-size: 12px; font-weight: 600; color: var(--sem-line); margin-top: 8px; }
+.ol-sec.ol-depth-1 { border-top: 1px solid var(--line); }
+.ol-sec > summary { padding: 9px 0 7px; }
+.ol-title { font-weight: 700; color: var(--text); }
+.ol-depth-1 > summary .ol-title { font-size: 17px; }
+.ol-depth-2 > summary { padding: 6px 0 4px; }
+.ol-depth-2 > summary .ol-title, .ol-depth-3 > summary .ol-title { font-size: 15px; font-weight: 600; }
+.ol-num { color: var(--sem-line); font-variant-numeric: tabular-nums; margin-right: 7px; }
+.ol-count { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 7px; }
+.ol-hint { display: block; color: var(--muted); font-size: 13px; margin: 2px 0 0 14px; overflow-wrap: anywhere; }
+.ol-sec[open] > summary .ol-hint { display: none; }
+.ol-body { padding: 0 0 8px 14px; }
+.ol-depth-2 > .ol-body, .ol-depth-3 > .ol-body { border-left: 2px solid color-mix(in srgb, var(--sem-line) 25%, transparent); margin-left: 6px; padding-left: 10px; }
+.ol-stmt { margin: 5px 0; }
+.ol-stmt > summary { display: flex; align-items: baseline; padding: 3px 0; font-size: 14.5px; }
+.ol-stmt > summary::before { flex: none; }
+.ol-tag { flex: none; font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-right: 7px; white-space: nowrap; }
+.ol-result { background: color-mix(in srgb, #6f8fdc 22%, transparent); color: #2a4a9a; }
+.ol-definition { background: color-mix(in srgb, #c9a052 25%, transparent); color: #7a5410; }
+.ol-example { background: color-mix(in srgb, #5fae7c 22%, transparent); color: #1f6a3a; }
+.ol-lemma { background: color-mix(in srgb, #9b7bc8 22%, transparent); color: #5a3590; }
+.ol-other { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--text); }
+@media (prefers-color-scheme: dark) {
+  .ol-result { background: color-mix(in srgb, #6f8fdc 28%, transparent); color: #b9ccff; }
+  .ol-definition { background: color-mix(in srgb, #c9a052 28%, transparent); color: #e8c98c; }
+  .ol-example { background: color-mix(in srgb, #5fae7c 28%, transparent); color: #9fd6b1; }
+  .ol-lemma { background: color-mix(in srgb, #9b7bc8 28%, transparent); color: #cdb5ee; }
+}
+.ol-gist { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ol-plain { font-weight: 600; }
+.ol-aside { color: var(--muted); font-size: 12.5px; }
+.ol-stmt-body { padding: 2px 0 6px 20px; }
+.ol-proof { margin-top: 6px; padding-top: 4px; border-top: 1px dashed var(--line); }
+.ol-proof-head { font-size: 12px; font-weight: 600; color: var(--muted); }

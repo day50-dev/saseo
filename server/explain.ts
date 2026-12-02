@@ -17,6 +17,7 @@ import { snap } from "./snap.ts";
 import { exampleNotebook } from "./notebooks.ts";
 import { goalLens, goalsFor } from "./goals.ts";
 import { bestRead, editVersion, hashText, pageVersion, readOf, remember } from "./pagecache.ts";
+import { statementOf } from "../shared/outline.ts";
 import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { matchWikiLink, Permanent, readPage as readWebPage, wikiLead, wikiLinks } from "./pages.ts";
@@ -2743,6 +2744,55 @@ export async function refillSections(store: CanvasStore, cardId: string) {
   await store.edit(cardId, (now) => (now?.kind === "card" && now.sections ? { sections: now.sections.map((s, i) => better(s, i) ?? s) } : null));
 }
 
+const NAME_STATEMENTS = `Below are the numbered statements of a paper (theorems, lemmas, definitions, examples and the like), each with the start of what it says.
+For each, give it a name: 3 to 8 plain words saying what it states, defines or shows, so a reader scanning the paper's outline knows what it is.
+Say what it's about, not what kind of statement it is ("When WLP holds: conditions (1.5)", not "A theorem about WLP"). Keep the paper's own terms and symbols. Math as LaTeX between \\( and \\).
+Return JSON only, no prose: {"names": {"<n>": "<name>"}}`;
+
+/** Statements being named right now, by card, so a card is named once at a time. */
+const naming = new Set<string>();
+
+/** Names each theorem, lemma and the like in a page's outline that has no name yet, in a few plain words. */
+export async function nameStatements(store: CanvasStore, cardId: string) {
+  if (naming.has(cardId)) return;
+  naming.add(cardId);
+  try {
+    const card = (await store.findItem(cardId)) as CardItem | undefined;
+    const secs = card?.kind === "card" ? (card.sections ?? []) : [];
+    const want = secs.map((sec, i) => ({ sec, i })).filter(({ sec }) => !sec.name && sec.status === "done" && statementOf(sec.title));
+    if (!want.length) return;
+    const llm = (await loadConfig()).llm;
+    const names = new Map<number, string>();
+    for (let k = 0; k < want.length; k += 40) {
+      const batch = want.slice(k, k + 40);
+      const lines = batch.map(({ sec, i }) => {
+        const said = (sec.blocks ?? []).flatMap((b) => [...(b.items ?? []), ...(b.parts ?? []).map((p) => `${p.name}: ${p.note}`)]).join(" ");
+        return `[${i}] ${sec.title} ${said.slice(0, 400)}`;
+      });
+      const raw = await chatJson<{ names?: Record<string, unknown> }>(llm, [
+        { role: "system", content: NAME_STATEMENTS },
+        { role: "user", content: `The paper: ${card?.origin?.title ?? card?.subject ?? ""}\n\n${lines.join("\n")}` },
+      ]);
+      for (const [n, v] of Object.entries(raw.names ?? {})) {
+        const name = str(v).trim().replace(/\.$/, "").slice(0, 90);
+        if (name && batch.some(({ i }) => i === Number(n))) names.set(Number(n), name);
+      }
+    }
+    if (!names.size) return;
+    await store.edit(cardId, (now) => (now?.kind === "card" && now.sections ? { sections: now.sections.map((s, i) => (names.has(i) && !s.name && s.title === secs[i].title ? { ...s, name: names.get(i) } : s)) } : null));
+    // Other canvases reading the same page get the names too.
+    const url = card?.origin?.kind === "page" ? card.origin.url : "";
+    const read = card ? readOf(card) : undefined;
+    if (url && read)
+      await editVersion(url, read, (v) => ({
+        ...v,
+        sections: Object.fromEntries(Object.entries(v.sections ?? {}).map(([k, sec]) => [k, names.has(Number(k)) && sec.title === secs[Number(k)]?.title ? { ...sec, name: names.get(Number(k)) } : sec])),
+      })).catch(() => {});
+  } finally {
+    naming.delete(cardId);
+  }
+}
+
 /** Shapes being drawn right now, by the text they're drawn from, so two canvases share one run. */
 const drawing = new Map<string, Promise<unknown>>();
 
@@ -2791,6 +2841,7 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
       }
     }),
   );
+  await nameStatements(store, cardId).catch(() => {});
 }
 
 /** Paragraph numbers in a reference like "P3", "P3-P5", "3, 7" or "P23–45"; a range gives at most 4. */

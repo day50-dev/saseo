@@ -90,6 +90,29 @@ before(async () => {
     },
     { id: "arrv0001", name: "Arrivals", items: [explained("a1", "Here", 0, 0)] },
     {
+      id: "outl0001",
+      name: "Outline",
+      items: [
+        explained("op", "A paper", 0, 0, {
+          origin: { kind: "page", title: "A paper", url: "https://example.org/paper" },
+          pageText: "One paragraph.",
+          sections: [
+            { title: "arXiv 1: A paper", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "Abstract.", start: 0, end: 0, status: "done", blocks: [{ id: "ab", at: "page", shape: "facts", status: "done", label: "Main result", items: ["We prove it."], from: [0] }] },
+            { title: "1. Introduction", start: 0, end: 0, status: "done", blocks: [{ id: "in", at: "page", shape: "facts", status: "done", label: "Why it matters", items: ["It matters."], from: [0] }] },
+            { title: "Theorem 1.1.", start: 0, end: 0, status: "done", name: "Every x is y", blocks: [{ id: "t1", at: "page", shape: "facts", status: "done", label: "Theorem 1.1 statement", items: ["Every x is y."], from: [0] }] },
+            { title: "2. Tools", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "2.1. Counting", start: 0, end: 0, status: "done", blocks: [{ id: "c1", at: "page", shape: "facts", status: "done", label: "Counting setup", items: ["Count them."], from: [0] }] },
+            { title: "Lemma 2.1.", start: 0, end: 0, status: "done", blocks: [{ id: "l1", at: "page", shape: "facts", status: "done", label: "Lemma 2.1", items: ["A bound."], from: [0] }] },
+            { title: "Proof.", start: 0, end: 0, status: "done", blocks: [{ id: "p1", at: "page", shape: "facts", status: "done", label: "Two cases", items: ["First case."], from: [0] }] },
+            { title: "3. The proof", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "Proof of Theorem 1.1.", start: 0, end: 0, status: "done", blocks: [{ id: "p2", at: "page", shape: "facts", status: "done", label: "Main step", items: ["It follows."], from: [0] }] },
+            { title: "Acknowledgements", start: 0, end: 0, status: "done", blocks: [{ id: "ak", at: "page", shape: "facts", status: "done", label: "Thanks", items: ["Thanks."], from: [0] }] },
+          ],
+        }),
+      ],
+    },
+    {
       id: "shap0001",
       name: "Shapes",
       items: [
@@ -650,6 +673,37 @@ describe("F-BLOCK-SOURCE: a page block's ¶", () => {
     assert.ok(q.y >= steps.y + steps.height - 1, "under the block's own steps, not over them");
     assert.ok(after.y >= q.y + q.height - 1, "the next block moved down past it");
     assert.ok(after.y > before.y, "the next block moved");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
+  test("sections, subsections and statements, each proof with what it proves", async () => {
+    const p = await open("/c/outl0001");
+    const card = p.locator(cardSel("op"));
+    const ol = card.locator(".ol");
+    await ol.waitFor();
+    assert.equal(await ol.locator(".ol-front > summary").innerText(), "Abstract");
+    const tops = ol.locator(":scope > .ol-sec");
+    assert.deepEqual(await tops.locator(":scope > summary .ol-num").allInnerTexts(), ["1", "2", "3"]);
+    assert.equal(await tops.nth(0).getAttribute("open"), "", "the first section starts open");
+    assert.equal(await tops.nth(1).getAttribute("open"), null);
+    // A closed section says what's in it.
+    assert.match(await tops.nth(1).locator(":scope > summary .ol-hint").innerText(), /Counting/);
+    // A statement: its tag, its name, and where it's proved.
+    const t11 = tops.nth(0).locator(".ol-stmt").first();
+    assert.equal((await t11.locator(".ol-tag").innerText()).toLowerCase(), "thm 1.1");
+    assert.match(await t11.locator(".ol-gist").innerText(), /Every x is y · proof in 3/);
+    // A lemma opens to its blocks, with its proof inside.
+    await tops.nth(1).locator(":scope > summary").click();
+    await tops.nth(1).locator(".ol-depth-2 > summary").click();
+    const lemma = tops.nth(1).locator(".ol-stmt").first();
+    assert.match(await lemma.locator(".ol-gist").innerText(), /with proof/);
+    await lemma.locator(":scope > summary").click();
+    await lemma.locator(".ol-proof .page-block").waitFor();
+    assert.match(await lemma.locator(".ol-proof").innerText(), /First case/);
+    assert.equal(await ol.locator(":scope > .ol-stmt .ol-plain").innerText(), "Acknowledgements");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

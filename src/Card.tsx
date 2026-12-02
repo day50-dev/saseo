@@ -34,6 +34,7 @@ import { MARK_PIECE,
   RELATION_MARK,
   TINTS,
   type Tint,
+  type PageSection,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
@@ -42,6 +43,7 @@ import { assetUrl } from "./canvasApi.ts";
 import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
 import { unescapeTwice } from "../shared/tex.ts";
+import { outlineOf, type Outline, type OutlineNode, type Statement } from "../shared/outline.ts";
 import { SemShapes } from "./SemShapes.tsx";
 import { WorkView } from "./WorkView.tsx";
 
@@ -1136,6 +1138,48 @@ function PageSections({
   const paras = paragraphs(card.pageText ?? "");
   const all = [...(card.ext ?? []), ...sections.flatMap((s) => s.blocks ?? [])];
   const done = sections.filter((s) => s.status !== "working").length;
+  const outline = useMemo(() => outlineOf(sections.map((s) => s.title)), [sections.map((s) => s.title).join("\n")]);
+  /** A section's blocks, each with the page's figures near it; any figures left over close it. */
+  const body = (i: number) => {
+    const sec = sections[i];
+    if (!sec) return null;
+    const figs = new Map<number, RegExpExecArray>();
+    for (let n = sec.start; n <= sec.end; n++) {
+      const m = /^!\[([^\]]*)\]\(([^)\s]+)\)/.exec(paras[n] ?? "");
+      if (m) figs.set(n, m);
+    }
+    const take = (from: number[] = []) => {
+      if (!from.length) return [];
+      const lo = Math.min(...from);
+      const hi = Math.max(...from) + 1;
+      return [...figs.entries()].filter(([n]) => n >= lo && n <= hi).map(([n, m]) => (figs.delete(n), m));
+    };
+    const figure = (m: RegExpExecArray) => (
+      <figure key={m[2]} className="look-figure page-figure">
+        <img src={m[2]} alt={m[1]} loading="lazy" />
+        {m[1] && <figcaption>{m[1]}</figcaption>}
+      </figure>
+    );
+    return (
+      <>
+        {(sec.blocks ?? []).map((b) => (
+          <div key={b.id}>
+            <ShapeBlock
+              block={b}
+              ext={all}
+              render={render}
+              onGrow={onGrow}
+              onRemove={onRemove}
+              onShow={onShow}
+              extra={b.from?.length ? <BlockSource paras={paras} from={b.from} onOpenPage={onOpenPage} /> : null}
+            />
+            {take(b.from).map(figure)}
+          </div>
+        ))}
+        {sec.status !== "working" && [...figs.values()].map(figure)}
+      </>
+    );
+  };
   return (
     <section className="page-sections">
       <h4 className="page-sections-head">
@@ -1147,53 +1191,142 @@ function PageSections({
           </span>
         )}
       </h4>
-      {sections.map((sec, i) => {
-        // The section's figures go with the block that carries the text around them; any left over
-        // close the section. The page's pictures are part of what's preserved.
-        const figs = new Map<number, RegExpExecArray>();
-        for (let n = sec.start; n <= sec.end; n++) {
-          const m = /^!\[([^\]]*)\]\(([^)\s]+)\)/.exec(paras[n] ?? "");
-          if (m) figs.set(n, m);
-        }
-        const take = (from: number[] = []) => {
-          if (!from.length) return [];
-          const lo = Math.min(...from);
-          const hi = Math.max(...from) + 1;
-          const out = [...figs.entries()].filter(([n]) => n >= lo && n <= hi).map(([n, m]) => (figs.delete(n), m));
-          return out;
-        };
-        const figure = (m: RegExpExecArray) => (
-          <figure key={m[2]} className="look-figure page-figure">
-            <img src={m[2]} alt={m[1]} loading="lazy" />
-            {m[1] && <figcaption>{m[1]}</figcaption>}
-          </figure>
-        );
-        return (
+      {outline ? (
+        <OutlineView outline={outline} sections={sections} body={body} />
+      ) : (
+        sections.map((sec, i) => (
           <details key={i} className="page-section" open={i < 3}>
             <summary>
               <span className="page-section-title">{withMath(sec.title)}</span>
-              {sec.status === "working" && <span className="spinner" />}
-              {sec.status === "failed" && <span className="muted small"> (kept as written)</span>}
+              <SectionStatus sec={sec} />
             </summary>
-            {(sec.blocks ?? []).map((b) => (
-              <div key={b.id}>
-                <ShapeBlock
-                  block={b}
-                  ext={all}
-                  render={render}
-                  onGrow={onGrow}
-                  onRemove={onRemove}
-                  onShow={onShow}
-                  extra={b.from?.length ? <BlockSource paras={paras} from={b.from} onOpenPage={onOpenPage} /> : null}
-                />
-                {take(b.from).map(figure)}
+            {body(i)}
+          </details>
+        ))
+      )}
+    </section>
+  );
+}
+
+function SectionStatus({ sec }: { sec?: PageSection }) {
+  if (sec?.status === "working") return <span className="spinner" />;
+  if (sec?.status === "failed") return <span className="muted small"> (kept as written)</span>;
+  return null;
+}
+
+/** A statement's few words, until it has a name: its first block's label, unless that only repeats "Theorem 1.2". */
+function gistOf(sec: PageSection | undefined, st: Statement): string {
+  if (sec?.name) return sec.name;
+  const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const own = plain(`${st.word} ${st.num}`);
+  for (const b of sec?.blocks ?? []) {
+    const l = (b.label ?? "").trim();
+    if (l && !plain(l).startsWith(own) && plain(l) !== plain(st.word)) return l;
+  }
+  return "";
+}
+
+/** What a closed section holds, in a line: its subsections, else its statements, else its blocks. */
+function hintOf(node: Extract<OutlineNode, { kind: "section" }>, sections: PageSection[]): { hint: string; count: string } {
+  const subs = node.children.filter((c): c is Extract<OutlineNode, { kind: "section" }> => c.kind === "section");
+  const sts = node.children.filter((c): c is Extract<OutlineNode, { kind: "statement" }> => c.kind === "statement");
+  if (subs.length) return { hint: subs.slice(0, 3).map((c) => c.name).join(" · "), count: `${subs.length} parts` };
+  if (sts.length) return { hint: sts.slice(0, 3).map((c) => `${c.statement.word} ${c.statement.num}`).join(" · "), count: `${sts.length} ${sts.length === 1 ? "statement" : "statements"}` };
+  return { hint: (sections[node.index]?.blocks ?? []).map((b) => b.label ?? "").filter(Boolean).slice(0, 3).join(" · "), count: "" };
+}
+
+/** A numbered paper's sections as an outline: sections, subsections, and the statements in them, each proof with what it proves. */
+function OutlineView({ outline, sections, body }: { outline: Outline; sections: PageSection[]; body: (i: number) => ReactNode }) {
+  const tidy = (t: string) => t.trim().replace(/[.:]+$/, "");
+  const front = outline.front.length > 1 ? outline.front.slice(1) : outline.front;
+  const frontLabel = front.map((i, k) => (k ? tidy(sections[i]?.title ?? "").toLowerCase() : tidy(sections[i]?.title ?? ""))).join(", ");
+  let firstTop = true;
+  const node = (n: OutlineNode): ReactNode => {
+    const sec = sections[n.index];
+    if (n.kind === "section") {
+      const { hint, count } = hintOf(n, sections);
+      const open = n.depth === 1 && firstTop;
+      if (n.depth === 1) firstTop = false;
+      return (
+        <details key={n.index} className={`ol-sec ol-depth-${Math.min(n.depth, 3)}`} open={open}>
+          <summary>
+            <span className="ol-title">
+              <span className="ol-num">{n.num}</span>
+              {withMath(n.name)}
+              {count && <span className="ol-count">{count}</span>}
+              <SectionStatus sec={sec} />
+            </span>
+            {hint && <span className="ol-hint">{withMath(hint)}</span>}
+          </summary>
+          <div className="ol-body">
+            {body(n.index)}
+            {n.children.map(node)}
+          </div>
+        </details>
+      );
+    }
+    if (n.kind === "statement") {
+      const st = n.statement;
+      const gist = gistOf(sec, st);
+      return (
+        <details key={n.index} className="ol-stmt">
+          <summary>
+            <span className={`ol-tag ol-${st.kind}`}>
+              {st.tag} {st.num}
+            </span>
+            <span className="ol-gist">
+              {gist ? withMath(gist) : <span className="muted">{st.word}</span>}
+              {st.aside && <span className="ol-aside"> {st.aside}</span>}
+              {n.proofs.length > 0 ? <span className="ol-aside"> · with proof</span> : n.provedIn ? <span className="ol-aside"> · proof in {n.provedIn}</span> : null}
+              <SectionStatus sec={sec} />
+            </span>
+          </summary>
+          <div className="ol-stmt-body">
+            {body(n.index)}
+            {n.proofs.map((p) => (
+              <div key={p} className="ol-proof">
+                <div className="ol-proof-head">Proof</div>
+                {body(p)}
               </div>
             ))}
-            {sec.status !== "working" && [...figs.values()].map(figure)}
-          </details>
-        );
-      })}
-    </section>
+          </div>
+        </details>
+      );
+    }
+    return (
+      <details key={n.index} className="ol-stmt">
+        <summary>
+          {n.kind === "proof" ? (
+            <>
+              <span className="ol-tag ol-other">Proof</span>
+              <span className="ol-gist">of {withMath(n.of)}</span>
+            </>
+          ) : (
+            <span className="ol-gist ol-plain">{withMath(n.name)}</span>
+          )}
+          <SectionStatus sec={sec} />
+        </summary>
+        <div className="ol-stmt-body">{body(n.index)}</div>
+      </details>
+    );
+  };
+  return (
+    <div className="ol">
+      {outline.front.length > 0 && (
+        <details className="ol-front">
+          <summary>{withMath(frontLabel)}</summary>
+          <div className="ol-body">
+            {outline.front.map((i) => (
+              <div key={i} className="ol-front-part">
+                {outline.front.length > 1 && i !== outline.front[0] && <div className="ol-front-head">{withMath(tidy(sections[i]?.title ?? ""))}</div>}
+                {body(i)}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+      {outline.body.map(node)}
+    </div>
   );
 }
 

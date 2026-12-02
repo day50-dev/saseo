@@ -20,7 +20,7 @@ import { around, captions, clock, heardAround, heardCaptions, hearWhole, knownTr
 import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
-import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, webSearch } from "./explain.ts";
+import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, nameStatements, webSearch } from "./explain.ts";
 import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
@@ -714,6 +714,16 @@ app.post("/api/canvases/:cid/cards/:id/sections", async (c) => {
   const card = await store.findItem(c.req.param("id"));
   if (card?.kind !== "card" || card.origin?.kind !== "page" || !card.pageText) return c.json({ error: "not a read page" }, 409);
   if (!card.sections?.some((s) => s.status === "working")) void shapeSections(store, card.id);
+  return c.json({ ok: true });
+});
+
+// Names the theorems, lemmas and the like in a read page's outline that have no name yet.
+app.post("/api/canvases/:cid/cards/:id/names", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card" || !card.sections?.length) return c.json({ error: "no sections" }, 409);
+  void nameStatements(store, card.id).catch(() => {});
   return c.json({ ok: true });
 });
 

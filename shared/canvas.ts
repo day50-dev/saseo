@@ -300,6 +300,8 @@ export interface PageSection {
   status: "working" | "done" | "failed";
   blocks?: Extension[];
   error?: string;
+  /** For a theorem, lemma and the like: what it says, in a few plain words, shown beside its number. */
+  name?: string;
 }
 
 /**
