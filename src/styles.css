@@ -840,6 +840,12 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .grown-failed { color: var(--fail); }
 .grown-label { font-size: 12px; font-weight: 600; color: var(--sem-line); letter-spacing: 0.02em; }
 .grown-piece { position: relative; }
+/* A piece beside an arrow takes the rest of the row, so a formula in it scrolls only when it's wider than the card. */
+.grown-fact > .grown-piece, .grown-step > .grown-piece, .grown-path-step > .grown-piece, .grown-aside-row > .grown-piece { flex: 1 1 auto; min-width: 0; }
+/* A formula set on its own line would push the + under it: the + sits at the top right instead. */
+.grown-piece:has(> .math-display) { padding-right: 26px; }
+.grown-piece .katex-display > .katex { text-align: left; }
+.grown-piece:has(> .math-display) > .grow { position: absolute; right: 0; top: 4px; margin: 0; }
 .grown-arrow, .grown-story, .grown-fork, .grown-y { fill: none; stroke: var(--sem-line); stroke-width: 1.6; }
 .grown-arrow .head, .grown-fork .head { fill: var(--sem-line); stroke: none; }
 
