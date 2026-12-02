@@ -893,7 +893,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .page-section > summary { cursor: pointer; font-weight: 700; font-size: 15px; color: var(--text); display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .page-section > summary::marker { color: var(--sem-line); }
 .page-block { margin: 8px 0 12px 6px; position: relative; }
-.page-block > .block-source { position: absolute; right: 0; top: -2px; }
+/* Only the ¶ sits in the corner; the words it opens flow under the block. */
+.page-block > .block-source > .from-toggle { position: absolute; right: 0; top: -2px; }
 .grown-facts { margin-left: 4px; }
 .grown-facts-col { border-left: 2px solid var(--sem-line); margin-left: 6px; padding-left: 0; display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
 .grown-fact { display: flex; align-items: flex-start; gap: 6px; }

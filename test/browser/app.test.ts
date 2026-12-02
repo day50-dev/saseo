@@ -66,6 +66,28 @@ before(async () => {
     { id: "far00002", name: "Far group", items: [explained("g1", "One", 0, 0, { h: 600 }), explained("g2", "Two", 900, 0, { h: 600 }), explained("g3", "Stays", 1800, 0, { h: 600 })] },
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
+    {
+      id: "blks0001",
+      name: "Page blocks",
+      items: [
+        explained("pb", "A proof", 0, 0, {
+          origin: { kind: "page", title: "A proof", url: "https://example.org/proof" },
+          pageText: "We first explain why the conditions are necessary, at some length.\n\nThen we show they are enough.",
+          sections: [
+            {
+              title: "The proof",
+              start: 0,
+              end: 1,
+              status: "done",
+              blocks: [
+                { id: "b1", at: "page", shape: "steps", status: "done", items: ["Assume they fail.", "Show it breaks."], from: [0] },
+                { id: "b2", at: "page", shape: "steps", status: "done", items: ["Assume they hold.", "Show it works."], from: [1] },
+              ],
+            },
+          ],
+        }),
+      ],
+    },
     { id: "arrv0001", name: "Arrivals", items: [explained("a1", "Here", 0, 0)] },
     {
       id: "shap0001",
@@ -570,6 +592,26 @@ describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
     const pt2 = await select(`${cardSel("t1")} [data-a="here-0"]`, "coast");
     await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt2.x, clientY: pt2.y });
     await p.getByRole("button", { name: /Explain/ }).waitFor();
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-BLOCK-SOURCE: a page block's ¶", () => {
+  test("opens the page's words under the block, pushing the next block down", async () => {
+    const p = await open("/c/blks0001");
+    const blocks = p.locator(`${cardSel("pb")} .page-block`);
+    await blocks.nth(1).waitFor();
+    const before = (await blocks.nth(1).boundingBox())!;
+    await blocks.nth(0).locator(".from-toggle").click();
+    const quote = blocks.nth(0).locator(".from-quote");
+    await quote.waitFor();
+    const q = (await quote.boundingBox())!;
+    const steps = (await blocks.nth(0).locator(".grown-piece").last().boundingBox())!;
+    const after = (await blocks.nth(1).boundingBox())!;
+    assert.ok(q.y >= steps.y + steps.height - 1, "under the block's own steps, not over them");
+    assert.ok(after.y >= q.y + q.height - 1, "the next block moved down past it");
+    assert.ok(after.y > before.y, "the next block moved");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

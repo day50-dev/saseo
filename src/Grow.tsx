@@ -204,8 +204,9 @@ export function ShapeBlock({
   const below = (key: string, name: string) => <Grown ext={ext} at={key} from={name} render={render} onGrow={onGrow} onRemove={onRemove} onShow={onShow} />;
   return (
     <div className={`grown grown-shape-${block.shape} page-block`}>
-      {extra}
       <Shape e={block} piece={piece} below={below} render={render} />
+      {/* After the block, so the page's words it opens push what follows down. */}
+      {extra}
     </div>
   );
 }
