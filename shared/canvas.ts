@@ -225,6 +225,31 @@ export function semPieces(sem: Sem): [string, string][] {
   ];
 }
 
+/**
+ * One piece of an explanation (a key from semPieces, or "name") rewritten, or taken out with null.
+ * A part's text replaces its gloss. Returns a new Sem; an unknown key changes nothing.
+ */
+export function editSem(sem: Sem, key: string, text: string | null): Sem {
+  const out: Sem = structuredClone(sem);
+  const at = (list: string[], i: number) => (text === null ? list.splice(i, 1) : (list[i] = text));
+  let m: RegExpExecArray | null;
+  if (key === "name") out.name = text ?? "";
+  else if (key === "together") out.together = text ?? "";
+  else if ((m = /^s(\d+)-(\d+)$/.exec(key)) && out.sections?.[+m[1]]?.items[+m[2]] !== undefined) at(out.sections[+m[1]].items, +m[2]);
+  else if ((m = /^why-(\d+)$/.exec(key)) && out.why[+m[1]] !== undefined) at(out.why, +m[1]);
+  else if ((m = /^here-(\d+)$/.exec(key)) && out.here[+m[1]] !== undefined) at(out.here, +m[1]);
+  else if ((m = /^part-(\d+)$/.exec(key)) && out.parts[+m[1]]) {
+    if (text === null) out.parts.splice(+m[1], 1);
+    else out.parts[+m[1]].note = text;
+  } else if ((m = /^what-(\d+)$/.exec(key))) {
+    // what-0 is the gist when there is one; the details follow.
+    const i = +m[1] - (out.what.gist ? 1 : 0);
+    if (out.what.gist && +m[1] === 0) out.what.gist = text ?? "";
+    else if (out.what.details[i] !== undefined) at(out.what.details, i);
+  }
+  return out;
+}
+
 /** An explanation in one line: its gist, or the first thing a sectioned one says. */
 export const semGist = (sem: Sem): string => sem.what.gist || sem.sections?.[0]?.items[0] || "";
 
@@ -759,6 +784,8 @@ export interface CardItem extends ItemState {
   chat?: ChatMessage[];
   /** Messages taken out of the conversation by an edit or a retry, oldest first: kept, not shown. */
   chatWas?: ChatMessage[];
+  /** The card as it was before each change the reader asked for in its conversation, oldest first. */
+  versions?: { at: string; asked: string; sem?: Sem; sources?: FoundSource[] }[];
   /** The librarian is answering the last message. */
   chatPending?: boolean;
   /** While the model writes: tokens received and milliseconds since it began. Shown live, never logged. */

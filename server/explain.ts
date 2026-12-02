@@ -3,7 +3,7 @@
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, type Survey, type Video } from "../shared/canvas.ts";
+import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
@@ -808,7 +808,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         return;
       }
       // Asking a piece for "the concepts in it" (or about the card's sources) is answered in the piece itself, as more words.
-      if (kind !== "answer" && kind !== "concepts" && kind !== "sources") {
+      if (kind !== "answer" && kind !== "concepts" && kind !== "edit") {
         const made = await findFor(store, card, kind, request, ext.focus || piece);
         await save({ status: "done", made: made.id, items: [request.trim().toLowerCase() === ext.ask!.trim().toLowerCase() ? MADE[kind] : `${MADE[kind]}: ${request}`] });
         return;
@@ -1533,12 +1533,12 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "note" | "concepts" | "sources" | ObjectKind;
+export type Intent = "answer" | "note" | "concepts" | "edit" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "A question to be answered in words.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
-  sources: "A report that one of the card's numbered sources (Found by the librarian) doesn't work or is no good: a 404, a dead or wrong page, a paywall, off topic; or a request to replace or drop one.",
+  edit: "A request to change the card itself: correct, reword, simplify, remove or replace something in its explanation or one of its numbered sources (a mistake, a confusing step, a dead or wrong link).",
   concepts: "A request to open cards on several of the concepts, ideas, methods or terms in what the card is about, or on each item of a list, each explained on its own card. Not a message that says not to open anything, or asks for a plan or a list first.",
   videos: "A request for videos, lectures or talks to watch.",
   links: "A request for reading: articles, notes, papers, textbooks or other pages.",
@@ -1557,7 +1557,7 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "note" | "concepts" | "sources" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for things to read: articles, notes, papers, textbook chapters.
 - "diagram": they ask you to draw, sketch or diagram something (a drawing made for them).
@@ -1580,8 +1580,9 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "sources" | "set" | 
   up a few cards on the concepts in this paper", "explain the main ideas separately"), or a card for each item of a list
   ("a card for each of these museums", "look them all up"). "request" is what to pick them by ("the key concepts", "every
   item in the list").
-- "sources": they say one of the card's numbered sources doesn't work or is no good (a 404, a dead or wrong page, a
-  paywall, off topic), or ask to replace or drop one. "request" is the numbers of the sources they mean, e.g. "4" or "2, 3".
+- "edit": they want the card itself changed: something in it is wrong, unclear or unwanted (a step, a claim, a term, the
+  name), or one of its numbered sources doesn't work or is no good (a 404, a dead or wrong page, off topic). "request"
+  restates the change they want.
 - "answer": anything else. Always "answer" when they say not to open or make anything ("don't open cards"), or ask what
   you'd do, what you have, or for a list first ("tell me your plan first", "list the ones you'd open"): answer in words.
 A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
@@ -1626,51 +1627,107 @@ async function loads(url: string): Promise<{ ok: boolean; said: string }> {
   }
 }
 
+const EDIT = `A reader asked for a change to a card that explains something to them. You make the change.
+You get the card's pieces, each with its key, and its numbered sources, with what was found when the ones they mention
+were checked. Change only what they asked for; leave the rest as it is. When they say something is wrong, work out whether it is:
+if the card is wrong, correct it; if the card is right, change nothing and say why, plainly. Write a rewritten piece the way the card's pieces
+are written: short, plain, math as LaTeX between \\( and \\).
+Return JSON only:
+{"edits": [{"key": "a piece's key", "text": "its new wording"} | {"key": "a piece's key", "remove": true}
+           | {"source": n, "remove": "why, in a few words"} | {"source": n, "replace": "why, in a few words"}],
+ "reply": "one or two sentences to the reader: what you changed, or why you changed nothing"}
+"replace" takes a source off and finds a working page in its place; "remove" only takes it off. A source the reader says
+doesn't work is taken at their word, even if it loaded when checked: it may be the wrong page or an error page.`;
+
 /**
- * A reader says some of a card's sources don't work: each is checked, struck from the list (kept, with
- * why, since the card's words may cite it), and a working page found in its place, added at the end.
+ * The reader asks for the card itself to change (a step reworded, a mistake fixed, a dead source
+ * replaced): the model makes the edits, the card keeps how it was before, and the conversation says what changed.
  */
-async function fixSources(store: CanvasStore, card: CardItem, request: string, said: string) {
+async function editCard(store: CanvasStore, card: CardItem, request: string, said: string) {
   const reply = (text: string) => store.record({ type: "chat", id: card.id, message: { role: "assistant", text, at: new Date().toISOString() } });
-  const sources = [...(card.sources ?? [])];
+  const sources = (card.sources ?? []).map((x) => ({ ...x }));
   const last = sources.length ? Math.max(...sources.map((x) => x.n)) : 0;
+  // Sources they name are checked first, so the model knows what's really there.
   const words = `${request} ${said}`.toLowerCase();
-  const nums = new Set<number>();
-  for (const m of words.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\b/g)) nums.add(Number(m[1]));
-  for (const [w, n] of Object.entries(ORDINALS)) if (new RegExp(`\\b${w}\\b`).test(words)) nums.add(n < 0 ? last : n);
-  const which = sources.filter((x) => nums.has(x.n) && !x.broken);
-  if (!which.length) return reply(sources.length ? `Which source do you mean? They're numbered 1 to ${last} under "Found by the librarian".` : "This card has no sources to fix.");
-  const lines: string[] = [];
-  // Searches for replacements run while the reported pages are checked: the card's own query finds what
-  // it already has, so its subject is searched too, a few ways.
-  const subject = card.subject ?? card.selection ?? "";
-  const queries = [...new Set([card.searchQuery, subject, subject && `${subject} lecture notes`, subject && `${subject} explained`].filter((q): q is string => !!q))];
-  const found = Promise.all(queries.map((q) => search(q).catch(() => [] as FoundSource[]))).then((all) => all.flat());
-  const checked = await Promise.all(which.map(async (x) => ({ x, check: await loads(x.url) })));
-  let next = last;
-  const fresh: FoundSource[] = [];
-  const known = new Set(sources.map((x) => x.url));
-  // Never the paper or page the card is about: a source is something else to read.
-  const own = new Set<string>();
-  const img = await sourceImage(store, card);
-  const { root } = await ancestry(store, card);
-  const pageOf = (c?: CardItem) => (c?.origin?.kind === "page" ? c.origin.url : undefined);
-  for (const u of [img?.doc?.url, img?.pdf?.url, pageOf(card), pageOf(root)]) if (u) own.add(paperKey(u));
-  const candidates = (await found).filter((f) => !known.has(f.url) && !own.has(paperKey(f.url)) && (known.add(f.url), true));
-  for (const { x, check } of checked) {
-    // Taken at its word: a page can answer 200 and still be a "not found" page.
-    x.broken = check.ok ? "reported as not working" : `it ${check.said}`;
-    let put: FoundSource | undefined;
-    while (candidates.length && !put) {
-      const c = candidates.shift()!;
-      if ((await loads(c.url)).ok) put = { ...c, n: ++next };
+  const named = new Set<number>();
+  for (const m of words.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\b/g)) named.add(Number(m[1]));
+  for (const [w, n] of Object.entries(ORDINALS)) if (new RegExp(`\\b${w}\\b`).test(words)) named.add(n < 0 ? last : n);
+  const checks = new Map<number, Awaited<ReturnType<typeof loads>>>();
+  await Promise.all(sources.filter((x) => named.has(x.n) && !x.broken).map(async (x) => checks.set(x.n, await loads(x.url))));
+  const pieces = card.sem ? [...semPieces(card.sem), ...(card.sem.name ? [["name", card.sem.name] as [string, string]] : [])] : [];
+  const listing = [
+    `The card is about: ${card.subject ?? card.selection ?? ""}`,
+    pieces.length ? `Its pieces:\n${pieces.map(([k, t]) => `${k}: ${t}`).join("\n")}` : "It has no pieces to edit.",
+    sources.length
+      ? `Its sources:\n${sources.map((x) => `[${x.n}] ${x.title} (${x.url})${x.broken ? ` (already taken off: ${x.broken})` : ""}${checks.has(x.n) ? `; checked just now: it ${checks.get(x.n)!.said}` : ""}`).join("\n")}`
+      : "It has no sources.",
+    `The conversation so far:\n${(card.chat ?? []).slice(-6).map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text.slice(0, 500)}`).join("\n")}`,
+    `What they want changed: ${request}`,
+  ].join("\n\n");
+  const r = await chatJson<{ edits?: unknown; reply?: unknown }>((await loadConfig()).llm, [
+    { role: "system", content: EDIT },
+    { role: "user", content: listing },
+  ]);
+  let sem = card.sem;
+  const done: string[] = [];
+  const replace: { x: FoundSource; why: string }[] = [];
+  const keys = new Set(pieces.map(([k]) => k));
+  // Removals go last and from the end, so earlier keys still point where they did.
+  const edits = (Array.isArray(r.edits) ? r.edits : []).map((e) => (e ?? {}) as Record<string, unknown>);
+  const order = (e: Record<string, unknown>) => (e.remove === true ? 1 : 0);
+  const idx = (k: string) => Number(/(\d+)$/.exec(k)?.[1] ?? 0);
+  edits.sort((a, b) => order(a) - order(b) || (order(a) ? idx(str(b.key)) - idx(str(a.key)) : 0));
+  for (const e of edits) {
+    if (typeof e.source === "number") {
+      const x = sources.find((y) => y.n === e.source && !y.broken);
+      if (!x) continue;
+      const check = checks.get(x.n);
+      const why = str(e.replace) || str(e.remove) || "taken off";
+      x.broken = check && !check.ok ? `it ${check.said}` : why;
+      if (e.replace) replace.push({ x, why });
+      else done.push(`source ${x.n}`);
+      continue;
     }
-    if (put) fresh.push(put);
-    const what = check.ok ? `[${x.n}] ${check.said} from here, but I've taken your word that it's not the page it should be` : `[${x.n}] ${check.said}`;
-    lines.push(put ? `${what}. Struck it from the list and added [${put.n}], ${put.title || new URL(put.url).hostname}, in its place.` : `${what}. Struck it from the list; I couldn't find another page on this that loads.`);
+    const key = str(e.key);
+    if (!sem || !keys.has(key)) continue;
+    if (e.remove === true) sem = editSem(sem, key, null);
+    else if (str(e.text)) sem = editSem(sem, key, str(e.text));
+    else continue;
+    done.push(key);
   }
-  await store.update(card.id, { sources: [...sources.map((x) => ({ ...x })), ...fresh] });
-  await reply(lines.join("\n"));
+  // Working pages for the sources to replace, searched a few ways (the card's own query finds what it has),
+  // never the paper or page the card is about.
+  const fresh: FoundSource[] = [];
+  const notes: string[] = [];
+  if (replace.length) {
+    const subject = card.subject ?? card.selection ?? "";
+    const queries = [...new Set([card.searchQuery, subject, subject && `${subject} lecture notes`, subject && `${subject} explained`].filter((q): q is string => !!q))];
+    const found = (await Promise.all(queries.map((q) => search(q).catch(() => [] as FoundSource[])))).flat();
+    const own = new Set<string>();
+    const img = await sourceImage(store, card);
+    const { root } = await ancestry(store, card);
+    const pageOf = (c?: CardItem) => (c?.origin?.kind === "page" ? c.origin.url : undefined);
+    for (const u of [img?.doc?.url, img?.pdf?.url, pageOf(card), pageOf(root)]) if (u) own.add(paperKey(u));
+    const known = new Set(sources.map((x) => x.url));
+    const candidates = found.filter((f) => !known.has(f.url) && !own.has(paperKey(f.url)) && (known.add(f.url), true));
+    let next = last;
+    for (const { x } of replace) {
+      let put: FoundSource | undefined;
+      while (candidates.length && !put) {
+        const c = candidates.shift()!;
+        if ((await loads(c.url)).ok) put = { ...c, n: ++next };
+      }
+      if (put) fresh.push(put);
+      done.push(`source ${x.n}`);
+      notes.push(put ? `[${x.n}] is replaced by [${put.n}], ${put.title || new URL(put.url).hostname}.` : `I couldn't find a page that loads to replace [${x.n}].`);
+    }
+  }
+  if (done.length) {
+    const versions = [...(card.versions ?? []), { at: new Date().toISOString(), asked: said, ...(card.sem ? { sem: card.sem } : {}), sources: card.sources ?? [] }];
+    await store.update(card.id, { sem, sources: [...sources, ...fresh], versions });
+  }
+  const text = [str(r.reply) || (done.length ? "Done." : "I didn't find anything on the card to change for that."), ...notes].join(" ");
+  await reply(text);
 }
 
 /** A card's likely height before it has ever been measured: object cards vary by what they hold. */
@@ -2113,7 +2170,7 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   const { kind, request } = decided ?? (await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6)));
   if (kind === "answer") return chatAbout(store, cardId);
   if (kind === "concepts") return openConcepts(store, card, request);
-  if (kind === "sources") return fixSources(store, card, request, last.text);
+  if (kind === "edit") return editCard(store, card, request, last.text);
   if (kind === "note") {
     const note = await addNote(store, { text: request, by: "librarian", via: "chat", on: { id: cardId }, said: last.text });
     await store.record({ type: "chat", id: cardId, message: { role: "assistant", text: `Noted beside the card: ${request}`, at: new Date().toISOString(), ...(note ? { objectId: note.id } : {}) } });

@@ -129,27 +129,44 @@ describe("F-ASK: ask about anything, right where it is", () => {
   });
 });
 
-describe("F-ASK-SOURCES: a source that doesn't work", () => {
-  test("is checked, struck from the list with why, and said so; nothing is noted beside the card", async () => {
-    llm.on(/conversation box on a card/, { kind: "sources", request: "1" });
+describe("F-EDIT: the card changed from its conversation", () => {
+  test("a dead source is checked, taken off with why, and the model told what the check found", async () => {
+    llm.on(/conversation box on a card/, { kind: "edit", request: "replace source 1, it's a 404" });
+    llm.on(/asked for a change to a card/, { edits: [{ source: 1, replace: "a 404" }], reply: "Took off source 1." });
     assert.equal((await chat("src", "the 1st reference here is a 404 page")).status, 200);
     const c = await settled("src");
-    const gone = c.sources!.find((x) => x.n === 1)!;
-    assert.match(gone.broken ?? "", /404/, "what was found when it was checked");
+    assert.match(c.sources!.find((x) => x.n === 1)!.broken ?? "", /404/, "what the check found");
     assert.equal(c.sources!.find((x) => x.n === 2)!.broken, undefined, "only the one they meant");
-    const said = c.chat!.at(-1)!;
-    assert.equal(said.role, "assistant");
-    assert.match(said.text, /\[1\] returns 404, not found\. Struck it from the list/);
-    assert.doesNotMatch(said.text, /Noted beside/);
+    assert.match(llm.askedFor(/asked for a change to a card/)[0].user, /\[1\] Gone .*checked just now: it returns 404/);
+    assert.match(c.chat!.at(-1)!.text, /^Took off source 1\. I couldn't find a page that loads to replace \[1\]\.$/);
+    assert.equal(c.versions!.length, 1, "how it was before is kept");
+    assert.equal(c.versions![0].sources![0].broken, undefined);
     const notes = ((await s.api("GET", "/api/canvases/talk0001")).body as CanvasState).items.filter((i) => i.kind === "note");
-    assert.equal(notes.length, 0);
+    assert.equal(notes.length, 0, "nothing noted beside the card");
   });
 
-  test("without a number it can find, it asks which", async () => {
-    llm.on(/conversation box on a card/, { kind: "sources", request: "the broken one" });
-    await chat("src", "one of these links is broken");
-    const c = await settled("src");
-    assert.match(c.chat!.at(-1)!.text, /Which source do you mean\? They're numbered 1 to 2/);
+  test("a mistake in a piece is corrected in place, the rest left as it was", async () => {
+    llm.on(/conversation box on a card/, { kind: "edit", request: "1+1 is not 3,123,123" });
+    llm.on(/asked for a change to a card/, { edits: [{ key: "why-0", text: "Adding one and one gives two." }], reply: "You're right: fixed it, 1 + 1 is 2." });
+    const before = (await card("eig")).sem!;
+    await chat("eig", "yo 1+1 you have as 3,123,123 I don't think that's right");
+    const c = await settled("eig");
+    assert.equal(c.sem!.why[0], "Adding one and one gives two.");
+    assert.deepEqual(c.sem!.what, before.what, "the rest as it was");
+    assert.match(llm.askedFor(/asked for a change to a card/)[0].user, /why-0: /, "the pieces go with their keys");
+    assert.deepEqual(c.versions!.at(-1)!.sem, before);
+    assert.match(c.chat!.at(-1)!.text, /fixed it/);
+  });
+
+  test("when the card was right, nothing changes and no version is kept", async () => {
+    llm.on(/conversation box on a card/, { kind: "edit", request: "the gist is wrong" });
+    llm.on(/asked for a change to a card/, { edits: [], reply: "That one's right as it stands: here's why." });
+    const before = await card("eig");
+    await chat("eig", "the gist is wrong");
+    const c = await settled("eig");
+    assert.deepEqual(c.sem, before.sem);
+    assert.equal(c.versions?.length ?? 0, before.versions?.length ?? 0);
+    assert.equal(c.chat!.at(-1)!.text, "That one's right as it stands: here's why.");
   });
 });
 
