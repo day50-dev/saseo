@@ -1,10 +1,10 @@
 // A whole PDF on the canvas, read in one place a page at a time, with a pager, the way a video plays
 // in one place with its timeline. Where a page is worth working on, "Take this page out" puts it on
 // the canvas as its own page (as stopping a video puts its frame there), to box and select on.
-import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy, type PDFPageProxy, TextLayer, Util } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { linksOf, PdfLinks } from "./PdfLinks.tsx";
+import { useEffect, useRef, useState } from "react";
+import { PdfSheet } from "./PdfSheet.tsx";
 import type { ImageItem } from "../shared/canvas.ts";
 import { assetUrl } from "./canvasApi.ts";
 
@@ -72,11 +72,11 @@ export function PdfReader({
   onResize: (e: React.PointerEvent) => void;
 }) {
   const d = item.doc!;
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const words = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState(false);
-  // The page showing, with its size on the canvas, for its words and links.
-  const [shown, setShown] = useState<{ pg: PDFPageProxy; doc: PDFDocumentProxy; w: number; h: number } | null>(null);
+  // The PDF, and the page showing's shape (width over height), to fit it inside the frame.
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const [shape, setShape] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState(String(page));
   const [failed, setFailed] = useState<string | null>(null);
@@ -110,78 +110,37 @@ export function PdfReader({
   };
   const mark = found?.pages.length ? found.q : "";
 
-  // The page, sharp for the zoom, fitted inside the frame (pages needn't share a shape).
   useEffect(() => {
     let cancelled = false;
-    let task: { cancel: () => void } | null = null;
-    const t = window.setTimeout(async () => {
-      try {
-        const doc = await docOf(d.file);
-        const pg = await doc.getPage(Math.min(Math.max(1, page), doc.numPages));
-        const c = canvas.current;
-        if (cancelled || !c) return;
-        const base = pg.getViewport({ scale: 1 });
-        const fit = Math.min(item.w / base.width, item.h / base.height);
-        const scale = Math.min(4, fit * zoom * (window.devicePixelRatio || 1));
-        const viewport = pg.getViewport({ scale });
-        const off = document.createElement("canvas");
-        off.width = Math.round(viewport.width);
-        off.height = Math.round(viewport.height);
-        const ctx = off.getContext("2d")!;
-        ctx.fillStyle = "#fff";
-        ctx.fillRect(0, 0, off.width, off.height);
-        const r = pg.render({ canvas: off, canvasContext: ctx, viewport });
-        task = r;
-        await r.promise;
-        if (cancelled) return;
-        // What's being found, marked where it is on the page (each run of text that has it).
-        if (mark) {
-          const tc = await pg.getTextContent();
-          ctx.fillStyle = "rgba(255, 196, 0, 0.38)";
-          for (const it of tc.items) {
-            if (!("str" in it) || !squash(it.str).includes(mark)) continue;
-            const t = Util.transform(viewport.transform, it.transform);
-            const h = Math.hypot(t[2], t[3]);
-            const w = it.width * viewport.scale;
-            // Within the run, roughly where the words fall, by their share of its characters.
-            const at = squash(it.str).indexOf(mark) / Math.max(1, it.str.length);
-            const len = mark.length / Math.max(1, it.str.length);
-            ctx.fillRect(t[4] + w * at - 1, t[5] - h, w * len + 2, h * 1.25);
-          }
-          if (cancelled) return;
-        }
-        c.width = off.width;
-        c.height = off.height;
-        c.style.width = `${base.width * fit}px`;
-        c.style.height = `${base.height * fit}px`;
-        c.getContext("2d")!.drawImage(off, 0, 0);
-        setDrawn(true);
-        setFailed(null);
-        setShown((was) => (was?.pg === pg && was.w === base.width * fit ? was : { pg, doc, w: base.width * fit, h: base.height * fit }));
-      } catch (e) {
-        if (!cancelled && !(e instanceof Error && e.name === "RenderingCancelledException")) setFailed(String(e));
-      }
-    }, drawn ? 120 : 0);
+    docOf(d.file)
+      .then((doc) => !cancelled && setPdf(doc))
+      .catch((e) => !cancelled && setFailed(String(e)));
     return () => {
       cancelled = true;
-      window.clearTimeout(t);
-      task?.cancel();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d.file, page, item.w, item.h, zoom, mark]);
-
-  // The page's own words over its drawing, to select and copy, laid out at the page's size here.
+  }, [d.file]);
   useEffect(() => {
-    const el = words.current;
-    if (!el || !shown) return;
-    el.replaceChildren();
-    const viewport = shown.pg.getViewport({ scale: shown.w / shown.pg.getViewport({ scale: 1 }).width });
-    el.style.setProperty("--total-scale-factor", String(viewport.scale));
-    const layer = new TextLayer({ textContentSource: shown.pg.streamTextContent(), container: el, viewport });
-    layer.render().catch((e) => console.warn("text layer", e));
-    return () => layer.cancel();
-  }, [shown]);
-  const links = useCallback(() => (shown ? linksOf(shown.pg, shown.doc) : Promise.resolve([])), [shown]);
+    if (!pdf) return;
+    let cancelled = false;
+    pdf
+      .getPage(Math.min(Math.max(1, page), pdf.numPages))
+      .then((pg) => {
+        const v = pg.getViewport({ scale: 1 });
+        if (!cancelled) setShape(v.width / v.height);
+      })
+      .catch((e) => !cancelled && setFailed(String(e)));
+    return () => {
+      cancelled = true;
+    };
+  }, [pdf, page]);
+  // Fitted inside the frame (pages needn't share a shape).
+  const fitW = shape ? Math.min(item.w, item.h * shape) : 0;
+
+  // What's being found, marked on the page's words.
+  const markFound = () => {
+    for (const el of sheet.current?.querySelectorAll(".textLayer span") ?? []) el.classList.toggle("doc-hit", !!mark && squash(el.textContent ?? "").includes(mark));
+  };
+  useEffect(markFound);
 
   const go = (n: number) => onPage(Math.min(Math.max(1, n), d.pages));
   const take = async () => {
@@ -223,11 +182,22 @@ export function PdfReader({
       >
         {/* The first page as the server drew it, until pdf.js has drawn the one asked for. */}
         {!drawn && <img className="doc-cover" src={assetUrl(item.asset)} alt="" draggable={false} />}
-        <div className="doc-sheet" style={{ opacity: drawn ? 1 : 0, position: drawn ? "relative" : "absolute" }}>
-          <canvas ref={canvas} className="doc-canvas" />
-          <div ref={words} className="textLayer" style={shown ? { width: shown.w, height: shown.h } : undefined} />
-          <PdfLinks load={shown ? links : null} onPage={go} />
-        </div>
+        {pdf && fitW > 0 && (
+          <div ref={sheet} className="doc-sheet" style={{ width: fitW, height: fitW / shape!, opacity: drawn ? 1 : 0, position: drawn ? "relative" : "absolute" }}>
+            <PdfSheet
+              doc={pdf}
+              page={page}
+              width={fitW}
+              zoom={zoom}
+              onPage={go}
+              onDrawn={() => {
+                setDrawn(true);
+                setFailed(null);
+                markFound();
+              }}
+            />
+          </div>
+        )}
         {failed && <p className="fail small doc-failed">Couldn't draw this page: {failed}</p>}
       </div>
       <div className="doc-bar" style={{ height: PAGER_BAR }}>

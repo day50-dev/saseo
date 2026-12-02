@@ -1041,27 +1041,12 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 @media (max-width: 700px) { .nb-panel { width: 100% !important; top: 0; } }
 
 /* ---- A PDF page: drawn from the PDF, its words selectable ---- */
-.pdf-page { position: absolute; pointer-events: none; }
-.pdf-page-canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 120ms; }
-:is(.pdf-page, .doc-sheet) .textLayer {
-  position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0;
-  -webkit-text-size-adjust: none; text-size-adjust: none; forced-color-adjust: none;
-  --min-font-size: 1;
-  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
-  --min-font-size-inv: calc(1 / var(--min-font-size));
-}
-:is(.pdf-page, .doc-sheet) .textLayer :is(span, br) {
-  color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%;
-  user-select: text; pointer-events: auto;
-}
-:is(.pdf-page, .doc-sheet) .textLayer > :not(.markedContent), :is(.pdf-page, .doc-sheet) .textLayer .markedContent span:not(.markedContent) {
-  --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height));
-  --scale-x: 1; --rotate: 0deg;
-  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
-}
-:is(.pdf-page, .doc-sheet) .textLayer .markedContent { display: contents; }
-:is(.pdf-page, .doc-sheet) .textLayer ::selection { background: rgb(47 95 179 / 0.3); }
-:is(.pdf-page, .doc-sheet) .textLayer br::selection { background: transparent; }
+.pdf-page { position: absolute; pointer-events: none; transition: opacity 120ms; }
+/* pdf.js's page view (its own stylesheet does the rest), placed at the page's size on the canvas. */
+.pdf-sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.pdf-sheet .page { margin: 0; border: none; box-shadow: none; }
+.pdf-page :is(.textLayer span, .textLayer br, .annotationLayer section, .annotationLayer a) { pointer-events: auto; }
+.textLayer span.doc-hit { background: rgba(255, 196, 0, 0.38); }
 .pdf-explain { position: fixed; z-index: 3000000; }
 
 .home-foot { margin-top: 48px; padding: 16px 0 24px; border-top: 1px solid var(--line); text-align: center; line-height: 1.6; }
@@ -1411,12 +1396,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .doc-item.selected, .doc-item:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .doc-frame { position: relative; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); overflow: hidden; }
 .doc-cover { max-width: 100%; max-height: 100%; }
-.doc-sheet { transition: opacity 120ms; }
-.doc-sheet .textLayer { inset: 0 auto auto 0; }
-.pdf-links { position: absolute; inset: 0; pointer-events: none; }
-.pdf-links a { position: absolute; pointer-events: auto; cursor: pointer; border-radius: 2px; }
-.pdf-links a:hover { background: rgb(47 95 179 / 0.14); outline: 1px solid rgb(47 95 179 / 0.4); }
-.doc-canvas { display: block; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); transition: opacity 120ms; }
+.doc-sheet { transition: opacity 120ms; overflow: hidden; }
+.doc-sheet { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); background: #fff; }
 .doc-failed { position: absolute; left: 12px; right: 12px; bottom: 8px; }
 .doc-bar { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-top: 1px solid var(--line); }
 .doc-turn { font-size: 20px; line-height: 1; padding: 4px 12px; }
