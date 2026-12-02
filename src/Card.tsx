@@ -1218,12 +1218,14 @@ function SectionStatus({ sec }: { sec?: PageSection }) {
 
 /** A statement's few words, until it has a name: its first block's label, unless that only repeats "Theorem 1.2". */
 function gistOf(sec: PageSection | undefined, st: Statement): string {
-  if (sec?.name) return sec.name;
   const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const own = plain(`${st.word} ${st.num}`);
+  // Not one that only repeats "Lemma 2.15", nor the placeholder of a section kept as written.
+  const says = (t: string) => Boolean(t) && !plain(t).startsWith(own) && plain(t) !== plain(st.word) && plain(t) !== "as written";
+  if (sec?.name && says(sec.name)) return sec.name;
   for (const b of sec?.blocks ?? []) {
     const l = (b.label ?? "").trim();
-    if (l && !plain(l).startsWith(own) && plain(l) !== plain(st.word)) return l;
+    if (says(l)) return l;
   }
   return "";
 }
