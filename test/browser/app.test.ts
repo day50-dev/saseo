@@ -110,6 +110,24 @@ before(async () => {
             { title: "Acknowledgements", start: 0, end: 0, status: "done", blocks: [{ id: "ak", at: "page", shape: "facts", status: "done", label: "Thanks", items: ["Thanks."], from: [0] }] },
           ],
         }),
+explained("op2", "Another paper", 1200, 0, {
+          sem: undefined,
+          origin: { kind: "page", title: "A paper", url: "https://example.org/paper" },
+          pageText: "One paragraph.",
+          sections: [
+            { title: "arXiv 1: A paper", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "Abstract.", start: 0, end: 0, status: "done", blocks: [{ id: "ab", at: "page", shape: "facts", status: "done", label: "Main result", items: ["We prove it."], from: [0] }] },
+            { title: "1. Introduction", start: 0, end: 0, status: "done", blocks: [{ id: "in", at: "page", shape: "facts", status: "done", label: "Why it matters", items: ["It matters."], from: [0] }] },
+            { title: "Theorem 1.1.", start: 0, end: 0, status: "done", name: "Every x is y", blocks: [{ id: "t1", at: "page", shape: "facts", status: "done", label: "Theorem 1.1 statement", items: ["Every x is y."], from: [0] }] },
+            { title: "2. Tools", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "2.1. Counting", start: 0, end: 0, status: "done", blocks: [{ id: "c1", at: "page", shape: "facts", status: "done", label: "Counting setup", items: ["Count them."], from: [0] }] },
+            { title: "Lemma 2.1.", start: 0, end: 0, status: "done", blocks: [{ id: "l1", at: "page", shape: "facts", status: "done", label: "Lemma 2.1", items: ["A bound."], from: [0] }] },
+            { title: "Proof.", start: 0, end: 0, status: "done", blocks: [{ id: "p1", at: "page", shape: "facts", status: "done", label: "Two cases", items: ["First case."], from: [0] }] },
+            { title: "3. The proof", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "Proof of Theorem 1.1.", start: 0, end: 0, status: "done", blocks: [{ id: "p2", at: "page", shape: "facts", status: "done", label: "Main step", items: ["It follows."], from: [0] }] },
+            { title: "Acknowledgements", start: 0, end: 0, status: "done", blocks: [{ id: "ak", at: "page", shape: "facts", status: "done", label: "Thanks", items: ["Thanks."], from: [0] }] },
+          ],
+        }),
       ],
     },
     {
@@ -704,6 +722,8 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
     await lemma.locator(".ol-proof .page-block").waitFor();
     assert.match(await lemma.locator(".ol-proof").innerText(), /First case/);
     assert.equal(await ol.locator(":scope > .ol-stmt .ol-plain").innerText(), "Acknowledgements");
+    // A paper whose summary couldn't be drawn still shows its sections.
+    await p.locator(`${cardSel("op2")} .ol`).waitFor();
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

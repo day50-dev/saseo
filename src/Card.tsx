@@ -262,7 +262,9 @@ export function Card(props: {
   const pageCard = card.origin?.kind === "page" && card.stage === "done";
   const looksShown = useMemo(() => distinctLooks(card.looks), [card.looks]);
   const [view, setView] = useState<"shapes" | "page">("shapes");
-  const showShapes = Boolean(card.sem) && (!pageCard || view === "shapes");
+  // A page's sections are shapes too: drawn, they show even if the summary above them couldn't be.
+  const hasSections = pageCard && (card.sections?.length ?? 0) > 0;
+  const showShapes = (Boolean(card.sem) || hasSections) && (!pageCard || view === "shapes");
   const [flash, setFlash] = useState<string | null>(null);
   useEffect(() => {
     if (!flash || !showShapes) return;
@@ -447,7 +449,7 @@ export function Card(props: {
         {props.onTint && <Swatch tint={card.tint ?? undefined} onTint={props.onTint} />}
         </span>
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
-        <h3>{showShapes && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
+        <h3>{showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
         </div>
         {card.climb !== undefined && (
           <span
@@ -528,7 +530,7 @@ export function Card(props: {
       )}
       {pageCard && (
         <div className="view-switch" onPointerDown={(e) => e.stopPropagation()}>
-          <button type="button" className={view === "shapes" ? "on" : ""} disabled={!card.sem} onClick={() => setView("shapes")}>
+          <button type="button" className={view === "shapes" ? "on" : ""} disabled={!card.sem && !hasSections} onClick={() => setView("shapes")}>
             Shapes
           </button>
           <button type="button" className={view === "page" ? "on" : ""} onClick={() => setView("page")}>
@@ -587,8 +589,8 @@ export function Card(props: {
           )}
         />
       )}
-      {showShapes && pageCard && card.sections && card.sections.length > 0 && (
-        <PageSections card={card} render={(t) => withRegister(t, card.sem!, sources)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} />
+      {showShapes && hasSections && (
+        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} />
       )}
 
       {!card.sem &&
