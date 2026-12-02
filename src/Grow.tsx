@@ -2,6 +2,9 @@
 // vocabulary (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+
+/** The most parts side by side before they stack in rows. */
+const PARTS_PER_ROW = 4;
 import type { Extension, ExtensionShape } from "../shared/canvas.ts";
 
 type Render = (text: string) => ReactNode;
@@ -284,21 +287,27 @@ function Shape({
     case "parts": {
       const parts = e.parts ?? [];
       // A horizontal category: a bus into each part; a Y-connector into what they add up to.
+      // At most four side by side: more stack in rows of even length, their columns lined up.
+      const rows = Math.ceil(parts.length / PARTS_PER_ROW) || 1;
+      const per = Math.ceil(parts.length / rows) || 1;
+      const rowsOf = Array.from({ length: rows }, (_, r) => parts.map((p, i) => [p, i] as const).slice(r * per, r * per + per));
       return (
         <div className="grown-parts">
           <div className="grown-label">{e.label || `Has ${parts.length} parts`}</div>
-          <div className="grown-parts-row" style={{ gridTemplateColumns: `repeat(${parts.length}, 1fr)` }}>
-            {parts.map((p, i) => (
-              <div key={i} className="grown-part">
-                {piece(k(`p${i}`), `${p.name}${p.note ? `: ${p.note}` : ""}`, "", false)}
-              </div>
-            ))}
-          </div>
+          {rowsOf.map((row, r) => (
+            <div key={r} className="grown-parts-row" style={{ gridTemplateColumns: `repeat(${per}, 1fr)` }}>
+              {row.map(([p, i]) => (
+                <div key={i} className="grown-part">
+                  {piece(k(`p${i}`), `${p.name}${p.note ? `: ${p.note}` : ""}`, "", false)}
+                </div>
+              ))}
+            </div>
+          ))}
           {e.together && (
             <>
               <svg className="grown-y" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden>
-                {parts.map((_, i) => (
-                  <line key={i} x1={((i + 0.5) / parts.length) * 100} y1="0" x2="50" y2="14" />
+                {Array.from({ length: Math.min(per, parts.length) }, (_, i) => (
+                  <line key={i} x1={((i + 0.5) / per) * 100} y1="0" x2="50" y2="14" />
                 ))}
                 <line x1="50" y1="14" x2="50" y2="20" />
               </svg>

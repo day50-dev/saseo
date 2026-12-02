@@ -82,6 +82,7 @@ before(async () => {
               blocks: [
                 { id: "b1", at: "page", shape: "steps", status: "done", items: ["Assume they fail.", "Show it breaks."], from: [0] },
                 { id: "b2", at: "page", shape: "steps", status: "done", items: ["Assume they hold.", "Show it works."], from: [1] },
+                { id: "b3", at: "page", shape: "parts", status: "done", label: "Seven parts", parts: ["a", "b", "c", "d", "e", "f", "g"].map((n) => ({ name: n, note: `part ${n}` })), together: "all of them", from: [1] },
               ],
             },
           ],
@@ -727,6 +728,22 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
     assert.equal(await ol.locator(":scope > .ol-stmt .ol-plain").innerText(), "Acknowledgements");
     // A paper whose summary couldn't be drawn still shows its sections.
     await p.locator(`${cardSel("op2")} .ol`).waitFor();
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-PARTS-ROWS: many parts", () => {
+  test("stack in rows of at most four, their columns lined up", async () => {
+    const p = await open("/c/blks0001");
+    const block = p.locator(`${cardSel("pb")} .grown-parts`).filter({ hasText: "Seven parts" });
+    await block.waitFor();
+    const rows = block.locator(".grown-parts-row");
+    assert.equal(await rows.count(), 2);
+    assert.deepEqual([await rows.nth(0).locator(".grown-part").count(), await rows.nth(1).locator(".grown-part").count()], [4, 3]);
+    const a = (await rows.nth(0).locator(".grown-part").first().boundingBox())!;
+    const e = (await rows.nth(1).locator(".grown-part").first().boundingBox())!;
+    assert.ok(Math.abs(a.x - e.x) < 2 && Math.abs(a.width - e.width) < 2, "the columns line up");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
@@ -1424,7 +1441,11 @@ describe("F-DIAGRAM: nothing drawn is cut off", () => {
     const p = await open("/c/diag0002");
     const img = p.locator(`${cardSel("d1")} .object-diagram img`);
     await img.waitFor();
-    const b = (await img.boundingBox())!;
+    // Laid out, not only attached.
+    const b = await until(async () => {
+      const box = await img.boundingBox();
+      return box && box.width > 0 ? box : null;
+    }, 5000, "the diagram laid out");
     await p.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.2);
     await p.mouse.down();
     await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.7, { steps: 6 });
@@ -1437,7 +1458,7 @@ describe("F-DIAGRAM: nothing drawn is cut off", () => {
     assert.ok(card.x >= 0 + 720, "beside the diagram's card");
     const sent = llm.askedFor(/the part I selected/)[0];
     assert.ok(sent, "the boxed picture went to the model");
-    const shown = (await p.locator(".region").first().boundingBox())!;
+    const shown = await until(async () => await p.locator(".region").first().boundingBox(), 5000, "the box shown");
     assert.ok(Math.abs(shown.x - (b.x + b.width * 0.1)) < 4 && Math.abs(shown.y - (b.y + b.height * 0.2)) < 4, "shown where it was drawn");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
