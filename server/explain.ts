@@ -2776,8 +2776,9 @@ export async function nameStatements(store: CanvasStore, cardId: string) {
     if (!want.length) return;
     const llm = (await loadConfig()).llm;
     const names = new Map<number, string>();
-    for (let k = 0; k < want.length; k += 40) {
-      const batch = want.slice(k, k + 40);
+    // In batches, each on its own: one the model garbles loses only its own names.
+    for (let k = 0; k < want.length; k += 20) {
+      const batch = want.slice(k, k + 20);
       const lines = batch.map(({ sec, i }) => {
         const said = (sec.blocks ?? []).flatMap((b) => [...(b.items ?? []), ...(b.parts ?? []).map((p) => `${p.name}: ${p.note}`)]).join(" ");
         return `[${i}] ${sec.title} ${said.slice(0, 400)}`;
@@ -2785,7 +2786,7 @@ export async function nameStatements(store: CanvasStore, cardId: string) {
       const raw = await chatJson<{ names?: Record<string, unknown> }>(llm, [
         { role: "system", content: NAME_STATEMENTS },
         { role: "user", content: `The paper: ${card?.origin?.title ?? card?.subject ?? ""}\n\n${lines.join("\n")}` },
-      ]);
+      ]).catch(() => ({}) as { names?: Record<string, unknown> });
       for (const [n, v] of Object.entries(raw.names ?? {})) {
         const name = str(v).trim().replace(/\.$/, "").slice(0, 90);
         const at = batch.find(({ i }) => i === Number(n));
