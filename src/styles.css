@@ -1111,7 +1111,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 .home-foot { margin-top: 48px; padding: 16px 0 24px; border-top: 1px solid var(--line); text-align: center; line-height: 1.6; }
 
-/* Goals: a tree of what you're after, down the left, over the canvas. */
+/* Goals: the lens you pick for what is written next, down the left, over the canvas. */
 .goals-panel {
   position: fixed; top: 52px; left: 0; bottom: 0; z-index: 1999999; width: min(380px, 92vw);
   background: var(--card); border-right: 1px solid var(--line); box-shadow: 6px 0 24px rgba(0, 0, 0, 0.12);

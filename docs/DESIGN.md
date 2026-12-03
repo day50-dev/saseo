@@ -22,11 +22,13 @@ The goal is a medium where deep exploration of hard material, such as Sobolev in
 | Knows the collection and fetches; doesn't author | Go fish: find lectures, notes and books before generating anything |
 | Matches material to you: the primer, not the monograph | Explanations descend toward your floor |
 | The stacks don't move | Fixed geography on the canvas |
-| Follows your detours without losing the thread | Branching history |
+| Follows your detours without losing the thread | A timeline you can return to any point of |
 | Never grades you | Personal enrichment only |
 | Has time | Software can supply what real librarians lack |
 
 The AI's role is librarian, not lecturer or tutor. It works out what you're after, brings and annotates material, offers to quiz you, then steps back. You set the direction.
+
+Your goal is the lens. The same material means different things to a historian, a sociologist, or someone trying to understand a person they know; a goal says which of these you are right now, and everything written is written through it. Goals are open-ended ("gain an understanding of Chebyshev's inequality"), so they're never checked off, and they aren't a filing system for cards.
 
 ### The library is the spatial model
 
@@ -60,9 +62,9 @@ Position is part of an item's identity. Expanding grows outward into empty space
 
 The system never moves anything. The learner may: dragging a container brings everything hanging off it, so relationships keep their shape, within the semantic rule that an explanation stays to the right of what it explains.
 
-### 3. History branches
+### 3. One time line, and every point on it can be returned to
 
-Undo and redo never destroy anything. Going back to b in a→b→c→d→e and changing something forks, so c, d and e remain reachable. In learning this preserves explanation attempts that didn't land, so they can be compared or revisited later. Removal is a *hide* event; nothing is deleted.
+Nothing is ever destroyed. The canvas is an append-only log, so how it looked at 2 pm on Tuesday is always there: the timeline shows the canvas as it was at any step, and putting it back that way is recorded as a new step rather than rewriting what came after. So there is no tree of branches and nothing to merge, yet going back costs nothing: c, d and e stay reachable after you return to b. Undo and redo are ordinary stacks on top of this. Someone who wants a real fork copies the canvas. Removal is a *hide* event; nothing is deleted.
 
 ### 4. Tools are placed objects
 

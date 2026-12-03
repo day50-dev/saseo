@@ -941,10 +941,10 @@ export function turnRect(r: Rect, w: number, h: number, turn: 1 | -1): Rect {
 }
 
 /**
- * What the learner is after, and what they had to go and find out on the way. Goals form a tree
- * over the cards: a card serves a goal; a subgoal is something a goal turned out to need; a
- * detour is curiosity off to the side. Goals change as the learner learns: rewording one keeps
- * what it was.
+ * Why the reader is reading, in their words: the lens everything written for them is written through
+ * (the one picked in CanvasState.lens). Goals are open-ended, never finished; "done" is only in old
+ * logs. They form a tree (a narrower goal under a broader one, read together), and each card is
+ * noted under one, which is what lights up when a goal is hovered. Rewording one keeps what it was.
  */
 export interface Goal {
   id: string;
@@ -952,6 +952,7 @@ export interface Goal {
   /** The goal this one serves; none for a goal of its own. */
   parentId?: string;
   kind: "goal" | "subgoal" | "detour";
+  /** "done" is only in old logs, from when goals could be checked off; it reads as open. */
   status: "open" | "done" | "dropped";
   /** The cards that work toward it, in the order they came. */
   cards: string[];

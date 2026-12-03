@@ -39,16 +39,18 @@ typing "where does the 2 come from?" into the box, and the answer growing]
 
 ---
 
-## 3. Guiding the exploration (about 40 s)
+## 3. Guiding the exploration (about 34 s)
 
 **Said:** Guiding the exploration.
-Reading around a hard subject, it's easy to forget what you were after.
-Open Goals and say it: "understand what eigenvectors are good for". Every card you make is filed under the
-goal it serves, so you can see what you've covered and what's still open. Add subgoals as they come
-up, reword them, and check them off when you're done.
-Try it: stop the video and press Goals, at the top of your canvas.
+The same subject reads differently depending on why you're looking into it: as a historian, as a
+student, or to make sense of something in the news.
+Open Goals and say what you're after, in your own words.
+That becomes the lens: every explanation, every plus, and every definition is written for that purpose.
+Change the goal, and the same question gets a different answer.
+Try it: press Goals, and say why you're here.
 
-**On screen:** [the Goals button; typing a goal; cards appearing under it; a subgoal; checking one off]
+**On screen:** [the Goals button; typing a goal; a question answered through it; the same question
+answered through a different goal]
 
 ---
 

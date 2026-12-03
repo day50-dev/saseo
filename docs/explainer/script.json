@@ -83,8 +83,8 @@
     },
     {
       "id": "10f-goals",
-      "shot": "The Goals panel opens; a goal lights its cards; a subgoal walks to its card",
-      "say": "As you go, it keeps track of what you're after. Each card is filed under your goal, under something that goal turned out to need, or as a side trip. So three detours deep, the way back to what you wanted is right there."
+      "shot": "The Goals panel opens; a goal is written and picked; the same question answered through two goals",
+      "say": "Say why you're reading, and pick it as your goal. That's the lens: every explanation, every plus and every definition is written for that purpose. Pick another goal, and the same question gets a different answer."
     },
     {
       "id": "10g-which",

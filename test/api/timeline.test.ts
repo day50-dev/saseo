@@ -24,7 +24,7 @@ after(async () => {
 
 const state = async () => (await s.api("GET", C)).body as CanvasState;
 const live = async () => (await state()).items.filter((i) => !i.hidden);
-const at = (items: Item[], id: string) => items.find((i) => i.id === id);
+const at = (items: Item[], id: string) => items.find((i) => i.id === id) as (Item & { x?: number }) | undefined;
 
 describe("F-TIME: going back in time", () => {
   test("a removed card is still there when you look at the canvas as it was; putting it back brings it, and undo brings now back", async () => {

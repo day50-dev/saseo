@@ -1,7 +1,8 @@
-// Goals: what the learner is after, and what they had to go and find out on the way. Each card that
-// finishes is placed under one: the goal it works toward, a new subgoal (something that goal turned
-// out to need), or a detour (curiosity off to the side). The first card on a canvas starts its first
-// goal. The learner can add, reword, finish and clear goals; the librarian only guesses.
+// Goals are the lens: why the reader is reading, in their words. The goal they pick (and the goals
+// above it) frames everything written for them (goalsFor, goalLens). Goals are open-ended, never
+// finished, and not a filing system. Behind the scenes each card that finishes is noted under a goal,
+// which is what lights up when a goal is hovered; where none fits, the librarian notes a guess, which
+// is no lens until the reader picks it.
 import type { CardItem, Goal, Item } from "../shared/canvas.ts";
 import { type CanvasStore, newId, onCardDone } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
