@@ -1755,3 +1755,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .home-head h1 { flex-shrink: 0; }
 .home-links { flex-wrap: nowrap; min-width: 0; justify-content: flex-end; }
 .home-links .profile-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-section { margin: 4px 8px 4px; }
+.tutorial-item span:first-child { white-space: normal; }
+.help-menu .tb-menu-list { max-width: 360px; min-width: 300px; }

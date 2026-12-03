@@ -16,7 +16,7 @@ import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin
 import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, type User } from "./auth.ts";
 import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
-import { around, captions, clock, heardAround, heardCaptions, hearWhole, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, videoInfo, youtubeId } from "./video.ts";
+import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
@@ -1232,6 +1232,45 @@ app.post("/api/canvases/:cid/sources", async (c) => {
   }
 });
 
+/** A video as it sits on the canvas: its poster, its size, and what's known about it. */
+function videoItem(info: VideoInfo, asset: string, at: { x: number; y: number }, extra: Partial<NonNullable<ImageItem["video"]>> = {}): ImageItem {
+  return {
+    kind: "image",
+    id: newId(),
+    asset,
+    name: info.title,
+    ...at,
+    w: VIDEO_WIDTH,
+    h: Math.round((VIDEO_WIDTH * 9) / 16),
+    naturalW: 1280,
+    naturalH: 720,
+    topic: info.title,
+    pageText: [info.title, info.channel && `by ${info.channel}`, info.description].filter(Boolean).join("\n"),
+    video: { videoId: info.videoId, title: info.title, channel: info.channel, duration: info.duration, embeddable: info.embeddable, ...extra },
+  };
+}
+
+// Saseo's own tutorials: the list, and putting one on a canvas, where it plays (and can be stopped
+// and asked about) like any other video.
+app.get("/api/tutorials", async (c) => c.json({ tutorials: await ownVideos() }));
+
+app.post("/api/canvases/:cid/tutorials", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const body = (await c.req.json().catch(() => ({}))) as { videoId?: string; x?: number; y?: number };
+  const id = String(body.videoId ?? "");
+  if (!isOwnVideo(id) || !(await ownVideos()).some((v) => v.videoId === id)) return c.json({ error: "no such tutorial" }, 404);
+  if (!Number.isFinite(body.x) || !Number.isFinite(body.y)) return c.json({ error: "x and y are required" }, 400);
+  const info = await videoInfo(id);
+  let asset = "";
+  try {
+    asset = await saveAsset(await readFile(ownPoster(id)), "image/jpeg");
+  } catch {}
+  const video = videoItem(info, asset, { x: Math.round(body.x!), y: Math.round(body.y!) }, { hosted: "ready" });
+  await store.add(video);
+  return c.json({ image: video });
+});
+
 /**
  * Starts something new on the canvas from what was typed or pasted: a YouTube link (the video), a
  * PDF (its pages), any other link (the page, read), or a statement or question (explained).
@@ -1246,20 +1285,7 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
       const r = await fetch(`https://i.ytimg.com/vi/${yt}/hqdefault.jpg`, { signal: AbortSignal.timeout(15000) });
       if (r.ok) asset = await saveAsset(Buffer.from(await r.arrayBuffer()), "image/jpeg");
     } catch {}
-    const video: ImageItem = {
-      kind: "image",
-      id: newId(),
-      asset,
-      name: info.title,
-      ...at,
-      w: VIDEO_WIDTH,
-      h: Math.round((VIDEO_WIDTH * 9) / 16),
-      naturalW: 1280,
-      naturalH: 720,
-      topic: info.title,
-      pageText: [info.title, info.channel && `by ${info.channel}`, info.description].filter(Boolean).join("\n"),
-      video: { videoId: yt, title: info.title, channel: info.channel, duration: info.duration, embeddable: info.embeddable },
-    };
+    const video = videoItem(info, asset, at);
     await store.add(video);
     // Its uploader doesn't allow playing it elsewhere: fetch our own copy to play here.
     if (!info.embeddable) void hostVideo(store, video.id, "not-embeddable");

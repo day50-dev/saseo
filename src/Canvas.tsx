@@ -665,6 +665,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (id) setSelected(id);
   };
 
+  /** One of Saseo's tutorials, to the right of everything, brought into view like a video just added. */
+  const addTutorial = async (videoId: string) => {
+    const r = stageRef.current!.getBoundingClientRect();
+    const right = Math.max(0, ...shown.filter((i) => i.kind !== "region").map((i) => i.x + i.w));
+    const x = shown.length ? right + 120 : 40;
+    const y = Math.round(toWorld(r.left, r.top + 60).y);
+    try {
+      const res = await api.addTutorial(videoId, x, y);
+      added("add a tutorial", [res.image.id]);
+      await refresh();
+      setView((v) => ({ ...v, x: r.width * 0.06 - x * v.scale, y: 60 - y * v.scale }));
+      setSelected(res.image.id);
+    } catch (e) {
+      setError(`Couldn't add the tutorial: ${e}`);
+    }
+  };
+
   // ---- Starting from a link or a statement ----
 
   /** Puts a source card in clear space to the right of everything and brings it into view. */
@@ -2328,8 +2345,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             </button>
           )}
           <ToolMenu label="?" className="help-menu" title="How to use Saseo" align="right">
-            {() => (
+            {(close) => (
               <>
+                {!viewOnly && <Tutorials onPick={(id) => (void addTutorial(id), close())} />}
                 <p className="tb-tips small">
                   Drag a box over what's confusing you · select words to explain them · drop or paste an image · hold Space to pan ·
                   Ctrl+scroll to zoom
@@ -2674,6 +2692,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   </button>{" "}
                   {img.moment.title}
                 </>
+              ) : img.video && img.video.videoId.startsWith("saseo-") ? (
+                // Saseo's own: there's no YouTube page to go to.
+                <span>▶ {img.video.title}</span>
               ) : img.video ? (
                 <a href={`https://www.youtube.com/watch?v=${img.video.videoId}`} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()}>
                   ▶ {img.video.title}
@@ -3514,6 +3535,28 @@ function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) 
 
 
 /** Takes a photo with the camera (on a phone), or picks a picture (elsewhere). */
+/** Saseo's tutorials, in the ? menu: each goes on the canvas as a video, to watch and try alongside. */
+function Tutorials({ onPick }: { onPick: (videoId: string) => void }) {
+  const [list, setList] = useState<{ videoId: string; title: string; duration: number }[] | null>(null);
+  useEffect(() => {
+    canvasesApi.tutorials().then((r) => setList(r.tutorials), () => setList([]));
+  }, []);
+  if (!list?.length) return null;
+  const mins = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  return (
+    <>
+      <p className="muted small tb-section">Tutorials: each goes on your canvas as a video</p>
+      {list.map((t) => (
+        <button key={t.videoId} type="button" role="menuitem" className="tb-item tutorial-item" onClick={() => onPick(t.videoId)}>
+          <span>{t.title}</span>
+          <span className="muted small">{mins(t.duration)}</span>
+        </button>
+      ))}
+      <hr />
+    </>
+  );
+}
+
 /**
  * A toolbar button that opens a short menu under it; a click outside or Escape closes it, and each
  * item closes it when chosen (`close`).

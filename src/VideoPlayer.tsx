@@ -90,7 +90,7 @@ export function VideoPlayer({
             "⏸ Stop here and ask"
           )}
         </button>
-        <span className="muted small">{own ? "Playing the librarian's copy. " : ""}Then box anything in the frame, or select words from what was said.</span>
+        <span className="muted small">{own && !v.videoId.startsWith("saseo-") ? "Playing the librarian's copy. " : ""}Then box anything in the frame, or select words from what was said.</span>
       </div>
       <div className="video-resize" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />
       <div className="video-resize-grip" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />

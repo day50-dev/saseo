@@ -28,6 +28,8 @@ async function said<T>(res: Response): Promise<T> {
 export const canvasesApi = {
   /** Every canvas you can open, trashed ones included, most recently changed first. */
   list: () => fetch("/api/canvases").then((r) => json<CanvasSummary[]>(r)),
+  /** Saseo's own tutorials: id, title and length. */
+  tutorials: () => fetch("/api/tutorials").then((r) => json<{ tutorials: { videoId: string; title: string; duration: number }[] }>(r)),
   create: (name: string) => post("/api/canvases", { name }).then((r) => json<CanvasInfo>(r)),
   rename: (id: string, name: string) => send("PATCH", `/api/canvases/${id}`, { name }).then((r) => json<CanvasInfo>(r)),
   /** Moves a canvas into or out of the trash; nothing in it is deleted. */
@@ -94,6 +96,9 @@ export function canvasApi(cid: string) {
     /** Starts from a link (the page is read) or a statement (explained beside it). */
     addSource: (input: string, x: number, y: number) =>
       post(`${base}/sources`, { input, x, y }).then((r) => json<{ card?: CardItem; answer?: CardItem; image?: ImageItem; images?: ImageItem[]; total?: number }>(r)),
+
+    /** Puts one of Saseo's own tutorials on the canvas, a video like any other. */
+    addTutorial: (videoId: string, x: number, y: number) => post(`${base}/tutorials`, { videoId, x, y }).then((r) => json<{ image: ImageItem }>(r)),
 
     /** Asks the server to fetch its own copy of a video that can't be embedded. */
     hostVideo: (videoId: string) => post(`${base}/videos/${videoId}/host`, {}).then((r) => json<{ ok: true }>(r)),

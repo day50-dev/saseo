@@ -41,6 +41,29 @@ function explain(err: unknown): Error {
   return err instanceof Error ? err : new Error(msg);
 }
 
+/**
+ * Saseo's own videos (its tutorials): an id shaped like YouTube's, "saseo-" and five more, so every
+ * path a video takes works for them, kept with their title, captions and poster beside our copies
+ * of YouTube videos. YouTube is never asked about them.
+ */
+export const isOwnVideo = (id: string) => /^saseo-[A-Za-z0-9_-]{5}$/.test(id);
+
+/** Saseo's own videos, in order: their id, title and length. */
+export async function ownVideos(): Promise<{ videoId: string; title: string; duration: number }[]> {
+  await mkdir(DIR, { recursive: true });
+  const ids = (await readdir(DIR)).map((f) => /^(saseo-[A-Za-z0-9_-]{5})\.json$/.exec(f)?.[1]).filter((x): x is string => Boolean(x)).sort();
+  const out: { videoId: string; title: string; duration: number }[] = [];
+  for (const id of ids) {
+    if (!(await haveCopy(id))) continue;
+    const info = JSON.parse(await readFile(path.join(DIR, `${id}.json`), "utf8")) as VideoInfo;
+    out.push({ videoId: id, title: info.title, duration: info.duration });
+  }
+  return out;
+}
+
+/** Where an own video's poster is kept. */
+export const ownPoster = (id: string) => path.join(DIR, `${id}.jpg`);
+
 export const YOUTUBE_ID = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
 
 export function youtubeId(input: string): string | null {
@@ -83,6 +106,7 @@ export async function videoInfo(id: string): Promise<VideoInfo> {
   try {
     return JSON.parse(await readFile(file, "utf8")) as VideoInfo;
   } catch {}
+  if (isOwnVideo(id)) throw new Error("No such video of Saseo's");
   const j = JSON.parse(await ytdlp(["--skip-download", "--dump-json", ytUrl(id)])) as Record<string, unknown>;
   const info: VideoInfo = {
     videoId: id,
@@ -104,6 +128,7 @@ export async function captions(id: string): Promise<Caption[]> {
   try {
     return JSON.parse(await readFile(parsed, "utf8")) as Caption[];
   } catch {}
+  if (isOwnVideo(id)) return [];
   // Exact English tracks only: patterns like "en.*" also match machine translations, which get refused.
   await ytdlp(
     ["--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", "en,en-US,en-GB,en-orig", "--sub-format", "json3", "-o", path.join(DIR, "%(id)s.%(ext)s"), ytUrl(id)],
@@ -397,6 +422,7 @@ async function frameFromCopy(id: string, t: number): Promise<{ jpeg: Buffer; w: 
  * gives one (one frame, sharper than our copy); otherwise from our own copy.
  */
 export async function frameAt(id: string, t: number): Promise<{ jpeg: Buffer; w: number; h: number }> {
+  if (isOwnVideo(id)) return frameFromCopy(id, t);
   const grab = async () => {
     const s = await stream(id);
     const headers = Object.entries(s.headers)
