@@ -9,13 +9,27 @@ const ACCENTS = "dot|ddot|dddot|hat|bar|tilde|vec|check|breve|acute|grave|mathri
  */
 export function repairTex(tex: string): string {
   const accent = new RegExp(`\\\\(${ACCENTS})\\s*(\\\\[a-zA-Z]+\\s*\\{[^{}]*\\})`, "g");
-  let out = tex;
+  let out = textbookMacros(tex);
   for (let i = 0; i < 4; i++) {
     const next = out.replace(accent, (_, a: string, arg: string) => `\\${a}{${arg}}`);
     if (next === out) break;
     out = next;
   }
   return out;
+}
+
+/**
+ * Shorthands a textbook defines for itself and a card quotes without the definitions, which KaTeX
+ * doesn't know. Open textbooks written in PreTeXt (Understanding Linear Algebra, among others)
+ * write a bold vector v as `\vvec` and the zero vector as `\zerovec`. Spelled out in plain LaTeX.
+ */
+function textbookMacros(tex: string): string {
+  return tex
+    .replace(/\\([a-zA-Z])vec(?![a-zA-Z])/g, "\\mathbf{$1}")
+    .replace(/\\zerovec(?![a-zA-Z])/g, "\\mathbf{0}")
+    .replace(/\\real(?![a-zA-Z])/g, "\\mathbb{R}")
+    .replace(/\\complex(?![a-zA-Z])/g, "\\mathbb{C}")
+    .replace(/\\laspan(?![a-zA-Z])/g, "\\operatorname{Span}");
 }
 
 /** Closing math delimiters with nothing to close, in text outside math ("…-dimensional)\)"), removed. */

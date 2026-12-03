@@ -35,6 +35,16 @@ describe("F-MATH: mending LaTeX for KaTeX", () => {
   test("a closing delimiter left in plain text goes", () => {
     assert.equal(dropStrayCloses(String.raw`-dimensional)\) equation`), "-dimensional) equation");
   });
+  // From a card quoting Understanding Linear Algebra (a PreTeXt textbook with its own macros).
+  test("a textbook's own shorthand for a bold vector is spelled out, and then it renders", () => {
+    for (const t of [String.raw`\vvec`, String.raw`A\vvec = \lambda\vvec`, String.raw`A\xvec = \zerovec`, String.raw`\bvec \in \real^n`]) {
+      assert.equal(renders(t), false, `KaTeX should reject the original: ${t}`);
+      assert.equal(renders(repairTex(t)), true, repairTex(t));
+    }
+    assert.equal(repairTex(String.raw`A\vvec = \lambda\vvec`), String.raw`A\mathbf{v} = \lambda\mathbf{v}`);
+    // Real commands that happen to end in "vec" stay as they are.
+    for (const t of [String.raw`\vec{v}`, String.raw`\overrightarrow{v}`, String.raw`\realpart`]) assert.equal(repairTex(t), t);
+  });
 });
 
 describe("F-START-1: a table in a boxed page's transcription", () => {
