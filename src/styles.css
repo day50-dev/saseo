@@ -490,6 +490,11 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .home-start .new-canvas { display: block; padding: 0; margin-top: 16px; }
 .home-canvases { margin: 0 0 40px; }
 .home-canvases h2 { font-size: 17px; margin: 0 0 10px; }
+.canvas-pager { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.canvas-pager button { padding: 3px 10px; font-size: 13px; }
+.home-canvases-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+.home-canvases-head h2 { margin: 0; white-space: nowrap; }
+.canvas-find { flex: 1; min-width: 0; max-width: 280px; margin-left: auto; padding: 5px 10px; font-size: 14px; }
 .canvas-list { list-style: none; padding: 0; }
 .canvas-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .canvas-list a { font-weight: 600; font-size: 16px; }

@@ -340,6 +340,31 @@ describe("the home page", () => {
     await p.context().close();
   });
 
+  test("with many canvases, one is found by words in its name", async () => {
+    const p = await open("/");
+    const find = p.locator(".canvas-find");
+    await find.waitFor();
+    const all = await p.locator(".home-canvases .canvas-row").count();
+    assert.ok(all > 6 && all <= 10, "ten at a time at most");
+    if (all === 10) {
+      // More than ten: the next ten are a page away.
+      const first = await p.locator(".home-canvases .canvas-title").first().textContent();
+      await p.getByRole("button", { name: "Older ›" }).click();
+      await p.waitForFunction((t) => document.querySelector(".home-canvases .canvas-title")?.textContent !== t, first);
+      assert.match((await p.locator(".canvas-pager").textContent()) ?? "", /^‹ Newer11–\d+ of \d+Older ›$/);
+    }
+    await find.fill("note book");
+    await p.waitForFunction(() => document.querySelectorAll(".home-canvases .canvas-row").length < 4);
+    const names = await p.locator(".home-canvases .canvas-title").allTextContents();
+    assert.ok(names.length > 0 && names.every((n) => /note/i.test(n) && /book/i.test(n)), names.join(", "));
+    await find.fill("zzzz nothing");
+    await p.getByText("No canvas has “zzzz nothing” in its name.").waitFor();
+    await find.press("Escape");
+    await p.waitForFunction((n) => document.querySelectorAll(".home-canvases .canvas-row").length === n, all);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
   test("the box at the top starts a canvas with what was typed", async () => {
     const p = await open("/");
     const box = p.locator('.home-start input');

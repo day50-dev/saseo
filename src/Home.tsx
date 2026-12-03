@@ -8,6 +8,9 @@ import { SemShapes } from "./SemShapes.tsx";
 import { linkTo, navigate } from "./router.ts";
 import { signOut, useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 
+/** Canvases listed at once on the home page; the rest are a page away. */
+const PER_PAGE = 10;
+
 /** "3 minutes ago", "yesterday", or a date. */
 export function ago(iso: string): string {
   const s = (Date.now() - Date.parse(iso)) / 1000;
@@ -64,6 +67,16 @@ export function Home() {
     });
   };
   const live = list?.filter((c) => !c.trashedAt) ?? [];
+  // Finding one among many: every word typed must be in its name, in any order.
+  const [find, setFind] = useState("");
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = live.filter((c) => words.every((w) => c.name.toLowerCase().includes(w)));
+  // Ten at a time, newest first; a new search starts again at the first ten.
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [find]);
+  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
+  const at = Math.min(page, pages - 1);
+  const shown = found.slice(at * PER_PAGE, (at + 1) * PER_PAGE);
   const trashed = list?.filter((c) => c.trashedAt) ?? [];
 
   return (
@@ -133,9 +146,23 @@ export function Home() {
       ) : (
         live.length > 0 && (
           <section className="home-canvases">
-            <h2>Your canvases</h2>
+            <div className="home-canvases-head">
+              <h2>Your canvases</h2>
+              {live.length > 6 && (
+                <input
+                  type="search"
+                  className="canvas-find"
+                  placeholder={`Find one of your ${live.length}`}
+                  aria-label="Find a canvas by name"
+                  value={find}
+                  onChange={(e) => setFind(e.target.value)}
+                  onKeyDown={(e) => e.key === "Escape" && setFind("")}
+                />
+              )}
+            </div>
+            {!found.length && <p className="muted small">No canvas has “{find.trim()}” in its name.</p>}
             <ul className="canvas-list">
-              {live.map((c) => (
+              {shown.map((c) => (
                 <CanvasRow
                   key={c.id}
                   canvas={c}
@@ -146,6 +173,19 @@ export function Home() {
                 />
               ))}
             </ul>
+            {pages > 1 && (
+              <div className="canvas-pager small">
+                <button type="button" className="secondary" disabled={at === 0} onClick={() => setPage(at - 1)}>
+                  ‹ Newer
+                </button>
+                <span className="muted">
+                  {at * PER_PAGE + 1}–{Math.min(found.length, (at + 1) * PER_PAGE)} of {found.length}
+                </span>
+                <button type="button" className="secondary" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
+                  Older ›
+                </button>
+              </div>
+            )}
           </section>
         )
       )}
