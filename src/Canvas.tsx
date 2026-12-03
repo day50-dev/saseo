@@ -3608,6 +3608,7 @@ const MENU_ICONS: Record<string, ReactNode> = {
     </>
   ),
   play: <path d="M5 3.5v9l7.5-4.5z" />,
+  grid: <path d="M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z" />,
 };
 function MenuIcon({ name }: { name: keyof typeof MENU_ICONS }) {
   return (
@@ -3654,9 +3655,11 @@ type Tutorial = { videoId: string; title: string; duration: number };
 /** The tutorials, asked for once as a canvas opens, so the ? menu has them the moment it opens. */
 let tutorialsKnown: Tutorial[] | null = null;
 let tutorialsAsked: Promise<Tutorial[]> | null = null;
+/** Whether the server has the canvas of all the tutorials ready to copy. */
+let tutorialsCanvas = false;
 export function loadTutorials(): Promise<Tutorial[]> {
-  tutorialsAsked ??= canvasesApi.tutorials().then(
-    (r) => (tutorialsKnown = r.tutorials),
+  tutorialsAsked ??= Promise.all([canvasesApi.tutorials(), canvasesApi.preparedExamples().catch(() => ({ prepared: [] as string[] }))]).then(
+    ([r, ex]) => ((tutorialsCanvas = ex.prepared.includes("tutorials")), (tutorialsKnown = r.tutorials)),
     () => {
       tutorialsAsked = null; // asked again next time
       return [];
@@ -3677,6 +3680,21 @@ function Tutorials({ onPick }: { onPick?: (videoId: string) => void }) {
   return (
     <>
       <p className="muted small tb-section">Tutorials</p>
+      {tutorialsCanvas && (
+        <button
+          type="button"
+          role="menuitem"
+          className="tb-item"
+          title="A canvas of your own with every tutorial on it, and a couple of cards to try them on"
+          onClick={async () => {
+            const c = await canvasesApi.openExample("tutorials", "Saseo tutorials");
+            navigate(`/c/${c.id}`);
+          }}
+        >
+          <MenuIcon name="grid" />
+          <span>All of them on one canvas</span>
+        </button>
+      )}
       {list.map((t) => (
         <button key={t.videoId} type="button" role="menuitem" className="tb-item tutorial-item" onClick={() => onPick(t.videoId)}>
           <MenuIcon name="play" />
