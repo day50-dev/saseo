@@ -473,7 +473,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 /* Room to breathe: the question, the box, the hint and the way out each get their own line. */
 /* The home page in two columns: what Saseo is, shown, on the left; what you do, on the right. */
 .settings.home { max-width: 1280px; }
-.home-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "video engage" "about engage"; gap: 0 48px; align-items: start; margin-top: 32px; }
+.home-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "video engage" "about engage"; grid-template-rows: auto 1fr; gap: 0 48px; align-items: start; margin-top: 32px; }
 .home-video { grid-area: video; }
 .home-about { grid-area: about; }
 .home-engage { grid-area: engage; min-width: 0; }
@@ -481,7 +481,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .explainer-video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; margin-bottom: 20px; }
 @media (max-width: 960px) {
   .settings.home { max-width: 880px; }
-  .home-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "video" "engage" "about"; }
+  .home-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "video" "engage" "about"; grid-template-rows: auto; }
 }
 .home-start { margin: 40px 0 48px; }
 .home-start h2 { font-size: 26px; margin: 0 0 18px; }
