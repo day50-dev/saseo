@@ -220,6 +220,51 @@ export function repairTexEscapes(json: string): string {
   });
 }
 
+/**
+ * Escapes quote marks a model left bare inside a string ("that "twice" is the eigenvalue"): inside a
+ * string, a quote that isn't followed by , } ] or : can't be the string's end, so it's part of it.
+ */
+export function repairStrayQuotes(json: string): string {
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i];
+    if (inString && c === "\\") {
+      out += c + (json[i + 1] ?? "");
+      i++;
+      continue;
+    }
+    if (c === '"') {
+      if (!inString) inString = true;
+      else {
+        let j = i + 1;
+        while (j < json.length && /\s/.test(json[j])) j++;
+        if (j < json.length && !",}]:".includes(json[j])) {
+          out += '\\"';
+          continue;
+        }
+        inString = false;
+      }
+    }
+    out += c;
+  }
+  return out;
+}
+
+/** Parses a model's JSON object, mending LaTeX backslashes and bare quotes inside strings when it must. */
+export function parseLenient<T>(text: string): T {
+  const fixed = repairTexEscapes(text);
+  try {
+    return JSON.parse(fixed) as T;
+  } catch (err) {
+    try {
+      return JSON.parse(repairStrayQuotes(fixed)) as T;
+    } catch {
+      throw err;
+    }
+  }
+}
+
 /** Asks for JSON and parses the first object in the reply, tolerating code fences and prose around it. */
 /**
  * `onTokens`, when given, streams the first try and reports the tokens received as they come. So
@@ -236,7 +281,7 @@ export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: 
     if (start < 0 || end <= start) problem = "There was no JSON object in it.";
     else {
       try {
-        return JSON.parse(repairTexEscapes(text.slice(start, end + 1))) as T;
+        return parseLenient<T>(text.slice(start, end + 1));
       } catch (err) {
         problem = `It wasn't valid JSON: ${err instanceof Error ? err.message : err}.`;
         console.warn("malformed JSON from the LLM:", problem, "\n", text.slice(start, end + 1));

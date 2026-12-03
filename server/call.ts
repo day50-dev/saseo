@@ -5,7 +5,7 @@
 import { CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type Item, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
-import { chat, type Message } from "./llm.ts";
+import { chat, type Message, parseLenient } from "./llm.ts";
 import { goalsFor } from "./goals.ts";
 import { speak } from "./providers.ts";
 import { languageOf, outputText, runOnce } from "./sandbox.ts";
@@ -572,7 +572,7 @@ export async function callTurn(
     const j0 = raw.indexOf("{");
     const j1 = raw.lastIndexOf("}");
     try {
-      if (j0 >= 0 && j1 > j0) r = JSON.parse(raw.slice(j0, j1 + 1));
+      if (j0 >= 0 && j1 > j0) r = parseLenient(raw.slice(j0, j1 + 1));
     } catch {}
     const looks = Array.isArray(r.look) ? (r.look as Record<string, unknown>[]).slice(0, 4) : [];
     if (!looks.length || r.say || r.ignore) break;
