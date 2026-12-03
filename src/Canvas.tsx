@@ -2774,6 +2774,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             return (
               <div
                 key={r.id}
+                data-region-id={r.id}
                 className={lit ? "region lit" : "region"}
                 // Boxes stack with their image.
                 style={{ left: w.x, top: w.y, width: w.w, height: w.h, zIndex: (rank.get(r.imageId) ?? 0) + (byId.get(r.imageId)?.kind === "card" ? 1 : 0) }}
