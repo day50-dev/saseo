@@ -20,7 +20,7 @@ import { bestRead, editVersion, hashText, pageVersion, READ_FORMAT, readOf, reme
 import { sectionsOf, statementOf } from "../shared/outline.ts";
 import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
-import { matchWikiLink, Permanent, readPage as readWebPage, wikiLead, wikiLinks } from "./pages.ts";
+import { matchWikiLink, Permanent, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
 import { embedPassages, passagesOf, passageText, searchPassages } from "./passages.ts";
 import { readPdf } from "./pdftext.ts";
 import { runSearch } from "./providers.ts";
@@ -452,7 +452,10 @@ async function search(query: string): Promise<FoundSource[]> {
   const found = mergeHits(await runSearch(config, query, enabled, 4));
   // A PDF often comes back titled with its own address; give it a title a person would recognize.
   return Promise.all(
-    found.map(async (f) => {
+    found.map(async (hit) => {
+      // A book quoted with its own shorthands (\vvec): spelled out from its page, so the model and
+      // the canvas see plain LaTeX.
+      const f = { ...hit, snippet: await withSourceMacros(hit.url, hit.snippet) };
       // arXiv knows its papers' titles; a PDF's first line there is only arXiv's stamp.
       const arxiv = /arxiv\.org\//.test(f.url) && (untitled(f) || /^arXiv:/i.test(f.title)) ? parseArxivId(f.url) : null;
       if (arxiv) {

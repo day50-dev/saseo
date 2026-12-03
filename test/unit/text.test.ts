@@ -189,4 +189,30 @@ describe("F-PAGE-TEX: a page's own LaTeX commands are expanded as it's read", ()
       String.raw`We find \[\begin{equation*} A = \begin{pmatrix}1\\2\end{pmatrix} \end{equation*}\] and so on.`,
     );
   });
+
+  // A search result quoting Understanding Linear Algebra, without the page that defines \vvec.
+  const snippet = String.raw`Given a square \(n\times n\) matrix \(A\text{,}\) we say that a nonzero vector \(\vvec\) is an *eigenvector* of \(A\) if there is a scalar \(\lambda\) such that
+\begin{equation*} A\vvec = \lambda \vvec\text{.} \end{equation*} and \(\xvec \in \real^n\).`;
+
+  test("the commands a search result's math uses that KaTeX doesn't know are found", async () => {
+    const { unknownTexCommands } = await import("../../server/pages.ts");
+    assert.deepEqual(unknownTexCommands(snippet).sort(), ["vvec", "xvec"]);
+    assert.deepEqual(unknownTexCommands(String.raw`Plain \(A\mathbf{v} = \lambda\mathbf{v}\), \[\frac{a}{b}\]`), []);
+  });
+
+  test("with the page's own definitions, a search result's math is spelled out", async () => {
+    const { texMacros, withPageMacros, unknownTexCommands } = await import("../../server/pages.ts");
+    // As PreTeXt books keep them, in a hidden part of every page.
+    const macros = texMacros(String.raw`\(\newcommand{\vvec}{{\mathbf v}}\newcommand{\xvec}{{\mathbf x}}\newcommand{\real}{{\mathbb R}}\)`);
+    const out = withPageMacros(snippet, macros);
+    assert.deepEqual(unknownTexCommands(out), []);
+    assert.match(out, /A\{\\mathbf v\} = \\lambda \{\\mathbf v\}/);
+  });
+
+  test("a result with no unknown commands is left alone without asking its page", async () => {
+    const { withSourceMacros } = await import("../../server/pages.ts");
+    const text = String.raw`\(A\mathbf{v} = \lambda\mathbf{v}\)`;
+    // An address nothing answers at: it would fail if it were asked.
+    assert.equal(await withSourceMacros("https://nothing.invalid/page", text), text);
+  });
 });

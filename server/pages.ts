@@ -6,6 +6,7 @@
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 import { Readability } from "@mozilla/readability";
+import katex from "katex";
 import { parseHTML } from "linkedom";
 import { headingOf } from "../shared/canvas.ts";
 
@@ -197,6 +198,59 @@ export function withPageMacros(text: string, macros: Map<string, Macro>): string
     )
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\n{3,}/g, "\n\n");
+}
+
+/**
+ * The commands used in a text's math that KaTeX doesn't know: a book's own shorthands, quoted in a
+ * search result without the page they're defined on. KaTeX names one unknown at a time, so each is
+ * set aside and the formula tried again.
+ */
+export function unknownTexCommands(text: string): string[] {
+  const names = new Set<string>();
+  for (const m of text.matchAll(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g)) {
+    let tex = m[1] ?? m[2] ?? m[3] ?? m[4] ?? "";
+    for (let tries = 0; tries < 8; tries++) {
+      try {
+        katex.renderToString(tex, { throwOnError: true, strict: "ignore", trust: false });
+        break;
+      } catch (err) {
+        const name = /Undefined control sequence: \\([A-Za-z]+)/.exec(String(err))?.[1];
+        if (!name) break;
+        names.add(name);
+        tex = tex.replace(new RegExp(`\\\\${name}(?![A-Za-z])`, "g"), "x");
+      }
+    }
+  }
+  return [...names];
+}
+
+// A book's commands are the same on every page of it; asked once per page, kept a while.
+const macroCache = new Map<string, { at: number; macros: Map<string, Macro> }>();
+const MACRO_TTL = 6 * 3600_000;
+
+/** The LaTeX commands a page defines for itself, read off the page; none if it can't be reached soon. */
+export async function pageMacros(link: string): Promise<Map<string, Macro>> {
+  const key = link.replace(/#.*$/, "");
+  const hit = macroCache.get(key);
+  if (hit && Date.now() - hit.at < MACRO_TTL) return hit.macros;
+  let macros = new Map<string, Macro>();
+  try {
+    const page = await Promise.race([
+      fetchPublic(key),
+      new Promise<never>((_, no) => setTimeout(() => no(new Error("slow")), 6000)),
+    ]);
+    if (/html/i.test(page.type)) macros = texMacros(parseHTML(page.body).document.body?.textContent ?? "");
+  } catch {}
+  if (macroCache.size > 200) macroCache.delete(macroCache.keys().next().value!);
+  macroCache.set(key, { at: Date.now(), macros });
+  return macros;
+}
+
+/** A search result's text with the commands its page defines spelled out, when it uses any KaTeX lacks. */
+export async function withSourceMacros(url: string, text: string): Promise<string> {
+  if (!/^https:\/\//.test(url) || !unknownTexCommands(text).length) return text;
+  const macros = await pageMacros(url);
+  return macros.size ? withPageMacros(text, macros) : text;
 }
 
 // ---- When a page can't be reached: an archived copy ----
