@@ -1766,3 +1766,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tutorial-item span:first-child { white-space: normal; }
 .help-menu .tb-menu-list { max-width: min(360px, calc(100vw - 16px)); min-width: min(300px, calc(100vw - 16px)); }
 .forgot-link { display: block; margin-top: 10px; padding: 0; }
+.image-turn + .image-close { margin-left: 6px; }

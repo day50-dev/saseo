@@ -2735,10 +2735,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   </button>
                 </span>
               )}
-              {img.camera && (
+              {img.camera ? (
                 <button type="button" className="camera-close" title="Close the camera (Ctrl+Z brings it back)" aria-label="Close the camera" onClick={() => remove(img.id, "close the camera")}>
                   ×
                 </button>
+              ) : (
+                !viewOnly && (
+                  // In the title line, above the picture: clear of the circle on its edge and of what's drawn on it.
+                  <button
+                    type="button"
+                    className="camera-close image-close"
+                    title={img.video ? "Remove this video (Ctrl+Z brings it back)" : "Remove this image and everything on it (Ctrl+Z brings it back)"}
+                    aria-label={img.video ? "Remove this video" : "Remove this image"}
+                    onClick={() => remove(img.id, img.video ? "remove video" : "remove image")}
+                  >
+                    ×
+                  </button>
+                )
               )}
             </div>
           ))}
@@ -2753,20 +2766,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onPointerDown={(e) => startLink(img.id, "right", e)}
             />
           ))}
-          {/* The camera's × is in its title line, above the picture. */}
-          {images.filter((img) => !img.collapsed && !img.camera).map((img) => (
-            <button
-              key={`x-${img.id}`}
-              type="button"
-              className="remove-btn on-image"
-              style={{ left: img.x + img.w - 30, top: img.y + 6, zIndex: rank.get(img.id) }}
-              title="Remove this image and everything on it (Ctrl+Z brings it back)"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => remove(img.id, "remove image")}
-            >
-              ×
-            </button>
-          ))}
+
 
           {visibleRegions.map((r) => {
             const w = regionWorld(r);
