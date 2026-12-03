@@ -370,6 +370,7 @@ describe("the home page", () => {
     await p.getByRole("link", { name: "Pricing" }).click();
     await p.waitForURL(/\/pricing$/);
     await p.getByText("Free. Unlimited. No signup needed.").waitFor();
+    assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "the header, as on the home page");
     await p.getByRole("link", { name: "Saseo" }).click();
     await p.waitForURL(/\/$/);
     assert.deepEqual(errorsOf(p), []);

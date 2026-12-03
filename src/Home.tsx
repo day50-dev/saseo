@@ -25,9 +25,6 @@ export function ago(iso: string): string {
 export function Home() {
   const [list, setList] = useState<CanvasSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const me = useMe();
-  const admin = useIsAdmin();
-  const anonymous = useIsAnonymous();
 
   const load = useCallback(() => {
     canvasesApi.list().then(setList, (e) => setError(String(e)));
@@ -81,30 +78,7 @@ export function Home() {
 
   return (
     <main className="settings home">
-      <header className="home-head">
-        <h1>
-          <Logo />
-          Saseo
-        </h1>
-        <span className="home-links">
-          <a {...linkTo("/pricing")}>Pricing</a>
-          {(admin || !me.accounts) && <a {...linkTo("/settings")}>Settings</a>}
-          {me.zotero && <a {...linkTo("/zotero")}>Zotero</a>}
-          {anonymous && (
-<span className="save-link">
-              <a {...linkTo("/signup")}>Sign up</a> <span className="muted">|</span> <a {...linkTo("/signin")}>Sign in</a>
-            </span>
-          )}
-          {me.accounts && me.user && !anonymous && (
-            <>
-              <span className="muted small">{me.user.email}</span>
-              <button type="button" className="link" onClick={signOut}>
-                Sign out
-              </button>
-            </>
-          )}
-        </span>
-      </header>
+      <HomeHeader />
       {/* Two columns: what Saseo is, shown (the video and its own shapes), beside what you do here, the
           question level with the video. On a phone they stack: the video, the question, your canvases and
           the examples, then the shapes. */}
@@ -259,6 +233,41 @@ export function Home() {
   );
 }
 
+/** The home page's header, on its other pages too: the name (back home), then Pricing, Settings, Zotero and your account. */
+function HomeHeader() {
+  const me = useMe();
+  const admin = useIsAdmin();
+  const anonymous = useIsAnonymous();
+  return (
+    <header className="home-head">
+      <h1>
+        <a {...linkTo("/")} className="home-logo-link">
+          <Logo />
+          Saseo
+        </a>
+      </h1>
+      <span className="home-links">
+        <a {...linkTo("/pricing")}>Pricing</a>
+        {(admin || !me.accounts) && <a {...linkTo("/settings")}>Settings</a>}
+        {me.zotero && <a {...linkTo("/zotero")}>Zotero</a>}
+        {anonymous && (
+          <span className="save-link">
+            <a {...linkTo("/signup")}>Sign up</a> <span className="muted">|</span> <a {...linkTo("/signin")}>Sign in</a>
+          </span>
+        )}
+        {me.accounts && me.user && !anonymous && (
+          <>
+            <span className="muted small">{me.user.email}</span>
+            <button type="button" className="link" onClick={signOut}>
+              Sign out
+            </button>
+          </>
+        )}
+      </span>
+    </header>
+  );
+}
+
 /** What it costs: nothing. Said plainly, since people expect a catch. */
 export function Pricing() {
   useEffect(() => {
@@ -266,14 +275,7 @@ export function Pricing() {
   }, []);
   return (
     <main className="settings pricing">
-      <header className="home-head">
-        <h1>
-          <a {...linkTo("/")} className="home-logo-link">
-            <Logo />
-            Saseo
-          </a>
-        </h1>
-      </header>
+      <HomeHeader />
       <p className="pricing-line">Free. Unlimited. No signup needed.</p>
       <div className="pricing-more">
         <p>
