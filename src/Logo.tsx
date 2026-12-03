@@ -6,8 +6,8 @@ const SEO = "M1495 447H1746V515H1495ZM1276 218H1344V380Q1344 455 1326 528Q1307 6
 
 export function Logo() {
   return (
-    <svg className="logo" viewBox="0 0 1940 1190" aria-hidden="true" focusable="false">
-      <rect width="1940" height="1190" rx="210" fill="var(--accent)" />
+    <svg className="logo" viewBox="-150 -140 2240 1470" aria-hidden="true" focusable="false">
+      <rect x="-150" y="-140" width="2240" height="1470" rx="250" fill="var(--accent)" />
       <path d={`${SA}${SEO}`} fill="var(--accent-text)" stroke="var(--accent-text)" strokeWidth="36" strokeLinejoin="round" />
     </svg>
   );
