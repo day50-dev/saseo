@@ -156,7 +156,8 @@ function OwnCopy({ item, onReady }: { item: ImageItem; onReady: () => void }) {
       players.delete(item.id);
     };
   }, [item.id]);
-  return <video ref={ref} className="video-own" src={`/api/videos/${item.video!.videoId}.mp4`} controls preload="metadata" onLoadedMetadata={onReady} />;
+  // Its picture (the thumbnail, or for Saseo's own a frame from it) until it plays, not a blank first frame.
+  return <video ref={ref} className="video-own" src={`/api/videos/${item.video!.videoId}.mp4`} poster={item.asset ? assetUrl(item.asset) : undefined} controls preload="metadata" onLoadedMetadata={onReady} />;
 }
 
 const mb = (n: number) => `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
