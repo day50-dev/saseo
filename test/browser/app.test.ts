@@ -1664,6 +1664,8 @@ describe("F-PHONE: it works on a phone", () => {
     const item = (await p.locator(".switcher-menu .switcher-item").first().boundingBox())!;
     const there = await p.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".switcher-menu")), [item.x + item.width / 2, item.y + item.height / 2]);
     assert.ok(there, "the switcher's list is what's at that spot");
+    const list = (await p.locator(".switcher-menu").boundingBox())!;
+    assert.ok(list.x >= 0 && list.x + list.width <= 375, `the whole list on screen: ${JSON.stringify(list)}`);
     if (process.env.PHONE_SHOT) await p.screenshot({ path: process.env.PHONE_SHOT });
     await p.context().close();
   });

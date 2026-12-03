@@ -3206,6 +3206,16 @@ function CanvasName({ name, onRename }: { name: string; onRename: (name: string)
  * Where a dropdown goes on the screen: under its button, kept inside the window. Fixed, not hung
  * below the toolbar, which on a phone scrolls sideways and would clip it.
  */
+/** Once a dropdown is drawn, slides it back inside the window by however much it spills over. */
+function keepOnScreen(el: HTMLElement | null) {
+  if (!el) return;
+  el.style.transform = "";
+  const r = el.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const shift = r.right > vw - 8 ? vw - 8 - r.right : r.left < 8 ? 8 - r.left : 0;
+  if (shift) el.style.transform = `translateX(${Math.max(8 - r.left, shift)}px)`;
+}
+
 function dropBelow(button: HTMLElement, align: "left" | "right", width = 300): React.CSSProperties {
   const r = button.getBoundingClientRect();
   const vw = window.innerWidth;
@@ -3234,7 +3244,7 @@ function CanvasSwitcher({ currentId }: { currentId: string }) {
         ▾
       </button>
       {open && (
-        <div className="switcher-menu" role="menu" style={at}>
+        <div className="switcher-menu" role="menu" style={at} ref={keepOnScreen}>
           {list === null ? (
             <p className="muted small">Loading…</p>
           ) : (
@@ -3522,7 +3532,7 @@ function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) 
         Bookmarks · {cards.length}
       </button>
       {open && (
-        <div className="switcher-menu bookmarks-menu" role="menu" style={at}>
+        <div className="switcher-menu bookmarks-menu" role="menu" style={at} ref={keepOnScreen}>
           {cards.map((c) => (
             <button
               key={c.id}
@@ -3635,7 +3645,7 @@ function ToolMenu({ label, title, className = "", align = "left", children }: { 
         {label} <span className="tb-caret">▾</span>
       </button>
       {open && (
-        <div className={`tb-menu-list ${align}`} role="menu" style={at}>
+        <div className={`tb-menu-list ${align}`} role="menu" style={at} ref={keepOnScreen}>
           {children(() => setOpen(false))}
         </div>
       )}
