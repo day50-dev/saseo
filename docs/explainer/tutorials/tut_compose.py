@@ -50,7 +50,9 @@ for g, grp in enumerate(groups):
         vf.append(f"[{i}:v]fps=30,{crop}scale=1920:1080:flags=lanczos,setsar=1,setpts=PTS-STARTPTS[v{i}]")
     hold = total - pic / s
     fades = (f",fade=in:st=0:d={FADE}:color={BG}" if first else "") + (f",fade=out:st={total - FADE:.3f}:d={FADE}:color={BG}" if last else "")
-    vf.append("".join(f"[v{i}]" for i in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=0,setpts=PTS/{s},tpad=stop_mode=clone:stop_duration={hold + 0.1:.3f},trim=duration={total:.3f}{fades}[v]")
+    # Footage slowed a lot (a still moment under a long line) gets a slow push-in, so something moves.
+    push = f",zoompan=z='min(1+0.0009*on,1.12)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1920x1080:fps=30" if s < 0.75 else ""
+    vf.append("".join(f"[v{i}]" for i in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=0,setpts=PTS/{s},tpad=stop_mode=clone:stop_duration={hold + 0.1:.3f},trim=duration={total:.3f}{push}{fades}[v]")
     part = f"{W}/{name}_{g}.mp4"
     ff(*vin, "-i", words, "-filter_complex", ";".join(vf) + f";[{len(shots)}:a]adelay={int(lead * 1000)},apad,atrim=duration={total:.3f}[a]",
        "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", part)
@@ -59,6 +61,17 @@ for g, grp in enumerate(groups):
     report.append(f"group {g}: words {dur(words):5.2f}  picture {pic:5.2f}  speed {s:4.2f}  hold {hold:4.2f}  -> {total:5.2f}")
 with open(f"{W}/{name}.txt", "w") as f:
     for p in parts: f.write(f"file '{p}'\n")
-ff("-f", "concat", "-safe", "0", "-i", f"{W}/{name}.txt", "-c", "copy", "-movflags", "+faststart", out)
+# Its title is on screen while it's said (not said and then shown): the card covers the picture
+# until the next line starts, then fades to the footage.
+card = f"{D}/cards/plain-{name[-2:]}.png"
+if os.path.exists(card) and len(caps) > 1:
+    joined = f"{W}/{name}.joined.mp4"
+    ff("-f", "concat", "-safe", "0", "-i", f"{W}/{name}.txt", "-c", "copy", joined)
+    T = max(1.0, caps[1]["t"] - 0.1)
+    ff("-i", joined, "-loop", "1", "-t", f"{T:.2f}", "-i", card,
+       "-filter_complex", f"[1:v]fps=30,format=yuva420p,fade=out:st={T - 0.35:.2f}:d=0.35:alpha=1[c];[0:v][c]overlay=eof_action=pass[v]",
+       "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out)
+else:
+    ff("-f", "concat", "-safe", "0", "-i", f"{W}/{name}.txt", "-c", "copy", "-movflags", "+faststart", out)
 json.dump(caps, open(os.path.splitext(out)[0] + ".captions.json", "w"))
 print("\n".join(report)); print(f"total {dur(out):.1f} s -> {out}")
