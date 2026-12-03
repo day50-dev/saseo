@@ -56,11 +56,17 @@ describe("F-DESK-1: named canvases with stable URLs", () => {
   test("an example made ready opens as a copy of its canvas, under the name asked for", async () => {
     assert.deepEqual((await s.api("GET", "/api/examples")).body.prepared, []);
     writeFileSync(path.join(env.LIBRARIAN_DATA, "examples.json"), JSON.stringify({ wiki: "desk0001", gone: "zzzzzzzz" }));
+    // A card placed by hand while the example was made.
+    const placed = (await state()).items.find((i) => i.kind === "card")!;
+    await s.api("POST", "/api/canvases/desk0001/move", { moves: [{ id: placed.id, x: placed.x, y: placed.y + 10 }] });
     assert.deepEqual((await s.api("GET", "/api/examples")).body.prepared, ["wiki"], "only examples whose canvas exists");
     const copy = (await s.api("POST", "/api/examples/wiki", { name: "Eigenvalues and eigenvectors" })).body;
     assert.notEqual(copy.id, "desk0001");
     assert.equal(copy.name, "Eigenvalues and eigenvectors");
     assert.equal((await state(copy.id)).items.length, (await state()).items.length);
+    const was = (await state()).items.find((i) => i.id === placed.id) as CardItem;
+    const now = (await state(copy.id)).items.find((i) => i.id === placed.id) as CardItem;
+    assert.deepEqual([was.held, Boolean(now.held)], [true, false], "the copy's cards are free to be rearranged; the example's own stay as they were");
     assert.equal((await s.api("POST", "/api/examples/gone", {})).status, 404);
     await s.api("DELETE", `/api/canvases/${copy.id}`);
   });

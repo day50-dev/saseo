@@ -268,7 +268,12 @@ app.post("/api/examples/:key", async (c) => {
   if (!id) return c.json({ error: "no such example" }, 404);
   const { name } = (await c.req.json().catch(() => ({}))) as { name?: string };
   const info = await duplicateCanvas(id, AUTH_ON ? c.get("user").id : undefined, typeof name === "string" && name.trim() ? name.trim() : undefined);
-  return info ? c.json(info) : c.json({ error: "no such example" }, 404);
+  if (!info) return c.json({ error: "no such example" }, 404);
+  // The visitor placed none of it, so it's all free to be rearranged as its cards grow: a card
+  // placed by hand while the example was made would otherwise be left where a taller card covers it.
+  const copy = await canvasStore(info.id);
+  for (const item of (await copy?.view())?.items ?? []) if (item.kind === "card" && item.held) await copy!.update(item.id, { held: false });
+  return c.json(info);
 });
 
 app.post("/api/canvases/:cid/duplicate", async (c) => {

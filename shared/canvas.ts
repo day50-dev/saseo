@@ -11,7 +11,7 @@ export interface Rect {
 /** State every item can carry, set by events. */
 interface ItemState {
   /** The learner moved it: it stays where they put it, and the machine doesn't move it again. */
-  held?: true;
+  held?: boolean;
   /** Set by a hide event. Hidden items stay in the log and can be shown again. */
   hidden?: boolean;
   /** Folded: an image or card shows only its title, and everything below it is out of view. */
