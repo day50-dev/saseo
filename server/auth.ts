@@ -16,6 +16,7 @@ import { APIError } from "better-auth/api";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { forgetUser, transferCanvases } from "./canvas.ts";
 import { moveLink, unlink } from "./zotero.ts";
+import { sendMail } from "./mail.ts";
 import { isAdmin } from "./admin.ts";
 import { getMigrations } from "better-auth/db/migration";
 
@@ -79,7 +80,30 @@ function options(): BetterAuthOptions {
     secret: secret(),
     // The dev server (5173) proxies to the API, so both origins are ours.
     trustedOrigins: [baseURL, "http://localhost:5173", "http://localhost:8787"],
-    emailAndPassword: { enabled: true, minPasswordLength: 8 },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      // Forgot your password: a link by email, good for an hour, that signs you out everywhere once used.
+      resetPasswordTokenExpiresIn: 3600,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        await sendMail({
+          to: user.email,
+          subject: "Reset your Saseo password",
+          text: [
+            `Hi${user.name ? ` ${user.name}` : ""},`,
+            "",
+            "Someone asked to reset the password for your Saseo account. To choose a new one, open this link within the hour:",
+            "",
+            url,
+            "",
+            "If it wasn't you, ignore this email: your password stays as it is.",
+            "",
+            "Saseo",
+          ].join("\n"),
+        }).catch((err) => console.error(`reset email to ${user.id} failed: ${(err as Error).message}`));
+      },
+    },
     // Anyone may delete their own account: its canvases go with it, and its Zotero link is undone.
     user: {
       deleteUser: {

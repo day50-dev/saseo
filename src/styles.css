@@ -1758,3 +1758,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tb-section { margin: 4px 8px 4px; }
 .tutorial-item span:first-child { white-space: normal; }
 .help-menu .tb-menu-list { max-width: 360px; min-width: 300px; }
+.forgot-link { display: block; margin-top: 10px; padding: 0; }

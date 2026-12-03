@@ -2,6 +2,8 @@
 // canvases (and brings along what they made before); each person sees only their own; only admins
 // see or change the shared models and searchers (with the administrator password); sign-ups can be limited to a list.
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv } from "../helpers/env.ts";
@@ -14,6 +16,9 @@ const env = testEnv(llm.url, {
   ADMIN_PASSWORD: "admin-password-for-tests",
   SIGNUP_EMAILS: "admin@example.test,reader@example.test,visitor@example.test,leaver@example.test",
 });
+// Emails are written here instead of sent.
+const MAIL = path.join(env.LIBRARIAN_DATA, "..", "mail.log");
+env.MAIL_LOG = MAIL;
 let s: TestServer;
 before(async () => (s = await startServer(env)));
 after(async () => {
@@ -112,6 +117,27 @@ describe("F-HOST: accounts", () => {
     const again = person();
     assert.equal((await again.send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password })).status, 200);
     assert.ok(((await again.send("GET", "/api/canvases")).body as { id: string }[]).some((c) => c.id === readerCanvas));
+  });
+
+  test("a forgotten password: a link by email, used once, and the old password stops working", async () => {
+    const someone = person();
+    // An address with no account gets the same answer, and no email.
+    assert.equal((await someone.send("POST", "/api/auth/request-password-reset", { email: "nobody@example.test", redirectTo: "/reset-password" })).status, 200);
+    assert.equal(existsSync(MAIL), false);
+    assert.equal((await someone.send("POST", "/api/auth/request-password-reset", { email: "visitor@example.test", redirectTo: "/reset-password" })).status, 200);
+    const mail = readFileSync(MAIL, "utf8");
+    assert.match(mail, /^From: Saseo <noreply@9ol\.es>\r\nTo: visitor@example\.test\r\nSubject: Reset your Saseo password/m);
+    const link = /(http\S+\/api\/auth\/reset-password\/\S+)/.exec(mail)![1];
+    // The link lands on the page for a new password, with the token.
+    const landed = await fetch(link, { redirect: "manual" });
+    const to = new URL(landed.headers.get("location")!, s.url);
+    assert.equal(to.pathname, "/reset-password");
+    const token = to.searchParams.get("token")!;
+    assert.ok(token);
+    assert.equal((await someone.send("POST", "/api/auth/reset-password", { newPassword: "a-new-password-456", token })).status, 200);
+    assert.notEqual((await someone.send("POST", "/api/auth/reset-password", { newPassword: "again-and-again-789", token })).status, 200, "once only");
+    assert.notEqual((await person().send("POST", "/api/auth/sign-in/email", { email: "visitor@example.test", password })).status, 200, "the old password no longer works");
+    assert.equal((await person().send("POST", "/api/auth/sign-in/email", { email: "visitor@example.test", password: "a-new-password-456" })).status, 200);
   });
 
   test("anyone can delete their own account, and the canvases they own go with it", async () => {

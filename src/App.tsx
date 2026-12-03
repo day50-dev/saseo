@@ -7,7 +7,7 @@ import { fetchMe, type Me, MeContext, startAnonymously } from "./session.ts";
 import { Settings } from "./Settings.tsx";
 import { Privacy, Terms } from "./Legal.tsx";
 import { Profile } from "./Profile.tsx";
-import { SignIn } from "./SignIn.tsx";
+import { ResetPassword, SignIn } from "./SignIn.tsx";
 import { ZoteroNote, ZoteroPage } from "./Zotero.tsx";
 
 export function App() {
@@ -45,6 +45,7 @@ export function App() {
 
   if (error) return <p className="error">Couldn't reach the server: {error}</p>;
   if (!me) return <p className="muted" style={{ padding: 32 }}>Loading…</p>;
+  if (route.page === "reset") return <ResetPassword />;
   if (route.page !== "privacy" && route.page !== "terms" && (route.page === "signin" || (me.accounts && !me.user))) return <SignIn providers={me.providers} anonymous={Boolean(me.user?.anonymous)} />;
 
   let page;

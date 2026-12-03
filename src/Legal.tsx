@@ -73,6 +73,10 @@ export function Privacy() {
           connect Google Docs or Zotero, Saseo reads and writes there for you, and keeps the access they give it.
         </li>
         <li>
+          <strong>Email.</strong> If you forget your password, the link to choose a new one is emailed to you through Mailgun,
+          an email service. Saseo sends no other email.
+        </li>
+        <li>
           <strong>Gravatar.</strong> If you have an account, your profile picture comes from Gravatar: your browser asks
           gravatar.com for it with a scrambled (hashed) form of your email address.
         </li>
