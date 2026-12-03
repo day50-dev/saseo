@@ -2447,7 +2447,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               Paste the slide, the paper or the lecture link, or just type the words that lost you. Then drag a box over the
               part that made no sense.
             </p>
-            <Examples onPick={tryExample} />
           </div>
         )}
         {/* Adding something new (a link, a PDF, a question) opens from the toolbar's Add, under it,
