@@ -1,8 +1,8 @@
 // Goals are the lens: why the reader is reading, in their words. The goal they pick (and the goals
 // above it) frames everything written for them (goalsFor, goalLens). Goals are open-ended, never
 // finished, and not a filing system. Behind the scenes each card that finishes is noted under a goal,
-// which is what lights up when a goal is hovered; where none fits, the librarian notes a guess, which
-// is no lens until the reader picks it.
+// which is what lights up when a goal is hovered; where none fits, the librarian notes a guess. A
+// guess is the lens only while the reader has set no goal of their own.
 import type { CardItem, Goal, Item } from "../shared/canvas.ts";
 import { type CanvasStore, newId, onCardDone } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
@@ -25,7 +25,9 @@ Return JSON only: {"goal": "<id of an existing goal>"} or {"new": {"text": "..."
 
 /**
  * The goals a card is written through, outermost first. The goal the reader picked, if they picked one;
- * otherwise the goals the learner wrote that the card serves.
+ * otherwise the goals the learner wrote that the card serves; and if they've written none, the
+ * librarian's guess at the goal the card (or the card it came out of) serves. A guess never takes
+ * precedence over a goal the reader set.
  * Found by the goal its source card (or theirs, on up) was placed under, walking up to the top; where
  * that finds none the learner wrote, every open goal of theirs at the top of the tree.
  */
@@ -39,7 +41,6 @@ export function goalsFor(goals: Goal[], items: Item[], card?: CardItem, lens?: s
     return chain;
   }
   const mine = live.filter((g) => g.by === "you");
-  if (!mine.length) return [];
   const byId = new Map(items.map((i) => [i.id, i]));
   // The goal of this card, or of the nearest card it came out of.
   let start: Goal | undefined;
@@ -50,6 +51,8 @@ export function goalsFor(goals: Goal[], items: Item[], card?: CardItem, lens?: s
   }
   const chain: Goal[] = [];
   for (let g = start, n = 0; g && n < 20; n++, g = live.find((x) => x.id === g!.parentId)) chain.unshift(g);
+  // Nobody has set a goal: the librarian's guess at what this card is for stands in.
+  if (!mine.length) return chain;
   const theirs = chain.filter((g) => g.by === "you");
   return theirs.length ? theirs : mine.filter((g) => !g.parentId);
 }
@@ -59,6 +62,11 @@ export function goalLens(goals: Goal[], items: Item[], card?: CardItem, picked?:
   const lens = goalsFor(goals, items, card, picked);
   if (!lens.length) return "";
   const lines = lens.map((g) => `- ${g.text}`).join("\n");
+  if (lens.every((g) => g.by === "librarian"))
+    return `The reader hasn't said what they're after. A guess at it, from what they've looked into so far:
+${lines}
+Let this guess lean where you start, what you explain and what you skip, and which examples you use, lightly: it's a guess,
+so stay useful to someone reading for another reason too. Don't say it back to them. Stay correct about the subject itself.`;
   return `The reader's goal on this canvas, in their own words${lens.length > 1 ? " (the outer goal first, then what it needs)" : ""}:
 ${lines}
 ${lens.length > 1 && !lens.some((g) => g.parentId) ? "These are separate goals: write for whichever this plainly serves.\n" : ""}This goal is the lens for everything you write: it is WHY they want to understand this. Let it decide where you start,

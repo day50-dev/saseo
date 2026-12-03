@@ -141,8 +141,8 @@ A goal is why the reader is reading, in their words, and it frames everything wr
 | ID | Feature | Checked by |
 |---|---|---|
 | F-GOAL-PICK | The reader picks the goal to look through. A goal they write is picked as they write it; clicking another picks it; clicking the picked one picks none. The toolbar names the picked goal. Picking is a step of its own, undone like any other. | `api/lens` |
-| F-GOAL-LENS | Everything written is written through the picked goal and the goals above it: explanations, descents, the +, searches and the call. With none picked, the goals the reader wrote that the card serves are used. A goal they cleared, or a guess of the librarian's they never picked, is no lens. | `unit/goals`, `api/lens` |
-| F-GOALS | Goals form a tree: a narrower goal can go under one (read together with it). Rewording keeps what it was. A goal never goes under itself or one of its own. Behind the scenes each new card is noted under a goal (the librarian may note a guess at one), which is what lights up when a goal is hovered. Undo puts a goal back exactly as it was. | `api/grow-goals` |
+| F-GOAL-LENS | Everything written is written through the picked goal and the goals above it: explanations, descents, the +, searches and the call. With none picked, the goals the reader wrote that the card serves are used. If the reader has set no goal at all, the librarian's guess at the goal the card serves stands in, and the model is told it's a guess. A goal the reader set always takes precedence over a guess. A goal they cleared is no lens. | `unit/goals`, `api/lens` |
+| F-GOALS | Goals form a tree: a narrower goal can go under one (read together with it). Rewording keeps what it was. A goal never goes under itself or one of its own. Each new card is noted under a goal (where none fits, the librarian guesses one), which is what lights up when a goal is hovered. Undo puts a goal back exactly as it was. | `api/grow-goals` |
 
 ## F-RETRY: failed work tries again by itself
 

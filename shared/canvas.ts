@@ -942,7 +942,7 @@ export function turnRect(r: Rect, w: number, h: number, turn: 1 | -1): Rect {
 
 /**
  * Why the reader is reading, in their words: the lens everything written for them is written through
- * (the one picked in CanvasState.lens). Goals are open-ended, never finished; "done" is only in old
+ * (the one picked in CanvasState.lens; a librarian's guess only while the reader has set none). Goals are open-ended, never finished; "done" is only in old
  * logs. They form a tree (a narrower goal under a broader one, read together), and each card is
  * noted under one, which is what lights up when a goal is hovered. Rewording one keeps what it was.
  */

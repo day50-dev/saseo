@@ -8,9 +8,21 @@ const goal = (id: string, text: string, extra: Partial<Goal> = {}): Goal => ({ i
 const card = (id: string, parentId = ""): CardItem => ({ kind: "card", id, parentId, x: 0, y: 0, w: 720, stage: "done" });
 
 describe("F-GOAL-LENS: the learner's goal is the lens", () => {
-  test("no goals of theirs: no lens", () => {
-    assert.deepEqual(goalsFor([goal("g", "Understand eigenvectors", { by: "librarian" })], [], card("a")), []);
+  test("no goals at all: no lens", () => {
     assert.equal(goalLens([], [], card("a")), "");
+  });
+  test("nobody has set a goal: the librarian's guess at the card's goal is the lens, said to be a guess", () => {
+    const guess = goal("g", "Understand eigenvectors", { by: "librarian", cards: ["a"] });
+    const items: Item[] = [card("a"), card("b", "a")];
+    assert.deepEqual(goalsFor([guess], items, card("b", "a")).map((x) => x.id), ["g"]);
+    assert.match(goalLens([guess], items, card("b", "a")), /hasn't said[\s\S]*Understand eigenvectors[\s\S]*guess/);
+    // A card with no guessed goal above it: none.
+    assert.deepEqual(goalsFor([guess], [card("z")], card("z")), []);
+  });
+  test("a goal they set always wins over a guess", () => {
+    const guess = goal("g", "Understand eigenvectors", { by: "librarian", cards: ["a"] });
+    const theirs = goal("me", "Use it in civil engineering");
+    assert.deepEqual(goalsFor([guess, theirs], [card("a")], card("b", "a")).map((x) => x.id), ["me"]);
   });
   test("a new card with nothing above it is written for their top goal", () => {
     const g = goal("g", "Make a 3D game");
