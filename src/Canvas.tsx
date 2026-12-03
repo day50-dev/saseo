@@ -2348,10 +2348,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {(close) => (
               <>
                 {!viewOnly && <Tutorials onPick={(id) => (void addTutorial(id), close())} />}
-                <p className="tb-tips small">
-                  Drag a box over what's confusing you · select words to explain them · drop or paste an image · hold Space to pan ·
-                  Ctrl+scroll to zoom
-                </p>
+                <HelpTips />
                 {(admin || !me.accounts) && (
                   <>
                     <hr />
@@ -3534,6 +3531,39 @@ function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) 
 
 
 /** Takes a photo with the camera (on a phone), or picks a picture (elsewhere). */
+/** The ? menu's tips, one per line, for the device in hand: a phone has no Space key or scroll wheel. */
+function HelpTips() {
+  const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+  const tips: [string, string][] = touch
+    ? [
+        ["Explain a part of a picture", "drag a box over it"],
+        ["Explain some words", "press and hold to select them"],
+        ["Add a photo of your work", "+ Add, then Photo"],
+        ["Move around", "drag with two fingers"],
+        ["Zoom", "pinch"],
+      ]
+    : [
+        ["Explain a part of a picture", "drag a box over it"],
+        ["Explain some words", "select them"],
+        ["Add an image", "drop or paste it"],
+        ["Move around", "hold Space and drag"],
+        ["Zoom", "Ctrl + scroll"],
+      ];
+  return (
+    <>
+      <p className="muted small tb-section">Tips</p>
+      <ul className="tb-tips">
+        {tips.map(([what, how]) => (
+          <li key={what}>
+            <span>{what}</span>
+            <span className="muted">{how}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 /** Saseo's tutorials, in the ? menu: each goes on the canvas as a video, to watch and try alongside. */
 function Tutorials({ onPick }: { onPick: (videoId: string) => void }) {
   const [list, setList] = useState<{ videoId: string; title: string; duration: number }[] | null>(null);
