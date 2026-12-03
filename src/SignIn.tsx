@@ -36,7 +36,7 @@ export function SignIn({ providers, anonymous }: { providers: string[]; anonymou
         <a href="/">Back</a>
       </p>
       <section className="card">
-        <h2>{mode === "in" ? "Sign in" : "Saseo is free"}</h2>
+        <h2>{mode === "in" ? "Sign in" : "Saseo is free and unlimited."}</h2>
         {mode === "up" && <p className="signin-free">Create an account to keep your canvases, so you can come back to them from any device.</p>}
         {social.length > 0 && (
           <div className="social">
