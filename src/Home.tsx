@@ -87,6 +87,7 @@ export function Home() {
           Saseo
         </h1>
         <span className="home-links">
+          <a {...linkTo("/pricing")}>Pricing</a>
           {(admin || !me.accounts) && <a {...linkTo("/settings")}>Settings</a>}
           {me.zotero && <a {...linkTo("/zotero")}>Zotero</a>}
           {anonymous && (
@@ -254,6 +255,26 @@ export function Home() {
           github.com/day50-dev/saseo
         </a>
       </footer>
+    </main>
+  );
+}
+
+/** What it costs: nothing. Said plainly, since people expect a catch. */
+export function Pricing() {
+  useEffect(() => {
+    document.title = "Pricing · Saseo";
+  }, []);
+  return (
+    <main className="settings pricing">
+      <header className="home-head">
+        <h1>
+          <a {...linkTo("/")} className="home-logo-link">
+            <Logo />
+            Saseo
+          </a>
+        </h1>
+      </header>
+      <p className="pricing-line">Free. Unlimited. No signup needed.</p>
     </main>
   );
 }

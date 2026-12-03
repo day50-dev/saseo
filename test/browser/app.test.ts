@@ -365,6 +365,17 @@ describe("the home page", () => {
     await p.context().close();
   });
 
+  test("Pricing says what it costs: nothing", async () => {
+    const p = await open("/");
+    await p.getByRole("link", { name: "Pricing" }).click();
+    await p.waitForURL(/\/pricing$/);
+    await p.getByText("Free. Unlimited. No signup needed.").waitFor();
+    await p.getByRole("link", { name: "Saseo" }).click();
+    await p.waitForURL(/\/$/);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
   test("the box at the top starts a canvas with what was typed", async () => {
     const p = await open("/");
     const box = p.locator('.home-start input');

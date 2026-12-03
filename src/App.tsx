@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Canvas } from "./Canvas.tsx";
-import { Home } from "./Home.tsx";
+import { Home, Pricing } from "./Home.tsx";
 import { Join } from "./Join.tsx";
 import { linkTo, useRoute } from "./router.ts";
 import { fetchMe, type Me, MeContext, startAnonymously } from "./session.ts";
@@ -48,6 +48,7 @@ export function App() {
   let page;
   if (route.page === "settings") page = <Settings />;
   else if (route.page === "zotero") page = <ZoteroPage />;
+  else if (route.page === "pricing") page = <Pricing />;
   else if (route.page === "join") page = <Join token={route.token} />;
   // Keyed by id so switching canvases starts fresh: its own view, its own undo history.
   else if (route.page === "canvas") page = <Canvas key={route.id} canvasId={route.id} />;
