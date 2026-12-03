@@ -3202,8 +3202,21 @@ function CanvasName({ name, onRename }: { name: string; onRename: (name: string)
 }
 
 /** Jump to another canvas, start a new one, or go to the list, without leaving the toolbar. */
+/**
+ * Where a dropdown goes on the screen: under its button, kept inside the window. Fixed, not hung
+ * below the toolbar, which on a phone scrolls sideways and would clip it.
+ */
+function dropBelow(button: HTMLElement, align: "left" | "right", width = 300): React.CSSProperties {
+  const r = button.getBoundingClientRect();
+  const vw = window.innerWidth;
+  return align === "right"
+    ? { position: "fixed", top: r.bottom + 6, right: Math.max(8, vw - r.right), left: "auto" }
+    : { position: "fixed", top: r.bottom + 6, left: Math.max(8, Math.min(r.left, vw - width - 8)) };
+}
+
 function CanvasSwitcher({ currentId }: { currentId: string }) {
   const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<React.CSSProperties>({});
   const [list, setList] = useState<CanvasSummary[] | null>(null);
   useEffect(() => {
     if (!open) return;
@@ -3217,11 +3230,11 @@ function CanvasSwitcher({ currentId }: { currentId: string }) {
   const others = (list ?? []).filter((c) => !c.trashedAt && c.id !== currentId);
   return (
     <div className="switcher">
-      <button type="button" className="link switcher-toggle" title="Switch canvas" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="link switcher-toggle" title="Switch canvas" aria-expanded={open} onClick={(e) => (setAt(dropBelow(e.currentTarget, "left")), setOpen(!open))}>
         ▾
       </button>
       {open && (
-        <div className="switcher-menu" role="menu">
+        <div className="switcher-menu" role="menu" style={at}>
           {list === null ? (
             <p className="muted small">Loading…</p>
           ) : (
@@ -3495,6 +3508,7 @@ function relHead(p: Pt, dir: Pt, kind: "arrow" | "bar" | "hollow"): string {
 /** The toolbar's list of bookmarked cards: pick one to go to it. */
 function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -3504,11 +3518,11 @@ function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) 
   }, [open]);
   return (
     <div className="bookmarks" ref={ref}>
-      <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="Cards you bookmarked" onClick={() => setOpen(!open)}>
+      <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="Cards you bookmarked" onClick={(e) => (setAt(dropBelow(e.currentTarget, "right")), setOpen(!open))}>
         Bookmarks · {cards.length}
       </button>
       {open && (
-        <div className="switcher-menu bookmarks-menu" role="menu">
+        <div className="switcher-menu bookmarks-menu" role="menu" style={at}>
           {cards.map((c) => (
             <button
               key={c.id}

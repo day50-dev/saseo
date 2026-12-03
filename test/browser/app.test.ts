@@ -1658,6 +1658,12 @@ describe("F-PHONE: it works on a phone", () => {
       const seen = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".photo-btn, .camera-btn")?.className ?? "", [r.x + r.width / 2, r.y + r.height / 2]);
       assert.match(seen, /photo-btn|camera-btn/, "the menu item is what's at that spot");
     }
+    // The canvas switcher's list, likewise: seen, not clipped by the toolbar.
+    await p.keyboard.press("Escape");
+    await p.locator(".switcher-toggle").click();
+    const item = (await p.locator(".switcher-menu .switcher-item").first().boundingBox())!;
+    const there = await p.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".switcher-menu")), [item.x + item.width / 2, item.y + item.height / 2]);
+    assert.ok(there, "the switcher's list is what's at that spot");
     if (process.env.PHONE_SHOT) await p.screenshot({ path: process.env.PHONE_SHOT });
     await p.context().close();
   });
