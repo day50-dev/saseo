@@ -1654,6 +1654,9 @@ describe("F-PHONE: it works on a phone", () => {
     for (const b of [p.locator(".toolbar .photo-btn"), p.locator(".toolbar .camera-btn")]) {
       const r = (await b.boundingBox())!;
       assert.ok(r.x >= 0 && r.x + r.width <= 375, `on screen: ${JSON.stringify(r)}`);
+      // Really seen there, not clipped by the toolbar (which scrolls sideways on a phone).
+      const seen = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".photo-btn, .camera-btn")?.className ?? "", [r.x + r.width / 2, r.y + r.height / 2]);
+      assert.match(seen, /photo-btn|camera-btn/, "the menu item is what's at that spot");
     }
     if (process.env.PHONE_SHOT) await p.screenshot({ path: process.env.PHONE_SHOT });
     await p.context().close();

@@ -1728,12 +1728,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tb-menu { position: relative; flex-shrink: 0; }
 .tb-caret { font-size: 0.75em; opacity: 0.7; }
 .tb-menu-list {
-  position: absolute; top: calc(100% + 6px); z-index: 1000001; min-width: 240px; max-width: 320px;
+  position: fixed; z-index: 1000001; min-width: 240px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow-y: auto;
   background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column;
 }
-.tb-menu-list.left { left: 0; }
-.tb-menu-list.right { right: 0; }
 .tb-menu-list hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; }
 .tb-menu-list p { margin: 4px 8px 6px; }
 .tb-item {
@@ -1757,5 +1755,5 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .home-links .profile-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-section { margin: 4px 8px 4px; }
 .tutorial-item span:first-child { white-space: normal; }
-.help-menu .tb-menu-list { max-width: 360px; min-width: 300px; }
+.help-menu .tb-menu-list { max-width: min(360px, calc(100vw - 16px)); min-width: min(300px, calc(100vw - 16px)); }
 .forgot-link { display: block; margin-top: 10px; padding: 0; }

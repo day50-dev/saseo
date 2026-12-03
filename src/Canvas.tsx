@@ -3564,6 +3564,15 @@ function Tutorials({ onPick }: { onPick: (videoId: string) => void }) {
 function ToolMenu({ label, title, className = "", align = "left", children }: { label: ReactNode; title: string; className?: string; align?: "left" | "right"; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // Placed on the screen under its button: on a phone the toolbar scrolls sideways, which would
+  // clip a list hanging below it.
+  const [at, setAt] = useState<React.CSSProperties>({});
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const vw = window.innerWidth;
+    setAt(align === "right" ? { top: r.bottom + 6, right: Math.max(8, vw - r.right) } : { top: r.bottom + 6, left: Math.max(8, Math.min(r.left, vw - 260)) });
+    setOpen(!open);
+  };
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
@@ -3579,11 +3588,11 @@ function ToolMenu({ label, title, className = "", align = "left", children }: { 
   }, [open]);
   return (
     <div className={`tb-menu ${className}`} ref={ref}>
-      <button type="button" className={open ? "on tb-menu-toggle" : "secondary tb-menu-toggle"} title={title} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className={open ? "on tb-menu-toggle" : "secondary tb-menu-toggle"} title={title} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
         {label} <span className="tb-caret">▾</span>
       </button>
       {open && (
-        <div className={`tb-menu-list ${align}`} role="menu">
+        <div className={`tb-menu-list ${align}`} role="menu" style={at}>
           {children(() => setOpen(false))}
         </div>
       )}
