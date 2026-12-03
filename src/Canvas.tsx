@@ -471,7 +471,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   redoRef.current = redo;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || !(e.ctrlKey || e.metaKey)) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      // Typing has its own undo, except in an empty box (an emptied canvas puts you in its start box):
+      // there it's the canvas's, so taking everything off can always be undone.
+      const field = e.target as HTMLInputElement | HTMLTextAreaElement | null;
+      const empty = field && (field.tagName === "INPUT" || field.tagName === "TEXTAREA") && !field.value;
+      if (isTyping(e.target) && !empty) return;
       const k = e.key.toLowerCase();
       if (k === "z" && !e.shiftKey) {
         e.preventDefault();

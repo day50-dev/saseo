@@ -65,6 +65,7 @@ before(async () => {
     { id: "far00001", name: "Far", items: [explained("f1", "One", 0, 0, { h: 600 }), explained("f2", "Two", 900, 0, { h: 600 }), explained("f3", "Three", 1800, 0, { h: 600 })] },
     { id: "far00002", name: "Far group", items: [explained("g1", "One", 0, 0, { h: 600 }), explained("g2", "Two", 900, 0, { h: 600 }), explained("g3", "Stays", 1800, 0, { h: 600 })] },
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
+    { id: "pick0002", name: "Pick all", items: [explained("a1", "One", 0, 0), explained("a2", "Two", 900, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
     {
       id: "blks0001",
@@ -1708,6 +1709,29 @@ describe("F-PICK: Shift-drag a box round things to delete them together", () => 
     await p.locator('button[aria-label="Undo"][title^="Undo delete"]').waitFor();
     await p.keyboard.press("Control+z");
     await until(async () => (await state("pick0001")).every((i) => !i.hidden), 5000, "undo brings them back");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("everything taken off comes back with Ctrl+Z, even with the empty canvas's box in focus", async () => {
+    const p = await open("/c/pick0002", 2700, 1000);
+    await p.locator(cardSel("a2")).waitFor();
+    const a1 = (await p.locator(cardSel("a1")).boundingBox())!;
+    const a2 = (await p.locator(cardSel("a2")).boundingBox())!;
+    await p.keyboard.down("Shift");
+    await p.mouse.move(a1.x - 30, a1.y - 30);
+    await p.mouse.down();
+    for (let i = 1; i <= 8; i++) await p.mouse.move(a1.x - 30 + (a2.x + 100 - a1.x + 30) * (i / 8), a1.y - 30 + (a2.y + 60 - a1.y + 30) * (i / 8));
+    await p.mouse.up();
+    await p.keyboard.up("Shift");
+    await p.locator(".picked-bar").getByText("2 selected").waitFor();
+    await p.keyboard.press("Delete");
+    await until(async () => (await state("pick0002")).every((i) => i.hidden), 5000, "both deleted");
+    await p.locator('button[aria-label="Undo"][title^="Undo delete"]').waitFor();
+    // The emptied canvas offers its start box, with the typing in it.
+    await p.locator(".start-box input, .start-box textarea").first().focus();
+    await p.keyboard.press("Control+z");
+    await until(async () => (await state("pick0002")).every((i) => !i.hidden), 5000, "undo brings them back");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
