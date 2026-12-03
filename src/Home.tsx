@@ -104,8 +104,9 @@ export function Home() {
           )}
         </span>
       </header>
-      {/* Two columns: what Saseo is, shown (the video and its own shapes), beside what you do here. On a
-          phone they stack: the video, then the question, then the shapes. */}
+      {/* Two columns: what Saseo is, shown (the video and its own shapes), beside what you do here, the
+          question level with the video. On a phone they stack: the video, the question, your canvases and
+          the examples, then the shapes. */}
       <div className="home-columns">
       <section className="home-show home-video">
         <Explainer open />
@@ -113,7 +114,6 @@ export function Home() {
       <section className="home-show home-about">
         <Intro open />
       </section>
-      <div className="home-engage">
       <section className="home-start">
         <h2>What's confusing you?</h2>
         <StartBox
@@ -136,6 +136,7 @@ export function Home() {
           </button>
         </p>
       </section>
+      <div className="home-rest">
       {error && (
         <p className="error" onClick={() => setError(null)}>
           {error}
