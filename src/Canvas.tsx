@@ -2205,6 +2205,26 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       </main>
     );
 
+  // Everything that happened, in order: beside undo and redo (which step through it), or with the
+  // panels for someone who can only look.
+  const timelineButton = (
+    <button
+      type="button"
+      className={timelineOpen ? "on timeline-btn" : "secondary timeline-btn"}
+      aria-label="Timeline"
+      title="Timeline: everything that happened here, in order. Point at a step to see it on the canvas"
+      onClick={() => {
+        setTimelineOpen(!timelineOpen);
+        setPointed(null);
+      }}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden width="14" height="14">
+        <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+
   return (
     <div className="canvas-page">
       <div className="toolbar">
@@ -2274,6 +2294,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             <button type="button" className="secondary" aria-label="Redo" disabled={!nextRedo} title={nextRedo ? `Redo ${nextRedo.label} (Ctrl+Shift+Z)` : "Nothing to redo"} onClick={redo}>
               ↷
             </button>
+            {timelineButton}
           </div>
         </div>
         )}
@@ -2314,18 +2335,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         )}
         {/* The panel on the side. */}
         <div className="tb-group" role="group" aria-label="Goals">
+          {viewOnly && timelineButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
-          <button
-            type="button"
-            className={timelineOpen ? "on timeline-btn" : "secondary timeline-btn"}
-            title="Everything that happened here, in order: point at a step to see it on the canvas"
-            onClick={() => {
-              setTimelineOpen(!timelineOpen);
-              setPointed(null);
-            }}
-          >
-            Timeline
-          </button>
           <button
             type="button"
             className={goalsOpen ? "on goals-btn" : "secondary goals-btn"}
@@ -2347,8 +2358,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <ToolMenu label="?" className="help-menu" title="How to use Saseo" align="right">
             {(close) => (
               <>
-                {!viewOnly && <Tutorials onPick={(id) => (void addTutorial(id), close())} />}
-                <HelpTips />
+                {/* Help is the tutorials; the written tips stand in until there are some. */}
+                <Tutorials onPick={viewOnly ? undefined : (id) => (void addTutorial(id), close())} />
                 {(admin || !me.accounts) && (
                   <>
                     <hr />
@@ -3589,23 +3600,23 @@ function HelpTips() {
 }
 
 /** Saseo's tutorials, in the ? menu: each goes on the canvas as a video, to watch and try alongside. */
-function Tutorials({ onPick }: { onPick: (videoId: string) => void }) {
+function Tutorials({ onPick }: { onPick?: (videoId: string) => void }) {
   const [list, setList] = useState<{ videoId: string; title: string; duration: number }[] | null>(null);
   useEffect(() => {
     canvasesApi.tutorials().then((r) => setList(r.tutorials), () => setList([]));
   }, []);
-  if (!list?.length) return null;
+  if (list === null) return null;
+  if (!list.length || !onPick) return <HelpTips />;
   const mins = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
   return (
     <>
-      <p className="muted small tb-section">Tutorials: each goes on your canvas as a video</p>
+      <p className="muted small tb-section">Tutorials</p>
       {list.map((t) => (
         <button key={t.videoId} type="button" role="menuitem" className="tb-item tutorial-item" onClick={() => onPick(t.videoId)}>
           <span>{t.title}</span>
           <span className="muted small">{mins(t.duration)}</span>
         </button>
       ))}
-      <hr />
     </>
   );
 }
