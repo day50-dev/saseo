@@ -14,8 +14,8 @@ import Database from "better-sqlite3";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { anonymous } from "better-auth/plugins/anonymous";
-import { transferCanvases } from "./canvas.ts";
-import { moveLink } from "./zotero.ts";
+import { forgetUser, transferCanvases } from "./canvas.ts";
+import { moveLink, unlink } from "./zotero.ts";
 import { isAdmin } from "./admin.ts";
 import { getMigrations } from "better-auth/db/migration";
 
@@ -80,6 +80,16 @@ function options(): BetterAuthOptions {
     // The dev server (5173) proxies to the API, so both origins are ours.
     trustedOrigins: [baseURL, "http://localhost:5173", "http://localhost:8787"],
     emailAndPassword: { enabled: true, minPasswordLength: 8 },
+    // Anyone may delete their own account: its canvases go with it, and its Zotero link is undone.
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          await forgetUser(user.id);
+          await unlink(user.id).catch(() => {});
+        },
+      },
+    },
     socialProviders: social,
     plugins: [
       anonymous({

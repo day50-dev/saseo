@@ -219,22 +219,31 @@ export function Home() {
           </ul>
         </details>
       )}
-      <footer className="home-foot muted small">
-        Saseo is open source under the{" "}
-        <a href="https://github.com/day50-dev/saseo/blob/main/LICENSE" target="_blank" rel="noreferrer">
-          MIT license
-        </a>
-        . Copyright © 2026 DA`/50 ·{" "}
-        <a href="https://github.com/day50-dev/saseo" target="_blank" rel="noreferrer">
-          github.com/day50-dev/saseo
-        </a>
-      </footer>
+      <HomeFooter />
     </main>
   );
 }
 
+/** The foot of the home page and its other pages: the license, the source, privacy and terms. */
+export function HomeFooter() {
+  return (
+    <footer className="home-foot muted small">
+      Saseo is open source under the{" "}
+      <a href="https://github.com/day50-dev/saseo/blob/main/LICENSE" target="_blank" rel="noreferrer">
+        MIT license
+      </a>
+      . Copyright © 2026 DA`/50 ·{" "}
+      <a href="https://github.com/day50-dev/saseo" target="_blank" rel="noreferrer">
+        github.com/day50-dev/saseo
+      </a>
+      <br />
+      <a {...linkTo("/privacy")}>Privacy policy</a> · <a {...linkTo("/terms")}>Terms of use</a>
+    </footer>
+  );
+}
+
 /** The home page's header, on its other pages too: the name (back home), then Pricing, Settings, Zotero and your account. */
-function HomeHeader() {
+export function HomeHeader() {
   const me = useMe();
   const admin = useIsAdmin();
   const anonymous = useIsAnonymous();
@@ -257,7 +266,9 @@ function HomeHeader() {
         )}
         {me.accounts && me.user && !anonymous && (
           <>
-            <span className="muted small">{me.user.email}</span>
+            <a {...linkTo("/account")} className="small" title="Your account">
+              {me.user.email}
+            </a>
             <button type="button" className="link" onClick={signOut}>
               Sign out
             </button>
@@ -293,6 +304,7 @@ export function Pricing() {
           .
         </p>
       </div>
+      <HomeFooter />
     </main>
   );
 }

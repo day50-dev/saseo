@@ -577,6 +577,14 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 /* ---- Accounts ---- */
 .home-links { display: flex; gap: 14px; align-items: baseline; }
 .signin { max-width: 440px; }
+.signin-free { margin: 4px 0 12px; }
+/* The privacy policy and terms: a readable column under the home page's header. */
+.legal-body { max-width: 720px; margin: 32px 0 0; line-height: 1.6; }
+.legal-body h2 { font-size: 28px; margin: 0 0 4px; }
+.legal-body h3 { font-size: 18px; margin: 28px 0 6px; }
+.legal-body li { margin-bottom: 8px; }
+.account-delete { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; max-width: 360px; }
+.account-delete label { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 .signin .social { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .signin .or { text-align: center; margin: 4px 0 0; }
 
@@ -1694,3 +1702,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol-proof { margin-top: 6px; padding-top: 4px; border-top: 1px dashed var(--line); }
 .ol-proof-head { font-size: 12px; font-weight: 600; color: var(--muted); }
 .call-start-mic { margin-left: 8px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--sem-line); background: var(--sem-line); color: var(--card); font-weight: 600; cursor: pointer; }
+.account-delete button.danger { background: var(--fail); border-color: var(--fail); color: #fff; }

@@ -5,6 +5,7 @@ import { Join } from "./Join.tsx";
 import { linkTo, useRoute } from "./router.ts";
 import { fetchMe, type Me, MeContext, startAnonymously } from "./session.ts";
 import { Settings } from "./Settings.tsx";
+import { Account, Privacy, Terms } from "./Legal.tsx";
 import { SignIn } from "./SignIn.tsx";
 import { ZoteroNote, ZoteroPage } from "./Zotero.tsx";
 
@@ -43,12 +44,15 @@ export function App() {
 
   if (error) return <p className="error">Couldn't reach the server: {error}</p>;
   if (!me) return <p className="muted" style={{ padding: 32 }}>Loading…</p>;
-  if (route.page === "signin" || (me.accounts && !me.user)) return <SignIn providers={me.providers} anonymous={Boolean(me.user?.anonymous)} />;
+  if (route.page !== "privacy" && route.page !== "terms" && (route.page === "signin" || (me.accounts && !me.user))) return <SignIn providers={me.providers} anonymous={Boolean(me.user?.anonymous)} />;
 
   let page;
   if (route.page === "settings") page = <Settings />;
   else if (route.page === "zotero") page = <ZoteroPage />;
   else if (route.page === "pricing") page = <Pricing />;
+  else if (route.page === "privacy") page = <Privacy />;
+  else if (route.page === "account") page = <Account />;
+  else if (route.page === "terms") page = <Terms />;
   else if (route.page === "join") page = <Join token={route.token} />;
   // Keyed by id so switching canvases starts fresh: its own view, its own undo history.
   else if (route.page === "canvas") page = <Canvas key={route.id} canvasId={route.id} />;

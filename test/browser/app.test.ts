@@ -399,13 +399,31 @@ describe("the home page", () => {
     await p.context().close();
   });
 
+  test("the privacy policy and terms are a click away at the foot of the page", async () => {
+    const p = await open("/");
+    await p.getByRole("link", { name: "Privacy policy" }).click();
+    await p.waitForURL(/\/privacy$/);
+    await p.getByRole("heading", { name: "Privacy policy" }).waitFor();
+    assert.match(await p.locator(".legal-body").innerText(), /no analytics or tracking/);
+    await p.getByRole("link", { name: "account page" }).click();
+    await p.waitForURL(/\/account$/);
+    await p.getByRole("heading", { name: "Your account" }).waitFor();
+    await p.goBack();
+    await p.getByRole("link", { name: "Terms of use" }).click();
+    await p.waitForURL(/\/terms$/);
+    await p.getByRole("heading", { name: "Terms of use" }).waitFor();
+    assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "the header, as on the home page");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
   test("Pricing says what it costs: nothing", async () => {
     const p = await open("/");
     await p.getByRole("link", { name: "Pricing" }).click();
     await p.waitForURL(/\/pricing$/);
     await p.getByText("Free. Unlimited. No signup needed.").waitFor();
     assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "the header, as on the home page");
-    await p.getByRole("link", { name: "Saseo" }).click();
+    await p.getByRole("link", { name: "Saseo", exact: true }).click();
     await p.waitForURL(/\/$/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
@@ -819,6 +837,7 @@ describe("F-OUTLINE-NESTED: a page's headings nested as the page nests them", ()
     assert.match(await examples.locator(":scope > summary").innerText(), /Matrix examples[\s\S]*Two-dimensional matrix example · Diagonal matrix example/);
     await examples.locator(":scope > summary").click();
     const subs = examples.locator(":scope > .ol-body > .ol-sec");
+    await subs.first().waitFor();
     assert.equal(await subs.count(), 2);
     await subs.nth(1).locator(":scope > summary").click();
     await subs.nth(1).locator(".page-block").waitFor();

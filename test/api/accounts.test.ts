@@ -12,7 +12,7 @@ const env = testEnv(llm.url, {
   LIBRARIAN_AUTH: "on",
   BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-0000",
   ADMIN_PASSWORD: "admin-password-for-tests",
-  SIGNUP_EMAILS: "admin@example.test,reader@example.test,visitor@example.test",
+  SIGNUP_EMAILS: "admin@example.test,reader@example.test,visitor@example.test,leaver@example.test",
 });
 let s: TestServer;
 before(async () => (s = await startServer(env)));
@@ -112,5 +112,25 @@ describe("F-HOST: accounts", () => {
     const again = person();
     assert.equal((await again.send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password })).status, 200);
     assert.ok(((await again.send("GET", "/api/canvases")).body as { id: string }[]).some((c) => c.id === readerCanvas));
+  });
+
+  test("anyone can delete their own account, and the canvases they own go with it", async () => {
+    const leaver = person();
+    assert.equal((await leaver.send("POST", "/api/auth/sign-up/email", { email: "leaver@example.test", password, name: "Leaver" })).status, 200);
+    const theirs = (await leaver.send("POST", "/api/canvases", { name: "Going" })).body.id as string;
+    // The wrong password deletes nothing.
+    assert.notEqual((await leaver.send("POST", "/api/auth/delete-user", { password: "not-my-password" })).status, 200);
+    assert.equal((await leaver.send("GET", `/api/canvases/${theirs}`)).status, 200);
+    assert.equal((await leaver.send("POST", "/api/auth/delete-user", { password })).status, 200);
+    // Gone: signing in fails, and the same email starts over with nothing.
+    const back = person();
+    assert.notEqual((await back.send("POST", "/api/auth/sign-in/email", { email: "leaver@example.test", password })).status, 200);
+    assert.equal((await back.send("POST", "/api/auth/sign-up/email", { email: "leaver@example.test", password, name: "Leaver" })).status, 200);
+    assert.deepEqual(((await back.send("GET", "/api/canvases")).body as { id: string }[]).filter((c) => c.id === theirs), []);
+    assert.equal((await back.send("GET", `/api/canvases/${theirs}`)).status, 404);
+    // Nobody else's canvases were touched.
+    const again = person();
+    await again.send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password });
+    assert.equal((await again.send("GET", `/api/canvases/${readerCanvas}`)).status, 200);
   });
 });

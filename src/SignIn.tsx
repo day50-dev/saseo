@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HomeFooter } from "./Home.tsx";
 import { authClient } from "./session.ts";
 
 const PROVIDER_LABEL: Record<string, string> = { github: "GitHub", google: "Google" };
@@ -36,6 +37,7 @@ export function SignIn({ providers, anonymous }: { providers: string[]; anonymou
       </p>
       <section className="card">
         <h2>{mode === "in" ? "Sign in" : "Create an account"}</h2>
+        {mode === "up" && <p className="signin-free">Saseo is free. An account keeps your canvases, so you can come back to them from any device.</p>}
         {social.length > 0 && (
           <div className="social">
             {social.map((p) => (
@@ -84,6 +86,7 @@ export function SignIn({ providers, anonymous }: { providers: string[]; anonymou
           </div>
         </form>
       </section>
+      <HomeFooter />
     </main>
   );
 }

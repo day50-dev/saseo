@@ -195,6 +195,21 @@ export const transferCanvases = (from: string, to: string) =>
     }
   });
 
+/**
+ * Someone deleting their account: every canvas they own is deleted for good, and they're taken off
+ * the canvases others shared with them. What they added to someone else's canvas stays there.
+ */
+export async function forgetUser(id: string): Promise<void> {
+  const owned = (await listCanvases()).filter((c) => c.owner === id).map((c) => c.id);
+  for (const c of owned) await deleteCanvas(c);
+  await changeIndex((list) => {
+    for (const info of list) {
+      if (info.members?.some((m) => m.id === id)) info.members = info.members.filter((m) => m.id !== id);
+      if (info.seen && id in info.seen) delete info.seen[id];
+    }
+  });
+}
+
 // ---- Sharing ----
 
 /**
