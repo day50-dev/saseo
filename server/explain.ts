@@ -618,8 +618,12 @@ export function explainRegion(store: CanvasStore, cardId: string, images: { mark
     const given = known
       ? `\n\nThe page's own text, as the PDF has it (its math may come out garbled; the picture shows it right):\n${known.slice(0, 16_000)}`
       : "";
+    // Why they're reading decides what the box is about for them: its subject, what its terms mean
+    // here, and which sources to look for. The transcription stays exactly what's written.
+    const lens = await readerNotes(store, card);
+    const lensed = lens ? `\n\n${lens}\nLet it decide "subject", each term's "means" and the "searchQuery"; "transcription" and "pageText" stay exactly as written.` : "";
     const content = [
-      { type: "text" as const, text: `Here is the page and the part I selected.${moment ? `\n\n${moment}` : ""}${exact}${given}` },
+      { type: "text" as const, text: `Here is the page and the part I selected.${moment ? `\n\n${moment}` : ""}${exact}${given}${lensed}` },
       { type: "image_url" as const, image_url: { url: images.marked } },
       { type: "image_url" as const, image_url: { url: images.crop } },
     ];
@@ -1050,6 +1054,7 @@ async function resolveSelection(
   selection: string,
   sentence: string | undefined,
   context: string,
+  lens = "",
 ): Promise<{ concept: string; searchQuery: string; register?: Omit<RegisterNote, "text"> } | null> {
   const config = await loadConfig();
   try {
@@ -1061,6 +1066,8 @@ async function resolveSelection(
           `Selected words: ${selection}`,
           sentence ? `The sentence they are in: ${sentence}` : "",
           context ? `Everything known about where that sentence comes from:\n${context}` : "",
+          // The reader's purpose: what these words mean for them, and what to search for.
+          lens ? `${lens}\nLet it decide the concept, what the words mean here, and the search query.` : "",
         ]
           .filter(Boolean)
           .join("\n"),
@@ -1119,7 +1126,7 @@ export function explainSelection(store: CanvasStore, cardId: string) {
     // gloss ("invisible push") find nothing, while the page topic pulls the search back toward the
     // specialist material. Search for the concept itself, at beginner level.
     await store.update(cardId, { stage: "reading" });
-    const resolved = await resolveSelection(selection, card.context, context);
+    const resolved = await resolveSelection(selection, card.context, context, await readerNotes(store, card));
     // A card in a survey's row keeps the approach's name, as the row lists them.
     const subject = card.branch ? selection : (resolved?.concept ?? selection);
     const quoted = card.context ? `“${selection}” in: ${card.context}` : selection;
