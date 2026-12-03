@@ -2,16 +2,16 @@
 
 Ten short videos, each under a minute: the problem it solves first, then the feature doing it on
 the real site. Narration in the usual voice (Breeze, the Oxford voice), with "Saseo" said "Sahso".
-Each opens with its date, as the other videos do, and ends with a "try it" for the viewer to do on
+Each opens with its title (no date: tutorials stay up a long time), and ends with a "try it" for the viewer to do on
 their own canvas: these play on the canvas like any other video, so they can stop it and do it there.
 
 Each script gives what's **said**, and what's **on screen** in brackets.
 
 ---
 
-## 1. Selecting a term (about 45 s)
+## 1. Understanding a term (about 45 s)
 
-**Said:** Saseo, for December 2026: selecting a term.
+**Said:** Understanding a term.
 You're reading an explanation, and one word stops you. The writer thought it was obvious.
 In Saseo, select the words you don't follow, and they get a card of their own, explained at your
 level, right beside where you found them. Saseo also tells you whether it's a strict term with an
@@ -24,9 +24,9 @@ to the right with its "Term of art" banner; then a selection inside the new card
 
 ---
 
-## 2. Expanding a piece (about 45 s)
+## 2. Asking questions about an idea (about 45 s)
 
-**Said:** Saseo, for December 2026: growing a piece.
+**Said:** Asking questions about an idea.
 Sometimes the whole idea is fine, and it's one line that's too quick.
 Every piece of an explanation has a plus. Press it and pick what you need: why it's true, the steps,
 its parts, or the two sides of it. Or just type what you want, in your own words. If it needs a fact
@@ -39,11 +39,11 @@ typing "where does the 2 come from?" into the box, and the answer growing]
 
 ---
 
-## 3. Goals (about 40 s)
+## 3. Guiding the exploration (about 40 s)
 
-**Said:** Saseo, for December 2026: goals.
+**Said:** Guiding the exploration.
 Reading around a hard subject, it's easy to forget what you were after.
-Open Goals and say it: "understand the proof in section 3". Every card you make is filed under the
+Open Goals and say it: "understand what eigenvectors are good for". Every card you make is filed under the
 goal it serves, so you can see what you've covered and what's still open. Add subgoals as they come
 up, reword them, and check them off when you're done.
 Try it: stop the video and press Goals, at the top of your canvas.
@@ -52,9 +52,9 @@ Try it: stop the video and press Goals, at the top of your canvas.
 
 ---
 
-## 4. Calling the librarian (about 55 s)
+## 4. Focusing hands free (about 55 s)
 
-**Said:** Saseo, for December 2026: calling the librarian.
+**Said:** Focusing hands free.
 Some questions are easier to say than to type, especially while you're looking at something.
 Press Call and just talk. The librarian sees your canvas: what's on it and what you're pointing at.
 Point at a piece and ask "what does this mean?", and it answers out loud. Ask it to find a video or
@@ -67,9 +67,9 @@ caption; "can you find a video on this?" and a video card arriving]
 
 ---
 
-## 5. Asking for a playground (about 45 s)
+## 5. Interactive demonstrations (about 45 s)
 
-**Said:** Saseo, for December 2026: playgrounds.
+**Said:** Interactive demonstrations.
 Some ideas only click when you can push on them and watch what changes.
 Ask for a playground, like "let me play with the quadratic formula", and you get a picture with
 knobs. Drag a knob and the picture moves with it. If a picture comes out broken, Saseo notices and
@@ -80,9 +80,9 @@ Try it: stop the video, press Add, and ask for a playground on something you're 
 
 ---
 
-## 6. Your phone as a camera (about 50 s)
+## 6. Working things through over video (about 50 s)
 
-**Said:** Saseo, for December 2026: your phone's camera.
+**Said:** Working things through over video.
 A lot of real work happens on paper: a derivation, notes from class, an attempt at a problem.
 Press Share, and scan the QR code with your phone. Now your phone's camera is on the canvas. Point it
 at your page and draw a box around the part you want to talk about. Saseo reads your work line by
@@ -95,9 +95,9 @@ around three lines; the card naming the technique]
 
 ---
 
-## 7. Selecting several things (about 35 s)
+## 7. Rearranging your space (about 35 s)
 
-**Said:** Saseo, for December 2026: selecting several things.
+**Said:** Rearranging your space.
 A canvas fills up, and sometimes you want to move or clear a whole corner of it at once.
 Hold Shift and drag a box around the cards you want. Drag any one of them and they all move
 together. Press Delete to take them all off, with everything that hangs from them. Changed your
@@ -109,9 +109,9 @@ Delete; Ctrl+Z]
 
 ---
 
-## 8. Connecting two cards (about 40 s)
+## 8. Comparing two ideas (about 40 s)
 
-**Said:** Saseo, for December 2026: connecting cards.
+**Said:** Comparing two ideas.
 Two ideas you've read about separately might be the same thing, or opposites, or one might lead to
 the other.
 Drag from one card to another and ask: how are they related, how are they different, where do they
@@ -124,9 +124,9 @@ different?"; the answer appearing on the connection]
 
 ---
 
-## 9. Zotero (about 40 s)
+## 9. Reading your Zotero papers (about 40 s)
 
-**Said:** Saseo, for December 2026: Zotero.
+**Said:** Reading your Zotero papers.
 If you keep your papers in Zotero, they should be one click from understanding them.
 Connect your library once, from your profile. Then open any paper in it as a canvas, and Saseo reads
 it with you. Found something worth keeping while you read? Add it to your Zotero library from the
@@ -138,9 +138,9 @@ Zotero" on a source]
 
 ---
 
-## 10. Asking about a moment in a lecture (about 45 s)
+## 10. Understanding a moment in a lecture (about 45 s)
 
-**Said:** Saseo, for December 2026: lectures.
+**Said:** Understanding a moment in a lecture.
 In a recorded lecture, the slide that loses you is gone a second later.
 Put the lecture on the canvas and play it. When something loses you, press Stop here and ask. The
 frame stays on the canvas, with what was being said at that moment. Draw a box around the part of
@@ -152,9 +152,9 @@ formula; the card]
 
 ---
 
-### Spare: a paper as an outline (about 45 s)
+### Spare: Finding your way around a paper (about 45 s)
 
-**Said:** Saseo, for December 2026: reading a paper.
+**Said:** Finding your way around a paper.
 A long paper is a wall of headings: you can't see where the main result is or what proves what.
 Give Saseo the PDF and it reads all of it. It lays the paper out as an outline: sections, the
 theorems and lemmas in each with a few plain words about what each says, and each proof beside what
@@ -162,3 +162,16 @@ it proves. Open any part to read it, reshaped into steps, parts and facts.
 Try it: stop the video, press Add, and give it a PDF of a paper you're reading.
 
 **On screen:** [a PDF dropped on the canvas; the outline; opening a section; a theorem with its proof]
+
+---
+
+## Making them
+
+Each tutorial is recorded for real on saseo.app as a demo visitor, and cut to its narration:
+
+- `lines.json`: every line of narration.
+- `tut_rec.mjs <scene>`: records one take (`CID`, `NEW` or `COPY=1` pick the canvas).
+- `tut_compose.py cuts/tNN.json out/saseo-tutNN.mp4`: cuts the takes to the narration, and writes the captions.
+- `publish.sh NN`: copies a finished one, with its poster, title and captions, to the server's `data/videos/`, where the ? menu lists it.
+
+The work folder also holds `state.json` (the demo visitor), `retime.py`, `pw/` and `cam.y4m` (the stand-in camera), as for the explainer.

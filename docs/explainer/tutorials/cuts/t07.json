@@ -1,0 +1,8 @@
+{"take": "t07-arrange", "groups": [
+ {"lines": ["t07_01", "t07_02"], "shots": [[0.5, 3.4, null]]},
+ {"lines": ["t07_03"], "shots": [[3.4, 7.0, null]]},
+ {"lines": ["t07_04"], "shots": [[9.0, 13.6, null]]},
+ {"lines": ["t07_05"], "shots": [[13.6, 15.9, null]]},
+ {"lines": ["t07_06", "t07_07"], "shots": [[15.9, 18.0, null]]},
+ {"lines": ["t07_08"], "shots": [[18.0, 19.1, null]]}
+]}
