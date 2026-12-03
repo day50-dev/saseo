@@ -480,12 +480,11 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 /* The question takes the video's height: the heading at its top, the empty-canvas link at its bottom. */
 .home-columns .home-start { grid-area: start; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 20px; min-width: 0; }
 @media (min-width: 961px) {
-  /* Bigger, to fill the video's height rather than leave gaps. */
-  .home-columns .home-start h2 { font-size: 38px; line-height: 1.15; margin: 0; }
-  .home-columns .home-start .start-box.big { max-width: none; margin: 0; }
-  .home-columns .home-start .start-box.big input { padding: 20px 20px !important; font-size: 20px; }
-  .home-columns .home-start p { max-width: none; font-size: 17px; }
-  .home-columns .home-start .new-canvas { font-size: 17px; margin-top: 14px; }
+  /* The question at its usual size, centered in the video's height with room around it. */
+  .home-columns .home-start { justify-content: center; }
+  .home-columns .home-start h2 { margin: 0 0 26px; }
+  .home-columns .home-start .start-box.big { max-width: none; margin: 0 0 22px; }
+  .home-columns .home-start p { max-width: none; }
 }
 .home-columns .home-start { margin-top: 0; }
 .explainer-video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; margin-bottom: 20px; }
