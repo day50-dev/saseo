@@ -504,6 +504,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .canvas-pager { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .canvas-pager button { padding: 3px 10px; font-size: 13px; }
 .pricing-line { font-size: clamp(30px, 6vw, 56px); font-weight: 700; line-height: 1.2; margin: 18vh 0 0; }
+.pricing-more { max-width: 640px; margin-top: 32px; font-size: 18px; line-height: 1.6; }
 .home-logo-link { color: inherit; text-decoration: none; }
 .home-canvases-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
 .home-canvases-head h2 { margin: 0; white-space: nowrap; }

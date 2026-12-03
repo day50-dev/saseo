@@ -275,6 +275,22 @@ export function Pricing() {
         </h1>
       </header>
       <p className="pricing-line">Free. Unlimited. No signup needed.</p>
+      <div className="pricing-more">
+        <p>
+          <strong>Saseo</strong> is a free educational service. We use 20–40 billion parameter open weights models. You can{" "}
+          <a href="https://github.com/day50-dev/saseo" target="_blank" rel="noreferrer">
+            self-host
+          </a>{" "}
+          if you want it hooked up to Claude or OpenAI.
+        </p>
+        <p>
+          We currently do not have any paid services and are not accepting money. Use it for free, unlimited, and{" "}
+          <a href="https://github.com/day50-dev/saseo/issues" target="_blank" rel="noreferrer">
+            tell us what you think
+          </a>
+          .
+        </p>
+      </div>
     </main>
   );
 }
