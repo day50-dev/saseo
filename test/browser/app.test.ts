@@ -1141,6 +1141,7 @@ describe("F-NOTES: notes on the canvas", () => {
   test("a note being written has Cancel on the left and Save on the right", async () => {
     const p = await open("/c/note0001");
     await p.locator(cardSel("n1")).waitFor();
+    await p.locator(".add-menu .tb-menu-toggle").click();
     await p.locator(".note-add-btn").click();
     const edit = p.locator(".note-edit");
     await edit.fill("Check the 1974 constitution");
@@ -1166,6 +1167,7 @@ describe("F-NOTES: notes on the canvas", () => {
   test("Escape drops a note that was never written", async () => {
     const p = await open("/c/note0001");
     await p.locator(cardSel("n1")).waitFor();
+    await p.locator(".add-menu .tb-menu-toggle").click();
     await p.locator(".note-add-btn").click();
     await p.locator(".note-edit").waitFor();
     await p.keyboard.press("Escape");
@@ -1252,6 +1254,7 @@ describe("F-CAMERA: the live camera on the canvas", () => {
   test("Camera puts it on the canvas like a video; Stop here and ask snaps a photo beside it to box; Flip, and it resizes", async () => {
     const p = await open("/c/camr0001", 1600, 1000);
     await p.locator(cardSel("c1")).waitFor();
+    await p.locator(".add-menu .tb-menu-toggle").click();
     await p.locator(".camera-btn").click();
     const cam = p.locator(".camera-item");
     await cam.waitFor();
@@ -1298,6 +1301,7 @@ describe("F-LIVE: one canvas on a phone and a desktop", () => {
     await phone.locator(cardSel("l1")).waitFor();
     await desk.locator(cardSel("l1")).waitFor();
     // The phone puts its camera on the canvas: the desktop sees the camera appear, then its stills.
+    await phone.locator(".add-menu .tb-menu-toggle").click();
     await phone.locator(".camera-btn").click();
     await phone.waitForFunction(() => (document.querySelector(".camera-item video.camera-live") as HTMLVideoElement | null)?.videoWidth! > 0);
     const remote = desk.locator(".camera-item .camera-remote img");
@@ -1642,7 +1646,11 @@ describe("F-PHONE: it works on a phone", () => {
     const p = await open("/c/diag0001", 375, 812);
     await p.locator(cardSel("eig")).waitFor();
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
-    // Photo and Camera are in reach without scrolling the toolbar: right after the logo.
+    // Photo and Camera are in reach without scrolling the toolbar: in Add, right after the logo.
+    const add = p.locator(".add-menu .tb-menu-toggle");
+    const r0 = (await add.boundingBox())!;
+    assert.ok(r0.x >= 0 && r0.x + r0.width <= 375, `Add on screen: ${JSON.stringify(r0)}`);
+    await add.click();
     for (const b of [p.locator(".toolbar .photo-btn"), p.locator(".toolbar .camera-btn")]) {
       const r = (await b.boundingBox())!;
       assert.ok(r.x >= 0 && r.x + r.width <= 375, `on screen: ${JSON.stringify(r)}`);

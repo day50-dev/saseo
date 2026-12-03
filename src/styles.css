@@ -1723,3 +1723,35 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .profile-deleting li p { margin: 4px 0 0; }
 .profile-deleting button.secondary.danger { border-color: var(--fail); color: var(--fail); }
 .account-delete label .muted { font-weight: normal; }
+
+/* Toolbar menus (Add, Arrange, ?): a button with a short list under it. */
+.tb-menu { position: relative; flex-shrink: 0; }
+.tb-caret { font-size: 0.75em; opacity: 0.7; }
+.tb-menu-list {
+  position: absolute; top: calc(100% + 6px); z-index: 1000001; min-width: 240px; max-width: 320px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column;
+}
+.tb-menu-list.left { left: 0; }
+.tb-menu-list.right { right: 0; }
+.tb-menu-list hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; }
+.tb-menu-list p { margin: 4px 8px 6px; }
+.tb-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 7px 8px; border: none; border-radius: 6px;
+  background: none; color: var(--text); text-decoration: none; text-align: left; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.tb-item:hover:not(:disabled) { background: var(--on); }
+.tb-item:disabled { opacity: 0.45; cursor: default; }
+.tb-item kbd { font-size: 11px; opacity: 0.7; }
+.tb-item.photo-btn svg { display: none; }
+.tb-tips { line-height: 1.6; white-space: normal; }
+.toolbar .tb-group .tb-item.add-btn { font-weight: 500; }
+.toolbar .add-menu .tb-menu-toggle { font-weight: 600; }
+.tb-menu-list .tb-item.photo-btn { border: none; border-radius: 6px; padding: 7px 8px; font-size: 14px; color: var(--text); }
+.tb-menu-list .tb-item.photo-btn:hover { background: var(--on); }
+
+/* The home page's header on one row: the name on the left, Pricing and your profile on the right. */
+.home-head { flex-wrap: nowrap; align-items: center; }
+.home-head h1 { flex-shrink: 0; }
+.home-links { flex-wrap: nowrap; min-width: 0; justify-content: flex-end; }
+.home-links .profile-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

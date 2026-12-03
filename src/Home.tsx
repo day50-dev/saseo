@@ -6,7 +6,7 @@ import { canvasesApi } from "./canvasApi.ts";
 import type { Example } from "./examples.ts";
 import { SemShapes } from "./SemShapes.tsx";
 import { linkTo, navigate } from "./router.ts";
-import { signOut, useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
+import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 
 /** Canvases listed at once on the home page; the rest are a page away. */
 const PER_PAGE = 10;
@@ -243,7 +243,7 @@ export function HomeFooter() {
   );
 }
 
-/** The home page's header, on its other pages too: the name (back home), then Pricing, Settings, Zotero and your account. */
+/** The home page's header, on its other pages too: the name (back home), then Pricing, Settings, and your profile (or signing up). */
 export function HomeHeader() {
   const me = useMe();
   const admin = useIsAdmin();
@@ -259,21 +259,15 @@ export function HomeHeader() {
       <span className="home-links">
         <a {...linkTo("/pricing")}>Pricing</a>
         {(admin || !me.accounts) && <a {...linkTo("/settings")}>Settings</a>}
-        {me.zotero && <a {...linkTo("/zotero")}>Zotero</a>}
         {anonymous && (
           <span className="save-link">
             <a {...linkTo("/signup")}>Sign up</a> <span className="muted">|</span> <a {...linkTo("/signin")}>Sign in</a>
           </span>
         )}
         {me.accounts && me.user && !anonymous && (
-          <>
-            <a {...linkTo("/profile")} className="small" title="Your profile">
-              {me.user.email}
-            </a>
-            <button type="button" className="link" onClick={signOut}>
-              Sign out
-            </button>
-          </>
+          <a {...linkTo("/profile")} className="profile-link" title="Your profile: your name, Zotero, signing out, deleting">
+            {me.user.email}
+          </a>
         )}
       </span>
     </header>

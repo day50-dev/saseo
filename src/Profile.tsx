@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { canvasesApi } from "./canvasApi.ts";
 import { HomeFooter, HomeHeader } from "./Home.tsx";
 import { linkTo } from "./router.ts";
-import { authClient, fetchMe, type Me, useIsAnonymous, useMe } from "./session.ts";
+import { authClient, fetchMe, type Me, signOut, useIsAnonymous, useMe } from "./session.ts";
 import { connectZotero } from "./Zotero.tsx";
 
 const PROVIDER: Record<string, string> = { credential: "email and password", google: "Google", github: "GitHub" };
@@ -124,6 +124,11 @@ export function Profile() {
                 <span className="muted">Email</span> {me.user!.email}
               </p>
               {via.length > 0 && <p className="muted small">You sign in with {via.join(" or ")}.</p>}
+              <p>
+                <button type="button" className="secondary" onClick={() => void signOut()}>
+                  Sign out
+                </button>
+              </p>
               <p className="muted small">
                 Your picture comes from{" "}
                 <a href="https://gravatar.com" target="_blank" rel="noreferrer">

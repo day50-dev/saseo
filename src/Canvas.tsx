@@ -4,7 +4,7 @@ import type { MarkFor } from "./marks.ts";
 import { Logo } from "./Logo.tsx";
 import { TimelinePanel } from "./Timeline.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
@@ -2203,45 +2203,47 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {viewOnly ? "View only" : "Shared with you"}
           </span>
         )}
-        {(admin || !me.accounts) && (
-          <a {...linkTo("/settings")} className="muted small">
-            Settings
-          </a>
-        )}
         {anonymous && (
           <span className="save-link">
             <a {...linkTo("/signup")}>Sign up</a> <span className="muted">|</span> <a {...linkTo("/signin")}>Sign in</a>
           </span>
         )}
-        <span className="muted small hint">
-          Drop or paste an image · drag a box over what's confusing you · hold Space to pan · Ctrl+scroll to zoom
-        </span>
         <span className="spacer" />
         {/* Making: what goes on the canvas, the call that does it with you, and taking it back. */}
         {!viewOnly && (
         <div className="tb-group tb-make" role="group" aria-label="Add to the canvas">
-          <PhotoButton onPhoto={addPhoto} />
-          <button type="button" className="secondary camera-btn" title="Put your camera on the canvas, live: hold your paper up to it and snap what you want explained" onClick={addCamera}>
-            Camera
-          </button>
-          {/* Always in its place: on an empty canvas the start box is already open in the middle, so it's only disabled. */}
-          <button
-            type="button"
-            className={dockOpen && shown.length > 0 ? "add-btn on" : "secondary add-btn"}
-            disabled={shown.length === 0}
-            title={shown.length ? "Add a link, a PDF, a video, a question, or papers from arXiv (+)" : "The canvas is empty: start in the box in the middle"}
-            onClick={() => setDockOpen(!dockOpen)}
-          >
-            + Add <kbd>+</kbd>
-          </button>
-          <button
-            type="button"
-            className="secondary note-add-btn"
-            title={selected ? "Leave a note about what's selected (N)" : "Leave a note on the canvas (N)"}
-            onClick={startNote}
-          >
-            ✎ Note <kbd>N</kbd>
-          </button>
+          {/* Everything that puts something on the canvas, in one menu. */}
+          <ToolMenu label="+ Add" className="add-menu" title="Put something on the canvas">
+            {(close) => (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-item add-btn"
+                  disabled={shown.length === 0}
+                  title={shown.length ? "Add a link, a PDF, a video, a question, or papers from arXiv (+)" : "The canvas is empty: start in the box in the middle"}
+                  onClick={() => (setDockOpen(true), close())}
+                >
+                  <span>Link, PDF, video or question</span>
+                  <kbd>+</kbd>
+                </button>
+                <PhotoButton onPhoto={(f) => (addPhoto(f), close())} className="tb-item" label="Photo" />
+                <button type="button" role="menuitem" className="tb-item camera-btn" title="Put your camera on the canvas, live: hold your paper up to it and snap what you want explained" onClick={() => (addCamera(), close())}>
+                  <span>Camera</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-item note-add-btn"
+                  title={selected ? "Leave a note about what's selected (N)" : "Leave a note on the canvas (N)"}
+                  onClick={() => (startNote(), close())}
+                >
+                  <span>Note</span>
+                  <kbd>N</kbd>
+                </button>
+              </>
+            )}
+          </ToolMenu>
 
           {canCall && (
             <button type="button" className={calling ? "on call-btn" : "secondary call-btn"} title="Talk with the librarian while you point at things" onClick={() => setCalling(!calling)}>
@@ -2267,28 +2269,30 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         {/* Arranging: what's in front of what, and pulling apart what overlaps. */}
         {!viewOnly && (
         <div className="tb-group" role="group" aria-label="Arrange">
-          <div className="stacking" role="group" aria-label="Stacking order">
-            {(
-              [
-                ["front", "⤒", "Bring to front (Ctrl+Shift+])"],
-                ["forward", "↑", "Bring forward (Ctrl+])"],
-                ["backward", "↓", "Send backward (Ctrl+[)"],
-                ["back", "⤓", "Send to back (Ctrl+Shift+[)"],
-              ] as const
-            ).map(([op, icon, label]) => (
-              <button key={op} type="button" className="secondary" disabled={!selected} title={selected ? label : `${label}: select a card or an image's grip first`} onClick={() => restack(op)}>
-                {icon}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="secondary untangle"
-            title="Push overlapping cards down so nothing overlaps (Ctrl+Z undoes it)"
-            onClick={untangle}
-          >
-            Untangle
-          </button>
+          <ToolMenu label="Arrange" className="arrange-menu" title="What's in front of what, and pulling apart what overlaps">
+            {(close) => (
+              <>
+                <button type="button" role="menuitem" className="tb-item untangle" title="Push overlapping cards down so nothing overlaps (Ctrl+Z undoes it)" onClick={() => (void untangle(), close())}>
+                  <span>Untangle overlapping cards</span>
+                </button>
+                <hr />
+                {!selected && <p className="muted small">Select a card or an image's grip to move it in front or behind.</p>}
+                {(
+                  [
+                    ["front", "Bring to front", "Ctrl+Shift+]"],
+                    ["forward", "Bring forward", "Ctrl+]"],
+                    ["backward", "Send backward", "Ctrl+["],
+                    ["back", "Send to back", "Ctrl+Shift+["],
+                  ] as const
+                ).map(([op, label, keys]) => (
+                  <button key={op} type="button" role="menuitem" className="tb-item" disabled={!selected} onClick={() => (restack(op), close())}>
+                    <span>{label}</span>
+                    <kbd>{keys}</kbd>
+                  </button>
+                ))}
+              </>
+            )}
+          </ToolMenu>
         </div>
         )}
         {/* The panel on the side. */}
@@ -2323,6 +2327,24 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               Share{members.length ? ` · ${members.length}` : ""}
             </button>
           )}
+          <ToolMenu label="?" className="help-menu" title="How to use Saseo" align="right">
+            {() => (
+              <>
+                <p className="tb-tips small">
+                  Drag a box over what's confusing you · select words to explain them · drop or paste an image · hold Space to pan ·
+                  Ctrl+scroll to zoom
+                </p>
+                {(admin || !me.accounts) && (
+                  <>
+                    <hr />
+                    <a role="menuitem" className="tb-item" {...linkTo("/settings")}>
+                      <span>Settings</span>
+                    </a>
+                  </>
+                )}
+              </>
+            )}
+          </ToolMenu>
         </div>
       </div>
       {changes && changes.length > 0 && !reviewing && (
@@ -3492,9 +3514,43 @@ function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) 
 
 
 /** Takes a photo with the camera (on a phone), or picks a picture (elsewhere). */
-function PhotoButton({ onPhoto, label = "Photo" }: { onPhoto: (f: File) => void; label?: string }) {
+/**
+ * A toolbar button that opens a short menu under it; a click outside or Escape closes it, and each
+ * item closes it when chosen (`close`).
+ */
+function ToolMenu({ label, title, className = "", align = "left", children }: { label: ReactNode; title: string; className?: string; align?: "left" | "right"; children: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
   return (
-    <label className="secondary photo-btn" title="Take a photo of your work (or pick one), then box the part to explain or look at">
+    <div className={`tb-menu ${className}`} ref={ref}>
+      <button type="button" className={open ? "on tb-menu-toggle" : "secondary tb-menu-toggle"} title={title} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {label} <span className="tb-caret">▾</span>
+      </button>
+      {open && (
+        <div className={`tb-menu-list ${align}`} role="menu">
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PhotoButton({ onPhoto, label = "Photo", className = "secondary" }: { onPhoto: (f: File) => void; label?: string; className?: string }) {
+  return (
+    <label className={`${className} photo-btn`} title="Take a photo of your work (or pick one), then box the part to explain or look at">
       <svg viewBox="0 0 16 16" aria-hidden>
         <path d="M2 5h2.5l1.2-1.8h4.6L11.5 5H14v8H2z" />
         <circle cx="8" cy="9" r="2.4" />
