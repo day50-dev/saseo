@@ -1703,3 +1703,21 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol-proof-head { font-size: 12px; font-weight: 600; color: var(--muted); }
 .call-start-mic { margin-left: 8px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--sem-line); background: var(--sem-line); color: var(--card); font-weight: 600; cursor: pointer; }
 .account-delete button.danger { background: var(--fail); border-color: var(--fail); color: #fff; }
+
+/* Your profile: who you are, what's connected, and the places to delete things. */
+.profile-who { display: flex; gap: 20px; align-items: flex-start; margin: 8px 0 8px; }
+.profile-picture { border-radius: 50%; flex: none; background: var(--line); }
+.profile-who p { margin: 6px 0; }
+.profile-name { display: flex; gap: 10px; align-items: flex-end; }
+.profile-name label { display: flex; flex-direction: column; gap: 4px; }
+.profile-name input { min-width: 220px; }
+.profile-note { color: var(--ok, inherit); }
+.profile-connections, .profile-deleting { list-style: none; padding: 0; margin: 0; }
+.profile-connections li { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.profile-connections li strong { min-width: 110px; }
+.profile-actions { display: flex; gap: 14px; margin-left: auto; }
+.profile-deleting li { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-start; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.profile-deleting li > div { flex: 1 1 280px; }
+.profile-deleting li p { margin: 4px 0 0; }
+.profile-deleting button.secondary.danger { border-color: var(--fail); color: var(--fail); }
+.account-delete label .muted { font-weight: normal; }

@@ -1,7 +1,7 @@
 // A tiny path router: canvases live at /c/<id>, which is stable and bookmarkable.
 import { useEffect, useState } from "react";
 
-export type Route = { page: "home" } | { page: "canvas"; id: string } | { page: "settings" } | { page: "zotero" } | { page: "pricing" } | { page: "privacy" } | { page: "account" } | { page: "terms" } | { page: "signin" } | { page: "join"; token: string } | { page: "missing" };
+export type Route = { page: "home" } | { page: "canvas"; id: string } | { page: "settings" } | { page: "zotero" } | { page: "pricing" } | { page: "privacy" } | { page: "profile" } | { page: "terms" } | { page: "signin" } | { page: "join"; token: string } | { page: "missing" };
 
 export function parse(path: string): Route {
   if (path === "/" || path === "") return { page: "home" };
@@ -9,7 +9,7 @@ export function parse(path: string): Route {
   if (path === "/zotero") return { page: "zotero" };
   if (path === "/pricing") return { page: "pricing" };
   if (path === "/privacy") return { page: "privacy" };
-  if (path === "/account") return { page: "account" };
+  if (path === "/profile" || path === "/account") return { page: "profile" };
   if (path === "/terms") return { page: "terms" };
   if (path === "/signin" || path === "/signup") return { page: "signin" };
   // A share link may carry the canvas's name after the token, for people to read: it's ignored.

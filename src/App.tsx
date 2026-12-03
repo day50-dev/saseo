@@ -5,7 +5,8 @@ import { Join } from "./Join.tsx";
 import { linkTo, useRoute } from "./router.ts";
 import { fetchMe, type Me, MeContext, startAnonymously } from "./session.ts";
 import { Settings } from "./Settings.tsx";
-import { Account, Privacy, Terms } from "./Legal.tsx";
+import { Privacy, Terms } from "./Legal.tsx";
+import { Profile } from "./Profile.tsx";
 import { SignIn } from "./SignIn.tsx";
 import { ZoteroNote, ZoteroPage } from "./Zotero.tsx";
 
@@ -51,7 +52,7 @@ export function App() {
   else if (route.page === "zotero") page = <ZoteroPage />;
   else if (route.page === "pricing") page = <Pricing />;
   else if (route.page === "privacy") page = <Privacy />;
-  else if (route.page === "account") page = <Account />;
+  else if (route.page === "profile") page = <Profile />;
   else if (route.page === "terms") page = <Terms />;
   else if (route.page === "join") page = <Join token={route.token} />;
   // Keyed by id so switching canvases starts fresh: its own view, its own undo history.

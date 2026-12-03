@@ -266,7 +266,7 @@ export function HomeHeader() {
         )}
         {me.accounts && me.user && !anonymous && (
           <>
-            <a {...linkTo("/account")} className="small" title="Your account">
+            <a {...linkTo("/profile")} className="small" title="Your profile">
               {me.user.email}
             </a>
             <button type="button" className="link" onClick={signOut}>

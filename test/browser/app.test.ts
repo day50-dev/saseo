@@ -405,9 +405,9 @@ describe("the home page", () => {
     await p.waitForURL(/\/privacy$/);
     await p.getByRole("heading", { name: "Privacy policy" }).waitFor();
     assert.match(await p.locator(".legal-body").innerText(), /no analytics or tracking/);
-    await p.getByRole("link", { name: "account page" }).click();
-    await p.waitForURL(/\/account$/);
-    await p.getByRole("heading", { name: "Your account" }).waitFor();
+    await p.getByRole("link", { name: "profile", exact: true }).click();
+    await p.waitForURL(/\/profile$/);
+    await p.getByRole("heading", { name: "Your profile" }).waitFor();
     await p.goBack();
     await p.getByRole("link", { name: "Terms of use" }).click();
     await p.waitForURL(/\/terms$/);

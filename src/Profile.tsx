@@ -1,0 +1,224 @@
+// Your profile: who you are on Saseo (name, email, picture), what you've connected it to, and the
+// places to delete things: a connection, all your canvases, or your account.
+import { useEffect, useState } from "react";
+import { canvasesApi } from "./canvasApi.ts";
+import { HomeFooter, HomeHeader } from "./Home.tsx";
+import { linkTo } from "./router.ts";
+import { authClient, fetchMe, type Me, useIsAnonymous, useMe } from "./session.ts";
+import { connectZotero } from "./Zotero.tsx";
+
+const PROVIDER: Record<string, string> = { credential: "email and password", google: "Google", github: "GitHub" };
+
+/** The Gravatar for an email address (a picture people set at gravatar.com), or a plain silhouette. */
+async function gravatar(email: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.trim().toLowerCase())));
+  const hash = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `https://gravatar.com/avatar/${hash}?s=160&d=mp`;
+}
+
+export function Profile() {
+  const me = useMe();
+  const anonymous = useIsAnonymous();
+  const signedIn = Boolean(me.accounts && me.user && !anonymous);
+  // Zotero changes here (disconnecting): the header and this page follow what the server says now.
+  const [zotero, setZotero] = useState<Me["zotero"]>(me.zotero);
+  const [picture, setPicture] = useState("");
+  const [name, setName] = useState(me.user?.name ?? "");
+  const [savedName, setSavedName] = useState(me.user?.name ?? "");
+  const [via, setVia] = useState<string[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = "Your profile · Saseo";
+    if (signedIn && me.user?.email) void gravatar(me.user.email).then(setPicture, () => {});
+    if (signedIn)
+      void authClient.listAccounts().then((r) => setVia((r.data ?? []).map((a: { providerId: string }) => PROVIDER[a.providerId] ?? a.providerId)), () => {});
+  }, [signedIn, me.user?.email]);
+
+  const run = async (what: string, fn: () => Promise<void>) => {
+    setBusy(what);
+    setError(null);
+    setNote(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveName = () =>
+    run("name", async () => {
+      const res = await authClient.updateUser({ name: name.trim() });
+      if (res.error) throw new Error(res.error.message ?? "Couldn't change your name.");
+      setSavedName(name.trim());
+      setNote("Your name is changed.");
+    });
+
+  const disconnectZotero = () =>
+    run("zotero", async () => {
+      if (!window.confirm("Disconnect your Zotero library? Saseo will no longer be able to read it or add to it.")) return;
+      const r = await fetch("/api/zotero", { method: "DELETE" });
+      if (!r.ok) throw new Error("Couldn't disconnect Zotero.");
+      setZotero((await fetchMe()).zotero);
+      setNote("Zotero is disconnected.");
+    });
+
+  const deleteCanvases = () =>
+    run("canvases", async () => {
+      const mine = (await canvasesApi.list()).filter((c) => c.role === "owner");
+      if (!mine.length) return void setNote("You don't have any canvases.");
+      if (!window.confirm(`Delete all ${mine.length} of your canvases, and everything on them, for good? This can't be undone.`)) return;
+      for (const c of mine) await canvasesApi.remove(c.id);
+      setNote(`Deleted ${mine.length} ${mine.length === 1 ? "canvas" : "canvases"}.`);
+    });
+
+  const deleteAccount = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run("account", async () => {
+      if (!window.confirm("Delete your account and every canvas you own, for good? This can't be undone.")) return;
+      const res = await authClient.deleteUser(password ? { password } : {});
+      if (res.error)
+        throw new Error(
+          /session/i.test(res.error.message ?? "")
+            ? "For your safety, sign out and sign in again, then delete your account within a day."
+            : (res.error.message ?? "That didn't work."),
+        );
+      location.href = "/";
+    });
+  };
+
+  return (
+    <main className="settings home legal profile">
+      <HomeHeader />
+      <article className="legal-body">
+        <h2>Your profile</h2>
+
+        {signedIn ? (
+          <section className="profile-who">
+            {picture && <img className="profile-picture" src={picture} alt="" width={80} height={80} />}
+            <div>
+              <form
+                className="profile-name"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void saveName();
+                }}
+              >
+                <label>
+                  <span>Name</span>
+                  <input value={name} autoComplete="name" maxLength={80} onChange={(e) => setName(e.target.value)} />
+                </label>
+                {name.trim() && name.trim() !== savedName && (
+                  <button type="submit" disabled={busy === "name"}>
+                    Save
+                  </button>
+                )}
+              </form>
+              <p className="muted small">People you share a canvas with see this name.</p>
+              <p>
+                <span className="muted">Email</span> {me.user!.email}
+              </p>
+              {via.length > 0 && <p className="muted small">You sign in with {via.join(" or ")}.</p>}
+              <p className="muted small">
+                Your picture comes from{" "}
+                <a href="https://gravatar.com" target="_blank" rel="noreferrer">
+                  Gravatar
+                </a>
+                , by your email address; change it there.
+              </p>
+            </div>
+          </section>
+        ) : (
+          <p>
+            You haven't made an account, so your canvases are tied to this browser. <a {...linkTo("/signup")}>Sign up</a> to keep them
+            on any device; it's free.
+          </p>
+        )}
+
+        {note && <p className="profile-note">{note}</p>}
+        {error && <p className="fail">{error}</p>}
+
+        <h3>Connections</h3>
+        <ul className="profile-connections">
+          <li>
+            <strong>Zotero</strong>
+            {zotero?.linked ? (
+              <>
+                <span className="muted">
+                  Connected as {zotero.linked}
+                  {zotero.readOnly ? " (it can only read)" : ""}
+                </span>
+                <span className="profile-actions">
+                  <a {...linkTo("/zotero")}>Open your library</a>
+                  <button type="button" className="link danger" disabled={busy === "zotero"} onClick={() => void disconnectZotero()}>
+                    Disconnect
+                  </button>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="muted">Not connected</span>
+                <span className="profile-actions">
+                  {zotero?.signIn ? (
+                    <button type="button" className="link" onClick={() => connectZotero("/profile")}>
+                      Connect
+                    </button>
+                  ) : (
+                    <a {...linkTo("/zotero")}>Connect</a>
+                  )}
+                </span>
+              </>
+            )}
+          </li>
+          <li>
+            <strong>Google Docs</strong>
+            <span className="muted">Coming later</span>
+          </li>
+        </ul>
+
+        <h3>Deleting</h3>
+        <ul className="profile-deleting">
+          <li>
+            <div>
+              <strong>All your canvases</strong>
+              <p className="muted small">
+                Every canvas you own, and everything on them, for good. You can also delete them one at a time from the{" "}
+                <a {...linkTo("/")}>home page</a>.
+              </p>
+            </div>
+            <button type="button" className="secondary danger" disabled={busy === "canvases"} onClick={() => void deleteCanvases()}>
+              Delete all my canvases
+            </button>
+          </li>
+          {signedIn && (
+            <li>
+              <div>
+                <strong>Your account</strong>
+                <p className="muted small">
+                  Your account and every canvas you own, for good. What you added to a canvas someone else shared with you stays on
+                  theirs.
+                </p>
+              </div>
+              <form className="account-delete" onSubmit={deleteAccount}>
+                <label>
+                  <span className="small">Your password</span>
+                  <input type="password" value={password} autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} />
+                  <span className="muted small">Signed in with Google or GitHub? Leave it empty.</span>
+                </label>
+                <button type="submit" className="danger" disabled={busy === "account"}>
+                  {busy === "account" ? "Deleting…" : "Delete my account"}
+                </button>
+              </form>
+            </li>
+          )}
+        </ul>
+      </article>
+      <HomeFooter />
+    </main>
+  );
+}

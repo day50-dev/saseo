@@ -1,9 +1,8 @@
 // The privacy policy and terms of use: plain words, and true to what Saseo does (no ads, no tracking,
 // what goes where). Linked from the foot of every page outside the canvas.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { HomeFooter, HomeHeader } from "./Home.tsx";
 import { linkTo } from "./router.ts";
-import { authClient, useIsAnonymous, useMe } from "./session.ts";
 
 const UPDATED = "December 2, 2026";
 const CONTACT = "https://github.com/day50-dev/saseo/issues";
@@ -74,6 +73,10 @@ export function Privacy() {
           connect Google Docs or Zotero, Saseo reads and writes there for you, and keeps the access they give it.
         </li>
         <li>
+          <strong>Gravatar.</strong> If you have an account, your profile picture comes from Gravatar: your browser asks
+          gravatar.com for it with a scrambled (hashed) form of your email address.
+        </li>
+        <li>
           <strong>People you share with.</strong> Anyone you give a canvas's share link to can see it.
         </li>
       </ul>
@@ -83,9 +86,9 @@ export function Privacy() {
 
       <h3>Deleting things</h3>
       <p>
-        You can delete any canvas for good from the home page. You can delete your account on your{" "}
-        <a {...linkTo("/account")}>account page</a> (click your email address at the top of the home page): every canvas you
-        own goes with it, for good. What you added to a canvas someone else shared with you stays on theirs.
+        You can delete any canvas for good from the home page. On your <a {...linkTo("/profile")}>profile</a> (click your email
+        address at the top of the home page) you can disconnect Zotero, delete all your canvases, or delete your account: every
+        canvas you own goes with it, for good. What you added to a canvas someone else shared with you stays on theirs.
       </p>
 
       <h3>Changes</h3>
@@ -138,67 +141,6 @@ export function Terms() {
       <p>
         For anything about these terms, <Contact />.
       </p>
-    </Page>
-  );
-}
-
-/** Your account: who you're signed in as, and deleting it with everything you own. */
-export function Account() {
-  const me = useMe();
-  const anonymous = useIsAnonymous();
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const signedIn = Boolean(me.accounts && me.user && !anonymous);
-
-  const remove = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!window.confirm("Delete your account and every canvas you own, for good? This can't be undone.")) return;
-    setBusy(true);
-    setError(null);
-    const res = await authClient.deleteUser(password ? { password } : {});
-    setBusy(false);
-    if (res.error) {
-      setError(
-        /session/i.test(res.error.message ?? "")
-          ? "For your safety, sign out and sign in again, then delete your account within a day."
-          : (res.error.message ?? "That didn't work."),
-      );
-      return;
-    }
-    location.href = "/";
-  };
-
-  return (
-    <Page title="Your account">
-      {!signedIn ? (
-        <p>
-          You haven't made an account: your canvases are tied to this browser. You can delete any of them for good from the{" "}
-          <a {...linkTo("/")}>home page</a>.
-        </p>
-      ) : (
-        <>
-          <p>
-            Signed in as <strong>{me.user!.email}</strong>.
-          </p>
-          <h3>Delete your account</h3>
-          <p>
-            This deletes your account and every canvas you own, for good. It can't be undone. What you added to a canvas someone
-            else shared with you stays on theirs.
-          </p>
-          <form className="account-delete" onSubmit={remove}>
-            <label>
-              <span>Your password</span>
-              <input type="password" value={password} autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} />
-              <span className="muted small">Signed in with Google or GitHub? Leave it empty.</span>
-            </label>
-            {error && <p className="fail small">{error}</p>}
-            <button type="submit" className="danger" disabled={busy}>
-              {busy ? "Deleting…" : "Delete my account"}
-            </button>
-          </form>
-        </>
-      )}
     </Page>
   );
 }
