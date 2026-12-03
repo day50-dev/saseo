@@ -3,7 +3,7 @@
 Ten short videos, each under a minute: the problem it solves first, then the feature doing it on
 the real site. Narration in the usual voice (Breeze, the Oxford voice), with "Saseo" said "Sahso".
 Each opens with its title (no date: tutorials stay up a long time), and ends with a "try it" for the viewer to do on
-their own canvas: these play on the canvas like any other video, so they can stop it and do it there.
+their own canvas. It never says "stop the video": by then the video has ended.
 
 Each script gives what's **said**, and what's **on screen** in brackets.
 
@@ -17,7 +17,7 @@ In Saseo, select the words you don't follow, and they get a card of their own, e
 level, right beside where you found them. Saseo also tells you whether it's a strict term with an
 exact meaning, or everyday words used loosely, because from the outside you can't tell. And the new
 card works the same way: select inside it to go another level down, as far as you need.
-Try it: stop the video here, and on any card on your canvas, select a word you'd like explained.
+Try it: on any card on your canvas, select a word you'd like explained.
 
 **On screen:** [a card on eigenvectors; the cursor selects "linear transformation"; a new card grows
 to the right with its "Term of art" banner; then a selection inside the new card makes a third]
@@ -32,7 +32,7 @@ Every piece of an explanation has a plus. Press it and pick what you need: why i
 its parts, or the two sides of it. Or just type what you want, in your own words. If it needs a fact
 it doesn't have, it looks it up first, and if it needs a number worked out, it runs the math instead
 of guessing. What grows has pluses of its own.
-Try it: stop the video, and press the plus on a line of any card.
+Try it: press the plus on a line of any card.
 
 **On screen:** [hovering a line shows the plus; the menu of shapes; "steps" grows under the line; then
 typing "where does the 2 come from?" into the box, and the answer growing]
@@ -60,7 +60,7 @@ Press Call and just talk. The librarian sees your canvas: what's on it and what 
 Point at a piece and ask "what does this mean?", and it answers out loud. Ask it to find a video or
 take a card off, and it does it while you talk. If it's not sure which thing you mean, it numbers the
 choices on screen and asks.
-Try it: stop the video, press Call, and ask about this video.
+Try it: press Call, and ask about anything on your canvas.
 
 **On screen:** [pressing Call; "Listening"; pointing at a piece and asking; the spoken answer as a
 caption; "can you find a video on this?" and a video card arriving]
@@ -74,7 +74,7 @@ Some ideas only click when you can push on them and watch what changes.
 Ask for a playground, like "let me play with the quadratic formula", and you get a picture with
 knobs. Drag a knob and the picture moves with it. If a picture comes out broken, Saseo notices and
 fixes it.
-Try it: stop the video, press Add, and ask for a playground on something you're learning.
+Try it: press Add, and ask for a playground on something you're learning.
 
 **On screen:** [typing the ask; the playground card with its sliders; dragging one; the curve moving]
 
@@ -88,7 +88,7 @@ Press Share, and scan the QR code with your phone. Now your phone's camera is on
 at your page and draw a box around the part you want to talk about. Saseo reads your work line by
 line and tells you what you're doing, what it's called and where it comes from. It isn't a grader:
 where you're doing something different from the usual way, it says what's different.
-Try it: stop the video, press Share, and scan the code with your phone.
+Try it: press Share, and scan the code with your phone.
 
 **On screen:** [Share showing the QR code; the phone's view of a handwritten page on the canvas; a box
 around three lines; the card naming the technique]
@@ -102,7 +102,7 @@ A canvas fills up, and sometimes you want to move or clear a whole corner of it 
 Hold Shift and drag a box around the cards you want. Drag any one of them and they all move
 together. Press Delete to take them all off, with everything that hangs from them. Changed your
 mind? Undo brings them all back.
-Try it: stop the video, hold Shift, and drag a box around this video and a card beside it.
+Try it: hold Shift, and drag a box around a few cards.
 
 **On screen:** [Shift-drag around three cards; the bar saying how many are picked; dragging them;
 Delete; Ctrl+Z]
@@ -117,7 +117,7 @@ the other.
 Drag from one card to another and ask: how are they related, how are they different, where do they
 disagree, does one lead to the other, is one part of the other? Saseo answers on the line between
 them, and names the relation.
-Try it: stop the video, and drag from one card on your canvas to another.
+Try it: drag from one card on your canvas to another.
 
 **On screen:** [dragging from one card's edge to another; the menu of questions; picking "How are they
 different?"; the answer appearing on the connection]
@@ -145,7 +145,7 @@ In a recorded lecture, the slide that loses you is gone a second later.
 Put the lecture on the canvas and play it. When something loses you, press Stop here and ask. The
 frame stays on the canvas, with what was being said at that moment. Draw a box around the part of
 the slide you don't follow, and it's explained in the context of that lecture.
-Try it: this is a video like any other. Press Stop here and ask, right now, and draw a box around something in the frame.
+Try it: this tutorial is a video like any other. Play it again, press Stop here and ask, and draw a box on the frame.
 
 **On screen:** [a lecture playing; "Stop here and ask"; the frame and its transcript; a box around a
 formula; the card]
@@ -159,7 +159,7 @@ A long paper is a wall of headings: you can't see where the main result is or wh
 Give Saseo the PDF and it reads all of it. It lays the paper out as an outline: sections, the
 theorems and lemmas in each with a few plain words about what each says, and each proof beside what
 it proves. Open any part to read it, reshaped into steps, parts and facts.
-Try it: stop the video, press Add, and give it a PDF of a paper you're reading.
+Try it: press Add, and give it a PDF of a paper you're reading.
 
 **On screen:** [a PDF dropped on the canvas; the outline; opening a section; a theorem with its proof]
 

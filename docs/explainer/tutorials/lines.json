@@ -38,7 +38,7 @@
  {
   "id": "t01_07",
   "voice": "oxford",
-  "text": "Try it: stop the video here, and on any card on your canvas, select a word you'd like explained.",
+  "text": "Try it: on any card on your canvas, select a word you'd like explained.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -86,7 +86,7 @@
  {
   "id": "t02_08",
   "voice": "oxford",
-  "text": "Try it: stop the video, and press the plus on a line of any card.",
+  "text": "Try it: press the plus on a line of any card.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -176,7 +176,7 @@
  {
   "id": "t04_08",
   "voice": "oxford",
-  "text": "Try it: stop the video, press Call, and ask about this video.",
+  "text": "Try it: press Call, and ask about anything on your canvas.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -212,7 +212,7 @@
  {
   "id": "t05_06",
   "voice": "oxford",
-  "text": "Try it: stop the video, press Add, and ask for a playground on something you're learning.",
+  "text": "Try it: press Add, and ask for a playground on something you're learning.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -260,7 +260,7 @@
  {
   "id": "t06_08",
   "voice": "oxford",
-  "text": "Try it: stop the video, press Share, and scan the code with your phone.",
+  "text": "Try it: press Share, and scan the code with your phone.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -308,7 +308,7 @@
  {
   "id": "t07_08",
   "voice": "oxford",
-  "text": "Try it: stop the video, hold Shift, and drag a box around this video and a card beside it.",
+  "text": "Try it: hold Shift, and drag a box around a few cards.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -338,7 +338,7 @@
  {
   "id": "t08_05",
   "voice": "oxford",
-  "text": "Try it: stop the video, and drag from one card on your canvas to another.",
+  "text": "Try it: drag from one card on your canvas to another.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -429,7 +429,7 @@
  {
   "id": "t10_07",
   "voice": "oxford",
-  "text": "Try it: this is a video like any other.",
+  "text": "Try it: this tutorial is a video like any other. Play it again, press Stop here and ask, and draw a box on the frame.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -471,7 +471,7 @@
  {
   "id": "t11_06",
   "voice": "oxford",
-  "text": "Try it: stop the video, press Add, and give it a PDF of a paper you're reading.",
+  "text": "Try it: press Add, and give it a PDF of a paper you're reading.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  }
 ]
