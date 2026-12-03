@@ -464,6 +464,27 @@ describe("F-SHAPES: an explanation drawn as a diagram", () => {
   });
 });
 
+describe("F-MINIMAP: the whole canvas, small", () => {
+  test("shows every card and the part on screen; clicking it looks there, and nothing moves", async () => {
+    const p = await open("/c/time0001");
+    await p.locator(cardSel("t1")).waitFor();
+    const map = p.locator(".minimap svg");
+    await map.waitFor();
+    assert.equal(await p.locator(".minimap .mm-card").count(), await p.locator(".card-item").count());
+    if (process.env.MINIMAP_SHOT) await p.screenshot({ path: process.env.MINIMAP_SHOT });
+    const before = await p.locator(".world").getAttribute("style");
+    const at = (await p.locator(cardSel("t1")).boundingBox())!;
+    const box = (await map.boundingBox())!;
+    await p.mouse.click(box.x + box.width - 8, box.y + box.height / 2);
+    await until(async () => (await p.locator(".world").getAttribute("style")) !== before, 3000, "the view moved");
+    const state = (await s.api("GET", "/api/canvases/time0001")).body as CanvasState;
+    assert.equal((state.items.find((i) => i.id === "t1") as CardItem).x, 0, "the card itself stayed put");
+    assert.notDeepEqual((await p.locator(cardSel("t1")).boundingBox())!.x, at.x);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-TIMELINE: what happened, in order", () => {
   test("pointing at a step outlines what it touched and fades what came after it; clicking shows the canvas as it was, which can be put back", async () => {
     const p = await open("/c/time0001");

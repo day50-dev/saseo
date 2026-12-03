@@ -3,6 +3,7 @@ import { GoalsPanel } from "./GoalsPanel.tsx";
 import type { MarkFor } from "./marks.ts";
 import { Logo } from "./Logo.tsx";
 import { TimelinePanel } from "./Timeline.tsx";
+import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
@@ -2523,6 +2524,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             onClose={() => setFinding(false)}
           />
         )}
+        <Minimap
+          boxes={[
+            ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c) })),
+            ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h })),
+            ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70 })),
+          ]}
+          view={view}
+          stageRef={stageRef}
+          selected={selected}
+          onCenter={(x, y) => {
+            const el = stageRef.current;
+            if (!el) return;
+            setView((v) => ({ ...v, x: el.clientWidth / 2 - x * v.scale, y: el.clientHeight / 2 - y * v.scale }));
+          }}
+        />
         <div
           className="world"
           // --zoom lets handles keep the same size on screen at any zoom.

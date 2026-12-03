@@ -183,6 +183,15 @@ a { color: var(--accent); }
   background-size: 24px 24px;
 }
 .stage.mode-select { cursor: default; }
+/* The minimap: the whole canvas, small, bottom right, over the canvas. */
+.minimap { position: absolute; right: 12px; bottom: 12px; z-index: 5; background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); line-height: 0; cursor: pointer; }
+.minimap svg { display: block; touch-action: none; }
+.minimap .mm-card { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+.minimap .mm-image { fill: color-mix(in srgb, var(--muted) 45%, transparent); }
+.minimap .mm-note { fill: #e3c45a; }
+.minimap .mm-selected { fill: var(--accent); }
+.minimap .mm-seen { fill: color-mix(in srgb, var(--accent) 8%, transparent); stroke: var(--accent); stroke-width: 1.5; }
+@media (max-width: 700px) { .minimap { display: none; } }
 .stage.mode-pan, .stage.mode-pan * { cursor: grab !important; user-select: none; }
 .stage.mode-pan:active, .stage.mode-pan:active * { cursor: grabbing !important; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
