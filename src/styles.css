@@ -172,6 +172,8 @@ a { color: var(--accent); }
 @media (max-width: 1240px) { .toolbar .tb-label { display: none; } }
 .toolbar .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .toolbar a { font-size: 14px; }
+.banner.past-banner { cursor: default; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.tl-step.opened { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .banner { padding: 8px 16px; background: var(--card); border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; z-index: 2; }
 
 .stage {

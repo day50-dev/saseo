@@ -465,7 +465,7 @@ describe("F-SHAPES: an explanation drawn as a diagram", () => {
 });
 
 describe("F-TIMELINE: what happened, in order", () => {
-  test("pointing at a step outlines what it touched and fades what came after it; clicking goes there", async () => {
+  test("pointing at a step outlines what it touched and fades what came after it; clicking shows the canvas as it was, which can be put back", async () => {
     const p = await open("/c/time0001");
     await p.locator(cardSel("t3")).waitFor();
     await p.locator(".timeline-btn").click();
@@ -487,9 +487,20 @@ describe("F-TIMELINE: what happened, in order", () => {
     await p.mouse.move(5, 400);
     await until(async () => (await opacity("t3")) === 1, 3000, "back");
     assert.equal(await p.locator(".timeline-mark").count(), 0);
-    // Clicking a step goes to what it touched.
+    // Clicking a step shows the canvas as it was then.
     await rows.nth(2).click();
-    assert.match((await p.locator(cardSel("t3")).getAttribute("class"))!, /selected/);
+    await p.locator(".past-banner").waitFor();
+    assert.match((await rows.nth(2).getAttribute("class"))!, /opened/);
+    await p.locator(".past-banner button", { hasText: "Back to now" }).click();
+    await until(async () => (await p.locator(".past-banner").count()) === 0, 3000, "back to now");
+    // Clicking the removal shows the canvas just before it, the removed card there; it can be put back.
+    assert.equal(await p.locator(cardSel("t2")).count(), 0);
+    await rows.nth(3).click();
+    await p.locator(cardSel("t2")).waitFor();
+    await p.locator(".past-banner button", { hasText: "Put it back like this" }).click();
+    await until(async () => (await p.locator(".past-banner").count()) === 0, 5000, "put back");
+    await p.locator(cardSel("t2")).waitFor();
+    await until(async () => ((await s.api("GET", "/api/canvases/time0001")).body as CanvasState).items.some((i) => i.id === "t2" && !i.hidden), 5000, "on the canvas again");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

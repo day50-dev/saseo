@@ -142,7 +142,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [timelineOpen, setTimelineOpen] = useState(false);
   const [steps, setSteps] = useState<TimelineStep[] | null>(null);
   const [pointed, setPointed] = useState<TimelineStep | null>(null);
-  const viewOnly = role === "viewer";
+  // The canvas as it was at a step of the timeline, shown in place of now until you come back.
+  const [past, setPast] = useState<{ step: TimelineStep; seq: number; at?: string; items: Item[] } | null>(null);
+  const viewOnly = role === "viewer" || past !== null;
   const [notFound, setNotFound] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -504,12 +506,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // While dragging, draw the dragged items at their new place; the log changes only on release.
   const shown = useMemo(() => {
+    if (past) return past.items;
     if (!drag) return items;
     const moving = new Set(drag.ids);
     return items.map((i) =>
       moving.has(i.id) && i.kind !== "region" ? { ...i, x: drag.orig[i.id].x + drag.dx, y: drag.orig[i.id].y + drag.dy } : i,
     );
-  }, [items, drag]);
+  }, [items, drag, past]);
   const byId = useMemo(() => new Map(shown.map((i) => [i.id, i])), [shown]);
   const images = shown.filter((i): i is ImageItem => i.kind === "image");
   const regions = shown.filter((i): i is RegionItem => i.kind === "region");
@@ -1743,6 +1746,29 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   }, [steps]);
   const later = pointed ? [...cameAt].filter(([, at]) => at > pointed.seq).map(([id]) => id) : [];
 
+  // Once the canvas as it was is drawn, go to what the step touched.
+  const focusPast = useRef<string | null>(null);
+  useEffect(() => {
+    if (!past || !focusPast.current) return;
+    focusOn(focusPast.current);
+    focusPast.current = null;
+  });
+
+  /** Makes the canvas look as it did at the step being looked at, as a step of its own (undo goes back to now). */
+  const putBack = async () => {
+    if (!past) return;
+    const before = seq;
+    const target = past.seq;
+    try {
+      await api.goBack(target);
+      pushStep({ label: "put the canvas back as it was", undo: () => api.goBack(before), redo: () => api.goBack(target) });
+      setPast(null);
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't put it back: ${e}`);
+    }
+  };
+
   const focusOn = (id: string) => {
     const item = byId.get(id);
     const el = stageRef.current;
@@ -2409,6 +2435,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           </button>
         </div>
       )}
+      {past && (
+        <div className="banner past-banner">
+          The canvas as it was {new Date(past.at ?? past.step.at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.{" "}
+          {role !== "viewer" && (
+            <button type="button" onClick={putBack} title="Make the canvas look like this again. Nothing is lost: undo, or the timeline, brings now back">
+              Put it back like this
+            </button>
+          )}{" "}
+          <button type="button" className="secondary" onClick={() => setPast(null)}>
+            Back to now
+          </button>
+        </div>
+      )}
       {error && (
         <div className="banner fail" onClick={() => setError(null)}>
           {error} <span className="muted">(click to dismiss)</span>
@@ -2493,7 +2532,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {pointed && later.length > 0 && (
             <style>{`${later.map((id) => { const e = CSS.escape(id); return `.world [data-card-id="${e}"], .world [data-note-id="${e}"], .world [data-image-id="${e}"]`; }).join(", ")} { opacity: 0.12; transition: opacity 0.15s; }`}</style>
           )}
-          {pointed?.ids.map((id) => {
+          {(pointed ?? past?.step)?.ids.map((id) => {
             const item = byId.get(id);
             if (!item || item.kind === "region") return null;
             const h = item.kind === "card" ? cardHeight(item) : item.kind === "note" ? (heights[item.id] ?? item.h ?? 70) : item.h;
@@ -3053,15 +3092,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       {timelineOpen && (
         <TimelinePanel
           steps={steps}
-          present={(id) => byId.has(id)}
+          present={(id) => items.some((i) => i.id === id)}
+          opened={past?.step.seq}
           onPoint={setPointed}
-          onShow={(s) => {
-            const id = s.ids.find((i) => byId.has(i));
-            if (id) focusOn(id);
+          onShow={(step) => {
+            // A removal is seen just before it happened, with what went still there.
+            const seq = step.what === "removed" ? step.seq - 1 : step.seq;
+            api.at(seq).then((t) => {
+              setPast({ step, seq, at: t.at ?? step.at, items: t.items });
+              setSelected(null);
+              focusPast.current = step.ids.find((i) => t.items.some((x) => x.id === i)) ?? null;
+            }, (e) => setError(`Couldn't show the canvas as it was: ${e}`));
           }}
           onClose={() => {
             setTimelineOpen(false);
             setPointed(null);
+            setPast(null);
           }}
         />
       )}

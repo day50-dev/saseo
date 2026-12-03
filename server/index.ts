@@ -11,7 +11,7 @@ import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
-import { actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, newId, saveAsset, updateCanvas } from "./canvas.ts";
+import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, type User } from "./auth.ts";
 import { allSightings } from "./curriculum.ts";
@@ -347,6 +347,36 @@ app.post("/api/join/:token", async (c) => {
   const given = typeof name === "string" ? name.trim().replace(/\s+/g, " ").slice(0, 60) : "";
   const info = await joinByLink(c.req.param("token"), { id: user.id, name: given || user.name || "Someone" });
   return info ? c.json({ id: info.id, name: info.name }) : c.json({ error: "that link doesn't work any more" }, 404);
+});
+
+// The canvas as it was at a step of the timeline: everything on it then, removed since or not.
+app.get("/api/canvases/:cid/at/:seq", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const seq = Number(c.req.param("seq"));
+  if (!Number.isInteger(seq) || seq < 0) return c.json({ error: "seq: a step number" }, 400);
+  const events = await store.events();
+  const then = stateAt(events, seq);
+  return c.json({ seq: then.seq, at: events.find((e) => e.seq === then.seq)?.at, items: then.items.filter((i) => !i.hidden), goals: then.goals ?? [], lens: then.lens });
+});
+
+// Makes the canvas look as it did at a step: puts back what's been removed since, takes away what's
+// been added, and moves things back. Recorded as a new step, so nothing is lost and it can be undone.
+app.post("/api/canvases/:cid/go-back", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const { seq } = (await c.req.json()) as { seq?: number };
+  if (!Number.isInteger(seq) || (seq as number) < 0) return c.json({ error: "seq: a step number" }, 400);
+  const now = await store.getState();
+  const { show, hide, moves } = goBack(stateAt(await store.events(), seq as number), now);
+  const was = moves.flatMap((m) => {
+    const i = now.items.find((x) => x.id === m.id);
+    return i && i.kind !== "region" ? [{ id: i.id, x: i.x, y: i.y, ...(i.kind === "card" ? { w: i.w } : {}) }] : [];
+  });
+  if (show.length) await store.record({ type: "show", ids: show });
+  if (hide.length) await store.record({ type: "hide", ids: hide });
+  if (moves.length) await store.record({ type: "move", moves });
+  return c.json({ show, hide, moves, was });
 });
 
 // Everything that happened here, oldest first, for the timeline.

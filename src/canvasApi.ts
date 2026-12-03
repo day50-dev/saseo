@@ -1,7 +1,7 @@
 import type { CellOutput } from "./python.ts";
 import { unreachable } from "./api.ts";
 export type { NoteHistory } from "../shared/canvas.ts";
-import type { Change, Role, ShareLink, NoteHistory, NoteItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
+import type { Item, Move, Change, Role, ShareLink, NoteHistory, NoteItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (res.status === 401) location.reload();
@@ -71,6 +71,10 @@ export function canvasApi(cid: string) {
     /** What Saseo would add to the doc for `ask`, to show before writing. */
     gdocDraft: (id: string, ask: string) => post(`${base}/cards/${id}/gdoc/draft`, { ask }).then((r) => said<{ after: string; text: string; say: string }>(r)),
     gdocWrite: (id: string, after: string, text: string) => post(`${base}/cards/${id}/gdoc/write`, { after, text }).then((r) => said<{ ok: true }>(r)),
+    /** The canvas as it was once step `seq` had happened. */
+    at: (seq: number) => fetch(`${base}/at/${seq}`).then((r) => json<{ seq: number; at?: string; items: Item[]; goals: Goal[]; lens?: string }>(r)),
+    /** Makes the canvas look as it did at step `seq`, as a new step; `was` is where moved things had been. */
+    goBack: (seq: number) => post(`${base}/go-back`, { seq }).then((r) => json<{ show: string[]; hide: string[]; moves: Move[]; was: Move[] }>(r)),
     timeline: () => fetch(`${base}/timeline`).then((r) => json<{ seq: number; steps: TimelineStep[] }>(r)),
     since: () => fetch(`${base}/since`).then((r) => json<{ since: number; latest: number; changes: Change[] }>(r)),
     /** You've seen everything up to `seq`. */

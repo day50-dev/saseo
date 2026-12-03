@@ -429,6 +429,35 @@ export async function getCanvasInfo(id: string): Promise<CanvasInfo | undefined>
 
 // ---- One canvas ----
 
+/** The canvas as it was once event `seq` had happened: the log replayed up to there. */
+export function stateAt(events: LoggedEvent[], seq: number): CanvasState {
+  const s: CanvasState = { seq: 0, items: [] };
+  for (const e of events) {
+    if (e.seq > seq) break;
+    apply(s, e);
+  }
+  return s;
+}
+
+/**
+ * What it takes to make the canvas look as it did then: what to put back, what to take away, and what
+ * to move back where it was. Only presence and place: nothing written is unwritten, and nothing is
+ * lost, since going back is recorded like anything else and can itself be gone back on.
+ */
+export function goBack(then: CanvasState, now: CanvasState): { show: string[]; hide: string[]; moves: Move[] } {
+  const was = new Map(then.items.filter((i) => !i.hidden).map((i) => [i.id, i]));
+  const live = now.items.filter((i) => !i.hidden);
+  const show = now.items.filter((i) => i.hidden && was.has(i.id)).map((i) => i.id);
+  const hide = live.filter((i) => !was.has(i.id)).map((i) => i.id);
+  const moves: Move[] = [];
+  for (const i of now.items) {
+    const w = was.get(i.id);
+    if (!w || i.kind === "region" || w.kind === "region") continue;
+    if (w.x !== i.x || w.y !== i.y || (w.kind === "card" && i.kind === "card" && w.w !== i.w)) moves.push({ id: i.id, x: w.x, y: w.y, ...(w.kind === "card" ? { w: w.w } : {}) });
+  }
+  return { show, hide, moves };
+}
+
 function apply(s: CanvasState, logged: LoggedEvent): void {
   const e = logged.event;
   if (e.type === "add") s.items.push(e.item);

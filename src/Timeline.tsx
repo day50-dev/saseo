@@ -1,6 +1,6 @@
 // The timeline: everything that happened on the canvas, oldest at the top, newest at the bottom.
-// Pointing at a step lights what it touched on the canvas and fades what came after it, so going
-// down the list replays the canvas without reading any times.
+// Pointing at a step lights what it touched on the canvas and fades what came after it. Clicking one
+// shows the whole canvas as it was then, removed things and all, and it can be put back that way.
 import { useEffect, useRef, useState } from "react";
 import type { TimelineStep } from "../shared/canvas.ts";
 
@@ -30,7 +30,10 @@ export function TimelinePanel(props: {
   present: (id: string) => boolean;
   /** Pointing at a step, or at none. */
   onPoint: (step: TimelineStep | null) => void;
+  /** Show the canvas as it was at this step. */
   onShow: (step: TimelineStep) => void;
+  /** The step whose canvas is being shown. */
+  opened?: number;
   onClose: () => void;
 }) {
   const { steps } = props;
@@ -64,7 +67,7 @@ export function TimelinePanel(props: {
     <aside className="timeline-panel" aria-label="Timeline">
       <header>
         <strong>Timeline</strong>
-        <span className="muted small">point at a step to see it on the canvas</span>
+        <span className="muted small">click a step to see the canvas as it was then</span>
         <button type="button" className="link" onClick={props.onClose}>
           Close
         </button>
@@ -86,10 +89,10 @@ export function TimelinePanel(props: {
               ),
               <li
                 key={s.seq}
-                className={`tl-step tl-${s.what} ${at === i ? "on" : ""} ${gone ? "gone" : ""}`}
+                className={`tl-step tl-${s.what} ${at === i ? "on" : ""} ${gone ? "gone" : ""} ${props.opened === s.seq ? "opened" : ""}`}
                 onPointerEnter={() => point(i)}
                 onClick={() => props.onShow(s)}
-                title={gone ? "Not on the canvas any more" : "Click to go to it"}
+                title="Click to see the canvas as it was then"
               >
                 <span className="tl-time">{clock(s.at)}</span>
                 <span className="tl-dot" aria-hidden />
