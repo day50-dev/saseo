@@ -91,7 +91,16 @@ export function Home() {
           )}
         </span>
       </header>
-      {/* The question and its box come first; what Saseo is folds away below them. */}
+      {/* Two columns: what Saseo is, shown (the video and its own shapes), beside what you do here. On a
+          phone they stack: the video, then the question, then the shapes. */}
+      <div className="home-columns">
+      <section className="home-show home-video">
+        <Explainer open />
+      </section>
+      <section className="home-show home-about">
+        <Intro open />
+      </section>
+      <div className="home-engage">
       <section className="home-start">
         <h2>What's confusing you?</h2>
         <StartBox
@@ -140,8 +149,6 @@ export function Home() {
           </section>
         )
       )}
-      <Intro />
-      <Explainer />
       <Examples
         onPick={async (ex: Example) => {
           try {
@@ -162,6 +169,8 @@ export function Home() {
           }
         }}
       />
+      </div>
+      </div>
       {trashed.length > 0 && (
         <details className="trash">
           <summary>
@@ -292,8 +301,14 @@ const ABOUT: Sem = {
   name: "",
 };
 
-/** What Saseo is: open on a first visit; behind "What is Saseo?" once there are canvases. */
-function Intro() {
+/** What Saseo is, as a card in its own shapes: shown on the home page, folded behind "What is Saseo?" elsewhere. */
+function Intro({ open = false }: { open?: boolean }) {
+  if (open)
+    return (
+      <div className="intro-card">
+        <SemShapes title="Saseo, a place for understanding" sem={ABOUT} render={(t) => t} labels={{ here: "How it unfolds" }} />
+      </div>
+    );
   return (
     <details className="intro">
       <summary>What is Saseo?</summary>
@@ -305,12 +320,13 @@ function Intro() {
 }
 
 /** The short video explainer of what Saseo is for, when this server has one. */
-export function Explainer({ label = "What is this? Watch this short video" }: { label?: string }) {
+export function Explainer({ label = "What is this? Watch this short video", open = false }: { label?: string; open?: boolean }) {
   const [has, setHas] = useState(false);
   useEffect(() => {
     fetch("/explainer.mp4", { method: "HEAD" }).then((r) => setHas(r.ok && (r.headers.get("content-type") ?? "").startsWith("video/")), () => {});
   }, []);
   if (!has) return null;
+  if (open) return <video className="explainer-video" src="/explainer.mp4" poster="/explainer.jpg" controls preload="none" playsInline />;
   return (
     <details className="explainer">
       <summary>{label}</summary>
