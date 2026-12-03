@@ -166,6 +166,7 @@ export function Home() {
         )
       )}
       <Examples
+        label="Try an example"
         onPick={async (ex: Example) => {
           try {
             // A ready-made example opens as a copy, already explored; others start live.

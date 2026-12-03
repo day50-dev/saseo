@@ -3295,11 +3295,11 @@ export function StartBox({ onStart, big = false, onClose, onArxiv }: { onStart: 
 }
 
 /** One-click starting points, for a first visit. */
-export function Examples({ onPick }: { onPick: (ex: Example) => void }) {
+export function Examples({ onPick, label = "Or try an example:" }: { onPick: (ex: Example) => void; label?: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   return (
     <div className="examples">
-      <span className="muted small">Or try an example:</span>
+      <span className="muted small">{label}</span>
       {EXAMPLES.map((ex) => (
         <button
           key={ex.key}
