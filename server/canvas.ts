@@ -383,6 +383,9 @@ export function timeline(events: LoggedEvent[], items: Item[], me: string): Time
       if (was && was.text === g.text && was.status === g.status) continue;
       const how = !was ? "" : was.text !== g.text ? "reworded: " : g.status === "done" ? "done: " : g.status === "dropped" ? "dropped: " : "reopened: ";
       push(e, "goal", g.cards.filter((id) => byId.has(id)), `${how}${g.text}`);
+    } else if (ev.type === "lens") {
+      const g = ev.goal ? goalsSeen.get(ev.goal) : undefined;
+      push(e, "goal", [], g ? `looking through: ${g.text}` : "no goal picked");
     }
   }
   return steps;
@@ -440,6 +443,9 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
     const img = s.items.find((i) => i.id === e.id);
     if (img?.kind !== "image") return;
     Object.assign(img, { turn: turnsOf({ turn: (img.turn ?? 0) + e.turn }), w: img.h, h: img.w });
+  } else if (e.type === "lens") {
+    if (e.goal) s.lens = e.goal;
+    else delete s.lens;
   } else if (e.type === "goal") {
     const goals = (s.goals ??= []);
     const at = goals.findIndex((g) => g.id === e.goal.id);

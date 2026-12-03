@@ -805,14 +805,28 @@ app.post("/api/canvases/:cid/cards/:id/extend/:extId/remove", async (c) => {
 app.post("/api/canvases/:cid/goals", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
-  const body = (await c.req.json()) as { text?: string; parentId?: string };
+  const body = (await c.req.json()) as { text?: string; parentId?: string; pick?: boolean };
   const text = String(body.text ?? "").trim().slice(0, 200);
   if (!text) return c.json({ error: "text is required" }, 400);
   const goals = (await store.getState()).goals ?? [];
   const parentId = goals.find((g) => g.id === body.parentId)?.id;
   const goal: Goal = { id: newId(), text, ...(parentId ? { parentId } : {}), kind: parentId ? "subgoal" : "goal", status: "open", cards: [], by: "you", at: new Date().toISOString() };
   await saveGoal(store, goal);
+  // A goal they just wrote is the one they mean to look through.
+  if (body.pick !== false) await store.record({ type: "lens", goal: goal.id });
   return c.json({ goal });
+});
+
+// The goal the reader looks through: everything written next is written for it (null: none).
+app.put("/api/canvases/:cid/lens", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const body = (await c.req.json()) as { goal?: string | null };
+  const goals = (await store.getState()).goals ?? [];
+  const goal = body.goal ? goals.find((g) => g.id === body.goal)?.id : null;
+  if (body.goal && !goal) return c.json({ error: "unknown goal" }, 404);
+  await store.record({ type: "lens", goal: goal ?? null });
+  return c.json({ lens: goal ?? null });
 });
 
 app.patch("/api/canvases/:cid/goals/:gid", async (c) => {

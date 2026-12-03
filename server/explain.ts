@@ -1316,7 +1316,7 @@ Return JSON only, no prose:
 export async function readerNotes(store: CanvasStore, card?: CardItem): Promise<string> {
   const notes = (await getCanvasInfo(store.id))?.reader ?? [];
   const s = await store.getState();
-  const lens = goalLens(s.goals ?? [], s.items, card);
+  const lens = goalLens(s.goals ?? [], s.items, card, s.lens);
   const told = notes.length
     ? `What the reader has told you about themselves:\n${notes.map((n) => `- Asked "${n.q}": ${n.a || "they preferred not to say; just explain"}`).join("\n")}`
     : "";
@@ -1326,7 +1326,7 @@ export async function readerNotes(store: CanvasStore, card?: CardItem): Promise<
 /** Just the goal, for a short prompt (a search query, a pick of videos): "" if they've set none. */
 async function goalLine(store: CanvasStore, card?: CardItem): Promise<string> {
   const s = await store.getState();
-  const lens = goalsFor(s.goals ?? [], s.items, card);
+  const lens = goalsFor(s.goals ?? [], s.items, card, s.lens);
   return lens.length ? `The reader's goal, which this is for: ${lens.map((g) => g.text).join("; then ")}` : "";
 }
 

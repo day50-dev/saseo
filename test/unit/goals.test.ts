@@ -29,6 +29,15 @@ describe("F-GOAL-LENS: the learner's goal is the lens", () => {
     const theirs = goal("me", "Use it in civil engineering");
     assert.deepEqual(goalsFor([guessed, theirs], [card("a")], card("b", "a")).map((x) => x.id), ["me"]);
   });
+  test("a goal they picked is the lens, with the goals it serves, whatever the card's own goal", () => {
+    const top = goal("top", "Study late-19th-century European politics");
+    const sub = goal("sub", "How the Dreyfus affair played out", { parentId: "top", by: "librarian" });
+    const other = goal("other", "See old tropes repurposed", { cards: ["a"] });
+    assert.deepEqual(goalsFor([top, sub, other], [card("a")], card("b", "a"), "sub").map((x) => x.id), ["top", "sub"]);
+    assert.match(goalLens([top, sub, other], [card("a")], card("b", "a"), "top"), /European politics/);
+    // A picked goal since cleared falls back to the usual.
+    assert.deepEqual(goalsFor([{ ...top, status: "dropped" }, other], [card("a")], card("b", "a"), "top").map((x) => x.id), ["other"]);
+  });
   test("a goal they cleared is no lens", () => {
     assert.deepEqual(goalsFor([goal("g", "Make a 3D game", { status: "dropped" })], [], card("a")), []);
   });

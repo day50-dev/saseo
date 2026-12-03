@@ -890,6 +890,8 @@ export type CanvasEvent =
   | { type: "z"; order: { id: string; z: number }[] }
   /** A goal, as it now is (added, reworded, finished, cleared, or given another card). */
   | { type: "goal"; goal: Goal }
+  /** The goal the reader picked to look through: everything written next is written for it (null: none picked). */
+  | { type: "lens"; goal: string | null }
   /**
    * The learner turned an image a quarter turn (1 clockwise, -1 counterclockwise). Only how it's
    * shown changes: the picture, its size in pixels and the boxes on it stay as they are. (The
@@ -1094,6 +1096,8 @@ export interface CanvasState {
   seq: number;
   items: Item[];
   goals?: Goal[];
+  /** The goal the reader picked as the lens for what's written next. */
+  lens?: string;
   /** When the last event was recorded. */
   updatedAt?: string;
 }

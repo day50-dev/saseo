@@ -35,4 +35,18 @@ describe("F-LENS: the reader's goal orients what's written", () => {
     const asked = await until(async () => llm.asked.find((a) => a.user.includes(GOAL) && /lens for everything you write/.test(a.user) && !/A reader selected/.test(a.system)), 20000, "an explanation written with the goal");
     assert.ok(asked);
   });
+
+  test("a goal written is picked; another can be picked, or none", async () => {
+    const view = async () => (await s.api("GET", "/api/canvases/lens0001")).body;
+    const first = (await view()).goals.find((g: { text: string }) => g.text === GOAL);
+    assert.equal((await view()).lens, first.id, "the goal they wrote is the one they look through");
+    const other = (await s.api("POST", "/api/canvases/lens0001/goals", { text: "Study late-19th-century European politics", pick: false })).body.goal;
+    assert.equal((await view()).lens, first.id, "added without picking");
+    assert.equal((await s.api("PUT", "/api/canvases/lens0001/lens", { goal: other.id })).status, 200);
+    assert.equal((await view()).lens, other.id);
+    assert.equal((await s.api("PUT", "/api/canvases/lens0001/lens", { goal: "nope" })).status, 404);
+    await s.api("PUT", "/api/canvases/lens0001/lens", { goal: null });
+    assert.equal((await view()).lens, undefined);
+    await s.api("PUT", "/api/canvases/lens0001/lens", { goal: first.id });
+  });
 });

@@ -458,7 +458,7 @@ export async function callTurn(
   const note = pointing.cardId ? canvasNotes.find((n) => n.id === pointing.cardId) : undefined;
   const info = await getCanvasInfo(store.id);
   const notes = (info?.reader ?? []).map((n) => n.a).filter(Boolean);
-  const goals = goalsFor(state.goals ?? [], state.items, card);
+  const goals = goalsFor(state.goals ?? [], state.items, card, state.lens);
   const videos = state.items.filter((i): i is ImageItem & { video: NonNullable<ImageItem["video"]> } => i.kind === "image" && Boolean(i.video) && !i.hidden);
   const videoOf = (id: unknown) => videos.find((v) => v.id === id) ?? (videos.length === 1 ? videos[0] : videos.find((v) => ctx.videos?.find((x) => x.id === v.id)?.pointed));
   const placesVideo = ctx.places ? videos.find((v) => v.id === ctx.places!.video) : undefined;

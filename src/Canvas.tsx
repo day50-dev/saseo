@@ -181,6 +181,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (resizeArmed && selected !== resizeArmed) setResizeArmed(null);
   }, [selected, resizeArmed]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [lens, setLens] = useState<string | undefined>();
   const [goalsOpen, setGoalsOpen] = useState(() => {
     try {
       return localStorage.getItem("librarian.goalsOpen") === "1";
@@ -256,6 +257,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       // Hidden items stay in the log (undo can bring them back) but aren't drawn or laid out around.
       setItems(s.items.filter((i) => !i.hidden));
       setGoals(s.goals ?? []);
+      setLens(s.lens);
       setLoaded(true);
     } catch (e) {
       if (e instanceof CanvasNotFound) setNotFound(true);
@@ -1719,15 +1721,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** Brings an item into the middle of the view and selects it. */
-  // Goals: the cards they can point at, how many are still open, and the one you're in now (the
-  // selected card's, or else the newest card's).
+  // Goals: the cards they can point at.
   const cardsById = new Map(cards.map((c) => [c.id, c] as const));
-  const openGoals = goals.filter((g) => g.status === "open").length;
-  const currentGoal = (() => {
-    const of = (id: string | null | undefined) => (id ? goals.find((g) => g.cards.includes(id))?.id : undefined);
-    const newest = [...cards].reverse().find((c) => of(c.id));
-    return of(selected) ?? of(newest?.id);
-  })();
+  // The goal picked as the lens, named on the button so it's plain what's framing the writing.
+  const lensGoal = goals.find((g) => g.id === lens && g.status !== "dropped");
 
   // The timeline follows the canvas while it's open.
   useEffect(() => {
@@ -2352,7 +2349,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <button
             type="button"
             className={goalsOpen ? "on goals-btn" : "secondary goals-btn"}
-            title="What you're after, and what it took to get there"
+            title={lensGoal ? `Written for: ${lensGoal.text}` : "Pick a goal: what's written next is written for it"}
             onClick={() => {
               setGoalsOpen(!goalsOpen);
               try {
@@ -2360,7 +2357,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               } catch {}
             }}
           >
-            Goals{openGoals ? ` · ${openGoals}` : ""}
+            {lensGoal ? `Goal: ${lensGoal.text.length > 32 ? `${lensGoal.text.slice(0, 31)}…` : lensGoal.text}` : "Goals"}
           </button>
           {role === "owner" && me.accounts && (
             <button type="button" className={shareOpen ? "on share-btn" : "secondary share-btn"} title="Share this canvas with someone" onClick={() => setShareOpen(!shareOpen)}>
@@ -3072,10 +3069,24 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <GoalsPanel
           goals={goals}
           cards={cardsById}
-          current={currentGoal}
+          lens={lens}
+          onPick={(id) => {
+            const was = lens ?? null;
+            setLens(id ?? undefined);
+            api.pickLens(id).then(() => {
+              pushStep({ label: id ? "look through a goal" : "look through no goal", undo: () => api.pickLens(was), redo: () => api.pickLens(id) });
+              return refresh();
+            }, (e) => setError(`Couldn't pick that goal: ${e}`));
+          }}
           onAdd={(text, parentId) =>
             api.addGoal(text, parentId).then(({ goal }) => {
-              pushStep({ label: "add a goal", undo: () => api.changeGoal(goal.id, { status: "dropped" }), redo: () => api.changeGoal(goal.id, { status: "open" }) });
+              const was = lens ?? null;
+              setLens(goal.id);
+              pushStep({
+                label: "add a goal",
+                undo: () => api.changeGoal(goal.id, { status: "dropped" }).then(() => api.pickLens(was)),
+                redo: () => api.changeGoal(goal.id, { status: "open" }).then(() => api.pickLens(goal.id)),
+              });
               return refresh();
             }, (e) => setError(`Couldn't add that goal: ${e}`))
           }
@@ -3085,7 +3096,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               return refresh();
             }, (e) => setError(`Couldn't change that goal: ${e}`))
           }
-          onFocus={focusOn}
           onLight={(ids) => setGoalLit(new Set(ids))}
           onClose={() => {
             setGoalsOpen(false);

@@ -1,7 +1,7 @@
-// What you're after, as a tree: your goals, what they turned out to need (subgoals) and where
-// curiosity wandered (detours). The librarian places each new card under one as it finishes; you
-// can add your own, reword one (what it was is kept), finish it, clear it, or move it. Clicking a
-// goal walks through its cards on the canvas; hovering lights them up.
+// Goals are the lens: pick one and everything written next (explanations, the +, definitions,
+// the call) is written for it. A goal you write is picked as you write it; click another to look
+// through it instead, or the picked one again to look through none. You can reword one (what it was
+// is kept), add what it needs, clear it, or move it. Hovering one lights up its cards.
 import { useState } from "react";
 import type { CardItem, Goal } from "../shared/canvas.ts";
 
@@ -11,20 +11,20 @@ const KIND: Record<Goal["kind"], string> = { goal: "Goal", subgoal: "Needed for 
 export function GoalsPanel({
   goals,
   cards,
-  current,
+  lens,
+  onPick,
   onAdd,
   onChange,
-  onFocus,
   onLight,
   onClose,
 }: {
   goals: Goal[];
   cards: Map<string, CardItem>;
-  /** The goal you're in now: the selected card's, or the newest card's. */
-  current?: string;
+  /** The goal picked as the lens. */
+  lens?: string;
+  onPick: (id: string | null) => void;
   onAdd: (text: string, parentId?: string) => void;
   onChange: (goal: Goal, change: Partial<Goal>) => void;
-  onFocus: (cardId: string) => void;
   /** Light these cards up on the canvas (none: stop). */
   onLight: (ids: string[]) => void;
   onClose: () => void;
@@ -33,23 +33,14 @@ export function GoalsPanel({
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [showCleared, setShowCleared] = useState(false);
-  const [walk, setWalk] = useState<Record<string, number>>({});
 
   const live = (g: Goal) => g.cards.filter((id) => cards.has(id));
   const kids = (id?: string) =>
     goals.filter((g) => (id ? g.parentId === id : !g.parentId || !goals.some((p) => p.id === g.parentId))).filter((g) => showCleared || g.status !== "dropped");
   const cleared = goals.filter((g) => g.status === "dropped").length;
-  // The path from the root down to where you are.
+  // The picked goal and the goals it serves, which frame it too.
   const path = new Set<string>();
-  for (let g = goals.find((x) => x.id === current); g; g = goals.find((x) => x.id === g!.parentId)) path.add(g.id);
-
-  const step = (g: Goal) => {
-    const ids = live(g);
-    if (!ids.length) return;
-    const i = (walk[g.id] ?? -1) + 1;
-    setWalk({ ...walk, [g.id]: i % ids.length });
-    onFocus(ids[i % ids.length]);
-  };
+  for (let g = goals.find((x) => x.id === lens); g; g = goals.find((x) => x.id === g!.parentId)) path.add(g.id);
 
   const addBox = (parentId: string) => (
     <form
@@ -67,7 +58,7 @@ export function GoalsPanel({
 
   const row = (g: Goal, depth: number): React.ReactNode => {
     const ids = live(g);
-    const here = g.id === current;
+    const here = g.id === lens;
     return (
       <li key={g.id}>
         <div
@@ -92,14 +83,18 @@ export function GoalsPanel({
               <input name="t" autoFocus defaultValue={g.text} onBlur={(e) => e.currentTarget.form?.requestSubmit()} onKeyDown={(e) => e.key === "Escape" && setEditing(null)} />
             </form>
           ) : (
-            <button type="button" className="goal-text" title={ids.length ? "Show its cards, one after another" : "No cards yet"} onClick={() => step(g)} onDoubleClick={() => setEditing(g.id)}>
+            <button
+              type="button"
+              className="goal-text"
+              aria-pressed={here}
+              title={here ? "Looking through this one. Click to look through none" : "Look through this one: what's written next is written for it"}
+              onClick={() => g.status !== "dropped" && onPick(here ? null : g.id)}
+              onDoubleClick={() => setEditing(g.id)}
+            >
               <span className="goal-words">{g.text}</span>
               <span className="goal-meta">
-                {here && <span className="goal-here">you're here</span>}
-                <span className="goal-count">
-                  {ids.length ? `${walk[g.id] !== undefined ? `${walk[g.id] + 1} of ` : ""}${ids.length} card${ids.length > 1 ? "s" : ""}` : "no cards"}
-                </span>
-                {g.by === "librarian" && g.status === "open" && (
+                {here && <span className="goal-here">looking through this</span>}
+                {g.by === "librarian" && g.status !== "dropped" && (
                   <span className="goal-guess" title="The librarian's guess: reword it if it's wrong">
                     guess
                   </span>
@@ -114,15 +109,10 @@ export function GoalsPanel({
             <button type="button" title="Add something it needs" onClick={() => (setAdding(g.id), setDraft(""))}>
               +
             </button>
-            {g.status === "open" ? (
-              <>
-                <button type="button" title="Got it: done" onClick={() => onChange(g, { status: "done" })}>
-                  ✓
-                </button>
-                <button type="button" title="Clear it: not after this any more" onClick={() => onChange(g, { status: "dropped" })}>
-                  ✕
-                </button>
-              </>
+            {g.status !== "dropped" ? (
+              <button type="button" title="Clear it: not after this any more" onClick={() => (here && onPick(null), onChange(g, { status: "dropped" }))}>
+                ✕
+              </button>
             ) : (
               <button type="button" title="Open it again" onClick={() => onChange(g, { status: "open" })}>
                 ↺
@@ -153,7 +143,7 @@ export function GoalsPanel({
     <aside className="goals-panel" onPointerDown={(e) => e.stopPropagation()}>
       <header>
         <strong>Goals</strong>
-        <span className="muted small">what you're after, and what it took</span>
+        <span className="muted small">the lens for what's written next</span>
         <button type="button" className="link" onClick={onClose} title="Close">
           ✕
         </button>
@@ -172,7 +162,7 @@ export function GoalsPanel({
           {showCleared ? "Hide" : "Show"} cleared ({cleared})
         </button>
       )}
-      <p className="muted small goal-legend">◎ a goal · ↳ needed for the one above · ⤳ a side trip. Click one to walk through its cards; double-click to reword.</p>
+      <p className="muted small goal-legend">Click a goal to look through it: what's written next is written for it. Double-click to reword. ◎ a goal · ↳ needed for the one above · ⤳ a side trip.</p>
     </aside>
   );
 }

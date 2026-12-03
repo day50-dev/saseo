@@ -8,7 +8,7 @@ import { loadConfig } from "./config.ts";
 import { chatJson } from "./llm.ts";
 
 const PLACE = `You keep track of what a learner is after while they study on a canvas of cards.
-Goals form a tree. A "goal" is something they're trying to understand, decide or do, with an end to it.
+Goals form a tree. A "goal" is the angle they study from: something they want to understand, decide or do. It is never finished or ticked off.
 A "subgoal" is something a goal turned out to NEED: they can't get back up until they understand it.
 A "detour" is curiosity off to the side: interesting, but the goal above doesn't need it.
 A new card has just been made. Decide which goal it works toward.
@@ -23,13 +23,21 @@ Word a new goal as what the learner is after, briefly and in plain words: "Under
 Return JSON only: {"goal": "<id of an existing goal>"} or {"new": {"text": "...", "parent": "<goal id or null>", "kind": "goal" | "subgoal" | "detour"}}`;
 
 /**
- * The goals the learner wrote that a card serves, outermost first: the lens it's written through.
+ * The goals a card is written through, outermost first. The goal the reader picked, if they picked one;
+ * otherwise the goals the learner wrote that the card serves.
  * Found by the goal its source card (or theirs, on up) was placed under, walking up to the top; where
  * that finds none the learner wrote, every open goal of theirs at the top of the tree.
  */
-export function goalsFor(goals: Goal[], items: Item[], card?: CardItem): Goal[] {
+export function goalsFor(goals: Goal[], items: Item[], card?: CardItem, lens?: string): Goal[] {
   const live = goals.filter((g) => g.status !== "dropped");
-  const mine = live.filter((g) => g.by === "you" && g.status === "open");
+  // The goal they picked to look through wins, with the goals it serves above it.
+  const picked = lens ? live.find((g) => g.id === lens) : undefined;
+  if (picked) {
+    const chain: Goal[] = [];
+    for (let g: Goal | undefined = picked, n = 0; g && n < 20; n++, g = live.find((x) => x.id === g!.parentId)) chain.unshift(g);
+    return chain;
+  }
+  const mine = live.filter((g) => g.by === "you");
   if (!mine.length) return [];
   const byId = new Map(items.map((i) => [i.id, i]));
   // The goal of this card, or of the nearest card it came out of.
@@ -46,8 +54,8 @@ export function goalsFor(goals: Goal[], items: Item[], card?: CardItem): Goal[] 
 }
 
 /** The learner's goals, as a lens for a prompt that writes for them; "" if they've set none. */
-export function goalLens(goals: Goal[], items: Item[], card?: CardItem): string {
-  const lens = goalsFor(goals, items, card);
+export function goalLens(goals: Goal[], items: Item[], card?: CardItem, picked?: string): string {
+  const lens = goalsFor(goals, items, card, picked);
   if (!lens.length) return "";
   const lines = lens.map((g) => `- ${g.text}`).join("\n");
   return `The reader's goal on this canvas, in their own words${lens.length > 1 ? " (the outer goal first, then what it needs)" : ""}:

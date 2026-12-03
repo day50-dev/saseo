@@ -160,6 +160,8 @@ export function canvasApi(cid: string) {
     /** A goal of your own, or one that something needs. */
     addGoal: (text: string, parentId?: string) => post(`${base}/goals`, { text, parentId }).then((r) => json<{ goal: Goal }>(r)),
     /** Rewords, finishes, clears, reopens or moves a goal; `restore` puts one back exactly as it was. */
+    /** Picks the goal everything next is written for (null: none). */
+    pickLens: (goal: string | null) => send("PUT", `${base}/lens`, { goal }).then((r) => json<{ lens: string | null }>(r)),
     changeGoal: (id: string, change: Partial<Goal> & { restore?: Goal }) => send("PATCH", `${base}/goals/${id}`, change).then((r) => json<{ goal: Goal }>(r)),
     /** Puts grown shapes back (undoing their removal). */
     restoreExt: (cardId: string, ext: Extension[]) => post(`${base}/cards/${cardId}/extend/restore`, { ext }).then((r) => json<{ ok: true }>(r)),

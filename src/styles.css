@@ -1122,6 +1122,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .goal-row:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .goal-row.on-path { border-left-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .goal-row.here { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.goal-row:not(.dropped) .goal-text { cursor: pointer; }
 .goal-mark { width: 14px; flex: none; color: var(--accent); padding-top: 2px; }
 .goal-row.detour .goal-mark, .goal-row.detour .goal-text { color: var(--muted); }
 .goal-row.detour .goal-text { font-style: italic; }
@@ -1130,7 +1131,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   font: inherit; font-size: 14px; line-height: 1.35; cursor: pointer; overflow-wrap: anywhere;
 }
 .goal-row.goal > .goal-text .goal-words { font-weight: 600; }
-.goal-row.done .goal-words { text-decoration: line-through; color: var(--muted); }
 .goal-row.dropped .goal-text { color: var(--muted); opacity: 0.6; }
 .goal-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; }
 .goal-meta { display: flex; flex-wrap: wrap; gap: 6px; }
