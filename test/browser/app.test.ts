@@ -91,6 +91,25 @@ before(async () => {
     },
     { id: "arrv0001", name: "Arrivals", items: [explained("a1", "Here", 0, 0)] },
     {
+      id: "outl0002",
+      name: "Nested page",
+      items: [
+        explained("wp", "Eigenvalues", 0, 0, {
+          origin: { kind: "page", title: "Eigenvalues", url: "https://en.wikipedia.org/wiki/Eigenvalues_and_eigenvectors" },
+          pageText: "The lead.",
+          sections: [
+            { title: "Eigenvalues", start: 0, end: 0, status: "done", blocks: [] },
+            { title: "History", level: 2, start: 0, end: 0, status: "done", blocks: [{ id: "h1", at: "page", shape: "facts", status: "done", label: "Early work", items: ["Euler first."], from: [0] }] },
+            { title: "Matrix examples", level: 2, start: 1, end: 0, status: "done", blocks: [] },
+            { title: "Two-dimensional matrix example", level: 3, start: 0, end: 0, status: "done", blocks: [{ id: "m2", at: "page", shape: "facts", status: "done", label: "A 2×2 case", items: ["Two eigenvalues."], from: [0] }] },
+            { title: "Diagonal matrix example", level: 3, start: 0, end: 0, status: "done", blocks: [{ id: "md", at: "page", shape: "facts", status: "done", label: "The diagonal case", items: ["Read them off."], from: [0] }] },
+            { title: "Applications", level: 2, start: 0, end: 0, status: "done", blocks: [] },
+            { title: "Graphs", level: 3, start: 0, end: 0, status: "done", blocks: [{ id: "g1", at: "page", shape: "facts", status: "done", label: "Spectra", items: ["Eigenvalues of graphs."], from: [0] }] },
+          ],
+        }),
+      ],
+    },
+    {
       id: "outl0001",
       name: "Outline",
       items: [
@@ -782,6 +801,28 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
     assert.equal(await tops.nth(2).locator(".page-block").count(), 0, "section 3, never opened, holds nothing yet");
     // A paper whose summary couldn't be drawn still shows its sections.
     await p.locator(`${cardSel("op2")} .ol`).waitFor();
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-OUTLINE-NESTED: a page's headings nested as the page nests them", () => {
+  test("sections hold their subsections, and a section with only subsections still opens to them", async () => {
+    const p = await open("/c/outl0002");
+    const ol = p.locator(`${cardSel("wp")} .ol`);
+    await ol.waitFor();
+    const tops = ol.locator(":scope > .ol-sec");
+    const names = await tops.locator(":scope > summary .ol-title").allInnerTexts();
+    assert.deepEqual(names.map((t) => t.replace(/\d+ parts?/, "").trim()), ["History", "Matrix examples", "Applications"]);
+    assert.equal(await tops.count(), 3);
+    const examples = tops.nth(1);
+    assert.match(await examples.locator(":scope > summary").innerText(), /Matrix examples[\s\S]*Two-dimensional matrix example · Diagonal matrix example/);
+    await examples.locator(":scope > summary").click();
+    const subs = examples.locator(":scope > .ol-body > .ol-sec");
+    assert.equal(await subs.count(), 2);
+    await subs.nth(1).locator(":scope > summary").click();
+    await subs.nth(1).locator(".page-block").waitFor();
+    assert.match(await subs.nth(1).innerText(), /Read them off/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

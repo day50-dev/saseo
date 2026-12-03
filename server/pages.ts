@@ -7,6 +7,7 @@ import { lookup } from "node:dns/promises";
 import net from "node:net";
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
+import { headingOf } from "../shared/canvas.ts";
 
 const USER_AGENT = "saseo (open-source study tool; https://github.com/day50-dev/saseo)";
 const MAX_BYTES = 3_000_000;
@@ -313,7 +314,8 @@ function textOf(root: Element, base: URL): string {
     if (el.matches(SKIP)) return;
     if (/^h[1-6]$/.test(tag)) {
       const t = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-      if (t) out.push(`\n\n## ${t}\n\n`);
+      // Nested as the page nests them: a section, a subsection, anything deeper.
+      if (t) out.push(`\n\n${"#".repeat(Math.min(4, Math.max(2, Number(tag[1]))))} ${t}\n\n`);
       return;
     }
     if (tag === "section") {
@@ -415,7 +417,7 @@ export async function wikiLead(article: string): Promise<{ title: string; lead: 
   if (!page) return null;
   const lead = page.text
     .split(/\n\n+/)
-    .filter((p) => !p.startsWith("## ") && !p.startsWith("!["))
+    .filter((p) => !headingOf(p) && !p.startsWith("!["))
     .slice(0, 3)
     .join(" ")
     .slice(0, 1200);

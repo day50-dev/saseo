@@ -1,6 +1,7 @@
 // A paper's sections, as the outline a reader expects: numbered sections, the subsections in them,
 // and the theorems, lemmas and the rest inside those, each proof with what it proves. Worked out
-// from the section titles alone; a page whose titles aren't numbered that way has no outline.
+// from the section titles alone; a page whose headings are nested (not numbered) is outlined by how deep each one is.
+import { headingOf } from "./canvas.ts";
 
 /** What a statement's title says: "Theorem 1.2." is a Theorem, number 1.2. */
 export interface Statement {
@@ -77,11 +78,37 @@ export interface Outline {
   body: OutlineNode[];
 }
 
-/** The outline of these titles, or nothing when they aren't a numbered paper's. */
-export function outlineOf(titles: string[]): Outline | undefined {
+/**
+ * The outline of a page whose headings aren't numbered but are nested (a Wikipedia article: sections,
+ * subsections and deeper), by how deep each heading was. Nothing when they're all one level.
+ */
+function nestedOf(titles: string[], levels: (number | undefined)[]): Outline | undefined {
+  const first = levels.findIndex((l) => l !== undefined);
+  if (first < 0 || new Set(levels.filter((l) => l !== undefined)).size < 2) return undefined;
+  const body: OutlineNode[] = [];
+  const open: Extract<OutlineNode, { kind: "section" }>[] = [];
+  let last: Extract<OutlineNode, { kind: "section" }> | undefined;
+  for (let i = first; i < titles.length; i++) {
+    const part = /^(.*\S)\s+\((\d+)\)$/.exec(titles[i].trim());
+    if (part && Number(part[2]) > 1 && last && tidy(part[1]) === last.name) {
+      last.more.push(i);
+      continue;
+    }
+    const depth = Math.max(1, (levels[i] ?? 2) - 1);
+    while (open.length && open[open.length - 1].depth >= depth) open.pop();
+    const node = { kind: "section" as const, index: i, more: [] as number[], num: "", name: tidy(titles[i]), depth, children: [] };
+    (open.length ? open[open.length - 1].children : body).push(node);
+    open.push(node);
+    last = node;
+  }
+  return { front: titles.slice(0, first).map((_, i) => i), body };
+}
+
+/** The outline of these titles: a numbered paper's, or a page's nested headings; nothing when neither. */
+export function outlineOf(titles: string[], levels: (number | undefined)[] = []): Outline | undefined {
   const first = titles.findIndex((t) => numberedOf(t));
   const tops = titles.filter((t) => numberedOf(t) && !numberedOf(t)!.num.includes(".")).length;
-  if (first < 0 || tops < 2) return undefined;
+  if (first < 0 || tops < 2) return nestedOf(titles, levels);
   const front = titles.slice(0, first).map((_, i) => i);
   const body: OutlineNode[] = [];
   // The sections open around where we are, outermost first.
@@ -164,5 +191,46 @@ export function outlineIndexes(o: Outline): number[] {
     }
   };
   walk(o.body);
+  return out;
+}
+
+export type SectionSpan = { title: string; start: number; end: number; level?: number };
+
+/**
+ * A page's sections: the paragraphs from each heading to the next, long ones cut into parts, each
+ * with how deep the page put its heading. A heading with nothing of its own before its subsections
+ * ("Matrix examples", then "Two-dimensional matrix example") is kept, empty, so they have a parent.
+ */
+export function sectionsOf(paras: string[], title: string): SectionSpan[] {
+  const out: SectionSpan[] = [];
+  let cur: SectionSpan = { title, start: 0, end: -1 };
+  const close = (next?: number) => {
+    const level = cur.level !== undefined ? { level: cur.level } : {};
+    if (cur.end < cur.start) {
+      if (cur.level !== undefined && next !== undefined && next > cur.level) out.push({ title: cur.title, start: cur.start, end: cur.end, ...level });
+      return;
+    }
+    // Keep each piece of work a size the model can carry whole.
+    let size = 0;
+    let from = cur.start;
+    let part = 1;
+    for (let i = cur.start; i <= cur.end; i++) {
+      size += paras[i].length;
+      if (size > 9000 && i > from) {
+        out.push({ title: `${cur.title} (${part++})`, start: from, end: i - 1, ...level });
+        from = i;
+        size = paras[i].length;
+      }
+    }
+    out.push({ title: part > 1 ? `${cur.title} (${part})` : cur.title, start: from, end: cur.end, ...level });
+  };
+  paras.forEach((p, i) => {
+    const h = headingOf(p);
+    if (h) {
+      close(h.level);
+      cur = { title: h.text, start: i + 1, end: i, level: h.level };
+    } else cur.end = i;
+  });
+  close();
   return out;
 }

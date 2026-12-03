@@ -646,6 +646,9 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .math-display .katex-display { margin: 0.3em 0; }
 .tex-raw { white-space: pre-wrap; }
 .source-heading { font-weight: 700; margin-top: 14px; }
+/* Subsections and deeper, as the page nested them. */
+.source-heading.source-h3 { font-size: 0.95em; margin-top: 10px; }
+.source-heading.source-h4 { font-size: 0.9em; font-weight: 600; font-style: italic; margin-top: 8px; }
 .source-note { font-size: 17px; font-weight: 500; line-height: 1.45; margin-top: 8px; }
 
 /* The librarian's question before explaining. */

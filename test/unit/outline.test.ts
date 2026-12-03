@@ -1,7 +1,8 @@
 // A paper's sections as an outline, worked out from their titles.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { numberedOf, outlineIndexes, outlineOf, statementOf } from "../../shared/outline.ts";
+import { numberedOf, type OutlineNode, outlineIndexes, outlineOf, sectionsOf, statementOf } from "../../shared/outline.ts";
+import { paragraphs } from "../../shared/canvas.ts";
 
 const PAPER = [
   "arXiv 2609.09534: Lefschetz properties",
@@ -75,5 +76,37 @@ describe("F-OUTLINE: a paper's sections as an outline", () => {
   test("a page without numbered sections has no outline", () => {
     assert.equal(outlineOf(["The page", "Overview", "History", "See also"]), undefined);
     assert.equal(outlineOf(["The page", "1. Only one"]), undefined);
+  });
+});
+
+describe("F-OUTLINE-NESTED: a page's headings nested as the page nests them", () => {
+  // An article in the shape of Wikipedia's: a lead, sections, subsections, and a section with
+  // nothing of its own before its subsections.
+  const text = [
+    "The lead.",
+    "## History", "It began.",
+    "## Matrix examples",
+    "### Two-dimensional matrix example", "A 2×2 one.",
+    "#### With complex eigenvalues", "Rotations.",
+    "### Diagonal matrix example", "Easy.",
+    "## Applications", "Many.",
+    "### Graphs", "Spectra.",
+  ].join("\n\n");
+  const secs = sectionsOf(paragraphs(text), "Eigenvalues");
+  test("every heading is a section with its level; an empty parent is kept", () => {
+    assert.deepEqual(
+      secs.map((s) => [s.title, s.level ?? null, s.end - s.start + 1]),
+      [["Eigenvalues", null, 1], ["History", 2, 1], ["Matrix examples", 2, 0], ["Two-dimensional matrix example", 3, 1], ["With complex eigenvalues", 4, 1], ["Diagonal matrix example", 3, 1], ["Applications", 2, 1], ["Graphs", 3, 1]],
+    );
+  });
+  test("the outline nests them, the lead in front", () => {
+    const o = outlineOf(secs.map((s) => s.title), secs.map((s) => s.level))!;
+    assert.deepEqual(o.front, [0]);
+    const shape = (ns: OutlineNode[]): unknown => ns.map((n) => (n.kind === "section" ? (n.children.length ? [n.name, shape(n.children)] : n.name) : n.kind));
+    assert.deepEqual(shape(o.body), ["History", ["Matrix examples", [["Two-dimensional matrix example", ["With complex eigenvalues"]], "Diagonal matrix example"]], ["Applications", ["Graphs"]]]);
+    assert.deepEqual(outlineIndexes(o).sort((a, b) => a - b), secs.map((_, i) => i), "none lost");
+  });
+  test("headings all at one level stay a plain list", () => {
+    assert.equal(outlineOf(["Lead", "A", "B"], [undefined, 2, 2]), undefined);
   });
 });

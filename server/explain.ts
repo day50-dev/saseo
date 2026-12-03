@@ -3,7 +3,7 @@
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
@@ -16,8 +16,8 @@ import { logCourses } from "./curriculum.ts";
 import { snap } from "./snap.ts";
 import { exampleNotebook } from "./notebooks.ts";
 import { goalLens, goalsFor } from "./goals.ts";
-import { bestRead, editVersion, hashText, pageVersion, readOf, remember } from "./pagecache.ts";
-import { statementOf } from "../shared/outline.ts";
+import { bestRead, editVersion, hashText, pageVersion, READ_FORMAT, readOf, remember } from "./pagecache.ts";
+import { sectionsOf, statementOf } from "../shared/outline.ts";
 import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { matchWikiLink, Permanent, readPage as readWebPage, wikiLead, wikiLinks } from "./pages.ts";
@@ -1457,8 +1457,8 @@ export async function pdfContext(card: CardItem, query: string, k = 8): Promise<
   const hits = await searchPassages(passages, query || card.subject || "", k);
   const heads = paragraphs(card.pageText ?? "")
     .map((p, i) => [p, card.paraPages?.[i]] as const)
-    .filter(([p]) => p.startsWith("## "))
-    .map(([p, n]) => `${p.slice(3)}${n ? ` (p. ${n})` : ""}`);
+    .filter(([p]) => headingOf(p))
+    .map(([p, n]) => `${headingOf(p)!.text}${n ? ` (p. ${n})` : ""}`);
   return [
     `The PDF "${card.subject ?? ""}"${card.origin?.kind === "page" && card.origin.site ? ` (${card.origin.site})` : ""}. Its sections: ${heads.join("; ")}.`,
     `The passages of it that bear on this, each marked with its pages:
@@ -2431,7 +2431,7 @@ export function readSource(store: CanvasStore, cardId: string, fresh = false) {
     const page = known ? { url: known.finalUrl, title: known.title, site: known.site ?? "", text: known.text } : await readWebPage(linked);
     if (!known) {
       // A new reading; if the text differs from earlier ones, its shapes are drawn for it.
-      const read = { at: new Date().toISOString(), title: page.title, site: page.site, finalUrl: page.url, text: page.text };
+      const read = { at: new Date().toISOString(), title: page.title, site: page.site, finalUrl: page.url, text: page.text, format: READ_FORMAT };
       for (const url of new Set([linked, page.url])) await editVersion(url, read);
     }
     await store.update(cardId, {
@@ -2562,7 +2562,7 @@ export async function draftGdoc(store: CanvasStore, cardId: string, ask: string)
     .slice(-12)
     .map((c) => `"${c.subject ?? c.selection ?? "a card"}": ${cardText(c).slice(0, 1500)}`)
     .join("\n\n");
-  const headings = (card.pageText ?? "").split(/\n\n+/).filter((p) => p.startsWith("## ")).map((p) => p.slice(3));
+  const headings = (card.pageText ?? "").split(/\n\n+/).flatMap((p) => headingOf(p)?.text ?? []);
   const r = await chatJson<{ after?: unknown; text?: unknown; say?: unknown }>((await loadConfig()).llm, [
     { role: "system", content: DRAFT },
     {
@@ -2662,36 +2662,6 @@ Return JSON only:
   "branches": [{"label": "...", "items": ["..."]}, {"label": "...", "items": ["..."]}]}]}`;
 
 const SECTION_SHAPES = ["then", "steps", "parts", "split", "facts"] as const;
-
-/** A page's sections: the paragraphs from each "## " heading to the next, long ones cut into parts. */
-function sectionsOf(paras: string[], title: string): { title: string; start: number; end: number }[] {
-  const out: { title: string; start: number; end: number }[] = [];
-  let cur = { title, start: 0, end: -1 };
-  const close = () => {
-    if (cur.end < cur.start) return;
-    // Keep each piece of work a size the model can carry whole.
-    let size = 0;
-    let from = cur.start;
-    let part = 1;
-    for (let i = cur.start; i <= cur.end; i++) {
-      size += paras[i].length;
-      if (size > 9000 && i > from) {
-        out.push({ title: `${cur.title} (${part++})`, start: from, end: i - 1 });
-        from = i;
-        size = paras[i].length;
-      }
-    }
-    out.push({ title: part > 1 ? `${cur.title} (${part})` : cur.title, start: from, end: cur.end });
-  };
-  paras.forEach((p, i) => {
-    if (/^## /.test(p)) {
-      close();
-      cur = { title: p.replace(/^## /, "").trim(), start: i + 1, end: i };
-    } else cur.end = i;
-  });
-  close();
-  return out;
-}
 
 /** Splits a paragraph into sentences, for keeping it verbatim when nothing else carried it. */
 function sentences(p: string): string[] {
@@ -2854,12 +2824,14 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
     const k = doc?.sections?.[String(i)];
     return k && k.status === "done" && k.start === sec.start && k.end === sec.end && k.title === sec.title ? k : undefined;
   };
-  await store.update(cardId, { sections: secs.map((sec, i) => kept(sec, i) ?? { ...sec, status: "working" as const }) });
+  // A heading with nothing of its own (only subsections under it) has nothing to draw.
+  const empty = (sec: (typeof secs)[number]) => sec.end < sec.start;
+  await store.update(cardId, { sections: secs.map((sec, i) => kept(sec, i) ?? (empty(sec) ? { ...sec, status: "done" as const, blocks: [] } : { ...sec, status: "working" as const })) });
   const save = (i: number, patch: Partial<PageSection>) =>
     store.edit(cardId, (now) => (now?.kind === "card" && now.sections ? { sections: now.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) } : null));
   // A few at a time: a long paper has well over a hundred, and all at once they'd wait in line past their time.
   await inTurn(secs.map((sec, i) => [sec, i] as const), SECTIONS_AT_ONCE, async ([sec, i]) => {
-      if (kept(sec, i)) return;
+      if (kept(sec, i) || empty(sec)) return;
       try {
         // The same section of the same text being drawn for another canvas right now: share it.
         const key = `${textHash}:${i}:${sec.start}-${sec.end}`;
@@ -2916,7 +2888,7 @@ export async function shapePage(store: CanvasStore, cardId: string) {
       // A figure is numbered too, by its caption, so a piece about it can say where it is.
       const fig = /^!\[([^\]]*)\]/.exec(p);
       if (fig) return `[P${i}] (figure${fig[1] ? `: ${fig[1].slice(0, 120)}` : ""})`;
-      if (/^## /.test(p)) return `[P${i}] ${p}`;
+      if (headingOf(p)) return `[P${i}] ${p}`;
       return `[P${i}] ${p.length > cap ? `${p.slice(0, cap)}…` : p}`;
     };
     let numbered: string[] = [];

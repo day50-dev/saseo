@@ -302,6 +302,8 @@ export interface PageSection {
   error?: string;
   /** For a theorem, lemma and the like: what it says, in a few plain words, shown beside its number. */
   name?: string;
+  /** How deep the page put its heading: 2 a section, 3 a subsection, 4 deeper. */
+  level?: number;
 }
 
 /**
@@ -977,6 +979,15 @@ export const MIN_CHILD_GAP = 24;
 
 /** A canvas: a name and a stable id, which is what its URL (/c/<id>) is built from. */
 /** A page's text as paragraphs, numbered the same way on the server and in the browser. */
+/**
+ * A heading paragraph in page text: "## " a section, "### " a subsection, "#### " anything deeper,
+ * as the page itself nested them. Its level (2 to 4) and words.
+ */
+export function headingOf(p: string): { level: number; text: string } | undefined {
+  const m = /^(#{2,4}) ([\s\S]*)$/.exec(p);
+  return m ? { level: m[1].length, text: m[2].trim() } : undefined;
+}
+
 export const paragraphs = (text: string): string[] =>
   text
     .split(/\n{2,}/)

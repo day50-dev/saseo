@@ -17,7 +17,12 @@ export interface PageRead {
   site?: string;
   finalUrl: string;
   text: string;
+  /** How the text was made: readings older than READ_FORMAT are read again rather than reused. */
+  format?: number;
 }
+
+/** 2: headings keep how deep the page put them ("## ", "### ", "#### "), where before all were "## ". */
+export const READ_FORMAT = 2;
 
 /** One reading of a page and what's been drawn from it. */
 export interface PageVersion {
@@ -51,7 +56,7 @@ const work = (v: PageVersion) => (v.shape ? 1 : 0) + Object.keys(v.sections ?? {
 
 /** The reading of a page with the most already drawn from it. */
 export async function bestRead(url: string): Promise<PageRead | undefined> {
-  const versions = Object.values((await load(url)).versions);
+  const versions = Object.values((await load(url)).versions).filter((v) => (v.read.format ?? 1) >= READ_FORMAT);
   versions.sort((a, b) => work(b) - work(a) || b.read.at.localeCompare(a.read.at));
   return versions[0]?.read;
 }

@@ -35,6 +35,7 @@ import { MARK_PIECE,
   TINTS,
   type Tint,
   type PageSection,
+  headingOf,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
@@ -1065,7 +1066,7 @@ function FromPage({ card, anchorKey, onOpenPage }: { card: CardItem; anchorKey: 
         <span className="from-quote">
           {ns.map((n) => (
             <span key={n} className="source-para from-para">
-              {withMath((paras[n] ?? "").replace(/^## /, ""))}
+              {withMath((paras[n] ?? "").replace(/^#{2,4} /, ""))}
             </span>
           ))}
           <button type="button" className="link small" onPointerDown={(e) => e.stopPropagation()} onClick={onOpenPage}>
@@ -1141,7 +1142,10 @@ function PageSections({
   const paras = paragraphs(card.pageText ?? "");
   const all = [...(card.ext ?? []), ...sections.flatMap((s) => s.blocks ?? [])];
   const done = sections.filter((s) => s.status !== "working").length;
-  const outline = useMemo(() => outlineOf(sections.map((s) => s.title)), [sections.map((s) => s.title).join("\n")]);
+  const outline = useMemo(
+    () => outlineOf(sections.map((s) => s.title), sections.map((s) => s.level)),
+    [sections.map((s) => `${s.level ?? ""}${s.title}`).join("\n")],
+  );
   /** A section's blocks, each with the page's figures near it; any figures left over close it. */
   const body = (i: number) => {
     const sec = sections[i];
@@ -1394,7 +1398,7 @@ function BlockSource({ paras, from, onOpenPage }: { paras: string[]; from: numbe
         <span className="from-quote">
           {from.map((n) => (
             <span key={n} className="source-para from-para">
-              {withMath((paras[n] ?? "").replace(/^## /, ""))}
+              {withMath((paras[n] ?? "").replace(/^#{2,4} /, ""))}
             </span>
           ))}
           <button type="button" className="link small" onPointerDown={(e) => e.stopPropagation()} onClick={onOpenPage}>
@@ -1581,7 +1585,8 @@ function SourceView({ card, onReread, onShowPiece }: { card: CardItem; onReread:
             </figure>
           );
         }
-        if (para.startsWith("## ")) return <p key={i} className="source-para source-heading">{withMath(para.slice(3))}</p>;
+        const head = headingOf(para);
+        if (head) return <p key={i} className={`source-para source-heading source-h${head.level}`}>{withMath(head.text)}</p>;
         const key = pieceOf.get(i);
         return (
           <p key={i} className={`source-para ${key ? "anchored" : ""}`}>

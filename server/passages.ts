@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { paragraphs } from "../shared/canvas.ts";
+import { headingOf, paragraphs } from "../shared/canvas.ts";
 import { DATA_DIR } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 
@@ -43,9 +43,10 @@ export function passagesOf(text: string, pageOf: number[] = []): Passage[] {
     cur = null;
   };
   paras.forEach((p, i) => {
-    if (p.startsWith("## ")) {
+    const h = headingOf(p);
+    if (h) {
       close();
-      section = p.slice(3).trim();
+      section = h.text;
       return;
     }
     if (/^!\[/.test(p)) return;
