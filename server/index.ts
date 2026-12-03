@@ -883,14 +883,16 @@ app.post("/api/canvases/:cid/cards/:id/playground/repair", async (c) => {
   void (async () => {
     try {
       const script = await repairView(card.object as Extract<typeof card.object, { type: "playground" }>, view.id, error, body.knobs && typeof body.knobs === "object" ? body.knobs : {}, view.errors ?? []);
-      // The card as it is now (it may have changed meanwhile); a failed repair is marked too, so it isn't asked again.
-      const now = await store.findItem(card.id);
-      if (now?.kind !== "card" || now.object?.type !== "playground") return;
-      // Counted even when no usable rewrite came back, so it can't be asked forever.
-      const views = now.object.views.map((v) =>
-        v.id === view.id && v.script === view.script ? { ...v, ...(script ? { script } : {}), repairs: repairsOf(v) + 1, errors: [...(v.errors ?? []), error].slice(-PLAY_REPAIRS) } : v,
-      );
-      await store.update(card.id, { object: { ...now.object, views } });
+      // The card as it is when written, in one step: two pictures repaired at once would otherwise
+      // each write back the other's view as it was, losing its count. A failed repair is marked too,
+      // so it isn't asked again; counted even when no usable rewrite came back, so it can't be asked forever.
+      await store.edit(card.id, (now) => {
+        if (now?.kind !== "card" || now.object?.type !== "playground") return null;
+        const views = now.object.views.map((v) =>
+          v.id === view.id && v.script === view.script ? { ...v, ...(script ? { script } : {}), repairs: repairsOf(v) + 1, errors: [...(v.errors ?? []), error].slice(-PLAY_REPAIRS) } : v,
+        );
+        return { object: { ...now.object, views } };
+      });
     } catch (err) {
       console.error("repairing a playground picture:", err);
     } finally {

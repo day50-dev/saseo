@@ -171,6 +171,8 @@ explained("op2", "Another paper", 1200, 0, {
     { id: "play0001", name: "Quadratic", items: [objectCard("q", { type: "playground", ...quadratic })] },
     { id: "play0002", name: "Logistic", items: [objectCard("l", { type: "playground", ...logistic })] },
     { id: "play0003", name: "Bridges", items: [objectCard("k", { type: "playground", ...konigsberg })] },
+    // A picture that writes a segment's settings among its points, as models often do.
+    { id: "play0006", name: "Mended", items: [objectCard("seg", { type: "playground", title: "A dashed line", knobs: [{ id: "x", label: "x", type: "range", min: 0, max: 1, step: 0.1, value: 0.5 }], views: [{ id: "v1", height: 160, script: "const b = kit.board({ boundingbox: [-1, 1, 1, -1] }); const s = b.create('segment', [[0, 0], [() => k.x, 1], { dash: 2, strokeColor: kit.color.muted, name: '' }]); kit.say('dashed', s.visProp.dash);" }] })] },
     { id: "play0005", name: "Repair", items: [objectCard("fix", { type: "playground", title: "Needs a fix", knobs: [{ id: "r", label: "r", type: "range", min: 0, max: 4, step: 0.1, value: 2 }], views: [{ id: "v1", height: 160, script: "const board = kit.board(); board.setAttr({});" }] })] },
     {
       id: "play0004",
@@ -553,6 +555,14 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     await until(async () => (await readout(p, "Answers").textContent()) === "−1 and 3", 5000, "back as it was");
     await p.context().close();
   });
+  test("a segment with its settings written among its points still draws, with them, and needs no fix", async () => {
+    const p = await open("/c/play0006");
+    await until(async () => (await readout(p, "dashed").textContent()) === "2", 8000, "drawn with its settings");
+    await new Promise((r) => setTimeout(r, 800));
+    assert.equal(await p.locator(".play-view .fail, .play-fixing").count(), 0, "no error and no repair");
+    await p.context().close();
+  });
+
   test("the logistic map settles, then splits in two", async () => {
     const p = await open("/c/play0002");
     await until(async () => /^settles at 0\.642/.test((await readout(p, "Where it ends up").textContent()) ?? ""), 8000, "one value");

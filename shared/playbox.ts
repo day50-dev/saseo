@@ -67,6 +67,18 @@ const kit = {
     div.id = "board" + ++n; div.className = "jxgbox";
     const b = JXG.JSXGraph.initBoard(div.id, { boundingbox: [-10, 10, 10, -10], axis: true, showCopyright: false, showNavigation: false,
       pan: { enabled: false }, zoom: { enabled: false, wheel: false }, ...o });
+    // A settings object written as the last of an element's parents (create("segment", [p, q, {dash: 2}]))
+    // belongs after them: moved there, rather than failing the whole picture over it.
+    const create = b.create.bind(b);
+    const plain = (x) => x !== null && typeof x === "object" && !Array.isArray(x) && Object.getPrototypeOf(x) === Object.prototype;
+    b.create = (type, parents, attrs) => {
+      if (Array.isArray(parents) && parents.length > 1 && plain(parents[parents.length - 1])) {
+        const extra = parents[parents.length - 1];
+        parents = parents.slice(0, -1);
+        attrs = { ...extra, ...(attrs || {}) };
+      }
+      return create(type, parents, attrs);
+    };
     boards.push(b);
     return b;
   },

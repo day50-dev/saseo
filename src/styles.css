@@ -625,7 +625,9 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   color: var(--text); text-decoration: none; text-align: left; font-size: 14px; font-weight: 500;
 }
 .switcher-item:hover { background: var(--on); }
-.switcher-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switcher-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* When it was changed stays on one line; the name is what gets cut short. */
+.switcher-item span:last-child:not(:first-child) { white-space: nowrap; flex-shrink: 0; }
 .switcher-menu hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; }
 .switcher-menu p { margin: 6px 8px; }
 
