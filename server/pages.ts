@@ -42,7 +42,7 @@ function privateAddress(ip: string): boolean {
 }
 
 /** Refuses anything but a public http(s) address on the usual ports. */
-async function checkUrl(url: URL): Promise<void> {
+export async function checkUrl(url: URL): Promise<void> {
   if (url.protocol !== "http:" && url.protocol !== "https:") throw new Permanent("Only http and https links can be opened.");
   if (url.username || url.password) throw new Permanent("Links with a username or password can't be opened.");
   if (url.port && url.port !== "80" && url.port !== "443") throw new Permanent("Only links on the usual web ports can be opened.");

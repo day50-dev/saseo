@@ -1,0 +1,103 @@
+// A person's own language model: an OpenAI- or Anthropic-compatible server, model and key they set in
+// their profile, used in place of the system default for the work they ask for (whoever asks on a
+// shared canvas, their model writes it). Kept beside config.json, readable only by the server's user.
+// The key never goes back to the browser: only that one is set, and its last four characters.
+import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { PROTOCOLS, type Protocol } from "../shared/providers.ts";
+import { checkUrl } from "./pages.ts";
+
+export interface UserModel {
+  protocol: Protocol;
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+}
+
+/** What the browser is shown of it. */
+export interface PublicUserModel {
+  protocol: Protocol;
+  baseUrl: string;
+  model: string;
+  keySet: boolean;
+  keyEnd?: string;
+}
+
+/** Tests only: their stand-in model runs on this machine, which a real person's never may. */
+const ANY_HOST = process.env.LIBRARIAN_OWN_MODEL_ANY_HOST === "1";
+
+const file = () => path.join(path.dirname(process.env.SEMSHAPES_CONFIG ?? path.resolve("data", "config.json")), "user-models.json");
+let cache: Record<string, UserModel> | null = null;
+
+async function all(): Promise<Record<string, UserModel>> {
+  if (cache) return cache;
+  try {
+    cache = JSON.parse(await readFile(file(), "utf8")) as Record<string, UserModel>;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    cache = {};
+  }
+  return cache;
+}
+
+async function save(models: Record<string, UserModel>): Promise<void> {
+  const f = file();
+  await mkdir(path.dirname(f), { recursive: true });
+  const tmp = `${f}.tmp`;
+  await writeFile(tmp, `${JSON.stringify(models, null, 2)}\n`, { mode: 0o600 });
+  await chmod(tmp, 0o600);
+  await rename(tmp, f);
+  cache = models;
+}
+
+export const anyHost = () => ANY_HOST;
+
+export async function userModel(userId: string | undefined): Promise<UserModel | undefined> {
+  if (!userId) return undefined;
+  const m = (await all())[userId];
+  return m?.baseUrl && m.model ? m : undefined;
+}
+
+export const toPublicModel = (m: UserModel): PublicUserModel => ({
+  protocol: m.protocol,
+  baseUrl: m.baseUrl,
+  model: m.model,
+  keySet: Boolean(m.apiKey),
+  ...(m.apiKey ? { keyEnd: m.apiKey.slice(-4) } : {}),
+});
+
+/**
+ * The model as it would be after this change, checked: a known protocol, a model named, and a base
+ * URL on the public internet over https (never this server's own network). `apiKey` undefined keeps
+ * the one set; "" takes it off.
+ */
+export async function proposed(userId: string, body: { protocol?: unknown; baseUrl?: unknown; model?: unknown; apiKey?: unknown }): Promise<UserModel> {
+  const now = (await all())[userId];
+  const protocol = PROTOCOLS.find((p) => p === body.protocol) ?? "openai";
+  const baseUrl = String(body.baseUrl ?? "").trim().replace(/\/+$/, "");
+  const model = String(body.model ?? "").trim();
+  if (!model) throw new Error("Name the model to use.");
+  let url: URL;
+  try {
+    url = new URL(baseUrl);
+  } catch {
+    throw new Error("The base URL isn't a web address.");
+  }
+  if (!ANY_HOST) {
+    if (url.protocol !== "https:") throw new Error("The base URL has to start with https://");
+    try {
+      await checkUrl(url);
+    } catch (e) {
+      throw new Error(`That base URL can't be used: ${(e as Error).message}`);
+    }
+  }
+  const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : (now?.apiKey ?? "");
+  return { protocol, baseUrl, model, apiKey };
+}
+
+export async function setUserModel(userId: string, m: UserModel | null): Promise<void> {
+  const models = { ...(await all()) };
+  if (m) models[userId] = m;
+  else delete models[userId];
+  await save(models);
+}

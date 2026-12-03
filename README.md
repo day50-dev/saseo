@@ -169,6 +169,8 @@ Link your [Zotero](https://www.zotero.org) library from the home page, by Zotero
 
 Keys stay on your machine in `data/config.json` (mode 600, gitignored). The browser never sees them.
 
+**Your own model, per person.** On a shared server, anyone signed in can set their own model on their **Profile**: a base URL for a server that speaks OpenAI's or Anthropic's API (OpenRouter, say, or a faster model), a model and their key. It's used in place of the system default for everything they ask for, on any canvas, including someone else's they've joined; the diagram model follows it. **Try it** checks it first, and **Use Saseo's default** goes back and forgets the key. The base URL has to be https on the public internet: never an address inside the server's own network, checked again every ten minutes, and model requests never follow a redirect. Keys are kept in `data/user-models.json` (mode 600); the browser only ever sees the last four characters. Deleting an account forgets its key.
+
 ## Run
 
 ```bash
@@ -229,6 +231,7 @@ The principles, the worked examples from the talk that started this (Jason Zhao'
 - Videos' details, captions and any copies the librarian had to fetch are in `data/videos/`.
 - The course map is `data/curriculum.jsonl`, shared by every canvas; `GET /api/curriculum` returns it.
 - Each reader's Zotero link is in `data/zotero/<user>.json`, never sent to the browser or the model.
+- Each reader's own model and key, if they set one, is in `data/user-models.json` (mode 600); only the key's last four characters are ever sent to the browser.
 - All of `data/` is gitignored.
 
 ## License

@@ -1,6 +1,9 @@
 // Stores the configuration, keys included, in a local JSON file readable only by its owner.
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { actor } from "./canvas.ts";
+import { checkUrl } from "./pages.ts";
+import { anyHost, userModel } from "./usermodel.ts";
 import {
   type ConfigUpdate,
   type KeyUpdate,
@@ -96,7 +99,36 @@ function defaults(): Config {
   };
 }
 
+/**
+ * The configuration for the work being done now: the system's, with the language model (and the
+ * diagram model, which falls back to it) swapped for the person's own when whoever asked for this
+ * work has set one in their profile. Settings and admin pages use loadSystemConfig.
+ */
 export async function loadConfig(): Promise<Config> {
+  const config = await loadSystemConfig();
+  const own = await userModel(actor.getStore()?.id);
+  if (!own) return config;
+  await stillPublic(own.baseUrl);
+  const llm: Endpoint = { ...own, timeoutSeconds: config.llm.timeoutSeconds };
+  return { ...config, llm, diagram: { ...config.diagram, baseUrl: "", apiKey: "", model: "", protocol: own.protocol } };
+}
+
+/** A person's base URL is checked again now and then, in case its name now points somewhere private. */
+const checkedAt = new Map<string, number>();
+async function stillPublic(baseUrl: string): Promise<void> {
+  if (anyHost()) return;
+  const at = checkedAt.get(baseUrl) ?? 0;
+  if (Date.now() - at < 10 * 60_000) return;
+  try {
+    await checkUrl(new URL(baseUrl));
+  } catch (e) {
+    throw new Error(`Your own model's base URL can't be used now: ${(e as Error).message} (Profile)`);
+  }
+  checkedAt.set(baseUrl, Date.now());
+}
+
+/** The system's own configuration, as the admin set it, whoever is asking. */
+export async function loadSystemConfig(): Promise<Config> {
   const base = defaults();
   let stored: Partial<Config> = {};
   try {
@@ -133,7 +165,7 @@ function applyKey(current: string, update: KeyUpdate): string {
 const clean = (url: string) => url.trim().replace(/\/+$/, "");
 
 export async function updateConfig(update: ConfigUpdate): Promise<Config> {
-  const config = await loadConfig();
+  const config = await loadSystemConfig();
   for (const which of ["llm", "systemOne", "diagram"] as const) {
     const u = update[which];
     if (!u) continue;

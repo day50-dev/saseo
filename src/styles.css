@@ -1778,3 +1778,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .help-menu .tb-menu-list { max-width: min(360px, calc(100vw - 16px)); min-width: min(300px, calc(100vw - 16px)); }
 .forgot-link { display: block; margin-top: 10px; padding: 0; }
 .image-turn + .image-close { margin-left: 6px; }
+
+/* Your own model, on the profile page. */
+.own-model form { display: grid; gap: 10px; max-width: 560px; }
+.own-model label { display: grid; gap: 4px; }
+.own-model label > span { font-size: 13px; color: var(--muted); }
+.own-model input, .own-model select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+.own-model-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.own-model-now { margin: 4px 0 10px; }

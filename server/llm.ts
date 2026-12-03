@@ -61,6 +61,8 @@ function headers(ep: Endpoint): Record<string, string> {
  * Not on a timeout or an HTTP error: those are answers, and repeating them only adds waiting.
  */
 async function send(url: string, init: RequestInit): Promise<Response> {
+  // A model server answers where it was asked; a redirect could point anywhere, even inside our network.
+  init = { ...init, redirect: "error" };
   const stop = stopper.getStore();
   if (stop) {
     if (stop.aborted) throw new DOMException("Stopped", "AbortError");

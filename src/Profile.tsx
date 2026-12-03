@@ -6,6 +6,7 @@ import { HomeFooter, HomeHeader } from "./Home.tsx";
 import { linkTo } from "./router.ts";
 import { authClient, fetchMe, type Me, signOut, useIsAnonymous, useMe } from "./session.ts";
 import { connectZotero } from "./Zotero.tsx";
+import { OwnModel } from "./OwnModel.tsx";
 
 const PROVIDER: Record<string, string> = { credential: "email and password", google: "Google", github: "GitHub" };
 
@@ -185,6 +186,9 @@ export function Profile() {
             <span className="muted">Coming later</span>
           </li>
         </ul>
+
+        <h3>Your own model</h3>
+        <OwnModel />
 
         <h3>Deleting</h3>
         <ul className="profile-deleting">

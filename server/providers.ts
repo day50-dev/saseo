@@ -59,6 +59,7 @@ export function testLlm(ep: Endpoint): Promise<TestResult> {
     }
     const res = await fetch(`${ep.baseUrl}/chat/completions`, {
       method: "POST",
+      redirect: "error",
       headers: headers(ep),
       signal: AbortSignal.timeout(ep.timeoutSeconds * 1000),
       body: JSON.stringify({

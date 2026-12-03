@@ -17,7 +17,8 @@ import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, type User } from "./au
 import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
-import { CONFIG_PATH, diagramEndpoint, loadConfig, toPublic, updateConfig } from "./config.ts";
+import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
+import { proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
 import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, nameStatements, webSearch } from "./explain.ts";
@@ -152,26 +153,26 @@ async function canvasFor(c: Context<{ Variables: { user: User } }>): Promise<Can
   return canvasStore(info.id);
 }
 
-app.get("/api/config", async (c) => c.json(toPublic(await loadConfig())));
+app.get("/api/config", async (c) => c.json(toPublic(await loadSystemConfig())));
 
 app.put("/api/config", async (c) => {
   const update = (await c.req.json()) as ConfigUpdate;
   return c.json(toPublic(await updateConfig(update)));
 });
 
-app.post("/api/test/llm", async (c) => c.json(await testLlm((await loadConfig()).llm)));
-app.post("/api/test/tts", async (c) => c.json(await testTts((await loadConfig()).tts)));
-app.post("/api/test/diagram", async (c) => c.json(await testLlm(diagramEndpoint(await loadConfig()))));
+app.post("/api/test/llm", async (c) => c.json(await testLlm((await loadSystemConfig()).llm)));
+app.post("/api/test/tts", async (c) => c.json(await testTts((await loadSystemConfig()).tts)));
+app.post("/api/test/diagram", async (c) => c.json(await testLlm(diagramEndpoint(await loadSystemConfig()))));
 
 app.post("/api/test/systemone", async (c) =>
-  c.json(await testSystemOne((await loadConfig()).systemOne)),
+  c.json(await testSystemOne((await loadSystemConfig()).systemOne)),
 );
 
 app.get("/api/models/:which", async (c) => {
   const which = c.req.param("which");
   if (which !== "llm" && which !== "systemOne" && which !== "diagram") return c.json({ error: "unknown endpoint" }, 404);
   try {
-    const config = await loadConfig();
+    const config = await loadSystemConfig();
     return c.json({ models: await listModels(which === "diagram" ? diagramEndpoint(config) : config[which]) });
   } catch (err) {
     return c.json({ models: [], error: (err as Error).message });
@@ -1650,6 +1651,45 @@ app.post("/api/zotero/key", async (c) => {
     return c.json({ linked: link.username || `Zotero user ${link.userID}`, ...(link.write ? {} : { readOnly: true }) });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
+  }
+});
+
+// ---- Your own model ----
+// Someone signed in can use their own OpenAI- or Anthropic-compatible server and key in place of the
+// system default, for the work they ask for (usermodel.ts). Never for an anonymous visitor.
+const ownModelAllowed = (u: User) => !u.anonymous;
+
+app.get("/api/me/model", async (c) => {
+  const own = await userModel(c.get("user").id);
+  return c.json({ allowed: ownModelAllowed(c.get("user")), own: own ? toPublicModel(own) : null });
+});
+
+app.put("/api/me/model", async (c) => {
+  const user = c.get("user");
+  if (!ownModelAllowed(user)) return c.json({ error: "Sign in to use your own model." }, 403);
+  try {
+    const m = await proposed(user.id, await c.req.json());
+    await setUserModel(user.id, m);
+    return c.json({ own: toPublicModel(m) });
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, 400);
+  }
+});
+
+app.delete("/api/me/model", async (c) => {
+  await setUserModel(c.get("user").id, null);
+  return c.json({ own: null });
+});
+
+// Tries the model as filled in (saved or not) with a one-word request.
+app.post("/api/me/model/test", async (c) => {
+  const user = c.get("user");
+  if (!ownModelAllowed(user)) return c.json({ error: "Sign in to use your own model." }, 403);
+  try {
+    const m = await proposed(user.id, await c.req.json());
+    return c.json(await testLlm({ ...m, timeoutSeconds: 60 }));
+  } catch (err) {
+    return c.json({ ok: false, message: (err as Error).message });
   }
 });
 

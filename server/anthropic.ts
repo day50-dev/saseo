@@ -17,6 +17,8 @@ function client(ep: Endpoint, timeoutMs = ep.timeoutSeconds * 1000) {
     baseURL: ep.baseUrl.replace(/\/v1\/?$/, ""),
     timeout: timeoutMs,
     maxRetries: 1,
+    // A model server answers where it was asked; a redirect could point anywhere, even inside our network.
+    fetchOptions: { redirect: "error" },
   });
 }
 

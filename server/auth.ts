@@ -16,6 +16,7 @@ import { APIError } from "better-auth/api";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { forgetUser, transferCanvases } from "./canvas.ts";
 import { moveLink, unlink } from "./zotero.ts";
+import { setUserModel } from "./usermodel.ts";
 import { sendMail } from "./mail.ts";
 import { isAdmin } from "./admin.ts";
 import { getMigrations } from "better-auth/db/migration";
@@ -104,13 +105,14 @@ function options(): BetterAuthOptions {
         }).catch((err) => console.error(`reset email to ${user.id} failed: ${(err as Error).message}`));
       },
     },
-    // Anyone may delete their own account: its canvases go with it, and its Zotero link is undone.
+    // Anyone may delete their own account: its canvases go with it, its Zotero link is undone, and its own model's key is forgotten.
     user: {
       deleteUser: {
         enabled: true,
         beforeDelete: async (user) => {
           await forgetUser(user.id);
           await unlink(user.id).catch(() => {});
+          await setUserModel(user.id, null).catch(() => {});
         },
       },
     },
