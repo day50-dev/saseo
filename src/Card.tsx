@@ -42,7 +42,7 @@ import { type GrowRequest, GrowButton, Grown, ShapeBlock } from "./Grow.tsx";
 import { assetUrl } from "./canvasApi.ts";
 import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
-import { unescapeTwice } from "../shared/tex.ts";
+import { delimitBareTex, unescapeTwice, wordsWithTex } from "../shared/tex.ts";
 import { useFinding } from "./finding.ts";
 import { outlineOf, type Outline, type OutlineNode, type Statement } from "../shared/outline.ts";
 import { SemShapes } from "./SemShapes.tsx";
@@ -1544,8 +1544,11 @@ function transcription(t: string): ReactNode {
         <span key={i} className="tex-table-words">{transcription(p.text.trim())}</span>
       ),
     );
-  // Delimited formulas render in place among the words; bare LaTeX is one formula.
-  return /\\[(\[]|\$/.test(t) || !looksLikeTex(t) ? withMath(t) : <Tex tex={t} display />;
+  // Delimited formulas render in place among the words; bare LaTeX among words (a slide read whole)
+  // is delimited where it stands; bare LaTeX alone is one formula.
+  if (/\\[(\[]|\$/.test(t) || !looksLikeTex(t)) return withMath(t);
+  if (wordsWithTex(t)) return withMath(delimitBareTex(t));
+  return <Tex tex={t} display />;
 }
 
 /** A starting point that isn't an image: a page someone linked to, or a statement they typed. */

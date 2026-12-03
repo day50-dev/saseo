@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import katex from "katex";
-import { dropStrayCloses, repairTex, unescapeTwice } from "../../shared/tex.ts";
+import { delimitBareTex, dropStrayCloses, repairTex, unescapeTwice, wordsWithTex } from "../../shared/tex.ts";
 import { readTabular, splitTabulars } from "../../src/tabular.ts";
 
 const renders = (t: string) => {
@@ -96,5 +96,20 @@ describe("text a model escaped twice", () => {
   });
   test("LaTeX on its own is left alone", () => {
     for (const t of [String.raw`\nabla f \neq 0`, String.raw`\frac{a}{b}`, "plain words"]) assert.equal(unescapeTwice(t), t);
+  });
+});
+
+describe("bare LaTeX among words (a slide read whole)", () => {
+  const slide = 'Reasoning-based metrics\nPass@k = "Probability that at least 1 of k attempts succeeds"\nSpecial case\nPass@1 = \\frac{c}{n}\nStanford';
+  test("is told apart from one formula", () => {
+    assert.equal(wordsWithTex(slide), true);
+    assert.equal(wordsWithTex("\\text{Pass@1} = \\frac{c}{n}"), false);
+    assert.equal(wordsWithTex("\\sum_{i=1}^{n} x_i^2 \\le \\alpha"), false);
+  });
+  test("each formula is delimited where it stands, and draws", () => {
+    const out = delimitBareTex(slide);
+    assert.match(out, /Pass@1 = \\\(\\frac\{c\}\{n\}\\\)\nStanford/);
+    assert.equal(delimitBareTex("the sum \\sum_{i=1}^n x_i over all"), "the sum \\(\\sum_{i=1}^n\\) x_i over all");
+    for (const m of out.matchAll(/\\\((.+?)\\\)/g)) assert.ok(renders(m[1]), m[1]);
   });
 });

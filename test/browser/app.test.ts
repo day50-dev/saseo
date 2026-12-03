@@ -220,6 +220,7 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     { id: "camr0001", name: "Camera", items: [explained("c1", "Algebra", 0, 0)] },
+    { id: "slde0001", name: "Slide", items: [explained("sl", "Pass@k", 0, 0, { transcription: "Reasoning-based metrics\nPass@k = \"Probability that at least 1 of k attempts succeeds\"\nSpecial case\nPass@1 = \\frac{c}{n}" })] },
     { id: "livb0001", name: "Two devices", items: [explained("l1", "Algebra", 0, 0)] },
     {
       id: "time0001",
@@ -324,10 +325,24 @@ const errorsOf = (p: Page) => (p as Page & { errors: string[] }).errors;
 const cardSel = (id: string) => `.card-item[data-card-id="${id}"]`;
 const state = async (cid: string) => ((await s.api("GET", `/api/canvases/${cid}`)).body as CanvasState).items;
 
+describe("what a box reads", () => {
+  test("a slide read whole keeps its lines, and the bare formula in it is drawn", async () => {
+    const p = await open("/c/slde0001");
+    const read = p.locator(".asked-text").first();
+    await read.waitFor();
+    assert.equal(await read.locator(".katex").count(), 1, "the fraction is drawn");
+    const text = (await read.innerText()).replace(/\s+$/, "");
+    assert.match(text, /^Reasoning-based metrics\nPass@k = /, "line by line, as on the slide");
+    assert.doesNotMatch(text, /\\frac/, "no raw LaTeX left");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("the home page", () => {
   test("lists your canvases, offers examples, and starts a blank canvas with one button", async () => {
     const p = await open("/");
-    await p.getByText("Undo", { exact: true }).first().waitFor();
+    await p.locator(".home-canvases .canvas-row").first().waitFor();
     assert.match((await p.textContent("body")) ?? "", /eigenvectors/i, "the examples");
     assert.equal(await p.locator(".new-canvas input").count(), 0, "no name to make up first");
     await p.getByRole("button", { name: "Or start with an empty canvas" }).click();

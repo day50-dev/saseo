@@ -35,3 +35,18 @@ export function unescapeTwice(t: string): string {
     return t;
   }
 }
+
+// A LaTeX command with its braced arguments (one level of nesting) and any sub- or superscripts after it.
+const BARE = /\\[a-zA-Z]+(?:\s*\{(?:[^{}]|\{[^{}]*\})*\})*(?:\s*[_^](?:\{(?:[^{}]|\{[^{}]*\})*\}|[A-Za-z0-9]))*/g;
+
+/**
+ * Whether bare LaTeX is mixed into words (a slide read whole: "Special case\nPass@1 = \frac{c}{n}"),
+ * rather than being one formula ("\text{Pass@1} = \frac{c}{n}"): three or more words outside the commands.
+ */
+export function wordsWithTex(t: string): boolean {
+  const outside = t.replace(BARE, " ");
+  return (outside.match(/[A-Za-z]{3,}/g) ?? []).length >= 3;
+}
+
+/** Each bare formula among the words given \( \) delimiters, so it's drawn where it stands. */
+export const delimitBareTex = (t: string): string => t.replace(BARE, (m) => `\\(${m.trim()}\\)`);

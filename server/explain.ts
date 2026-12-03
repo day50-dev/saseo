@@ -35,10 +35,10 @@ import { languageOf, outputText, runOnce } from "./sandbox.ts";
 const IDENTIFY = `You help a curious, intelligent reader who is not a specialist. They selected part of an image because they don't understand it.
 The first image is the whole page with a red rectangle around their selection. The second image is the selection enlarged.
 Return JSON only, no prose:
-{"transcription": "the exact text or math inside the rectangle (math as LaTeX)",
+{"transcription": "the exact text or math inside the rectangle (any math as LaTeX between \\( and \\))",
  "subject": "short name of the concept they are asking about, 2-6 words, as a reader would say it",
  "topic": "what the whole page is about, a few words",
- "pageText": "the full text of the WHOLE page in reading order (math as LaTeX), so later steps know the context",
+ "pageText": "the full text of the WHOLE page in reading order (any math as LaTeX between \\( and \\)), so later steps know the context",
  "terms": [{"text": "a word, phrase or symbol INSIDE the rectangle, copied as written",
             "register": "term (a technical term with a strict definition) | idiom (an insider phrase or move with a precise meaning rarely spelled out) | casual (everyday words used loosely) | notation (ONLY a symbol or formula visibly used loosely: in quote marks, with ≈ or "morally"; a precise symbol such as L^1(R^2) or a defined function is a term)",
             "means": "for casual words or notation: what is actually meant; for a term or idiom: a one-line plain gloss; any math in it as LaTeX between \\( and \\)",
@@ -1421,7 +1421,7 @@ const RELATION_GUIDANCE: Record<RelationKind, string> = {
 /** One side of a relation, with everything known about where it came from. */
 const READ_PAGE = `Read this whole page for a reader who will study it.
 Return JSON only, no prose:
-{"pageText": "all of the page's text in reading order, with math as LaTeX", "topic": "what the page is about, a few words"}`;
+{"pageText": "all of the page's text in reading order, with any math as LaTeX between \\( and \\)", "topic": "what the page is about, a few words"}`;
 
 /**
  * A whole image's text, read by the vision model the first time anything needs it and kept on the
