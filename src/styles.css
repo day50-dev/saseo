@@ -1741,14 +1741,18 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tb-item:hover:not(:disabled) { background: var(--on); }
 .tb-item:disabled { opacity: 0.45; cursor: default; }
 .tb-item kbd { font-size: 11px; opacity: 0.7; }
-.tb-item.photo-btn svg { display: none; }
+/* A menu item: its icon, its words (taking the room), and any key or length at the end. */
+.tb-item { justify-content: flex-start; }
+.tb-item > span:first-of-type { flex: 1; }
+.tb-icon, .tb-item.photo-btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
+.tb-icon path[d^="M5 3.5v9"] { fill: currentColor; stroke: none; }
 .tb-tips { list-style: none; margin: 0 0 4px; padding: 0 8px; font-size: 14px; }
 .tb-tips li { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-bottom: 1px solid var(--line); }
 .tb-tips li:last-child { border-bottom: none; }
 .tb-tips li .muted { text-align: right; }
 .toolbar .tb-group .tb-item.add-btn { font-weight: 500; }
 .toolbar .add-menu .tb-menu-toggle { font-weight: 600; }
-.tb-menu-list .tb-item.photo-btn { border: none; border-radius: 6px; padding: 7px 8px; font-size: 14px; color: var(--text); }
+.tb-menu-list .tb-item.photo-btn { border: none; border-radius: 6px; padding: 7px 8px; font-size: 14px; color: var(--text); gap: 12px; }
 .tb-menu-list .tb-item.photo-btn:hover { background: var(--on); }
 
 /* The home page's header on one row: the name on the left, Pricing and your profile on the right. */

@@ -2261,11 +2261,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   title={shown.length ? "Add a link, a PDF, a video, a question, or papers from arXiv (+)" : "The canvas is empty: start in the box in the middle"}
                   onClick={() => (setDockOpen(true), close())}
                 >
+                  <MenuIcon name="link" />
                   <span>Link, PDF, video or question</span>
                   <kbd>+</kbd>
                 </button>
                 <PhotoButton onPhoto={(f) => (addPhoto(f), close())} className="tb-item" label="Photo" />
                 <button type="button" role="menuitem" className="tb-item camera-btn" title="Put your camera on the canvas, live: hold your paper up to it and snap what you want explained" onClick={() => (addCamera(), close())}>
+                  <MenuIcon name="camera" />
                   <span>Camera</span>
                 </button>
                 <button
@@ -2275,6 +2277,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   title={selected ? "Leave a note about what's selected (N)" : "Leave a note on the canvas (N)"}
                   onClick={() => (startNote(), close())}
                 >
+                  <MenuIcon name="note" />
                   <span>Note</span>
                   <kbd>N</kbd>
                 </button>
@@ -2311,6 +2314,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {(close) => (
               <>
                 <button type="button" role="menuitem" className="tb-item untangle" title="Push overlapping cards down so nothing overlaps (Ctrl+Z undoes it)" onClick={() => (void untangle(), close())}>
+                  <MenuIcon name="untangle" />
                   <span>Untangle overlapping cards</span>
                 </button>
                 <hr />
@@ -2324,6 +2328,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   ] as const
                 ).map(([op, label, keys]) => (
                   <button key={op} type="button" role="menuitem" className="tb-item" disabled={!selected} onClick={() => (restack(op), close())}>
+                    <MenuIcon name={op} />
                     <span>{label}</span>
                     <kbd>{keys}</kbd>
                   </button>
@@ -2364,6 +2369,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <>
                     <hr />
                     <a role="menuitem" className="tb-item" {...linkTo("/settings")}>
+                      <MenuIcon name="settings" />
                       <span>Settings</span>
                     </a>
                   </>
@@ -3566,6 +3572,43 @@ function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) 
 
 
 /** Takes a photo with the camera (on a phone), or picks a picture (elsewhere). */
+/** Small line icons in front of menu items, drawn in the text's color. */
+const MENU_ICONS: Record<string, ReactNode> = {
+  link: <path d="M6.6 9.4a2.6 2.6 0 0 0 3.7 0l2.3-2.3a2.6 2.6 0 0 0-3.7-3.7l-.8.8M9.4 6.6a2.6 2.6 0 0 0-3.7 0L3.4 8.9a2.6 2.6 0 0 0 3.7 3.7l.8-.8" />,
+  photo: (
+    <>
+      <path d="M2 5h2.5l1.2-1.8h4.6L11.5 5H14v8H2z" />
+      <circle cx="8" cy="9" r="2.4" />
+    </>
+  ),
+  camera: (
+    <>
+      <rect x="1.8" y="4.2" width="8.6" height="7.6" rx="1.4" />
+      <path d="M10.4 7.2 14.2 5v6l-3.8-2.2" />
+    </>
+  ),
+  note: <path d="M10.6 2.6l2.8 2.8-7.6 7.6H3v-2.8zM9.2 4l2.8 2.8" />,
+  untangle: <path d="M3 3h6v4H3zM7 9h6v4H7zM10 3.5v3M8.5 5H11.5" />,
+  front: <path d="M3 3h10M8 13V5.6M5.2 8.4 8 5.6l2.8 2.8" />,
+  forward: <path d="M8 13V4M5 7l3-3 3 3" />,
+  backward: <path d="M8 3v9M5 9l3 3 3-3" />,
+  back: <path d="M3 13h10M8 3v7.4M5.2 7.6 8 10.4l2.8-2.8" />,
+  settings: (
+    <>
+      <circle cx="8" cy="8" r="2.2" />
+      <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" />
+    </>
+  ),
+  play: <path d="M5 3.5v9l7.5-4.5z" />,
+};
+function MenuIcon({ name }: { name: keyof typeof MENU_ICONS }) {
+  return (
+    <svg className="tb-icon" viewBox="0 0 16 16" aria-hidden>
+      {MENU_ICONS[name]}
+    </svg>
+  );
+}
+
 /** The ? menu's tips, one per line, for the device in hand: a phone has no Space key or scroll wheel. */
 function HelpTips() {
   const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
@@ -3613,6 +3656,7 @@ function Tutorials({ onPick }: { onPick?: (videoId: string) => void }) {
       <p className="muted small tb-section">Tutorials</p>
       {list.map((t) => (
         <button key={t.videoId} type="button" role="menuitem" className="tb-item tutorial-item" onClick={() => onPick(t.videoId)}>
+          <MenuIcon name="play" />
           <span>{t.title}</span>
           <span className="muted small">{mins(t.duration)}</span>
         </button>
