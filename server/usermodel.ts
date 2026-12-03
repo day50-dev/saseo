@@ -67,16 +67,16 @@ export const toPublicModel = (m: UserModel): PublicUserModel => ({
 });
 
 /**
- * The model as it would be after this change, checked: a known protocol, a model named, and a base
- * URL on the public internet over https (never this server's own network). `apiKey` undefined keeps
- * the one set; "" takes it off.
+ * The model as it would be after this change, checked: a known protocol, a model named (any name:
+ * it's passed on as written), and a base URL on the public internet, http or https on any port, but
+ * never this server's own network. The key is optional: `apiKey` undefined keeps the one set; "" takes it off.
  */
-export async function proposed(userId: string, body: { protocol?: unknown; baseUrl?: unknown; model?: unknown; apiKey?: unknown }): Promise<UserModel> {
+export async function proposed(userId: string, body: { protocol?: unknown; baseUrl?: unknown; model?: unknown; apiKey?: unknown }, needModel = true): Promise<UserModel> {
   const now = (await all())[userId];
   const protocol = PROTOCOLS.find((p) => p === body.protocol) ?? "openai";
   const baseUrl = String(body.baseUrl ?? "").trim().replace(/\/+$/, "");
   const model = String(body.model ?? "").trim();
-  if (!model) throw new Error("Name the model to use.");
+  if (!model && needModel) throw new Error("Name the model to use.");
   let url: URL;
   try {
     url = new URL(baseUrl);
@@ -84,9 +84,9 @@ export async function proposed(userId: string, body: { protocol?: unknown; baseU
     throw new Error("The base URL isn't a web address.");
   }
   if (!ANY_HOST) {
-    if (url.protocol !== "https:") throw new Error("The base URL has to start with https://");
+    // Any public server on any port, http or https: proxies and gateways come in every shape.
     try {
-      await checkUrl(url);
+      await checkUrl(url, true);
     } catch (e) {
       throw new Error(`That base URL can't be used: ${(e as Error).message}`);
     }

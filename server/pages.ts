@@ -41,11 +41,11 @@ function privateAddress(ip: string): boolean {
   return v6 === "::" || v6 === "::1" || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith("ff");
 }
 
-/** Refuses anything but a public http(s) address on the usual ports. */
-export async function checkUrl(url: URL): Promise<void> {
+/** Refuses anything but a public http(s) address on the usual ports (any port, with `anyPort`: a person's own model server). */
+export async function checkUrl(url: URL, anyPort = false): Promise<void> {
   if (url.protocol !== "http:" && url.protocol !== "https:") throw new Permanent("Only http and https links can be opened.");
   if (url.username || url.password) throw new Permanent("Links with a username or password can't be opened.");
-  if (url.port && url.port !== "80" && url.port !== "443") throw new Permanent("Only links on the usual web ports can be opened.");
+  if (!anyPort && url.port && url.port !== "80" && url.port !== "443") throw new Permanent("Only links on the usual web ports can be opened.");
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
     throw new Permanent("That link points inside a private network.");

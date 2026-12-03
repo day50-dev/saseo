@@ -28,8 +28,10 @@ export function OwnModel() {
   const [baseUrl, setBaseUrl] = useState("");
   const [model, setModel] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [busy, setBusy] = useState<"" | "save" | "test" | "reset">("");
+  const [busy, setBusy] = useState<"" | "save" | "test" | "reset" | "list">("");
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+  const [listed, setListed] = useState<string[]>([]);
+  const [listing, setListing] = useState<string | null>(null);
 
   const show = (o: Own | null) => {
     setOwn(o);
@@ -50,7 +52,7 @@ export function OwnModel() {
 
   // The key: what was typed, or (left empty) the one saved.
   const fields = () => ({ protocol, baseUrl, model, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) });
-  const run = async (what: "save" | "test" | "reset", job: () => Promise<void>) => {
+  const run = async (what: "save" | "test" | "reset" | "list", job: () => Promise<void>) => {
     setBusy(what);
     setSaid(null);
     try {
@@ -66,8 +68,9 @@ export function OwnModel() {
   return (
     <div className="own-model">
       <p className="muted small">
-        Saseo uses its own model unless you set yours here: any server that speaks OpenAI's or Anthropic's API, such as OpenRouter, with your
-        key. It writes everything you ask for, on any canvas. Your key stays on Saseo's server and is never shown again.
+        Saseo uses its own model unless you set yours here: any server that speaks OpenAI's or Anthropic's API, such as OpenRouter or a proxy
+        of your own. It writes everything you ask for, on any canvas. A key is optional; if you give one, it stays on Saseo's server and is
+        never shown again.
       </p>
       <p className="own-model-now">{own ? <>Using your model: <strong>{own.model}</strong></> : "Using Saseo's default model."}</p>
       <form
@@ -92,18 +95,48 @@ export function OwnModel() {
           <input value={baseUrl} placeholder={EXAMPLE[protocol]} spellCheck={false} autoComplete="off" onChange={(e) => setBaseUrl(e.target.value)} />
         </label>
         <label>
-          <span>Model</span>
-          <input value={model} placeholder={protocol === "anthropic" ? "claude-sonnet-5-5" : "e.g. qwen/qwen3-235b-a22b"} spellCheck={false} autoComplete="off" onChange={(e) => setModel(e.target.value)} />
-        </label>
-        <label>
-          <span>API key</span>
+          <span>API key (optional)</span>
           <input
             type="password"
             value={apiKey}
-            placeholder={own?.keySet ? `Saved, ending in ${own.keyEnd}. Leave empty to keep it` : "Your key"}
+            placeholder={own?.keySet ? `Saved, ending in ${own.keyEnd}. Leave empty to keep it` : "If the server needs one"}
             autoComplete="off"
             onChange={(e) => setApiKey(e.target.value)}
           />
+        </label>
+        {/^http:/i.test(baseUrl.trim()) && (apiKey || own?.keySet) && <p className="muted small">This address isn't https, so the key travels unencrypted.</p>}
+        <label>
+          <span>Model</span>
+          <span className="own-model-row">
+            <input
+              value={model}
+              list="own-model-list"
+              placeholder="Any name the server knows"
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => setModel(e.target.value)}
+            />
+            <button
+              type="button"
+              className="secondary"
+              disabled={!!busy || !baseUrl}
+              onClick={() =>
+                void run("list", async () => {
+                  const r = await call("POST", "/api/me/model/models", fields());
+                  setListed(r.models ?? []);
+                  setListing(r.error ? `Couldn't list its models: ${r.error}. Type the name instead.` : r.models?.length ? `${r.models.length} models listed: pick one or type any name.` : "It listed no models. Type the name instead.");
+                })
+              }
+            >
+              {busy === "list" ? "Listing…" : "List its models"}
+            </button>
+          </span>
+          <datalist id="own-model-list">
+            {listed.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+          {listing && <span className="muted small">{listing}</span>}
         </label>
         <div className="own-model-actions">
           <button type="button" className="secondary" disabled={!!busy || !baseUrl || !model} onClick={() => void run("test", async () => {

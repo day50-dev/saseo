@@ -45,6 +45,12 @@ describe("F-OWN-MODEL: your own model", () => {
     assert.equal(system.asked.length, before, "the system model wasn't used");
   });
 
+  test("their endpoint's models are listed, before any model is named", async () => {
+    const r = await s.api("POST", "/api/me/model/models", { protocol: "openai", baseUrl: `${mine.url}/v1` });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.models, ["fake-model"], JSON.stringify(r.body));
+  });
+
   test("trying it asks their model; back to the default forgets it", async () => {
     mine.on(/single word: ok/, "ok");
     const t = await s.api("POST", "/api/me/model/test", { protocol: "openai", baseUrl: `${mine.url}/v1`, model: "my-fast-model" });

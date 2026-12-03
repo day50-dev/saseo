@@ -465,16 +465,15 @@ describe("F-SHAPES: an explanation drawn as a diagram", () => {
 });
 
 describe("F-OWN-MODEL: your own model, on the profile page", () => {
-  test("is offered, says the default is in use, and refuses an address that isn't https", async () => {
+  test("is offered, says the default is in use, and refuses an address inside the server's own network", async () => {
     const p = await open("/profile");
     await p.locator(".own-model").waitFor();
     assert.match((await p.locator(".own-model-now").textContent())!, /Saseo's default/);
-    await p.locator(".own-model input").nth(0).fill("http://example.com/v1");
-    await p.locator(".own-model input").nth(1).fill("some-model");
-    await p.locator(".own-model input").nth(2).fill("sk-test");
+    await p.locator(".own-model input").nth(0).fill("https://localhost:4000/v1");
+    await p.getByPlaceholder("Any name the server knows").fill("some-model");
     if (process.env.OWNMODEL_SHOT) await p.locator(".own-model").screenshot({ path: process.env.OWNMODEL_SHOT });
     await p.locator(".own-model button[type=submit]").click();
-    await until(async () => /https/.test((await p.locator(".own-model .fail").textContent().catch(() => "")) ?? ""), 5000, "refused");
+    await until(async () => /private/.test((await p.locator(".own-model .fail").textContent().catch(() => "")) ?? ""), 5000, "refused");
     assert.deepEqual(errorsOf(p).filter((e) => !/400/.test(e)), []);
     await p.context().close();
   });

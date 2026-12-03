@@ -120,7 +120,7 @@ async function stillPublic(baseUrl: string): Promise<void> {
   const at = checkedAt.get(baseUrl) ?? 0;
   if (Date.now() - at < 10 * 60_000) return;
   try {
-    await checkUrl(new URL(baseUrl));
+    await checkUrl(new URL(baseUrl), true);
   } catch (e) {
     throw new Error(`Your own model's base URL can't be used now: ${(e as Error).message} (Profile)`);
   }

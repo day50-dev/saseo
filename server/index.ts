@@ -1681,6 +1681,18 @@ app.delete("/api/me/model", async (c) => {
   return c.json({ own: null });
 });
 
+// The models the endpoint as filled in (saved or not) lists, for picking one; any name can still be typed.
+app.post("/api/me/model/models", async (c) => {
+  const user = c.get("user");
+  if (!ownModelAllowed(user)) return c.json({ error: "Sign in to use your own model." }, 403);
+  try {
+    const m = await proposed(user.id, await c.req.json(), false);
+    return c.json({ models: await listModels({ ...m, timeoutSeconds: 15 }) });
+  } catch (err) {
+    return c.json({ models: [], error: (err as Error).message });
+  }
+});
+
 // Tries the model as filled in (saved or not) with a one-word request.
 app.post("/api/me/model/test", async (c) => {
   const user = c.get("user");

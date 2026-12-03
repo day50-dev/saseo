@@ -87,6 +87,7 @@ export function testLlm(ep: Endpoint): Promise<TestResult> {
 export async function listModels(ep: Endpoint): Promise<string[]> {
   if (ep.protocol === "anthropic") return anthropicModels(ep);
   const res = await fetch(`${ep.baseUrl}/models`, {
+    redirect: "error",
     headers: headers(ep),
     signal: AbortSignal.timeout(15_000),
   });
