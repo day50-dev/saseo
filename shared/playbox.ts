@@ -17,6 +17,9 @@ with whichever fits best:
   gives a JSXGraph board filling the box. Then board.create("functiongraph", [x => k.amp * Math.sin(k.freq * x)]), "point", "line", "segment",
   "arrow", "circle", "polygon", "curve", "text", "glider", "slopefield", "vectorfield" and the rest, as usual. Coordinates and
   attributes may be functions, so elements follow the knobs: board.create("point", [() => k.x0, 0], {name: "P"}).
+  board.create(type, parents, attributes): parents is always a list, with the attributes after it as their own argument;
+  an entry in the list may be a function (giving a number, or words for a "text"), never the whole list one function.
+  A "functiongraph" takes the formula itself: [x => ...].
   A "line", "segment" or "arrow" joins two points, each a point or an [x, y] pair: [[x1, y1], [x2, y2]], never four numbers;
   a "circle" is a center (a point or an [x, y] pair) and a radius: [[x, y], r], never three numbers.
 - D3 (kit.d3), for graphs, trees, networks and data. const svg = kit.svg() gives an <svg> filling the box, as a d3 selection.
@@ -72,6 +75,19 @@ const kit = {
     const create = b.create.bind(b);
     const plain = (x) => x !== null && typeof x === "object" && !Array.isArray(x) && Object.getPrototypeOf(x) === Object.prototype;
     b.create = (type, parents, attrs) => {
+      // The whole list of parents given as one function (create("text", () => [x, y, words])): one
+      // function per parent instead, each reading its place in the list.
+      if (typeof parents === "function") {
+        const all = parents;
+        const first = all();
+        if (Array.isArray(first)) parents = first.map((_, i) => () => all()[i]);
+      }
+      // A graph's formula wrapped in one function too many ([() => f] for [f]): unwrapped.
+      if ((type === "functiongraph" || type === "curve") && Array.isArray(parents) && typeof parents[0] === "function" && parents[0].length === 0) {
+        let inner;
+        try { inner = parents[0](); } catch {}
+        if (typeof inner === "function") { const outer = parents[0]; parents = [(x) => outer()(x), ...parents.slice(1)]; }
+      }
       if (Array.isArray(parents) && parents.length > 1 && plain(parents[parents.length - 1])) {
         const extra = parents[parents.length - 1];
         parents = parents.slice(0, -1);
