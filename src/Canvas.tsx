@@ -105,6 +105,8 @@ const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 export function Canvas({ canvasId }: { canvasId: string }) {
+  // The ? menu's tutorials, fetched with the page rather than when the menu opens.
+  useEffect(() => void loadTutorials(), []);
   const admin = useIsAdmin();
   const anonymous = useIsAnonymous();
   const me = useMe();
@@ -3648,11 +3650,26 @@ function HelpTips() {
   );
 }
 
+type Tutorial = { videoId: string; title: string; duration: number };
+/** The tutorials, asked for once as a canvas opens, so the ? menu has them the moment it opens. */
+let tutorialsKnown: Tutorial[] | null = null;
+let tutorialsAsked: Promise<Tutorial[]> | null = null;
+export function loadTutorials(): Promise<Tutorial[]> {
+  tutorialsAsked ??= canvasesApi.tutorials().then(
+    (r) => (tutorialsKnown = r.tutorials),
+    () => {
+      tutorialsAsked = null; // asked again next time
+      return [];
+    },
+  );
+  return tutorialsAsked;
+}
+
 /** Saseo's tutorials, in the ? menu: each goes on the canvas as a video, to watch and try alongside. */
 function Tutorials({ onPick }: { onPick?: (videoId: string) => void }) {
-  const [list, setList] = useState<{ videoId: string; title: string; duration: number }[] | null>(null);
+  const [list, setList] = useState<Tutorial[] | null>(tutorialsKnown);
   useEffect(() => {
-    canvasesApi.tutorials().then((r) => setList(r.tutorials), () => setList([]));
+    if (!tutorialsKnown) void loadTutorials().then(setList);
   }, []);
   if (list === null) return null;
   if (!list.length || !onPick) return <HelpTips />;
