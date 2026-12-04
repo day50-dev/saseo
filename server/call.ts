@@ -230,7 +230,8 @@ You can change the canvas while you talk, with up to three actions:
   candidates on screen so they can say which they mean.
 - {"kind": "show", "id": "..."}: go to something on the canvas and make it blink, when they ask where something is
   ("where did I put the bit about…", "where's that diagram?", "show me the video again"). Look up the cards first if
-  you need to find it. Say briefly where it is ("It's over here."). If two or more could be it, use "mark" instead.
+  you need to find it. The canvas goes there by itself, so don't describe where it sits: say only "It's over here."
+  or a few words like it. If two or more could be it, use "mark" instead.
 Your words say briefly what you're doing ("Let me break that down on the card.", "I'll take those two off.").
 NEVER say you did, are doing or will do anything to the canvas that isn't one of your actions this turn: if they ask
 for something you can't do (move or resize things, for instance), say so plainly.
