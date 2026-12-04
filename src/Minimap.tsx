@@ -11,6 +11,8 @@ export interface MiniBox {
   h: number;
   /** The color the reader gave it, shown in the map too. */
   tint?: string | null;
+  /** What it is, shown above the map while the pointer is on it. */
+  title?: string;
 }
 
 const W = 200;
@@ -42,6 +44,7 @@ export function Minimap({
   }, [stageRef]);
   // The map's frame is set when a drag starts, so it holds still under the pointer.
   const held = useRef<{ x0: number; y0: number; k: number; w: number; h: number } | null>(null);
+  const [over, setOver] = useState<string | null>(null);
 
   if (!boxes.length || !stage.w) return null;
   const seen = { x: -view.x / view.scale, y: -view.y / view.scale, w: stage.w / view.scale, h: stage.h / view.scale };
@@ -57,12 +60,25 @@ export function Minimap({
   const sx = (x: number) => PAD + (x - f.x0) * f.k;
   const sy = (y: number) => PAD + (y - f.y0) * f.k;
 
-  const go = (e: React.PointerEvent<SVGSVGElement>) => {
+  const world = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    onCenter(f.x0 + (e.clientX - r.left - PAD) / f.k, f.y0 + (e.clientY - r.top - PAD) / f.k);
+    return { x: f.x0 + (e.clientX - r.left - PAD) / f.k, y: f.y0 + (e.clientY - r.top - PAD) / f.k };
   };
+  const go = (e: React.PointerEvent<SVGSVGElement>) => {
+    const p = world(e);
+    onCenter(p.x, p.y);
+  };
+  // The one under the pointer: the smallest that holds it, so a card inside a big one can be found.
+  const under = (e: React.PointerEvent<SVGSVGElement>) => {
+    const p = world(e);
+    const slack = 2 / f.k;
+    const hits = boxes.filter((b) => p.x >= b.x - slack && p.x <= b.x + b.w + slack && p.y >= b.y - slack && p.y <= b.y + b.h + slack);
+    return hits.sort((a, b) => a.w * a.h - b.w * b.h)[0]?.id ?? null;
+  };
+  const label = over ? boxes.find((b) => b.id === over)?.title?.replace(/^#+\s*/, "").trim() : undefined;
   return (
     <div className="minimap" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      {label && <div className="mm-label">{label}</div>}
       <svg
         width={f.w}
         height={f.h}
@@ -73,12 +89,13 @@ export function Minimap({
           e.currentTarget.setPointerCapture(e.pointerId);
           go(e);
         }}
-        onPointerMove={(e) => held.current && go(e)}
+        onPointerMove={(e) => (held.current ? go(e) : setOver(under(e)))}
+        onPointerLeave={() => setOver(null)}
         onPointerUp={() => (held.current = null)}
         onPointerCancel={() => (held.current = null)}
       >
         {boxes.map((b) => (
-          <rect key={b.id} className={`mm-${b.kind} ${b.id === selected ? "mm-selected" : ""}`} data-tint={b.tint ?? undefined} x={sx(b.x)} y={sy(b.y)} width={Math.max(2, b.w * f.k)} height={Math.max(2, b.h * f.k)} rx={1} />
+          <rect key={b.id} className={`mm-${b.kind} ${b.id === selected ? "mm-selected" : ""} ${b.id === over ? "mm-over" : ""}`} data-tint={b.tint ?? undefined} data-id={b.id} x={sx(b.x)} y={sy(b.y)} width={Math.max(2, b.w * f.k)} height={Math.max(2, b.h * f.k)} rx={1} />
         ))}
         <rect className="mm-seen" x={sx(seen.x)} y={sy(seen.y)} width={seen.w * f.k} height={seen.h * f.k} />
       </svg>

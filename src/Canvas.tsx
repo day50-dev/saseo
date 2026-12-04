@@ -2576,9 +2576,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         )}
         <Minimap
           boxes={[
-            ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c), tint: c.tint })),
-            ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h })),
-            ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70 })),
+            ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
+            ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h, title: i.pdf?.title ?? i.doc?.title ?? i.name })),
+            ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
           ]}
           view={view}
           stageRef={stageRef}

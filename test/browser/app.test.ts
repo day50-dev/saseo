@@ -511,6 +511,16 @@ describe("F-MINIMAP: the whole canvas, small", () => {
     await map.waitFor();
     assert.equal(await p.locator(".minimap .mm-card").count(), await p.locator(".card-item").count());
     if (process.env.MINIMAP_SHOT) await p.screenshot({ path: process.env.MINIMAP_SHOT });
+    // The pointer on one shows its title just above the map, and leaving takes it away.
+    const r = (await p.locator('.minimap rect[data-id="t1"]').boundingBox())!;
+    await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    const label = p.locator(".minimap .mm-label");
+    await label.waitFor();
+    const t1 = ((await s.api("GET", "/api/canvases/time0001")).body as CanvasState).items.find((i) => i.id === "t1") as CardItem;
+    assert.equal(await label.textContent(), t1.subject ?? t1.origin?.title ?? t1.selection);
+    assert.ok((await label.boundingBox())!.y + (await label.boundingBox())!.height <= (await map.boundingBox())!.y, "above the map");
+    await p.mouse.move(10, 10);
+    await label.waitFor({ state: "detached" });
     const before = await p.locator(".world").getAttribute("style");
     const at = (await p.locator(cardSel("t1")).boundingBox())!;
     const box = (await map.boundingBox())!;
