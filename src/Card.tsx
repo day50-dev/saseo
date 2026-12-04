@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
 import { PlaygroundView } from "./Playground.tsx";
 import { fitSvg } from "./fitSvg.ts";
+import { wholeWords } from "./wordMatch.ts";
 // OpenLayers is large: loaded only when a map is on the canvas.
 const MapView = lazy(() => import("./MapView.tsx"));
 import { MARK_PIECE,
@@ -108,8 +109,6 @@ function citeNumbers(text: string, sources: FoundSource[], j: number): ReactNode
   });
 }
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /**
  * Marks the register of an explanation's own words (principle 9): terms of art read as strict
  * terms, and an everyday stand-in shows the real term in its place, with its plain words on hover. Citations render inside.
@@ -124,9 +123,7 @@ function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNod
   for (const t of sem.terms ?? []) if (t.length > 1) marks.set(t.toLowerCase(), { kind: "term" });
   for (const s of sem.standIns ?? []) if (s.phrase.length > 1) marks.set(s.phrase.toLowerCase(), { kind: "standin", concept: s.concept });
   if (!marks.size) return citations(text, sources);
-  // Longest first, so "magnetic field" wins over "field".
-  const pattern = new RegExp(`(${[...marks.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join("|")})`, "gi");
-  return text.split(pattern).map((part, i) => {
+  return text.split(wholeWords([...marks.keys()])).map((part, i) => {
     const m = marks.get(part.toLowerCase());
     if (!m) return <span key={i}>{citations(part, sources)}</span>;
     return m.kind === "term" ? (
