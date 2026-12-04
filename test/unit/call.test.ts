@@ -186,6 +186,19 @@ describe("F-CALL-4: what it does on the canvas", () => {
   });
 });
 
+describe("F-CALL-SHOW: asked where something is, it goes there and it blinks", () => {
+  test("the card asked about is shown, by id or by what it's called; one that isn't there isn't", async () => {
+    llm.on(/voice call/, { say: "It's over here.", actions: [{ kind: "show", id: "g2" }] });
+    const r = await turn("where did I put the Petersen graph?");
+    assert.equal(r.show, "g2");
+    assert.equal(r.say, "It's over here.");
+    llm.on(/voice call/, { say: "It's over here.", actions: [{ kind: "show", id: "ghost" }] });
+    const gone = await turn("where's the ghost?");
+    assert.equal(gone.show, undefined);
+    assert.match(gone.say, /couldn't find which one to show/);
+  });
+});
+
 describe("F-CALL-5: when it could be more than one thing, it numbers them and asks", () => {
   test("marks are numbered, only on cards that exist, at most five", async () => {
     llm.on(/voice call/, { say: "Which one? I've numbered them.", actions: [{ kind: "mark", marks: [{ card: "g1", label: "K4" }, { card: "ghost", label: "?" }, { card: "g2", piece: "what-0", label: "Petersen" }] }] });

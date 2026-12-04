@@ -228,6 +228,9 @@ You can change the canvas while you talk, with up to three actions:
   them) and say briefly which, keeping "places" the same. They can also ask to go back, skip ahead or play from a time.
 - {"kind": "mark", "marks": [{"card": "id", "piece": "key (optional)", "label": "two or three words"}]}: number 2 to 5
   candidates on screen so they can say which they mean.
+- {"kind": "show", "id": "..."}: go to something on the canvas and make it blink, when they ask where something is
+  ("where did I put the bit about…", "where's that diagram?", "show me the video again"). Look up the cards first if
+  you need to find it. Say briefly where it is ("It's over here."). If two or more could be it, use "mark" instead.
 Your words say briefly what you're doing ("Let me break that down on the card.", "I'll take those two off.").
 NEVER say you did, are doing or will do anything to the canvas that isn't one of your actions this turn: if they ask
 for something you can't do (move or resize things, for instance), say so plainly.
@@ -442,7 +445,7 @@ export async function callTurn(
     search?: (query: string) => Promise<FoundSource[]>;
   },
   ctx: CallContext = {},
-): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; ignored?: boolean }> {
+): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; show?: string; ignored?: boolean }> {
   const state = await store.getState();
   const cards = state.items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
   // A number picked from the marks is what they mean now.
@@ -605,6 +608,7 @@ export async function callTurn(
   let marks: Mark[] = [];
   let opened: string | undefined;
   let play: { id: string; t: number; places?: number[] } | undefined;
+  let show: string | undefined;
   let failed = false;
   // What didn't work, in words, to say and to log.
   const problems: string[] = [];
@@ -682,6 +686,13 @@ export async function callTurn(
           play = { id: v.id, t, ...(places ? { places } : {}) };
           done.push(`played "${v.video.title}" from ${clockOf(t)}`);
         }
+      } else if (a.kind === "show") {
+        const ref = String(a.id ?? "");
+        const id = resolveRef(ref, cards, canvasNotes) ?? state.items.find((i) => i.id === ref && !i.hidden && i.kind !== "region")?.id;
+        if (id) {
+          show = id;
+          done.push(`showed ${id}`);
+        } else problems.push("I couldn't find which one to show");
       } else if (a.kind === "mark") {
         const list = ((Array.isArray(a.marks) ? a.marks : []) as Record<string, unknown>[]).map((m): Record<string, unknown> => ({ ...m, card: resolveRef(String(m.card ?? ""), cards, canvasNotes) }));
         marks = list
@@ -716,7 +727,7 @@ export async function callTurn(
     spoken += ` Though ${problems.join(", and ")}.`;
   }
   const did = done.length ? done.join("; ") : undefined;
-  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}) };
+  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}), ...(show ? { show } : {}) };
 }
 
 /** Where a new card for a phrase in `from` goes: to its right, below anything already there. */

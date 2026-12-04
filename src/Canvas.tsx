@@ -193,6 +193,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   });
   const [goalLit, setGoalLit] = useState<Set<string>>(new Set());
+  // What the librarian was asked to find on a call, blinking where it is.
+  const [blinking, setBlinking] = useState<string | null>(null);
   const [dockOpen, setDockOpen] = useState(false);
   // A piece's picture is hovered: outline where it is on its image.
   const [peek, setPeek] = useState<{ imageId: string; rect: Rect } | null>(null);
@@ -2544,6 +2546,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           // --zoom lets handles keep the same size on screen at any zoom.
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, ["--zoom" as string]: view.scale }}
         >
+          {blinking && (() => {
+            const e = CSS.escape(blinking);
+            return <style>{`.world [data-card-id="${e}"], .world [data-note-id="${e}"], .world [data-image-id="${e}"] { animation: found-blink 0.5s ease-in-out 5; }`}</style>;
+          })()}
           {/* The timeline's step being pointed at: what it touched, outlined; what came after it, faded. */}
           {pointed && later.length > 0 && (
             <style>{`${later.map((id) => { const e = CSS.escape(id); return `.world [data-card-id="${e}"], .world [data-note-id="${e}"], .world [data-image-id="${e}"]`; }).join(", ")} { opacity: 0.12; transition: opacity 0.15s; }`}</style>
@@ -3054,7 +3060,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onClose={() => setNotebook(null)}
         />
       )}
-      {calling && <CallBar canvasId={canvasId} onCamera={addCamera} onShow={focusOn} serverVoice={!!me.speech?.tts} serverEars={!!me.speech?.stt}
+      {calling && <CallBar canvasId={canvasId} onCamera={addCamera} onShow={(id, blink) => {
+            focusOn(id);
+            if (blink) {
+              setBlinking(id);
+              setTimeout(() => setBlinking((b) => (b === id ? null : b)), 2600);
+            }
+          }} serverVoice={!!me.speech?.tts} serverEars={!!me.speech?.stt}
           onChanged={(removed) => {
             if (removed?.length) pushStep({ label: "remove (on the call)", undo: () => api.show(removed), redo: () => api.hide(removed) });
             void refresh();

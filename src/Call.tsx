@@ -245,8 +245,8 @@ export function CallBar({
   onClose: () => void;
   /** Put the camera on the canvas (or bring it into view). */
   onCamera?: () => void;
-  /** Bring something on the canvas into view (a video it plays). */
-  onShow?: (id: string) => void;
+  /** Bring something on the canvas into view (a video it plays); `blink` when they asked where it is. */
+  onShow?: (id: string, blink?: boolean) => void;
 }) {
   // The librarian's voice: the browser's own (instant) or the server's (Kokoro; nicer, slower).
   const [voice, setVoice] = useState<Voice>(() => {
@@ -514,7 +514,7 @@ export function CallBar({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ text, pointing, history, context: { ...context, ...(picked !== undefined ? { picked } : {}), ...(sent.length ? { sent } : {}), ...(camera ? { camera } : {}) } }),
       });
-      const { say, did, removed, marks: numbered, opened, saw, play, ignored } = (await r.json()) as {
+      const { say, did, removed, marks: numbered, opened, saw, play, show, ignored } = (await r.json()) as {
         say: string;
         did?: string;
         removed?: string[];
@@ -522,6 +522,7 @@ export function CallBar({
         opened?: string;
         saw?: boolean;
         play?: { id: string; t: number; places?: number[] };
+        show?: string;
         ignored?: boolean;
       };
       // It was the video talking, not you.
@@ -544,6 +545,8 @@ export function CallBar({
       echoClear.current = () => (spoken.until = Date.now() + 4000);
       if (did) onChanged(removed);
       if (opened) onOpened?.(opened);
+      // "Where did I put…": go to it, and it blinks.
+      if (show) onShow?.(show, true);
       // A video to play from a moment: it waits there while the librarian says what it is, then plays.
       const player = play ? players.get(play.id) : undefined;
       if (play && player) {
