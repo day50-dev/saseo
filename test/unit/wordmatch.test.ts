@@ -21,3 +21,9 @@ test("letters beyond English count as letters", () => {
   assert.deepEqual(parts("Gödel's proof", ["del"]), []);
   assert.deepEqual(parts("L-functions (Dirichlet)", ["Dirichlet"]), ["Dirichlet"]);
 });
+
+test("a term is found by name, to keep its stand-in from repeating it", () => {
+  const s = "The Riemann zeta function is a single function; the Generalized Riemann Hypothesis is a conjecture about zeros.";
+  assert.ok(wholeWords(["Generalized Riemann Hypothesis"]).test(s));
+  assert.ok(!wholeWords(["critical line"]).test(s));
+});

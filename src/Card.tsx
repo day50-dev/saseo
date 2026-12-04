@@ -121,7 +121,9 @@ function withRegister(text: string, sem: Sem, sources: FoundSource[]): ReactNode
 function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNode[] {
   const marks = new Map<string, { kind: "term" | "standin"; concept?: string }>();
   for (const t of sem.terms ?? []) if (t.length > 1) marks.set(t.toLowerCase(), { kind: "term" });
-  for (const s of sem.standIns ?? []) if (s.phrase.length > 1) marks.set(s.phrase.toLowerCase(), { kind: "standin", concept: s.concept });
+  // A stand-in shows its term only where these words don't already name it: "the GRH is a conjecture
+  // about…" can't read "the GRH is Generalized Riemann Hypothesis about…".
+  for (const s of sem.standIns ?? []) if (s.phrase.length > 1 && !wholeWords([s.concept]).test(text)) marks.set(s.phrase.toLowerCase(), { kind: "standin", concept: s.concept });
   if (!marks.size) return citations(text, sources);
   return text.split(wholeWords([...marks.keys()])).map((part, i) => {
     const m = marks.get(part.toLowerCase());

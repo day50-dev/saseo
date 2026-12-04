@@ -82,6 +82,8 @@ For any other shape:
  "terms": [...as above], "standIns": [...as above]}
 "steps" follow one from the next, "list" sit side by side, "math" are formulas in LaTeX, each set on its own line.
 Mark the register honestly: a reader can't otherwise tell your strict terms from your plain-language stand-ins.
+A stand-in means the same as its term, so the sentence still reads right with the term put in its place ("the
+interesting zeros" for non-trivial zeros). A word for its kind ("a function", "a conjecture") isn't a stand-in.
 For a concept, use "parts" only when the subject is a formula or a compound whose pieces each mean something (2 to 5 parts); otherwise return [].`;
 
 const CLIMB_QUESTION =
