@@ -113,6 +113,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const me = useMe();
   const canCall = canCallWith(me.speech);
   const [calling, setCalling] = useState(false);
+  // Opened from saseo.app/go on a phone: three big ways in, until one is picked.
+  const [phoneStart, setPhoneStart] = useState(() => new URLSearchParams(location.search).has("phone"));
+  const leavePhoneStart = () => {
+    setPhoneStart(false);
+    if (location.search) history.replaceState(null, "", location.pathname);
+  };
   // The notebook open beside the canvas, and whether to run it (one just asked for).
   const [notebook, setNotebook] = useState<{ id: string; autoRun: boolean } | null>(null);
   const seenNotebooks = useRef<Set<string> | null>(null);
@@ -2497,7 +2503,29 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             )}
           </button>
         ))}
-        {loaded && shown.length === 0 && (
+        {loaded && shown.length === 0 && phoneStart && !viewOnly && (
+          <div className="phone-start" onPointerDown={(e) => e.stopPropagation()}>
+            {canCall && (
+              <button type="button" className="phone-call" onClick={() => (leavePhoneStart(), setCalling(true))}>
+                Hop on a call
+              </button>
+            )}
+            <button
+              type="button"
+              className="phone-add secondary"
+              onClick={() => {
+                leavePhoneStart();
+                setTimeout(() => document.querySelector<HTMLInputElement>(".empty .start-box input")?.focus(), 50);
+              }}
+            >
+              Add something
+            </button>
+            <button type="button" className="phone-camera secondary" onClick={() => (leavePhoneStart(), void addCamera())}>
+              Open camera
+            </button>
+          </div>
+        )}
+        {loaded && shown.length === 0 && !(phoneStart && !viewOnly) && (
           // An empty canvas asks where to start, in the middle of the screen where the eye is.
           <div className="empty" data-pan="1">
             <h2 data-pan="1">What's confusing you?</h2>

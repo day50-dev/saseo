@@ -1,11 +1,12 @@
 // A tiny path router: canvases live at /c/<id>, which is stable and bookmarkable.
 import { useEffect, useState } from "react";
 
-export type Route = { page: "home" } | { page: "canvas"; id: string } | { page: "settings" } | { page: "zotero" } | { page: "pricing" } | { page: "privacy" } | { page: "profile" } | { page: "reset" } | { page: "terms" } | { page: "signin" } | { page: "join"; token: string } | { page: "missing" };
+export type Route = { page: "home" } | { page: "go" } | { page: "canvas"; id: string } | { page: "settings" } | { page: "zotero" } | { page: "pricing" } | { page: "privacy" } | { page: "profile" } | { page: "reset" } | { page: "terms" } | { page: "signin" } | { page: "join"; token: string } | { page: "missing" };
 
 export function parse(path: string): Route {
   if (path === "/" || path === "") return { page: "home" };
   if (path === "/settings") return { page: "settings" };
+  if (path === "/go") return { page: "go" };
   if (path === "/zotero") return { page: "zotero" };
   if (path === "/pricing") return { page: "pricing" };
   if (path === "/privacy") return { page: "privacy" };

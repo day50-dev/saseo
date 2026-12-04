@@ -1790,3 +1790,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .own-model-now { margin: 4px 0 10px; }
 .own-model-row { display: flex; gap: 8px; }
 .own-model-row input { flex: 1; min-width: 0; }
+
+/* saseo.app/go on a phone: three big ways in, in the middle of the empty canvas. */
+.phone-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px; z-index: 3; }
+.phone-start button { width: min(100%, 360px); font-size: 22px; font-weight: 700; padding: 18px 20px; border-radius: 14px; }
+.go-page { display: flex; align-items: center; justify-content: center; min-height: 60vh; }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Go } from "./Go.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { Home, Pricing } from "./Home.tsx";
 import { Join } from "./Join.tsx";
@@ -50,6 +51,7 @@ export function App() {
 
   let page;
   if (route.page === "settings") page = <Settings />;
+  else if (route.page === "go") page = <Go />;
   else if (route.page === "zotero") page = <ZoteroPage />;
   else if (route.page === "pricing") page = <Pricing />;
   else if (route.page === "privacy") page = <Privacy />;

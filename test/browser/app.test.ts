@@ -479,6 +479,30 @@ describe("F-OWN-MODEL: your own model, on the profile page", () => {
   });
 });
 
+describe("F-GO: saseo.app/go, from the trailer's QR code, on a phone", () => {
+  test("opens a fresh canvas with three ways in; Add something goes to the start box", async () => {
+    const p = await open("/go", 390, 844);
+    await p.waitForURL(/\/c\/[A-Za-z0-9_-]+\?phone=1$/);
+    await p.locator(".phone-start").waitFor();
+    for (const t of ["Hop on a call", "Add something", "Open camera"]) assert.equal(await p.getByRole("button", { name: t }).count(), 1, t);
+    if (process.env.GO_SHOT) await p.screenshot({ path: process.env.GO_SHOT });
+    await p.getByRole("button", { name: "Add something" }).click();
+    await p.locator(".empty .start-box input").waitFor();
+    assert.equal(await p.locator(".phone-start").count(), 0);
+    assert.doesNotMatch(p.url(), /phone=1/);
+    await until(async () => p.evaluate(() => document.activeElement?.matches(".start-box input") ?? false), 3000, "the start box focused");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+  test("Hop on a call starts the call", async () => {
+    const p = await open("/go", 390, 844);
+    await p.getByRole("button", { name: "Hop on a call" }).click();
+    await p.locator(".call-btn.on, .call-status").first().waitFor();
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-MINIMAP: the whole canvas, small", () => {
   test("shows every card and the part on screen; clicking it looks there, and nothing moves", async () => {
     const p = await open("/c/time0001");
