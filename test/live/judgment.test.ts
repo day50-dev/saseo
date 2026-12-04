@@ -32,6 +32,8 @@ before(async () => {
         objectCard("t1", { type: "table", title: "Populations", columns: ["city", "people"], rows: [["Paris", 2]], sources: [] }, 1600, 500, { h: 400 }),
       ],
     },
+    // A fresh canvas, as saseo.app/go opens one for a phone.
+    { id: "live0002", name: "Phone", items: [] },
   ]);
   s = await startServer({ LIBRARIAN_DATA: data, SEMSHAPES_CONFIG: CONFIG });
 });
@@ -90,5 +92,23 @@ describe("live: a call", { skip, timeout: 600_000 }, () => {
     const r = await call(String(petersen.n), {}, { picked: petersen.n, marks: asked.marks });
     assert.deepEqual(r.removed, ["g2"], r.say);
     await s.api("POST", "/api/canvases/live0001/show", { ids: ["g2"] });
+  });
+});
+
+describe("live: a call on an empty canvas", { skip, timeout: 600_000 }, () => {
+  const call = (text: string) => s.api("POST", "/api/canvases/live0002/call", { text, pointing: {}, context: {} }).then((r) => r.body);
+  const cards = async () => ((await s.api("GET", "/api/canvases/live0002")).body as CanvasState).items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
+
+  test("a greeting is only answered", async () => {
+    const r = await call("hey are you there");
+    assert.equal(r.opened, undefined, r.say);
+  });
+
+  test("a question, misheard by speech recognition, goes on the canvas, put right", async () => {
+    const r = await call("the reman hypothesis does zeta function with the grh");
+    assert.ok(r.opened, `nothing opened: ${r.say}`);
+    const note = (await cards()).find((c) => c.id === r.opened)!;
+    assert.match(note.subject ?? "", /riemann/i, note.subject);
+    assert.match(note.subject ?? "", /zeta/i, note.subject);
   });
 });
