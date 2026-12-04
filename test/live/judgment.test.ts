@@ -108,7 +108,12 @@ describe("live: a call on an empty canvas", { skip, timeout: 600_000 }, () => {
     const r = await call("the reman hypothesis does zeta function with the grh");
     assert.ok(r.opened, `nothing opened: ${r.say}`);
     const note = (await cards()).find((c) => c.id === r.opened)!;
-    assert.match(note.subject ?? "", /riemann/i, note.subject);
-    assert.match(note.subject ?? "", /zeta/i, note.subject);
+    assert.match(note.subject ?? "", /riemann/i, String(note.subject));
+    assert.match(note.subject ?? "", /zeta/i, String(note.subject));
+  });
+
+  test("with cards on something else, a new question still goes on the canvas", async () => {
+    const r = await call("what's a Fourier transform?");
+    assert.ok(r.opened, `nothing opened: ${r.say}`);
   });
 });
