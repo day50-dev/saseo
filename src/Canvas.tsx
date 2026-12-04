@@ -1778,6 +1778,26 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
+  /** Like focusOn, but the view glides there, so it's plain where it went (a call finding something). */
+  const glideTo = (id: string) => {
+    const item = byId.get(id);
+    const el = stageRef.current;
+    if (!item || item.kind === "region" || !el) return;
+    const r = el.getBoundingClientRect();
+    const from = { ...view };
+    const to = { x: r.width / 2 - (item.x + item.w / 2) * view.scale, y: 80 - item.y * view.scale };
+    const t0 = performance.now();
+    const ms = 700;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / ms);
+      const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      setView((v) => ({ ...v, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    setSelected(id);
+  };
+
   const focusOn = (id: string) => {
     const item = byId.get(id);
     const el = stageRef.current;
@@ -3089,7 +3109,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         />
       )}
       {calling && <CallBar canvasId={canvasId} onCamera={addCamera} onShow={(id, blink) => {
-            focusOn(id);
+            if (blink) glideTo(id);
+            else focusOn(id);
             if (blink) {
               setBlinking(id);
               setTimeout(() => setBlinking((b) => (b === id ? null : b)), 2600);
