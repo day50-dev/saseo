@@ -3,7 +3,7 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import type { ReactNode } from "react";
-import { dropStrayCloses, repairTex } from "../shared/tex.ts";
+import { dropStrayCloses, mendLostOpens, repairTex } from "../shared/tex.ts";
 import { dollarMath } from "./dollarMath.ts";
 
 const cache = new Map<string, string | null>();
@@ -51,6 +51,7 @@ const MATH = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\$(?![\s$
 export function withMath(text: string, plain: (s: string) => ReactNode = (s) => s): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
+  text = mendLostOpens(text);
   for (const m of text.matchAll(MATH)) {
     if (m[4] !== undefined && !dollarMath(m[4])) continue;
     if (m.index > last) out.push(<span key={`t${last}`}>{plain(dropStrayCloses(text.slice(last, m.index)))}</span>);

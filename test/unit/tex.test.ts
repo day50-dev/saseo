@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import katex from "katex";
-import { delimitBareTex, dropStrayCloses, repairTex, unescapeTwice, wordsWithTex } from "../../shared/tex.ts";
+import { delimitBareTex, dropStrayCloses, mendLostOpens, repairTex, unescapeTwice, wordsWithTex } from "../../shared/tex.ts";
 import { readTabular, splitTabulars } from "../../src/tabular.ts";
 
 const renders = (t: string) => {
@@ -121,5 +121,22 @@ describe("bare LaTeX among words (a slide read whole)", () => {
     assert.match(out, /Pass@1 = \\\(\\frac\{c\}\{n\}\\\)\nStanford/);
     assert.equal(delimitBareTex("the sum \\sum_{i=1}^n x_i over all"), "the sum \\(\\sum_{i=1}^n\\) x_i over all");
     for (const m of out.matchAll(/\\\((.+?)\\\)/g)) assert.ok(renders(m[1]), m[1]);
+  });
+});
+
+describe("F-MATH: math whose opening was lost", () => {
+  // As a model wrote a term's meaning: the \( lost and the backslashes doubled, before a formula that's fine.
+  const said = String.raw`not the simple negative even integers \\-2, \\!-4, \\!-6, \ldots\\\); GRH conjectures they all lie on the vertical line \(\operatorname{Re}(s)=1/2\).`;
+  test("is opened again where it starts, its backslashes put right", () => {
+    const out = mendLostOpens(said);
+    assert.equal(out, String.raw`not the simple negative even integers \(-2, \!-4, \!-6, \ldots\); GRH conjectures they all lie on the vertical line \(\operatorname{Re}(s)=1/2\).`);
+    assert.ok(renders(String.raw`-2, \!-4, \!-6, \ldots`));
+  });
+  test("text that's fine, or a stray close with no math before it, is left alone", () => {
+    const fine = String.raw`a line \(x = 1\) and \(y\).`;
+    assert.equal(mendLostOpens(fine), fine);
+    assert.equal(mendLostOpens(String.raw`three-dimensional)\) space`), String.raw`three-dimensional)\) space`);
+    const far = String.raw`a \alpha here. And then much later\)`;
+    assert.equal(mendLostOpens(far), far, "not across a sentence");
   });
 });

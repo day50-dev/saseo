@@ -32,6 +32,41 @@ function textbookMacros(tex: string): string {
     .replace(/\\laspan(?![a-zA-Z])/g, "\\operatorname{Span}");
 }
 
+/**
+ * A "\)" with no "\(" before it, where the math it closes is plain to see: a model lost the opening
+ * and doubled its backslashes ("integers \\-2, \\!-4, \\!-6, \ldots\\\)"). The math is taken to start
+ * at the first backslash since the last formula, if that's close by and in the same sentence, and its
+ * backslashes are put right: "integers \(-2, \!-4, \!-6, \ldots\)". Otherwise left to be dropped.
+ */
+export function mendLostOpens(text: string): string {
+  let out = "";
+  let from = 0;
+  let open = false;
+  for (const m of text.matchAll(/\\[()]/g)) {
+    const at = m.index;
+    if (m[0] === "\\(") open = true;
+    else if (open) open = false;
+    else {
+      const seg = text.slice(from, at);
+      const j = seg.indexOf("\\");
+      const math = j < 0 ? "" : seg.slice(j);
+      if (j >= 0 && math.length <= 160 && !/[.;:!?]\s/.test(math)) {
+        const fixed = math
+          .replace(/\\\\(?![a-zA-Z])/g, "\\")
+          .replace(/\\(?=[-+]?\d)/g, "")
+          .replace(/\\$/, "")
+          .trim();
+        out += seg.slice(0, j) + `\\(${fixed}\\)`;
+        from = at + 2;
+        continue;
+      }
+    }
+    out += text.slice(from, at + 2);
+    from = at + 2;
+  }
+  return out + text.slice(from);
+}
+
 /** Closing math delimiters with nothing to close, in text outside math ("…-dimensional)\)"), removed. */
 export const dropStrayCloses = (text: string): string => text.replace(/\\[)\]]/g, "");
 
