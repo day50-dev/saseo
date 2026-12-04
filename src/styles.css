@@ -190,6 +190,8 @@ a { color: var(--accent); }
 .minimap .mm-image { fill: color-mix(in srgb, var(--muted) 45%, transparent); }
 .minimap .mm-note { fill: #e3c45a; }
 .minimap .mm-selected { fill: var(--accent); }
+.minimap rect[data-tint] { fill: var(--tint); }
+.minimap rect[data-tint].mm-selected { stroke: var(--accent); stroke-width: 2; }
 .minimap .mm-seen { fill: color-mix(in srgb, var(--accent) 8%, transparent); stroke: var(--accent); stroke-width: 1.5; }
 @media (max-width: 700px) { .minimap { display: none; } }
 .stage.mode-pan, .stage.mode-pan * { cursor: grab !important; user-select: none; }

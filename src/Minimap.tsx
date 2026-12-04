@@ -9,6 +9,8 @@ export interface MiniBox {
   y: number;
   w: number;
   h: number;
+  /** The color the reader gave it, shown in the map too. */
+  tint?: string | null;
 }
 
 const W = 200;
@@ -76,7 +78,7 @@ export function Minimap({
         onPointerCancel={() => (held.current = null)}
       >
         {boxes.map((b) => (
-          <rect key={b.id} className={`mm-${b.kind} ${b.id === selected ? "mm-selected" : ""}`} x={sx(b.x)} y={sy(b.y)} width={Math.max(2, b.w * f.k)} height={Math.max(2, b.h * f.k)} rx={1} />
+          <rect key={b.id} className={`mm-${b.kind} ${b.id === selected ? "mm-selected" : ""}`} data-tint={b.tint ?? undefined} x={sx(b.x)} y={sy(b.y)} width={Math.max(2, b.w * f.k)} height={Math.max(2, b.h * f.k)} rx={1} />
         ))}
         <rect className="mm-seen" x={sx(seen.x)} y={sy(seen.y)} width={seen.w * f.k} height={seen.h * f.k} />
       </svg>

@@ -1944,12 +1944,19 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await card.waitFor();
     assert.equal(await card.getAttribute("data-tint"), "green");
     assert.notEqual(await card.evaluate((e) => getComputedStyle(e).backgroundColor), bg0, "the card is tinted");
+    // The minimap shows it in its color too.
+    const mini = p.locator('.minimap rect[data-tint="green"]');
+    assert.equal(await mini.count(), 1, "tinted in the minimap");
+    const fill = async (l: typeof mini) => l.evaluate((e) => getComputedStyle(e).fill);
+    const green = await fill(mini);
     await card.locator(".swatch-btn").click();
     await p.locator(".swatch-none").click();
     await until(async () => !((await state("mark0001")).find((i) => i.id === "m1") as CardItem).tint, 5000, "untinted");
     await p.reload();
     await card.waitFor();
     assert.equal(await card.getAttribute("data-tint"), null);
+    assert.equal(await p.locator(".minimap rect[data-tint]").count(), 0);
+    assert.notEqual(await fill(p.locator(".minimap .mm-card").first()), green, "the minimap's color goes with it");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
