@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, RELATION_MARK, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -21,7 +21,7 @@ import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, u
 import { proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
-import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, explainRelation, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, nameStatements, webSearch } from "./explain.ts";
+import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, nameStatements, webSearch } from "./explain.ts";
 import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
@@ -1118,34 +1118,6 @@ app.post("/api/canvases/:cid/relate", async (c) => {
   const card = await relate(store, body.a, body.b, { x: body.x, y: body.y }, kind);
   return card ? c.json({ card }) : c.json({ error: "two different cards or images are required" }, 400);
 });
-
-/**
- * Asks how two things are related: a relation card hung from both (the Y connector), explained.
- * Either may be a card or a whole image. Without a place, it goes below the two, between them.
- */
-async function relate(store: CanvasStore, aId: string, bId: string, at?: { x: number; y: number }, kind: RelationKind = "relates"): Promise<CardItem | null> {
-  const [a, b] = await Promise.all([store.findItem(aId), store.findItem(bId)]);
-  const relatable = (i: typeof a): i is CardItem | ImageItem => i?.kind === "card" || i?.kind === "image";
-  if (!relatable(a) || !relatable(b) || a.id === b.id) return null;
-  const label = (i: CardItem | ImageItem) => (i.kind === "card" ? (i.subject ?? "this") : (i.topic ?? i.name));
-  const bottom = (i: CardItem | ImageItem) => i.y + (i.kind === "card" ? (i.h ?? (i.sem ? 900 : 300)) : i.h);
-  const place = at ?? { x: Math.round((a.x + a.w / 2 + b.x + b.w / 2) / 2 - CARD_WIDTH / 2), y: Math.round(Math.max(bottom(a), bottom(b)) + 80) };
-  const card: CardItem = {
-    kind: "card",
-    id: newId(),
-    parentId: a.id,
-    relates: [a.id, b.id],
-    ...(kind !== "relates" ? { relKind: kind } : {}),
-    x: Math.round(place.x),
-    y: Math.round(place.y),
-    w: CARD_WIDTH,
-    stage: "reading",
-    subject: `${label(a)} ${RELATION_MARK[kind]} ${label(b)}`,
-  };
-  await store.add(card);
-  void explainRelation(store, card.id);
-  return card;
-}
 
 // A conversation held at a card: the question is recorded, and the answer arrives in the log.
 app.post("/api/canvases/:cid/cards/:id/chat", async (c) => {

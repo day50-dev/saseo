@@ -3,7 +3,7 @@
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
@@ -1535,6 +1535,34 @@ export function explainRelation(store: CanvasStore, cardId: string) {
   });
 }
 
+/**
+ * Asks how two things are related: a relation card hung from both (the Y connector), explained.
+ * Either may be a card or a whole image. Without a place, it goes below the two, between them.
+ */
+export async function relate(store: CanvasStore, aId: string, bId: string, at?: { x: number; y: number }, kind: RelationKind = "relates"): Promise<CardItem | null> {
+  const [a, b] = await Promise.all([store.findItem(aId), store.findItem(bId)]);
+  const relatable = (i: typeof a): i is CardItem | ImageItem => i?.kind === "card" || i?.kind === "image";
+  if (!relatable(a) || !relatable(b) || a.id === b.id) return null;
+  const label = (i: CardItem | ImageItem) => (i.kind === "card" ? (i.subject ?? "this") : (i.topic ?? i.name));
+  const bottom = (i: CardItem | ImageItem) => i.y + (i.kind === "card" ? (i.h ?? (i.sem ? 900 : 300)) : i.h);
+  const place = at ?? { x: Math.round((a.x + a.w / 2 + b.x + b.w / 2) / 2 - CARD_WIDTH / 2), y: Math.round(Math.max(bottom(a), bottom(b)) + 80) };
+  const card: CardItem = {
+    kind: "card",
+    id: newId(),
+    parentId: a.id,
+    relates: [a.id, b.id],
+    ...(kind !== "relates" ? { relKind: kind } : {}),
+    x: Math.round(place.x),
+    y: Math.round(place.y),
+    w: CARD_WIDTH,
+    stage: "reading",
+    subject: `${label(a)} ${RELATION_MARK[kind]} ${label(b)}`,
+  };
+  await store.add(card);
+  void explainRelation(store, card.id);
+  return card;
+}
+
 // ---- Conversation held at a card ----
 
 const CHAT = `You are a research librarian with unlimited time, talking with a curious, intelligent reader who is not a specialist.
@@ -2404,16 +2432,123 @@ async function redrawDiagram(store: CanvasStore, card: CardItem, request: string
 
 // ---- Starting from a link or a statement ----
 
+// What was typed may be more than one card: two things compared, two connected, several named, or a
+// topic with something made for it. The model picks the structure first, from a short list (it did
+// that well when tried: 44 of 44), and only then splits the query into it.
+export type StartShape = "one" | "compare" | "relate" | "several" | "explain_and_make";
+
+const START_SHAPES: Record<StartShape, string> = {
+  one: "One thing to understand or one thing to make: a single topic, question, or a single video list, map, plot or table.",
+  compare: "Two things to compare or contrast: how they differ, which is which, one versus the other.",
+  relate: "Two things and how they are connected: what one has to do with the other, how one relates to or leads to the other.",
+  several: "Three or more separate things named, each to be understood on its own.",
+  explain_and_make: "One topic to be explained, plus something to make for it: a playground, plot, map, diagram, videos, table.",
+};
+const isShape = (v: unknown): v is StartShape => typeof v === "string" && v in START_SHAPES;
+
+const SHAPE = `A reader typed a query to start studying something. Decide which of these structures fits it.
+${Object.entries(START_SHAPES).map(([k, v]) => `- "${k}": ${v}`).join("\n")}
+Return JSON only: {"shape": one of ${Object.keys(START_SHAPES).map((k) => `"${k}"`).join(", ")}}`;
+
+const NAMED = `Name each as the field names it, spelled out in full (not an abbreviation: "GRH" is "Generalized Riemann Hypothesis").`;
+const SPLIT: Record<Exclude<StartShape, "one">, string> = {
+  compare: `A reader typed a query asking to compare two things. Name the two things. ${NAMED}
+Return JSON only: {"parts": ["the first thing", "the second thing"]}`,
+  relate: `A reader typed a query asking how two things are connected. Name the two things. ${NAMED}
+Return JSON only: {"parts": ["the first thing", "the second thing"]}`,
+  several: `A reader typed a query naming several things, each to be understood on its own. Name each of them, in the order given. ${NAMED}
+Return JSON only: {"parts": ["each thing"]}`,
+  explain_and_make: `A reader typed a query asking for a topic to be explained and something made for it. Name the topic (${NAMED.slice(0, -1).toLowerCase()}), and what to make, in a few words ("a playground of the logistic map").
+Return JSON only: {"parts": ["the topic"], "make": "what to make"}`,
+};
+
+/** The structure of cards a typed start asks for; one card when unsure. */
+export async function shapeOf(input: string): Promise<StartShape> {
+  try {
+    const r = await chatJson<{ shape?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: SHAPE },
+      { role: "user", content: input },
+    ]);
+    return isShape(r.shape) ? r.shape : "one";
+  } catch {
+    return "one";
+  }
+}
+
+/** The query split into the parts of its structure, or null when it doesn't split that way. */
+async function splitInto(shape: Exclude<StartShape, "one">, input: string): Promise<{ parts: string[]; make: string } | null> {
+  try {
+    const r = await chatJson<{ parts?: unknown; make?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: SPLIT[shape] },
+      { role: "user", content: input },
+    ]);
+    const seen = new Set<string>();
+    const parts = (Array.isArray(r.parts) ? r.parts : [])
+      .map((p) => str(p).slice(0, 120))
+      .filter((p) => p && !seen.has(p.toLowerCase()) && (seen.add(p.toLowerCase()), true));
+    const want = shape === "compare" || shape === "relate" ? parts.length === 2 : shape === "several" ? parts.length >= 2 : parts.length === 1;
+    return want ? { parts: parts.slice(0, 12), make: str(r.make).slice(0, 200) } : null;
+  } catch {
+    return null;
+  }
+}
+
+// Opened together, so none stops to ask the reader something first.
+const NO_ASKING = { clarify: { question: "", options: [], answer: "" } };
+
+/**
+ * Lays out a start that is more than one card, the answer card being the first of them. False when
+ * it can't be (nothing to make for "explain and make"): then it's one card, as before.
+ */
+async function openShape(store: CanvasStore, answerId: string, input: string, shape: Exclude<StartShape, "one">, parts: string[], make: string, kind?: Intent): Promise<boolean> {
+  const answer = (await store.findItem(answerId)) as CardItem;
+  if (shape === "explain_and_make") {
+    if (!kind || ["answer", "concepts", "edit", "redraw", "note"].includes(kind)) return false;
+    await store.update(answerId, { selection: parts[0], subject: parts[0] });
+    await explainSelection(store, answerId).catch(() => {});
+    const now = await store.findItem(answerId);
+    if (now?.kind === "card" && !now.hidden) await findFor(store, now, kind as ObjectKind, make || input);
+    return true;
+  }
+  const what = shape === "compare" ? "the two things compared" : shape === "relate" ? "the two things connected" : "the things named";
+  const card = (name: string) => ({ selection: name, subject: name, context: `${name}: one of ${what} in "${input}".`, ...NO_ASKING });
+  // In a row from the answer card's place, wrapping after six; the row goes where its width is free.
+  const cols = Math.min(parts.length, 6);
+  const step = CARD_WIDTH + ROW_GAP;
+  const rest = answer.x + step;
+  const y0 = await freeY(store, rest, (cols - 2) * step + CARD_WIDTH, answer.y, Math.ceil(parts.length / cols) * 1100);
+  await store.update(answerId, { ...card(parts[0]), ...(y0 !== answer.y ? { y: y0 } : {}) });
+  const ids = [answerId];
+  for (const [i, name] of parts.entries()) {
+    if (!i) continue;
+    const c: CardItem = { kind: "card", id: newId(), parentId: answer.parentId, x: answer.x + (i % cols) * step, y: y0 + Math.floor(i / cols) * 1100, w: CARD_WIDTH, stage: "reading", ...card(name) };
+    await store.add(c);
+    ids.push(c.id);
+  }
+  await Promise.all(ids.map((id) => explainSelection(store, id).catch(() => {})));
+  if (shape === "several") return true;
+  // Two: once both are written, the comparison (or the connection) under them, hung from both.
+  const written = (await Promise.all(ids.map((id) => store.findItem(id)))).filter((c): c is CardItem => c?.kind === "card" && !c.hidden);
+  if (written.length < 2) return true;
+  const left = Math.min(...written.map((c) => c.x));
+  const right = Math.max(...written.map((c) => c.x + c.w));
+  const bottom = Math.max(...written.map((c) => c.y + (c.h ?? writtenHeight(c))));
+  const x = Math.round((left + right) / 2 - CARD_WIDTH / 2);
+  await relate(store, written[0].id, written[1].id, { x, y: await freeY(store, x, CARD_WIDTH, bottom + 140, 1000) }, shape === "compare" ? "differs" : "relates");
+  return true;
+}
+
 /**
  * What was typed in the start box, beside the note that holds it: explained, or, when it asks for
- * something made ("explain X through a playground", "a map of …", "videos on …"), that thing made.
+ * something made ("a map of …", "videos on …"), that thing made. When it's more than one thing
+ * ("compare A and B", "A, B and C", "explain X with a playground"), the cards that structure needs.
  */
 export async function startStatement(store: CanvasStore, answerId: string, input: string) {
-  let decided: { kind: Intent; request: string } | null = null;
-  try {
-    decided = await decideIntent(input, input);
-  } catch {
-    // Undecided: it's explained, as before.
+  // Both at once: what kind of thing is asked for, and how many cards it takes.
+  const [decided, shape] = await Promise.all([decideIntent(input, input).catch(() => null), shapeOf(input)]);
+  if (shape !== "one") {
+    const split = await splitInto(shape, input);
+    if (split && (await openShape(store, answerId, input, shape, split.parts, split.make, decided?.kind))) return;
   }
   const kind = decided?.kind;
   if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note") {
