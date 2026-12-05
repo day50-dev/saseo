@@ -3,7 +3,7 @@
 // conversation, and a call that numbers things on screen and takes a pick.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { after, before, describe, test } from "node:test";
@@ -319,6 +319,11 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
+      id: "ownv0001",
+      name: "Own videos",
+      items: [{ kind: "image", id: "ov1", asset: "poster.jpg", name: "Understanding a term", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "saseo-tst01", title: "Understanding a term", channel: "Saseo", duration: 60, embeddable: false, hosted: "ready" } }],
+    },
+    {
       id: "vcal0001",
       name: "Flashlights",
       items: [{ kind: "image", id: "fv1", asset: "", name: "Flashlight review", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "Flashlight1", title: "Flashlight review", channel: "Lumen Lab", duration: 60, embeddable: false, hosted: "ready" } }],
@@ -343,6 +348,7 @@ explained("op2", "Another paper", 1200, 0, {
     { t: 20, text: "the reflector shapes the hotspot into a tight beam for long throw" },
     { t: 40, text: "at low output the beam pattern turns into a soft wide flood" },
   ];
+  copyFileSync(path.join(videos, "Flashlight1.mp4"), path.join(videos, "saseo-tst01.mp4"));
   writeFileSync(path.join(videos, "Flashlight1.heard.json"), JSON.stringify({ upTo: 60, done: true, caps: heard }));
   s = await startServer(env);
   browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
@@ -830,6 +836,19 @@ describe("F-GROW: the + after a piece", () => {
       return bad;
     });
     assert.deepEqual(taller, []);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-OWN-VIDEO: Saseo's own videos", () => {
+  test("show their first frame (their title card) before playing, not a still from later on", async () => {
+    const p = await open("/c/ownv0001");
+    const v = p.locator(".video-own");
+    await v.waitFor();
+    assert.equal(await v.getAttribute("poster"), null, "no stand-in picture");
+    assert.match((await v.getAttribute("src"))!, /saseo-tst01\.mp4#t=0\.001$/);
+    await until(async () => (await v.evaluate((el: HTMLVideoElement) => el.readyState)) >= 2, 8000, "its first frame drawn");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
