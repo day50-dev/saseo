@@ -872,7 +872,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 /* ---- Growing the diagram from a piece (VizShapes: aside, path, procedure, category, bifurcation) ---- */
 .sem-cat-row { display: flex; align-items: center; gap: 6px; }
-.grow { position: relative; display: inline-block; vertical-align: baseline; margin-left: 4px; }
+/* The + takes no room in the line: it hangs just past the last word, so when the words end at the edge
+   it can't wrap onto a line of its own and leave an empty-looking line under them. */
+.grow { position: relative; display: inline-block; vertical-align: baseline; width: 0; white-space: nowrap; }
+.grow > .grow-btn { margin-left: 4px; }
 .grow-btn {
   width: 18px; height: 18px; padding: 0; border-radius: 50%; font-size: 13px; line-height: 16px; font-weight: 700;
   border: 1.5px solid var(--sem-line); background: var(--card); color: var(--sem-line); cursor: pointer;
@@ -918,7 +921,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* A formula set on its own line would push the + under it: the + sits at the top right instead. */
 .grown-piece:has(> .math-display) { padding-right: 26px; }
 .grown-piece .katex-display > .katex { text-align: left; }
-.grown-piece:has(> .math-display) > .grow { position: absolute; right: 0; top: 4px; margin: 0; }
+.grown-piece:has(> .math-display) > .grow { position: absolute; right: 0; top: 4px; margin: 0; width: auto; }
 .grown-arrow, .grown-story, .grown-fork, .grown-y { fill: none; stroke: var(--sem-line); stroke-width: 1.6; }
 .grown-arrow .head, .grown-fork .head { fill: var(--sem-line); stroke: none; }
 

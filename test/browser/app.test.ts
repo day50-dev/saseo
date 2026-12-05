@@ -771,6 +771,34 @@ describe("F-LINK: words that have a card of their own", () => {
   });
 });
 
+describe("F-GROW: the + after a piece", () => {
+  test("never takes a line of its own, at any width", async () => {
+    const p = await open("/c/link0002");
+    const card = p.locator(cardSel("t1"));
+    await card.locator(".grow").first().waitFor({ state: "attached" });
+    // Each piece as tall with its + as without it, as the card narrows word by word.
+    const taller = await card.evaluate(async (el: HTMLElement) => {
+      const bad: string[] = [];
+      for (let w = 260; w <= 720; w += 3) {
+        el.style.width = `${w}px`;
+        for (const piece of el.querySelectorAll<HTMLElement>(".sem-step, .sem-desc")) {
+          const g = piece.querySelector<HTMLElement>(":scope > .grow");
+          if (!g) continue;
+          const h = piece.getBoundingClientRect().height;
+          g.style.display = "none";
+          const bare = piece.getBoundingClientRect().height;
+          g.style.display = "";
+          if (h > bare + 1) bad.push(`${w}px: ${piece.textContent}`);
+        }
+      }
+      return bad;
+    });
+    assert.deepEqual(taller, []);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
   test("goes to that card, not to explaining it again", async () => {
     const p = await open("/c/link0002");
