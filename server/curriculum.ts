@@ -70,12 +70,14 @@ a course web page, or a textbook chapter written for a named course.
 For each course page, give:
 - "institution": the university or college, as commonly named (e.g. "UC Berkeley", "MIT"). Empty if you can't tell from the page.
 - "code": the course code exactly as written (e.g. "MATH 54", "18.06", "CS 229", "Math 44A"). Empty if none is visible.
-- "title": the course's title, if visible.
+- "title": the course's title, as written (e.g. "Modular Forms and L-functions"), or the notes' title if the course's isn't shown.
+- "instructor": who teaches the course or wrote the notes, as named on the page or in its address (a home page at
+  "~garrett" names Garrett). Empty if not shown.
 - "level": "intro undergraduate" | "upper undergraduate" | "graduate" | "unknown".
 - "role": "introduces" if the course teaches the concept, "uses" if it treats the concept as already known, "unclear" otherwise.
 - "quote": a few words from the title or snippet that show it's a course page and what it does with the concept.
 Judge only from the URL, title and snippet. Never guess an institution or code that isn't there.
-Return JSON only: {"pages": [{"n": 1, "course": true, "institution": "", "code": "", "title": "", "level": "", "role": "", "quote": ""}, ...]}
+Return JSON only: {"pages": [{"n": 1, "course": true, "institution": "", "code": "", "title": "", "instructor": "", "level": "", "role": "", "quote": ""}, ...]}
 Include every page, with "course": false for the others.`;
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -109,6 +111,7 @@ export async function logCourses(concept: string, pages: FoundSource[]): Promise
       institution,
       code,
       title: str(p.title),
+      ...(str(p.instructor) ? { instructor: str(p.instructor) } : {}),
       level: COURSE_LEVELS.includes(level) ? level : "unknown",
       role: role === "introduces" || role === "uses" ? role : "unclear",
       url: page.url,

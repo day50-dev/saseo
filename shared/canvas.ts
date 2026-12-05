@@ -351,6 +351,8 @@ export interface CourseSighting {
   /** The course code as the institution writes it: "MATH 54", "18.06", "Math 44A". */
   code: string;
   title: string;
+  /** Who teaches it or wrote its notes, as the page names them; for the catalog. Older sightings lack it. */
+  instructor?: string;
   level: CourseLevel;
   /** Whether the course teaches the concept or assumes it. */
   role: "introduces" | "uses" | "unclear";
