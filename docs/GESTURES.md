@@ -44,6 +44,16 @@ Pen and finger have different jobs, as in GoodNotes: **the pen marks and points,
 
 That's enough for someone coming from GoodNotes to circle what lost them and ask, without being taught. The rest can wait until someone misses it.
 
+## Later: a gesture is offered, never carried out
+
+A note for later (from the user, 2026-12-05). Nothing here is built yet.
+
+Eventually ink gets read for what it might mean (latent semantic parsing of the strokes). The lineage is PenPoint (GO, 1991–92), whose pen gestures did everything: you deleted an object by drawing an X on it. That was clever and universal, but it meant you couldn't draw an X anywhere without deleting something.
+
+People often just want to draw on paper, for their own reasons. They aren't trying to operate a computer. So in Saseo a stroke is always kept as the ink it is. When one looks like a gesture (an X on a card, a circle around a term), a small offer appears beside it: do the thing, or ignore it and keep drawing. Ignoring it costs nothing, and the X stays an X. ("Cool, thanks, I'm just drawing an X here.")
+
+This is "optionally semantic" applied to ink: marks are for the reader until the reader says otherwise. The circle-then-long-press above already works this way.
+
 ## About Goodnotes AI
 
 Correcting what I said earlier from its marketing page: Goodnotes AI does more than summarize. You can lasso something and ask about it in a chat, and **AI for Math** (built on Wolfram|Alpha) has **Solve**, with expandable steps, and **Teach Me**, with guided hints, for handwritten or PDF math problems. So "explain this" is already there for math, behind a lasso, in a chat beside the page.

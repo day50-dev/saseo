@@ -207,11 +207,16 @@ a { color: var(--accent); }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 /* Drawing by hand: ink sits over what it's drawn on; only its lines can be grabbed. */
 .stage.mode-ink, .stage.mode-ink * { cursor: crosshair; user-select: none; }
-.ink-item { position: absolute; overflow: visible; pointer-events: none; z-index: 100000; color: var(--text); }
-.ink-line { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-.ink-hit { fill: none; stroke: transparent; stroke-width: 14; stroke-linecap: round; pointer-events: stroke; cursor: move; }
+/* Ink has one look, kept for it alone: thumb-wide, a loud pink no card tint uses, a white edge and a
+   shadow so it sits above the page. It reads as "you marked this" at any zoom. No palette: this isn't a
+   drawing program. */
+.ink-item { position: absolute; overflow: visible; pointer-events: none; z-index: 100000; --ink: #ff2d6f; --ink-edge: #ffffff; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28)); }
+.ink-line, .ink-edge { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.ink-edge { stroke: var(--ink-edge); }
+.ink-hit { fill: none; stroke: transparent; stroke-width: 20; stroke-linecap: round; pointer-events: stroke; cursor: move; }
 .stage.mode-ink .ink-hit { pointer-events: none; }
 .ink-item.selected .ink-line { stroke: var(--accent); }
+@media (prefers-color-scheme: dark) { .ink-item { --ink: #ff5c8d; } }
 .tap-ask { position: absolute; z-index: 30; transform: translate(-50%, -130%); display: flex; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel, var(--bg)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); }
 .tap-ask button { min-width: 64px; }
 .ink-hud { position: absolute; z-index: 30; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel, var(--bg)); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); font-size: 14px; }

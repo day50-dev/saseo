@@ -3077,11 +3077,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               viewBox={`0 0 ${k.w} ${k.h}`}
             >
               <path className="ink-hit" d={inkPath(k.strokes)} onPointerDown={(e) => !inkOn && startMove(k.id, e)} />
+              <path className="ink-edge" d={inkPath(k.strokes)} strokeWidth={INK_WIDTH + 4} />
               <path className="ink-line" d={inkPath(k.strokes)} strokeWidth={INK_WIDTH} />
             </svg>
           ))}
           {(inkDone.length > 0 || inkLive) && (
             <svg className="ink-item ink-draft" style={{ left: 0, top: 0, width: 1, height: 1 }}>
+              <path className="ink-edge" d={inkPath(inkLive ? [...inkDone, inkLive] : inkDone)} strokeWidth={INK_WIDTH + 4} />
               <path className="ink-line" d={inkPath(inkLive ? [...inkDone, inkLive] : inkDone)} strokeWidth={INK_WIDTH} />
             </svg>
           )}

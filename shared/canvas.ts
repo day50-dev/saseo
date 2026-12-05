@@ -912,7 +912,7 @@ export interface InkItem extends ItemState {
 }
 
 /** How thick ink is drawn, in canvas units. */
-export const INK_WIDTH = 3;
+export const INK_WIDTH = 7;
 
 /** Where ink is shown: where it was drawn, moved as far as what it's on has moved since. */
 export function inkPlace(ink: InkItem, byId: Map<string, Item>): { x: number; y: number } {
