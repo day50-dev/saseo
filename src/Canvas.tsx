@@ -2410,7 +2410,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
     // Zoomed out, arrows at its thirds say which way it went: what led to what.
     if (spot) {
-      const size = 7 / view.scale;
+      const size = 9 / view.scale;
       for (const t of [1 / 3, 2 / 3]) {
         const [a, b, e, f] = bez;
         const u = 1 - t;
