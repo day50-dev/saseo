@@ -230,10 +230,9 @@ a { color: var(--accent); }
 .source-run { stroke-linecap: round; }
 .source-spot { fill: color-mix(in srgb, var(--accent) 45%, transparent); stroke: var(--accent); stroke-width: calc(2px / var(--zoom, 1)); }
 .connector.from-spot.lit, .source-run.lit { opacity: 1; stroke-width: calc(4.5px / var(--zoom, 1)); }
-/* The arrows in a color of their own (the line's opposite), edged in the canvas's, so the way it
-   went reads at a glance instead of as hooks on the line. */
-.source-arrow { --arrow: #e8590c; fill: var(--arrow); stroke: var(--bg); stroke-width: calc(1.5px / var(--zoom, 1)); stroke-linejoin: round; }
-@media (prefers-color-scheme: dark) { .source-arrow { --arrow: #ff9a4d; } }
+/* The arrows white with the line's blue edge: they stand out on it without a color that would seem
+   to mean something. */
+.source-arrow { fill: #ffffff; stroke: var(--accent); stroke-width: calc(2px / var(--zoom, 1)); stroke-linejoin: round; }
 .source-spot.lit { fill: color-mix(in srgb, var(--accent) 70%, transparent); }
 
 .source-image {

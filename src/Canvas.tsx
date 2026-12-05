@@ -2420,7 +2420,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         const dy = 3 * u * u * (b.y - a.y) + 6 * u * t * (e.y - b.y) + 3 * t * t * (f.y - e.y);
         const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
         sourceSpots.push(
-          <path key={`${c.id}-arrow-${t.toFixed(2)}`} data-arrow={c.id} d={`M${size} 0 L${-size} ${-size * 0.8} L${-size * 0.5} 0 L${-size} ${size * 0.8} Z`} transform={`translate(${px} ${py}) rotate(${ang})`} className={`source-arrow${lit ? " lit" : ""}`} />,
+          <path key={`${c.id}-arrow-${t.toFixed(2)}`} data-arrow={c.id} d={`M${size} 0 L${-size * 0.8} ${-size * 0.8} L${-size * 0.8} ${size * 0.8} Z`} transform={`translate(${px} ${py}) rotate(${ang})`} className={`source-arrow${lit ? " lit" : ""}`} />,
         );
       }
     }
