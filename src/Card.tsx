@@ -17,6 +17,7 @@ import { MARK_PIECE,
   type CardStage,
   type Clarify,
   type CourseSighting,
+  type CanvasLink,
   type FoundSource,
   type GalleryImage,
   type ImageItem,
@@ -938,6 +939,56 @@ function NotebookCard({ card, onOpen }: { card: CardItem; onOpen: () => void }) 
   );
 }
 
+/**
+ * Another canvas, on this one: what it's about and a way there. Shown as it is now to whoever can
+ * open it; to anyone else, as it was when it was put here.
+ */
+function CanvasLinkView({ link }: { link: CanvasLink }) {
+  const [now, setNow] = useState<CanvasLink | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/canvases/${link.canvasId}/link`)
+      .then((r) => (r.ok ? (r.json() as Promise<CanvasLink>) : null))
+      .then((l) => live && l && setNow(l))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [link.canvasId]);
+  const l = now ?? link;
+  return (
+    <div className="canvas-link" onPointerDown={(e) => e.stopPropagation()}>
+      <p className="muted small">
+        Another canvas · {l.cards} card{l.cards === 1 ? "" : "s"}
+        {now && now.name !== link.name ? ` · now called “${now.name}”` : ""}
+      </p>
+      {l.goals.length > 0 && (
+        <>
+          <h4>Its goals</h4>
+          <ul>
+            {l.goals.map((g) => (
+              <li key={g}>{withMath(g)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {l.subjects.length > 0 && (
+        <>
+          <h4>On it</h4>
+          <ul className="canvas-link-subjects">
+            {l.subjects.map((t) => (
+              <li key={t}>{withMath(t)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <a className="canvas-link-open" href={`/c/${l.canvasId}`}>
+        Open it →
+      </a>
+    </div>
+  );
+}
+
 function ObjectView({
   card,
   onRepairPicture,
@@ -958,6 +1009,7 @@ function ObjectView({
   const [playing, setPlaying] = useState<string | null>(null);
   const o = card.object!;
   if (o.type === "notebook") return null;
+  if (o.type === "canvas") return <CanvasLinkView link={o} />;
   if (o.type === "table") return <TableView table={o} />;
   if (o.type === "plot") return <PlotView title={o.title} caption={o.caption} plot={o.plot} />;
   if (o.type === "playground") return <PlaygroundView p={o} onRepair={onRepairPicture} />;

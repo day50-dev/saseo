@@ -18,6 +18,7 @@ import { players } from "./youtube.ts";
 import { assetUrl, CanvasNotFound, canvasApi, canvasesApi } from "./canvasApi.ts";
 import { renderPages as renderPaperPages } from "./arxiv.ts";
 import { ArxivPanel } from "./ArxivPanel.tsx";
+import { CanvasPicker } from "./CanvasPicker.tsx";
 import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts";
 import { ago } from "./Home.tsx";
 import { linkTo, navigate } from "./router.ts";
@@ -679,6 +680,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
+  /** Another of the reader's canvases, as a card to the right of everything, brought into view. */
+  const addCanvasCard = async (other: { id: string }) => {
+    const r = stageRef.current!.getBoundingClientRect();
+    const right = Math.max(0, ...shown.filter((i) => i.kind !== "region").map((i) => i.x + i.w));
+    const x = shown.length ? right + 120 : 40;
+    const y = Math.round(toWorld(r.left, r.top + 60).y);
+    const { card } = await api.addCanvas(other.id, x, y);
+    added("add a canvas", [card.id]);
+    await refresh();
+    setFocusNext(card.id);
+  };
+
   /** A frame snapped from a camera: a photo beside it, below earlier ones, selected to box things on. */
   const snapFrom = async (cam: ImageItem, file: File) => {
     const x = cam.x + cam.w + GAP;
@@ -765,6 +778,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // The arXiv search, opened from Add (with what was typed there), or closed.
   const [arxivOpen, setArxivOpen] = useState<string | false>(false);
+  const [pickingCanvas, setPickingCanvas] = useState(false);
 
   /**
    * Renders the chosen pages of a paper and lays them side by side, starting at `at` (or near the
@@ -2329,6 +2343,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <MenuIcon name="camera" />
                   <span>Camera</span>
                 </button>
+                <button type="button" role="menuitem" className="tb-item canvas-add-btn" title="Put another of your canvases here, to connect it to what's on this one" onClick={() => (setPickingCanvas(true), close())}>
+                  <MenuIcon name="canvas" />
+                  <span>Another canvas</span>
+                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -3229,6 +3247,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           }}
         />
       )}
+      {pickingCanvas && <CanvasPicker here={canvasId} onPick={(c) => addCanvasCard(c)} onClose={() => setPickingCanvas(false)} />}
       {arxivOpen !== false && <ArxivPanel initial={arxivOpen} onAdd={(paper, pages) => addPaperPages(paper, pages)} onClose={() => setArxivOpen(false)} />}
     </div>
   );
@@ -3729,6 +3748,12 @@ const MENU_ICONS: Record<string, ReactNode> = {
     </>
   ),
   note: <path d="M10.6 2.6l2.8 2.8-7.6 7.6H3v-2.8zM9.2 4l2.8 2.8" />,
+  canvas: (
+    <>
+      <rect x="1.8" y="2.6" width="8.4" height="7" rx="1.2" />
+      <path d="M5.8 13.4h7.2a1.2 1.2 0 0 0 1.2-1.2V6.6" />
+    </>
+  ),
   untangle: <path d="M3 3h6v4H3zM7 9h6v4H7zM10 3.5v3M8.5 5H11.5" />,
   front: <path d="M3 3h10M8 13V5.6M5.2 8.4 8 5.6l2.8 2.8" />,
   forward: <path d="M8 13V4M5 7l3-3 3 3" />,

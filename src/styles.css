@@ -1791,7 +1791,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tb-tips li .muted { text-align: right; }
 .toolbar .tb-group .tb-item.add-btn { font-weight: 500; }
 .toolbar .add-menu .tb-menu-toggle { font-weight: 600; }
-.tb-menu-list .tb-item.photo-btn { border: none; border-radius: 6px; padding: 7px 8px; font-size: 14px; color: var(--text); gap: 12px; }
+/* Photo is a label (it opens the file picker), not a button: made to match the buttons beside it. */
+.tb-menu-list .tb-item.photo-btn { border: none; border-radius: 6px; height: 30px; padding: 0 10px; font-size: 13px; line-height: 1; color: var(--text); gap: 12px; box-sizing: border-box; }
 .tb-menu-list .tb-item.photo-btn:hover { background: var(--on); }
 
 /* The home page's header on one row: the name on the left, Pricing and your profile on the right. */
@@ -1819,3 +1820,19 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .phone-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px; z-index: 3; }
 .phone-start button { width: min(100%, 360px); font-size: 22px; font-weight: 700; padding: 18px 20px; border-radius: 14px; }
 .go-page { display: flex; align-items: center; justify-content: center; min-height: 60vh; }
+
+/* Another canvas, put on this one: what it's about, and the way there. */
+.canvas-link { font-size: 14px; }
+.canvas-link h4 { margin: 12px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.canvas-link ul { margin: 0; padding-left: 18px; }
+.canvas-link li { margin-bottom: 3px; }
+.canvas-link-open { display: inline-block; margin-top: 12px; font-weight: 600; }
+.canvas-picker { width: min(480px, 100%); }
+.canvas-picker input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; }
+.canvas-pick-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
+.canvas-pick-list button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: none;
+  border-radius: 6px; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit;
+}
+.canvas-pick-list button:hover:not(:disabled) { background: var(--on); }
+.canvas-pick-name { font-weight: 600; }

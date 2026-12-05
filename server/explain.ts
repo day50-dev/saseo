@@ -24,6 +24,7 @@ import { matchWikiLink, Permanent, readPage as readWebPage, wikiLead, wikiLinks,
 import { embedPassages, passagesOf, passageText, searchPassages } from "./passages.ts";
 import { readPdf } from "./pdftext.ts";
 import { runSearch } from "./providers.ts";
+import { objectSummary } from "./call.ts";
 import { partialSvg, sanitizeSvg, svgLabels } from "./svg.ts";
 import { makePlayground } from "./playground.ts";
 import { makeGraph, makePlot, makeTable } from "./figures.ts";
@@ -151,6 +152,8 @@ function cardText(c: CardItem): string {
     ]
       .filter(Boolean)
       .join("\n");
+  // Something found or made, or another canvas put here: what it holds.
+  if (c.object) return objectSummary(c);
   return "";
 }
 

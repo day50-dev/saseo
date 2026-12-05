@@ -46,9 +46,9 @@ export const objectCard = (id: string, object: NonNullable<CardItem["object"]>, 
   y,
   w: 720,
   stage: "done",
-  objectKind: object.type,
   object,
-  request: "made in a test",
-  subject: "title" in object ? String(object.title) : object.type,
+  ...(object.type === "canvas"
+    ? { subject: object.name }
+    : { objectKind: object.type, request: "made in a test", subject: "title" in object ? String(object.title) : object.type }),
   ...extra,
 });

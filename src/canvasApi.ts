@@ -81,6 +81,8 @@ export function canvasApi(cid: string) {
     seen: (seq: number) => post(`${base}/seen`, { seq }).then((r) => json<{ ok: true }>(r)),
 
     /** A live camera on the canvas. */
+    /** Another of your canvases, as a card here that stands for it. */
+    addCanvas: (canvasId: string, x: number, y: number) => post(`${base}/canvases`, { canvasId, x, y }).then((r) => said<{ card: CardItem }>(r)),
     addCamera: (x: number, y: number) => post(`${base}/camera`, { x, y }).then((r) => json<{ image: ImageItem }>(r)),
     addImage: (
       file: File,

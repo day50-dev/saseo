@@ -201,6 +201,8 @@ explained("op2", "Another paper", 1200, 0, {
         explained("p3", "Waves", 900, 700, { parentId: "p1", selection: "about waves" }),
       ],
     },
+    { id: "link0003", name: "Connect here", items: [explained("h1", "Primes", 0, 0)] },
+    { id: "link0004", name: "Zeta things", items: [explained("y1", "Riemann zeta function", 0, 0), explained("y2", "Euler product", 0, 1200)] },
     {
       id: "crse0001",
       name: "Courses",
@@ -827,6 +829,31 @@ describe("F-GROW: the + after a piece", () => {
       return bad;
     });
     assert.deepEqual(taller, []);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-CANVAS-LINK: another canvas, put on this one", () => {
+  test("Add, Another canvas: pick one, and a card stands for it, with what's on it and the way there", async () => {
+    const p = await open("/c/link0003");
+    await p.locator(cardSel("h1")).waitFor();
+    await p.locator(".add-menu .tb-menu-toggle").click();
+    // Every item in Add alike, Photo (a label, for the file picker) too.
+    const looks = await p.locator(".tb-menu-list .tb-item").evaluateAll((els) =>
+      els.map((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).paddingLeft, Math.round(e.querySelector("svg")!.getBoundingClientRect().x)].join(" ")),
+    );
+    assert.equal(new Set(looks).size, 1, looks.join(" / "));
+    await p.locator(".canvas-add-btn").click();
+    const pick = p.locator(".canvas-pick-list button", { hasText: "Zeta things" });
+    await pick.waitFor();
+    assert.equal(await p.locator(".canvas-pick-list button", { hasText: "Connect here" }).count(), 0, "not this one");
+    await pick.click();
+    await p.locator(".canvas-picker").waitFor({ state: "detached" });
+    const card = p.locator(".card-item", { has: p.locator(".canvas-link") });
+    await card.waitFor();
+    assert.match((await card.locator(".canvas-link").textContent())!, /2 cards.*Riemann zeta function.*Euler product/s);
+    assert.equal(await card.locator(".canvas-link-open").getAttribute("href"), "/c/link0004");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

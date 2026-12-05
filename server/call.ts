@@ -402,6 +402,8 @@ export const objectSummary = (c: CardItem): string => {
       return `A notebook: ${o.title}`;
     case "gallery":
       return `Pictures, "${o.title}": ${o.images.map((im, i) => `${i + 1}. ${im.caption}${im.when ? ` (${im.when})` : ""}`).join("; ")}`;
+    case "canvas":
+      return `Another canvas of theirs, "${o.name}" (${o.cards} cards)${o.goals.length ? `. Its goals: ${o.goals.join("; ")}` : ""}. On it: ${o.subjects.join("; ")}`;
     case "set":
       return `A set of cards, "${o.title}": ${o.entries.map((e, i) => `${i + 1}. ${e.title}${e.subtitle ? ` (${e.subtitle})` : ""}`).join("; ")}`;
   }

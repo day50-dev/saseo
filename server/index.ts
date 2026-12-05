@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -1543,6 +1543,44 @@ app.post("/api/canvases/:cid/videos/:id/moments", async (c) => {
 
 // Removing is a hide event: the log keeps everything, so any removal can be undone.
 // Notes: words left on the canvas as they are, with who, when, about what and after what.
+/** What a canvas is about, for a card standing for it on another: its threads' subjects first, and its open goals. */
+async function canvasLink(info: CanvasInfo): Promise<CanvasLink> {
+  const state = await (await canvasStore(info.id))!.getState();
+  const cards = state.items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
+  const ids = new Set(state.items.map((i) => i.id));
+  const notes = new Set(state.items.filter((i) => i.kind === "card" && i.origin?.kind === "note").map((i) => i.id));
+  const starts = (c: CardItem) => !c.parentId || !ids.has(c.parentId) || notes.has(c.parentId);
+  const subjects = [...cards.filter(starts), ...cards.filter((c) => !starts(c))]
+    .filter((c) => c.origin?.kind !== "note" && !c.relates)
+    .map((c) => (c.subject ?? c.selection ?? "").replace(/^#+\s*/, "").trim())
+    .filter((s, i, all) => s && all.indexOf(s) === i)
+    .slice(0, 10);
+  const goals = (state.goals ?? []).filter((g) => g.status !== "dropped").map((g) => g.text).slice(0, 6);
+  const name = namedByItems(info, state.items) ? nameFromItems(state.items) || info.name : info.name;
+  return { type: "canvas", canvasId: info.id, name, subjects, goals, cards: cards.length };
+}
+
+// Another of the reader's canvases, put here to connect to: a card that stands for it.
+app.post("/api/canvases/:cid/canvases", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const b = (await c.req.json()) as { canvasId?: string; x?: number; y?: number };
+  const info = await getCanvasInfo(b.canvasId ?? "");
+  if (!info || !canOpen(info, c.get("user"))) return c.json({ error: "unknown canvas" }, 404);
+  if (info.id === c.req.param("cid")) return c.json({ error: "that's this canvas" }, 400);
+  const object = await canvasLink(info);
+  const card: CardItem = { kind: "card", id: newId(), parentId: "", x: Number(b.x) || 0, y: Number(b.y) || 0, w: CARD_WIDTH, stage: "done", subject: object.name, object };
+  await store.add(card);
+  return c.json({ card });
+});
+
+/** A canvas as a card on another shows it, as it is now: for whoever can open it (others see what it held when it was put there). */
+app.get("/api/canvases/:cid/link", async (c) => {
+  const info = await getCanvasInfo(c.req.param("cid"));
+  if (!info || !canOpen(info, c.get("user"))) return c.json({ error: "unknown canvas" }, 404);
+  return c.json(await canvasLink(info));
+});
+
 app.post("/api/canvases/:cid/notes", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);

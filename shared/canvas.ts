@@ -468,7 +468,23 @@ export type CardObject =
   | { type: "plot"; title: string; caption?: string; plot: Plot }
   | ({ type: "graph" } & NodeGraph)
   | ({ type: "map" } & PlaceMap)
-  | ({ type: "playground" } & Playground);
+  | ({ type: "playground" } & Playground)
+  | CanvasLink;
+
+/**
+ * Another of the reader's canvases, put on this one to connect to it. What it held when it was put
+ * here, so the librarian can read it; the card shows it as it is now to whoever can open it.
+ */
+export interface CanvasLink {
+  type: "canvas";
+  canvasId: string;
+  name: string;
+  /** What it's about: its cards' subjects, the ones that started threads first. */
+  subjects: string[];
+  /** Its goals still open. */
+  goals: string[];
+  cards: number;
+}
 
 // ---- Playgrounds: a picture with knobs (docs/PLAYGROUND.md) ----
 
@@ -620,7 +636,8 @@ export interface NodeGraph {
   edges: { from: string; to: string; label?: string }[];
 }
 
-export type ObjectKind = CardObject["type"];
+// What the librarian can be asked to find or make: not a canvas, which only the reader puts on.
+export type ObjectKind = Exclude<CardObject["type"], "canvas">;
 
 /** A line of someone's own work, as read off the page. */
 export interface WorkLine {
