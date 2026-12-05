@@ -733,8 +733,8 @@ export class CanvasStore {
       grew = false;
       for (const i of visible) {
         if (out.has(i.id)) continue;
-        // A note goes with what it's about.
-        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" ? i.on?.id : undefined;
+        // A note goes with what it's about, and ink with what it's drawn on.
+        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" || i.kind === "ink" ? i.on?.id : undefined;
         const viaRelation = i.kind === "card" && i.relates?.some((r) => out.has(r));
         if ((parent && out.has(parent)) || viaRelation) {
           out.add(i.id);

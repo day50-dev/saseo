@@ -6,7 +6,7 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, inkPlace, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { Note } from "./Note.tsx";
@@ -37,6 +37,10 @@ const GAP = 64; // horizontal gap between a source and its explanations
 const STACK_GAP = 24; // vertical gap between cards in one column
 const GRIP = 30; // screen pixels above an image taken by its grip
 const PENDING_HEIGHT = 900; // space reserved for a card that hasn't been written yet; diagram cards run 700-1100px
+/** Drawing goes back to panning this long after the last stroke. */
+const INK_IDLE = 5000;
+/** Ink's strokes as one SVG path, in its own coordinates. */
+const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s.slice(2).map((n, i) => (i % 2 ? `,${n}` : ` L${n}`)).join("")}`).join(" ");
 const FAR_OUT = 0.4; // below this zoom a card's words are too small to read: a hover box offers Move or Select text
 const MAX_IMAGE_WIDTH = 900;
 
@@ -185,6 +189,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [marquee, setMarquee] = useState<{ start: { x: number; y: number }; end: { x: number; y: number } } | null>(null);
   // The card whose border a tap has readied for resizing by touch; picking anything else unreadies it.
   const [resizeArmed, setResizeArmed] = useState<string | null>(null);
+  // Drawing by hand: a tap on empty canvas offers Draw or Pan. Drawing goes back to panning on its
+  // own once you've stopped for INK_IDLE, so it never leaves you stuck not knowing what a drag does.
+  const [tapAsk, setTapAsk] = useState<{ x: number; y: number } | null>(null);
+  const tapStart = useRef<{ id: number; x: number; y: number; t: number } | null>(null);
+  const [inkOn, setInkOn] = useState(false);
+  const inkOnRef = useRef(false);
+  inkOnRef.current = inkOn;
+  // This drawing's strokes so far (canvas coordinates), the one being drawn, and time left before panning.
+  const [inkDone, setInkDone] = useState<number[][]>([]);
+  const inkDoneRef = useRef(inkDone);
+  inkDoneRef.current = inkDone;
+  const [inkLive, setInkLive] = useState<number[] | null>(null);
+  const [inkLeft, setInkLeft] = useState<number | null>(null);
+  // What the first stroke started on: the drawing goes where it goes.
+  const inkAnchor = useRef<string | undefined>(undefined);
   /** A box just drawn on a photo, waiting to be told: explain it, or look at the work in it. */
   const [boxAsk, setBoxAsk] = useState<{ imageId: string; area: { x0: number; y0: number; x1: number; y1: number }; asking?: string } | null>(null);
   useEffect(() => {
@@ -516,18 +535,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // While dragging, draw the dragged items at their new place; the log changes only on release.
   const shown = useMemo(() => {
-    if (past) return past.items;
-    if (!drag) return items;
-    const moving = new Set(drag.ids);
-    return items.map((i) =>
-      moving.has(i.id) && i.kind !== "region" ? { ...i, x: drag.orig[i.id].x + drag.dx, y: drag.orig[i.id].y + drag.dy } : i,
-    );
+    const moving = new Set(drag?.ids ?? []);
+    const moved = past ? past.items : !drag ? items : items.map((i) => (moving.has(i.id) && i.kind !== "region" ? { ...i, x: drag.orig[i.id].x + drag.dx, y: drag.orig[i.id].y + drag.dy } : i));
+    // Ink drawn on something is shown where that thing is now (being dragged, even).
+    if (!moved.some((i) => i.kind === "ink" && i.on)) return moved;
+    const at = new Map(moved.map((i) => [i.id, i]));
+    return moved.map((i) => (i.kind === "ink" && i.on ? { ...i, ...inkPlace(i, at) } : i));
   }, [items, drag, past]);
   const byId = useMemo(() => new Map(shown.map((i) => [i.id, i])), [shown]);
   const images = shown.filter((i): i is ImageItem => i.kind === "image");
   const regions = shown.filter((i): i is RegionItem => i.kind === "region");
   const cards = shown.filter((i): i is CardItem => i.kind === "card");
   const notes = shown.filter((i): i is NoteItem => i.kind === "note");
+  const inks = shown.filter((i): i is InkItem => i.kind === "ink");
 
   const toWorld = useCallback(
     (clientX: number, clientY: number) => {
@@ -886,6 +906,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (pts.size === 2) {
         // A second finger turns whatever the first one started into a pinch.
         pan.current = null;
+        tapStart.current = null;
         setDrag(null);
         setDraft(null);
         setLink(null);
@@ -895,7 +916,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       }
       const t = e.target as HTMLElement;
       const onCardText = t.closest(".card-item") && !t.closest("button, a, input, textarea, select, label, .card-head, .sem-title, .port, .ask");
-      if (onCardText) {
+      if (onCardText && !inkOnRef.current) {
         pan.current = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
         el.setPointerCapture(e.pointerId);
       }
@@ -931,6 +952,146 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     };
   }, []);
 
+  // ---- Drawing by hand ----
+
+  /** Ends drawing: back to panning, and what was drawn is kept as one drawing. */
+  const finishInk = async () => {
+    const strokes = inkDoneRef.current;
+    const on = inkAnchor.current;
+    setInkOn(false);
+    setInkLeft(null);
+    setInkLive(null);
+    inkAnchor.current = undefined;
+    if (!strokes.length) return;
+    try {
+      const { ink } = await api.addInk(strokes, on);
+      added("draw", [ink.id]);
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't keep the drawing: ${e}`);
+    }
+    setInkDone([]);
+  };
+  const finishInkRef = useRef(finishInk);
+  finishInkRef.current = finishInk;
+
+  const startInk = () => {
+    setTapAsk(null);
+    setInkDone([]);
+    inkAnchor.current = undefined;
+    setInkOn(true);
+    setInkLeft(INK_IDLE);
+  };
+
+  // Counting down while the pen is up; at nothing, back to panning.
+  useEffect(() => {
+    if (!inkOn || inkLeft === null) return;
+    if (inkLeft <= 0) {
+      void finishInkRef.current();
+      return;
+    }
+    const t = setTimeout(() => setInkLeft((l) => (l === null ? null : l - 100)), 100);
+    return () => clearTimeout(t);
+  }, [inkOn, inkLeft]);
+
+  // Leaving the canvas mid-drawing keeps what was drawn.
+  useEffect(() => {
+    const keep = () => {
+      if (!inkOnRef.current || !inkDoneRef.current.length) return;
+      void fetch(`/api/canvases/${encodeURIComponent(canvasId)}/ink`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ strokes: inkDoneRef.current, on: inkAnchor.current }),
+        keepalive: true,
+      });
+      inkDoneRef.current = [];
+    };
+    window.addEventListener("pagehide", keep);
+    return () => {
+      window.removeEventListener("pagehide", keep);
+      keep();
+    };
+  }, [canvasId]);
+
+  // While drawing, one finger (or a pen, or the mouse) draws, anywhere but on a control; two pinch.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const fingers = new Set<number>();
+    let live: number[] | null = null;
+    let id: number | null = null;
+    const at = (e: { clientX: number; clientY: number }) => {
+      const r = el.getBoundingClientRect();
+      const v = viewRef.current;
+      return [Math.round(((e.clientX - r.left - v.x) / v.scale) * 10) / 10, Math.round(((e.clientY - r.top - v.y) / v.scale) * 10) / 10];
+    };
+    const drop = () => {
+      live = null;
+      id = null;
+      setInkLive(null);
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === "touch") fingers.add(e.pointerId);
+      if (!inkOnRef.current) return;
+      if (fingers.size > 1) {
+        // A second finger: a pinch, not a stroke.
+        if (live) drop();
+        setInkLeft(INK_IDLE);
+        return;
+      }
+      const t = e.target as HTMLElement;
+      if (t.closest("button, a, input, textarea, select, .ink-hud, .minimap") || e.button !== 0) return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (!inkDoneRef.current.length) {
+        const a = t.closest<HTMLElement>("[data-card-id], [data-image-id], [data-note-id]");
+        inkAnchor.current = a?.dataset.cardId ?? a?.dataset.imageId ?? a?.dataset.noteId;
+      }
+      id = e.pointerId;
+      live = at(e);
+      setInkLive([...live]);
+      setInkLeft(null);
+      el.setPointerCapture(e.pointerId);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== id || !live) return;
+      e.stopPropagation();
+      const k = 0.75 / viewRef.current.scale;
+      for (const p of e.getCoalescedEvents?.() ?? [e]) {
+        const [x, y] = at(p);
+        if (Math.hypot(x - live[live.length - 2], y - live[live.length - 1]) >= k) live.push(x, y);
+      }
+      setInkLive([...live]);
+    };
+    const up = (e: PointerEvent) => {
+      fingers.delete(e.pointerId);
+      if (e.pointerId !== id) return;
+      e.stopPropagation();
+      const s = live!;
+      drop();
+      // A tap is a dot.
+      setInkDone((d) => [...d, s.length === 2 ? [...s, s[0] + 0.1, s[1]] : s]);
+      setInkLeft(INK_IDLE);
+    };
+    const cancel = (e: PointerEvent) => {
+      fingers.delete(e.pointerId);
+      if (e.pointerId === id) {
+        drop();
+        setInkLeft(INK_IDLE);
+      }
+    };
+    el.addEventListener("pointerdown", down, true);
+    el.addEventListener("pointermove", move, true);
+    el.addEventListener("pointerup", up, true);
+    el.addEventListener("pointercancel", cancel, true);
+    return () => {
+      el.removeEventListener("pointerdown", down, true);
+      el.removeEventListener("pointermove", move, true);
+      el.removeEventListener("pointerup", up, true);
+      el.removeEventListener("pointercancel", cancel, true);
+    };
+  }, []);
+
   // Ctrl+wheel must not zoom the whole browser page.
   useEffect(() => {
     const el = stageRef.current;
@@ -944,6 +1105,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // anywhere but on a control, or inside a card while its words are readable (there Shift extends a
   // selection of words); zoomed far out, cards are most of what's on screen, so it starts on them too.
   const onStagePointerDownCapture = (e: React.PointerEvent) => {
+    if (inkOn) return;
     // A drag on a drawn diagram draws a box on it, as on any picture.
     const fig = (e.target as HTMLElement).closest?.(".object-diagram img");
     const figCard = fig?.closest<HTMLElement>("[data-card-id]")?.dataset.cardId;
@@ -976,7 +1138,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const out: string[] = [];
     for (const i of shown) {
       if (folded.has(i.id)) continue;
-      const b = i.kind === "card" || i.kind === "image" ? relBox(i.id) : i.kind === "note" ? { x: i.x, y: i.y, w: i.w, h: heights[i.id] ?? 120 } : null;
+      const b = i.kind === "card" || i.kind === "image" ? relBox(i.id) : i.kind === "note" ? { x: i.x, y: i.y, w: i.w, h: heights[i.id] ?? 120 } : i.kind === "ink" ? i : null;
       if (b && hit(b)) out.push(i.id);
     }
     return out;
@@ -1018,6 +1180,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const isButton = (e.target as HTMLElement).closest("button, a");
     if (!(panning || e.button === 1 || (onBackground && e.button === 0)) || (isButton && !panning)) return;
     e.preventDefault();
+    setTapAsk(null);
+    tapStart.current = onBackground && e.button === 0 && e.pointerType !== "mouse" ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() } : null;
     if (onBackground) {
       setSelected(null);
       setPicked(new Set());
@@ -1073,10 +1237,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // One of several picked (a shift-drag box): they all move together, each with what hangs off it.
     const group = picked.has(rootId) && picked.size > 1;
     if (!group) setSelected(rootId);
-    const ids = group ? [...new Set([...picked].flatMap((id) => subtree(id)))] : subtree(rootId);
+    const all = group ? [...new Set([...picked].flatMap((id) => subtree(id)))] : subtree(rootId);
+    // Ink on something that's moving follows it by itself.
+    const ids = all.filter((id) => {
+      const i = byId.get(id);
+      return !(i?.kind === "ink" && i.on && all.includes(i.on.id));
+    });
     const orig: Record<string, { x: number; y: number }> = {};
     for (const id of ids) {
-      const i = byId.get(id);
+      // Where it's kept, not where it's shown: ink on something is kept where it was drawn.
+      const i = items.find((it) => it.id === id) ?? byId.get(id);
       if (i && i.kind !== "region") orig[id] = { x: i.x, y: i.y };
     }
     // A card can sit on any side of what it explains, but not on it: a drag that lands on the
@@ -1088,7 +1258,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const g = MIN_CHILD_GAP;
       if (s) avoid = { box: { left: s.left - g, right: s.right + g, top: s.top - g, bottom: s.bottom + g }, w: root.w, h: cardHeight(root), x0: root.x, y0: root.y };
     }
-    setDrag({ ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, ...(farOut && byId.get(rootId)?.kind === "card" ? { pickOnClick: rootId } : {}) });
+    setDrag({ ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, ...((farOut && byId.get(rootId)?.kind === "card") || byId.get(rootId)?.kind === "ink" ? { pickOnClick: rootId } : {}) });
     stageRef.current?.setPointerCapture(e.pointerId);
   };
 
@@ -1426,6 +1596,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   const onStagePointerUp = async (e: React.PointerEvent) => {
     pan.current = null;
+    // A tap (a finger or pen down and up in place) on empty canvas: Draw, or Pan.
+    const tap = tapStart.current;
+    tapStart.current = null;
+    if (tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && Date.now() - tap.t < 400) {
+      const r = stageRef.current!.getBoundingClientRect();
+      setTapAsk({ x: e.clientX - r.left, y: e.clientY - r.top });
+    }
     if (marquee) {
       const m = marquee;
       setMarquee(null);
@@ -2502,7 +2679,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       )}
       <div
         ref={stageRef}
-        className={`stage ${panning ? "mode-pan" : "mode-select"}`}
+        className={`stage ${inkOn ? "mode-ink" : panning ? "mode-pan" : "mode-select"}`}
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDrop}
         onWheel={onWheel}
@@ -2595,6 +2772,27 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             onClose={() => setFinding(false)}
           />
         )}
+        {tapAsk && !inkOn && (
+          <div className="tap-ask" style={{ left: tapAsk.x, top: tapAsk.y }} onPointerDown={(e) => e.stopPropagation()}>
+            <button type="button" className="tap-draw" onClick={startInk}>
+              Draw
+            </button>
+            <button type="button" className="secondary tap-pan" onClick={() => setTapAsk(null)}>
+              Pan
+            </button>
+          </div>
+        )}
+        {inkOn && (
+          <div className="ink-hud" role="status" onPointerDown={(e) => e.stopPropagation()}>
+            <span>Drawing</span>
+            <span className="ink-wait" title={`Back to panning ${INK_IDLE / 1000} seconds after you stop drawing`}>
+              <span className="ink-wait-fill" style={{ width: `${((inkLeft ?? INK_IDLE) / INK_IDLE) * 100}%` }} />
+            </span>
+            <button type="button" className="secondary ink-done" onClick={() => void finishInk()}>
+              Done
+            </button>
+          </div>
+        )}
         <Minimap
           boxes={[
             ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
@@ -2669,6 +2867,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               history={() => api.noteHistory(n.id)}
             />
           ))}
+          {inks.map((k) => (
+            <svg
+              key={k.id}
+              className={`ink-item ${selected === k.id || picked.has(k.id) ? "selected" : ""}`}
+              data-ink-id={k.id}
+              style={{ left: k.x, top: k.y, width: k.w, height: k.h }}
+              viewBox={`0 0 ${k.w} ${k.h}`}
+            >
+              <path className="ink-hit" d={inkPath(k.strokes)} onPointerDown={(e) => !inkOn && startMove(k.id, e)} />
+              <path className="ink-line" d={inkPath(k.strokes)} strokeWidth={INK_WIDTH} />
+            </svg>
+          ))}
+          {(inkDone.length > 0 || inkLive) && (
+            <svg className="ink-item ink-draft" style={{ left: 0, top: 0, width: 1, height: 1 }}>
+              <path className="ink-line" d={inkPath(inkLive ? [...inkDone, inkLive] : inkDone)} strokeWidth={INK_WIDTH} />
+            </svg>
+          )}
           {noteDraft && (
             <Note
               key="note-draft"

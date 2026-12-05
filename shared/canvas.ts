@@ -889,7 +889,76 @@ export interface CardItem extends ItemState {
 export const RETRY_TRIES = 5;
 export const retryDelay = (n: number) => 2000 * 2 ** (n - 1);
 
-export type Item = ImageItem | RegionItem | CardItem | NoteItem;
+/**
+ * Ink: strokes drawn by hand on the canvas, one drawing session's worth. Kept and shown as drawn;
+ * what they mean is the reader's (the model leaves them alone unless told what they mean).
+ */
+export interface InkItem extends ItemState {
+  kind: "ink";
+  id: string;
+  /** Each stroke's points as x, y pairs, flattened, relative to the ink's top-left (x, y). */
+  strokes: number[][];
+  /**
+   * What it was drawn on (its first stroke started there) and where that was then: it's shown that
+   * far from where the thing is now, so it moves with it however it moves. Loose ink has none.
+   */
+  on?: { id: string; ax: number; ay: number };
+  author?: Actor;
+  at: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** How thick ink is drawn, in canvas units. */
+export const INK_WIDTH = 3;
+
+/** Where ink is shown: where it was drawn, moved as far as what it's on has moved since. */
+export function inkPlace(ink: InkItem, byId: Map<string, Item>): { x: number; y: number } {
+  const a = ink.on && byId.get(ink.on.id);
+  if (!ink.on || !a || a.kind === "region" || a.kind === "ink" || a.hidden) return { x: ink.x, y: ink.y };
+  return { x: ink.x + a.x - ink.on.ax, y: ink.y + a.y - ink.on.ay };
+}
+
+export type Item = ImageItem | RegionItem | CardItem | NoteItem | InkItem;
+
+/**
+ * Strokes as drawn (canvas coordinates, each a flat list of x, y pairs) made into ink's place and
+ * shape: its box, and each point relative to the box's corner, to a tenth of a unit. Null when
+ * there's nothing to draw. Within limits, so a drawing can't swell the log.
+ */
+export function inkFrom(raw: unknown): Pick<InkItem, "x" | "y" | "w" | "h" | "strokes"> | null {
+  if (!Array.isArray(raw)) return null;
+  const strokes = raw
+    .slice(0, 400)
+    .filter((s): s is unknown[] => Array.isArray(s))
+    .map((s) => s.slice(0, 4000).map(Number))
+    .map((s) => (s.length % 2 ? s.slice(0, -1) : s))
+    .filter((s) => s.length >= 2 && s.every(Number.isFinite));
+  if (!strokes.length) return null;
+  const pad = INK_WIDTH;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const s of strokes)
+    for (let i = 0; i < s.length; i += 2) {
+      x0 = Math.min(x0, s[i]);
+      x1 = Math.max(x1, s[i]);
+      y0 = Math.min(y0, s[i + 1]);
+      y1 = Math.max(y1, s[i + 1]);
+    }
+  const x = Math.floor(x0 - pad);
+  const y = Math.floor(y0 - pad);
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return {
+    x,
+    y,
+    w: Math.ceil(x1 + pad) - x,
+    h: Math.ceil(y1 + pad) - y,
+    strokes: strokes.map((s) => s.map((n, i) => r(n - (i % 2 ? y : x)))),
+  };
+}
+
+
 
 export type CanvasEvent =
   | { type: "add"; item: Item }

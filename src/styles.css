@@ -205,6 +205,18 @@ a { color: var(--accent); }
 .stage.mode-pan, .stage.mode-pan * { cursor: grab !important; user-select: none; }
 .stage.mode-pan:active, .stage.mode-pan:active * { cursor: grabbing !important; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+/* Drawing by hand: ink sits over what it's drawn on; only its lines can be grabbed. */
+.stage.mode-ink, .stage.mode-ink * { cursor: crosshair; user-select: none; }
+.ink-item { position: absolute; overflow: visible; pointer-events: none; z-index: 100000; color: var(--text); }
+.ink-line { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.ink-hit { fill: none; stroke: transparent; stroke-width: 14; stroke-linecap: round; pointer-events: stroke; cursor: move; }
+.stage.mode-ink .ink-hit { pointer-events: none; }
+.ink-item.selected .ink-line { stroke: var(--accent); }
+.tap-ask { position: absolute; z-index: 30; transform: translate(-50%, -130%); display: flex; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel, var(--bg)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); }
+.tap-ask button { min-width: 64px; }
+.ink-hud { position: absolute; z-index: 30; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel, var(--bg)); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); font-size: 14px; }
+.ink-wait { position: relative; width: 84px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 15%, transparent); overflow: hidden; }
+.ink-wait-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transition: width 100ms linear; }
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; text-align: center; padding: 16px; }
 .empty h2 { font-size: 20px; }
 

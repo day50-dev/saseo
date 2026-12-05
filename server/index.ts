@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -1585,6 +1585,21 @@ app.post("/api/canvases/:cid/notes", async (c) => {
   const b = (await c.req.json()) as { text?: string; x?: number; y?: number; w?: number; on?: { id: string; key?: string; quote?: string } };
   const note = await addNote(store, { text: b.text ?? "", by: "you", via: "canvas", on: b.on?.id ? b.on : undefined, x: b.x, y: b.y, w: b.w });
   return note ? c.json({ note }) : c.json({ error: "text is required" }, 400);
+});
+
+/** Ink: strokes drawn by hand, in canvas coordinates, saved as they were drawn. */
+app.post("/api/canvases/:cid/ink", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const b = (await c.req.json()) as { strokes?: unknown; on?: unknown };
+  const ink = inkFrom(b.strokes);
+  if (!ink) return c.json({ error: "strokes are required" }, 400);
+  // Drawn on a card, a picture or a note: it goes where that goes.
+  const on = typeof b.on === "string" ? (await store.getState()).items.find((i) => i.id === b.on && !i.hidden) : undefined;
+  const anchor = on && (on.kind === "card" || on.kind === "image" || on.kind === "note") ? { on: { id: on.id, ax: on.x, ay: on.y } } : {};
+  const item: InkItem = { kind: "ink", id: newId(), ...(actor.getStore() ? { author: actor.getStore() } : {}), at: new Date().toISOString(), ...ink, ...anchor };
+  await store.add(item);
+  return c.json({ ink: item });
 });
 
 app.patch("/api/canvases/:cid/notes/:id", async (c) => {

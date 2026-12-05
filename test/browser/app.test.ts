@@ -13,7 +13,7 @@ import { testEnv, until } from "../helpers/env.ts";
 import { explained, objectCard, seed } from "../helpers/seed.ts";
 import { konigsberg, logistic, quadratic } from "../helpers/playgrounds.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
-import type { CanvasState, CardItem, RegionItem } from "../../shared/canvas.ts";
+import type { CanvasState, CardItem, InkItem, RegionItem } from "../../shared/canvas.ts";
 
 const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
 const llm = await fakeLlm();
@@ -29,6 +29,7 @@ before(async () => {
     { id: "tabl0001", name: "Table", items: [objectCard("t", { type: "table", title: "Populations", columns: ["year", "people"], rows: [[1900, 5], [1950, 9], [2000, 14]], sources: [{ title: "Census", url: "https://example.org/census" }] })] },
     { id: "nbok0001", name: "Notebook", items: [objectCard("nb", { type: "notebook", title: "Circuits", cells: [{ id: "c1", kind: "code", source: "import networkx as nx\n# a comment\nG = nx.DiGraph()" }] })] },
     { id: "size0001", name: "Resize", items: [explained("r1", "Width", 0, 0)] },
+    { id: "ink00001", name: "Ink", items: [explained("k1", "Drawn on", 0, 0)] },
     { id: "grph0001", name: "Graph", items: [objectCard("g", { type: "graph", title: "A tree", directed: true, nodes: [{ id: "r", label: "root" }, { id: "a", label: "left" }, { id: "b", label: "right" }], edges: [{ from: "r", to: "a" }, { from: "r", to: "b" }] })] },
     { id: "map00001", name: "Map", items: [objectCard("m", { type: "map", title: "Lagrange", route: true, places: [{ name: "Turin", lat: 45.07, lon: 7.69, note: "born" }, { name: "Berlin", lat: 52.52, lon: 13.4 }, { name: "Paris", lat: 48.86, lon: 2.35, approximate: true }] })] },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
@@ -878,6 +879,62 @@ describe("F-CANVAS-LINK: another canvas, put on this one", () => {
     assert.equal(await card.locator(".canvas-link-open").getAttribute("href"), "/c/link0004");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-INK: drawing by hand", () => {
+  test("a tap offers Draw or Pan; drawing on a card stays with it, and five seconds idle goes back to panning", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+    const p = await ctx.newPage();
+    await p.goto(`${s.url}/c/ink00001`);
+    const card = p.locator(cardSel("k1"));
+    await card.waitFor();
+    const cdp = await ctx.newCDPSession(p);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const tap = async (x: number, y: number) => {
+      await touch("touchStart", x, y);
+      await touch("touchEnd", x, y);
+    };
+    const b = (await card.boundingBox())!;
+    const empty = { x: 700, y: 700 };
+    // Pan just goes away, and a drag pans as before.
+    await tap(empty.x, empty.y);
+    await p.locator(".tap-ask").waitFor();
+    await p.locator(".tap-pan").tap();
+    await p.locator(".tap-ask").waitFor({ state: "detached" });
+    // Draw: a stroke that starts on the card.
+    await tap(empty.x, empty.y);
+    await p.locator(".tap-draw").tap();
+    await p.locator(".ink-hud").waitFor();
+    const from = { x: b.x + 40, y: b.y + 60 };
+    await touch("touchStart", from.x, from.y);
+    for (let i = 1; i <= 10; i++) await touch("touchMove", from.x + i * 12, from.y + (i % 2) * 15);
+    await touch("touchEnd", from.x + 120, from.y);
+    assert.ok(Math.abs((await card.boundingBox())!.x - b.x) < 1, "drawing doesn't pan");
+    await p.locator(".ink-draft").waitFor();
+    // Left alone, it goes back to panning and keeps the drawing.
+    await p.locator(".ink-hud").waitFor({ state: "detached", timeout: 8000 });
+    const ink = p.locator(".ink-item[data-ink-id]");
+    await ink.waitFor();
+    const kept = (await state("ink00001")).find((i) => i.kind === "ink") as InkItem;
+    assert.equal(kept.on?.id, "k1", "drawn on the card");
+    assert.equal(kept.strokes.length, 1);
+    // The card moves; the drawing goes with it.
+    const i0 = (await ink.boundingBox())!;
+    await s.api("POST", "/api/canvases/ink00001/move", { moves: [{ id: "k1", x: 200, y: 100 }] });
+    await p.reload();
+    await ink.waitFor();
+    const i1 = (await ink.boundingBox())!;
+    const c1 = (await card.boundingBox())!;
+    assert.ok(Math.abs(i1.x - c1.x - (i0.x - b.x)) < 2 && Math.abs(i1.y - c1.y - (i0.y - b.y)) < 2, "same place on the card");
+    // A drag on empty canvas pans again.
+    await touch("touchStart", empty.x, empty.y);
+    for (let i = 1; i <= 8; i++) await touch("touchMove", empty.x - i * 10, empty.y);
+    await touch("touchEnd", empty.x - 80, empty.y);
+    await p.waitForTimeout(200);
+    assert.ok(Math.abs((await card.boundingBox())!.x - (c1.x - 80)) < 3, "panned");
+    assert.equal((await state("ink00001")).filter((i) => i.kind === "ink").length, 1, "nothing more drawn");
+    await ctx.close();
   });
 });
 
