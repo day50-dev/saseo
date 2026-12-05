@@ -6,10 +6,11 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, inkPlace, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
+import { OutlineView } from "./OutlineView.tsx";
 import { Note } from "./Note.tsx";
 import { Card, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
@@ -42,7 +43,8 @@ const PENDING_HEIGHT = 900; // space reserved for a card that hasn't been writte
 const INK_IDLE = 5000;
 /** Ink's strokes as one SVG path, in its own coordinates. */
 const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s.slice(2).map((n, i) => (i % 2 ? `,${n}` : ` L${n}`)).join("")}`).join(" ");
-const FAR_OUT = 0.4; // below this zoom a card's words are too small to read: a hover box offers Move or Select text
+const FAR_OUT = 0.4;
+const NO_LIT: Record<string, string[]> = {}; // below this zoom a card's words are too small to read: a hover box offers Move or Select text
 const MAX_IMAGE_WIDTH = 900;
 
 /** Where a canvas opens: full size on a desk, zoomed so a card fits across on a phone. */
@@ -549,6 +551,63 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const cards = shown.filter((i): i is CardItem => i.kind === "card");
   const notes = shown.filter((i): i is NoteItem => i.kind === "note");
   const inks = shown.filter((i): i is InkItem => i.kind === "ink");
+  const outlines = shown.filter((i): i is OutlineItem => i.kind === "outline");
+  // Steps of each map opened onto their own maps: the step's key, and the map it opened.
+  const openedSteps = useMemo(() => {
+    const out = new Map<string, Map<string, string>>();
+    for (const m of outlines) if (m.under) (out.get(m.under.outlineId) ?? out.set(m.under.outlineId, new Map()).get(m.under.outlineId)!).set(m.under.key, m.id);
+    return out;
+  }, [outlines]);
+  // Each card from a mapped source lights the label of the deepest map its part falls under. Where
+  // it came from: the words it was asked about, found in a PDF's reading, or the page or moment it
+  // was boxed on; a card asked from another card came from wherever that one did.
+  const outlineLit = useMemo(() => {
+    const out = new Map<string, Record<string, string[]>>();
+    if (!outlines.some((m) => m.outline)) return out;
+    const mapped = new Set(outlines.map((m) => m.sourceId));
+    const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+    const paras = new Map<string, string[]>();
+    const fromImage = (img: Item | undefined) =>
+      img?.kind !== "image" ? null : img.pdf?.doc && mapped.has(img.pdf.doc) ? { sourceId: img.pdf.doc, at: img.pdf.page } : img.moment && mapped.has(img.moment.videoImageId) ? { sourceId: img.moment.videoImageId, at: img.moment.t } : null;
+    const place = (card: CardItem): { sourceId: string; from?: number; at?: number } | null => {
+      let c: CardItem = card;
+      for (let hop = 0; hop < 60; hop++) {
+        const p = byId.get(c.parentId);
+        if (!p) return null;
+        if (p.kind === "card" && p.origin?.kind === "page" && p.origin.doc && mapped.has(p.origin.doc) && p.pageText) {
+          const words = norm(c.mark?.text ?? c.selection ?? "");
+          if (!words) return null;
+          let ps = paras.get(p.id);
+          if (!ps) paras.set(p.id, (ps = paragraphs(p.pageText).map(norm)));
+          const i = ps.findIndex((x) => x.includes(words));
+          return i >= 0 ? { sourceId: p.origin.doc, from: i } : null;
+        }
+        if (p.kind === "region") return fromImage(byId.get(p.imageId));
+        if (p.kind === "image") return fromImage(p);
+        if (p.kind !== "card") return null;
+        c = p;
+      }
+      return null;
+    };
+    const depth = (m: OutlineItem | undefined): number => (m?.under ? 1 + depth(byId.get(m.under.outlineId) as OutlineItem | undefined) : 0);
+    for (const c of cards) {
+      if (c.hidden) continue;
+      const where = place(c);
+      if (!where) continue;
+      let best: { m: OutlineItem; key: string; d: number } | null = null;
+      for (const m of outlines) {
+        if (m.sourceId !== where.sourceId) continue;
+        const key = labelAt(m, where);
+        const d = depth(m);
+        if (key && (!best || d > best.d)) best = { m, key, d };
+      }
+      if (!best) continue;
+      const lit = out.get(best.m.id) ?? out.set(best.m.id, {}).get(best.m.id)!;
+      (lit[best.key] ??= []).push(c.id);
+    }
+    return out;
+  }, [outlines, cards, byId]);
+  const [wantFocus, setWantFocus] = useState<string | null>(null);
 
   const toWorld = useCallback(
     (clientX: number, clientY: number) => {
@@ -1139,7 +1198,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const out: string[] = [];
     for (const i of shown) {
       if (folded.has(i.id)) continue;
-      const b = i.kind === "card" || i.kind === "image" ? relBox(i.id) : i.kind === "note" ? { x: i.x, y: i.y, w: i.w, h: heights[i.id] ?? 120 } : i.kind === "ink" ? i : null;
+      const b = i.kind === "card" || i.kind === "image" ? relBox(i.id) : i.kind === "note" ? { x: i.x, y: i.y, w: i.w, h: heights[i.id] ?? 120 } : i.kind === "ink" ? i : i.kind === "outline" ? { x: i.x, y: i.y, w: i.w, h: heights[i.id] ?? 300 } : null;
       if (b && hit(b)) out.push(i.id);
     }
     return out;
@@ -1202,7 +1261,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       for (const i of items) {
         if (out.has(i.id)) continue;
         // A note moves with what it's about.
-        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" ? i.on?.id : undefined;
+        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : undefined;
         if (parent && out.has(parent)) {
           out.add(i.id);
           grew = true;
@@ -2011,6 +2070,47 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
   const focusRef = useRef(focusOn);
   focusRef.current = focusOn;
+  // Something just made (a map): gone to once it's on the canvas.
+  useEffect(() => {
+    if (wantFocus && byId.has(wantFocus)) {
+      setWantFocus(null);
+      follow(wantFocus);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantFocus, byId]);
+
+  // ---- Maps of sources ----
+
+  /** Maps a PDF or a video beside it (or goes to its map, made already). */
+  const mapIt = async (img: ImageItem) => {
+    const made = outlines.find((m) => m.sourceId === img.id && !m.under);
+    if (made) return follow(made.id);
+    try {
+      const { outline } = await api.mapSource(img.id);
+      added("map", [outline.id]);
+      await refresh();
+      setWantFocus(outline.id);
+    } catch (e) {
+      setError(`Couldn't map it: ${e}`);
+    }
+  };
+
+  /** Opens a step of a map onto its own map, under it (or goes to it, opened already). */
+  const openStep = async (m: OutlineItem, key: string) => {
+    const made = openedSteps.get(m.id)?.get(key);
+    if (made) return follow(made);
+    // To its right, as a card's descents go, below the parts of it opened already.
+    const opened = outlines.filter((o) => o.under?.outlineId === m.id);
+    const y = opened.length ? Math.max(...opened.map((o) => o.y + (heights[o.id] ?? o.h ?? 600))) + 100 : m.y;
+    try {
+      const { outline } = await api.openStep(m.id, key, m.x + m.w + 160, y);
+      added("map a part", [outline.id]);
+      await refresh();
+      setWantFocus(outline.id);
+    } catch (e) {
+      setError(`Couldn't map that part: ${e}`);
+    }
+  };
   useEffect(() => {
     const on = (e: PopStateEvent) => {
       const step = (e.state as { saseo?: { view?: View; selected?: string | null; to?: string } } | null)?.saseo;
@@ -2428,6 +2528,31 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return [<path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />];
   });
 
+  // A map hangs from its source; a part's map from the label it opened.
+  const outlineLines = outlines.flatMap((m) => {
+    const lit = hover === m.id;
+    if (m.under) {
+      const parent = byId.get(m.under.outlineId);
+      if (parent?.kind !== "outline") return [];
+      const el = document.querySelector<HTMLElement>(`[data-outline-id="${CSS.escape(parent.id)}"]`);
+      const lab = el?.querySelector<HTMLElement>(`[data-key="${CSS.escape(m.under.key)}"]`);
+      if (!el || !lab) return [];
+      const a = el.getBoundingClientRect();
+      const b = lab.getBoundingClientRect();
+      const k = el.offsetWidth / (a.width || 1);
+      const from = { x: parent.x + (b.left - a.left + b.width / 2) * k, y: parent.y + (b.bottom - a.top) * k };
+      const to = { x: m.x + 60, y: m.y };
+      const my = (from.y + to.y) / 2;
+      return [<path key={`ol-${m.id}`} d={`M${from.x} ${from.y} C${from.x} ${my} ${to.x} ${my} ${to.x} ${to.y}`} className={`connector outline-line${lit ? " lit" : ""}`} />];
+    }
+    const src = byId.get(m.sourceId);
+    if (src?.kind !== "image") return [];
+    const from = { x: src.x + src.w, y: src.y + 40 };
+    const to = { x: m.x, y: m.y + 22 };
+    const mx = (from.x + to.x) / 2;
+    return [<path key={`ol-${m.id}`} d={`M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`} className={`connector outline-line${lit ? " lit" : ""}`} />];
+  });
+
   // A note hangs from what it's about by a dotted line, from that thing's nearer side.
   const noteLines = notes.flatMap((n) => {
     if (!n.on || folded.has(n.on.id)) return [];
@@ -2838,6 +2963,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
             ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h, title: i.pdf?.title ?? i.doc?.title ?? i.name })),
             ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
+            ...outlines.map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
           ]}
           view={view}
           stageRef={stageRef}
@@ -2864,14 +2990,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {(pointed ?? past?.step)?.ids.map((id) => {
             const item = byId.get(id);
             if (!item || item.kind === "region") return null;
-            const h = item.kind === "card" ? cardHeight(item) : item.kind === "note" ? (heights[item.id] ?? item.h ?? 70) : item.h;
+            const h = item.kind === "card" ? cardHeight(item) : item.kind === "note" || item.kind === "outline" ? (heights[item.id] ?? item.h ?? 70) : item.h;
             return <div key={`tl-${id}`} className="timeline-mark" data-for={id} style={{ left: item.x - 8, top: item.y - 8, width: item.w + 16, height: h + 16 }} />;
           })}
           {/* What others changed since you last looked, outlined in their colour until gone through. */}
           {(changes ?? []).map((c) => {
             const item = byId.get(c.id);
             if (!item || item.kind === "region" || c.what === "removed" || c.what === "goal") return null;
-            const h = item.kind === "card" ? cardHeight(item) : item.kind === "note" ? (heights[item.id] ?? item.h ?? 70) : item.h;
+            const h = item.kind === "card" ? cardHeight(item) : item.kind === "note" || item.kind === "outline" ? (heights[item.id] ?? item.h ?? 70) : item.h;
             return (
               <div
                 key={`${c.what}:${c.id}`}
@@ -2887,6 +3013,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <svg className="connectors">
             {connectors}
             {noteLines}
+            {outlineLines}
           </svg>
           {busGrabs}
           {notes.map((n) => (
@@ -2907,6 +3034,39 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               history={() => api.noteHistory(n.id)}
             />
           ))}
+          {outlines.map((m) => (
+            <OutlineView
+              key={m.id}
+              item={m}
+              lit={outlineLit.get(m.id) ?? NO_LIT}
+              opened={new Set(openedSteps.get(m.id)?.keys() ?? [])}
+              z={rank.get(m.id)}
+              selected={selected === m.id || picked.has(m.id)}
+              moving={!!drag?.ids.includes(m.id)}
+              onGrab={(e) => startMove(m.id, e)}
+              onHeight={(h) => setHeights((all) => (all[m.id] === h ? all : { ...all, [m.id]: h }))}
+              onOpen={(key) => void openStep(m, key)}
+              onRetry={() => void api.retryOutline(m.id).then(refresh, (e) => setError(`Couldn't map it: ${e}`))}
+              onRemove={() => remove(m.id, "remove map")}
+              onFocusCard={follow}
+            />
+          ))}
+          {/* Map it: a PDF's or a video's own shape, beside it. */}
+          {images
+            .filter((img) => (img.doc || img.video) && !img.collapsed && !folded.has(img.id))
+            .map((img) => (
+              <button
+                key={`map-${img.id}`}
+                type="button"
+                className="secondary map-it-btn"
+                style={{ left: img.x, top: img.y + img.h + (img.video || img.camera ? STOP_BAR : img.doc ? PAGER_BAR : 0) + 12 }}
+                title={outlines.some((m) => m.sourceId === img.id && !m.under) ? "Go to its map" : "Map it: its shape, from its own text, beside it"}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => void mapIt(img)}
+              >
+                {outlines.some((m) => m.sourceId === img.id && !m.under) ? "Its map" : "Map it"}
+              </button>
+            ))}
           {sourceSpots.length > 0 && <svg className="connectors source-spots">{sourceSpots}</svg>}
           {inks.map((k) => (
             <svg

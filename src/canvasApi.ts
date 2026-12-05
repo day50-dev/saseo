@@ -1,7 +1,7 @@
 import type { CellOutput } from "./python.ts";
 import { unreachable } from "./api.ts";
 export type { NoteHistory } from "../shared/canvas.ts";
-import type { Item, Move, Change, Role, ShareLink, NoteHistory, NoteItem, InkItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
+import type { Item, Move, Change, Role, ShareLink, NoteHistory, NoteItem, InkItem, OutlineItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (res.status === 401) location.reload();
@@ -126,6 +126,10 @@ export function canvasApi(cid: string) {
     /** Leaves a note: loose, or about a card or an image (`on`). */
     addNote: (body: { text: string; x?: number; y?: number; on?: { id: string; key?: string; quote?: string } }) =>
       post(`${base}/notes`, body).then((r) => json<{ note: NoteItem }>(r)),
+    /** Maps a PDF or a video (its shape, beside it), or opens a step of a map onto its own map. */
+    mapSource: (sourceId: string) => post(`${base}/outlines`, { sourceId }).then((r) => said<{ outline: OutlineItem }>(r)),
+    openStep: (outlineId: string, key: string, x?: number, y?: number) => post(`${base}/outlines/${outlineId}/open`, { key, x, y }).then((r) => said<{ outline: OutlineItem }>(r)),
+    retryOutline: (outlineId: string) => post(`${base}/outlines/${outlineId}/retry`, {}).then((r) => json<{ ok: true }>(r)),
     /** Ink drawn by hand (each stroke x, y pairs in canvas coordinates), on something or loose. */
     addInk: (strokes: number[][], on?: string) => post(`${base}/ink`, { strokes, on }).then((r) => json<{ ink: InkItem }>(r)),
     /** Rewords a note; what it said before is kept. */

@@ -13,6 +13,7 @@ export function itemName(i: Item | undefined): string {
   if (i.kind === "image") return `“${short(i.video?.title ?? i.moment?.title ?? i.pdf?.title ?? i.source?.title ?? i.topic ?? i.name)}”`;
   if (i.kind === "note") return `the note “${short(i.text)}”`;
   if (i.kind === "ink") return "a drawing";
+  if (i.kind === "outline") return `the map of “${short(i.title)}”`;
   return "a box on an image";
 }
 
@@ -95,6 +96,7 @@ export function describeEvent(e: LoggedEvent, byId: Map<string, Item>): { what: 
       const i = ev.item;
       if (i.kind === "region") return { what: `Drew a box on ${itemName(byId.get(i.imageId))}`, id: i.imageId };
       if (i.kind === "ink") return { what: "Drew on the canvas", id: i.id };
+      if (i.kind === "outline") return { what: `Mapped “${short(i.title, 80)}”`, id: i.id };
       if (i.kind === "note") return { what: `${i.by === "you" ? "You" : "The librarian"} left a note: “${short(i.text, 120)}”`, id: i.id };
       if (i.kind === "image") {
         if (i.video) return { what: `Added the video ${itemName(i)}`, id: i.id };

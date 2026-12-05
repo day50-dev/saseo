@@ -12,8 +12,9 @@ import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv, until } from "../helpers/env.ts";
 import { explained, objectCard, seed } from "../helpers/seed.ts";
 import { konigsberg, logistic, quadratic } from "../helpers/playgrounds.ts";
+import { makeParagraphPdf } from "../helpers/pdf.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
-import type { CanvasState, CardItem, InkItem, RegionItem } from "../../shared/canvas.ts";
+import type { CanvasState, CardItem, ImageItem, InkItem, OutlineItem, RegionItem } from "../../shared/canvas.ts";
 
 const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
 const llm = await fakeLlm();
@@ -29,6 +30,16 @@ before(async () => {
     { id: "tabl0001", name: "Table", items: [objectCard("t", { type: "table", title: "Populations", columns: ["year", "people"], rows: [[1900, 5], [1950, 9], [2000, 14]], sources: [{ title: "Census", url: "https://example.org/census" }] })] },
     { id: "nbok0001", name: "Notebook", items: [objectCard("nb", { type: "notebook", title: "Circuits", cells: [{ id: "c1", kind: "code", source: "import networkx as nx\n# a comment\nG = nx.DiGraph()" }] })] },
     { id: "size0001", name: "Resize", items: [explained("r1", "Width", 0, 0)] },
+    {
+      id: "omap0001",
+      name: "A paper to map",
+      items: [
+        { kind: "image", id: "mdoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem,
+        { kind: "image", id: "mpg2", x: 0, y: 900, w: 400, h: 517, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "page 2", pdf: { asset: "0123456789abcde0.pdf", page: 2, pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers", doc: "mdoc" } } as ImageItem,
+        { kind: "region", id: "mreg", imageId: "mpg2", rect: { x: 0.1, y: 0.1, w: 0.5, h: 0.1 } } as RegionItem,
+        explained("mcard", "Huzita axioms", 500, 900, { parentId: "mreg" }),
+      ],
+    },
     { id: "ink00001", name: "Ink", items: [explained("k1", "Drawn on", 0, 0)] },
     {
       id: "spot0001",
@@ -359,6 +370,16 @@ explained("op2", "Another paper", 1200, 0, {
     { t: 40, text: "at low output the beam pattern turns into a soft wide flood" },
   ];
   copyFileSync(path.join(videos, "Flashlight1.mp4"), path.join(videos, "saseo-tst01.mp4"));
+  // A small real PDF to map: three pages, two paragraphs each.
+  mkdirSync(path.join(env.LIBRARIAN_DATA, "assets"), { recursive: true });
+  writeFileSync(
+    path.join(env.LIBRARIAN_DATA, "assets", "0123456789abcde0.pdf"),
+    makeParagraphPdf([
+      [["Folding has long been done by hand, crease by crease."], ["This paper shows how a crease pattern decides the shape."]],
+      [["First we place each fold with the Huzita axioms."], ["Then we check the folds can be made in order."]],
+      [["Last we fold a crane from one square."], ["So any flat shape has a crease pattern."]],
+    ]),
+  );
   writeFileSync(path.join(videos, "Flashlight1.heard.json"), JSON.stringify({ upTo: 60, done: true, caps: heard }));
   s = await startServer(env);
   browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
@@ -986,6 +1007,58 @@ describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () =
       await p.screenshot({ path: process.env.SHOT });
     }
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-MAP: a source's own shape, mapped beside it", () => {
+  test("Map it draws the PDF's shape among labels, lights the label your card came from, and opens a step onto its own map", async () => {
+    llm.on(/You map a source/, (a) =>
+      /The part/.test(a.user)
+        ? { why: [], what: { name: "Placing the folds", words: "How each fold is placed", from: 2 }, steps: [{ name: "Axioms", words: "The Huzita axioms place a fold", from: 2 }, { name: "Order", words: "Folds made in order", from: 3 }] }
+        : {
+            why: [{ name: "Folding by hand", words: "Crease by crease", from: 0 }],
+            what: { name: "Crease patterns decide shapes", words: "The paper's claim", from: 1 },
+            steps: [{ name: "Placing folds", words: "With the Huzita axioms", from: 2 }, { name: "Folding a crane", words: "From one square", from: 4 }],
+            lands: { name: "Any flat shape", words: "has a crease pattern", from: 5 },
+          },
+    );
+    const p = await open("/c/omap0001", 1600, 1000);
+    await p.locator(".map-it-btn").first().click();
+    const map = p.locator(".outline-item:not([data-outline-id='']) >> nth=0");
+    await map.locator('[data-key="step-1"]').waitFor({ timeout: 15000 });
+    const names = await map.locator(".ol-name").allTextContents();
+    assert.deepEqual(names, ["Folding by hand", "Crease patterns decide shapes", "Placing folds", "Folding a crane", "Any flat shape"]);
+    // The shapes among the labels: the bus, a drop into each step, a story arrow between them.
+    assert.ok((await map.locator(".ol-thick").count()) >= 2, "a bus");
+    assert.ok((await map.locator(".sem-story").count()) >= 2, "story arrows");
+    // The card boxed on page 2 lights the step that page is in.
+    const kept = (await state("omap0001")).find((i) => i.kind === "outline") as OutlineItem;
+    const steps = kept.outline!.steps;
+    const want = `step-${steps.reduce((k, st, i) => (st.at <= 2 ? i : k), 0)}`;
+    await map.locator(`[data-key="${want}"].ol-label.lit`).waitFor();
+    assert.match((await map.locator(`[data-key="${want}"] .ol-meta`).textContent())!, /p\. 2.*Your card/);
+    // Its map: asked again, it's the same map, not another.
+    await p.locator(".map-it-btn", { hasText: "Its map" }).evaluate((b: HTMLElement) => b.click());
+    assert.equal((await state("omap0001")).filter((i) => i.kind === "outline").length, 1);
+    // A step opens onto its own map, under it, made from its own part only.
+    await map.locator('[data-key="step-0"] .ol-open').click();
+    const part = p.locator(".outline-item", { has: p.locator(".ol-kind", { hasText: "Map of a part" }) });
+    await part.locator('[data-key="step-0"]').waitFor({ timeout: 15000 });
+    assert.equal(await part.locator(".ol-title").textContent(), "Placing folds");
+    await map.locator('[data-key="step-0"] .ol-open', { hasText: "Its map" }).waitFor();
+    const parts = (await state("omap0001")).filter((i): i is OutlineItem => i.kind === "outline" && !!i.under);
+    assert.equal(parts.length, 1);
+    assert.equal(parts[0].span.from, kept.outline!.steps[0].from);
+    assert.equal(parts[0].span.to, kept.outline!.steps[1].from);
+    assert.equal(await p.locator("path.outline-line").count(), 2, "the map hangs from the PDF, the part's map from its step");
+    if (process.env.SHOT) {
+      await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 20, y: 120, scale: 0.5 })));
+      await p.goto(`${s.url}/c/omap0001`);
+      await p.locator(".outline-item .ol-label").first().waitFor();
+      await p.waitForTimeout(600);
+      await p.screenshot({ path: process.env.SHOT });
+    }
     await p.context().close();
   });
 });

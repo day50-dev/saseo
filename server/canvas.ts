@@ -468,6 +468,8 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
     else if (item?.kind === "note") Object.assign(item, { text: e.patch.text ?? item.text, was: e.patch.was ?? item.was, edited: e.patch.edited ?? item.edited });
     else if (item?.kind === "image")
       Object.assign(item, { pageText: e.patch.pageText ?? item.pageText, topic: e.patch.topic ?? item.topic, video: e.patch.video ?? item.video });
+    else if (item?.kind === "outline")
+      for (const k of ["outline", "outlineState", "outlineError", "span"] as const) if (k in e.patch) Object.assign(item, { [k]: e.patch[k] });
   } else if (e.type === "rotate") {
     // Only how it's shown: a quarter turn swaps its footprint, and the picture is drawn turned in it.
     const img = s.items.find((i) => i.id === e.id);
@@ -734,7 +736,7 @@ export class CanvasStore {
       for (const i of visible) {
         if (out.has(i.id)) continue;
         // A note goes with what it's about, and ink with what it's drawn on.
-        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" || i.kind === "ink" ? i.on?.id : undefined;
+        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" || i.kind === "ink" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : undefined;
         const viaRelation = i.kind === "card" && i.relates?.some((r) => out.has(r));
         if ((parent && out.has(parent)) || viaRelation) {
           out.add(i.id);

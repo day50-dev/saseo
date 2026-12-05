@@ -109,7 +109,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "outlineState" | "outlineError" | "span">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -921,7 +921,96 @@ export function inkPlace(ink: InkItem, byId: Map<string, Item>): { x: number; y:
   return { x: ink.x + a.x - ink.on.ax, y: ink.y + a.y - ink.on.ay };
 }
 
-export type Item = ImageItem | RegionItem | CardItem | NoteItem | InkItem;
+/**
+ * One place on a map of a source: a few plain words for a part of it, written from the source
+ * itself, and where that part starts.
+ */
+export interface OutlineLabel {
+  name: string;
+  words: string;
+  /** The passage it starts at: a paragraph of a PDF's reading, or a stretch of a video's transcript. */
+  from: number;
+  /** Where that is, as a reader finds it: a page of the PDF, or seconds into the video. */
+  at: number;
+}
+
+/** A source's own shape: why it exists, what it is, what it shows in its order, and where it lands. */
+export interface Outline {
+  why: OutlineLabel[];
+  what: OutlineLabel;
+  /** In the source's order: each runs until the next starts, the last to the end of the map's span. */
+  steps: OutlineLabel[];
+  lands?: OutlineLabel;
+}
+
+/**
+ * A map of a source (a PDF, a video), or of one part of it: its shape drawn among plain labels,
+ * not explained. A part's map hangs from the label it opens (`under`); nothing is mapped until
+ * asked for, so a 700-page book is only ever as deep as the reader went.
+ */
+export interface OutlineItem extends ItemState {
+  kind: "outline";
+  id: string;
+  sourceId: string;
+  unit: "page" | "time";
+  /** The passages it covers ([from, to)), and where they start and end as pages or seconds; `to` is -1 until a whole source's length is known. */
+  span: { from: number; to: number; atFrom: number; atTo?: number };
+  under?: { outlineId: string; key: string };
+  title: string;
+  x: number;
+  y: number;
+  w: number;
+  /** Height as last drawn, recorded with moves. */
+  h?: number;
+  outlineState: "mapping" | "done" | "failed";
+  outline?: Outline;
+  outlineError?: string;
+  author?: Actor;
+  at: string;
+}
+
+/** How wide a map is drawn. */
+export const OUTLINE_WIDTH = 980;
+
+/** A label's key on its map: "why-0", "what", "step-2", "lands". */
+export function outlineLabels(o: Outline): { key: string; label: OutlineLabel }[] {
+  return [
+    ...o.why.map((label, i) => ({ key: `why-${i}`, label })),
+    { key: "what", label: o.what },
+    ...o.steps.map((label, i) => ({ key: `step-${i}`, label })),
+    ...(o.lands ? [{ key: "lands", label: o.lands }] : []),
+  ];
+}
+
+/** The passages a step of a map stands for, and where they start and end: what mapping it maps. */
+export function stepSpan(item: OutlineItem, i: number): OutlineItem["span"] | null {
+  const steps = item.outline?.steps ?? [];
+  const step = steps[i];
+  if (!step) return null;
+  const next = steps[i + 1];
+  return { from: step.from, to: next ? next.from : item.span.to, atFrom: step.at, ...(next ? { atTo: next.at } : item.span.atTo !== undefined ? { atTo: item.span.atTo } : {}) };
+}
+
+/**
+ * Which label of a map a place in its source falls under: the step it's in (by passage, or by page
+ * or second), else what the map is of. Null when it's outside the map's span.
+ */
+export function labelAt(item: OutlineItem, where: { from?: number; at?: number }): string | null {
+  const o = item.outline;
+  if (!o) return null;
+  const inSpan =
+    where.from !== undefined
+      ? where.from >= item.span.from && where.from < item.span.to
+      : where.at !== undefined && where.at >= item.span.atFrom && (item.span.atTo === undefined || where.at < item.span.atTo);
+  if (!inSpan) return null;
+  let key = "what";
+  o.steps.forEach((s, i) => {
+    if (where.from !== undefined ? s.from <= where.from : s.at <= where.at!) key = `step-${i}`;
+  });
+  return key;
+}
+
+export type Item = ImageItem | RegionItem | CardItem | NoteItem | InkItem | OutlineItem;
 
 /**
  * Strokes as drawn (canvas coordinates, each a flat list of x, y pairs) made into ink's place and

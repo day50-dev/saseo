@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -27,6 +27,7 @@ import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
+import { mapOutline } from "./outline.ts";
 import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
 import { metered, stoppable } from "./llm.ts";
@@ -1585,6 +1586,82 @@ app.post("/api/canvases/:cid/notes", async (c) => {
   const b = (await c.req.json()) as { text?: string; x?: number; y?: number; w?: number; on?: { id: string; key?: string; quote?: string } };
   const note = await addNote(store, { text: b.text ?? "", by: "you", via: "canvas", on: b.on?.id ? b.on : undefined, x: b.x, y: b.y, w: b.w });
   return note ? c.json({ note }) : c.json({ error: "text is required" }, 400);
+});
+
+// ---- Maps of sources: the shape of a PDF or a video, and of any part of it opened ----
+
+/** Maps a PDF or a video on the canvas, beside it; asked again, it's the map already made. */
+app.post("/api/canvases/:cid/outlines", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const b = (await c.req.json()) as { sourceId?: string; x?: number; y?: number };
+  const { items } = await store.getState();
+  const source = items.find((i) => i.id === b.sourceId && !i.hidden);
+  if (source?.kind !== "image" || !(source.doc || source.video)) return c.json({ error: "Only a PDF or a video can be mapped." }, 400);
+  const made = items.find((i): i is OutlineItem => i.kind === "outline" && !i.hidden && i.sourceId === source.id && !i.under);
+  if (made) return c.json({ outline: made });
+  const outline: OutlineItem = {
+    kind: "outline",
+    id: newId(),
+    sourceId: source.id,
+    unit: source.doc ? "page" : "time",
+    span: { from: 0, to: -1, atFrom: 0 },
+    title: source.doc?.title ?? source.video?.title ?? source.name,
+    // Beside the source, past its reading if it has one.
+    x: Number.isFinite(b.x) ? Math.round(b.x!) : Math.max(source.x + source.w, ...items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === source.id).map((r) => r.x + r.w)) + 100,
+    y: Number.isFinite(b.y) ? Math.round(b.y!) : source.y,
+    w: OUTLINE_WIDTH,
+    outlineState: "mapping",
+    ...(actor.getStore() ? { author: actor.getStore() } : {}),
+    at: new Date().toISOString(),
+  };
+  await store.add(outline);
+  void mapOutline(store, outline.id);
+  return c.json({ outline });
+});
+
+/** Opens one step of a map: that part of the source, mapped from its own text, under its label. */
+app.post("/api/canvases/:cid/outlines/:id/open", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const b = (await c.req.json()) as { key?: string; x?: number; y?: number };
+  const { items } = await store.getState();
+  const parent = items.find((i) => i.id === c.req.param("id") && !i.hidden);
+  if (parent?.kind !== "outline" || !parent.outline) return c.json({ error: "unknown map" }, 404);
+  const i = Number(/^step-(\d+)$/.exec(b.key ?? "")?.[1] ?? NaN);
+  const span = stepSpan(parent, i);
+  if (!span) return c.json({ error: "Only a step of a map can be opened." }, 400);
+  const made = items.find((m): m is OutlineItem => m.kind === "outline" && !m.hidden && m.under?.outlineId === parent.id && m.under.key === b.key);
+  if (made) return c.json({ outline: made });
+  const outline: OutlineItem = {
+    kind: "outline",
+    id: newId(),
+    sourceId: parent.sourceId,
+    unit: parent.unit,
+    span,
+    under: { outlineId: parent.id, key: b.key! },
+    title: parent.outline.steps[i].name,
+    x: Number.isFinite(b.x) ? Math.round(b.x!) : parent.x + parent.w + 160,
+    y: Number.isFinite(b.y) ? Math.round(b.y!) : parent.y,
+    w: OUTLINE_WIDTH,
+    outlineState: "mapping",
+    ...(actor.getStore() ? { author: actor.getStore() } : {}),
+    at: new Date().toISOString(),
+  };
+  await store.add(outline);
+  void mapOutline(store, outline.id);
+  return c.json({ outline });
+});
+
+/** Makes a map again (it failed, or was left unfinished by a restart). */
+app.post("/api/canvases/:cid/outlines/:id/retry", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const item = await store.findItem(c.req.param("id"));
+  if (item?.kind !== "outline") return c.json({ error: "unknown map" }, 404);
+  await store.update(item.id, { outlineState: "mapping", outlineError: undefined });
+  void mapOutline(store, item.id);
+  return c.json({ ok: true });
 });
 
 /** Ink: strokes drawn by hand, in canvas coordinates, saved as they were drawn. */

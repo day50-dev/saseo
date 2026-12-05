@@ -1,0 +1,222 @@
+// A map of a source on the canvas: its shape among plain labels, drawn with the same shapes as a
+// card's (category tags, a bus into the steps, story arrows for their order, a Y into where it
+// lands). The reader's cards light the labels they came from; a step opens onto its own map.
+import { useLayoutEffect, useRef, useState } from "react";
+import type { OutlineItem, OutlineLabel } from "../shared/canvas.ts";
+import { withMath } from "./MathText.tsx";
+
+const clock = (t: number) => {
+  const s = Math.max(0, Math.floor(t));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+};
+
+/** Where a label's part starts, as a reader finds it. */
+export const placeOf = (unit: OutlineItem["unit"], at: number) => (unit === "page" ? `p. ${at}` : clock(at));
+
+type Lines = { thick: string[]; thin: string[]; heads: string[]; story: string[] };
+const NONE: Lines = { thick: [], thin: [], heads: [], story: [] };
+
+/** A story arrow from (x0, y) to (x1, y), or downward when `down`: the shape a card's order is drawn with. */
+const storyArrow = (x0: number, y: number, x1: number) => {
+  const k = (x1 - x0) / 40;
+  return [[0, 7], [26, 7], [26, 0], [40, 12], [26, 24], [26, 17], [0, 17]].map(([a, b]) => `${x0 + a * k},${y - 12 + b}`).join(" ");
+};
+const headDown = (x: number, y: number) => `${x - 5},${y - 8} ${x + 5},${y - 8} ${x},${y}`;
+
+export function OutlineView(props: {
+  item: OutlineItem;
+  /** The cards that came from each label's part, by its key. */
+  lit: Record<string, string[]>;
+  /** Steps already opened onto their own maps. */
+  opened: Set<string>;
+  z: number | undefined;
+  selected: boolean;
+  moving: boolean;
+  onGrab: (e: React.PointerEvent) => void;
+  onHeight: (h: number) => void;
+  onOpen: (key: string) => void;
+  onRetry: () => void;
+  onRemove: () => void;
+  onFocusCard: (id: string) => void;
+}) {
+  const { item, lit } = props;
+  const o = item.outline;
+  const root = useRef<HTMLDivElement>(null);
+  const [lines, setLines] = useState<Lines>(NONE);
+
+  // The lines between the labels, measured where the labels are laid out.
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const draw = () => {
+      props.onHeight(el.offsetHeight);
+      if (!o) return setLines(NONE);
+      const base = el.getBoundingClientRect();
+      const k = el.offsetWidth / (base.width || 1);
+      const box = (q: string) => {
+        const e = el.querySelector(q);
+        if (!e) return null;
+        const r = e.getBoundingClientRect();
+        return { x: (r.left - base.left) * k, y: (r.top - base.top) * k, w: r.width * k, h: r.height * k };
+      };
+      const d: Lines = { thick: [], thin: [], heads: [], story: [] };
+      // Why it exists leads to what it is.
+      const why = box(".ol-why");
+      const what = box(".ol-what");
+      if (why && what && o.why.length) d.story.push(storyArrow(why.x + why.w + 8, why.y + 52, what.x - 8));
+      // What it is, down into what it shows: a bus over each row of steps, a drop into each.
+      const whatLabel = box('[data-key="what"]');
+      const shows = box(".ol-shows .sem-cat");
+      const steps = o.steps.map((_, i) => box(`[data-key="step-${i}"]`)).filter((b): b is NonNullable<typeof b> => !!b);
+      if (whatLabel && shows && steps.length) {
+        const tx = shows.x + 14;
+        // Down out of what it is, below the top row, across to the tag.
+        const topBottom = Math.max(whatLabel.y + whatLabel.h, why ? why.y + why.h : 0);
+        const mid = (topBottom + shows.y) / 2;
+        d.thick.push(`M${whatLabel.x + 24} ${whatLabel.y + whatLabel.h} V${mid} H${tx} V${shows.y}`);
+        const rows: (typeof steps)[] = [];
+        for (const s of steps) {
+          const row = rows.find((r) => Math.abs(r[0].y - s.y) < 4);
+          if (row) row.push(s);
+          else rows.push([s]);
+        }
+        const lastBus = rows.at(-1)![0].y - 18;
+        d.thick.push(`M${tx} ${shows.y + shows.h} V${lastBus}`);
+        for (const row of rows) {
+          const busY = row[0].y - 18;
+          const cs = row.map((s) => s.x + Math.min(s.w / 2, 60));
+          d.thick.push(`M${tx} ${busY} H${Math.max(...cs)}`);
+          cs.forEach((cx, i) => {
+            d.thin.push(`M${cx} ${busY} V${row[i].y - 8}`);
+            d.heads.push(headDown(cx, row[i].y));
+          });
+          // One after the next, across the row.
+          for (let i = 0; i + 1 < row.length; i++) d.story.push(storyArrow(row[i].x + row[i].w + 3, row[i].y + 22, row[i + 1].x - 3));
+        }
+        // The last row adds up to where it lands: a Y into it.
+        const landsTag = box(".ol-lands .sem-cat");
+        if (landsTag) {
+          const last = rows.at(-1)!;
+          const jx = landsTag.x + landsTag.w / 2;
+          const jy = landsTag.y - 22;
+          for (const s of last) d.thin.push(`M${s.x + s.w / 2} ${s.y + s.h} L${jx} ${jy}`);
+          d.thin.push(`M${jx} ${jy} V${landsTag.y - 8}`);
+          d.heads.push(headDown(jx, landsTag.y));
+        }
+      }
+      setLines(d);
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [o, lit, props.opened]);
+
+  const label = (key: string, l: OutlineLabel, step = false) => {
+    const cards = lit[key] ?? [];
+    return (
+      <div key={key} className={`ol-label${cards.length ? " lit" : ""}`} data-key={key}>
+        <div className="ol-name">{withMath(l.name)}</div>
+        {l.words && <div className="ol-words">{withMath(l.words)}</div>}
+        <div className="ol-meta">
+          <span>{placeOf(item.unit, l.at)}</span>
+          {cards.length > 0 && (
+            <button type="button" className="link ol-cards" title="Go to the card you have from this part" onClick={() => props.onFocusCard(cards[0])}>
+              {cards.length === 1 ? "Your card" : `${cards.length} of your cards`}
+            </button>
+          )}
+          {step && (
+            <button type="button" className="link ol-open" title={props.opened.has(key) ? "Go to this part's map" : "Map this part from its own text"} onClick={() => props.onOpen(key)}>
+              {props.opened.has(key) ? "Its map" : "Map this part"}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const stale = item.outlineState === "mapping" && Date.now() - Date.parse(item.at) > 4 * 60_000;
+  const range =
+    item.span.to <= 0 || !item.under
+      ? ""
+      : item.unit === "page"
+        ? item.span.atTo === undefined
+          ? `p. ${item.span.atFrom} to the end`
+          : item.span.atTo === item.span.atFrom
+            ? `p. ${item.span.atFrom}`
+            : `pp. ${item.span.atFrom}–${item.span.atTo}`
+        : `${placeOf("time", item.span.atFrom)}–${item.span.atTo === undefined ? "end" : placeOf("time", item.span.atTo)}`;
+  return (
+    <div
+      ref={root}
+      className={`outline-item${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}`}
+      data-outline-id={item.id}
+      style={{ left: item.x, top: item.y, width: item.w, zIndex: props.z }}
+    >
+      <div className="ol-head" onPointerDown={props.onGrab} title="Drag to move the map">
+        <span className="ol-kind">{item.under ? "Map of a part" : "Map"}</span>
+        <span className="ol-title">{withMath(item.title)}</span>
+        {range && <span className="ol-range">{range}</span>}
+        <button type="button" className="remove-btn" title="Remove this map" onPointerDown={(e) => e.stopPropagation()} onClick={props.onRemove}>
+          ×
+        </button>
+      </div>
+      {item.outlineState === "mapping" && !stale && <p className="muted small ol-status">Mapping it from the source’s own text…</p>}
+      {(item.outlineState === "failed" || stale) && (
+        <p className="fail small ol-status">
+          {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
+        </p>
+      )}
+      {o && (
+        <div className="ol-body">
+          <div className="ol-top">
+            {o.why.length > 0 && (
+              <div className="ol-col ol-why facet-why">
+                <div className="sem-cat">Why it exists</div>
+                {o.why.map((l, i) => label(`why-${i}`, l))}
+              </div>
+            )}
+            <div className="ol-col ol-what facet-what">
+              <div className="sem-cat">What it is</div>
+              {label("what", o.what)}
+            </div>
+          </div>
+          {o.steps.length > 0 && (
+            <div className="ol-shows facet-parts">
+              <div className="sem-cat">What it shows</div>
+              <div className="ol-steps" style={{ gridTemplateColumns: `repeat(${Math.min(3, o.steps.length)}, minmax(0, 1fr))` }}>
+                {o.steps.map((l, i) => label(`step-${i}`, l, true))}
+              </div>
+            </div>
+          )}
+          {o.lands && (
+            <div className="ol-lands facet-here">
+              <div className="sem-cat">Where it lands</div>
+              {label("lands", o.lands)}
+            </div>
+          )}
+        </div>
+      )}
+      {o && (
+        <svg className="ol-lines">
+          {lines.thick.map((p, i) => (
+            <path key={`k${i}`} d={p} className="ol-thick" />
+          ))}
+          {lines.thin.map((p, i) => (
+            <path key={`n${i}`} d={p} className="ol-thin" />
+          ))}
+          {lines.heads.map((p, i) => (
+            <polygon key={`h${i}`} points={p} className="ol-headp" />
+          ))}
+          {lines.story.map((p, i) => (
+            <polygon key={`s${i}`} points={p} className="sem-story" />
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+}
