@@ -1,8 +1,10 @@
 # Saseo
 
-*Saseo (사서) is Korean for librarian. The code lives at [day50-dev/saseo](https://github.com/day50-dev/saseo).*
+## Learn anything. Fast.
 
-**A research librarian with unlimited time, on an infinite desk that never gets rearranged.**
+A research librarian with unlimited time, on an infinite desk that never gets rearranged.
+
+*Saseo (사서) is Korean for librarian. The code lives at [day50-dev/saseo](https://github.com/day50-dev/saseo).*
 
 **Try it: [saseo.app](https://saseo.app).** Free, unlimited, no account needed. Sign in only if you want to keep your canvases.
 
