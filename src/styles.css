@@ -1283,12 +1283,12 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .note-item.lit { box-shadow: 0 0 0 2px var(--accent), 0 8px 16px -6px rgba(0, 0, 0, 0.45); }
 .note-item.selected { outline: 2px solid var(--accent); outline-offset: 3px; }
 .note-item.moving { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
-.note-text { white-space: pre-wrap; font-size: 15px; line-height: 1.45; cursor: text; user-select: text; }
+.note-text { white-space: pre-wrap; font-size: 15px; font-weight: 600; line-height: 1.45; cursor: text; user-select: text; }
 .note-meta { cursor: grab; }
 .note-actions { display: flex; justify-content: space-between; margin-top: 8px; }
 .note-actions button { font-size: 13px; padding: 4px 14px; }
 .note-edit {
-  width: 100%; font: inherit; font-size: 15px; line-height: 1.45; resize: vertical; border: none; outline: none;
+  width: 100%; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.45; resize: vertical; border: none; outline: none;
   background: transparent; color: var(--text); padding: 0;
 }
 .note-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--muted); user-select: none; }
