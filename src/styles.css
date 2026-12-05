@@ -819,8 +819,9 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 }
 
 /* Where the subject is taught, from the course map. */
-.taught p { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; font-size: 13px; }
-.taught-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-right: 2px; }
+.found.taught { margin-top: 18px; }
+.taught p { margin: 6px 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; font-size: 13px; }
+.taught-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-right: 6px; }
 .course-chip {
   padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); text-decoration: none; color: var(--text);
   background: color-mix(in srgb, var(--accent) 7%, transparent); white-space: nowrap;

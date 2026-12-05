@@ -74,13 +74,16 @@ Return JSON only, no prose. For "concept":
  "here": ["1 to 3 steps: how it is used on this page specifically"],
  "name": "what the words of its name mean, or an empty string if that isn't illuminating",
  "terms": [{"term": "every technical term of art you used above, copied exactly as you wrote it", "means": "what it means, in a few plain words, any math as LaTeX between \\( and \\)"}],
- "standIns": [{"phrase": "an everyday phrase you used above in place of a technical term, copied exactly", "concept": "the technical term it stands for"}]}
+ "standIns": [{"phrase": "an everyday phrase you used above in place of a technical term, copied exactly", "concept": "the technical term it stands for"}],
+ "good": [the numbers of the sources found that are on point and worth the reader's time]}
 For any other shape:
 {"shape": "worked" | "formula" | "free",
  "sections": [{"title": "a short heading", "kind": "steps" | "list" | "math", "items": ["one sentence, or one formula, each"]}],
  "name": "what the words of its name mean, or an empty string",
- "terms": [...as above], "standIns": [...as above]}
+ "terms": [...as above], "standIns": [...as above], "good": [...as above]}
 "steps" follow one from the next, "list" sit side by side, "math" are formulas in LaTeX, each set on its own line.
+Of the sources found, list in "good" only those that are about this subject and worth opening: not off topic, not a
+page that only mentions it in passing, not thin. Any number, none included, whatever fits.
 Mark the register honestly: a reader can't otherwise tell your strict terms from your plain-language stand-ins.
 A stand-in means the same as its term, so the sentence still reads right with the term put in its place ("the
 interesting zeros" for non-trivial zeros). A word for its kind ("a function", "a conjecture") isn't a stand-in.
@@ -205,6 +208,22 @@ function mergeHits(results: Awaited<ReturnType<typeof runSearch>>, max = 6): Fou
     }
   }
   return out;
+}
+
+/**
+ * The sources worth showing: those the writing judged good, and any it cites. Numbered again from 1,
+ * its citations with them, so the list never reads 1, 3, 4. A reply that didn't judge keeps them all.
+ */
+export function keepGood(sem: Sem, sources: FoundSource[], good: unknown): { sem: Sem; sources: FoundSource[] } {
+  if (!Array.isArray(good)) return { sem, sources };
+  const text = JSON.stringify(sem);
+  const cited = new Set([...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+  const keep = sources.filter((s) => cited.has(s.n) || good.some((g) => Number(g) === s.n));
+  const to = new Map(keep.map((s, i) => [s.n, i + 1]));
+  return {
+    sem: JSON.parse(text.replace(/\[(\d+)\]/g, (m, n: string) => (to.has(Number(n)) ? `[${to.get(Number(n))}]` : m))) as Sem,
+    sources: keep.map((s) => ({ ...s, n: to.get(s.n)! })),
+  };
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -371,6 +390,7 @@ async function write(
     console.warn("explanation without why or what; the reply had:", JSON.stringify(first).slice(0, 600));
     throw new Error("The model's answer had no why and no what");
   }
+  ({ sem, sources } = keepGood(sem, sources, first.good));
   let climb: number | undefined;
   let rewritten = false;
 
@@ -451,7 +471,8 @@ async function search(query: string): Promise<FoundSource[]> {
   const config = await loadConfig();
   const enabled = SEARCHER_IDS.filter((id) => config.searchers[id].enabled);
   if (!enabled.length) return [];
-  const found = mergeHits(await runSearch(config, query, enabled, 4));
+  // Wider than will be shown: the writing keeps the ones that are good, however many that is.
+  const found = mergeHits(await runSearch(config, query, enabled, 8), 8);
   // A PDF often comes back titled with its own address; give it a title a person would recognize.
   return Promise.all(
     found.map(async (hit) => {
