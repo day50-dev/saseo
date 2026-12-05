@@ -134,7 +134,8 @@ function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNod
       </span>
     ) : (
       <span key={i} className="sem-standin" data-explain={m.concept} data-plain={part} title={`“${part}”. Click to have it explained.`}>
-        {m.concept}
+        {/* The term may hold math ("half-plane \(\Re(s)>1\)"): drawn as math, not as its LaTeX. */}
+        {withMath(m.concept ?? part)}
       </span>
     );
   });
@@ -1080,8 +1081,11 @@ function FromPage({ card, anchorKey, onOpenPage }: { card: CardItem; anchorKey: 
 /** Where the subject is taught, and where it's assumed known, from the course map. */
 function Taught({ sightings }: { sightings: CourseSighting[] }) {
   // One chip per course: several lectures of the same course are one sighting of where it's taught.
-  const label = (s: CourseSighting) => [s.institution, s.code].filter(Boolean).join(" ");
-  const once = (list: CourseSighting[]) => list.filter((s, i) => list.findIndex((o) => label(o) === label(s)) === i);
+  // The course by its code, else its title; then where, and who, as a catalog would list it.
+  const course = (s: CourseSighting) => s.code || s.title;
+  const where = (s: CourseSighting) => [s.institution, s.instructor].filter(Boolean).join(", ");
+  const key = (s: CourseSighting) => [s.institution, s.code || s.title].join("|").toLowerCase();
+  const once = (list: CourseSighting[]) => list.filter((s, i) => list.findIndex((o) => key(o) === key(s)) === i);
   const teach = once(sightings.filter((s) => s.role !== "uses"));
   const assume = once(sightings.filter((s) => s.role === "uses"));
   // The level most of the teaching courses are at.
@@ -1095,10 +1099,16 @@ function Taught({ sightings }: { sightings: CourseSighting[] }) {
       href={s.url}
       target="_blank"
       rel="noreferrer"
-      title={[s.title, s.level !== "unknown" ? s.level : "", s.quote ? `“${s.quote}”` : ""].filter(Boolean).join(" · ")}
+      title={[s.code && s.title, s.instructor, s.level !== "unknown" ? s.level : "", s.quote ? `“${s.quote}”` : ""].filter(Boolean).join(" · ")}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      {label(s)}
+      {course(s) ? (
+        <>
+          <span className="course-name">{course(s)}</span> {where(s) && <span className="course-where">{where(s)}</span>}
+        </>
+      ) : (
+        where(s)
+      )}
     </a>
   );
   return (
