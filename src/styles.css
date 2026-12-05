@@ -1258,18 +1258,29 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .call-marked { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 6px; }
 
 /* ---- Notes: words left as they are, by you or the librarian ---- */
+/* A note is paper stuck on the canvas, not content: the same bright sticky in light and dark, with
+   ink-dark words, square corners and a lifted shadow, so it stands apart from any card at a glance
+   whatever the card's tint. Its own colors inside, so its buttons and links read on the paper. */
 .note-item {
-  --note: #fbf3d1;
-  --note-edge: #d9c06a;
-  position: absolute; background: var(--note); border: 1px solid var(--note-edge); border-radius: 4px;
-  padding: 10px 12px 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); cursor: grab; overflow-wrap: break-word;
+  --note: #fbe38e;
+  --note-edge: #d9bd55;
+  --text: #2a2410;
+  --muted: #6b5e33;
+  --line: #d9bd55;
+  --card: #fdf0bf;
+  --accent: #2f5fb3;
+  --accent-text: #ffffff;
+  --on: #f3dc84;
+  position: absolute; background: var(--note); color: var(--text); border: none; border-radius: 2px;
+  padding: 10px 12px 8px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.18), 0 8px 16px -6px rgba(0, 0, 0, 0.45); cursor: grab; overflow-wrap: break-word;
 }
-.note-item.by-librarian { --note: #e9f0fb; --note-edge: #9db6dd; }
+.note-item.by-librarian { --note: #cfe0fa; --note-edge: #90acd8; --text: #15243d; --muted: #4a5d7d; --line: #90acd8; --card: #e3edfc; --on: #bcd2f5; }
 @media (prefers-color-scheme: dark) {
-  .note-item { --note: #322d1a; --note-edge: #6b5d2a; }
-  .note-item.by-librarian { --note: #1d2636; --note-edge: #3d5376; }
+  /* A touch dimmer, so it doesn't glare on the dark canvas. */
+  .note-item { --note: #e8d27e; --card: #f0e0a4; --on: #dcc571; }
+  .note-item.by-librarian { --note: #b9cdee; --card: #d0def5; --on: #a9c0e6; }
 }
-.note-item.lit { border-color: var(--accent); }
+.note-item.lit { box-shadow: 0 0 0 2px var(--accent), 0 8px 16px -6px rgba(0, 0, 0, 0.45); }
 .note-item.selected { outline: 2px solid var(--accent); outline-offset: 3px; }
 .note-item.moving { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
 .note-text { white-space: pre-wrap; font-size: 15px; line-height: 1.45; cursor: text; user-select: text; }
