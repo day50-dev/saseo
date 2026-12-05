@@ -343,8 +343,9 @@ kbd {
 .sem-desc + .sem-desc { margin-top: 8px; }
 .sem-desc.gist { font-weight: 500; }
 
-.sem-parts { display: flex; gap: 8px; margin-top: 24px; } /* one row, in the formula's own order */
-.sem-parts > .sem-part { flex: 1 1 0; max-width: 320px; } /* the room the card has, so words don't wrap for nothing */
+/* In the formula's own order, at most three a row (columns set inline), each at most 320px wide. */
+.sem-parts { display: grid; gap: 28px 8px; margin-top: 24px; }
+.sem-parts > .sem-part { max-width: none; } /* the column holds it to 320px */
 .sem-part {
   min-width: 0; max-width: 150px; padding: 6px 8px; font-size: 13px; line-height: 17px;
   border-top: 3px solid var(--sem-parts); background: color-mix(in srgb, var(--sem-parts) 10%, transparent);
@@ -825,7 +826,9 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .course-chip {
   padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); text-decoration: none; color: var(--text);
   background: color-mix(in srgb, var(--accent) 7%, transparent); white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
+.course-where { color: var(--muted); font-size: 12px; }
 .course-chip:hover { border-color: var(--accent); }
 
 /* ---- Videos ---- */

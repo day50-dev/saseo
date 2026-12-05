@@ -225,18 +225,29 @@ export function SemShapes({
           if (join && part) d.thin.push(`M${part.x + 14} ${part.y + part.h} V${join.y - 2 - ARROW}`);
         } else if (s.key === "parts") {
           // Horizontal category bus down into each part, then a Y-connector to what they add up to.
+          // Up to three a row: the category's line runs down past each row, with a bus into that row.
           const parts = all("part-");
           if (!parts.length) continue;
-          const busY = parts[0].y - 12;
-          const centers = parts.map((p) => p.x + p.w / 2);
-          d.plain.push(`M${cat.x + 22} ${cat.y + cat.h} V${busY}`);
-          d.plain.push(`M${Math.min(cat.x + 22, ...centers)} ${busY} H${Math.max(...centers)}`);
-          for (const p of parts) d.thin.push(`M${p.x + p.w / 2} ${busY} V${p.y - 2 - ARROW}`);
+          const rows: Box[][] = [];
+          for (const p of parts) {
+            const row = rows.find((r) => Math.abs(r[0].y - p.y) < 4);
+            if (row) row.push(p);
+            else rows.push([p]);
+          }
+          const trunk = cat.x + 22;
+          d.plain.push(`M${trunk} ${cat.y + cat.h} V${rows[rows.length - 1][0].y - 12}`);
+          for (const row of rows) {
+            const busY = row[0].y - 12;
+            const centers = row.map((p) => p.x + p.w / 2);
+            d.plain.push(`M${Math.min(trunk, ...centers)} ${busY} H${Math.max(...centers)}`);
+            for (const p of row) d.thin.push(`M${p.x + p.w / 2} ${busY} V${p.y - 2 - ARROW}`);
+          }
+          // What they add up to: a Y from the last row, which no line from a row above could reach without crossing it.
           const join = box("together");
           if (join) {
             const jx = join.x + join.w / 2;
             const jy = join.y - 14;
-            for (const p of parts) d.plain.push(`M${p.x + p.w / 2} ${p.y + p.h} L${jx} ${jy}`);
+            for (const p of rows[rows.length - 1]) d.plain.push(`M${p.x + p.w / 2} ${p.y + p.h} L${jx} ${jy}`);
             d.thin.push(`M${jx} ${jy} V${join.y - 2 - ARROW}`);
           }
         }
@@ -406,7 +417,7 @@ export function SemShapes({
               )}
               {s.key === "parts" && !layout && (
                 <>
-                  <div className="sem-parts">
+                  <div className="sem-parts" style={{ gridTemplateColumns: `repeat(${partColumns(sem.parts.length)}, minmax(0, 320px))` }}>
                     {sem.parts.map((p, i) => (
                       <div key={i} className="sem-part" data-a={`part-${i}`}>
                         {/\\[(\[]|\$/.test(p.symbol) ? withMath(p.symbol) : looksLikeTex(p.symbol) ? <Tex tex={p.symbol} /> : <code>{p.symbol}</code>}
@@ -441,4 +452,10 @@ export function SemShapes({
       </div>
     </div>
   );
+}
+
+/** At most three parts a row, the rows as even as they can be: four is two and two, five is three and two. */
+export function partColumns(n: number): number {
+  const rows = Math.ceil(n / 3);
+  return Math.max(1, Math.ceil(n / rows));
 }

@@ -202,6 +202,39 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
+      id: "crse0001",
+      name: "Courses",
+      items: [
+        explained("k1", "Zeros", 0, 0, {
+          taught: [
+            { concept: "zeros", name: "zeros", institution: "University of Minnesota", code: "", title: "Modular Forms and L-functions", instructor: "Garrett", level: "graduate", role: "uses", url: "https://www-users.cse.umn.edu/~garrett/m/mfms", quote: "", at: "" },
+            { concept: "zeros", name: "zeros", institution: "University of Minnesota", code: "", title: "Real Analysis", level: "graduate", role: "uses", url: "https://example.org/umn-real", quote: "", at: "" },
+            { concept: "zeros", name: "zeros", institution: "Stanford University", code: "249A", title: "Analytic Number Theory", level: "graduate", role: "uses", url: "https://example.org/249a", quote: "", at: "" },
+            { concept: "zeros", name: "zeros", institution: "MIT", code: "18.785", title: "Number theory I", level: "graduate", role: "introduces", url: "https://example.org/18785", quote: "", at: "" },
+          ],
+        }),
+      ],
+    },
+    {
+      id: "part0001",
+      name: "Parts",
+      items: [
+        explained("z1", "Zeta", 0, 0, {
+          w: 1100,
+          sem: {
+            why: ["Primes are irregular."],
+            what: { gist: "Together they define it on its original domain.", details: [] },
+            parts: ["\\zeta(s)", "\\sum", "n^{-s}", "\\Re(s)>1", "s"].map((symbol, i) => ({ symbol, meaning: `meaning ${i}`, note: `note ${i}` })),
+            together: "Together they define the zeta function on its original domain.",
+            here: [],
+            name: "",
+            terms: [],
+            standIns: [{ phrase: "original domain", concept: "half-plane \\(\\Re(s)>1\\)" }],
+          },
+        }),
+      ],
+    },
+    {
       id: "link0002",
       name: "Terms with cards",
       items: [
@@ -794,6 +827,44 @@ describe("F-GROW: the + after a piece", () => {
       return bad;
     });
     assert.deepEqual(taller, []);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-COURSES: where it's taught, course by course", () => {
+  test("a chip names the course (its code, else its title) and then the school and teacher; two courses at one school are two chips", async () => {
+    const p = await open("/c/crse0001");
+    const card = p.locator(cardSel("k1"));
+    await card.locator(".course-chip").first().waitFor();
+    const chips = await card.locator(".course-chip").allTextContents();
+    assert.deepEqual(chips.map((c) => c.replace(/\s+/g, " ").trim()), [
+      "18.785 MIT",
+      "Modular Forms and L-functions University of Minnesota, Garrett",
+      "Real Analysis University of Minnesota",
+      "249A Stanford University",
+    ]);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-PARTS: a formula's parts", () => {
+  test("at most three a row, rows even (five is three and two), each row fed from above; a stand-in's math drawn as math", async () => {
+    const p = await open("/c/part0001");
+    const card = p.locator(cardSel("z1"));
+    await card.locator(".sem-part").first().waitFor();
+    const boxes = await card.locator(".sem-parts > .sem-part").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y })));
+    const rows = [...new Set(boxes.map((b) => Math.round(b.y)))];
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows.map((y) => boxes.filter((b) => Math.round(b.y) === y).length), [3, 2]);
+    // An arrow drops into every part, the second row's too.
+    const heads = await card.locator(".sem-lines path[marker-end]").count();
+    assert.ok(heads >= 5, `arrows into each part (${heads})`);
+    // The stand-in shows its term, with the math drawn.
+    const standin = card.locator(".sem-standin").first();
+    assert.equal(await standin.locator(".katex").count(), 1, "math, not LaTeX");
+    assert.doesNotMatch((await standin.textContent())!, /\\\(|\\Re/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
