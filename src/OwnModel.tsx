@@ -64,13 +64,13 @@ export function OwnModel() {
     }
   };
 
-  if (!allowed) return <p className="muted small">Sign in to use your own model.</p>;
+  if (!allowed) return <p className="muted small">Sign in to use your own API key.</p>;
   return (
     <div className="own-model">
       <p className="muted small">
-        Saseo uses its own model unless you set yours here: any server that speaks OpenAI's or Anthropic's API, such as OpenRouter or a proxy
-        of your own. It writes everything you ask for, on any canvas. A key is optional; if you give one, it stays on Saseo's server and is
-        never shown again.
+        Use your own API key with the model of your choice: any provider that speaks OpenAI's or Anthropic's API, such as OpenRouter, or a
+        server of your own. It writes everything you ask for, on any canvas. Your key stays on Saseo's server and is never shown again; a
+        server that needs no key works without one.
       </p>
       <p className="own-model-now">{own ? <>Using your model: <strong>{own.model}</strong></> : "Using Saseo's default model."}</p>
       <form

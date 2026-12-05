@@ -187,7 +187,7 @@ export function Profile() {
           </li>
         </ul>
 
-        <h3>Your own model</h3>
+        <h3>Your own API key</h3>
         <OwnModel />
 
         <h3>Deleting</h3>
