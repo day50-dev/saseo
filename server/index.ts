@@ -11,7 +11,7 @@ import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, E
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
-import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, newId, saveAsset, updateCanvas } from "./canvas.ts";
+import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, type User } from "./auth.ts";
 import { allSightings } from "./curriculum.ts";
@@ -223,16 +223,14 @@ app.get("/api/canvases", async (c) => {
   const mine = (await listCanvases()).filter((info) => canOpen(info, user));
   const summaries: CanvasSummary[] = await Promise.all(
     mine.map(async (info) => {
-      const state = await (await canvasStore(info.id))!.getState();
-      const visible = state.items.filter((i) => !i.hidden);
+      const sum = await listSummary(info);
       // Untitled ones are named after what's on them here too, not only when opened.
-      const name = namedByItems(info, state.items) ? nameFromItems(state.items) : "";
-      if (name && name !== info.name) info = (await autoName(info.id, name, state.items)) ?? info;
+      if (sum.name && sum.name !== info.name) info = (await autoName(info.id, sum.name, true)) ?? info;
       return {
         ...infoFor(info, roleOf(info, user, AUTH_ON)!),
-        updatedAt: state.updatedAt ?? info.createdAt,
-        cards: visible.filter((i) => i.kind === "card").length,
-        pages: visible.filter((i) => i.kind === "image").length,
+        updatedAt: sum.updatedAt ?? info.createdAt,
+        cards: sum.cards,
+        pages: sum.pages,
       };
     }),
   );

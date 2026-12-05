@@ -202,6 +202,7 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     { id: "link0003", name: "Connect here", items: [explained("h1", "Primes", 0, 0)] },
+    { id: "link0005", name: "LittleBit: Ultra Low-Bit Quantization via Latent Factorization of Weights in Very Large Language Models", items: [] },
     { id: "link0004", name: "Zeta things", items: [explained("y1", "Riemann zeta function", 0, 0), explained("y2", "Euler product", 0, 1200)] },
     {
       id: "crse0001",
@@ -847,6 +848,8 @@ describe("F-CANVAS-LINK: another canvas, put on this one", () => {
     await p.locator(".canvas-add-btn").click();
     const pick = p.locator(".canvas-pick-list button", { hasText: "Zeta things" });
     await pick.waitFor();
+    // A long name wraps: nothing scrolls sideways.
+    assert.ok(await p.locator(".canvas-picker").evaluate((el) => [el, ...el.querySelectorAll("*")].every((e) => e.scrollWidth <= e.clientWidth + 1)), "no sideways scroll");
     assert.equal(await p.locator(".canvas-pick-list button", { hasText: "Connect here" }).count(), 0, "not this one");
     await pick.click();
     await p.locator(".canvas-picker").waitFor({ state: "detached" });

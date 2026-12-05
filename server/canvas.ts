@@ -3,7 +3,7 @@
 import { changed } from "./live.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { appendFile, copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   type Actor,
@@ -136,11 +136,12 @@ export function namedByItems(info: CanvasInfo, items: Item[]): boolean {
 }
 
 /** Names a canvas after what's on it; a name someone chose is never replaced. */
-export const autoName = (id: string, name: string, items: Item[]) =>
+/** Names an untitled canvas after what's on it; `items` true when that's already been checked. */
+export const autoName = (id: string, name: string, items: Item[] | true) =>
   changeIndex((list) => {
     const info = list.find((c) => c.id === id);
     const clean = cleanName(name);
-    if (info && clean && clean !== info.name && namedByItems(info, items)) {
+    if (info && clean && clean !== info.name && (items === true || namedByItems(info, items))) {
       info.name = clean;
       info.autoNamed = true;
     }
@@ -563,6 +564,11 @@ export class CanvasStore {
     this.logPath = path.join(CANVAS_DIR, `${id}.jsonl`);
   }
 
+  /** The state, if it's been read: without reading it (and resuming its work) when it hasn't. */
+  get loaded(): CanvasState | null {
+    return this.state;
+  }
+
   async getState(): Promise<CanvasState> {
     if (this.state) return this.state;
     const s: CanvasState = { seq: 0, items: [] };
@@ -815,6 +821,61 @@ export async function deleteCanvas(id: string): Promise<boolean> {
   stores.delete(id);
   await rm(path.join(CANVAS_DIR, `${id}.jsonl`), { force: true });
   return true;
+}
+
+// ---- What the list of canvases shows ----
+
+/** What the list says about a canvas: how much is on it, when it changed, and the name it'd take from what's on it ("" if none). */
+export interface ListSummary {
+  cards: number;
+  pages: number;
+  updatedAt?: string;
+  name: string;
+}
+
+// Kept on disk by each log's size (and the name it was judged against), so listing every canvas after
+// a restart reads only the logs that changed, not every canvas whole.
+const SUMMARY_FILE = path.join(CANVAS_DIR, "summaries.json");
+let summaries: Promise<Record<string, ListSummary & { key: string }>> | null = null;
+let summarySave: NodeJS.Timeout | null = null;
+
+function summarize(info: CanvasInfo, s: CanvasState): ListSummary {
+  const visible = s.items.filter((i) => !i.hidden);
+  return {
+    cards: visible.filter((i) => i.kind === "card").length,
+    pages: visible.filter((i) => i.kind === "image").length,
+    updatedAt: s.updatedAt,
+    name: namedByItems(info, s.items) ? nameFromItems(s.items) : "",
+  };
+}
+
+/**
+ * A canvas's line in the list. From its state when that's in memory; otherwise from the log, read
+ * only to count (a canvas listed isn't opened: nothing on it resumes), and remembered.
+ */
+export async function listSummary(info: CanvasInfo): Promise<ListSummary> {
+  const live = stores.get(info.id)?.loaded;
+  if (live) return summarize(info, live);
+  const log = path.join(CANVAS_DIR, `${info.id}.jsonl`);
+  const size = (await stat(log).catch(() => null))?.size ?? 0;
+  const key = `${size}|${info.name}|${info.autoNamed ? 1 : 0}`;
+  summaries ??= readFile(SUMMARY_FILE, "utf8").then(
+    (t) => JSON.parse(t) as Record<string, ListSummary & { key: string }>,
+    () => ({}),
+  );
+  const all = await summaries;
+  const known = all[info.id];
+  if (known?.key === key) return known;
+  const s: CanvasState = { seq: 0, items: [] };
+  const text = size ? await readFile(log, "utf8").catch(() => "") : "";
+  for (const line of text.split("\n")) if (line.trim()) apply(s, JSON.parse(line));
+  const out = summarize(info, s);
+  all[info.id] = { ...out, key };
+  summarySave ??= setTimeout(() => {
+    summarySave = null;
+    void writeFile(SUMMARY_FILE, JSON.stringify(all)).catch(() => {});
+  }, 1000);
+  return out;
 }
 
 /** The store for a canvas that exists, or undefined. One store per canvas, shared by all requests. */

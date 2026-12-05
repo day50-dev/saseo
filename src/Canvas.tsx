@@ -2531,12 +2531,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             }}
           >
             {w.arrival ? (
-              <>
+              <span className="offscreen-words">
                 {w.dir} {w.label}
-              </>
+              </span>
             ) : (
               <>
-                <span className="spinner" /> {w.dir} Explaining “{w.label.length > 32 ? `${w.label.slice(0, 32)}…` : w.label}”
+                <span className="spinner" />
+                <span className="offscreen-words">
+                  {w.dir} Explaining “{w.label}”
+                </span>
               </>
             )}
           </button>

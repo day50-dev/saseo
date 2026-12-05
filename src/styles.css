@@ -777,12 +777,14 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 ::highlight(explaining) { background-color: color-mix(in srgb, var(--accent) 38%, transparent); }
 /* Over explained words (painted, so the card carries the pointer): they link to their card. */
 .card-item.on-link, .card-item.on-link * { cursor: pointer !important; }
+/* What's happening off screen, and which way: its words wrap (up to three lines), never cut mid-word. */
 .offscreen {
-  position: absolute; z-index: 50; display: flex; align-items: center; gap: 6px; max-width: 260px;
-  font-size: 13px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; overflow: hidden;
+  position: absolute; z-index: 50; display: flex; align-items: center; gap: 6px; max-width: 300px;
+  font-size: 13px; line-height: 1.3; padding: 6px 12px; border-radius: 16px; white-space: normal; text-align: left;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
-.offscreen.arrival { max-width: 300px; text-overflow: ellipsis; }
+.offscreen > .offscreen-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.offscreen > .spinner { flex: none; }
 .add-btn kbd { opacity: 0.7; margin-left: 4px; }
 @media (max-width: 700px) { .add-btn kbd { display: none; } }
 
@@ -1829,8 +1831,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .canvas-link-open { display: inline-block; margin-top: 12px; font-weight: 600; }
 .canvas-picker { width: min(480px, 100%); }
 .canvas-picker input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; }
-.canvas-pick-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
+/* The panel scrolls; the list doesn't scroll again inside it. Long names wrap. */
+.canvas-pick-list { list-style: none; margin: 0; padding: 0; }
 .canvas-pick-list button {
+  white-space: normal; overflow-wrap: anywhere; height: auto; min-width: 0;
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: none;
   border-radius: 6px; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit;
 }
