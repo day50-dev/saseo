@@ -9,6 +9,7 @@ import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useS
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, inkPlace, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
+import { markSpot } from "./marks.ts";
 import { Note } from "./Note.tsx";
 import { Card, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
@@ -2205,6 +2206,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // Strips over each survey bus, to drag it (filled in as the connectors are drawn).
   const busGrabs: React.JSX.Element[] = [];
+  // Drawn over the cards: where on its source each card came from, zoomed out.
+  const sourceSpots: React.JSX.Element[] = [];
   const connectors = visibleCards.flatMap((c) => {
     // A relation joins the two things it relates to its card with semshapes connectors: straight
     // runs, 45° bends, heads. What was asked (its kind) picks the shape: a Y-connector for "related",
@@ -2371,21 +2374,58 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const lit = hover === c.id || hover === c.parentId;
     // Connect the facing edges: side to side for left and right, bottom to top for above and below.
     const parent = byId.get(c.parentId);
-    const midY = parent?.kind === "card" ? s.top + 28 : (s.top + s.bottom) / 2;
+    let midY = parent?.kind === "card" ? s.top + 28 : (s.top + s.bottom) / 2;
+    let fromX: number | undefined;
+    // Zoomed out, the cards look alike: a line from where on its source a card was asked from (a
+    // patch over those words, and a run from them to the edge) lets where things are be remembered.
+    const spot = farOut && parent?.kind === "card" && !parent.collapsed && !folded.has(parent.id) ? markSpot(parent.id, c.id) : null;
+    if (spot && parent?.kind === "card") {
+      const w = { x: parent.x + spot.x, y: parent.y + spot.y, w: spot.w, h: spot.h };
+      const cy = w.y + w.h / 2;
+      const cls = `source-run${lit ? " lit" : ""}`;
+      if (dir === "left" || dir === "right") {
+        midY = cy;
+        const edge = dir === "left" ? s.left : s.right;
+        sourceSpots.push(<path key={`${c.id}-run`} d={`M${dir === "left" ? w.x : w.x + w.w} ${cy} H${edge}`} className={cls} />);
+      } else {
+        fromX = w.x + w.w / 2;
+        sourceSpots.push(<path key={`${c.id}-run`} d={`M${fromX} ${dir === "below" ? w.y + w.h : w.y} V${dir === "below" ? s.bottom : s.top}`} className={cls} />);
+      }
+      sourceSpots.push(<rect key={`${c.id}-spot`} data-spot={c.id} x={w.x - 4} y={w.y - 3} width={w.w + 8} height={w.h + 6} rx={4} className={`source-spot${lit ? " lit" : ""}`} />);
+    }
     let d: string;
+    let bez: { x: number; y: number }[];
     if (dir === "left" || dir === "right") {
       const from = { x: dir === "left" ? s.left : s.right, y: midY };
       const to = { x: dir === "left" ? c.x + c.w : c.x, y: c.y + 28 };
       const mx = (from.x + to.x) / 2;
       d = `M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`;
+      bez = [from, { x: mx, y: from.y }, { x: mx, y: to.y }, to];
     } else {
-      const from = { x: (s.left + s.right) / 2, y: dir === "below" ? s.bottom : s.top };
+      const from = { x: fromX ?? (s.left + s.right) / 2, y: dir === "below" ? s.bottom : s.top };
       const to = { x: c.x + c.w / 2, y: dir === "below" ? c.y : c.y + drawnHeight(c) };
       const my = (from.y + to.y) / 2;
       d = `M${from.x} ${from.y} C${from.x} ${my} ${to.x} ${my} ${to.x} ${to.y}`;
+      bez = [from, { x: from.x, y: my }, { x: to.x, y: my }, to];
+    }
+    // Zoomed out, arrows at its thirds say which way it went: what led to what.
+    if (spot) {
+      const size = 7 / view.scale;
+      for (const t of [1 / 3, 2 / 3]) {
+        const [a, b, e, f] = bez;
+        const u = 1 - t;
+        const px = u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * e.x + t * t * t * f.x;
+        const py = u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * e.y + t * t * t * f.y;
+        const dx = 3 * u * u * (b.x - a.x) + 6 * u * t * (e.x - b.x) + 3 * t * t * (f.x - e.x);
+        const dy = 3 * u * u * (b.y - a.y) + 6 * u * t * (e.y - b.y) + 3 * t * t * (f.y - e.y);
+        const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+        sourceSpots.push(
+          <path key={`${c.id}-arrow-${t.toFixed(2)}`} data-arrow={c.id} d={`M${size} 0 L${-size} ${-size * 0.8} L${-size * 0.5} 0 L${-size} ${size * 0.8} Z`} transform={`translate(${px} ${py}) rotate(${ang})`} className={`source-arrow${lit ? " lit" : ""}`} />,
+        );
+      }
     }
     // Which card a line leads to, for tests and for recordings that reveal a card with its line.
-    return [<path key={c.id} data-card={c.id} d={d} className={lit ? "connector lit" : "connector"} />];
+    return [<path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />];
   });
 
   // A note hangs from what it's about by a dotted line, from that thing's nearer side.
@@ -2867,6 +2907,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               history={() => api.noteHistory(n.id)}
             />
           ))}
+          {sourceSpots.length > 0 && <svg className="connectors source-spots">{sourceSpots}</svg>}
           {inks.map((k) => (
             <svg
               key={k.id}

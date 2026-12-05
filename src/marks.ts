@@ -114,6 +114,21 @@ export function linkAt(owner: string, x: number, y: number): string | undefined 
   return undefined;
 }
 
+/**
+ * Where on a card the words that `child` explains are: a box in the card's own units, from its
+ * top-left (so it holds at any zoom). Null when they aren't found there.
+ */
+export function markSpot(owner: string, child: string): { x: number; y: number; w: number; h: number } | null {
+  const l = links.get(owner)?.find((k) => k.id === child);
+  const el = document.querySelector<HTMLElement>(`.card-item[data-card-id="${CSS.escape(owner)}"]`);
+  if (!l || !el) return null;
+  const r = l.range.getBoundingClientRect();
+  const c = el.getBoundingClientRect();
+  if (!c.width || (!r.width && !r.height)) return null;
+  const k = el.offsetWidth / c.width;
+  return { x: (r.left - c.left) * k, y: (r.top - c.top) * k, w: r.width * k, h: r.height * k };
+}
+
 /** Sets the marks one card owns, and what each links to. */
 export function setMarks(owner: string, marks: Record<Kind, Link[]>) {
   links.set(owner, [...marks.explained, ...marks.explaining]);

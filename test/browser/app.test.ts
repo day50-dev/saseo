@@ -30,6 +30,15 @@ before(async () => {
     { id: "nbok0001", name: "Notebook", items: [objectCard("nb", { type: "notebook", title: "Circuits", cells: [{ id: "c1", kind: "code", source: "import networkx as nx\n# a comment\nG = nx.DiGraph()" }] })] },
     { id: "size0001", name: "Resize", items: [explained("r1", "Width", 0, 0)] },
     { id: "ink00001", name: "Ink", items: [explained("k1", "Drawn on", 0, 0)] },
+    {
+      id: "spot0001",
+      name: "Source spots",
+      items: [
+        explained("s1", "Zeta", 0, 0),
+        explained("s2", "Use", 1000, 500, { parentId: "s1", selection: "Zeta is used", mark: { piece: "here-0", text: "Zeta is used" } }),
+        explained("s3", "Need", 1000, -700, { parentId: "s1", selection: "People needed", mark: { piece: "why-0", text: "People needed" } }),
+      ],
+    },
     { id: "grph0001", name: "Graph", items: [objectCard("g", { type: "graph", title: "A tree", directed: true, nodes: [{ id: "r", label: "root" }, { id: "a", label: "left" }, { id: "b", label: "right" }], edges: [{ from: "r", to: "a" }, { from: "r", to: "b" }] })] },
     { id: "map00001", name: "Map", items: [objectCard("m", { type: "map", title: "Lagrange", route: true, places: [{ name: "Turin", lat: 45.07, lon: 7.69, note: "born" }, { name: "Berlin", lat: 52.52, lon: 13.4 }, { name: "Paris", lat: 48.86, lon: 2.35, approximate: true }] })] },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
@@ -935,6 +944,49 @@ describe("F-INK: drawing by hand", () => {
     assert.ok(Math.abs((await card.boundingBox())!.x - (c1.x - 80)) < 3, "panned");
     assert.equal((await state("ink00001")).filter((i) => i.kind === "ink").length, 1, "nothing more drawn");
     await ctx.close();
+  });
+});
+
+describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () => {
+  test("each card's line starts at a patch over the words it was asked from; close up, the plain line", async () => {
+    const p = await open("/c/spot0001", 1200, 900);
+    await p.evaluate(() => localStorage.setItem("librarian.view.spot0001", JSON.stringify({ x: 300, y: 300, scale: 0.2 })));
+    await p.reload();
+    const spot = (id: string) => p.locator(`.source-spot[data-spot="${id}"]`);
+    await spot("s2").waitFor({ state: "attached" });
+    await spot("s3").waitFor({ state: "attached" });
+    // Each patch sits over its words on the source card.
+    for (const [id, words] of [["s2", "Zeta is used"], ["s3", "People needed"]] as const) {
+      const box = (await spot(id).boundingBox())!;
+      const w = await p.evaluate((words) => {
+        const el = [...document.querySelectorAll(`[data-card-id="s1"] *`)].find((e) => e.childElementCount === 0 && e.textContent?.includes(words))!;
+        const r = el.getBoundingClientRect();
+        return { y: r.top + r.height / 2 };
+      }, words);
+      assert.ok(w.y >= box.y - 1 && w.y <= box.y + box.height + 1, `${id}: patch on its words`);
+    }
+    // The one asked lower on the card starts lower.
+    assert.ok((await spot("s2").boundingBox())!.y > (await spot("s3").boundingBox())!.y);
+    assert.equal(await p.locator(".connector.from-spot").count(), 2);
+    // Arrows at its thirds point from the source to the card it led to.
+    const arrows = await p.locator('.source-arrow[data-arrow="s2"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().x));
+    assert.equal(arrows.length, 2);
+    assert.ok(arrows[0] < arrows[1], "toward the card it led to");
+    // Close up, the words show where: no patches.
+    await p.evaluate(() => localStorage.setItem("librarian.view.spot0001", JSON.stringify({ x: 0, y: 0, scale: 1 })));
+    await p.reload();
+    await p.locator(cardSel("s1")).waitFor();
+    await p.waitForTimeout(300);
+    assert.equal(await p.locator(".source-spot").count(), 0);
+    if (process.env.SHOT) {
+      await p.evaluate(() => localStorage.setItem("librarian.view.spot0001", JSON.stringify({ x: 300, y: 300, scale: 0.2 })));
+      await p.reload();
+      await spot("s2").waitFor({ state: "attached" });
+      await p.waitForTimeout(300);
+      await p.screenshot({ path: process.env.SHOT });
+    }
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
   });
 });
 
