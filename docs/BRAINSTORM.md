@@ -237,3 +237,34 @@ There's no shared schema for course names, so courses are lined up by content, n
 - Beyond maths: the same idea works for any sequenced subject (languages, physics, chemistry), but
   course codes are maths-heavy evidence. What plays that role elsewhere?
 
+
+## Email the librarian
+
+A brainstorm (2026-12-05); nothing is built.
+
+On a tablet, many apps won't save a file anywhere useful, but almost all of them can share it, and
+Mail is always in the share sheet. Downloading and uploading again is a pain. So: email the file to
+Saseo, with a line like "put this on my most recent canvas," and it lands there.
+
+### How it could work
+
+- **Receiving.** Mailgun already sends Saseo's mail, and it can also receive: a route takes mail to
+  an address and posts it, already parsed, with its attachments, to a URL of ours. So we wouldn't
+  parse MIME ourselves. (Check what inbound costs on our plan first: no metered services.) The
+  other way is our own: an MX record, a small SMTP server and a MIME parser on the server, with
+  port 25 open inbound.
+- **Who it's from.** A From line can be forged, so it alone can't decide whose canvas a file goes
+  on. Either each account gets its own private address to send to, or mail from an account's own
+  address is trusted only when it passes DMARC (SPF or DKIM aligned). The private address is
+  simpler; the account address is easier to remember. Possibly both.
+- **What it means.** The body goes to the model with a few tools: list the reader's canvases, put
+  these files on one, make a new canvas. With no words at all, it goes on the most recent canvas.
+  Saseo replies with a link to where it landed, or a question when it isn't sure.
+- **Size.** Mail limits attachments (about 25 MB is common). Bigger files usually arrive as a
+  cloud link instead; follow the link when it's one we can read (Google Drive is close to what the
+  Google Docs work already does), or reply with a link to upload it.
+
+### Also
+
+- Android can list an installed web app in its share sheet (Web Share Target), which would skip
+  email there. iPad Safari doesn't support it, so email is the way on the iPad.
