@@ -90,48 +90,6 @@
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
-  "id": "t03_01",
-  "voice": "oxford",
-  "text": "Guiding the exploration.",
-  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
- },
- {
-  "id": "t03_02",
-  "voice": "oxford",
-  "text": "Reading around a hard subject, it's easy to forget what you were after.",
-  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
- },
- {
-  "id": "t03_03",
-  "voice": "oxford",
-  "text": "Open Goals and say it:",
-  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
- },
- {
-  "id": "t03_04",
-  "voice": "oxford",
-  "text": "\"understand what eigenvectors are good for\".",
-  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
- },
- {
-  "id": "t03_05",
-  "voice": "oxford",
-  "text": "Every card you make is filed under the goal it serves, so you can see what you've covered and what's still open.",
-  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
- },
- {
-  "id": "t03_06",
-  "voice": "oxford",
-  "text": "Add subgoals as they come up, reword them, and check them off when you're done.",
-  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
- },
- {
-  "id": "t03_07",
-  "voice": "oxford",
-  "text": "Try it: stop the video and press Goals, at the top of your canvas.",
-  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
- },
- {
   "id": "t04_01",
   "voice": "oxford",
   "text": "Focusing hands free.",
@@ -472,6 +430,84 @@
   "id": "t11_06",
   "voice": "oxford",
   "text": "Try it: press Add, and give it a PDF of a paper you're reading.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t03_01",
+  "voice": "oxford",
+  "text": "Guiding the exploration.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t03_02",
+  "voice": "oxford",
+  "text": "The same subject reads differently depending on why you're looking into it: as a historian, as a student, or to make sense of something in the news.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t03_03",
+  "voice": "oxford",
+  "text": "Open Goals and say what you're after, in your own words.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t03_04",
+  "voice": "oxford",
+  "text": "That becomes the lens: every explanation, every plus, and every definition is written for that purpose.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t03_05",
+  "voice": "oxford",
+  "text": "Change the goal, and the same question gets a different answer.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t03_06",
+  "voice": "oxford",
+  "text": "Try it: press Goals, and say why you're here.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t12_01",
+  "voice": "oxford",
+  "text": "Retracing your steps.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t12_02",
+  "voice": "oxford",
+  "text": "After an hour of reading around, it's hard to remember how you got where you are.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t12_03",
+  "voice": "oxford",
+  "text": "Press the clock, next to undo and redo.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t12_04",
+  "voice": "oxford",
+  "text": "The timeline lists everything that happened on the canvas, in order.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t12_05",
+  "voice": "oxford",
+  "text": "Point at a step to see what it touched; everything that came after it fades.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t12_06",
+  "voice": "oxford",
+  "text": "Click a step to go there.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t12_07",
+  "voice": "oxford",
+  "text": "Try it: press the clock, and point at the first step.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  }
 ]

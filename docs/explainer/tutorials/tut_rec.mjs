@@ -843,6 +843,72 @@ scenes["t06-camera"] = async (page, mark) => {
   mark("end");
 };
 
+
+// 12. Retracing your steps: the clock, the steps in order, pointing at one, clicking one.
+scenes["t12-timeline"] = async (page, mark) => {
+  await open(page, 45);
+  const first = (await items()).find((i) => i.kind === "card" && !i.hidden);
+  await bring(page, card(first.id), 520, 110, 10, 0, 0);
+  await sleep(1500);
+  mark("start");
+  await sleep(3000);
+  await clickOn(page, ".timeline-btn", 900);
+  await page.locator(".tl-step").first().waitFor();
+  mark("open");
+  await sleep(2500);
+  const rows = page.locator(".tl-step");
+  const n = await rows.count();
+  log("steps", n);
+  // Down the list, pointing at a few, slowly.
+  for (const k of [0, 1, Math.min(3, n - 1), Math.min(5, n - 1)]) {
+    await over(page, `.tl-step >> nth=${k}`, 900, 0.4, 0.5);
+    mark(`point${k}`);
+    await sleep(1800);
+  }
+  // Click the second: the canvas goes there.
+  await clickOn(page, ".tl-step >> nth=1", 800, 0.4, 0.5);
+  mark("click");
+  await sleep(4000);
+  mark("end");
+};
+
+
+// 3. Guiding the exploration: a goal said first, then a question, answered through it (GOAL, QUESTION).
+scenes["t03-lens"] = async (page, mark) => {
+  await open(page, 100);
+  await sleep(1000);
+  mark("start");
+  await sleep(1500);
+  await clickOn(page, ".goals-btn", 900);
+  await page.locator(".goals-panel").waitFor();
+  await sleep(1200);
+  await clickOn(page, ".goals-panel .goal-new", 800);
+  mark("goal");
+  await typeIn(page, process.env.GOAL, 18);
+  await sleep(400);
+  await page.keyboard.press("Enter");
+  mark("goaled");
+  await sleep(1800);
+  await clickOn(page, ".start-box textarea, .start-box input", 900, 0.3);
+  mark("ask");
+  await typeIn(page, process.env.QUESTION, 18);
+  await sleep(400);
+  await page.keyboard.press("Enter");
+  mark("asked");
+  await cursor(page, 1800, 1000, 700);
+  const c = await waitFor(async () => {
+    const its = await items();
+    for (const i of its) if (i.kind === "card" && i.stage === "asking") await call("post", `/api/canvases/${CID}/cards/${i.id}/answer`, { answer: "" });
+    const a = its.find((i) => i.kind === "card" && !i.hidden && i.parentId && i.sem);
+    return a && a.stage === "done" ? a : null;
+  }, 400000);
+  mark("written");
+  await sleep(1500);
+  await bring(page, card(c.id), 480, 90, 1600, 0, 0);
+  await sleep(6000);
+  mark("end");
+};
+
 // ---- the runner ----
 const which = process.argv[2];
 const name = process.env.NAME ?? which;

@@ -6,7 +6,7 @@ await p.goto("file://" + dir + "card.html");
 // The product first: the logo large, and what the film is.
 await p.evaluate(() => {
   window.show(0, 0, null);
-  document.querySelector(".n").textContent = "How to use Saseo in 5 minutes";
+  document.querySelector(".n").textContent = "How to use Saseo in about 5 minutes";
   document.querySelector(".n").style.cssText = "font-size:64px;font-weight:700;color:#1d1d1b";
 });
 await p.screenshot({ path: dir + "open.png" });

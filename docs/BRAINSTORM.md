@@ -253,10 +253,10 @@ Saseo, with a line like "put this on my most recent canvas," and it lands there.
   parse MIME ourselves. (Check what inbound costs on our plan first: no metered services.) The
   other way is our own: an MX record, a small SMTP server and a MIME parser on the server, with
   port 25 open inbound.
-- **Who it's from.** A From line can be forged, so it alone can't decide whose canvas a file goes
-  on. Either each account gets its own private address to send to, or mail from an account's own
-  address is trusted only when it passes DMARC (SPF or DKIM aligned). The private address is
-  simpler; the account address is easier to remember. Possibly both.
+- **Who it's from.** The account's own email address decides whose canvas it is. A From line can be
+  forged, but the worst that does is put a document on someone's canvas, where it can be removed
+  like anything else, and Saseo's reply goes to the real owner anyway. Not worth guarding against
+  for now.
 - **What it means.** The body goes to the model with a few tools: list the reader's canvases, put
   these files on one, make a new canvas. With no words at all, it goes on the most recent canvas.
   Saseo replies with a link to where it landed, or a question when it isn't sure.
