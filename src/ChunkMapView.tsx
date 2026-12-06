@@ -114,12 +114,24 @@ export function ChunkMapView(props: {
           const h = s.querySelector(":scope > .cm-chunk");
           const cs = [...s.querySelectorAll(":scope > .cm-cases > .cm-chunk")].map(rect);
           if (!h || !cs.length) return;
+          // A bus over each row of cases, a drop into each: the shape a pattern's cases are drawn with.
           const hb = rect(h);
           const x = hb.x + 14;
-          d.thin.push(`M${x} ${hb.y + hb.h} V${cs.at(-1)!.y + 20}`);
+          const rows: (typeof cs)[] = [];
           for (const c of cs) {
-            d.thin.push(`M${x} ${c.y + 20} H${c.x - 2}`);
-            d.heads.push(headRight(c.x, c.y + 20));
+            const row = rows.find((r) => Math.abs(r[0].y - c.y) < 4);
+            if (row) row.push(c);
+            else rows.push([c]);
+          }
+          d.thin.push(`M${x} ${hb.y + hb.h} V${rows.at(-1)![0].y - 12}`);
+          for (const row of rows) {
+            const busY = row[0].y - 12;
+            const xs = row.map((c) => c.x + 30);
+            d.thin.push(`M${x} ${busY} H${Math.max(...xs)}`);
+            for (const cx of xs) {
+              d.thin.push(`M${cx} ${busY} V${row[0].y - 8}`);
+              d.heads.push(headDown(cx, row[0].y));
+            }
           }
         });
       });
