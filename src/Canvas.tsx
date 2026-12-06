@@ -6,7 +6,7 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -2082,11 +2082,25 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // ---- Maps of sources ----
 
   /** Maps a PDF or a video beside it (or goes to its map, made already). */
+  /** Everything on the canvas as boxes, measured where it can be: the minimap's, and where new things find room. */
+  const taken = [
+    ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
+    ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h, title: i.pdf?.title ?? i.doc?.title ?? i.name })),
+    ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
+    ...outlines.map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
+  ];
+  /** A map's height before it's drawn: about what one comes to. */
+  const MAP_H = 720;
+
   const mapIt = async (img: ImageItem) => {
     const made = outlines.find((m) => m.sourceId === img.id && !m.under);
     if (made) return follow(made.id);
     try {
-      const { outline } = await api.mapSource(img.id);
+      // Beside the source, past its reading if it has one, wherever there's room.
+      const reading = cards.filter((c) => c.origin?.kind === "page" && c.origin.doc === img.id);
+      const x = Math.max(img.x + img.w, ...reading.map((r) => r.x + r.w)) + 100;
+      const at = freeSpot(taken, { x, y: img.y, w: OUTLINE_WIDTH, h: MAP_H });
+      const { outline } = await api.mapSource(img.id, at.x, at.y);
       added("map", [outline.id]);
       await refresh();
       setWantFocus(outline.id);
@@ -2103,7 +2117,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const opened = outlines.filter((o) => o.under?.outlineId === m.id);
     const y = opened.length ? Math.max(...opened.map((o) => o.y + (heights[o.id] ?? o.h ?? 600))) + 100 : m.y;
     try {
-      const { outline } = await api.openStep(m.id, key, m.x + m.w + 160, y);
+      const at = freeSpot(taken, { x: m.x + m.w + 160, y, w: OUTLINE_WIDTH, h: MAP_H });
+      const { outline } = await api.openStep(m.id, key, at.x, at.y);
       added("map a part", [outline.id]);
       await refresh();
       setWantFocus(outline.id);
@@ -2570,8 +2585,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const startNote = () => {
     const sel = selected ? byId.get(selected) : undefined;
     if (sel && (sel.kind === "card" || sel.kind === "image")) {
-      const taken = notes.filter((n) => n.on?.id === sel.id).reduce((y, n) => Math.max(y, n.y + (heights[n.id] ?? 120) + 16), sel.y);
-      setNoteDraft({ x: sel.x + sel.w + 32, y: taken, on: { id: sel.id } });
+      const below = notes.filter((n) => n.on?.id === sel.id).reduce((y, n) => Math.max(y, n.y + (heights[n.id] ?? 120) + 16), sel.y);
+      setNoteDraft({ x: sel.x + sel.w + 32, y: below, on: { id: sel.id } });
       return;
     }
     const r = stageRef.current?.getBoundingClientRect();
@@ -2959,12 +2974,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           </div>
         )}
         <Minimap
-          boxes={[
-            ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
-            ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h, title: i.pdf?.title ?? i.doc?.title ?? i.name })),
-            ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
-            ...outlines.map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
-          ]}
+          boxes={taken}
           view={view}
           stageRef={stageRef}
           selected={selected}

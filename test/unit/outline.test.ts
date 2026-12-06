@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { labelAt, type OutlineItem, stepSpan } from "../../shared/canvas.ts";
+import { describe, it, test } from "node:test";
+import { labelAt, type OutlineItem, stepSpan, freeSpot } from "../../shared/canvas.ts";
 import { cleanOutline, digest, type Passage } from "../../server/outline.ts";
 
 const pages: Passage[] = Array.from({ length: 10 }, (_, i) => ({ text: i % 4 === 0 ? `## Part ${i / 4 + 1}` : `Paragraph ${i} says something.`, at: i + 1 }));
@@ -54,4 +54,18 @@ test("a step opens onto its own span, and a place falls under the step it's in",
   assert.equal(labelAt(item, { from: 4 }), "step-0");
   assert.equal(labelAt(item, { at: 8 }), "step-1");
   assert.equal(labelAt(item, { from: 12 }), null);
+});
+
+describe("freeSpot", () => {
+  const want = { x: 1000, y: 0, w: 980, h: 700 };
+  it("takes the spot asked for when it's clear", () => {
+    assert.deepEqual(freeSpot([{ x: 0, y: 0, w: 900, h: 800 }], want), { x: 1000, y: 0 });
+  });
+  it("goes below what's in the way, in the same column", () => {
+    assert.deepEqual(freeSpot([{ x: 1100, y: 0, w: 400, h: 300 }], want), { x: 1000, y: 360 });
+  });
+  it("moves right, past a column that stays full too far down", () => {
+    const tall = { x: 1100, y: -200, w: 400, h: 5000 };
+    assert.deepEqual(freeSpot([tall], want), { x: 1560, y: 0 });
+  });
 });

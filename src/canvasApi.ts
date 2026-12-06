@@ -127,7 +127,7 @@ export function canvasApi(cid: string) {
     addNote: (body: { text: string; x?: number; y?: number; on?: { id: string; key?: string; quote?: string } }) =>
       post(`${base}/notes`, body).then((r) => json<{ note: NoteItem }>(r)),
     /** Maps a PDF or a video (its shape, beside it), or opens a step of a map onto its own map. */
-    mapSource: (sourceId: string) => post(`${base}/outlines`, { sourceId }).then((r) => said<{ outline: OutlineItem }>(r)),
+    mapSource: (sourceId: string, x?: number, y?: number) => post(`${base}/outlines`, { sourceId, x, y }).then((r) => said<{ outline: OutlineItem }>(r)),
     openStep: (outlineId: string, key: string, x?: number, y?: number) => post(`${base}/outlines/${outlineId}/open`, { key, x, y }).then((r) => said<{ outline: OutlineItem }>(r)),
     retryOutline: (outlineId: string) => post(`${base}/outlines/${outlineId}/retry`, {}).then((r) => json<{ ok: true }>(r)),
     /** Ink drawn by hand (each stroke x, y pairs in canvas coordinates), on something or loose. */

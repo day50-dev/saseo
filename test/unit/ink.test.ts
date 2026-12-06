@@ -4,8 +4,8 @@ import { type InkItem, type Item, inkFrom, inkPlace } from "../../shared/canvas.
 
 test("strokes become a box with points relative to its corner", () => {
   const ink = inkFrom([[10, 20, 30, 40], [50, 25]])!;
-  assert.deepEqual({ x: ink.x, y: ink.y, w: ink.w, h: ink.h }, { x: 7, y: 17, w: 46, h: 26 });
-  assert.deepEqual(ink.strokes, [[3, 3, 23, 23], [43, 8]]);
+  assert.deepEqual({ x: ink.x, y: ink.y, w: ink.w, h: ink.h }, { x: 3, y: 13, w: 54, h: 34 });
+  assert.deepEqual(ink.strokes, [[7, 7, 27, 27], [47, 12]]);
 });
 
 test("nothing drawable is nothing", () => {

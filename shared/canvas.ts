@@ -1083,6 +1083,27 @@ type Shown = { w: number; h: number; naturalW: number; naturalH: number; turn?: 
 export const turnsOf = (img: { turn?: number }) => (((img.turn ?? 0) % 4) + 4) % 4;
 
 /**
+ * Where a block `want.w` by `want.h` can go without covering anything: at `want` if it's clear,
+ * else further down the same column (not too far), else in the next clear column to the right.
+ */
+export function freeSpot(boxes: Rect[], want: Rect, gap = 60, reach = 1400): { x: number; y: number } {
+  const hits = (x: number, y: number) => boxes.filter((b) => x < b.x + b.w + gap && b.x < x + want.w + gap && y < b.y + b.h + gap && b.y < y + want.h + gap);
+  let x = want.x;
+  for (let col = 0; col < 40; col++) {
+    let y = want.y;
+    while (y <= want.y + reach) {
+      const over = hits(x, y);
+      if (!over.length) return { x, y };
+      y = Math.max(...over.map((b) => b.y + b.h)) + gap;
+    }
+    // This column is full near where it was wanted: past what blocks it, to the right.
+    const blocking = hits(x, want.y);
+    x = (blocking.length ? Math.max(...blocking.map((b) => b.x + b.w)) : x + want.w) + gap;
+  }
+  return { x, y: want.y };
+}
+
+/**
  * Where a rectangle in an image's own pixels shows on it, from its top-left corner on the canvas,
  * as the image is turned. The image's footprint (`w` by `h`) is as shown, already turned.
  */
