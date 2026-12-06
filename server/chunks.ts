@@ -10,6 +10,7 @@ import { CHUNK_LINKS, type Chunk, type ChunkLink, type ChunkMap, type ChunkThrea
 import { type CanvasStore, DATA_DIR } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson } from "./llm.ts";
+import { readPdf } from "./pdftext.ts";
 
 const DIR = path.join(DATA_DIR, "chunks");
 /** Bumped when chunking changes enough that kept maps should be made again. */
@@ -59,6 +60,25 @@ Return JSON only:
   "causes" is cause to effect; "part of" is a piece of something larger; "depends on" is needs-to-understand-first.
 - threads: 3 to 7 lines a reader could follow through the page (a place, a person, a process, a theme),
   each a few chunks in their order. A chunk may be in more than one thread.`;
+
+// A paper is read for its logic: what each result rests on, what proves what. Its kinds are a paper's own.
+const PAPER_CHUNK = `${CHUNK.replace(/"kind": [^\n]*\n/, `"kind": "context" | "definition" | "construction" | "theorem" | "lemma" | "proof" | "example" | "result",\n`)}
+This is a paper: a definition, a theorem or lemma, and each proof are chunks of their own, named as the paper names
+them ("Theorem 1", "Lemma 3.2", "Proof of Theorem 1") when it numbers them.`;
+
+const PAPER_RELATE = `Below are the chunks of one paper, each with an id. Say what rests on what, so a reader can see its logic
+instead of its page order.
+
+Return JSON only:
+{"what": {"name": "2 to 6 words", "words": "at most 16 plain words: what the paper shows"},
+ "links": [{"from": "id", "to": "id", "kind": "proves" | "depends on" | "example of" | "part of" | "contrasts with",
+  "why": "at most 10 words, in the paper's terms"}]}
+- links: only what the paper itself states. "proves": from a proof to the result it proves; two proofs of one
+  theorem each prove it, and aren't linked to each other. "depends on": from a result, proof or construction to a
+  definition, lemma or result it uses ("by Lemma 3", "using the construction of Section 2"). "example of": from a
+  special case to the general statement. "contrasts with": two approaches the paper sets against each other.
+- Coming next in the paper is not a relation: never link two chunks just because one follows the other. A chunk the
+  paper doesn't tie to any other gets no link; that's fine, and most background has none.`;
 
 const str = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
 
@@ -126,22 +146,41 @@ async function keep(text: string, map: ChunkMap): Promise<void> {
 /** Two sections at a time: quicker, without crowding a shared model. */
 const AT_ONCE = 2;
 
-/** Chunks the linked page a map is of, and relates the chunks: the map is done when both are. */
+/** A paper's sections run small (2.1, 2.2…): neighbors are read together up to about this many characters. */
+const PAPER_SECTION = 6000;
+
+/** Neighboring sections joined until each is about `size` characters, so a paper isn't read a subsection at a time. */
+export function joinSmall(sections: { title: string; from: number; to: number }[], paras: string[], size: number): { title: string; from: number; to: number }[] {
+  const len = (s: { from: number; to: number }) => paras.slice(s.from, s.to).reduce((n, p) => n + p.length, 0);
+  const out: { title: string; from: number; to: number }[] = [];
+  for (const s of sections) {
+    const last = out.at(-1);
+    if (last && last.to === s.from && len(last) + len(s) <= size) out[out.length - 1] = { title: last.title || s.title, from: last.from, to: s.to };
+    else out.push({ ...s });
+  }
+  return out;
+}
+
+/** Chunks the linked page or the PDF a map is of, and relates the chunks: the map is done when both are. */
 export async function chunkPage(store: CanvasStore, id: string): Promise<void> {
   const fail = (why: string) => store.update(id, { outlineState: "failed", outlineError: why });
   try {
     const item = await store.findItem(id);
     if (item?.kind !== "outline") return;
     const source = await store.findItem(item.sourceId);
-    if (source?.kind !== "card" || !source.pageText) return void (await fail("The page this maps isn't on the canvas any more."));
-    const text = source.pageText;
-    const already = await kept(text);
+    const pdf = source?.kind === "image" && source.doc ? await readPdf(source.doc) : null;
+    if (!pdf && (source?.kind !== "card" || !source.pageText)) return void (await fail("What this maps isn't on the canvas any more."));
+    const paper = !!pdf;
+    const text = pdf ? pdf.text : (source as { pageText: string }).pageText;
+    const key = paper ? `paper\n${text}` : text;
+    const already = await kept(key);
     if (already) return void (await store.update(id, { chunked: already, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
     const paras = paragraphs(text);
-    const sections = pageSections(paras).filter((s) => paras.slice(s.from, s.to).some((p) => !headingOf(p) && !isPicture(p)));
+    const all = pageSections(paras).filter((s) => paras.slice(s.from, s.to).some((p) => !headingOf(p) && !isPicture(p)));
+    const sections = paper ? joinSmall(all, paras, PAPER_SECTION) : all;
     if (!sections.length) return void (await fail("There's no text here to map."));
     const llm = (await loadConfig()).llm;
-    const title = source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "");
+    const title = source?.kind === "image" ? (source.doc?.title ?? source.name) : source?.kind === "card" ? (source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "")) : "";
     const found: Chunk[][] = new Array(sections.length);
     let done = 0;
     await store.update(id, { mapProgress: { done, of: sections.length + 1, at: new Date().toISOString() } });
@@ -157,7 +196,7 @@ export async function chunkPage(store: CanvasStore, id: string): Promise<void> {
           .map(([n, p]) => `[${n}] ${p}`)
           .join("\n");
         const raw = await chatJson<unknown>(llm, [
-          { role: "system", content: CHUNK },
+          { role: "system", content: paper ? PAPER_CHUNK : CHUNK },
           { role: "user", content: `Page: ${title}\nSection: ${s.title || "(its opening)"}\n\n${body}` },
         ]);
         found[i] = cleanChunks(raw, s.from, s.to, s.title, 0);
@@ -167,15 +206,24 @@ export async function chunkPage(store: CanvasStore, id: string): Promise<void> {
     };
     await Promise.all(Array.from({ length: AT_ONCE }, work));
     // Numbered in the page's order, once every section is in.
-    const chunks = found.flat().map((c, i) => ({ ...c, id: `c${i + 1}` }));
+    // A PDF's chunk keeps its page and its words: its text isn't on the canvas to open.
+    const pageOf = (p: number) => {
+      for (let i = p; i >= 0; i--) if (pdf?.pageOf[i]) return pdf.pageOf[i];
+      return 1;
+    };
+    const chunks = found.flat().map((c, i) => ({
+      ...c,
+      id: `c${i + 1}`,
+      ...(pdf ? { page: pageOf(c.paras[0]), words: c.paras.map((p) => paras[p]).filter((p) => p && !headingOf(p) && !isPicture(p)).slice(0, 8).map((p) => p.slice(0, 1500)) } : {}),
+    }));
     if (!chunks.length) return void (await fail("Couldn't cut it into chunks. Try again?"));
     const raw = await chatJson<unknown>(llm, [
-      { role: "system", content: RELATE },
-      { role: "user", content: `Page: ${title}\n\n${chunks.map((c) => `${c.id} [${c.section || "opening"}] (${c.kind}${c.when ? `, ${c.when}` : ""}) ${c.title}: ${c.gist}`).join("\n")}` },
+      { role: "system", content: paper ? PAPER_RELATE : RELATE },
+      { role: "user", content: `${paper ? "Paper" : "Page"}: ${title}\n\n${chunks.map((c) => `${c.id} [${c.section || "opening"}] (${c.kind}${c.when ? `, ${c.when}` : ""}) ${c.title}: ${c.gist}`).join("\n")}` },
     ]);
     const rel = cleanRelations(raw, chunks);
-    const map: ChunkMap = { ...rel, what: rel.what.name ? rel.what : { name: title, words: "" }, chunks };
-    await keep(text, map);
+    const map: ChunkMap = { ...rel, what: rel.what.name ? rel.what : { name: title, words: "" }, chunks, ...(paper ? { paper: true } : {}) };
+    await keep(key, map);
     await store.update(id, { chunked: map, outlineState: "done", outlineError: undefined, mapProgress: undefined });
   } catch (err) {
     await fail(`Couldn't map it: ${err instanceof Error ? err.message : err}`);

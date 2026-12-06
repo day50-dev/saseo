@@ -226,7 +226,7 @@ export function ChunkMapView(props: {
           open.has(i) ? (
             <div key={i} className="cm-thread">
               <button type="button" className="cm-thread-tag" title="Fold this thread" onClick={() => toggle(i)}>
-                {t.name}
+                {withMath(t.name)}
                 <small>{t.ids.length} chunks · fold</small>
               </button>
               <div className="cm-steps">
@@ -240,7 +240,7 @@ export function ChunkMapView(props: {
             </div>
           ) : (
             <button key={i} type="button" className="cm-fold" title="Open this thread" onClick={() => toggle(i)}>
-              ▸ {t.name} · {t.ids.length}
+              ▸ {withMath(t.name)} · {t.ids.length}
             </button>
           ),
         )}
@@ -267,7 +267,7 @@ export function ChunkMapView(props: {
           <g key={`c${i}`}>
             <path d={c.d} className="cm-cross" />
             <text x={c.x} y={c.y - 4} className="cm-cross-why" textAnchor="middle">
-              {c.why}
+              {withMath(c.why)}
             </text>
           </g>
         ))}

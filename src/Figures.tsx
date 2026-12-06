@@ -1,6 +1,7 @@
 // Figures on object cards: a table of data (which can chart itself), a plot of functions, curves and
 // points on axes, and a graph of nodes and edges. All drawn here from data; the model's math is
 // parsed by shared/expr.ts, never run.
+import { withMath } from "./MathText.tsx";
 import { useMemo, useRef, useState } from "react";
 import type { DataTable, NodeGraph, Plot, PlotSeries } from "../shared/canvas.ts";
 import { fnOf } from "../shared/expr.ts";
@@ -30,7 +31,7 @@ export function TableView({ table }: { table: DataTable }) {
       .join("\n");
   return (
     <div className="figure figure-table" onPointerDown={stop}>
-      {table.caption && <p className="small figure-caption">{table.caption}</p>}
+      {table.caption && <p className="small figure-caption">{withMath(table.caption)}</p>}
       {table.fromMemory && (
         <p className="small figure-warn">
           {table.sources.length
@@ -543,7 +544,7 @@ export function GraphView({ graph }: { graph: NodeGraph }) {
           </button>
         )}
       </div>
-      {graph.caption && <p className="small figure-caption">{graph.caption}</p>}
+      {graph.caption && <p className="small figure-caption">{withMath(graph.caption)}</p>}
     </div>
   );
 }

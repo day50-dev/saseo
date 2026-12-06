@@ -271,7 +271,7 @@ export function NotebookPanel(props: {
               {about ? "▾" : "▸"}{" "}
               {nb.source ? (
                 <span className="muted">
-                  From <span className="nb-src">{nb.source.title}</span>
+                  From <span className="nb-src">{withMath(nb.source.title)}</span>
                 </span>
               ) : (
                 <span className="nb-written">Written by the librarian</span>
@@ -285,14 +285,14 @@ export function NotebookPanel(props: {
                 <p>
                   Found online:{" "}
                   <a href={nb.source.url} target="_blank" rel="noreferrer">
-                    {nb.source.title}
+                    {withMath(nb.source.title)}
                   </a>{" "}
                   (cells kept as written)
                 </p>
               ) : (
                 <p className="nb-written">No example found online that fits, so the librarian wrote this one. Check it.</p>
               )}
-              {nb.why && <p>{nb.why}</p>}
+              {nb.why && <p>{withMath(nb.why)}</p>}
               {!live && (
                 <p className="nb-written">
                   {langName} notebook: shown with its author's own results, since {langName} can't run in the browser.

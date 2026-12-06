@@ -223,7 +223,7 @@ export function ShapeBlock({
  * side by side, more in rows of even length; and fewer to a row whenever a part doesn't fit its
  * column (a wide formula, a long name) or its column gets too narrow to read, measured as drawn.
  */
-function PartsRows({ e, k, piece, below }: { e: Extension; k: (rest: string) => string; piece: (key: string, text: string, className?: string, grownHere?: boolean) => ReactNode; below: (key: string, name: string) => ReactNode }) {
+function PartsRows({ e, k, piece, below, render }: { e: Extension; k: (rest: string) => string; render: Render; piece: (key: string, text: string, className?: string, grownHere?: boolean) => ReactNode; below: (key: string, name: string) => ReactNode }) {
   const parts = e.parts ?? [];
   const [most, setMost] = useState(PARTS_PER_ROW);
   const root = useRef<HTMLDivElement>(null);
@@ -255,7 +255,7 @@ function PartsRows({ e, k, piece, below }: { e: Extension; k: (rest: string) => 
   }, [per, most, parts.length]);
   return (
     <div className="grown-parts" ref={root}>
-      <div className="grown-label">{e.label || `Has ${parts.length} parts`}</div>
+      <div className="grown-label">{e.label ? render(e.label) : `Has ${parts.length} parts`}</div>
       {rowsOf.map((row, r) => (
         <div key={r} className="grown-parts-row" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
           {row.map(([p, i]) => (
@@ -314,7 +314,7 @@ function Shape({
       // Descriptions: a bus down the side, an arrow to each line.
       return (
         <div className="grown-facts">
-          {e.label && <div className="grown-label">{e.label}</div>}
+          {e.label && <div className="grown-label">{render(e.label)}</div>}
           <div className="grown-facts-col">
             {(e.items ?? []).map((t, i) => (
               <div key={i} className="grown-fact">
@@ -330,7 +330,7 @@ function Shape({
       // A path: a story arrow into the first step, a bended arrow into each next one.
       return (
         <div className="grown-path">
-          <div className="grown-label">{e.label || (e.shape === "why" ? "Why" : "Then")}</div>
+          <div className="grown-label">{e.label ? render(e.label) : e.shape === "why" ? "Why" : "Then"}</div>
           <StoryArrow />
           {(e.items ?? []).map((t, i) => (
             <div key={i} className="grown-path-step" style={{ marginLeft: Math.min(i, 3) * 18 }}>
@@ -344,7 +344,7 @@ function Shape({
       // A procedure: the label, the angular bend, a numeral per step.
       return (
         <div className="grown-steps">
-          <div className="grown-label">{e.label || `${e.items?.length ?? 0} steps`}</div>
+          <div className="grown-label">{e.label ? render(e.label) : `${e.items?.length ?? 0} steps`}</div>
           {(e.items ?? []).map((t, i) => (
             <div key={i} className="grown-step">
               <span className="grown-numeral">{i + 1}</span>
@@ -354,12 +354,12 @@ function Shape({
         </div>
       );
     case "parts":
-      return <PartsRows e={e} k={k} piece={piece} below={below} />;
+      return <PartsRows e={e} k={k} piece={piece} below={below} render={render} />;
     case "split":
       // A bifurcation: the label, a fork, a column per way.
       return (
         <div className="grown-split">
-          <div className="grown-label grown-split-label">{e.label || "Two ways"}</div>
+          <div className="grown-label grown-split-label">{e.label ? render(e.label) : "Two ways"}</div>
           <ForkArrow />
           <div className="grown-split-row">
             {(e.branches ?? []).map((b, j) => (

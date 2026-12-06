@@ -1609,7 +1609,7 @@ app.post("/api/canvases/:cid/outlines", async (c) => {
   const b = (await c.req.json()) as { sourceId?: string; x?: number; y?: number };
   const { items } = await store.getState();
   const source = items.find((i) => i.id === b.sourceId && !i.hidden);
-  // A linked page's reading is mapped as chunks along threads; a PDF or a video by its shape.
+  // A linked page's reading is mapped as chunks along threads, a PDF as what rests on what, a video by its shape.
   const page = source?.kind === "card" && source.origin?.kind === "page" && !source.origin.doc && !!source.pageText;
   if (!page && (source?.kind !== "image" || !(source.doc || source.video))) return c.json({ error: "Only a linked page, a PDF or a video can be mapped." }, 400);
   const made = items.find((i): i is OutlineItem => i.kind === "outline" && !i.hidden && i.sourceId === source!.id && !i.under);
@@ -1618,13 +1618,14 @@ app.post("/api/canvases/:cid/outlines", async (c) => {
     kind: "outline",
     id: newId(),
     sourceId: source!.id,
-    unit: source!.kind === "card" ? "para" : source!.doc ? "page" : "time",
+    // A page or a paper is read as chunks of its own words; a video by its shape in time.
+    unit: source!.kind === "card" || source!.doc ? "para" : "time",
     span: { from: 0, to: -1, atFrom: 0 },
     title: source!.kind === "card" ? (source!.origin?.title ?? source!.subject ?? "") : (source!.doc?.title ?? source!.video?.title ?? source!.name),
     // Beside the source, past its reading if it has one.
     x: Number.isFinite(b.x) ? Math.round(b.x!) : Math.max(source!.x + source!.w, ...items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === source!.id).map((r) => r.x + r.w)) + 100,
     y: Number.isFinite(b.y) ? Math.round(b.y!) : source!.y,
-    w: source!.kind === "card" ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH,
+    w: source!.kind === "card" || source!.doc ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH,
     outlineState: "mapping",
     ...(actor.getStore() ? { author: actor.getStore() } : {}),
     at: new Date().toISOString(),

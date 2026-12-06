@@ -3,7 +3,7 @@
 // conversation, and a call that numbers things on screen and takes a pick.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { after, before, describe, test } from "node:test";
@@ -113,7 +113,7 @@ before(async () => {
               end: 1,
               status: "done",
               blocks: [
-                { id: "b1", at: "page", shape: "steps", status: "done", items: ["Assume they fail.", "Show it breaks."], from: [0] },
+                { id: "b1", at: "page", shape: "steps", status: "done", label: "Boundary map \\(d\\) for \\(k\\geq 1\\)", items: ["Assume they fail.", "Show it breaks."], from: [0] },
                 { id: "b2", at: "page", shape: "steps", status: "done", items: ["Assume they hold.", "Show it works."], from: [1] },
                 { id: "b3", at: "page", shape: "parts", status: "done", label: "Seven parts", parts: ["a", "b", "c", "d", "e", "f", "g"].map((n) => ({ name: n, note: `part ${n}` })), together: "all of them", from: [1] },
                 {
@@ -121,7 +121,7 @@ before(async () => {
                   at: "page",
                   shape: "parts",
                   status: "done",
-                  label: "Special cases",
+                  label: "Special cases of \\(\\mathrm{ReLU}_{n,k}\\)",
                   parts: [
                     { name: "Integers", note: "proved over the integers: \\[k < \\lceil \\log_2(n) \\rceil \\quad\\Rightarrow\\quad \\mathrm{MAX}_n \\notin \\mathrm{ReLU}_{n,k}(\\mathbb{Z}).\\]" },
                     { name: "Rings", note: "extended to rings: \\[k < \\lceil \\log_p(n) \\rceil \\quad\\Rightarrow\\quad \\mathrm{MAX}_n \\notin \\mathrm{ReLU}_{n,k}(\\mathbb{Z}[1/N]).\\]" },
@@ -1037,54 +1037,63 @@ describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () =
   });
 });
 
-describe("F-MAP: a source's own shape, mapped beside it", () => {
-  test("Map it draws the PDF's shape among labels, lights the label your card came from, and opens a step onto its own map", async () => {
-    llm.on(/You map a source/, (a) =>
-      /The part/.test(a.user)
-        ? { why: [], what: { name: "Placing the folds", words: "How each fold is placed", from: 2 }, steps: [{ name: "Axioms", words: "The Huzita axioms place a fold", from: 2 }, { name: "Order", words: "Folds made in order", from: 3 }] }
-        : {
-            why: [{ name: "Folding by hand", words: "Crease by crease", from: 0 }],
-            what: { name: "Crease patterns decide shapes", words: "The paper's claim", from: 1 },
-            steps: [{ name: "Placing folds", words: "With the Huzita axioms", from: 2 }, { name: "Folding a crane", words: "From one square", from: 4 }],
-            lands: { name: "Any flat shape", words: "has a crease pattern", from: 5 },
-          },
-    );
+describe("F-MAP: a paper mapped as what rests on what", () => {
+  test("Map it draws only the links the paper states, each labeled, in layers; the rest is listed with no lines; your card lights its chunk", async () => {
+    llm.on(/This is a paper/, {
+      chunks: [
+        { title: "Folding by hand", gist: "Crease by crease", kind: "context", paras: [0] },
+        { title: "Crease patterns decide shapes", gist: "The main theorem", kind: "theorem", paras: [1] },
+        { title: "Huzita axioms", gist: "Where a fold can go", kind: "definition", paras: [2] },
+        { title: "Folds in order", gist: "They can be made one by one", kind: "lemma", paras: [3] },
+        { title: "A crane", gist: "From one square", kind: "example", paras: [4] },
+        { title: "Proof of the theorem", gist: "Any flat shape", kind: "proof", paras: [5] },
+      ],
+    });
+    llm.on(/Say what rests on what/, {
+      what: { name: "Crease patterns decide shapes", words: "Any flat shape has a crease pattern" },
+      links: [
+        { from: "c6", to: "c2", kind: "proves", why: "the proof" },
+        { from: "c6", to: "c3", kind: "depends on", why: "places each fold" },
+        { from: "c6", to: "c4", kind: "depends on", why: "makes them in order" },
+        { from: "c5", to: "c2", kind: "example of", why: "a crane is one shape" },
+      ],
+    });
     const p = await open("/c/omap0001", 1600, 1000);
     await p.locator(".map-it-btn").first().click();
-    const map = p.locator(".outline-item:not([data-outline-id='']) >> nth=0");
-    await map.locator('[data-key="step-1"]').waitFor({ timeout: 15000 });
-    const names = await map.locator(".ol-name").allTextContents();
-    assert.deepEqual(names, ["Folding by hand", "Crease patterns decide shapes", "Placing folds", "Folding a crane", "Any flat shape"]);
-    // The shapes among the labels: the bus, a drop into each step, a story arrow between them.
-    assert.ok((await map.locator(".ol-thick").count()) >= 2, "a bus");
-    assert.ok((await map.locator(".sem-story").count()) >= 2, "story arrows");
-    // The card boxed on page 2 lights the step that page is in.
-    const kept = (await state("omap0001")).find((i) => i.kind === "outline") as OutlineItem;
-    const steps = kept.outline!.steps;
-    const want = `step-${steps.reduce((k, st, i) => (st.at <= 2 ? i : k), 0)}`;
-    await map.locator(`[data-key="${want}"].ol-label.lit`).waitFor();
-    assert.match((await map.locator(`[data-key="${want}"] .ol-meta`).textContent())!, /p\. 2.*Your card/);
-    // Its map: asked again, it's the same map, not another.
+    const map = p.locator(".outline-item.chunk-map");
+    await map.locator(".pm-layer").nth(3).waitFor({ timeout: 15000 });
+    assert.equal(await map.locator(".cm-what .ol-name").textContent(), "Crease patterns decide shapes");
+    // What the proof uses, above it; the proof above the theorem; the crane under it, as a case.
+    const layer = (i: number) => map.locator(".pm-layer").nth(i).locator(".cm-title").allTextContents();
+    assert.deepEqual(await layer(0), ["Huzita axioms", "Folds in order"]);
+    assert.deepEqual(await layer(1), ["Proof of the theorem"]);
+    assert.deepEqual(await layer(2), ["Crease patterns decide shapes"]);
+    assert.deepEqual(await layer(3), ["A crane"]);
+    // One line for each link the paper states, each saying what it is; none for page order.
+    await p.waitForTimeout(200);
+    assert.equal(await map.locator(".pm-line").count(), 4);
+    assert.deepEqual((await map.locator(".pm-word").allTextContents()).sort(), ["proves", "special case", "used by", "used by"]);
+    assert.equal(await map.locator(".sem-story, .ol-thick").count(), 0, "no arrows for what merely comes next");
+    // What the paper ties to nothing: a plain list.
+    assert.deepEqual(await map.locator(".pm-alone .cm-title").allTextContents(), ["Folding by hand"]);
+    // The card boxed on page 2 lights the chunk that page is in.
+    await map.locator(".pm-chunk.lit", { hasText: "Folds in order" }).waitFor();
+    // A chunk opens onto the paper's own words, and says its page.
+    const axioms = map.locator(".pm-chunk", { hasText: "Huzita axioms" });
+    assert.match((await axioms.locator(".cm-from").textContent())!, /p\. 2/);
+    await axioms.locator(".cm-title").click();
+    assert.equal(await axioms.locator(".cm-words").textContent(), "First we place each fold with the Huzita axioms.");
+    // Asked again, it's the same map.
     await p.locator(".map-it-btn", { hasText: "Its map" }).evaluate((b: HTMLElement) => b.click());
     assert.equal((await state("omap0001")).filter((i) => i.kind === "outline").length, 1);
-    // A step opens onto its own map, under it, made from its own part only.
-    await map.locator('[data-key="step-0"] .ol-open').click();
-    const part = p.locator(".outline-item", { has: p.locator(".ol-kind", { hasText: "Map of a part" }) });
-    await part.locator('[data-key="step-0"]').waitFor({ timeout: 15000 });
-    assert.equal(await part.locator(".ol-title").textContent(), "Placing folds");
-    await map.locator('[data-key="step-0"] .ol-open', { hasText: "Its map" }).waitFor();
-    const parts = (await state("omap0001")).filter((i): i is OutlineItem => i.kind === "outline" && !!i.under);
-    assert.equal(parts.length, 1);
-    assert.equal(parts[0].span.from, kept.outline!.steps[0].from);
-    assert.equal(parts[0].span.to, kept.outline!.steps[1].from);
-    assert.equal(await p.locator("path.outline-line").count(), 2, "the map hangs from the PDF, the part's map from its step");
     if (process.env.SHOT) {
-      await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 20, y: 120, scale: 0.5 })));
+      await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: -1380, y: 0, scale: 0.6 })));
       await p.goto(`${s.url}/c/omap0001`);
-      await p.locator(".outline-item .ol-label").first().waitFor();
+      await p.locator(".pm-layer").first().waitFor();
       await p.waitForTimeout(600);
       await p.screenshot({ path: process.env.SHOT });
     }
+    assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
 });
@@ -2543,3 +2552,36 @@ describe("F-WORK: a photo of your work, looked at", () => {
 });
 
 export type { CardItem };
+
+describe("F-MATH-EVERYWHERE: no TeX is ever shown as typed", () => {
+  // Model-written words reach the page in many places (labels, titles, captions, notes); each one has to
+  // go through the math renderer. Rather than catch them one at a time, every seeded canvas is opened
+  // with its folds open, and any visible \\( \\[ or \\command{ outside drawn math fails here.
+  test("on any seeded canvas, with every fold open", async () => {
+    const index = JSON.parse(readFileSync(path.join(env.LIBRARIAN_DATA, "canvases", "index.json"), "utf8")) as { id: string }[];
+    const raw: string[] = [];
+    for (const { id } of index) {
+      const p = await open(`/c/${id}`);
+      await p.waitForTimeout(400);
+      // Folds inside folds are built only once opened: open them a level at a time.
+      for (let level = 0; level < 4; level++) {
+        await p.evaluate(() => document.querySelectorAll("details:not([open])").forEach((d) => ((d as HTMLDetailsElement).open = true)));
+        await p.waitForTimeout(150);
+      }
+      const found = await p.evaluate(() => {
+        const out: string[] = [];
+        const tex = /\\[()[\]]|\\[A-Za-z]{2,}\{/;
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          const el = n.parentElement;
+          if (!el || el.closest(".katex, textarea, input, code, pre, script, style, [contenteditable], .cm-editor")) continue;
+          if (tex.test(n.textContent ?? "")) out.push((n.textContent ?? "").trim().slice(0, 80));
+        }
+        return out;
+      });
+      raw.push(...found.map((t) => `${id}: ${t}`));
+      await p.context().close();
+    }
+    assert.deepEqual(raw, []);
+  });
+});

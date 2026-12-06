@@ -1,4 +1,5 @@
 import { AddToZotero } from "./Zotero.tsx";
+import { withMath } from "./MathText.tsx";
 import { useEffect, useState } from "react";
 import type { Paper } from "../shared/canvas.ts";
 import { searchArxiv } from "./arxiv.ts";
@@ -81,13 +82,13 @@ export function PaperRow({ paper, onAdd }: { paper: Paper; onAdd: (paper: Paper,
   return (
     <li className="paper">
       <a href={paper.url} target="_blank" rel="noreferrer" className="paper-title">
-        {paper.title}
+        {withMath(paper.title)}
       </a>
       <div className="muted small">
         {authors} · {paper.published} · {paper.category} · {paper.id}
       </div>
       {open ? (
-        <p className="small paper-abstract">{paper.summary}</p>
+        <p className="small paper-abstract">{withMath(paper.summary)}</p>
       ) : (
         <button type="button" className="link small" onClick={() => setOpen(true)}>
           Abstract

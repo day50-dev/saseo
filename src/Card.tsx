@@ -913,12 +913,12 @@ function NotebookCard({ card, onOpen }: { card: CardItem; onOpen: () => void }) 
   const code = nb?.cells.filter((c) => c.kind === "code").slice(0, 2) ?? [];
   return (
     <div className="object-notebook">
-      {nb?.why && <p className="small">{nb.why}</p>}
+      {nb?.why && <p className="small">{withMath(nb.why)}</p>}
       {nb?.source ? (
         <p className="small muted">
           Found online:{" "}
           <a href={nb.source.url} target="_blank" rel="noreferrer">
-            {nb.source.title}
+            {withMath(nb.source.title)}
           </a>
         </p>
       ) : nb ? (
@@ -1025,7 +1025,7 @@ function ObjectView({
       <figure className="object-diagram">
         {/* Shown as an image: the browser runs nothing inside it. */}
         <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(fitSvg(o.svg))}`} alt={card.subject ?? "Diagram"} draggable={false} />
-        {o.caption && <figcaption className="facet-text">{o.caption}</figcaption>}
+        {o.caption && <figcaption className="facet-text">{withMath(o.caption)}</figcaption>}
       </figure>
     );
   if (o.type === "gallery") return <Gallery images={o.images} caption={o.caption} onPlace={onPlaceImage} />;
@@ -1379,7 +1379,7 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
               </span>
               <span className="ol-gist">
                 {gist ? withMath(gist) : <span className="muted">{st.word}</span>}
-                {st.aside && <span className="ol-aside"> {st.aside}</span>}
+                {st.aside && <span className="ol-aside"> {withMath(st.aside)}</span>}
                 {n.proofs.length > 0 ? <span className="ol-aside"> · with proof</span> : n.provedIn ? <span className="ol-aside"> · proof in {n.provedIn}</span> : null}
                 <SectionStatus sec={sec} />
               </span>
@@ -1728,7 +1728,7 @@ function CardSet({ tiles, caption }: { tiles: Tile[]; caption?: string }) {
             <div key={t.key} className="set-tile playing">
               {t.playing}
               <a href={t.url} target="_blank" rel="noreferrer" className="small">
-                {t.title}
+                {withMath(t.title)}
               </a>
             </div>
           ) : (
@@ -1736,9 +1736,9 @@ function CardSet({ tiles, caption }: { tiles: Tile[]; caption?: string }) {
               <button type="button" className={`set-pic ${t.wide ? "wide" : ""}`} onClick={t.onOpen} title={t.openLabel} disabled={!t.onOpen}>
                 {t.image ? <img src={t.image} alt="" loading="lazy" draggable={false} /> : <span className="set-initial">{t.title.slice(0, 1)}</span>}
               </button>
-              <span className="set-title">{t.title}</span>
+              <span className="set-title">{withMath(t.title)}</span>
               {t.subtitle && <span className="set-subtitle">{t.subtitle}</span>}
-              {t.note && <span className="set-note">{t.note}</span>}
+              {t.note && <span className="set-note">{withMath(t.note)}</span>}
               <span className="set-actions">
                 {t.onOpen && (
                   <button type="button" className="link small" onClick={t.onOpen}>
@@ -1789,7 +1789,7 @@ function Gallery({ images, caption, onPlace }: { images: GalleryImage[]; caption
               <img src={assetUrl(im.asset)} alt={im.caption} loading="lazy" draggable={false} />
             </button>
             <figcaption>
-              <span className="gallery-caption">{im.caption}</span>
+              <span className="gallery-caption">{withMath(im.caption)}</span>
               <span className="set-subtitle">{[im.when, im.site].filter(Boolean).join(" · ")}</span>
               <span className="set-actions">
                 {onPlace && (
@@ -1812,7 +1812,7 @@ function Gallery({ images, caption, onPlace }: { images: GalleryImage[]; caption
           <div className="gallery-view" role="dialog" aria-label={shown.caption} onClick={() => setOpen(null)}>
             <img src={assetUrl(shown.asset)} alt={shown.caption} onClick={(e) => e.stopPropagation()} />
             <div className="gallery-view-text" onClick={(e) => e.stopPropagation()}>
-              <p>{shown.caption}</p>
+              <p>{withMath(shown.caption)}</p>
               <p className="small">
                 {[shown.when, shown.credit].filter(Boolean).join(" · ")}
                 {(shown.when || shown.credit) && " · "}

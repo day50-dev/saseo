@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { OutlineItem, OutlineLabel } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
+import { PaperMapView } from "./PaperMapView.tsx";
 import { withMath } from "./MathText.tsx";
 
 const clock = (t: number) => {
@@ -184,7 +185,8 @@ export function OutlineView(props: {
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
         </p>
       )}
-      {item.chunked && <ChunkMapView map={item.chunked} paras={props.paras ?? []} lit={lit} onFocusCard={props.onFocusCard} onHeight={() => {}} />}
+      {item.chunked?.paper && <PaperMapView map={item.chunked} lit={lit} onFocusCard={props.onFocusCard} />}
+      {item.chunked && !item.chunked.paper && <ChunkMapView map={item.chunked} paras={props.paras ?? []} lit={lit} onFocusCard={props.onFocusCard} onHeight={() => {}} />}
       {o && (
         <div className="ol-body">
           <div className="ol-top">

@@ -987,10 +987,14 @@ export interface Chunk {
   paras: number[];
   /** The page's section it's in. */
   section: string;
+  /** A PDF's: the page it starts on. */
+  page?: number;
+  /** A PDF's: its own words, kept with it (a PDF's text isn't on the canvas to open). */
+  words?: string[];
 }
 
 /** What the page itself says joins two chunks. */
-export const CHUNK_LINKS = ["causes", "part of", "example of", "depends on", "contrasts with"] as const;
+export const CHUNK_LINKS = ["causes", "part of", "example of", "depends on", "contrasts with", "proves"] as const;
 export type ChunkLinkKind = (typeof CHUNK_LINKS)[number];
 export interface ChunkLink {
   from: string;
@@ -1011,6 +1015,8 @@ export interface ChunkMap {
   chunks: Chunk[];
   links: ChunkLink[];
   threads: ChunkThread[];
+  /** A paper (a PDF): drawn as what rests on what, not as threads. */
+  paper?: boolean;
 }
 
 /** The chunk a paragraph of the page is in, or the nearest one before it. */

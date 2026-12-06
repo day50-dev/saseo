@@ -21,7 +21,7 @@ import { assetUrl, CanvasNotFound, canvasApi, canvasesApi } from "./canvasApi.ts
 import { renderPages as renderPaperPages } from "./arxiv.ts";
 import { ArxivPanel } from "./ArxivPanel.tsx";
 import { CanvasPicker } from "./CanvasPicker.tsx";
-import { addPaperMacros } from "./MathText.tsx";
+import { addPaperMacros, withMath } from "./MathText.tsx";
 import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts";
 import { ago } from "./Home.tsx";
 import { linkTo, navigate } from "./router.ts";
@@ -600,7 +600,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       let best: { m: OutlineItem; key: string; d: number } | null = null;
       for (const m of outlines) {
         if (m.sourceId !== where.sourceId) continue;
-        const key = m.chunked ? (where.from === undefined ? null : chunkAt(m.chunked, where.from)) : labelAt(m, where);
+        // A paper's chunks know their pages too: a card from a page of the PDF lights the chunk that page is in.
+        const onPage = (map: NonNullable<OutlineItem["chunked"]>, page: number) =>
+          map.chunks.filter((x) => x.page !== undefined && x.page <= page).at(-1)?.id ?? null;
+        const key = m.chunked
+          ? where.from !== undefined
+            ? chunkAt(m.chunked, where.from)
+            : m.chunked.paper && where.at !== undefined
+              ? onPage(m.chunked, where.at)
+              : null
+          : labelAt(m, where);
         const d = depth(m);
         if (key && (!best || d > best.d)) best = { m, key, d };
       }
@@ -2138,7 +2147,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       // Beside the source, past its reading if it has one, wherever there's room.
       const reading = cards.filter((c) => c.origin?.kind === "page" && c.origin.doc === img.id);
       const x = Math.max(img.x + img.w, ...reading.map((r) => r.x + r.w)) + 100;
-      const at = freeSpot(taken, { x, y: img.y, w: img.kind === "card" ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH, h: MAP_H });
+      const at = freeSpot(taken, { x, y: img.y, w: img.kind === "card" || img.doc ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH, h: MAP_H });
       const { outline } = await api.mapSource(img.id, at.x, at.y);
       added("map", [outline.id]);
       await refresh();
@@ -2928,13 +2937,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           >
             {w.arrival ? (
               <span className="offscreen-words">
-                {w.dir} {w.label}
+                {w.dir} {withMath(w.label)}
               </span>
             ) : (
               <>
                 <span className="spinner" />
                 <span className="offscreen-words">
-                  {w.dir} Explaining “{w.label}”
+                  {w.dir} Explaining “{withMath(w.label)}”
                 </span>
               </>
             )}
@@ -3289,7 +3298,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               <span aria-hidden>⠿</span>{" "}
               {img.doc ? (
                 <a href={img.doc.url} target="_blank" rel="noreferrer" title={img.doc.title} onPointerDown={(e) => e.stopPropagation()}>
-                  {img.doc.title} · {img.doc.pages} pages
+                  {withMath(img.doc.title)} · {img.doc.pages} pages
                 </a>
               ) : img.pdf?.doc && byId.has(img.pdf.doc) ? (
                 // A page taken out is also a bookmark: it takes the PDF back to this page.
@@ -3305,15 +3314,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   >
                     ↩ p.{img.pdf.page}
                   </button>{" "}
-                  {img.pdf.title}
+                  {withMath(img.pdf.title)}
                 </>
               ) : img.pdf ? (
                 <a href={`${img.pdf.url}#page=${img.pdf.page}`} target="_blank" rel="noreferrer" title={img.pdf.title} onPointerDown={(e) => e.stopPropagation()}>
-                  p.{img.pdf.page} of {img.pdf.pages} · {img.pdf.title}
+                  p.{img.pdf.page} of {img.pdf.pages} · {withMath(img.pdf.title)}
                 </a>
               ) : img.source ? (
                 <a href={img.source.url} target="_blank" rel="noreferrer" title={img.source.title} onPointerDown={(e) => e.stopPropagation()}>
-                  arXiv {img.source.id} · p.{img.source.page} · {img.source.title}
+                  arXiv {img.source.id} · p.{img.source.page} · {withMath(img.source.title)}
                 </a>
               ) : img.moment ? (
                 // A moment is also a bookmark: ▶ takes the video back here.
@@ -3321,7 +3330,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <button type="button" className="resume-btn" title="Back to the video, playing from this moment" onClick={() => resume(img.moment!)}>
                     ▶ {clock(img.moment.t)}
                   </button>{" "}
-                  {img.moment.title}
+                  {withMath(img.moment.title)}
                 </>
               ) : img.video && img.video.videoId.startsWith("saseo-") ? (
                 // Saseo's own: there's no YouTube page to go to.

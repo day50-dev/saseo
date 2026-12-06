@@ -297,7 +297,7 @@ export function SemShapes({
           >
             <div className="sem-cat-row">
               <div className="sem-cat" data-a={`cat-s${i}`}>
-                {sec.title}
+                {withMath(sec.title)}
               </div>
               {head?.(`cat-s${i}`)}
             </div>
