@@ -21,6 +21,7 @@ import { assetUrl, CanvasNotFound, canvasApi, canvasesApi } from "./canvasApi.ts
 import { renderPages as renderPaperPages } from "./arxiv.ts";
 import { ArxivPanel } from "./ArxivPanel.tsx";
 import { CanvasPicker } from "./CanvasPicker.tsx";
+import { addPaperMacros } from "./MathText.tsx";
 import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts";
 import { ago } from "./Home.tsx";
 import { linkTo, navigate } from "./router.ts";
@@ -2106,6 +2107,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     void mapIt(c);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapWhenRead, byId]);
+  // The math of an arXiv paper on the canvas uses the paper's own commands: they're fetched once
+  // per paper, from its source, and drawing starts over with them.
+  const [, setMacroTick] = useState(0);
+  const askedMacros = useRef(new Set<string>());
+  useEffect(() => {
+    for (const i of shown) {
+      const url = i.kind === "card" ? i.origin?.kind === "page" ? i.origin.url : undefined : i.kind === "image" ? (i.doc?.url ?? i.pdf?.url) : undefined;
+      const id = url && /arxiv\.org\/(?:abs|pdf|html)\/([^?#\s]+?)(?:\.pdf)?(?:[?#/]|$)/.exec(url)?.[1];
+      if (!id || askedMacros.current.has(id)) continue;
+      askedMacros.current.add(id);
+      void fetch(`/api/tex-macros/arxiv/${id}`)
+        .then((r) => (r.ok ? r.json() : { macros: {} }))
+        .then((r: { macros?: Record<string, string> }) => r.macros && addPaperMacros(r.macros) && setMacroTick((n) => n + 1))
+        .catch(() => {});
+    }
+  }, [shown]);
   /** A linked page's paragraphs, as its map's chunks number them. */
   const pageParas = (id: string) => {
     const c = byId.get(id);

@@ -7,10 +7,23 @@ import { dropStrayCloses, mendLostOpens, repairTex } from "../shared/tex.ts";
 import { dollarMath } from "./dollarMath.ts";
 
 const cache = new Map<string, string | null>();
+/** Commands the papers on the canvas define for themselves (\relufn → \operatorname{ReLU}). */
+let paperMacros: Record<string, string> = {};
+
+/** Adds a paper's own commands, so its math draws; true when any were new. */
+export function addPaperMacros(macros: Record<string, string>): boolean {
+  const fresh = Object.entries(macros).filter(([k, v]) => paperMacros[k] !== v);
+  if (!fresh.length) return false;
+  paperMacros = { ...paperMacros, ...Object.fromEntries(fresh) };
+  // What failed before may draw now.
+  cache.clear();
+  return true;
+}
 
 function render(tex: string, display: boolean): string | null {
   try {
-    return katex.renderToString(tex, { displayMode: display, throwOnError: true, output: "html", strict: "ignore", trust: false });
+    // A copy: KaTeX writes into the macros it's given.
+    return katex.renderToString(tex, { displayMode: display, throwOnError: true, output: "html", strict: "ignore", trust: false, macros: { ...paperMacros } });
   } catch {
     return null;
   }

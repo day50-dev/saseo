@@ -27,6 +27,7 @@ import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
+import { arxivMacros } from "./arxivtex.ts";
 import { chunkPage } from "./chunks.ts";
 import { mapOutline } from "./outline.ts";
 import { repairView } from "./playground.ts";
@@ -261,6 +262,16 @@ app.delete("/api/canvases/:cid", async (c) => {
 });
 
 // Which examples are ready-made canvases; the rest start from their link or question.
+// An arXiv paper's own LaTeX commands, for drawing its math: read from its source, once per paper.
+app.get("/api/tex-macros/arxiv/*", async (c) => {
+  const id = c.req.path.replace(/^\/api\/tex-macros\/arxiv\//, "");
+  try {
+    return c.json({ macros: await arxivMacros(id) });
+  } catch {
+    return c.json({ macros: {} });
+  }
+});
+
 app.get("/api/examples", async (c) => c.json({ prepared: Object.keys(await preparedExamples()) }));
 
 // Opens an example: a copy of its canvas, the visitor's own to explore further.
