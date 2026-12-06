@@ -1,0 +1,401 @@
+{
+ "links": [
+  {
+   "from": "c1",
+   "to": "c2",
+   "kind": "led to",
+   "why": "Tito's 1980 death ended stability, Kosovo erupted"
+  },
+  {
+   "from": "c2",
+   "to": "c3",
+   "kind": "led to",
+   "why": "Kosovo and Serb tensions brought Milošević power"
+  },
+  {
+   "from": "c3",
+   "to": "c4",
+   "kind": "led to",
+   "why": "League dissolved, then republics declared independence"
+  },
+  {
+   "from": "c4",
+   "to": "c5",
+   "kind": "led to",
+   "why": "Independence declarations triggered wars and rump state"
+  },
+  {
+   "from": "c7",
+   "to": "c6",
+   "kind": "part of",
+   "why": "State-building tensions among background factors"
+  },
+  {
+   "from": "c7",
+   "to": "c8",
+   "kind": "led to",
+   "why": "Interwar repression fed Ustaše persecution"
+  },
+  {
+   "from": "c8",
+   "to": "c9",
+   "kind": "led to",
+   "why": "Wartime persecution produced million death toll"
+  },
+  {
+   "from": "c10",
+   "to": "c11",
+   "kind": "contrasts with",
+   "why": "Tito-era strength versus 1974 strain"
+  },
+  {
+   "from": "c11",
+   "to": "c13",
+   "kind": "led to",
+   "why": "1974 plan created rotating presidency"
+  },
+  {
+   "from": "c12",
+   "to": "c13",
+   "kind": "led to",
+   "why": "Federal structure required rotating leadership"
+  },
+  {
+   "from": "c14",
+   "to": "c15",
+   "kind": "led to",
+   "why": "Post-Tito weakening emboldened Serbian nationalists"
+  },
+  {
+   "from": "c15",
+   "to": "c18",
+   "kind": "led to",
+   "why": "SANU memo and Kosovo demands radicalized Milošević"
+  },
+  {
+   "from": "c17",
+   "to": "c16",
+   "kind": "led to",
+   "why": "Economic crisis pushed republics toward change"
+  },
+  {
+   "from": "c16",
+   "to": "c24",
+   "kind": "led to",
+   "why": "Slovene and Croatian demands split the party"
+  },
+  {
+   "from": "c18",
+   "to": "c19",
+   "kind": "led to",
+   "why": "Nationalist turn meant ousting Stambolić"
+  },
+  {
+   "from": "c19",
+   "to": "c20",
+   "kind": "led to",
+   "why": "Defeated rivals, then purged provincial leaders"
+  },
+  {
+   "from": "c20",
+   "to": "c21",
+   "kind": "led to",
+   "why": "Controlled Kosovo set stage for miners' strike"
+  },
+  {
+   "from": "c21",
+   "to": "c22",
+   "kind": "led to",
+   "why": "Strike and protests drew Serbian crackdown"
+  },
+  {
+   "from": "c22",
+   "to": "c23",
+   "kind": "led to",
+   "why": "Crackdown enabled reassertion of provincial control"
+  },
+  {
+   "from": "c23",
+   "to": "c24",
+   "kind": "led to",
+   "why": "Serbian voting bloc deadlocked federal congress"
+  },
+  {
+   "from": "c24",
+   "to": "c25",
+   "kind": "led to",
+   "why": "Party collapse opened multiparty elections"
+  },
+  {
+   "from": "c25",
+   "to": "c26",
+   "kind": "led to",
+   "why": "Nationalist wins emboldened Croatian Serb separatism"
+  },
+  {
+   "from": "c26",
+   "to": "c27",
+   "kind": "led to",
+   "why": "JNA intervention exposed in Špegelj tapes"
+  },
+  {
+   "from": "c27",
+   "to": "c28",
+   "kind": "led to",
+   "why": "Army-JNA tensions produced martial law bid"
+  },
+  {
+   "from": "c28",
+   "to": "c29",
+   "kind": "led to",
+   "why": "Deadlocked presidency left republics to vote"
+  },
+  {
+   "from": "c29",
+   "to": "c30",
+   "kind": "led to",
+   "why": "Referendums produced 25 June declarations"
+  },
+  {
+   "from": "c30",
+   "to": "c31",
+   "kind": "led to",
+   "why": "Declaration brought army to Slovenian borders"
+  },
+  {
+   "from": "c31",
+   "to": "c32",
+   "kind": "led to",
+   "why": "Army movement forced Brioni moratorium"
+  },
+  {
+   "from": "c30",
+   "to": "c42",
+   "kind": "meanwhile",
+   "why": "Macedonia voted independently amid the breakups"
+  },
+  {
+   "from": "c32",
+   "to": "c34",
+   "kind": "led to",
+   "why": "Moratorium failed; Germany recognized anyway"
+  },
+  {
+   "from": "c34",
+   "to": "c48",
+   "kind": "part of",
+   "why": "Same recognition, fuller account in section"
+  },
+  {
+   "from": "c35",
+   "to": "c36",
+   "kind": "led to",
+   "why": "Croatian war radicalized Bosnian Serbs"
+  },
+  {
+   "from": "c36",
+   "to": "c38",
+   "kind": "led to",
+   "why": "Fragmented politics drove Serb separatist moves"
+  },
+  {
+   "from": "c38",
+   "to": "c39",
+   "kind": "led to",
+   "why": "Serb boycott framed independence vote"
+  },
+  {
+   "from": "c39",
+   "to": "c40",
+   "kind": "led to",
+   "why": "Declaration provoked Serb uprising and war"
+  },
+  {
+   "from": "c39",
+   "to": "c53",
+   "kind": "led to",
+   "why": "Independence brought US-backed settlement push"
+  },
+  {
+   "from": "c40",
+   "to": "c41",
+   "kind": "led to",
+   "why": "Siege and war ended at Dayton"
+  },
+  {
+   "from": "c41",
+   "to": "c57",
+   "kind": "part of",
+   "why": "Dayton closing Bosnian war, part of aftermath"
+  },
+  {
+   "from": "c42",
+   "to": "c43",
+   "kind": "led to",
+   "why": "Independence required monitoring contested border"
+  },
+  {
+   "from": "c43",
+   "to": "c44",
+   "kind": "led to",
+   "why": "UN presence deterred Belgrade intervention"
+  },
+  {
+   "from": "c46",
+   "to": "c44",
+   "kind": "part of",
+   "why": "Good Belgrade ties explain non-intervention"
+  },
+  {
+   "from": "c44",
+   "to": "c45",
+   "kind": "led to",
+   "why": "Non-intervention yielded peaceful sovereignty"
+  },
+  {
+   "from": "c45",
+   "to": "c47",
+   "kind": "led to",
+   "why": "Stable sovereignty allowed insurgency to fade"
+  },
+  {
+   "from": "c48",
+   "to": "c49",
+   "kind": "meanwhile",
+   "why": "Badinter ruling came alongside recognition"
+  },
+  {
+   "from": "c48",
+   "to": "c52",
+   "kind": "led to",
+   "why": "Early German recognition drew criticism"
+  },
+  {
+   "from": "c49",
+   "to": "c51",
+   "kind": "led to",
+   "why": "Dissolution finding cleared way to recognition"
+  },
+  {
+   "from": "c50",
+   "to": "c51",
+   "kind": "led to",
+   "why": "Resolution 721 enabled peacekeeping and armistice"
+  },
+  {
+   "from": "c39",
+   "to": "c54",
+   "kind": "led to",
+   "why": "Bosnia's exit left Serbia-Montenegro rump FRY"
+  },
+  {
+   "from": "c54",
+   "to": "c55",
+   "kind": "led to",
+   "why": "FRY claim denied UN continuity"
+  },
+  {
+   "from": "c54",
+   "to": "c56",
+   "kind": "led to",
+   "why": "Isolation and war brought sanctions collapse"
+  },
+  {
+   "from": "c56",
+   "to": "c58",
+   "kind": "led to",
+   "why": "Ruined economy fueled Milošević's overthrow"
+  },
+  {
+   "from": "c58",
+   "to": "c59",
+   "kind": "led to",
+   "why": "Post-Milošević era ended state union in 2006"
+  }
+ ],
+ "threads": [
+  {
+   "name": "Milošević and Serbian nationalism",
+   "ids": [
+    "c2",
+    "c15",
+    "c18",
+    "c19",
+    "c20",
+    "c21",
+    "c22",
+    "c23",
+    "c33",
+    "c58"
+   ]
+  },
+  {
+   "name": "Road to independence",
+   "ids": [
+    "c1",
+    "c3",
+    "c4",
+    "c24",
+    "c25",
+    "c29",
+    "c30"
+   ]
+  },
+  {
+   "name": "Wars and their endings",
+   "ids": [
+    "c26",
+    "c35",
+    "c40",
+    "c41",
+    "c57"
+   ]
+  },
+  {
+   "name": "Bosnia's independence and war",
+   "ids": [
+    "c36",
+    "c37",
+    "c38",
+    "c39",
+    "c40",
+    "c53"
+   ]
+  },
+  {
+   "name": "International recognition and diplomacy",
+   "ids": [
+    "c32",
+    "c34",
+    "c48",
+    "c49",
+    "c50",
+    "c51",
+    "c52"
+   ]
+  },
+  {
+   "name": "Economy and federal structure",
+   "ids": [
+    "c10",
+    "c11",
+    "c12",
+    "c13",
+    "c16",
+    "c17",
+    "c56"
+   ]
+  },
+  {
+   "name": "Macedonia's peaceful separation",
+   "ids": [
+    "c42",
+    "c43",
+    "c44",
+    "c45",
+    "c46",
+    "c47"
+   ]
+  }
+ ]
+}

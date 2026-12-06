@@ -1,0 +1,156 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A page in chunks</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --text:#1d1d1b; --muted:#6b6a64; --line:#dddbd3; --accent:#2f5fb3;
+    --sem-line:#1f3b63; --sem-why:#4a7fc1; --sem-what:#5d4a8a; --sem-parts:#2f7d78; --sem-here:#5a6b85; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--text); background:var(--bg);
+    background-image:radial-gradient(#dcdad2 1px,transparent 1px); background-size:22px 22px; }
+  #world { position:relative; width:2160px; height:1200px; }
+  .head { position:absolute; left:40px; top:20px; }
+  .head h1 { margin:0; font-size:22px; } .head p { margin:2px 0 0; color:var(--muted); }
+  .tag { position:absolute; color:#fff; font-weight:600; font-size:12.5px; padding:4px 10px; border-radius:3px; letter-spacing:.02em; }
+  .why { background:var(--sem-why); } .what { background:var(--sem-what); } .parts { background:var(--sem-parts); } .here { background:var(--sem-here); }
+  .thread { position:absolute; width:170px; background:var(--card); border:1.5px solid var(--sem-parts); border-left:6px solid var(--sem-parts); border-radius:3px; padding:8px 10px; font-weight:600; }
+  .thread small { display:block; font-weight:400; color:var(--muted); font-size:12px; margin-top:2px; }
+  .chunk { position:absolute; width:230px; background:var(--card); border:1.5px solid var(--line); border-radius:3px; padding:9px 11px 8px; }
+  .chunk b { display:block; font-size:14px; } .chunk .when { color:var(--muted); font-size:12px; }
+  .chunk p { margin:4px 0 6px; font-size:13px; } .chunk .from { font-size:11.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:4px; }
+  .chunk.twice { border-color:var(--accent); box-shadow:0 0 0 2px #2f5fb355; }
+  .chunk.twice .from { color:var(--accent); }
+  .chunk.folded { width:300px; color:var(--muted); }
+  .open { position:absolute; width:400px; background:var(--card); border:1.5px solid var(--accent); border-radius:4px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.12); }
+  .open h3 { margin:0 0 2px; font-size:16px; } .open .when { color:var(--muted); font-size:12.5px; }
+  .open .say { font-size:12.5px; color:var(--accent); margin:6px 0 10px; }
+  .open blockquote { margin:0 0 10px; padding:6px 10px; border-left:3px solid var(--line); font:13px/1.5 Georgia,serif; color:#333; }
+  .open blockquote cite { display:block; font:11.5px system-ui; color:var(--muted); margin-top:4px; font-style:normal; }
+  .label { position:absolute; background:var(--card); border:1.5px solid var(--line); border-radius:3px; padding:8px 11px; width:220px; }
+  .label b { display:block; } .label span { font-size:12.5px; color:var(--muted); }
+  svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+  .thick { fill:none; stroke:var(--sem-line); stroke-width:2.6; } .thin { fill:none; stroke:var(--sem-line); stroke-width:1.4; }
+  .head-p { fill:var(--sem-line); } .story { fill:var(--sem-why); stroke:var(--sem-line); stroke-width:1; }
+  .cross { fill:none; stroke:var(--accent); stroke-width:1.6; stroke-dasharray:6 4; }
+  .xlabel { position:absolute; font-size:11.5px; color:var(--accent); background:var(--bg); padding:0 4px; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="world">
+  <div class="head"><h1>Breakup of Yugoslavia <span style="font-weight:400;color:var(--muted);font-size:15px">· Wikipedia</span></h1>
+    <p>166 paragraphs in 10 sections, read as 59 chunks along 7 threads. Each chunk is the page's own words, wherever on the page they are.</p></div>
+</div>
+<script>
+const W = document.getElementById("world");
+const el = (cls, x, y, html, extra = {}) => { const d = document.createElement("div"); d.className = cls; d.style.left = x + "px"; d.style.top = y + "px"; d.innerHTML = html; Object.assign(d.dataset, extra); W.append(d); return d; };
+const chunk = (x, y, t, when, gist, from, cls = "") => el("chunk " + cls, x, y, `<b>${t}</b><span class="when">${when}</span><p>${gist}</p><div class="from">${from}</div>`);
+
+// Why it happened → what it is.
+const whyTag = el("tag why", 40, 92, "Why it happened");
+const why = [
+  ["The 1974 constitution", "Power spread to republics and provinces; Serbia resented it."],
+  ["Tito dies, 1980", "The one figure holding it together is gone; a rotating presidency drifts."],
+  ["The economy collapses", "Debt, austerity and strikes through the 1980s."],
+].map(([b, s], i) => el("label", 40 + i * 240, 128, `<b>${b}</b><span>${s}</span>`));
+const whatTag = el("tag what", 830, 92, "What it is");
+const what = el("label", 830, 128, `<b>Six republics become five states</b><span>Yugoslavia comes apart, 1987–1992, and wars follow.</span>`);
+what.style.width = "300px";
+
+// What it shows: threads, each a row of chunks in the page's order.
+const showsTag = el("tag parts", 40, 252, "What it shows: 7 threads");
+const X0 = 290, DX = 268;
+const rows = [
+  ["Serbia under Milošević", "10 chunks", [
+    ["SANU Memorandum", "1986", "Serbian academics' memorandum feeds nationalist anger over Kosovo.", "¶ 37–38 · Causes"],
+    ["Milošević turns nationalist", "1987", "Promises to protect Serbs; goes after Kosovo's autonomy.", "¶ 51–53 · Rise of nationalism"],
+    ["Anti-bureaucratic revolution", "1988–89", "Street protests replace leaders in Vojvodina, Kosovo, Montenegro.", "¶ 60–62 · Rise of nationalism"],
+    ["Serbia takes the provinces back", "1989", "Constitution amended; a bloc of four votes in the presidency.", "¶ 73–75 · Rise of nationalism"],
+    ["Milošević overthrown", "2000", "Ousted on 5 October 2000.", "¶ 163 · Aftermath"],
+  ]],
+  ["Slovenia and Croatia leave", "7 chunks", [
+    ["They want a looser federation", "1980s", "The richer republics push for decentralization and democracy.", "¶ 39 · Causes"],
+    ["The party splits", "Jan 1990", "Slovene and Croatian delegations walk out of the last congress.", "¶ 78–79 · Final crisis"],
+    ["Nationalists win elections", "1990", "In Slovenia and Croatia; former communists hold Serbia.", "¶ 81–82 · Final crisis"],
+    ["Referendums, independence", "25 June 1991", "Both vote overwhelmingly to leave and declare it the same day.", "¶ 99, 112, 115 · two sections"],
+    ["War in Croatia", "1991", "Krajina breaks away; the army and paramilitaries shell Vukovar.", "¶ 122–127 · Yugoslav Wars"],
+  ]],
+  ["Recognition abroad", "7 chunks", [
+    ["Brioni moratorium", "July 1991", "The EC wins a three-month pause; the army leaves Slovenia.", "¶ 118 · Yugoslav Wars"],
+    ["Germany recognizes them", "24 Dec 1991", "Ahead of the EC, the UN and the US, and without consulting them.", "Told twice: ¶ 120 and ¶ 152", "twice"],
+    ["Badinter: it is dissolving", "1991", "Republics' borders become international; no new Serb state.", "¶ 153 · Recognition"],
+    ["Armistice and recognition", "1992", "Croatia's armistice; Slovenia, Croatia, then Bosnia join the UN.", "¶ 154–155 · Recognition"],
+  ]],
+  ["Bosnia", "6 chunks", [
+    ["A mixed republic", "1991", "Bosniaks, Serbs and Croats; a parliament split three ways.", "¶ 133 · Bosnia"],
+    ["Plans to divide it", "1991–92", "Milošević and Tuđman negotiate; Bosnian Serbs form their own regions.", "¶ 136–138 · Bosnia"],
+    ["Independence vote", "March 1992", "Passed despite a Serb boycott; recognized, joins the UN.", "¶ 139, 142 · Bosnia"],
+    ["Siege of Sarajevo", "1992", "Republika Srpska declared; the Bosnian War begins.", "¶ 142 · Bosnia"],
+    ["Dayton", "1995", "NATO strikes, then a settlement; about 100,000 dead.", "¶ 143 · Bosnia"],
+  ]],
+];
+const rowEls = rows.map(([name, n, cs], r) => {
+  const y = 300 + r * 168;
+  const tag = el("thread", 84, y + 22, `${name}<small>${n}</small>`);
+  const cards = cs.map((c, i) => chunk(X0 + i * DX, y, c[0], c[1], c[2], c[3], c[4] ?? ""));
+  return { tag, cards, y };
+});
+// A thread folded: its chunks are there, behind one line.
+const fy = 300 + 4 * 168;
+const foldTag = el("thread", 84, fy, `Macedonia<small>6 chunks</small>`);
+const folded = el("chunk folded", X0, fy + 4, `<b style="color:var(--text)">▸ Leaves without a war, 1991</b><span class="when">Referendum, UN troops on the border, Belgrade stands aside.</span>`);
+// Where it lands.
+const landsTag = el("tag here", 40, 1070, "Where it lands");
+const lands = el("label", 40, 1106, `<b>A rump Yugoslavia</b><span>Serbia and Montenegro, 1992; denied Yugoslavia's UN seat. ¶ 161–162</span>`);
+lands.style.width = "330px";
+
+// One chunk opened: the page's own words, from both places it says them.
+const open = el("open", 1720, 560, `<h3>Germany recognizes Slovenia and Croatia</h3><span class="when">24 December 1991</span>
+  <div class="say">The page tells this twice, in two sections. One chunk holds both.</div>
+  <blockquote>“…newly reunited Germany's Christmas Eve 1991 recognition of Slovenia and Croatia…”<cite>¶ 120 · The beginning of the Yugoslav Wars · in context</cite></blockquote>
+  <blockquote>“…the German chancellor Helmut Kohl led the charge to recognize the first two breakaway republics…”<cite>¶ 152 · International recognition of the breakup · in context</cite></blockquote>
+  <span class="when">Explain · Ask… · Its own map</span>`);
+
+// The lines, measured from where the boxes are.
+const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); W.append(svg);
+const box = (e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight });
+const path = (d, cls) => { const p = document.createElementNS(svg.namespaceURI, "path"); p.setAttribute("d", d); p.setAttribute("class", cls); svg.append(p); };
+const poly = (pts, cls) => { const p = document.createElementNS(svg.namespaceURI, "polygon"); p.setAttribute("points", pts); p.setAttribute("class", cls); svg.append(p); };
+const story = (x0, y, x1) => { const k = (x1 - x0) / 40; poly([[0,7],[26,7],[26,0],[40,12],[26,24],[26,17],[0,17]].map(([a,b]) => `${x0+a*k},${y-12+b}`).join(" "), "story"); };
+const headDown = (x, y) => poly(`${x-5},${y-8} ${x+5},${y-8} ${x},${y}`, "head-p");
+const headRight = (x, y) => poly(`${x-8},${y-5} ${x-8},${y+5} ${x},${y}`, "head-p");
+// why → what
+const lastWhy = box(why[2]), w = box(what);
+story(lastWhy.x + lastWhy.w + 10, lastWhy.y + lastWhy.h / 2, w.x - 10);
+// what → shows → each thread
+const st = box(showsTag);
+path(`M${w.x + 24} ${w.y + w.h} V${st.y - 20} H${st.x + 14} V${st.y}`, "thick");
+const spineX = st.x + 14;
+const lastTag = box(foldTag);
+path(`M${spineX} ${st.y + st.h} V${lastTag.y + 20}`, "thick");
+for (const r of [...rowEls.map((r) => r.tag), foldTag]) { const t = box(r); path(`M${spineX} ${t.y + 20} H${t.x - 2}`, "thin"); }
+// along each thread: the tag into its first chunk, then one after the next
+for (const r of rowEls) {
+  const t = box(r.tag), c0 = box(r.cards[0]);
+  path(`M${t.x + t.w} ${t.y + t.h / 2} H${c0.x - 2}`, "thin"); headRight(c0.x, t.y + t.h / 2);
+  for (let i = 0; i + 1 < r.cards.length; i++) { const a = box(r.cards[i]), b = box(r.cards[i + 1]); story(a.x + a.w + 4, a.y + 34, b.x - 4); }
+}
+{ const t = box(foldTag), f = box(folded); path(`M${t.x + t.w} ${t.y + t.h / 2} H${f.x - 2}`, "thin"); headRight(f.x, t.y + t.h / 2); }
+// threads → where it lands
+{ const lt = box(landsTag); path(`M${spineX} ${lastTag.y + lastTag.h} V${lt.y - 8}`, "thick"); headDown(spineX, lt.y); }
+// Across threads: what the page says led from one to another.
+const cross = (a, b, text, bend = 0) => {
+  const A = box(a), B = box(b);
+  const x0 = A.x + A.w / 2, y0 = A.y + A.h, x1 = B.x + B.w / 2, y1 = B.y;
+  const my = (y0 + y1) / 2;
+  path(`M${x0} ${y0} C${x0 + bend} ${my}, ${x1 - bend} ${my}, ${x1} ${y1 - 8}`, "cross");
+  poly(`${x1 - 5},${y1 - 9} ${x1 + 5},${y1 - 9} ${x1},${y1}`, "head-p");
+  const l = el("xlabel", (x0 + x1) / 2 - 40, my - 9, text);
+};
+cross(rowEls[0].cards[3], rowEls[1].cards[1], "its bloc deadlocks the party", -60);
+cross(rowEls[1].cards[3], rowEls[2].cards[0], "the army moves; the EC steps in", -80);
+// the chunk opened
+{ const a = box(rowEls[2].cards[1]), o = box(open); const gy = a.y + a.h + 20; path(`M${a.x + a.w / 2} ${a.y + a.h} V${gy} H${o.x - 30} V${o.y + 40} H${o.x}`, "cross"); }
+</script>
+</body>
+</html>

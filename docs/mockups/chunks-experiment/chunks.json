@@ -1,0 +1,1070 @@
+[
+ {
+  "title": "Yugoslavia formed under Tito",
+  "gist": "Yugoslavia became a six-republic federation and stayed stable under Tito until 1980.",
+  "kind": "context",
+  "when": "1980",
+  "who": [
+   "Yugoslavia",
+   "Tito"
+  ],
+  "paras": [
+   1
+  ],
+  "id": "c1",
+  "section": "(lead)"
+ },
+ {
+  "title": "Kosovo tensions and crisis",
+  "gist": "Kosovo Albanians demanded full republic status, increasing ethnic tensions and Serb opposition to autonomy.",
+  "kind": "cause",
+  "when": "1980s",
+  "who": [
+   "Kosovo Albanians",
+   "Kosovo Serbs",
+   "Serbia"
+  ],
+  "paras": [
+   2
+  ],
+  "id": "c2",
+  "section": "(lead)"
+ },
+ {
+  "title": "Milošević and party dissolution",
+  "gist": "Milošević took power in Serbia; western republics sought democratisation; the League dissolved in 1990.",
+  "kind": "turn",
+  "when": "1987-1990",
+  "who": [
+   "Milošević",
+   "Serbia",
+   "Slovenia",
+   "Croatia",
+   "League of Communists"
+  ],
+  "paras": [
+   2
+  ],
+  "id": "c3",
+  "section": "(lead)"
+ },
+ {
+  "title": "Elections and independence",
+  "gist": "Separatist parties won in 1990; four republics declared independence; Germany recognized Croatia and Slovenia.",
+  "kind": "event",
+  "when": "1990-1992",
+  "who": [
+   "separatist parties",
+   "Milošević",
+   "Croatia",
+   "Slovenia",
+   "Germany",
+   "Serbia",
+   "Montenegro"
+  ],
+  "paras": [
+   3
+  ],
+  "id": "c4",
+  "section": "(lead)"
+ },
+ {
+  "title": "Wars and rump Yugoslavia",
+  "gist": "Inter-ethnic wars followed, and Serbia and Montenegro created the Federal Republic of Yugoslavia in 1992.",
+  "kind": "result",
+  "when": "1991-2001",
+  "who": [
+   "Bosnia and Herzegovina",
+   "Croatia",
+   "Kosovo",
+   "Serbia",
+   "Montenegro"
+  ],
+  "paras": [
+   0,
+   3
+  ],
+  "id": "c5",
+  "section": "(lead)"
+ },
+ {
+  "title": "Background factors for Yugoslav discord",
+  "gist": "Yugoslavia's Balkan location, wartime wars, nationalist ideas, and German recognition fostered discord.",
+  "kind": "context",
+  "when": "",
+  "who": [
+   "Yugoslavia",
+   "Germany"
+  ],
+  "paras": [
+   5,
+   6
+  ],
+  "id": "c6",
+  "section": "Background"
+ },
+ {
+  "title": "Pre-war state-building tensions",
+  "gist": "Serbian-dominated rule and competing state visions caused repression, protests, and the rise of Ustaše.",
+  "kind": "cause",
+  "when": "",
+  "who": [
+   "Serbs",
+   "Croats",
+   "Slovenes",
+   "Ustaše"
+  ],
+  "paras": [
+   7,
+   8
+  ],
+  "id": "c7",
+  "section": "Background"
+ },
+ {
+  "title": "World War II persecution",
+  "gist": "Axis powers installed Ustaše; Ustaše and Chetniks persecuted groups; Partisans defeated them.",
+  "kind": "event",
+  "when": "",
+  "who": [
+   "Axis powers",
+   "Ustaše",
+   "Chetniks",
+   "Partisans"
+  ],
+  "paras": [
+   9,
+   10,
+   11
+  ],
+  "id": "c8",
+  "section": "Background"
+ },
+ {
+  "title": "World War II death toll",
+  "gist": "Historians estimated about one million war deaths, including many Serbs, Croats, and Muslims.",
+  "kind": "result",
+  "when": "",
+  "who": [
+   "Yugoslavia",
+   "Serbs",
+   "Croats",
+   "Muslims"
+  ],
+  "paras": [
+   12
+  ],
+  "id": "c9",
+  "section": "Background"
+ },
+ {
+  "title": "Tito-era economic and geopolitical strength",
+  "gist": "Yugoslavia had strong economic growth, military, and a buffer role between East and West.",
+  "kind": "context",
+  "when": "1960-1980",
+  "who": [
+   "Yugoslavia",
+   "Tito"
+  ],
+  "paras": [
+   13,
+   14
+  ],
+  "id": "c10",
+  "section": "Background"
+ },
+ {
+  "title": "1974 decentralization and economic strain",
+  "gist": "The 1974 constitution increased autonomy, while debt, unemployment, and regional gaps weakened unity.",
+  "kind": "turn",
+  "when": "1973-1987",
+  "who": [
+   "Yugoslavia",
+   "Croatia",
+   "Slovenia",
+   "Kosovo",
+   "IMF"
+  ],
+  "paras": [
+   15,
+   16,
+   17,
+   18
+  ],
+  "id": "c11",
+  "section": "Background"
+ },
+ {
+  "title": "1974 Constitution and Federal Structure",
+  "gist": "Yugoslavia's eight entities and 1974 rules gave provinces power, fueling Serbian resentment.",
+  "kind": "condition",
+  "when": "1945-1974",
+  "who": [
+   "Yugoslavia",
+   "Serbia",
+   "Kosovo",
+   "Vojvodina"
+  ],
+  "paras": [
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33
+  ],
+  "id": "c12",
+  "section": "Causes"
+ },
+ {
+  "title": "Rotating Presidency Created Power Vacuum",
+  "gist": "Short rotating presidencies after Tito's 1974 plan left ineffective leadership through the 1980s.",
+  "kind": "cause",
+  "when": "1974-1980s",
+  "who": [
+   "Tito",
+   "Yugoslav Presidency"
+  ],
+  "paras": [
+   34
+  ],
+  "id": "c13",
+  "section": "Causes"
+ },
+ {
+  "title": "Tito's Death Weakened Unity",
+  "gist": "Tito's 1980 death removed a key unifier, while communism's decline raised ethnic tensions.",
+  "kind": "event",
+  "when": "1980-1989",
+  "who": [
+   "Tito",
+   "Yugoslavia",
+   "League of Communists of Yugoslavia",
+   "Eastern Europe"
+  ],
+  "paras": [
+   36
+  ],
+  "id": "c14",
+  "section": "Causes"
+ },
+ {
+  "title": "SANU Memorandum and Kosovo Unrest",
+  "gist": "The 1986 SANU Memorandum and Kosovo Albanian demands intensified Serbian nationalist anger.",
+  "kind": "cause",
+  "when": "1981-1986",
+  "who": [
+   "SANU",
+   "Serbs",
+   "Albanians",
+   "Kosovo",
+   "Serbia"
+  ],
+  "paras": [
+   37,
+   38
+  ],
+  "id": "c15",
+  "section": "Causes"
+ },
+ {
+  "title": "Slovenia and Croatia Sought Change",
+  "gist": "Prosperous Slovenia and Croatia wanted decentralization and democracy.",
+  "kind": "condition",
+  "when": "",
+  "who": [
+   "Slovenia",
+   "Croatia"
+  ],
+  "paras": [
+   39
+  ],
+  "id": "c16",
+  "section": "Causes"
+ },
+ {
+  "title": "Economic Collapse and International Climate",
+  "gist": "Debt, austerity, corruption, strikes, and Western policy changes undermined Yugoslavia; historians stress economics.",
+  "kind": "cause",
+  "when": "1970s-1990",
+  "who": [
+   "Yugoslavia",
+   "IMF",
+   "United States",
+   "Soviet Union",
+   "Slovenia",
+   "Croatia",
+   "Serbia",
+   "historians"
+  ],
+  "paras": [
+   40,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47
+  ],
+  "id": "c17",
+  "section": "Causes"
+ },
+ {
+  "title": "Milošević turns nationalist",
+  "gist": "Milošević abandoned communist neutrality, promised to protect Serbs, and attacked Kosovo autonomy.",
+  "kind": "turn",
+  "when": "1987",
+  "who": [
+   "Milošević",
+   "Serbs",
+   "Kosovo"
+  ],
+  "paras": [
+   51,
+   52,
+   53
+  ],
+  "id": "c18",
+  "section": "Rise of nationalism in Serbia (1987–1989)"
+ },
+ {
+  "title": "Milošević defeats Stambolić",
+  "gist": "Milošević defeated Stambolić in September 1987 and declared Serbia would act regardless of law.",
+  "kind": "event",
+  "when": "1987-1988",
+  "who": [
+   "Milošević",
+   "Stambolić",
+   "Serbia"
+  ],
+  "paras": [
+   54,
+   55,
+   56,
+   57,
+   58,
+   59
+  ],
+  "id": "c19",
+  "section": "Rise of nationalism in Serbia (1987–1989)"
+ },
+ {
+  "title": "Anti-bureaucratic revolution installs allies",
+  "gist": "Milošević used protests to replace local leaders in Vojvodina, Kosovo, and Montenegro.",
+  "kind": "event",
+  "when": "1988-1989",
+  "who": [
+   "Milošević",
+   "Vojvodina",
+   "Kosovo",
+   "Montenegro"
+  ],
+  "paras": [
+   60,
+   61,
+   62
+  ],
+  "id": "c20",
+  "section": "Rise of nationalism in Serbia (1987–1989)"
+ },
+ {
+  "title": "Kosovo strike and speech",
+  "gist": "Albanian miners struck for autonomy; Milošević gave a nationalist speech and sought centralisation.",
+  "kind": "event",
+  "when": "1989",
+  "who": [
+   "Albanians",
+   "Milošević",
+   "Kosovo",
+   "Serbia"
+  ],
+  "paras": [
+   63,
+   64
+  ],
+  "id": "c21",
+  "section": "Rise of nationalism in Serbia (1987–1989)"
+ },
+ {
+  "title": "Kosovo crackdown and Kučan opposition",
+  "gist": "Albanian protests grew; Serbia used force, arrested Vllasi, and attacked Kučan.",
+  "kind": "event",
+  "when": "1989",
+  "who": [
+   "Albanians",
+   "Serbia",
+   "Kučan",
+   "Vllasi",
+   "JNA"
+  ],
+  "paras": [
+   65,
+   66,
+   67,
+   68,
+   69,
+   70,
+   71,
+   72
+  ],
+  "id": "c22",
+  "section": "Rise of nationalism in Serbia (1987–1989)"
+ },
+ {
+  "title": "Serbia reasserts provincial control",
+  "gist": "Serbia amended its constitution, blocked a Slovenian rally, and formed a presidential voting bloc.",
+  "kind": "result",
+  "when": "1989",
+  "who": [
+   "Serbia",
+   "Slovenia",
+   "Croatia",
+   "Jović",
+   "Bućin",
+   "Kostić",
+   "Sapunxhiu"
+  ],
+  "paras": [
+   73,
+   74,
+   75
+  ],
+  "id": "c23",
+  "section": "Rise of nationalism in Serbia (1987–1989)"
+ },
+ {
+  "title": "League of Communists Congress crisis",
+  "gist": "Serbs and Slovenes clashed over party voting; Croatian and Slovene delegations left, dissolving the all-Yugoslav party.",
+  "kind": "event",
+  "when": "1990",
+  "who": [
+   "Serbs",
+   "Slovenes",
+   "Croatians",
+   "SKJ"
+  ],
+  "paras": [
+   78,
+   79
+  ],
+  "id": "c24",
+  "section": "Final political crisis (1990–1992)"
+ },
+ {
+  "title": "1990 multi-party elections",
+  "gist": "Republics held elections; nationalists won in Slovenia, Croatia, Macedonia, Bosnia, while former Communists won in Serbia and Montenegro.",
+  "kind": "event",
+  "when": "1990",
+  "who": [
+   "Slovenia",
+   "Croatia",
+   "Macedonia",
+   "Bosnia and Herzegovina",
+   "Serbia",
+   "Montenegro"
+  ],
+  "paras": [
+   81,
+   82
+  ],
+  "id": "c25",
+  "section": "Final political crisis (1990–1992)"
+ },
+ {
+  "title": "Croatian Serb separatism and JNA",
+  "gist": "Croatian Serbs formed SAO Krajina and blocked roads; Serbia endorsed rebellion, while JNA intervened against Croatia.",
+  "kind": "event",
+  "when": "1990",
+  "who": [
+   "Croatian Serbs",
+   "Serbia",
+   "JNA",
+   "HDZ"
+  ],
+  "paras": [
+   88,
+   91,
+   92,
+   93
+  ],
+  "id": "c26",
+  "section": "Final political crisis (1990–1992)"
+ },
+ {
+  "title": "Špegelj tapes reveal arms smuggling",
+  "gist": "KOS released tapes showing Croatian Defence Minister discussing war with JNA and arms smuggling.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "KOS",
+   "Martin Špegelj",
+   "Croatia",
+   "JNA"
+  ],
+  "paras": [
+   100
+  ],
+  "id": "c27",
+  "section": "Final political crisis (1990–1992)"
+ },
+ {
+  "title": "Martial law proposal fails",
+  "gist": "Army sought emergency powers; presidency rejected martial law, then Serbian faction blocked federal decisions, deadlocking the presidency.",
+  "kind": "turn",
+  "when": "1991",
+  "who": [
+   "JNA",
+   "Yugoslav Presidency",
+   "Serbia",
+   "Milošević"
+  ],
+  "paras": [
+   103,
+   108,
+   109,
+   110,
+   111
+  ],
+  "id": "c28",
+  "section": "Final political crisis (1990–1992)"
+ },
+ {
+  "title": "Slovenian and Croatian independence referendums",
+  "gist": "Slovenia and Croatia held referendums with strong pro-independence votes; both declared independence on 25 June 1991.",
+  "kind": "result",
+  "when": "1990–1991",
+  "who": [
+   "Slovenia",
+   "Croatia"
+  ],
+  "paras": [
+   99,
+   112
+  ],
+  "id": "c29",
+  "section": "Final political crisis (1990–1992)"
+ },
+ {
+  "title": "Slovenia and Croatia Declare Independence",
+  "gist": "Slovenia and Croatia declared independence on 25 June 1991; Yugoslav court called it unconstitutional.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "Slovenia",
+   "Croatia",
+   "Yugoslavia"
+  ],
+  "paras": [
+   115
+  ],
+  "id": "c30",
+  "section": "The beginning of the Yugoslav Wars"
+ },
+ {
+  "title": "JNA Moves Toward Slovenia",
+  "gist": "Yugoslav army units moved toward Slovenia's borders; Slovenians built barricades and demonstrations, with no fighting yet.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "JNA",
+   "Slovenia"
+  ],
+  "paras": [
+   116,
+   117
+  ],
+  "id": "c31",
+  "section": "The beginning of the Yugoslav Wars"
+ },
+ {
+  "title": "Brioni Agreement Pauses Independence",
+  "gist": "European Community secured a three-month moratorium; Brioni Agreement led to Yugoslav army withdrawal and ended talks.",
+  "kind": "turn",
+  "when": "1991",
+  "who": [
+   "EC",
+   "Slovenia",
+   "Croatia",
+   "JNA",
+   "Carrington"
+  ],
+  "paras": [
+   118
+  ],
+  "id": "c32",
+  "section": "The beginning of the Yugoslav Wars"
+ },
+ {
+  "title": "Milošević Rejects Dissolution Plan",
+  "gist": "Milošević rejected Carrington's plan; Serbia pressured Montenegro to oppose dissolving Yugoslavia.",
+  "kind": "actor",
+  "when": "1991",
+  "who": [
+   "Milošević",
+   "Carrington",
+   "Serbia",
+   "Montenegro"
+  ],
+  "paras": [
+   119
+  ],
+  "id": "c33",
+  "section": "The beginning of the Yugoslav Wars"
+ },
+ {
+  "title": "Germany Recognizes Breakaway Republics",
+  "gist": "Germany recognized Slovenia and Croatia on Christmas Eve 1991, surprising European Community and US and worsening collapse.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "Germany",
+   "Slovenia",
+   "Croatia",
+   "EC",
+   "United States"
+  ],
+  "paras": [
+   120
+  ],
+  "id": "c34",
+  "section": "The beginning of the Yugoslav Wars"
+ },
+ {
+  "title": "Croatian War and Serb Krajina",
+  "gist": "Croatian War began; Serb regions formed Serbian Krajina, and Yugoslav army and paramilitaries shelled cities, devastating Vukovar.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "Croatia",
+   "Croatian Serbs",
+   "JNA",
+   "Serbian paramilitaries"
+  ],
+  "paras": [
+   122,
+   123,
+   124,
+   125,
+   126,
+   127
+  ],
+  "id": "c35",
+  "section": "The beginning of the Yugoslav Wars"
+ },
+ {
+  "title": "Bosnia's ethnic tensions",
+  "gist": "Mixed demographics fragmented parliament and disputed territory, making separation dangerous.",
+  "kind": "condition",
+  "when": "1991-1992",
+  "who": [
+   "Bosniaks",
+   "Serbs",
+   "Croats",
+   "Bosnia"
+  ],
+  "paras": [
+   133
+  ],
+  "id": "c36",
+  "section": "Independence of Bosnia and Herzegovina"
+ },
+ {
+  "title": "Karadžić warns against separation",
+  "gist": "Karadžić warned the assembly that separation could lead Bosnia and Muslims to destruction.",
+  "kind": "actor",
+  "when": "1991",
+  "who": [
+   "Radovan Karadžić",
+   "Serb Democratic Party",
+   "People's Assembly"
+  ],
+  "paras": [
+   133,
+   134,
+   135
+  ],
+  "id": "c37",
+  "section": "Independence of Bosnia and Herzegovina"
+ },
+ {
+  "title": "Serb-Croat plans and Serb separatist moves",
+  "gist": "Milošević and Tuđman negotiated dividing Bosnia; Serbs voted to stay, formed autonomous regions, proclaimed Republika Srpska.",
+  "kind": "event",
+  "when": "1991-1992",
+  "who": [
+   "Milošević",
+   "Tuđman",
+   "Serbia",
+   "Bosnian Serbs",
+   "Bosnian Croats"
+  ],
+  "paras": [
+   136,
+   137,
+   138
+  ],
+  "id": "c38",
+  "section": "Independence of Bosnia and Herzegovina"
+ },
+ {
+  "title": "Independence vote and declaration",
+  "gist": "Bosnians voted for independence despite Serb boycott; Bosnia declared it, was recognized, and joined United Nations.",
+  "kind": "turn",
+  "when": "1992",
+  "who": [
+   "Bosnian government",
+   "Bosnian Serbs",
+   "Bosnia",
+   "United Nations"
+  ],
+  "paras": [
+   139,
+   142
+  ],
+  "id": "c39",
+  "section": "Independence of Bosnia and Herzegovina"
+ },
+ {
+  "title": "Serb response starts Bosnian War",
+  "gist": "Serbs declared Republika Srpska and besieged Sarajevo, starting the Bosnian War.",
+  "kind": "turn",
+  "when": "1992",
+  "who": [
+   "Serbs",
+   "Bosnia"
+  ],
+  "paras": [
+   142
+  ],
+  "id": "c40",
+  "section": "Independence of Bosnia and Herzegovina"
+ },
+ {
+  "title": "Dayton ends Bosnian War",
+  "gist": "NATO airstrikes helped the Dayton Agreement resolve the conflict; about 100,000 people were killed.",
+  "kind": "result",
+  "when": "1995",
+  "who": [
+   "NATO",
+   "Bosnian Serbs",
+   "Bosnia"
+  ],
+  "paras": [
+   143
+  ],
+  "id": "c41",
+  "section": "Independence of Bosnia and Herzegovina"
+ },
+ {
+  "title": "Macedonian independence referendum",
+  "gist": "Macedonians voted overwhelmingly for independence, declared on 25 September 1991.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "Macedonia"
+  ],
+  "paras": [
+   145
+  ],
+  "id": "c42",
+  "section": "Independence of the Republic of Macedonia"
+ },
+ {
+  "title": "UN border monitoring",
+  "gist": "Five hundred US soldiers under the UN monitored Macedonia's northern border with Serbia.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "US",
+   "UN",
+   "Macedonia",
+   "Serbia"
+  ],
+  "paras": [
+   146
+  ],
+  "id": "c43",
+  "section": "Independence of the Republic of Macedonia"
+ },
+ {
+  "title": "Belgrade's non-intervention",
+  "gist": "Belgrade did not intervene, protest, or act against UN troops, implying future recognition.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "Belgrade",
+   "Macedonia",
+   "UN"
+  ],
+  "paras": [
+   146
+  ],
+  "id": "c44",
+  "section": "Independence of the Republic of Macedonia"
+ },
+ {
+  "title": "Peaceful sovereignty gained",
+  "gist": "Macedonia became the only former republic to gain sovereignty without Yugoslav resistance.",
+  "kind": "result",
+  "when": "1991",
+  "who": [
+   "Macedonia",
+   "Yugoslav authorities",
+   "Yugoslav Army"
+  ],
+  "paras": [
+   146
+  ],
+  "id": "c45",
+  "section": "Independence of the Republic of Macedonia"
+ },
+ {
+  "title": "Good relations with Belgrade",
+  "gist": "Gligorov kept good relations with Belgrade and other former republics; no border police problems.",
+  "kind": "actor",
+  "when": "",
+  "who": [
+   "Kiro Gligorov",
+   "Macedonia",
+   "Belgrade"
+  ],
+  "paras": [
+   147
+  ],
+  "id": "c46",
+  "section": "Independence of the Republic of Macedonia"
+ },
+ {
+  "title": "Reduced insurgency violence",
+  "gist": "Albanian nationalist insurgency violence reduced after 2001.",
+  "kind": "result",
+  "when": "2001",
+  "who": [
+   "Albanian nationalists",
+   "Macedonia"
+  ],
+  "paras": [
+   148
+  ],
+  "id": "c47",
+  "section": "Independence of the Republic of Macedonia"
+ },
+ {
+  "title": "Germany Recognizes Slovenia and Croatia",
+  "gist": "Kohl pushed recognition; Germany recognized Slovenia and Croatia on Christmas Eve, against EC, UN, and US advice.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "Germany",
+   "Helmut Kohl",
+   "Slovenia",
+   "Croatia",
+   "European Community",
+   "UN",
+   "US"
+  ],
+  "paras": [
+   152
+  ],
+  "id": "c48",
+  "section": "International recognition of the breakup"
+ },
+ {
+  "title": "Badinter Commission Finds Dissolution",
+  "gist": "Commission said Yugoslavia was dissolving, Serbs had no new-state right, and republic borders were international.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "Arbitration Commission",
+   "Robert Badinter",
+   "Lord Carrington",
+   "Yugoslavia",
+   "Croatia",
+   "Bosnia",
+   "Serbs"
+  ],
+  "paras": [
+   153
+  ],
+  "id": "c49",
+  "section": "International recognition of the breakup"
+ },
+ {
+  "title": "UN Resolution Paves Peacekeeping",
+  "gist": "UN Security Council unanimously adopted Resolution 721, paving the way for peacekeeping operations in Yugoslavia.",
+  "kind": "event",
+  "when": "1991",
+  "who": [
+   "UN Security Council",
+   "Yugoslavia"
+  ],
+  "paras": [
+   153
+  ],
+  "id": "c50",
+  "section": "International recognition of the breakup"
+ },
+ {
+  "title": "Armistice and Recognition",
+  "gist": "Croatia and Yugoslavia signed an armistice; Slovenia and Croatia were recognized, then Bosnia and Macedonia joined the UN.",
+  "kind": "result",
+  "when": "1992-1993",
+  "who": [
+   "Croatia",
+   "Yugoslavia",
+   "UN",
+   "Slovenia",
+   "Bosnia",
+   "Macedonia",
+   "Greece"
+  ],
+  "paras": [
+   154,
+   155
+  ],
+  "id": "c51",
+  "section": "International recognition of the breakup"
+ },
+ {
+  "title": "Criticism and Border Objections",
+  "gist": "Lafontaine criticized Germany's early recognition; observers said the breakup violated European border-change principles.",
+  "kind": "context",
+  "when": "1990-1999",
+  "who": [
+   "Oskar Lafontaine",
+   "Germany",
+   "Peter Gowan",
+   "OSCE",
+   "Western states"
+  ],
+  "paras": [
+   156,
+   157
+  ],
+  "id": "c52",
+  "section": "International recognition of the breakup"
+ },
+ {
+  "title": "Bosnia Confederal Deal and US Push",
+  "gist": "Izetbegović reached a confederal settlement, but the US urged a unitary, sovereign, independent Bosnia.",
+  "kind": "turn",
+  "when": "1992",
+  "who": [
+   "Alija Izetbegović",
+   "Bosnia",
+   "Bosnian Croats",
+   "Serbs",
+   "European Community",
+   "US"
+  ],
+  "paras": [
+   158
+  ],
+  "id": "c53",
+  "section": "International recognition of the breakup"
+ },
+ {
+  "title": "FRY formed as rump state",
+  "gist": "Bosnia's independence led to the FRY, a rump state of Serbia and Montenegro.",
+  "kind": "event",
+  "when": "1992",
+  "who": [
+   "FRY",
+   "Serbia",
+   "Montenegro",
+   "Bosnia and Herzegovina",
+   "Slobodan Milošević"
+  ],
+  "paras": [
+   161,
+   162
+  ],
+  "id": "c54",
+  "section": "Aftermath in Serbia and Montenegro"
+ },
+ {
+  "title": "FRY denied UN seat",
+  "gist": "International community refused FRY continuity, and the UN barred it from the SFRY seat.",
+  "kind": "result",
+  "when": "1992",
+  "who": [
+   "FRY",
+   "international community",
+   "United Nations",
+   "SFRY"
+  ],
+  "paras": [
+   162
+  ],
+  "id": "c55",
+  "section": "Aftermath in Serbia and Montenegro"
+ },
+ {
+  "title": "Sanctions collapsed the economy",
+  "gist": "Disintegration and war brought sanctions that collapsed Serbia and Montenegro's economy after five years.",
+  "kind": "result",
+  "when": "",
+  "who": [
+   "Serbia",
+   "Montenegro"
+  ],
+  "paras": [
+   163
+  ],
+  "id": "c56",
+  "section": "Aftermath in Serbia and Montenegro"
+ },
+ {
+  "title": "Wars ended with Dayton and NATO",
+  "gist": "The western war ended with Dayton in 1995; the Kosovo War ended with NATO bombing in 1999.",
+  "kind": "result",
+  "when": "1995-1999",
+  "who": [
+   "United States",
+   "Yugoslavia",
+   "Kosovo",
+   "NATO"
+  ],
+  "paras": [
+   163
+  ],
+  "id": "c57",
+  "section": "Aftermath in Serbia and Montenegro"
+ },
+ {
+  "title": "Milošević overthrown",
+  "gist": "Slobodan Milošević was overthrown on 5 October 2000.",
+  "kind": "event",
+  "when": "2000",
+  "who": [
+   "Slobodan Milošević"
+  ],
+  "paras": [
+   163
+  ],
+  "id": "c58",
+  "section": "Aftermath in Serbia and Montenegro"
+ },
+ {
+  "title": "Montenegro independence ended State Union",
+  "gist": "The State Union formed in 2003 broke up after Montenegro voted independent in 2006.",
+  "kind": "turn",
+  "when": "2003-2006",
+  "who": [
+   "Serbia",
+   "Montenegro"
+  ],
+  "paras": [
+   165
+  ],
+  "id": "c59",
+  "section": "Aftermath in Serbia and Montenegro"
+ }
+]
