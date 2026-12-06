@@ -116,6 +116,21 @@ before(async () => {
                 { id: "b1", at: "page", shape: "steps", status: "done", items: ["Assume they fail.", "Show it breaks."], from: [0] },
                 { id: "b2", at: "page", shape: "steps", status: "done", items: ["Assume they hold.", "Show it works."], from: [1] },
                 { id: "b3", at: "page", shape: "parts", status: "done", label: "Seven parts", parts: ["a", "b", "c", "d", "e", "f", "g"].map((n) => ({ name: n, note: `part ${n}` })), together: "all of them", from: [1] },
+                {
+                  id: "b4",
+                  at: "page",
+                  shape: "parts",
+                  status: "done",
+                  label: "Special cases",
+                  parts: [
+                    { name: "Integers", note: "proved over the integers: \\[k < \\lceil \\log_2(n) \\rceil \\quad\\Rightarrow\\quad \\mathrm{MAX}_n \\notin \\mathrm{ReLU}_{n,k}(\\mathbb{Z}).\\]" },
+                    { name: "Rings", note: "extended to rings: \\[k < \\lceil \\log_p(n) \\rceil \\quad\\Rightarrow\\quad \\mathrm{MAX}_n \\notin \\mathrm{ReLU}_{n,k}(\\mathbb{Z}[1/N]).\\]" },
+                    { name: "Input convex networks", note: "[valerdi2024minimal] proved the conjecture for input convex neural networks" },
+                    { name: "Singularities-respecting networks", note: "[grillo2025depth] proved a lower bound" },
+                  ],
+                  together: "A series of works validated it in special cases.",
+                  from: [1],
+                },
               ],
             },
           ],
@@ -1360,6 +1375,23 @@ describe("F-PARTS-ROWS: many parts", () => {
     const e = (await rows.nth(1).locator(".grown-part").first().boundingBox())!;
     assert.ok(Math.abs(a.x - e.x) < 2 && Math.abs(a.width - e.width) < 2, "the columns line up");
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("parts whose words or formulas don't fit their columns go into more rows, and none spills out of the card", async () => {
+    const p = await open("/c/blks0001");
+    const block = p.locator(`${cardSel("pb")} .grown-parts`).filter({ hasText: "Special cases" });
+    await block.waitFor();
+    await p.waitForTimeout(300);
+    assert.ok((await block.locator(".grown-parts-row").count()) >= 2, "in more than one row");
+    const fits = await block.evaluate((el) => {
+      const card = el.closest("[data-card-id]")!.getBoundingClientRect();
+      return [...el.querySelectorAll<HTMLElement>(".grown-part")].every((c) => {
+        const r = c.getBoundingClientRect();
+        return c.scrollWidth <= c.clientWidth + 1 && r.right <= card.right + 1;
+      });
+    });
+    assert.ok(fits, "every part fits its column, inside the card");
     await p.context().close();
   });
 });

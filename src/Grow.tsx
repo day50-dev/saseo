@@ -1,10 +1,14 @@
 // Growing an explanation's diagram from any piece of it: pick a shape from the VizShapes
 // vocabulary (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** The most parts side by side before they stack in rows. */
 const PARTS_PER_ROW = 4;
+/** A part's column narrower than this reads as a ribbon of short lines: fewer to a row instead… */
+const PART_MIN_WIDTH = 200;
+/** …once it's this tall: a short part in a narrow column is fine. */
+const NARROW_TALL = 150;
 import type { Extension, ExtensionShape } from "../shared/canvas.ts";
 
 type Render = (text: string) => ReactNode;
@@ -214,6 +218,71 @@ export function ShapeBlock({
   );
 }
 
+/**
+ * A horizontal category: a bus into each part, a Y-connector into what they add up to. At most four
+ * side by side, more in rows of even length; and fewer to a row whenever a part doesn't fit its
+ * column (a wide formula, a long name) or its column gets too narrow to read, measured as drawn.
+ */
+function PartsRows({ e, k, piece, below }: { e: Extension; k: (rest: string) => string; piece: (key: string, text: string, className?: string, grownHere?: boolean) => ReactNode; below: (key: string, name: string) => ReactNode }) {
+  const parts = e.parts ?? [];
+  const [most, setMost] = useState(PARTS_PER_ROW);
+  const root = useRef<HTMLDivElement>(null);
+  const rows = Math.ceil(parts.length / most) || 1;
+  const per = Math.ceil(parts.length / rows) || 1;
+  const rowsOf = Array.from({ length: rows }, (_, r) => parts.map((p, i) => [p, i] as const).slice(r * per, r * per + per));
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const check = () => {
+      if (per <= 1) return;
+      const cells = [...el.querySelectorAll<HTMLElement>(":scope > .grown-parts-row > .grown-part")];
+      const wide = (c: HTMLElement) => c.scrollWidth > c.clientWidth + 1 || [...c.querySelectorAll<HTMLElement>(".katex-display")].some((m) => m.scrollWidth > m.clientWidth + 1);
+      if (cells.some((c) => wide(c) || (c.clientWidth < PART_MIN_WIDTH && c.offsetHeight > NARROW_TALL))) setMost(per - 1);
+    };
+    check();
+    // Only a change of width matters (rows changing change the height): wider, the parts get room
+    // again; narrower, fewer fit.
+    let width = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      const grew = el.clientWidth > width;
+      width = el.clientWidth;
+      if (grew && most < PARTS_PER_ROW) setMost(PARTS_PER_ROW);
+      else check();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [per, most, parts.length]);
+  return (
+    <div className="grown-parts" ref={root}>
+      <div className="grown-label">{e.label || `Has ${parts.length} parts`}</div>
+      {rowsOf.map((row, r) => (
+        <div key={r} className="grown-parts-row" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
+          {row.map(([p, i]) => (
+            <div key={i} className="grown-part">
+              {piece(k(`p${i}`), `${p.name}${p.note ? `: ${p.note}` : ""}`, "", false)}
+            </div>
+          ))}
+        </div>
+      ))}
+      {e.together && (
+        <>
+          <svg className="grown-y" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden>
+            {Array.from({ length: Math.min(per, parts.length) }, (_, i) => (
+              <line key={i} x1={((i + 0.5) / per) * 100} y1="0" x2="50" y2="14" />
+            ))}
+            <line x1="50" y1="14" x2="50" y2="20" />
+          </svg>
+          {piece(k("t"), e.together, "grown-together")}
+        </>
+      )}
+      {parts.map((p, i) => (
+        <div key={i}>{below(k(`p${i}`), p.name)}</div>
+      ))}
+    </div>
+  );
+}
+
 function Shape({
   e,
   piece,
@@ -284,42 +353,8 @@ function Shape({
           ))}
         </div>
       );
-    case "parts": {
-      const parts = e.parts ?? [];
-      // A horizontal category: a bus into each part; a Y-connector into what they add up to.
-      // At most four side by side: more stack in rows of even length, their columns lined up.
-      const rows = Math.ceil(parts.length / PARTS_PER_ROW) || 1;
-      const per = Math.ceil(parts.length / rows) || 1;
-      const rowsOf = Array.from({ length: rows }, (_, r) => parts.map((p, i) => [p, i] as const).slice(r * per, r * per + per));
-      return (
-        <div className="grown-parts">
-          <div className="grown-label">{e.label || `Has ${parts.length} parts`}</div>
-          {rowsOf.map((row, r) => (
-            <div key={r} className="grown-parts-row" style={{ gridTemplateColumns: `repeat(${per}, 1fr)` }}>
-              {row.map(([p, i]) => (
-                <div key={i} className="grown-part">
-                  {piece(k(`p${i}`), `${p.name}${p.note ? `: ${p.note}` : ""}`, "", false)}
-                </div>
-              ))}
-            </div>
-          ))}
-          {e.together && (
-            <>
-              <svg className="grown-y" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden>
-                {Array.from({ length: Math.min(per, parts.length) }, (_, i) => (
-                  <line key={i} x1={((i + 0.5) / per) * 100} y1="0" x2="50" y2="14" />
-                ))}
-                <line x1="50" y1="14" x2="50" y2="20" />
-              </svg>
-              {piece(k("t"), e.together, "grown-together")}
-            </>
-          )}
-          {parts.map((p, i) => (
-            <div key={i}>{below(k(`p${i}`), p.name)}</div>
-          ))}
-        </div>
-      );
-    }
+    case "parts":
+      return <PartsRows e={e} k={k} piece={piece} below={below} />;
     case "split":
       // A bifurcation: the label, a fork, a column per way.
       return (
