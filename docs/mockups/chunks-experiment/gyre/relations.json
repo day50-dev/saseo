@@ -1,0 +1,334 @@
+{
+ "links": [
+  {
+   "from": "c3",
+   "to": "c2",
+   "kind": "depends on",
+   "why": "wind and Coriolis drive gyre circulation"
+  },
+  {
+   "from": "c5",
+   "to": "c3",
+   "kind": "depends on",
+   "why": "Ekman pumping comes from wind stress curl"
+  },
+  {
+   "from": "c5",
+   "to": "c4",
+   "kind": "depends on",
+   "why": "potential vorticity explains weak interior flow"
+  },
+  {
+   "from": "c7",
+   "to": "c5",
+   "kind": "depends on",
+   "why": "Sverdrup interior lacks any return flow"
+  },
+  {
+   "from": "c9",
+   "to": "c10",
+   "kind": "causes",
+   "why": "vorticity condition selects only western boundary"
+  },
+  {
+   "from": "c6",
+   "to": "c10",
+   "kind": "example of",
+   "why": "profiles show return flow at western boundary"
+  },
+  {
+   "from": "c8",
+   "to": "c7",
+   "kind": "example of",
+   "why": "figure shows westward-intensified circulation"
+  },
+  {
+   "from": "c11",
+   "to": "c2",
+   "kind": "depends on",
+   "why": "Coriolis force sets anticyclonic rotation"
+  },
+  {
+   "from": "c13",
+   "to": "c12",
+   "kind": "example of",
+   "why": "four named currents complete Atlantic gyre"
+  },
+  {
+   "from": "c14",
+   "to": "c12",
+   "kind": "example of",
+   "why": "four currents form South Atlantic gyre"
+  },
+  {
+   "from": "c16",
+   "to": "c12",
+   "kind": "example of",
+   "why": "Indian Ocean currents trace gyre structure"
+  },
+  {
+   "from": "c18",
+   "to": "c12",
+   "kind": "example of",
+   "why": "Kuroshio and California are boundary currents"
+  },
+  {
+   "from": "c19",
+   "to": "c12",
+   "kind": "example of",
+   "why": "another subtropical gyre instance"
+  },
+  {
+   "from": "c15",
+   "to": "c14",
+   "kind": "depends on",
+   "why": "happens in Benguela upwelling zone"
+  },
+  {
+   "from": "c17",
+   "to": "c16",
+   "kind": "depends on",
+   "why": "leaking Agulhas water into Atlantic"
+  },
+  {
+   "from": "c20",
+   "to": "c18",
+   "kind": "contrasts with",
+   "why": "South Pacific patch found decades later"
+  },
+  {
+   "from": "c22",
+   "to": "c21",
+   "kind": "example of",
+   "why": "counterclockwise subpolar circulation instance"
+  },
+  {
+   "from": "c23",
+   "to": "c22",
+   "kind": "depends on",
+   "why": "gyre feeds conveyor belt and AMOC"
+  },
+  {
+   "from": "c24",
+   "to": "c28",
+   "kind": "part of",
+   "why": "Ross shown on Southern Ocean map"
+  },
+  {
+   "from": "c29",
+   "to": "c28",
+   "kind": "part of",
+   "why": "Weddell shown on Southern Ocean map"
+  },
+  {
+   "from": "c25",
+   "to": "c24",
+   "kind": "part of",
+   "why": "dense water production within Ross Gyre"
+  },
+  {
+   "from": "c26",
+   "to": "c24",
+   "kind": "part of",
+   "why": "pressure anomalies reshape this gyre"
+  },
+  {
+   "from": "c27",
+   "to": "c24",
+   "kind": "part of",
+   "why": "sampling gap concerns Ross Gyre"
+  },
+  {
+   "from": "c30",
+   "to": "c29",
+   "kind": "part of",
+   "why": "formation and extent of Weddell Gyre"
+  },
+  {
+   "from": "c32",
+   "to": "c31",
+   "kind": "part of",
+   "why": "wind stress fills Beaufort freshwater reservoir"
+  },
+  {
+   "from": "c33",
+   "to": "c21",
+   "kind": "depends on",
+   "why": "cyclonic upwelling versus anticyclonic downwelling"
+  },
+  {
+   "from": "c34",
+   "to": "c33",
+   "kind": "example of",
+   "why": "downwelling subtropical gyres are deserts"
+  },
+  {
+   "from": "c35",
+   "to": "c33",
+   "kind": "example of",
+   "why": "upwelling subpolar gyres are productive"
+  },
+  {
+   "from": "c37",
+   "to": "c36",
+   "kind": "depends on",
+   "why": "nitrogen is the limiting nutrient"
+  },
+  {
+   "from": "c38",
+   "to": "c36",
+   "kind": "depends on",
+   "why": "nutrient limitation controls chlorophyll"
+  },
+  {
+   "from": "c39",
+   "to": "c35",
+   "kind": "depends on",
+   "why": "North Atlantic subpolar bloom seasonality"
+  },
+  {
+   "from": "c48",
+   "to": "c40",
+   "kind": "depends on",
+   "why": "fishing removes upper trophic levels"
+  },
+  {
+   "from": "c42",
+   "to": "c41",
+   "kind": "example of",
+   "why": "wayfinding as traditional ecological knowledge"
+  },
+  {
+   "from": "c43",
+   "to": "c41",
+   "kind": "example of",
+   "why": "Māori knowledge merged with Western science"
+  },
+  {
+   "from": "c42",
+   "to": "c18",
+   "kind": "depends on",
+   "why": "navigators knew North Pacific Gyre currents"
+  },
+  {
+   "from": "c44",
+   "to": "c12",
+   "kind": "depends on",
+   "why": "western versus eastern boundary current climates"
+  },
+  {
+   "from": "c46",
+   "to": "c37",
+   "kind": "depends on",
+   "why": "acidification may slow nitrogen fixation"
+  },
+  {
+   "from": "c47",
+   "to": "c46",
+   "kind": "depends on",
+   "why": "harmed plankton cut primary productivity"
+  },
+  {
+   "from": "c52",
+   "to": "c50",
+   "kind": "example of",
+   "why": "named patches of concentrated debris"
+  },
+  {
+   "from": "c20",
+   "to": "c52",
+   "kind": "part of",
+   "why": "South Pacific patch listed among them"
+  }
+ ],
+ "threads": [
+  {
+   "name": "Gyre formation theory",
+   "ids": [
+    "c2",
+    "c3",
+    "c4",
+    "c5",
+    "c7",
+    "c9",
+    "c6",
+    "c10",
+    "c8"
+   ]
+  },
+  {
+   "name": "Subtropical gyre currents",
+   "ids": [
+    "c11",
+    "c12",
+    "c13",
+    "c14",
+    "c16",
+    "c18",
+    "c19"
+   ]
+  },
+  {
+   "name": "Southern Ocean gyres",
+   "ids": [
+    "c28",
+    "c24",
+    "c25",
+    "c26",
+    "c27",
+    "c29",
+    "c30"
+   ]
+  },
+  {
+   "name": "Productivity and nutrients",
+   "ids": [
+    "c33",
+    "c34",
+    "c35",
+    "c36",
+    "c37",
+    "c38",
+    "c39",
+    "c40"
+   ]
+  },
+  {
+   "name": "North Atlantic climate link",
+   "ids": [
+    "c13",
+    "c22",
+    "c23",
+    "c39"
+   ]
+  },
+  {
+   "name": "Plastic in gyres",
+   "ids": [
+    "c18",
+    "c20",
+    "c50",
+    "c51",
+    "c52"
+   ]
+  },
+  {
+   "name": "Polynesian ocean knowledge",
+   "ids": [
+    "c41",
+    "c42",
+    "c43"
+   ]
+  },
+  {
+   "name": "Threats to gyres",
+   "ids": [
+    "c45",
+    "c46",
+    "c47",
+    "c48",
+    "c49"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,161 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ocean gyre in chunks</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --text:#1d1d1b; --muted:#6b6a64; --line:#dddbd3; --accent:#2f5fb3;
+    --sem-line:#1f3b63; --sem-why:#4a7fc1; --sem-what:#5d4a8a; --sem-parts:#2f7d78; --sem-here:#5a6b85; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--text); background:var(--bg);
+    background-image:radial-gradient(#dcdad2 1px,transparent 1px); background-size:22px 22px; }
+  #world { position:relative; width:2200px; height:1240px; }
+  .head { position:absolute; left:40px; top:20px; } .head h1 { margin:0; font-size:22px; } .head p { margin:2px 0 0; color:var(--muted); }
+  .tag { position:absolute; color:#fff; font-weight:600; font-size:12.5px; padding:4px 10px; border-radius:3px; }
+  .what { background:var(--sem-what); } .parts { background:var(--sem-parts); }
+  .thread { position:absolute; width:170px; background:var(--card); border:1.5px solid var(--sem-parts); border-left:6px solid var(--sem-parts); border-radius:3px; padding:8px 10px; font-weight:600; }
+  .thread small { display:block; font-weight:400; color:var(--muted); font-size:12px; margin-top:2px; }
+  .chunk { position:absolute; width:220px; background:var(--card); border:1.5px solid var(--line); border-radius:3px; padding:9px 11px 8px; }
+  .chunk b { display:block; } .chunk p { margin:4px 0 6px; font-size:13px; }
+  .chunk .from { font-size:11.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:4px; }
+  .chunk.tile { width:180px; } .chunk.tile p { font-size:12.5px; }
+  .chunk.same { border-style:dashed; border-color:var(--accent); color:var(--muted); }
+  .chunk.same b { color:var(--accent); }
+  .fig { display:inline-block; font-size:11px; color:var(--sem-what); border:1px solid #5d4a8a66; border-radius:3px; padding:0 5px; margin-left:4px; }
+  .pattern { position:absolute; width:230px; background:var(--card); border:1.5px solid var(--sem-line); border-radius:3px; padding:9px 11px; }
+  .pattern b { display:block; } .pattern p { margin:4px 0 0; font-size:13px; }
+  .fold { position:absolute; background:var(--card); border:1.5px solid var(--line); border-radius:3px; padding:7px 11px; color:var(--muted); font-size:13px; }
+  .fold b { color:var(--text); }
+  .vs { position:absolute; font-weight:700; color:var(--sem-line); font-size:13px; }
+  .gap { position:absolute; width:250px; background:var(--bg); border:1.5px dashed var(--muted); border-radius:4px; padding:8px 10px; font-size:12.5px; color:var(--muted); }
+  .gap b { color:var(--text); } .gap .btn { display:inline-block; margin-top:6px; color:var(--accent); font-weight:600; }
+  .legend { position:absolute; width:330px; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:12px 14px; font-size:13px; }
+  .legend h3 { margin:0 0 8px; font-size:15px; } .legend div { margin-bottom:8px; } .legend i { font-style:normal; color:var(--muted); }
+  svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+  .thick { fill:none; stroke:var(--sem-line); stroke-width:2.6; } .thin { fill:none; stroke:var(--sem-line); stroke-width:1.4; }
+  .head-p { fill:var(--sem-line); } .story { fill:var(--sem-why); stroke:var(--sem-line); stroke-width:1; }
+  .cross { fill:none; stroke:var(--accent); stroke-width:1.6; stroke-dasharray:6 4; }
+  .gapline { fill:none; stroke:var(--muted); stroke-width:1.6; stroke-dasharray:2 5; stroke-linecap:round; }
+  .xlabel { position:absolute; font-size:11.5px; color:var(--accent); background:var(--bg); padding:0 4px; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="world">
+  <div class="head"><h1>Ocean gyre <span style="font-weight:400;color:var(--muted);font-size:15px">· Wikipedia</span></h1>
+    <p>105 paragraphs in 5 sections, read as 52 chunks along 8 threads. Each chunk is the page's own words.</p></div>
+</div>
+<script>
+const W = document.getElementById("world");
+const el = (cls, x, y, html) => { const d = document.createElement("div"); d.className = cls; d.style.left = x + "px"; d.style.top = y + "px"; d.innerHTML = html; W.append(d); return d; };
+const chunk = (cls, x, y, t, gist, from) => el("chunk " + cls, x, y, `<b>${t}</b><p>${gist}</p><div class="from">${from}</div>`);
+
+el("tag what", 40, 92, "What it is");
+const what = el("chunk", 40, 126, `<b>A gyre</b><p>A large circular system of surface currents, driven by wind and the Coriolis effect.</p><div class="from">¶ 10 · lead</div>`);
+what.style.width = "320px";
+const shows = el("tag parts", 40, 252, "What it shows: 8 threads");
+
+// Theory: an argument, each step resting on the one before.
+const yA = 300, X0 = 290, DX = 256;
+const tA = el("thread", 84, yA + 18, `How wind makes a gyre<small>the theory · 9 chunks</small>`);
+const A = [
+  ["Wind stress curl", "Easterlies and westerlies twist the surface; Ekman pumping pushes water down.", "¶ 12 · Formation"],
+  ["Potential vorticity", "Conserved in shallow water; why the interior flow is weak and the gyre lopsided.", "¶ 13–14 · Formation"],
+  ["Sverdrup balance, 1947", "Pumping forces a slow flow toward the equator across the whole interior.", "¶ 15–17 · Formation"],
+  ["Where does it come back?", "Sverdrup has no return flow; Stommel and Munk find it at the western edge.", "¶ 20–21 · Formation <span class=fig>2 figures</span>"],
+  ["Always the west", "Only a western boundary layer satisfies vorticity: the Gulf Stream, the Kuroshio.", "¶ 24–28 · Formation"],
+].map((c, i) => chunk("", X0 + i * DX, yA, ...c));
+
+// The gyres: one pattern, its instances as a set.
+const yB = 500;
+const tB = el("thread", 84, yB + 18, `The gyres<small>a pattern and its cases · 7</small>`);
+const pat = el("pattern", X0, yB, `<b>Four currents make a subtropical gyre</b><p>Equatorial, western boundary, eastward, eastern boundary. All five turn anticyclonically.</p>`);
+const tiles = [
+  ["North Atlantic", "Gulf Stream round to the Canary Current; the Sargasso Sea in the middle.", "¶ 32–33"],
+  ["South Atlantic", "Benguela Niño, the Atlantic's El Niño, cuts productivity.", "¶ 34–35"],
+  ["Indian Ocean", "Splits at Madagascar; the Agulhas leaks into the Atlantic.", "¶ 36–37"],
+  ["North Pacific", "Kuroshio to California Current; home of the Great Pacific Garbage Patch.", "¶ 38–39"],
+  ["South Pacific", "Point Nemo; a garbage patch found only in 2016.", "¶ 40–41"],
+].map((c, i) => chunk("tile", X0 + 280 + i * 196, yB + 70, ...c));
+const sub = el("fold", X0 + 280, yB + 250, `<b>▸ Subpolar gyres · 4</b> &nbsp;North Atlantic, Ross, Weddell, Beaufort. They turn the other way and bring nutrients up.`);
+
+// Life in a gyre: a contrast at its heart.
+const yC = 830;
+const tC = el("thread", 84, yC + 18, `Life in a gyre<small>biogeochemistry · 8</small>`);
+const c0 = chunk("", X0, yC, "Which way it turns", "Cyclonic gyres pull water up (Ekman suction); anticyclonic ones push it down.", "¶ 62–65 · Biogeochemistry");
+const c1 = chunk("", X0 + 270, yC - 50, "Ocean deserts", "Subtropical gyres: least productive per area, but 60% of the ocean.", "¶ 66");
+const c2 = chunk("", X0 + 270, yC + 135, "Seasonal blooms", "Subpolar gyres bloom and crash; the North Pacific barely blooms.", "¶ 67");
+const vs = el("vs", X0 + 368, yC + 102, "vs");
+const c3 = chunk("", X0 + 560, yC + 30, "Nitrogen runs out first", "Growth needs nutrients and light; the Redfield ratio says nitrogen limits.", "¶ 68–76");
+const c4 = chunk("", X0 + 816, yC + 30, "Bacteria fix nitrogen", "In the deserts, nitrate comes mostly from nitrogen-fixing bacteria.", "¶ 77");
+
+// Plastic: starts from a chunk that's already on the page, shown again where this thread needs it.
+const yD = 830, XD = 1460;
+const tD = el("thread", XD, yD - 70, `Plastic<small>5 chunks</small>`);
+const d0 = chunk("same", XD, yD, "North Pacific", "Same chunk as in The gyres, shown here too.", "¶ 38–39");
+const d1 = chunk("", XD, yD + 130, "Currents gather it", "Debris collects in gyre centers, from microplastics to fishing nets.", "¶ 101–102 · Threats");
+const d2 = chunk("", XD + 250, yD + 130, "Who it comes from", "46,000 pieces a square mile; ten countries emit 90% of it.", "¶ 103 · Threats");
+
+// Folded threads.
+const yF = 1110;
+const folds = [["Polynesian wayfinding · 3 (navigators knew the North Pacific currents)", 84], ["Threats: warming, acid, fishing, mining · 5", 580], ["Southern Ocean · 7", 930], ["North Atlantic and Europe's climate · 4", 1110]]
+  .map(([t, x]) => el("fold", x, yF, `<b>▸ ${t}</b>`));
+
+// What the shapes come from.
+const lg = el("legend", 1820, 92, `<h3>The relations pick the shape</h3>
+  <div><b>Depends on</b> → a chain, read in order <i>(the theory)</i></div>
+  <div><b>Example of</b> → a pattern over a set of cases <i>(the gyres)</i></div>
+  <div><b>Contrasts with</b> → side by side <i>(deserts vs blooms)</i></div>
+  <div><b>The same thing twice</b> → one chunk, shown wherever a thread needs it <i>(North Pacific)</i></div>
+  <div><b>No link the page draws</b> → a gap, and a place to ask <i>(why plastic gathers)</i></div>`);
+
+// Where the page doesn't connect its own parts.
+const gap = el("gap", 1620, 470, `<b>The page never connects these.</b> Why does plastic gather in the middle? The theory above explains it (Ekman pumping), but the Threats section only says “ocean currents”.<br><span class="btn">Ask why</span>`);
+
+// ---- lines ----
+const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); W.append(svg);
+const B = (e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight });
+const path = (d, cls) => { const p = document.createElementNS(svg.namespaceURI, "path"); p.setAttribute("d", d); p.setAttribute("class", cls); svg.append(p); };
+const poly = (pts, cls) => { const p = document.createElementNS(svg.namespaceURI, "polygon"); p.setAttribute("points", pts); p.setAttribute("class", cls); svg.append(p); };
+const story = (x0, y, x1) => { const k = (x1 - x0) / 40; poly([[0,7],[26,7],[26,0],[40,12],[26,24],[26,17],[0,17]].map(([a,b]) => `${x0+a*k},${y-12+b}`).join(" "), "story"); };
+const down = (x, y) => poly(`${x-5},${y-8} ${x+5},${y-8} ${x},${y}`, "head-p");
+const right = (x, y) => poly(`${x-8},${y-5} ${x-8},${y+5} ${x},${y}`, "head-p");
+const into = (t, c) => { const a = B(t), b = B(c); const y = a.y + a.h / 2; path(`M${a.x + a.w} ${y} H${b.x - 2}`, "thin"); right(b.x, y); };
+// what → spine → threads
+const w = B(what), s = B(shows), sx = s.x + 14;
+path(`M${w.x + 24} ${w.y + w.h} V${s.y}`, "thick");
+const lastT = B(tC);
+path(`M${sx} ${s.y + s.h} V${B(folds[0]).y - 6}`, "thick");
+for (const t of [tA, tB, tC]) { const b = B(t); path(`M${sx} ${b.y + 20} H${b.x - 2}`, "thin"); }
+{ const f = B(folds[0]); down(sx, f.y); }
+// A: a chain
+into(tA, A[0]);
+for (let i = 0; i + 1 < A.length; i++) { const a = B(A[i]), b = B(A[i + 1]); story(a.x + a.w + 4, a.y + 30, b.x - 4); }
+// B: a pattern over its cases, on a bus
+into(tB, pat);
+{ const p = B(pat), t0 = B(tiles[0]), busY = t0.y - 22; path(`M${p.x + p.w} ${p.y + 30} H${t0.x - 30} V${busY} H${B(tiles[4]).x + 60}`, "thick");
+  for (const t of tiles) { const b = B(t); path(`M${b.x + 60} ${busY} V${b.y - 8}`, "thin"); down(b.x + 60, b.y); }
+  const sb = B(sub); path(`M${t0.x - 30} ${busY} V${sb.y + sb.h / 2} H${sb.x - 2}`, "thin"); right(sb.x, sb.y + sb.h / 2); }
+// C: a fork into a contrast, then on
+into(tC, c0);
+{ const a = B(c0), u = B(c1), l = B(c2), n = B(c3), m = B(c4);
+  const jx = a.x + a.w + 22; path(`M${a.x + a.w} ${a.y + 40} H${jx} V${u.y + 40} H${u.x - 2}`, "thin"); right(u.x, u.y + 40);
+  path(`M${jx} ${a.y + 40} V${l.y + 40} H${l.x - 2}`, "thin"); right(l.x, l.y + 40);
+  const kx = u.x + u.w + 22; path(`M${u.x + u.w} ${u.y + 40} H${kx} V${l.y + 40} H${l.x + l.w}`, "thin");
+  path(`M${kx} ${n.y + 40} H${n.x - 2}`, "thin"); right(n.x, n.y + 40);
+  story(n.x + n.w + 4, n.y + 40, m.x - 4); }
+// D: the plastic thread, starting from the same North Pacific chunk
+{ const a = B(d0), b = B(d1), c = B(d2); path(`M${a.x + 40} ${a.y + a.h} V${b.y - 8}`, "thin"); down(a.x + 40, b.y); story(b.x + b.w + 4, b.y + 34, c.x - 4); }
+{ const t = B(tD), d = B(d0); path(`M${t.x + 30} ${t.y + t.h} V${d.y - 8}`, "thin"); down(t.x + 30, d.y); }
+// the same chunk: the tile and its second showing
+{ const a = B(tiles[3]), b = B(d0); path(`M${a.x + a.w / 2} ${a.y + a.h} V${a.y + a.h + 24} H${b.x - 40} V${b.y + 30} H${b.x}`, "cross");
+  el("xlabel", b.x - 150, b.y + 8, "the same chunk"); }
+// what the page links across threads
+const cross = (a, b, text, lx, ly) => { const A_ = B(a), B_ = B(b); const x0 = A_.x + A_.w / 2, y0 = A_.y, x1 = B_.x + B_.w / 2, y1 = B_.y + B_.h;
+  path(`M${x0} ${y0} V${y0 - 22} H${x1} V${y1 + 8}`, "cross"); poly(`${x1-5},${y1+9} ${x1+5},${y1+9} ${x1},${y1}`, "head-p"); el("xlabel", lx, ly, text); };
+cross(folds[1], c4, "acidification may slow nitrogen fixation", 1000, 1078);
+// the gap
+{ const a = B(A[0]), g = B(gap), d = B(d1), gx = g.x + g.w / 2; path(`M${a.x + a.w / 2} ${a.y} V${a.y - 16} H${gx} V${g.y}`, "gapline");
+  path(`M${gx} ${g.y + g.h} V${d.y - 12} H${d.x + d.w / 2} V${d.y}`, "gapline"); }
+</script>
+</body>
+</html>

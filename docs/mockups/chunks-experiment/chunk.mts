@@ -6,8 +6,9 @@ import { loadConfig } from "/home/chris/code/librarian/server/config.ts";
 import { chatJson } from "/home/chris/code/librarian/server/llm.ts";
 import { readPage } from "/home/chris/code/librarian/server/pages.ts";
 
-const OUT = process.argv[2] ?? ".";
-const page = await readPage("https://en.wikipedia.org/wiki/Breakup_of_Yugoslavia");
+const URL_ = process.argv[2] ?? "https://en.wikipedia.org/wiki/Breakup_of_Yugoslavia";
+const OUT = process.argv[3] ?? ".";
+const page = await readPage(URL_);
 const paras = paragraphs(page.text);
 writeFileSync(`${OUT}/paras.json`, JSON.stringify(paras, null, 1));
 console.log(page.title, paras.length, "paragraphs", page.text.length, "chars");
@@ -24,12 +25,13 @@ if (!sections.length || sections[0].from > 0) sections.unshift({ title: "(lead)"
 const skip = /^(See also|References|Citations|Sources|Further reading|External links|Notes)/i;
 
 const CHUNK = `You cut one section of a long page into chunks a reader can take one at a time.
-A chunk is one thing that stands on its own: an event, a cause, a condition, a person's part in it, a turning point,
-a result. Not a paragraph: a chunk may be part of a paragraph or span several. Usually 2 to 6 chunks per section.
+A chunk is one thing that stands on its own: an idea, a mechanism, an example, a finding, an event, a person's part
+in it. Not a paragraph: a chunk may be part of a paragraph or span several. Make one chunk for about every 1,500
+characters of text, and never split one thing in two to make more: a short section may be a single chunk.
 
 Return JSON only:
 {"chunks": [{"title": "2 to 6 words", "gist": "at most 20 plain words: what happened or what it is",
-  "kind": "context" | "cause" | "condition" | "event" | "actor" | "turn" | "result",
+  "kind": "context" | "idea" | "mechanism" | "example" | "finding" | "event" | "actor" | "result",
   "when": "a year or range if the text gives one, else \\"\\"",
   "who": ["the people, parties, republics or groups it's about, by short name"],
   "paras": [paragraph numbers it comes from]}]}
@@ -55,12 +57,14 @@ const RELATE = `Below are the chunks of one long page, each with an id. Say how 
 page as connected pieces instead of a long scroll.
 
 Return JSON only:
-{"links": [{"from": "id", "to": "id", "kind": "led to" | "in response to" | "part of" | "meanwhile" | "contrasts with",
+{"links": [{"from": "id", "to": "id", "kind": "causes" | "part of" | "example of" | "depends on" | "contrasts with",
   "why": "at most 10 words"}],
  "threads": [{"name": "2 to 5 words", "ids": ["id", ...]}]}
-- links: only relations the page itself states or plainly implies; no more than about 1.5 per chunk.
-  "led to" is cause to effect; "part of" is a piece of a larger event; "meanwhile" is at the same time elsewhere.
-- threads: 3 to 7 lines a reader could follow through the page (a republic, a person, the economy, the wars),
+- links: only relations the page itself states, in its own words ("because", "drives", "is an example of", "led to",
+  "unlike"). Coming next on the page is not a relation: the reading order is already shown, so never link two chunks
+  just because one follows the other. Fewer good links beat many guessed ones; most chunks have none.
+  "causes" is cause to effect; "part of" is a piece of something larger; "depends on" is needs-to-understand-first.
+- threads: 3 to 7 lines a reader could follow through the page (a place, a person, a process, a theme),
   each a few chunks in their order. A chunk may be in more than one thread.`;
 const t0 = Date.now();
 const rel = await chatJson<{ links: unknown[]; threads: unknown[] }>(llm, [

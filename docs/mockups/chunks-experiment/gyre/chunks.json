@@ -1,0 +1,857 @@
+[
+ {
+  "title": "Map of five major gyres",
+  "gist": "World map showing the five major ocean gyres in Pacific, Atlantic and Indian Oceans.",
+  "kind": "context",
+  "when": "",
+  "who": [],
+  "paras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "id": "c1",
+  "section": "(lead)"
+ },
+ {
+  "title": "Definition of ocean gyre",
+  "gist": "A gyre is a large circular system of surface currents driven by wind and the Coriolis effect.",
+  "kind": "idea",
+  "when": "",
+  "who": [
+   "oceanographers"
+  ],
+  "paras": [
+   10
+  ],
+  "id": "c2",
+  "section": "(lead)"
+ },
+ {
+  "title": "Wind-driven gyre formation",
+  "gist": "Prevailing easterlies and westerlies create wind stress curl, driving Ekman pumping and suction that shape gyres.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [],
+  "paras": [
+   12
+  ],
+  "id": "c3",
+  "section": "Formation"
+ },
+ {
+  "title": "Potential vorticity conservation",
+  "gist": "Gyres are asymmetric; conservation of potential vorticity in shallow water explains the weak interior flow.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [],
+  "paras": [
+   13,
+   14
+  ],
+  "id": "c4",
+  "section": "Formation"
+ },
+ {
+  "title": "Sverdrup balance explained",
+  "gist": "Ekman pumping forces weak equatorward interior flow; Harald Sverdrup quantified it in his 1947 paper.",
+  "kind": "mechanism",
+  "when": "1947",
+  "who": [
+   "Harald Sverdrup"
+  ],
+  "paras": [
+   15,
+   16,
+   17
+  ],
+  "id": "c5",
+  "section": "Formation"
+ },
+ {
+  "title": "Munk boundary layer profiles",
+  "gist": "Figure: velocity profiles show positive vorticity input only at a western boundary, the valid return flow.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Walter Munk"
+  ],
+  "paras": [
+   18,
+   19
+  ],
+  "id": "c6",
+  "section": "Formation"
+ },
+ {
+  "title": "Western intensification problem",
+  "gist": "Sverdrup lacks a return-flow mechanism; Stommel and Munk showed return flow is an intensified western boundary current.",
+  "kind": "idea",
+  "when": "",
+  "who": [
+   "Henry Stommel",
+   "Walter Munk"
+  ],
+  "paras": [
+   20,
+   21
+  ],
+  "id": "c7",
+  "section": "Formation"
+ },
+ {
+  "title": "Munk gyre circulation figure",
+  "gist": "Figure: sinusoidal winds drive a clockwise, westward-intensified circulation in a rectangular flat-bottomed basin.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Walter Munk"
+  ],
+  "paras": [
+   22,
+   23
+  ],
+  "id": "c8",
+  "section": "Formation"
+ },
+ {
+  "title": "Sidewall friction argument",
+  "gist": "Munk's sidewall friction admits two solutions; potential vorticity requires positive relative vorticity for northward flow.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "Walter Munk"
+  ],
+  "paras": [
+   24,
+   25,
+   26
+  ],
+  "id": "c9",
+  "section": "Formation"
+ },
+ {
+  "title": "Return flow always western",
+  "gist": "Only a western boundary frictional layer satisfies the vorticity condition, so return flow is a western boundary current.",
+  "kind": "finding",
+  "when": "",
+  "who": [],
+  "paras": [
+   27,
+   28
+  ],
+  "id": "c10",
+  "section": "Formation"
+ },
+ {
+  "title": "Five subtropical gyres, anticyclonic",
+  "gist": "Five major subtropical gyres exist; all rotate anticyclonically because of the Coriolis force.",
+  "kind": "idea",
+  "when": "",
+  "who": [
+   "North Atlantic Gyre",
+   "South Atlantic Gyre",
+   "Indian Ocean Gyre",
+   "North Pacific Gyre",
+   "South Pacific Gyre"
+  ],
+  "paras": [
+   30,
+   31
+  ],
+  "id": "c11",
+  "section": "Distribution"
+ },
+ {
+  "title": "Four currents of a subtropical gyre",
+  "gist": "Subtropical gyres typically comprise equatorial, western boundary, midlatitude eastward, and eastern boundary currents.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [],
+  "paras": [
+   31
+  ],
+  "id": "c12",
+  "section": "Distribution"
+ },
+ {
+  "title": "North Atlantic Gyre circulation",
+  "gist": "Gulf Stream, North Atlantic Current and Canary Current complete the gyre; Sargasso Sea sits at its center.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "North Atlantic Gyre",
+   "Gulf Stream",
+   "North Atlantic Current",
+   "Canary Current",
+   "Sargasso Sea"
+  ],
+  "paras": [
+   32,
+   33
+  ],
+  "id": "c13",
+  "section": "Distribution"
+ },
+ {
+  "title": "South Atlantic Gyre circulation",
+  "gist": "South Equatorial, Brazil, Antarctic Circumpolar and Benguela currents form the South Atlantic gyre.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "South Atlantic Gyre",
+   "Brazil Current",
+   "Benguela Current",
+   "Antarctic Circumpolar Current"
+  ],
+  "paras": [
+   34,
+   35
+  ],
+  "id": "c14",
+  "section": "Distribution"
+ },
+ {
+  "title": "Benguela Niño reduces productivity",
+  "gist": "Benguela Niño, the Atlantic analogue of El Niño, correlates with lower primary productivity in the Benguela upwelling zone.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "Benguela Current",
+   "Benguela upwelling zone"
+  ],
+  "paras": [
+   35
+  ],
+  "id": "c15",
+  "section": "Distribution"
+ },
+ {
+  "title": "Indian Ocean Gyre circulation",
+  "gist": "South Equatorial Current splits at Madagascar into Mozambique and East Madagascar currents, joining as the Agulhas.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Indian Ocean Gyre",
+   "Madagascar",
+   "Mozambique Current",
+   "Agulhas Current",
+   "West Australian Current"
+  ],
+  "paras": [
+   36,
+   37
+  ],
+  "id": "c16",
+  "section": "Distribution"
+ },
+ {
+  "title": "Agulhas leakage into the Atlantic",
+  "gist": "Some Agulhas water leaks into the Atlantic, with potentially important effects on global thermohaline circulation.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "Agulhas Current",
+   "Atlantic Ocean"
+  ],
+  "paras": [
+   37
+  ],
+  "id": "c17",
+  "section": "Distribution"
+ },
+ {
+  "title": "North Pacific Gyre circulation",
+  "gist": "Kuroshio, North Pacific, Alaska and California currents circulate the North Pacific Gyre, home to the Great Pacific Garbage Patch.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "North Pacific Gyre",
+   "Kuroshio Current",
+   "California Current",
+   "Alaska Current",
+   "Great Pacific Garbage Patch"
+  ],
+  "paras": [
+   38,
+   39
+  ],
+  "id": "c18",
+  "section": "Distribution"
+ },
+ {
+  "title": "South Pacific Gyre and Point Nemo",
+  "gist": "Huge South Pacific Gyre holds Point Nemo; remoteness makes it historically under sampled.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "South Pacific Gyre",
+   "Point Nemo",
+   "oceanographers"
+  ],
+  "paras": [
+   40,
+   41
+  ],
+  "id": "c19",
+  "section": "Distribution"
+ },
+ {
+  "title": "South Pacific garbage patch found 2016",
+  "gist": "South Pacific garbage patch discovered in 2016, far later than the North Pacific patch described in 1988.",
+  "kind": "finding",
+  "when": "1988–2016",
+  "who": [
+   "South Pacific Gyre",
+   "North Pacific Gyre"
+  ],
+  "paras": [
+   41
+  ],
+  "id": "c20",
+  "section": "Distribution"
+ },
+ {
+  "title": "Subpolar gyres: cyclonic, upwelling",
+  "gist": "Around 60° latitude subpolar gyres circulate cyclonically, driving Ekman suction and nutrient-rich upwelling.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "Aleutian Low",
+   "Icelandic Low",
+   "Antarctic Circumpolar Current",
+   "Weddell Gyre",
+   "Ross Gyre"
+  ],
+  "paras": [
+   42,
+   43
+  ],
+  "id": "c21",
+  "section": "Distribution"
+ },
+ {
+  "title": "North Atlantic Subpolar Gyre role",
+  "gist": "Counterclockwise North Atlantic Subpolar Gyre aids the ocean conveyor belt, redistributing heat and nutrients.",
+  "kind": "idea",
+  "when": "",
+  "who": [
+   "North Atlantic Subpolar Gyre",
+   "AMOC"
+  ],
+  "paras": [
+   44,
+   45,
+   46,
+   47
+  ],
+  "id": "c22",
+  "section": "Distribution"
+ },
+ {
+  "title": "Subpolar gyre and AMOC heat release",
+  "gist": "This gyre shapes AMOC, releasing northward ocean heat to the atmosphere and moderating northwest Europe's climate.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "AMOC",
+   "North Atlantic Current",
+   "Gulf Stream",
+   "Northwest Europe"
+  ],
+  "paras": [
+   48
+  ],
+  "id": "c23",
+  "section": "Distribution"
+ },
+ {
+  "title": "Ross Gyre overview",
+  "gist": "Clockwise Ross Gyre circles the Ross Sea, moving heat, nutrients and sea ice in the Southern Ocean.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Ross Gyre",
+   "Ross Sea",
+   "Antarctic Circumpolar Current"
+  ],
+  "paras": [
+   49,
+   50
+  ],
+  "id": "c24",
+  "section": "Distribution"
+ },
+ {
+  "title": "Ross Sea dense water production",
+  "gist": "Ross Sea mixing produces and exports dense water, controlling how close warm Circumpolar water gets to the shelf.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "Ross Sea",
+   "Antarctic Circumpolar Current"
+  ],
+  "paras": [
+   51
+  ],
+  "id": "c25",
+  "section": "Distribution"
+ },
+ {
+  "title": "Pressure anomalies reshape the Ross Gyre",
+  "gist": "Deepening southeast Pacific pressure expands the gyre northeastward; westward stress anomaly intensifies shelf throughflow.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "Ross Gyre",
+   "Amundsen-Bellingshausen seas"
+  ],
+  "paras": [
+   51
+  ],
+  "id": "c26",
+  "section": "Distribution"
+ },
+ {
+  "title": "Ross Gyre remains poorly sampled",
+  "gist": "Despite nearby McMurdo and Zuchelli stations, the Ross Gyre is among the world's least sampled gyres.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "Ross Gyre",
+   "McMurdo Station",
+   "Zuchelli Station"
+  ],
+  "paras": [
+   52
+  ],
+  "id": "c27",
+  "section": "Distribution"
+ },
+ {
+  "title": "Southern Ocean gyre locations map",
+  "gist": "Image showing the Weddell and Ross gyres and their distribution in the Southern Ocean.",
+  "kind": "context",
+  "when": "",
+  "who": [
+   "Weddell Gyre",
+   "Ross Gyre",
+   "Southern Ocean"
+  ],
+  "paras": [
+   53,
+   54
+  ],
+  "id": "c28",
+  "section": "Distribution"
+ },
+ {
+  "title": "Weddell Gyre overview",
+  "gist": "Clockwise Weddell Gyre moves heat, nutrients and marine life; understanding it matters for global climate.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Weddell Gyre",
+   "Weddell Sea",
+   "Southern Ocean"
+  ],
+  "paras": [
+   55,
+   56
+  ],
+  "id": "c29",
+  "section": "Distribution"
+ },
+ {
+  "title": "Weddell Gyre formation and extent",
+  "gist": "Formed by Circumpolar Current–shelf interactions, it spans the Weddell and Enderby abyssal plains south of 55–60°S.",
+  "kind": "mechanism",
+  "when": "1979",
+  "who": [
+   "Weddell Gyre",
+   "Antarctic Circumpolar Current",
+   "Deacon"
+  ],
+  "paras": [
+   57
+  ],
+  "id": "c30",
+  "section": "Distribution"
+ },
+ {
+  "title": "Beaufort Gyre freshwater reservoir",
+  "gist": "The Beaufort Gyre dominates the Canada Basin and is the Arctic's largest freshwater reservoir.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Beaufort Gyre",
+   "Canada Basin",
+   "Arctic Ocean"
+  ],
+  "paras": [
+   58,
+   59,
+   60,
+   61
+  ],
+  "id": "c31",
+  "section": "Distribution"
+ },
+ {
+  "title": "Wind stress stores Beaufort freshwater",
+  "gist": "Negative wind stress curl drives Ekman pumping, storing ~20,000 km³ of freshwater; gyre links to the Transpolar Drift.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "Beaufort Gyre",
+   "Transpolar Drift",
+   "sea ice pack"
+  ],
+  "paras": [
+   61
+  ],
+  "id": "c32",
+  "section": "Distribution"
+ },
+ {
+  "title": "Gyres differ in productivity",
+  "gist": "Gyres range from productive to unproductive; cyclonic gyres upwell via Ekman suction, anticyclonic ones downwell.",
+  "kind": "idea",
+  "when": "",
+  "who": [
+   "South Pacific Gyre",
+   "cyclonic gyres",
+   "anticyclonic gyres"
+  ],
+  "paras": [
+   62,
+   63,
+   64,
+   65
+  ],
+  "id": "c33",
+  "section": "Biogeochemistry"
+ },
+ {
+  "title": "Subtropical ocean deserts",
+  "gist": "Oligotrophic subtropical gyres are least productive per unit area, but cover 60% of ocean and contribute greatly overall.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "Subtropical gyres"
+  ],
+  "paras": [
+   66
+  ],
+  "id": "c34",
+  "section": "Biogeochemistry"
+ },
+ {
+  "title": "Subpolar gyres bloom seasonally",
+  "gist": "Ekman suction upwelling makes subpolar gyres productive; North Atlantic blooms and crashes, North Pacific barely blooms.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "Subpolar gyres",
+   "North Atlantic",
+   "North Pacific"
+  ],
+  "paras": [
+   67
+  ],
+  "id": "c35",
+  "section": "Biogeochemistry"
+ },
+ {
+  "title": "Nutrients and the RKR equation",
+  "gist": "Primary production needs nutrients and sunlight; the RKR equation gives photosynthesis ratios, nitrogen most limiting.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "Redfield",
+   "Ketchum",
+   "Richards"
+  ],
+  "paras": [
+   68,
+   69,
+   70,
+   71,
+   72,
+   73,
+   74,
+   75,
+   76
+  ],
+  "id": "c36",
+  "section": "Biogeochemistry"
+ },
+ {
+  "title": "Nitrogen fixation in subtropical gyres",
+  "gist": "Subtropical gyres get nitrate mainly from nitrogen-fixing bacteria, aided by vertical and lateral transport across fronts.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "Nitrogen-fixing bacteria",
+   "Subtropical gyres"
+  ],
+  "paras": [
+   77
+  ],
+  "id": "c37",
+  "section": "Biogeochemistry"
+ },
+ {
+  "title": "Iron-limited HNLC regions",
+  "gist": "Alaskan and Western Subarctic gyres are iron-limited and dust-fed, so nutrient-rich but low in chlorophyll.",
+  "kind": "idea",
+  "when": "",
+  "who": [
+   "Alaskan Gyre",
+   "Western Subarctic Gyre"
+  ],
+  "paras": [
+   78,
+   79
+  ],
+  "id": "c38",
+  "section": "Biogeochemistry"
+ },
+ {
+  "title": "North Atlantic Subpolar seasonality",
+  "gist": "This gyre draws down CO2, peaking in summer; spring productivity is unexpectedly low, possibly poor light use.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "North Atlantic Subpolar Gyre",
+   "phytoplankton"
+  ],
+  "paras": [
+   80,
+   81
+  ],
+  "id": "c39",
+  "section": "Biogeochemistry"
+ },
+ {
+  "title": "Five to six trophic levels",
+  "gist": "Gyres hold 5–6 trophic levels; small phytoplankton limit it, squid and small fish shuttle energy upward.",
+  "kind": "idea",
+  "when": "",
+  "who": [
+   "ommastrephidae",
+   "small fishes",
+   "oligotrophs"
+  ],
+  "paras": [
+   82,
+   83
+  ],
+  "id": "c40",
+  "section": "Biogeochemistry"
+ },
+ {
+  "title": "Indigenous TEK in Pacific",
+  "gist": "Polynesian traditional ecological knowledge is hard to define; networks now document indigenous climate and ocean observations.",
+  "kind": "context",
+  "when": "",
+  "who": [
+   "Indigenous Polynesian peoples",
+   "United Nations",
+   "Indigenous Knowledge Social Network",
+   "Igliniit project",
+   "Wales Inupiaq Sea Ice Directory"
+  ],
+  "paras": [
+   85
+  ],
+  "id": "c41",
+  "section": "Native Polynesian knowledge of ocean patterns"
+ },
+ {
+  "title": "Polynesian wayfinding by stars currents",
+  "gist": "Ancient Polynesian navigators used stars, winds and currents, knowing the flows forming the North Pacific Gyre.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Ancient Polynesians",
+   "Pacific navigators"
+  ],
+  "paras": [
+   86
+  ],
+  "id": "c42",
+  "section": "Native Polynesian knowledge of ocean patterns"
+ },
+ {
+  "title": "Māori ocean knowledge, TEK integration",
+  "gist": "Māori see sea as energy Tangaroa with rich navigation oral histories; research now merges this with Western science.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Māori",
+   "New Zealand researchers"
+  ],
+  "paras": [
+   87
+  ],
+  "id": "c43",
+  "section": "Native Polynesian knowledge of ocean patterns"
+ },
+ {
+  "title": "Gyres shape regional climate",
+  "gist": "Western gyre branches carry warm moist air to land; eastern boundary currents bring cold, dry climates.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "subtropical gyres",
+   "East China",
+   "Japan",
+   "California"
+  ],
+  "paras": [
+   90
+  ],
+  "id": "c44",
+  "section": "Threats"
+ },
+ {
+  "title": "Gyres drifting toward poles",
+  "gist": "Satellite and paleoclimate evidence shows major gyres moving toward higher latitudes under global warming.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "subtropical gyres",
+   "climate models"
+  ],
+  "paras": [
+   91
+  ],
+  "id": "c45",
+  "section": "Threats"
+ },
+ {
+  "title": "Acidification disrupts nutrient cycling",
+  "gist": "Acidifying water harms shell-building plankton and may slow nitrogen fixation, worsening gyre oligotrophy.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "planktonic foraminifera",
+   "pteropods",
+   "coccolithophores"
+  ],
+  "paras": [
+   92
+  ],
+  "id": "c46",
+  "section": "Threats"
+ },
+ {
+  "title": "Acidification cuts primary productivity",
+  "gist": "Acidification impairs plankton growth and reproduction, cutting the primary productivity larger marine species depend on.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "plankton",
+   "subtropical gyres"
+  ],
+  "paras": [
+   93
+  ],
+  "id": "c47",
+  "section": "Threats"
+ },
+ {
+  "title": "Overfishing disrupts gyre food webs",
+  "gist": "Heavy fishing in productive gyre zones collapses stocks, disrupts trophic dynamics, and can favor jellyfish.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "fishing fleets"
+  ],
+  "paras": [
+   94,
+   95
+  ],
+  "id": "c48",
+  "section": "Threats"
+ },
+ {
+  "title": "Deep-sea mining threatens abyss",
+  "gist": "Mining plumes, noise and pollution threaten abyssal gyre habitats that recover extremely slowly, if at all.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "deep-sea ecosystems"
+  ],
+  "paras": [
+   96,
+   97
+  ],
+  "id": "c49",
+  "section": "Threats"
+ },
+ {
+  "title": "Garbage patches of marine debris",
+  "gist": "Currents concentrate floating debris in gyre centers; patches hold plastics from microplastics to fishing nets.",
+  "kind": "mechanism",
+  "when": "",
+  "who": [
+   "human populations"
+  ],
+  "paras": [
+   98,
+   99,
+   100,
+   101,
+   102
+  ],
+  "id": "c50",
+  "section": "Threats"
+ },
+ {
+  "title": "Top ocean plastic emitters",
+  "gist": "UNEP estimates 46,000 plastic pieces per square mile; ten countries, mostly Asian, supply 90 percent.",
+  "kind": "finding",
+  "when": "",
+  "who": [
+   "UNEP",
+   "China",
+   "Indonesia",
+   "Philippines",
+   "Vietnam",
+   "Sri Lanka",
+   "Thailand",
+   "Egypt",
+   "Malaysia",
+   "Nigeria",
+   "Bangladesh"
+  ],
+  "paras": [
+   103
+  ],
+  "id": "c51",
+  "section": "Threats"
+ },
+ {
+  "title": "Named garbage patches worldwide",
+  "gist": "Great Pacific Patch holds 90 million tonnes; Atlantic, South Pacific and Indian patches also identified.",
+  "kind": "example",
+  "when": "",
+  "who": [
+   "Great Pacific Garbage Patch"
+  ],
+  "paras": [
+   104
+  ],
+  "id": "c52",
+  "section": "Threats"
+ }
+]
