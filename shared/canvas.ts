@@ -109,7 +109,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "outlineState" | "outlineError" | "span">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "mapProgress" | "outlineState" | "outlineError" | "span">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -952,7 +952,7 @@ export interface OutlineItem extends ItemState {
   kind: "outline";
   id: string;
   sourceId: string;
-  unit: "page" | "time";
+  unit: "page" | "time" | "para";
   /** The passages it covers ([from, to)), and where they start and end as pages or seconds; `to` is -1 until a whole source's length is known. */
   span: { from: number; to: number; atFrom: number; atTo?: number };
   under?: { outlineId: string; key: string };
@@ -964,13 +964,70 @@ export interface OutlineItem extends ItemState {
   h?: number;
   outlineState: "mapping" | "done" | "failed";
   outline?: Outline;
+  /** A linked page's map: the page cut into chunks along threads (instead of `outline`). */
+  chunked?: ChunkMap;
+  /** While a page is chunked: how many of its sections are done, and when the last one finished. */
+  mapProgress?: { done: number; of: number; at: string };
   outlineError?: string;
   author?: Actor;
   at: string;
 }
 
+/**
+ * One thing a page says that stands on its own (an idea, a mechanism, an event, a finding), as the
+ * page's own paragraphs: not a paragraph, and not rewritten. Its title and gist are only labels.
+ */
+export interface Chunk {
+  id: string;
+  title: string;
+  gist: string;
+  kind: string;
+  when?: string;
+  /** Its paragraphs, as `paragraphs(pageText)` numbers them. */
+  paras: number[];
+  /** The page's section it's in. */
+  section: string;
+}
+
+/** What the page itself says joins two chunks. */
+export const CHUNK_LINKS = ["causes", "part of", "example of", "depends on", "contrasts with"] as const;
+export type ChunkLinkKind = (typeof CHUNK_LINKS)[number];
+export interface ChunkLink {
+  from: string;
+  to: string;
+  kind: ChunkLinkKind;
+  why: string;
+}
+
+/** A line a reader can follow through the page, across its sections: some of its chunks, in order. */
+export interface ChunkThread {
+  name: string;
+  ids: string[];
+}
+
+/** A long page read as chunks along threads, so it's connected pieces instead of one long scroll. */
+export interface ChunkMap {
+  what: { name: string; words: string };
+  chunks: Chunk[];
+  links: ChunkLink[];
+  threads: ChunkThread[];
+}
+
+/** The chunk a paragraph of the page is in, or the nearest one before it. */
+export function chunkAt(map: ChunkMap, para: number): string | null {
+  let best: { id: string; d: number } | null = null;
+  for (const c of map.chunks)
+    for (const p of c.paras) {
+      if (p === para) return c.id;
+      if (p < para && (!best || para - p < best.d)) best = { id: c.id, d: para - p };
+    }
+  return best && best.d <= 3 ? best.id : null;
+}
+
 /** How wide a map is drawn. */
 export const OUTLINE_WIDTH = 980;
+/** How wide a linked page's map is drawn: a thread's chunks run across it. */
+export const CHUNK_MAP_WIDTH = 1500;
 
 /** A label's key on its map: "why-0", "what", "step-2", "lands". */
 export function outlineLabels(o: Outline): { key: string; label: OutlineLabel }[] {

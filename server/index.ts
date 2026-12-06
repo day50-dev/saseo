@@ -7,7 +7,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -27,6 +27,7 @@ import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
+import { chunkPage } from "./chunks.ts";
 import { mapOutline } from "./outline.ts";
 import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
@@ -1597,26 +1598,28 @@ app.post("/api/canvases/:cid/outlines", async (c) => {
   const b = (await c.req.json()) as { sourceId?: string; x?: number; y?: number };
   const { items } = await store.getState();
   const source = items.find((i) => i.id === b.sourceId && !i.hidden);
-  if (source?.kind !== "image" || !(source.doc || source.video)) return c.json({ error: "Only a PDF or a video can be mapped." }, 400);
-  const made = items.find((i): i is OutlineItem => i.kind === "outline" && !i.hidden && i.sourceId === source.id && !i.under);
+  // A linked page's reading is mapped as chunks along threads; a PDF or a video by its shape.
+  const page = source?.kind === "card" && source.origin?.kind === "page" && !source.origin.doc && !!source.pageText;
+  if (!page && (source?.kind !== "image" || !(source.doc || source.video))) return c.json({ error: "Only a linked page, a PDF or a video can be mapped." }, 400);
+  const made = items.find((i): i is OutlineItem => i.kind === "outline" && !i.hidden && i.sourceId === source!.id && !i.under);
   if (made) return c.json({ outline: made });
   const outline: OutlineItem = {
     kind: "outline",
     id: newId(),
-    sourceId: source.id,
-    unit: source.doc ? "page" : "time",
+    sourceId: source!.id,
+    unit: source!.kind === "card" ? "para" : source!.doc ? "page" : "time",
     span: { from: 0, to: -1, atFrom: 0 },
-    title: source.doc?.title ?? source.video?.title ?? source.name,
+    title: source!.kind === "card" ? (source!.origin?.title ?? source!.subject ?? "") : (source!.doc?.title ?? source!.video?.title ?? source!.name),
     // Beside the source, past its reading if it has one.
-    x: Number.isFinite(b.x) ? Math.round(b.x!) : Math.max(source.x + source.w, ...items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === source.id).map((r) => r.x + r.w)) + 100,
-    y: Number.isFinite(b.y) ? Math.round(b.y!) : source.y,
-    w: OUTLINE_WIDTH,
+    x: Number.isFinite(b.x) ? Math.round(b.x!) : Math.max(source!.x + source!.w, ...items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === source!.id).map((r) => r.x + r.w)) + 100,
+    y: Number.isFinite(b.y) ? Math.round(b.y!) : source!.y,
+    w: source!.kind === "card" ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH,
     outlineState: "mapping",
     ...(actor.getStore() ? { author: actor.getStore() } : {}),
     at: new Date().toISOString(),
   };
   await store.add(outline);
-  void mapOutline(store, outline.id);
+  void (outline.unit === "para" ? chunkPage(store, outline.id) : mapOutline(store, outline.id));
   return c.json({ outline });
 });
 
@@ -1659,8 +1662,8 @@ app.post("/api/canvases/:cid/outlines/:id/retry", async (c) => {
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const item = await store.findItem(c.req.param("id"));
   if (item?.kind !== "outline") return c.json({ error: "unknown map" }, 404);
-  await store.update(item.id, { outlineState: "mapping", outlineError: undefined });
-  void mapOutline(store, item.id);
+  await store.update(item.id, { outlineState: "mapping", outlineError: undefined, mapProgress: undefined });
+  void (item.unit === "para" ? chunkPage(store, item.id) : mapOutline(store, item.id));
   return c.json({ ok: true });
 });
 

@@ -40,6 +40,17 @@ before(async () => {
         explained("mcard", "Huzita axioms", 500, 900, { parentId: "mreg" }),
       ],
     },
+    {
+      id: "chnk0001",
+      name: "A page in chunks",
+      items: [
+        explained("pg", "Ocean gyre", 0, 0, {
+          origin: { kind: "page", url: "https://example.org/gyre", site: "example.org", title: "Ocean gyre" },
+          pageText: "Gyres are big circles of current.\n\n## Formation\n\nWind twists the surface and pumps water down.\n\nSverdrup balance gives a slow interior flow.\n\n## Plastic\n\nCurrents gather plastic in the middle of a gyre.\n\nTen countries emit most of it.",
+        }),
+        explained("pc", "Plastic gathering", 0, 1400, { parentId: "pg", selection: "gather plastic in the middle" }),
+      ],
+    },
     { id: "ink00001", name: "Ink", items: [explained("k1", "Drawn on", 0, 0)] },
     {
       id: "spot0001",
@@ -1056,6 +1067,51 @@ describe("F-MAP: a source's own shape, mapped beside it", () => {
       await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 20, y: 120, scale: 0.5 })));
       await p.goto(`${s.url}/c/omap0001`);
       await p.locator(".outline-item .ol-label").first().waitFor();
+      await p.waitForTimeout(600);
+      await p.screenshot({ path: process.env.SHOT });
+    }
+    await p.context().close();
+  });
+});
+
+describe("F-CHUNKS: a linked page in chunks, along threads", () => {
+  test("Map it cuts the page into chunks of its own words, along threads; your card lights its chunk; what joins two threads is drawn", async () => {
+    llm.on(/You cut one section of a long page/, (a) =>
+      /Section: Formation/.test(a.user)
+        ? { chunks: [{ title: "Wind pumps water", gist: "Wind twists the surface", kind: "mechanism", paras: [2] }, { title: "Sverdrup balance", gist: "A slow interior flow", kind: "mechanism", paras: [3] }] }
+        : /Section: Plastic/.test(a.user)
+          ? { chunks: [{ title: "Plastic gathers", gist: "In the middle", kind: "finding", paras: [5] }, { title: "Who emits it", gist: "Ten countries", kind: "finding", paras: [6] }] }
+          : { chunks: [{ title: "Big circles", gist: "What a gyre is", kind: "idea", paras: [0] }] },
+    );
+    llm.on(/Say how they relate/, {
+      what: { name: "Ocean gyres", words: "Big circles of current" },
+      links: [{ from: "c2", to: "c4", kind: "causes", why: "pumping gathers it" }],
+      threads: [{ name: "The theory", ids: ["c1", "c2", "c3"] }, { name: "Plastic", ids: ["c4", "c5"] }],
+    });
+    const p = await open("/c/chnk0001", 1600, 1000);
+    await p.locator(".map-it-btn").first().click();
+    const map = p.locator(".outline-item.chunk-map");
+    await map.locator(".cm-thread").nth(1).waitFor({ timeout: 15000 });
+    assert.equal(await map.locator(".cm-what .ol-name").textContent(), "Ocean gyres");
+    assert.deepEqual(await map.locator(".cm-thread-tag").evaluateAll((ts) => ts.map((t) => t.firstChild!.textContent)), ["The theory", "Plastic"]);
+    assert.deepEqual(await map.locator(".cm-thread").nth(0).locator(".cm-title").allTextContents(), ["Big circles", "Wind pumps water", "Sverdrup balance"]);
+    assert.ok((await map.locator(".sem-story").count()) >= 3, "story arrows along each thread");
+    // What the page says joins the two threads.
+    await map.locator(".cm-cross").first().waitFor();
+    assert.equal(await map.locator(".cm-cross-why").first().textContent(), "pumping gathers it");
+    // The card asked from the page's words about plastic lights that chunk.
+    await map.locator('.cm-chunk.lit[data-chunk="c4"]').waitFor();
+    assert.match((await map.locator('.cm-chunk[data-chunk="c4"] .cm-from').textContent())!, /Your card/);
+    // A chunk opens onto the page's own words.
+    await map.locator('.cm-chunk[data-chunk="c2"] .cm-title').click();
+    assert.equal(await map.locator('.cm-chunk[data-chunk="c2"] .cm-words').textContent(), "Wind twists the surface and pumps water down.");
+    // Asked again, it's the same map; and the same page is chunked once for everyone.
+    await p.locator(".map-it-btn", { hasText: "Its map" }).evaluate((b: HTMLElement) => b.click());
+    assert.equal((await state("chnk0001")).filter((i) => i.kind === "outline").length, 1);
+    if (process.env.SHOT) {
+      await p.evaluate(() => localStorage.setItem("librarian.view.chnk0001", JSON.stringify({ x: 20, y: 60, scale: 0.6 })));
+      await p.goto(`${s.url}/c/chnk0001`);
+      await p.locator(".cm-thread").first().waitFor();
       await p.waitForTimeout(600);
       await p.screenshot({ path: process.env.SHOT });
     }

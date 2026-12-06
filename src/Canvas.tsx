@@ -6,7 +6,7 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -563,7 +563,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // was boxed on; a card asked from another card came from wherever that one did.
   const outlineLit = useMemo(() => {
     const out = new Map<string, Record<string, string[]>>();
-    if (!outlines.some((m) => m.outline)) return out;
+    if (!outlines.some((m) => m.outline || m.chunked)) return out;
     const mapped = new Set(outlines.map((m) => m.sourceId));
     const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
     const paras = new Map<string, string[]>();
@@ -574,13 +574,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       for (let hop = 0; hop < 60; hop++) {
         const p = byId.get(c.parentId);
         if (!p) return null;
-        if (p.kind === "card" && p.origin?.kind === "page" && p.origin.doc && mapped.has(p.origin.doc) && p.pageText) {
+        // A PDF's reading stands for the PDF; a linked page's reading is mapped itself.
+        const sourceOf = p.kind === "card" && p.origin?.kind === "page" && p.pageText ? (p.origin.doc ?? p.id) : null;
+        if (p.kind === "card" && sourceOf && mapped.has(sourceOf) && p.pageText) {
           const words = norm(c.mark?.text ?? c.selection ?? "");
           if (!words) return null;
           let ps = paras.get(p.id);
           if (!ps) paras.set(p.id, (ps = paragraphs(p.pageText).map(norm)));
           const i = ps.findIndex((x) => x.includes(words));
-          return i >= 0 ? { sourceId: p.origin.doc, from: i } : null;
+          return i >= 0 ? { sourceId: sourceOf, from: i } : null;
         }
         if (p.kind === "region") return fromImage(byId.get(p.imageId));
         if (p.kind === "image") return fromImage(p);
@@ -597,7 +599,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       let best: { m: OutlineItem; key: string; d: number } | null = null;
       for (const m of outlines) {
         if (m.sourceId !== where.sourceId) continue;
-        const key = labelAt(m, where);
+        const key = m.chunked ? (where.from === undefined ? null : chunkAt(m.chunked, where.from)) : labelAt(m, where);
         const d = depth(m);
         if (key && (!best || d > best.d)) best = { m, key, d };
       }
@@ -864,9 +866,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * Renders the chosen pages of a paper and lays them side by side, starting at `at` (or near the
    * middle of the view). One step to undo, however many pages.
    */
+  // An example that maps its page does so once the page has been read.
+  const [mapWhenRead, setMapWhenRead] = useState<string | null>(null);
   const tryExample = async (ex: Example) => {
     try {
-      await runExample(ex, (input) => startFrom(input).then(() => {}), (paper, pages) => addPaperPages(paper, pages));
+      await runExample(
+        ex,
+        (input) => startFrom(input).then((id) => ex.map && id && setMapWhenRead(id)),
+        (paper, pages) => addPaperPages(paper, pages),
+      );
     } catch (e) {
       setError(`Couldn't start the example: ${e}`);
     }
@@ -2089,17 +2097,31 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
     ...outlines.map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
   ];
+  useEffect(() => {
+    if (!mapWhenRead) return;
+    const c = byId.get(mapWhenRead);
+    if (c?.kind !== "card" || c.hidden) return void setMapWhenRead(null);
+    if (!c.pageText) return;
+    setMapWhenRead(null);
+    void mapIt(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapWhenRead, byId]);
+  /** A linked page's paragraphs, as its map's chunks number them. */
+  const pageParas = (id: string) => {
+    const c = byId.get(id);
+    return c?.kind === "card" && c.pageText ? paragraphs(c.pageText) : [];
+  };
   /** A map's height before it's drawn: about what one comes to. */
   const MAP_H = 720;
 
-  const mapIt = async (img: ImageItem) => {
+  const mapIt = async (img: ImageItem | CardItem) => {
     const made = outlines.find((m) => m.sourceId === img.id && !m.under);
     if (made) return follow(made.id);
     try {
       // Beside the source, past its reading if it has one, wherever there's room.
       const reading = cards.filter((c) => c.origin?.kind === "page" && c.origin.doc === img.id);
       const x = Math.max(img.x + img.w, ...reading.map((r) => r.x + r.w)) + 100;
-      const at = freeSpot(taken, { x, y: img.y, w: OUTLINE_WIDTH, h: MAP_H });
+      const at = freeSpot(taken, { x, y: img.y, w: img.kind === "card" ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH, h: MAP_H });
       const { outline } = await api.mapSource(img.id, at.x, at.y);
       added("map", [outline.id]);
       await refresh();
@@ -2561,7 +2583,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       return [<path key={`ol-${m.id}`} d={`M${from.x} ${from.y} C${from.x} ${my} ${to.x} ${my} ${to.x} ${to.y}`} className={`connector outline-line${lit ? " lit" : ""}`} />];
     }
     const src = byId.get(m.sourceId);
-    if (src?.kind !== "image") return [];
+    if (src?.kind !== "image" && src?.kind !== "card") return [];
     const from = { x: src.x + src.w, y: src.y + 40 };
     const to = { x: m.x, y: m.y + 22 };
     const mx = (from.x + to.x) / 2;
@@ -3059,6 +3081,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onRetry={() => void api.retryOutline(m.id).then(refresh, (e) => setError(`Couldn't map it: ${e}`))}
               onRemove={() => remove(m.id, "remove map")}
               onFocusCard={follow}
+              paras={m.unit === "para" ? pageParas(m.sourceId) : undefined}
             />
           ))}
           {/* Map it: a PDF's or a video's own shape, beside it. */}
@@ -3075,6 +3098,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onClick={() => void mapIt(img)}
               >
                 {outlines.some((m) => m.sourceId === img.id && !m.under) ? "Its map" : "Map it"}
+              </button>
+            ))}
+          {/* A linked page's map: the page cut into chunks along threads. */}
+          {cards
+            .filter((c) => c.origin?.kind === "page" && !c.origin.doc && !!c.pageText && !c.collapsed && !folded.has(c.id))
+            .map((c) => (
+              <button
+                key={`map-${c.id}`}
+                type="button"
+                className="secondary map-it-btn"
+                style={{ left: c.x, top: c.y + cardHeight(c) + 12 }}
+                title={outlines.some((m) => m.sourceId === c.id) ? "Go to its map" : "Map it: the page in chunks, along the threads that run through it"}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => void mapIt(c)}
+              >
+                {outlines.some((m) => m.sourceId === c.id) ? "Its map" : "Map it"}
               </button>
             ))}
           {sourceSpots.length > 0 && <svg className="connectors source-spots">{sourceSpots}</svg>}

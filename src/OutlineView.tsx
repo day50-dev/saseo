@@ -3,6 +3,7 @@
 // lands). The reader's cards light the labels they came from; a step opens onto its own map.
 import { useLayoutEffect, useRef, useState } from "react";
 import type { OutlineItem, OutlineLabel } from "../shared/canvas.ts";
+import { ChunkMapView } from "./ChunkMapView.tsx";
 import { withMath } from "./MathText.tsx";
 
 const clock = (t: number) => {
@@ -41,6 +42,8 @@ export function OutlineView(props: {
   onRetry: () => void;
   onRemove: () => void;
   onFocusCard: (id: string) => void;
+  /** For a linked page's map: the page's paragraphs, which its chunks are made of. */
+  paras?: string[];
 }) {
   const { item, lit } = props;
   const o = item.outline;
@@ -139,7 +142,9 @@ export function OutlineView(props: {
     );
   };
 
-  const stale = item.outlineState === "mapping" && Date.now() - Date.parse(item.at) > 4 * 60_000;
+  // A page's chunks come section by section: it's stuck only when no section has finished for a while.
+  const since = item.mapProgress?.at ?? item.at;
+  const stale = item.outlineState === "mapping" && Date.now() - Date.parse(since) > (item.unit === "para" ? 8 : 4) * 60_000;
   const range =
     item.span.to <= 0 || !item.under
       ? ""
@@ -153,7 +158,7 @@ export function OutlineView(props: {
   return (
     <div
       ref={root}
-      className={`outline-item${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}`}
+      className={`outline-item${item.unit === "para" ? " chunk-map" : ""}${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}`}
       data-outline-id={item.id}
       style={{ left: item.x, top: item.y, width: item.w, zIndex: props.z }}
     >
@@ -165,12 +170,21 @@ export function OutlineView(props: {
           ×
         </button>
       </div>
-      {item.outlineState === "mapping" && !stale && <p className="muted small ol-status">Mapping it from the source’s own text…</p>}
+      {item.outlineState === "mapping" && !stale && (
+        <p className="muted small ol-status">
+          {item.unit !== "para"
+            ? "Mapping it from the source’s own text…"
+            : item.mapProgress && item.mapProgress.done >= item.mapProgress.of - 1
+              ? "Finding how the chunks connect…"
+              : `Cutting it into chunks, section by section${item.mapProgress ? `: ${item.mapProgress.done} of ${item.mapProgress.of - 1}` : ""}…`}
+        </p>
+      )}
       {(item.outlineState === "failed" || stale) && (
         <p className="fail small ol-status">
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
         </p>
       )}
+      {item.chunked && <ChunkMapView map={item.chunked} paras={props.paras ?? []} lit={lit} onFocusCard={props.onFocusCard} onHeight={() => {}} />}
       {o && (
         <div className="ol-body">
           <div className="ol-top">

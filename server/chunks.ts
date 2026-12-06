@@ -1,0 +1,183 @@
+// A linked page read as chunks along threads. A long page (a Wikipedia article that goes on and on)
+// is cut, section by section, into chunks that each stand on their own, as the page's own
+// paragraphs; then the chunks are related, only where the page itself joins them, and gathered
+// into threads a reader could follow across the sections. Kept per text, so the same page is
+// chunked once for everyone.
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { CHUNK_LINKS, type Chunk, type ChunkLink, type ChunkMap, type ChunkThread, headingOf, paragraphs } from "../shared/canvas.ts";
+import { type CanvasStore, DATA_DIR } from "./canvas.ts";
+import { loadConfig } from "./config.ts";
+import { chatJson } from "./llm.ts";
+
+const DIR = path.join(DATA_DIR, "chunks");
+/** Bumped when chunking changes enough that kept maps should be made again. */
+const FORMAT = 1;
+
+/** A page's top-level sections, as paragraph ranges; what comes before the first is its lead. */
+export function pageSections(paras: string[]): { title: string; from: number; to: number }[] {
+  const out: { title: string; from: number; to: number }[] = [];
+  paras.forEach((p, i) => {
+    const h = headingOf(p);
+    if (h?.level !== 2) return;
+    if (out.length) out.at(-1)!.to = i;
+    else if (i > 0) out.push({ title: "", from: 0, to: i });
+    out.push({ title: h.text, from: i, to: paras.length });
+  });
+  if (!out.length) out.push({ title: "", from: 0, to: paras.length });
+  return out.filter((s) => !/^(see also|references|citations|sources|notes|further reading|external links|bibliography)\b/i.test(s.title));
+}
+
+/** Pictures and captions aren't what a page says: they go along with the chunk they sit in. */
+const isPicture = (p: string) => /^!\[[^\]]*\]\(/.test(p);
+
+const CHUNK = `You cut one section of a long page into chunks a reader can take one at a time.
+A chunk is one thing that stands on its own: an idea, a mechanism, an example, a finding, an event, a person's part
+in it. Not a paragraph: a chunk may be part of a paragraph or span several. Make about one chunk for every 1,500
+characters of text, and never split one thing in two to make more: a short section may be a single chunk.
+Pictures and their captions are never chunks of their own.
+
+Return JSON only:
+{"chunks": [{"title": "2 to 6 words", "gist": "at most 20 plain words: what it says",
+  "kind": "context" | "idea" | "mechanism" | "example" | "finding" | "event" | "actor" | "result",
+  "when": "a year or range if the text gives one, else \\"\\"",
+  "paras": [paragraph numbers it comes from]}]}
+Use only what the text says.`;
+
+const RELATE = `Below are the chunks of one long page, each with an id. Say how they relate, so a reader can see the
+page as connected pieces instead of a long scroll.
+
+Return JSON only:
+{"what": {"name": "2 to 6 words", "words": "at most 16 plain words: what the page is about"},
+ "links": [{"from": "id", "to": "id", "kind": "causes" | "part of" | "example of" | "depends on" | "contrasts with",
+  "why": "at most 10 words"}],
+ "threads": [{"name": "2 to 5 words", "ids": ["id", ...]}]}
+- links: only relations the page itself states, in its own words ("because", "drives", "is an example of", "led to",
+  "unlike"). Coming next on the page is not a relation: the reading order is already shown, so never link two chunks
+  just because one follows the other. Fewer good links beat many guessed ones; most chunks have none.
+  "causes" is cause to effect; "part of" is a piece of something larger; "depends on" is needs-to-understand-first.
+- threads: 3 to 7 lines a reader could follow through the page (a place, a person, a process, a theme),
+  each a few chunks in their order. A chunk may be in more than one thread.`;
+
+const str = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
+
+/** The model's chunks for one section made sound: named, from paragraphs inside the section. */
+export function cleanChunks(raw: unknown, from: number, to: number, section: string, startId: number): Chunk[] {
+  const list = raw && typeof raw === "object" && Array.isArray((raw as { chunks?: unknown }).chunks) ? (raw as { chunks: unknown[] }).chunks : [];
+  const out: Chunk[] = [];
+  for (const v of list.slice(0, 30)) {
+    const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+    const title = str(o.title, 80);
+    const paras = [...new Set((Array.isArray(o.paras) ? o.paras : []).map(Number).filter((n) => Number.isInteger(n) && n >= from && n < to))].sort((a, b) => a - b);
+    if (!title || !paras.length) continue;
+    const when = str(o.when, 40);
+    out.push({ id: `c${startId + out.length}`, title, gist: str(o.gist, 200), kind: str(o.kind, 20) || "idea", ...(when ? { when } : {}), paras, section });
+  }
+  return out;
+}
+
+/** Links and threads made sound: only between chunks there are, of the known kinds; threads of two or more. */
+export function cleanRelations(raw: unknown, chunks: Chunk[]): Pick<ChunkMap, "what" | "links" | "threads"> {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const ids = new Set(chunks.map((c) => c.id));
+  const seen = new Set<string>();
+  const links: ChunkLink[] = [];
+  for (const v of Array.isArray(r.links) ? r.links : []) {
+    const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+    const from = str(o.from, 20);
+    const to = str(o.to, 20);
+    const kind = str(o.kind, 20) as ChunkLink["kind"];
+    if (!ids.has(from) || !ids.has(to) || from === to || !CHUNK_LINKS.includes(kind) || seen.has(`${from} ${to}`)) continue;
+    seen.add(`${from} ${to}`);
+    links.push({ from, to, kind, why: str(o.why, 90) });
+  }
+  const order = new Map(chunks.map((c, i) => [c.id, i]));
+  const threads: ChunkThread[] = [];
+  for (const v of Array.isArray(r.threads) ? r.threads : []) {
+    const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+    const name = str(o.name, 60);
+    const its = [...new Set((Array.isArray(o.ids) ? o.ids : []).map((x) => str(x, 20)).filter((x) => ids.has(x)))].sort((a, b) => order.get(a)! - order.get(b)!);
+    if (name && its.length >= 2) threads.push({ name, ids: its });
+  }
+  // Threads in the order the page starts them.
+  threads.sort((a, b) => order.get(a.ids[0])! - order.get(b.ids[0])!);
+  const w = (r.what && typeof r.what === "object" ? r.what : {}) as Record<string, unknown>;
+  return { what: { name: str(w.name, 80), words: str(w.words, 200) }, links: links.slice(0, Math.ceil(chunks.length * 1.5)), threads: threads.slice(0, 8) };
+}
+
+const keyOf = (text: string) => createHash("sha1").update(`${FORMAT}\n${text}`).digest("hex");
+
+async function kept(text: string): Promise<ChunkMap | null> {
+  try {
+    return JSON.parse(await readFile(path.join(DIR, `${keyOf(text)}.json`), "utf8")) as ChunkMap;
+  } catch {
+    return null;
+  }
+}
+
+async function keep(text: string, map: ChunkMap): Promise<void> {
+  await mkdir(DIR, { recursive: true });
+  const file = path.join(DIR, `${keyOf(text)}.json`);
+  await writeFile(`${file}.tmp`, JSON.stringify(map));
+  await rename(`${file}.tmp`, file);
+}
+
+/** Two sections at a time: quicker, without crowding a shared model. */
+const AT_ONCE = 2;
+
+/** Chunks the linked page a map is of, and relates the chunks: the map is done when both are. */
+export async function chunkPage(store: CanvasStore, id: string): Promise<void> {
+  const fail = (why: string) => store.update(id, { outlineState: "failed", outlineError: why });
+  try {
+    const item = await store.findItem(id);
+    if (item?.kind !== "outline") return;
+    const source = await store.findItem(item.sourceId);
+    if (source?.kind !== "card" || !source.pageText) return void (await fail("The page this maps isn't on the canvas any more."));
+    const text = source.pageText;
+    const already = await kept(text);
+    if (already) return void (await store.update(id, { chunked: already, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
+    const paras = paragraphs(text);
+    const sections = pageSections(paras).filter((s) => paras.slice(s.from, s.to).some((p) => !headingOf(p) && !isPicture(p)));
+    if (!sections.length) return void (await fail("There's no text here to map."));
+    const llm = (await loadConfig()).llm;
+    const title = source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "");
+    const found: Chunk[][] = new Array(sections.length);
+    let done = 0;
+    await store.update(id, { mapProgress: { done, of: sections.length + 1, at: new Date().toISOString() } });
+    let next = 0;
+    const work = async () => {
+      while (next < sections.length) {
+        const i = next++;
+        const s = sections[i];
+        const body = paras
+          .slice(s.from, s.to)
+          .map((p, k) => [s.from + k, p] as const)
+          .filter(([, p]) => !isPicture(p))
+          .map(([n, p]) => `[${n}] ${p}`)
+          .join("\n");
+        const raw = await chatJson<unknown>(llm, [
+          { role: "system", content: CHUNK },
+          { role: "user", content: `Page: ${title}\nSection: ${s.title || "(its opening)"}\n\n${body}` },
+        ]);
+        found[i] = cleanChunks(raw, s.from, s.to, s.title, 0);
+        done++;
+        await store.update(id, { mapProgress: { done, of: sections.length + 1, at: new Date().toISOString() } });
+      }
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, work));
+    // Numbered in the page's order, once every section is in.
+    const chunks = found.flat().map((c, i) => ({ ...c, id: `c${i + 1}` }));
+    if (!chunks.length) return void (await fail("Couldn't cut it into chunks. Try again?"));
+    const raw = await chatJson<unknown>(llm, [
+      { role: "system", content: RELATE },
+      { role: "user", content: `Page: ${title}\n\n${chunks.map((c) => `${c.id} [${c.section || "opening"}] (${c.kind}${c.when ? `, ${c.when}` : ""}) ${c.title}: ${c.gist}`).join("\n")}` },
+    ]);
+    const rel = cleanRelations(raw, chunks);
+    const map: ChunkMap = { ...rel, what: rel.what.name ? rel.what : { name: title, words: "" }, chunks };
+    await keep(text, map);
+    await store.update(id, { chunked: map, outlineState: "done", outlineError: undefined, mapProgress: undefined });
+  } catch (err) {
+    await fail(`Couldn't map it: ${err instanceof Error ? err.message : err}`);
+  }
+}

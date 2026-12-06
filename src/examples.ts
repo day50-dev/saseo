@@ -10,6 +10,8 @@ export interface Example {
   /** A link or question to start from, or an arXiv paper and the pages to add. */
   input?: string;
   arxiv?: { id: string; pages: string };
+  /** Map the page once it's read: a long page shown as chunks along threads. */
+  map?: boolean;
 }
 
 // Topics with a very large body of teaching material behind them (textbooks, course notes,
@@ -53,6 +55,14 @@ export const EXAMPLES: Example[] = [
     input:
       "How does the synaptic vesicle cycle work: how does a vesicle fuse with the membrane to release neurotransmitter, and how is it pulled back and refilled?",
   },
+  // A long page with theory, observation, life and politics in it, mapped as chunks along threads.
+  {
+    key: "chunks",
+    kind: "Oceanography · a long page, mapped",
+    title: "Ocean gyres: the theory, the life in them, and the plastic",
+    input: "https://en.wikipedia.org/wiki/Ocean_gyre",
+    map: true,
+  },
   // Pictures: a gallery of the paintings, oldest first, beside what changed and how to look.
   {
     key: "art",
@@ -67,10 +77,10 @@ export const exampleByKey = (key: string | null) => EXAMPLES.find((e) => e.key =
 /** Starts a canvas from an example: reads the link or asks the question, or adds the paper's pages. */
 export async function runExample(
   ex: Example,
-  start: (input: string) => Promise<void>,
+  start: (input: string) => Promise<unknown>,
   addPaper: (paper: Paper, pages: string) => Promise<void>,
 ): Promise<void> {
-  if (ex.input) return start(ex.input);
+  if (ex.input) return void (await start(ex.input));
   if (!ex.arxiv) return;
   const { papers } = await searchArxiv(ex.arxiv.id);
   if (!papers[0]) throw new Error("arXiv didn't find the example paper");
