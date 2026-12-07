@@ -18,7 +18,8 @@ user settles something new of this weight, add it here, in their terms, with the
    piece is and how it relates. Working the canvas (growing, descending, zooming out, checking against sources,
    keeping the record) is how someone comes to know a thing. (2026-12-07)
 2b. **Ontology, epistemology, pedagogy.** The grammar works at three levels:
-   - **Ontology**, a type system: what kind of thing each piece is and how it relates. A wrong type is a
+   - **Ontology**, a form of semiotics here: a richly typed language of relationships, where the signs (shapes,
+     placement) carry the types. (2026-12-07) A type system: what kind of thing each piece is and how it relates. A wrong type is a
      grammatical error. Slobodan Milošević given "Why it exists" and "What it is" is an ontological error: a
      person is a role in the dynamics of Yugoslavia's breakup, not a concept with a reason to exist.
      (2026-11-25)
