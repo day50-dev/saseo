@@ -137,6 +137,7 @@ before(async () => {
             ],
           },
         } as OutlineItem,
+        explained("under", "Under the map", 900, 40),
       ],
     },
     {
@@ -1161,6 +1162,13 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
     await t14.locator(":scope > .grown-story").waitFor();
     assert.ok((await map.locator('[data-chunk="Lemma 3"]').boundingBox())!.y < (await map.locator('[data-chunk="Theorem 14"]').boundingBox())!.y);
     assert.match((await map.locator('[data-chunk="Lemma 3"] .cm-from').textContent())!, /proved 2 ways/);
+    // A card the machine placed where the map is drawn moves down past it, and again as the map grows.
+    const clear = async () => {
+      const m = (await map.boundingBox())!;
+      const c = (await p.locator(cardSel("under")).boundingBox())!;
+      return c.y >= m.y + m.height;
+    };
+    await until(clear, 5000, "the card moved down past the opened map");
     await map.locator('[data-chunk="Theorem 14"] .pm-open', { hasText: "Fold" }).click();
     await until(async () => (await map.locator('[data-chunk="Lemma 3"]').count()) === 0, 3000, "folded again");
     // The prose around it, and what the paper doesn't tie to the main result, as facts under their tags.

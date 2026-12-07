@@ -232,6 +232,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // so a selection is answered at once rather than after the server replies.
   const [expected, setExpected] = useState<Pending[]>([]);
   const [heights, setHeights] = useState<Record<string, number>>({});
+  /** Maps' widths as drawn: a paper's map grows wider as it's opened. */
+  const [widths, setWidths] = useState<Record<string, number>>({});
   // A note being written, not yet saved: where it goes and what it's about.
   const [noteDraft, setNoteDraft] = useState<{ x: number; y: number; on?: { id: string } } | null>(null);
   const startNoteRef = useRef<() => void>(() => {});
@@ -1474,6 +1476,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const below = (id: string): string[] => (kids.get(id) ?? []).flatMap((k) => [k, ...below(k)]);
     const h = new Map(cards.map((c) => [c.id, cardHeight(c)]));
     const w = new Map(cards.map((c) => [c.id, c.w]));
+    // Maps don't move, but they take room as drawn: a card under one moves down past it, as under a card.
+    for (const m of outlines) {
+      pos.set(m.id, { x: m.x, y: m.y });
+      h.set(m.id, heights[m.id] ?? m.h ?? 400);
+      w.set(m.id, widths[m.id] ?? m.w);
+    }
     const stuck = new Set<string>();
     for (let pass = 0; pass < 500; pass++) {
       let fix: { id: string; dy: number } | null = null;
@@ -1528,7 +1536,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // As cards grow, the machine makes room again among the cards it placed: a card pushed into the
   // next is moved down, with the cards below it. Never what the learner moved themselves, never
   // while something is being dragged, and only from a page that may change the canvas.
-  const settleKey = cards.map((c) => `${c.id}:${c.x}:${c.y}:${Math.round(cardHeight(c))}`).join("|");
+  const settleKey = [
+    ...cards.map((c) => `${c.id}:${c.x}:${c.y}:${Math.round(cardHeight(c))}`),
+    ...outlines.map((m) => `${m.id}:${m.x}:${m.y}:${Math.round(heights[m.id] ?? 0)}:${Math.round(widths[m.id] ?? m.w)}`),
+  ].join("|");
   useEffect(() => {
     if (viewOnly || drag || !loaded) return;
     const t = setTimeout(() => {
@@ -2105,7 +2116,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
     ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h, title: i.pdf?.title ?? i.doc?.title ?? i.name })),
     ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
-    ...outlines.map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
+    ...outlines.map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: widths[m.id] ?? m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
   ];
   useEffect(() => {
     if (!mapWhenRead) return;
@@ -3102,7 +3113,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               selected={selected === m.id || picked.has(m.id)}
               moving={!!drag?.ids.includes(m.id)}
               onGrab={(e) => startMove(m.id, e)}
-              onHeight={(h) => setHeights((all) => (all[m.id] === h ? all : { ...all, [m.id]: h }))}
+              onHeight={(h, w) => {
+                setHeights((all) => (all[m.id] === h ? all : { ...all, [m.id]: h }));
+                setWidths((all) => (all[m.id] === w ? all : { ...all, [m.id]: w }));
+              }}
               onOpen={(key) => void openStep(m, key)}
               onRetry={() => void api.retryOutline(m.id).then(refresh, (e) => setError(`Couldn't map it: ${e}`))}
               onRemove={() => remove(m.id, "remove map")}

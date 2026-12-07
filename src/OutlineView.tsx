@@ -38,7 +38,8 @@ export function OutlineView(props: {
   selected: boolean;
   moving: boolean;
   onGrab: (e: React.PointerEvent) => void;
-  onHeight: (h: number) => void;
+  /** Its size as drawn: its height, and its width (a paper's map grows as it's opened). */
+  onHeight: (h: number, w: number) => void;
   onOpen: (key: string) => void;
   onRetry: () => void;
   onRemove: () => void;
@@ -56,7 +57,7 @@ export function OutlineView(props: {
     const el = root.current;
     if (!el) return;
     const draw = () => {
-      props.onHeight(el.offsetHeight);
+      props.onHeight(el.offsetHeight, el.offsetWidth);
       if (!o) return setLines(NONE);
       const base = el.getBoundingClientRect();
       const k = el.offsetWidth / (base.width || 1);
@@ -161,7 +162,8 @@ export function OutlineView(props: {
       ref={root}
       className={`outline-item${item.unit === "para" ? " chunk-map" : ""}${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}`}
       data-outline-id={item.id}
-      style={{ left: item.x, top: item.y, width: item.w, zIndex: props.z }}
+      // A paper's map is as wide as what's opened in it, never narrower than it was made.
+      style={{ left: item.x, top: item.y, ...(item.chunked?.paper ? { minWidth: item.w, width: "max-content" } : { width: item.w }), zIndex: props.z }}
     >
       <div className="ol-head" onPointerDown={props.onGrab} title="Drag to move the map">
         <span className="ol-kind">{item.under ? "Map of a part" : "Map"}</span>
