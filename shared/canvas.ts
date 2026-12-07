@@ -1,5 +1,6 @@
 // The canvas is an append-only log of events; its current state is the log replayed.
 // Nothing is ever overwritten, and placed items never move.
+import type { Spelling } from "./spelling.ts";
 
 export interface Rect {
   x: number;
@@ -109,7 +110,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "mapProgress" | "outlineState" | "outlineError" | "span">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "mapProgress" | "outlineState" | "outlineError" | "span">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -966,6 +967,8 @@ export interface OutlineItem extends ItemState {
   outline?: Outline;
   /** A linked page's map: the page cut into chunks along threads (instead of `outline`). */
   chunked?: ChunkMap;
+  /** A page or PDF spelled in the shape letters (docs/SHAPES.md): what Map it makes now. */
+  spelled?: Spelling;
   /** While a page is chunked: how many of its sections are done, and when the last one finished. */
   mapProgress?: { done: number; of: number; at: string };
   outlineError?: string;

@@ -1083,68 +1083,42 @@ describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () =
   });
 });
 
-describe("F-MAP: a paper mapped as what rests on what", () => {
-  test("Map it draws only the links the paper states, each labeled, in layers; the rest is listed with no lines; your card lights its chunk", async () => {
-    llm.on(/This is a paper/, {
-      chunks: [
-        { title: "Folding by hand", gist: "Crease by crease", kind: "context", paras: [0] },
-        { title: "Crease patterns decide shapes", gist: "The main theorem", kind: "theorem", paras: [1] },
-        { title: "Huzita axioms", gist: "Where a fold can go", kind: "definition", paras: [2] },
-        { title: "Folds in order", gist: "They can be made one by one", kind: "lemma", paras: [3] },
-        { title: "A crane", gist: "From one square", kind: "example", paras: [4] },
-        { title: "Proof of the theorem", gist: "Any flat shape", kind: "proof", paras: [5] },
+describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
+  test("three readings name what carries it; the spelling is drawn with the letters, math as math; what has no shape yet is said", async () => {
+    llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "fork", over: ["by hand", "by axioms"], why: "two ways to one shape" }], main: [{ name: "Crease patterns decide shapes", says: "Any flat shape has one" }] });
+    llm.on(/You'll spell a piece of writing in a small visual language/, {
+      nodes: [
+        { id: "n1", name: "What a crease pattern decides", says: "the shape, for any flat \\(n\\)-gon" },
+        { id: "n2", name: "Fold by hand", says: "crease by crease" },
+        { id: "n3", name: "Place folds by axioms", says: "the Huzita axioms" },
+        { id: "n4", name: "Any flat shape folds", says: "so a pattern exists" },
+        { id: "n5", name: "A crane", says: "from one square" },
       ],
-    });
-    llm.on(/Say what rests on what/, {
-      what: { name: "Crease patterns decide shapes", words: "Any flat shape has a crease pattern" },
-      links: [
-        { from: "c6", to: "c2", kind: "proves", why: "the proof" },
-        { from: "c6", to: "c3", kind: "depends on", why: "places each fold" },
-        { from: "c6", to: "c4", kind: "depends on", why: "makes them in order" },
-        { from: "c5", to: "c2", kind: "example of", why: "a crane is one shape" },
+      letters: [
+        { letter: "fork", from: "n1", to: ["n2", "n3"] },
+        { letter: "y", from: ["n2", "n3"], to: "n4" },
+        { letter: "aside", of: "n4", by: ["n5"] },
+        { letter: "return", from: "n4", to: "n1" },
       ],
+      glance: "One question forks into two ways that meet at the theorem.",
     });
     const p = await open("/c/omap0001", 1600, 1000);
     await p.locator(".map-it-btn").first().click();
     const map = p.locator(".outline-item.chunk-map");
-    await map.locator(".pm-node").first().waitFor({ timeout: 15000 });
-    assert.equal(await map.locator(".cm-what .ol-name").textContent(), "Crease patterns decide shapes");
-    // The theorem nothing else is built from is on top; what it's built from is folded.
-    assert.deepEqual(await map.locator(".pm-roots > .pm-node > .pm-chunk .cm-title").allTextContents(), ["Crease patterns decide shapes"]);
-    // No line says what a relation is: the shapes do.
-    assert.equal(await map.locator(".pm-word, .pm-line, .cm-cross").count(), 0);
-    await map.locator('[data-chunk="c2"] .pm-open', { hasText: "Built from 2" }).click();
-    // One part, the proof: a story arrow from it into the theorem. The crane: on an aside bend off it.
-    const theorem = map.locator('[data-node="c2"]');
-    await theorem.locator(":scope > .grown-story").waitFor();
-    assert.equal(await theorem.locator(':scope > [data-node="c6"]').count(), 1);
-    assert.equal(await theorem.locator(':scope > .pm-cases [data-node="c5"]').count(), 1);
-    assert.ok((await map.locator('[data-chunk="c6"]').boundingBox())!.y < (await map.locator('[data-chunk="c2"]').boundingBox())!.y, "what it's built from is over it");
-    // The proof is built from two things: side by side, a Y joining them into it.
-    await map.locator('[data-chunk="c6"] .pm-open').click();
-    const proof = map.locator('[data-node="c6"]');
-    await proof.locator(":scope > .pm-y").waitFor();
-    assert.deepEqual(await proof.locator(":scope > .pm-parts > .pm-node > .pm-chunk .cm-title").allTextContents(), ["Huzita axioms", "Folds in order"]);
-    // What the paper ties to nothing: under its tag, as facts.
-    await map.locator(".pm-off > summary").click();
-    assert.deepEqual(await map.locator(".pm-off .cm-title").allTextContents(), ["Folding by hand"]);
-    // The card boxed on page 2 lights the chunk that page is in.
-    await map.locator(".pm-chunk.lit", { hasText: "Folds in order" }).waitFor();
-    // A chunk opens onto the paper's own words, and says its page.
-    const axioms = map.locator(".pm-chunk", { hasText: "Huzita axioms" });
-    assert.match((await axioms.locator(".cm-from").textContent())!, /p\. 2/);
-    await axioms.locator(".cm-title").click();
-    assert.equal(await axioms.locator(".cm-words").textContent(), "First we place each fold with the Huzita axioms.");
-    // Asked again, it's the same map.
-    await p.locator(".map-it-btn", { hasText: "Its map" }).evaluate((b: HTMLElement) => b.click());
-    assert.equal((await state("omap0001")).filter((i) => i.kind === "outline").length, 1);
-    if (process.env.SHOT) {
-      await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: -1380, y: 0, scale: 0.6 })));
-      await p.goto(`${s.url}/c/omap0001`);
-      await p.locator(".pm-node").first().waitFor();
-      await p.waitForTimeout(600);
-      await p.screenshot({ path: process.env.SHOT });
-    }
+    await map.locator(".sp-node").nth(3).waitFor({ timeout: 20000 });
+    assert.equal(await map.locator(".sp-node").count(), 4, "four boxes; the crane is said beside its theorem");
+    assert.match((await map.locator(".sp-line").textContent())!, /A crane/);
+    // The two ways sit side by side, under the question, over where they meet.
+    const box = async (id: string) => (await map.locator(`.sp-node[data-node="${id}"]`).boundingBox())!;
+    const [q, a, b, t] = [await box("n1"), await box("n2"), await box("n3"), await box("n4")];
+    assert.ok(Math.abs(a.y - b.y) < 2 && a.y > q.y && t.y > a.y, "question, two ways side by side, then where they meet");
+    assert.ok((await map.locator(".sp-strokes path").count()) >= 5, "the fork and the Y drawn");
+    // Math drawn as math; the loop back, which has no shape yet, is said in words.
+    assert.equal(await map.locator('.sp-node[data-node="n1"] .katex').count(), 1);
+    assert.match((await map.locator(".sp-notdrawn").textContent())!, /comes back round/);
+    assert.match((await map.locator(".sp-glance").textContent())!, /forks into two ways/);
+    const outline = (await state("omap0001")).find((i) => i.kind === "outline")!;
+    assert.deepEqual((outline as { spelled?: { carry: string[] } }).spelled?.carry, ["fork"]);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
@@ -1192,47 +1166,37 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
   });
 });
 
-describe("F-CHUNKS: a linked page in chunks, along threads", () => {
-  test("Map it cuts the page into chunks of its own words, along threads; your card lights its chunk; what joins two threads is drawn", async () => {
-    llm.on(/You cut one section of a long page/, (a) =>
-      /Section: Formation/.test(a.user)
-        ? { chunks: [{ title: "Wind pumps water", gist: "Wind twists the surface", kind: "mechanism", paras: [2] }, { title: "Sverdrup balance", gist: "A slow interior flow", kind: "mechanism", paras: [3] }] }
-        : /Section: Plastic/.test(a.user)
-          ? { chunks: [{ title: "Plastic gathers", gist: "In the middle", kind: "finding", paras: [5] }, { title: "Who emits it", gist: "Ten countries", kind: "finding", paras: [6] }] }
-          : { chunks: [{ title: "Big circles", gist: "What a gyre is", kind: "idea", paras: [0] }] },
-    );
-    llm.on(/Say how they relate/, {
-      what: { name: "Ocean gyres", words: "Big circles of current" },
-      links: [{ from: "c2", to: "c4", kind: "causes", why: "pumping gathers it" }],
-      threads: [{ name: "The theory", ids: ["c1", "c2", "c3"] }, { name: "Plastic", ids: ["c4", "c5"] }],
+describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", () => {
+  test("a page set against itself reads as two side by side with vs between; asked again, it's the same map", async () => {
+    llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "versus", over: ["theory", "plastic"], why: "two sides" }], main: [] });
+    llm.on(/You'll spell a piece of writing in a small visual language/, {
+      nodes: [
+        { id: "n1", name: "Wind makes the gyre", says: "Ekman pumping turns the water" },
+        { id: "n2", name: "Plastic gathers in it", says: "in the middle, from ten countries" },
+        { id: "n3", name: "A garbage patch", says: "where the two meet" },
+      ],
+      letters: [
+        { letter: "versus", a: "n1", b: "n2" },
+        { letter: "story", from: "n2", to: "n3" },
+      ],
+      glance: "How a gyre forms, set against what it gathers.",
     });
     const p = await open("/c/chnk0001", 1600, 1000);
     await p.locator(".map-it-btn").first().click();
     const map = p.locator(".outline-item.chunk-map");
-    await map.locator(".cm-thread").nth(1).waitFor({ timeout: 15000 });
-    assert.equal(await map.locator(".cm-what .ol-name").textContent(), "Ocean gyres");
-    assert.deepEqual(await map.locator(".cm-thread-tag").evaluateAll((ts) => ts.map((t) => t.firstChild!.textContent)), ["The theory", "Plastic"]);
-    assert.deepEqual(await map.locator(".cm-thread").nth(0).locator(".cm-title").allTextContents(), ["Big circles", "Wind pumps water", "Sverdrup balance"]);
-    assert.ok((await map.locator(".sem-story").count()) >= 3, "story arrows along each thread");
-    // What the page says joins the two threads.
-    await map.locator(".cm-cross").first().waitFor();
-    assert.equal(await map.locator(".cm-cross-why").first().textContent(), "pumping gathers it");
-    // The card asked from the page's words about plastic lights that chunk.
-    await map.locator('.cm-chunk.lit[data-chunk="c4"]').waitFor();
-    assert.match((await map.locator('.cm-chunk[data-chunk="c4"] .cm-from').textContent())!, /Your card/);
-    // A chunk opens onto the page's own words.
-    await map.locator('.cm-chunk[data-chunk="c2"] .cm-title').click();
-    assert.equal(await map.locator('.cm-chunk[data-chunk="c2"] .cm-words').textContent(), "Wind twists the surface and pumps water down.");
-    // Asked again, it's the same map; and the same page is chunked once for everyone.
+    await map.locator(".sp-node").nth(2).waitFor({ timeout: 20000 });
+    const box = async (id: string) => (await map.locator(`.sp-node[data-node="${id}"]`).boundingBox())!;
+    assert.ok(Math.abs((await box("n1")).y - (await box("n2")).y) < 2, "the two on one row");
+    assert.equal(await map.locator(".sp-mark", { hasText: "vs" }).count(), 1);
+    assert.equal(await map.locator(".sem-story").count(), 1, "one leads straight down to the next: a story arrow");
+    // Asked again, it's the same map.
     await p.locator(".map-it-btn", { hasText: "Its map" }).evaluate((b: HTMLElement) => b.click());
     assert.equal((await state("chnk0001")).filter((i) => i.kind === "outline").length, 1);
     if (process.env.SHOT) {
-      await p.evaluate(() => localStorage.setItem("librarian.view.chnk0001", JSON.stringify({ x: 20, y: 60, scale: 0.6 })));
-      await p.goto(`${s.url}/c/chnk0001`);
-      await p.locator(".cm-thread").first().waitFor();
-      await p.waitForTimeout(600);
+      await p.waitForTimeout(500);
       await p.screenshot({ path: process.env.SHOT });
     }
+    assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
 });

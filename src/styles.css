@@ -1969,3 +1969,20 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .pm-off > summary { cursor: pointer; list-style: none; }
 .pm-none { margin: 18px 0 0; }
 .pm-off[open] > summary { margin-bottom: 14px; }
+
+/* A map in the shape letters (SpellingView): boxes and said lines in HTML over the strokes. */
+.sp-body { padding: 4px 16px 16px; }
+.sp-glance { margin: 4px 0 10px; color: var(--muted); font-size: 13.5px; max-width: 760px; }
+.sp-drawing { position: relative; }
+.sp-strokes { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.sp-line-stroke { fill: none; stroke: var(--sem-line); }
+.sp-timeline { fill: none; stroke: var(--muted); opacity: 0.55; }
+.sp-head { fill: var(--sem-line); }
+.sp-mark { font-family: system-ui, sans-serif; font-weight: 700; fill: var(--sem-line); }
+.sp-node { position: absolute; box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 8px 12px 9px; font-size: 14px; line-height: 1.35; }
+.sp-when { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.sp-name { font-weight: 700; }
+.sp-says { margin-top: 3px; font-size: 12.5px; color: var(--muted); }
+.sp-line { position: absolute; font-size: 12.5px; line-height: 1.35; }
+.sp-notdrawn { margin-top: 10px; }
+.sp-notdrawn ul { margin: 4px 0 0; padding-left: 18px; }

@@ -31,7 +31,7 @@ import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
 import { arxivMacros } from "./arxivtex.ts";
-import { chunkPage } from "./chunks.ts";
+import { spellSource } from "./spelling.ts";
 import { mapOutline } from "./outline.ts";
 import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
@@ -1716,7 +1716,8 @@ app.post("/api/canvases/:cid/outlines", async (c) => {
     at: new Date().toISOString(),
   };
   await store.add(outline);
-  void (outline.unit === "para" ? chunkPage(store, outline.id) : mapOutline(store, outline.id));
+  // A page or a PDF is spelled in the shape letters (server/spelling.ts); a video is mapped by its shape in time.
+  void (outline.unit === "para" ? spellSource(store, outline.id) : mapOutline(store, outline.id));
   return c.json({ outline });
 });
 
@@ -1760,7 +1761,7 @@ app.post("/api/canvases/:cid/outlines/:id/retry", async (c) => {
   const item = await store.findItem(c.req.param("id"));
   if (item?.kind !== "outline") return c.json({ error: "unknown map" }, 404);
   await store.update(item.id, { outlineState: "mapping", outlineError: undefined, mapProgress: undefined });
-  void (item.unit === "para" ? chunkPage(store, item.id) : mapOutline(store, item.id));
+  void (item.unit === "para" ? spellSource(store, item.id) : mapOutline(store, item.id));
   return c.json({ ok: true });
 });
 

@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { OutlineItem, OutlineLabel } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
+import { SpellingView } from "./SpellingView.tsx";
 import { withMath } from "./MathText.tsx";
 
 const clock = (t: number) => {
@@ -163,7 +164,7 @@ export function OutlineView(props: {
       className={`outline-item${item.unit === "para" ? " chunk-map" : ""}${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}`}
       data-outline-id={item.id}
       // A paper's map is as wide as what's opened in it, never narrower than it was made.
-      style={{ left: item.x, top: item.y, ...(item.chunked?.paper ? { minWidth: item.w, width: "max-content" } : { width: item.w }), zIndex: props.z }}
+      style={{ left: item.x, top: item.y, ...(item.spelled ? { minWidth: 420, width: "max-content" } : item.chunked?.paper ? { minWidth: item.w, width: "max-content" } : { width: item.w }), zIndex: props.z }}
     >
       <div className="ol-head" onPointerDown={props.onGrab} title="Drag to move the map">
         <span className="ol-kind">{item.under ? "Map of a part" : "Map"}</span>
@@ -177,9 +178,9 @@ export function OutlineView(props: {
         <p className="muted small ol-status">
           {item.unit !== "para"
             ? "Mapping it from the source’s own text…"
-            : item.mapProgress && item.mapProgress.done >= item.mapProgress.of - 1
-              ? "Finding how the chunks connect…"
-              : `Cutting it into chunks, section by section${item.mapProgress ? `: ${item.mapProgress.done} of ${item.mapProgress.of - 1}` : ""}…`}
+            : item.mapProgress && item.mapProgress.done >= 3
+              ? "Drawing it in shapes…"
+              : `Reading it three times for its shape${item.mapProgress ? `: ${item.mapProgress.done} of 3` : ""}…`}
         </p>
       )}
       {(item.outlineState === "failed" || stale) && (
@@ -187,6 +188,7 @@ export function OutlineView(props: {
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
         </p>
       )}
+      {item.spelled && <SpellingView spelling={item.spelled} />}
       {item.chunked?.paper && <PaperMapView map={item.chunked} lit={lit} onFocusCard={props.onFocusCard} />}
       {item.chunked && !item.chunked.paper && <ChunkMapView map={item.chunked} paras={props.paras ?? []} lit={lit} onFocusCard={props.onFocusCard} onHeight={() => {}} />}
       {o && (

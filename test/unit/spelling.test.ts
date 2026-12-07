@@ -1,0 +1,82 @@
+// F-MAP-SHAPES: a spelling (a source in the shape letters) is kept only where well formed, and laid out
+// by its letters alone: a fork's ways side by side under it, a versus on one row with "vs" between, a
+// step straight down as a story arrow; letters without a shape yet are said, not drawn.
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { cleanSpelling, layoutSpelling, type Spelling } from "../../shared/spelling.ts";
+
+const n = (id: string, name = id) => ({ id, name, says: `what ${name} says` });
+const h = () => 80;
+
+describe("F-MAP-SHAPES: spellings", () => {
+  test("cleaning keeps well-formed letters over real nodes, and drops the rest", () => {
+    const s = cleanSpelling({
+      nodes: [n("a"), n("b"), n("c"), { id: "", name: "x" }, n("a")],
+      letters: [
+        { letter: "story", from: "a", to: "b" },
+        { letter: "story", from: "a", to: "zz" },
+        { letter: "fork", from: "a", to: ["b", "c", "a"] },
+        { letter: "y", from: ["b", "c"], to: "a" },
+        { letter: "versus", a: "b", b: "b" },
+        { letter: "made-up", from: "a" },
+        { letter: "hole", says: "a relation no letter says" },
+      ],
+      glance: "a shape",
+    })!;
+    assert.deepEqual(s.nodes.map((x) => x.id), ["a", "b", "c"]);
+    assert.deepEqual(s.letters.map((l) => l.letter), ["story", "fork", "y", "hole"]);
+    assert.deepEqual((s.letters[1] as { to: string[] }).to, ["b", "c"]);
+    assert.equal(cleanSpelling({ nodes: [] }), null);
+  });
+
+  test("a fork's ways sit side by side under it, and meet in a Y below", () => {
+    const s: Spelling = {
+      nodes: [n("q"), n("p1"), n("p2"), n("t")],
+      letters: [
+        { letter: "fork", from: "q", to: ["p1", "p2"] },
+        { letter: "y", from: ["p1", "p2"], to: "t" },
+      ],
+      glance: "",
+      carry: ["fork"],
+    };
+    const d = layoutSpelling(s, h, h);
+    const at = new Map(d.nodes.map((x) => [x.id, x]));
+    assert.equal(at.get("p1")!.y, at.get("p2")!.y, "the two ways on one row");
+    assert.ok(at.get("p1")!.y > at.get("q")!.y && at.get("t")!.y > at.get("p1")!.y, "question above, ways, then where they meet");
+    assert.ok(at.get("p1")!.x < at.get("p2")!.x);
+    assert.equal(d.notDrawn.length, 0);
+  });
+
+  test("versus sits on one row with vs between; a step straight down is a story arrow; return is said, not drawn", () => {
+    const s: Spelling = {
+      nodes: [n("myth"), n("record"), n("verdict")],
+      letters: [
+        { letter: "versus", a: "myth", b: "record" },
+        { letter: "story", from: "record", to: "verdict" },
+        { letter: "return", from: "verdict", to: "myth" },
+      ],
+      glance: "",
+      carry: [],
+    };
+    const d = layoutSpelling(s, h, h);
+    const at = new Map(d.nodes.map((x) => [x.id, x]));
+    assert.equal(at.get("myth")!.y, at.get("record")!.y);
+    assert.ok(d.marks.some((m) => m.text === "vs"));
+    assert.equal(d.notDrawn.length, 1);
+    assert.match(d.notDrawn[0], /comes back round/);
+    assert.ok(d.nodes.every((x) => x.x >= 0 && x.y >= 0), "drawn from (0, 0)");
+  });
+
+  test("an axis lays its nodes in one row, in time order, on a timeline", () => {
+    const s: Spelling = {
+      nodes: [n("y95"), n("y91"), n("y93")],
+      letters: [{ letter: "axis", at: [{ node: "y95", when: "1995" }, { node: "y91", when: "1991" }, { node: "y93", when: "1993" }] }],
+      glance: "",
+      carry: ["axis"],
+    };
+    const d = layoutSpelling(s, h, h);
+    const row = [...d.nodes].sort((a, b) => a.x - b.x).map((x) => x.id);
+    assert.deepEqual(row, ["y91", "y93", "y95"]);
+    assert.ok(d.paths.some((p) => p.grey), "the timeline");
+  });
+});
