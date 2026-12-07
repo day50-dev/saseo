@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paper map</title>
+<style>
+body{margin:0;background:#f6f4ef;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1d1b}
+main{max-width:1680px;margin:0 auto;padding:16px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+</style></head><body><main>
+<svg viewBox="0 0 1660 900" role="img" aria-label="A paper, a card from it, and the paper's structure in semantic shapes: what it is, its parts, how they connect">
+<defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#d6d3ca"/></pattern></defs>
+<rect width="1660" height="900" fill="url(#dots)"/>
+<g id="g"></g>
+</svg>
+</main>
+<script>
+// The same drawing vocabulary as talk-map.html: category tags, plain labels, story arrows, a bus,
+// a fork into two ways, a Y into where it lands, your card lit where it sits.
+const LINE='#1f3b63', WHY='#4a7fc1', WHAT='#5d4a8a', PARTS='#2f7d78', HERE='#5a6b85', ACC='#2f5fb3';
+let s='';
+const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" style="font-size:${o.size||14}px;font-weight:${o.w||400};fill:${o.c||'#1d1d1b'};${o.i?'font-style:italic;':''}" ${o.a?`text-anchor="${o.a}"`:''}>${t}</text>`;
+const tag=(x,y,t,c)=>{const w=t.length*8+20;s+=`<rect x="${x}" y="${y}" width="${w}" height="26" fill="${c}"/>`+T(x+10,y+18,t,{c:'#fff',w:700,size:13.5});return w;};
+const label=(x,y,w,name,words,o={})=>{const h=o.h||(30+words.length*17+(o.inside?20:0));s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#fff" stroke="${o.lit?ACC:'#bdb9ad'}" stroke-width="${o.lit?3:1.3}"/>`;
+  s+=T(x+12,y+22,name,{w:700,size:14,c:o.lit?ACC:'#1d1d1b'});words.forEach((l,i)=>s+=T(x+12,y+41+i*17,l,{size:12.5,c:'#55544e'}));
+  if(o.inside)s+=T(x+12,y+h-10,o.inside,{size:11.5,c:ACC,w:600});return h;};
+const thick=d=>s+=`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="2.6"/>`;
+const thin=d=>s+=`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="1.4"/>`;
+const head=(x,y)=>s+=`<path d="M-6 -9 L6 -9 L0 0 Z" transform="translate(${x} ${y})" fill="${LINE}"/>`;
+const storyR=(x0,y,x1)=>{const k=(x1-x0)/40;s+=`<polygon points="${[[0,7],[26,7],[26,0],[40,12],[26,24],[26,17],[0,17]].map(([a,b])=>`${x0+a*k},${y-12+b}`).join(' ')}" fill="${WHY}" stroke="${LINE}" stroke-width="1"/>`;};
+const storyD=(x,y0,y1)=>{const k=(y1-y0)/40;s+=`<polygon points="${[[0,7],[26,7],[26,0],[40,12],[26,24],[26,17],[0,17]].map(([a,b])=>`${x-12+b},${y0+a*k}`).join(' ')}" fill="${WHY}" stroke="${LINE}" stroke-width="1"/>`;};
+
+// ---- The material: the paper, as it sits on the canvas ----
+s+=`<rect x="20" y="20" width="330" height="300" rx="4" fill="#fff" stroke="#bdb9ad" stroke-width="1.3"/>`;
+s+=T(34,44,'Two ReLU Layers is All You Need',{w:700,size:13.5});
+s+=T(34,61,'arXiv 2610.28587 · 29 pages',{size:11.5,c:'#6b6a64'});
+const ab=['We prove that every ReLU network can be','exactly simulated by a ReLU network with','two hidden layers.','','1 Introduction','The ubiquity and success of neural networks as','a model of computation motivates studying the','capabilities of their architectures … whether','deeper networks can represent functions that','shallower networks cannot …','','Part I  A Homological Algebra Proof','Part II  A Direct Combinatorial Proof'];
+ab.forEach((l,i)=>s+=T(34,88+i*17.5,l,{size:12,w:/^(1 |Part)/.test(l)?700:400}));
+
+// ---- Your detour: a card you made inside Part I ----
+s+=`<rect x="20" y="370" width="330" height="170" rx="8" fill="#fff" stroke="${ACC}" stroke-width="2.5"/>`;
+s+=`<rect x="34" y="384" width="302" height="40" fill="#edf1f8"/>`+T(44,400,'YOU SELECTED',{size:10,c:'#6b6a64',w:700})+T(44,417,'formal Minkowski-linear combinations',{size:12.5,w:700});
+s+=T(34,448,'Vector space of polytopes',{w:700,size:14.5});
+s+=`<rect x="34" y="460" width="86" height="20" fill="${WHAT}"/>`+T(42,474,'What it is',{c:'#fff',w:700,size:11.5});
+[0,1].forEach(i=>s+=`<rect x="46" y="${490+i*16}" width="${[240,200][i]}" height="7" rx="3" fill="#d6d3ca"/>`);
+s+=`<path d="M80 320 V370" fill="none" stroke="${ACC}" stroke-width="3" opacity=".85"/>`;
+
+// ---- The way up: the paper's own structure, from its abstract and overview ----
+const X=400;
+tag(X,20,'Why it exists',WHY);
+const h0=label(X,56,330,'Does depth add power?',['One hidden layer already approximates any','function. Can deeper networks compute','exactly what shallower ones can’t?']);
+storyR(X+336,56+h0/2,X+382);
+tag(X+390,20,'What it is',WHAT);
+label(X+390,56,420,'Two hidden layers are enough',['Every ReLU network can be exactly simulated','by one with two hidden layers; fewer is','known not to be enough.'],{h:h0});
+
+// What it shows: a chain, each part narrowing the question to the next
+thick(`M${X+410} ${56+h0} V${56+h0+28}`);
+tag(X+390,56+h0+28,'What it shows',PARTS);
+const cy=56+h0+28+26; // under the tag
+const row=cy+48;
+thick(`M${X+410} ${cy} V${row-26} H${X+100}`); thin(`M${X+100} ${row-26} V${row-9}`); head(X+100,row);
+const chain=[
+  ['Networks are piecewise-linear',['Every such function is built','from one: the max']],
+  ['So: the max of n numbers',['Two layers for the max means','two layers for everything']],
+  ['The max is a simplex',['Computing it is building a','simplex out of shapes']],
+  ['Paramids',['A box joined to a point: the','shape two layers can build']],
+];
+const W=225, GAP=42; let ch=0; const hs=[];
+chain.forEach(([n,w],i)=>{const h=label(X+i*(W+GAP),row,W,n,w);hs.push(h);ch=Math.max(ch,h);});
+chain.slice(0,-1).forEach((_,i)=>storyR(X+i*(W+GAP)+W+6,row+ch/2,X+(i+1)*(W+GAP)-6));
+
+// The fork: the simplex is built from paramids, two ways
+const fx=X+3*(W+GAP)+W/2, fy=row+ch;
+const bw=280, bY=fy+80, bA=fx-bw-40, bB=fx+40;
+// The fork, as a split's: down from the last part, bending into each way.
+thick(`M${fx} ${fy} V${fy+18}`);
+thin(`M${fx} ${fy+18} C${fx} ${fy+40}, ${bA+bw/2} ${fy+26}, ${bA+bw/2} ${bY-38}`);
+thin(`M${fx} ${fy+18} C${fx} ${fy+40}, ${bB+bw/2} ${fy+26}, ${bB+bw/2} ${bY-38}`);
+head(bA+bw/2,bY-30); head(bB+bw/2,bY-30);
+// branch heads, underlined, as a split's are
+[[bA,'Proof I: filling boundaries'],[bB,'Proof II: counting']].forEach(([x,t])=>{s+=T(x+bw/2,bY-12,t,{w:700,size:13.5,a:'middle'});thick(`M${x} ${bY-4} H${x+bw}`);});
+const hA=label(bA,bY+6,bw,'Grow it face by face',['Build the simplex from its faces; chain','complexes say when a boundary can','be filled in'],{lit:true,inside:'12 statements inside ▸'});
+const hB=label(bB,bY+6,bw,'Cut it up, swap the pieces',['Cut the simplex into pieces and swap','each for paramids: the extra terms','cancel out by counting'],{inside:'8 statements inside ▸'});
+// your card sits at the step it came from
+s+=`<path d="M350 455 C390 455 385 ${bY+6+hA/2} ${bA} ${bY+6+hA/2}" fill="none" stroke="${ACC}" stroke-width="3" opacity=".85"/>`;
+s+=`<circle cx="${bA}" cy="${bY+6+hA/2}" r="5" fill="${ACC}"/>`;
+
+// Together: a Y from both ways into where it lands
+const lw=520, yJ=bY+6+Math.max(hA,hB)+48, lx=(bA+bB+bw)/2-lw/2;
+thin(`M${bA+bw/2} ${bY+6+hA} L${lx+lw/2} ${yJ}`); thin(`M${bB+bw/2} ${bY+6+hB} L${lx+lw/2} ${yJ}`);
+thin(`M${lx+lw/2} ${yJ} V${yJ+34}`); head(lx+lw/2,yJ+42);
+tag(lx,yJ+8,'Where it lands',HERE);
+const hl=label(lx,yJ+42,lw,'The depth question is settled',['Deeper networks compute nothing new; and two layers','is the least, by an earlier lower bound']);
+
+// Around it: what the paper says alongside, as facts
+const ay=yJ+42+hl+40, fy0=600;
+tag(20,fy0,'Around it',HERE);
+const facts=[['Two other proofs, at the same time','by other teams, built like Proof II'],['Where AI tools helped','proofs of some lemmas in Proof I']];
+thin(`M30 ${fy0+26} V${fy0+26+facts.length*62-12}`);
+facts.forEach(([n,w],i)=>{const y=fy0+40+i*62;thin(`M30 ${y+20} H40`);s+=`<path d="M0 -6 L9 0 L0 6 Z" transform="translate(42 ${y+20})" fill="${LINE}"/>`;label(56,y,294,n,[w]);});
+
+s+=T(X,ay+6,'Every label is the paper’s abstract and overview, in plain words and in its order. Your card is lit where it sits.',{size:12.5,c:'#55544e'});
+document.getElementById('g').innerHTML=s;
+</script></body></html>
