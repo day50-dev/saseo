@@ -1996,3 +1996,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-chat { margin: 14px 16px 4px; max-width: 760px; }
 .sp-node.lit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .sp-cards { display: block; margin-top: 4px; font-size: 12px; }
+.video-map { margin-left: auto; }

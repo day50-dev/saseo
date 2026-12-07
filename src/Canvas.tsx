@@ -3163,22 +3163,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               paras={m.unit === "para" ? pageParas(m.sourceId) : undefined}
             />
           ))}
-          {/* Map it: a video's own shape, beside it (a PDF's is a button in its reader). */}
-          {images
-            .filter((img) => img.video && !img.collapsed && !folded.has(img.id))
-            .map((img) => (
-              <button
-                key={`map-${img.id}`}
-                type="button"
-                className="secondary map-it-btn"
-                style={{ left: img.x, top: img.y + img.h + (img.video || img.camera ? STOP_BAR : img.doc ? PAGER_BAR : 0) + 12 }}
-                title={outlines.some((m) => m.sourceId === img.id && !m.under) ? "Go to its map" : "Map it: its shape, from its own text, beside it"}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => void mapIt(img)}
-              >
-                {outlines.some((m) => m.sourceId === img.id && !m.under) ? "Its map" : "Map it"}
-              </button>
-            ))}
           {/* A linked page's map: the page cut into chunks along threads. */}
           {cards
             .filter((c) => c.origin?.kind === "page" && !c.origin.doc && !!c.pageText && !c.collapsed && !folded.has(c.id))
@@ -3246,6 +3230,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onNeedCopy={() => api.hostVideo(img.id).then(refresh, (e) => setError(`Couldn't fetch a copy of the video: ${e}`))}
                 onResize={(e) => startVideoResize(img.id, e)}
                 autoPlay={autoPlayId === img.id}
+                onMap={() => void mapIt(img)}
+                mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
               />
             ))}
           {images

@@ -18,6 +18,8 @@ export function VideoPlayer({
   onNeedCopy,
   onResize,
   autoPlay = false,
+  onMap,
+  mapped,
 }: {
   item: ImageItem;
   /** Start playing as soon as it's ready (it was just chosen from a set of videos). */
@@ -30,6 +32,9 @@ export function VideoPlayer({
   onNeedCopy: () => void;
   /** Its corner or right edge is being dragged: bigger or smaller. */
   onResize: (e: React.PointerEvent) => void;
+  /** Map it (or, once it has one, go to its map): an icon in its own bar, as on a PDF. */
+  onMap?: () => void;
+  mapped?: boolean;
 }) {
   const v = item.video!;
   const [blocked, setBlocked] = useState(false);
@@ -87,10 +92,17 @@ export function VideoPlayer({
               <span className="spinner" /> Getting the frame and what was said…
             </>
           ) : (
-            "⏸ Stop here and ask"
+            <>
+              <i className="bi bi-pause-fill" aria-hidden /> Stop here and ask
+            </>
           )}
         </button>
         <span className="muted small">{own && !v.videoId.startsWith("saseo-") ? "Playing the librarian's copy. " : ""}Then box anything in the frame, or select words from what was said.</span>
+        {onMap && (
+          <button type="button" className={`doc-icon doc-map video-map${mapped ? " on" : ""}`} onClick={onMap} title={mapped ? "Go to its map" : "Map it: its shape, drawn beside it"} aria-label={mapped ? "Its map" : "Map it"}>
+            <i className="bi bi-diagram-3" aria-hidden />
+          </button>
+        )}
       </div>
       <div className="video-resize" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />
       <div className="video-resize-grip" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />

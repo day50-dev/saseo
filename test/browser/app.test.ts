@@ -2721,3 +2721,19 @@ describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
     }
   });
 });
+
+describe("F-VIDEO-BAR: a video's map is an icon in its own bar", () => {
+  test("the same map icon as a PDF's, in the video's bar; nothing hangs under the video", async () => {
+    const p = await open("/c/ownv0001");
+    try {
+      const map = p.locator(".video-bar .video-map");
+      await map.waitFor({ timeout: 8000 });
+      assert.equal(await map.getAttribute("aria-label"), "Map it");
+      assert.equal(await map.locator("i.bi-diagram-3").count(), 1, "the same icon as the PDF's");
+      assert.equal(await p.locator(".map-it-btn").count(), 0, "no button under the video");
+      assert.equal(await p.locator(".video-stop i.bi-pause-fill").count(), 1, "the stop button's pause is an icon, not an emoji");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
