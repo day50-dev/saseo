@@ -1103,7 +1103,12 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
       glance: "One question forks into two ways that meet at the theorem.",
     });
     const p = await open("/c/omap0001", 1600, 1000);
-    await p.locator(".map-it-btn").first().click();
+    // Map it is an icon button in the PDF's own bar, beside taking the page out; the bar's icons are a font.
+    const mapBtn = p.locator(".doc-map");
+    assert.equal(await mapBtn.getAttribute("aria-label"), "Map it");
+    assert.equal(await p.locator(".doc-take i.bi").count(), 1);
+    assert.equal(await mapBtn.locator("i.bi").evaluate((i) => getComputedStyle(i, "::before").fontFamily.includes("bootstrap-icons")), true);
+    await mapBtn.click();
     const map = p.locator(".outline-item.chunk-map");
     await map.locator(".sp-node").nth(3).waitFor({ timeout: 20000 });
     assert.equal(await map.locator(".sp-node").count(), 4, "four boxes; the crane is said beside its theorem");
@@ -1119,6 +1124,8 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     assert.match((await map.locator(".sp-glance").textContent())!, /forks into two ways/);
     const outline = (await state("omap0001")).find((i) => i.kind === "outline")!;
     assert.deepEqual((outline as { spelled?: { carry: string[] } }).spelled?.carry, ["fork"]);
+    await p.locator(".doc-map.on").waitFor();
+    assert.equal(await p.locator(".doc-map").getAttribute("aria-label"), "Its map");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

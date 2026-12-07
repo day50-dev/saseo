@@ -56,6 +56,8 @@ export function PdfReader({
   onTake,
   onResize,
   onSelectText,
+  onMap,
+  mapped,
 }: {
   item: ImageItem;
   /** The page showing, 1-based. */
@@ -77,6 +79,9 @@ export function PdfReader({
    * the page is taken out.
    */
   onSelectText?: (text: string, rect: DOMRect | null, at: { page: number; x0: number; y0: number; x1: number; y1: number } | null) => void;
+  /** Map it (or, once it has one, go to its map). */
+  onMap?: () => void;
+  mapped?: boolean;
 }) {
   const d = item.doc!;
   const sheet = useRef<HTMLDivElement>(null);
@@ -279,17 +284,28 @@ export function PdfReader({
             </span>
           ) : null}
         </form>
-        <button type="button" className="doc-take" disabled={busy} onClick={take} title="Put this page on the canvas, to box anything on it or select its words">
-          {busy ? (
-            <>
-              <span className="spinner" /> Taking it out…
-            </>
-          ) : taken.has(page) ? (
-            "Take this page out again"
-          ) : (
-            "Take this page out"
-          )}
+        {/* Two icon buttons: this page out onto the canvas, and the whole PDF's map. */}
+        <button
+          type="button"
+          className="doc-icon doc-take"
+          disabled={busy}
+          onClick={take}
+          title={taken.has(page) ? "Take this page out again: put it on the canvas, to box anything on it or select its words" : "Take this page out: put it on the canvas, to box anything on it or select its words"}
+          aria-label={taken.has(page) ? "Take this page out again" : "Take this page out"}
+        >
+          {busy ? <span className="spinner" /> : <i className="bi bi-box-arrow-up-right" aria-hidden />}
         </button>
+        {onMap && (
+          <button
+            type="button"
+            className={`doc-icon doc-map${mapped ? " on" : ""}`}
+            onClick={onMap}
+            title={mapped ? "Go to its map" : "Map it: its shape, drawn beside it"}
+            aria-label={mapped ? "Its map" : "Map it"}
+          >
+            <i className="bi bi-diagram-3" aria-hidden />
+          </button>
+        )}
       </div>
       <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />
       <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />

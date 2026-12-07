@@ -23,6 +23,7 @@
     "agent-web-search": "^0.2.0",
     "better-auth": "^1.7.27",
     "better-sqlite3": "^13.2.0",
+    "bootstrap-icons": "^1.13.2",
     "fast-xml-parser": "^5.12.1",
     "hono": "^4.13.19",
     "katex": "^0.19.1",

@@ -3134,9 +3134,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               paras={m.unit === "para" ? pageParas(m.sourceId) : undefined}
             />
           ))}
-          {/* Map it: a PDF's or a video's own shape, beside it. */}
+          {/* Map it: a video's own shape, beside it (a PDF's is a button in its reader). */}
           {images
-            .filter((img) => (img.doc || img.video) && !img.collapsed && !folded.has(img.id))
+            .filter((img) => img.video && !img.collapsed && !folded.has(img.id))
             .map((img) => (
               <button
                 key={`map-${img.id}`}
@@ -3251,6 +3251,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onTake={async (n) => void (await takePage(img, n))}
                 onResize={(e) => startVideoResize(img.id, e)}
                 onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
+                onMap={() => void mapIt(img)}
+                mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
               />
             ))}
           {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => (
