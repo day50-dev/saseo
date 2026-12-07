@@ -146,6 +146,9 @@ export type Side = "left" | "right" | "top" | "bottom";
 
 export function Card(props: {
   card: CardItem;
+  /** A linked page: map it, or go to its map (`mapped`). */
+  onMap?: () => void;
+  mapped?: boolean;
   lit: boolean;
   onHover: (on: boolean) => void;
   onHeight: (h: number) => void;
@@ -450,6 +453,17 @@ export function Card(props: {
         </a>
         <CopyCard card={card} labels={card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined} />
         {props.onTint && <Swatch tint={card.tint ?? undefined} onTint={props.onTint} />}
+        {props.onMap && (
+          <button
+            type="button"
+            className={`icon-btn card-map-btn${props.mapped ? " on" : ""}`}
+            title={props.mapped ? "Go to its map" : "Map it: its shape, drawn beside it"}
+            aria-label={props.mapped ? "Its map" : "Map it"}
+            onClick={props.onMap}
+          >
+            <i className="bi bi-diagram-3" aria-hidden />
+          </button>
+        )}
         </span>
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
         <h3>{showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>

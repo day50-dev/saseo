@@ -3163,22 +3163,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               paras={m.unit === "para" ? pageParas(m.sourceId) : undefined}
             />
           ))}
-          {/* A linked page's map: the page cut into chunks along threads. */}
-          {cards
-            .filter((c) => c.origin?.kind === "page" && !c.origin.doc && !!c.pageText && !c.collapsed && !folded.has(c.id))
-            .map((c) => (
-              <button
-                key={`map-${c.id}`}
-                type="button"
-                className="secondary map-it-btn"
-                style={{ left: c.x, top: c.y + cardHeight(c) + 12 }}
-                title={outlines.some((m) => m.sourceId === c.id) ? "Go to its map" : "Map it: the page in chunks, along the threads that run through it"}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => void mapIt(c)}
-              >
-                {outlines.some((m) => m.sourceId === c.id) ? "Its map" : "Map it"}
-              </button>
-            ))}
           {sourceSpots.length > 0 && <svg className="connectors source-spots">{sourceSpots}</svg>}
           {inks.map((k) => (
             <svg
@@ -3606,6 +3590,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onPortDown={(side, e) => startLink(c.id, side, e)}
               onBookmark={() => bookmark(c)}
               onTint={(t) => tint(c, t)}
+              onMap={c.origin?.kind === "page" && !c.origin.doc && c.pageText ? () => void mapIt(c) : undefined}
+              mapped={outlines.some((m) => m.sourceId === c.id)}
               {...(c.gdoc
                 ? {
                     onGdocCheck: () => api.gdocCheck(c.id).then((r) => (r.changed ? refresh() : undefined)),

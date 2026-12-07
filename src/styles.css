@@ -1917,7 +1917,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol-thin { fill: none; stroke: var(--sem-line); stroke-width: 1.4; }
 .ol-headp { fill: var(--sem-line); }
 .connector.outline-line { stroke: var(--sem-line); opacity: 0.7; stroke-dasharray: 6 5; }
-.map-it-btn { position: absolute; z-index: 5; font-size: 13px; padding: 4px 12px; white-space: nowrap; }
+.card-map-btn i { font-size: 14px; line-height: 1; }
+.card-map-btn.on { color: var(--accent); }
 
 /* A linked page's map: what it is, then threads of chunks (the page's own paragraphs) across it. */
 .cm-body { position: relative; }

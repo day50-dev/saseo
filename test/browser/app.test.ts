@@ -1189,7 +1189,12 @@ describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", 
       glance: "How a gyre forms, set against what it gathers.",
     });
     const p = await open("/c/chnk0001", 1600, 1000);
-    await p.locator(".map-it-btn").first().click();
+    // Map it is the map icon in the card's own bar, next to its color; nothing hangs under the card.
+    const mapBtn = p.locator(".card-tools .card-map-btn").first();
+    assert.equal(await mapBtn.getAttribute("aria-label"), "Map it");
+    assert.equal(await mapBtn.locator("i.bi-diagram-3").count(), 1, "the same icon as the PDF's and the video's");
+    assert.equal(await p.locator(".map-it-btn").count(), 0);
+    await mapBtn.click();
     const map = p.locator(".outline-item.chunk-map");
     await map.locator(".sp-node").nth(2).waitFor({ timeout: 20000 });
     const box = async (id: string) => (await map.locator(`.sp-node[data-node="${id}"]`).boundingBox())!;
@@ -1197,7 +1202,7 @@ describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", 
     assert.equal(await map.locator(".sp-mark", { hasText: "vs" }).count(), 1);
     assert.equal(await map.locator(".sem-story").count(), 1, "one leads straight down to the next: a story arrow");
     // Asked again, it's the same map.
-    await p.locator(".map-it-btn", { hasText: "Its map" }).evaluate((b: HTMLElement) => b.click());
+    await p.locator('.card-tools .card-map-btn.on[aria-label="Its map"]').evaluate((b: HTMLElement) => b.click());
     assert.equal((await state("chnk0001")).filter((i) => i.kind === "outline").length, 1);
     // A map is a card: words selected in a box are explained, with the box as context, beside the map.
     await map.locator('.sp-node[data-node="n2"] .sp-says').evaluate((el) => {
