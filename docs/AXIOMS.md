@@ -23,7 +23,9 @@ user settles something new of this weight, add it here, in their terms, with the
      grammatical error. Slobodan Milošević given "Why it exists" and "What it is" is an ontological error: a
      person is a role in the dynamics of Yugoslavia's breakup, not a concept with a reason to exist.
      (2026-11-25)
-   - **Epistemology**: working the canvas is how someone comes to know something. (2026-12-07)
+   - **Epistemology**: working the canvas is how someone comes to know something. That's what a good class is:
+     a meaningful educational experience lets you reframe your position on the world. The canvas is that
+     positional frame in material form. (2026-12-07)
    - **Pedagogy**: the shapes on a canvas show which teaching task it's doing (a procedure, a structure, an
      argument, a comparison), readable at a glance. (2026-12-07)
 
