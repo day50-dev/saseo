@@ -6,44 +6,92 @@
 > not an illustration drawn to suit a page. Anything that draws a shape writes in this language, and anything
 > not in this catalog isn't in the language.
 
-The shapes are an alphabet. A shape asserts one kind of relation, and a reader learns it once and reads it
-everywhere. So nothing gets drawn that isn't listed here, and nothing gets listed that hasn't been designed,
-given a purpose and tested. If a source seems to need a shape that isn't here, say so and propose it under
-[Proposing a shape](#proposing-a-shape). Don't draw it.
+The shapes are an alphabet. A letter asserts one kind of relation, and a reader learns it once and reads it
+everywhere. Letters combine into larger shapes by fixed rules, the way the Dima millers' marks stack on one
+stem (a stroke is 1, a crook 5, a crossbar 10, a circle 40, so 53 is a circle, a crossbar and three strokes),
+or the way Hangul letters stack into a syllable block. Nothing gets drawn that isn't spelled from the letters
+listed here, and no letter gets listed that hasn't passed [the test](#what-makes-a-letter).
 
-The reference is the VizShapes deck, *Reference Implementation and Qualification* (Feb 2013). It isn't
-kept in this repository. Page numbers below are that deck's. Where the deck says a
-measurement (an alignment, a padding, a bend), the deck wins over the code.
+**It's small on purpose.** The Dima marks take five minutes to learn and Hangul an afternoon. This language
+should be learnable at that scale: roughly 7 to 17 letters, wherever the test settles it, never a catalog of
+forty diagram types.
 
-Each entry gives:
-- **Means**: the one relation it asserts.
-- **Deck**: its page and status there.
-- **Code**: where it's drawn.
-- **Notes**: where the code departs from the deck, or what's still open.
+The reference is the VizShapes deck, *Reference Implementation and Qualification* (Feb 2013). It isn't kept
+in this repository. Page numbers below are that deck's. Where the deck gives a measurement (an alignment, a
+padding, a bend), the deck wins over the code.
 
-Rules that hold for every shape (deck p. 2, 10, 17):
-- **No words on lines.** Arrows and connectors carry no labels. The single exception is the
-  [Label](#label), which is its own shape with its own rules.
+## The letters
+
+| # | Letter | Means | Status |
+|---|---|---|---|
+| 1 | Node | a thing | built |
+| 2 | Story arrow | leads to: then, therefore, causes | deck p. 2, 7; built |
+| 3 | Bus | one into many: has these parts | deck p. 2, 3; built |
+| 4 | Y | many into one: together make | deck p. 14; built |
+| 5 | Fork | one into alternatives: two ways to the same end | deck p. 9; built |
+| 6 | Description bend | is, is described as | deck p. 4–5; built |
+| 7 | Aside bend | beside it: in passing, an example, a case | deck p. 11; built |
+| 8 | Numeral | do in order: one step of a procedure | deck p. 16; built |
+| 9 | Circle | about these words exactly | deck p. 12; built |
+| 10 | Versus | set against | in the code; [proposed](#proposal-1-versus) |
+| 11 | Axis | when: placed in time | deck p. 10; not built |
+| 12 | Return | comes back round to | a hole: placeholder until designed |
+| (13) | Cross-link | connects across separate lines | [on trial](#proposal-3-cross-link): it may just be a Story arrow at a distance |
+
+Rules for every letter (deck p. 2, 10, 17):
+- **No words on lines.** Connectors carry no labels. The one exception is a Label, the punctuation that
+  names a connection ("Two ways", "5 steps").
 - **Weight shows level.** Thick strokes are category level and thin strokes are description level. There are
   only three bus widths.
 - **Position is meaning.** A theme may change colors and weights, but never moves anything.
+- **Each keeps its silhouette when small.** A fork must not read as a Y at a distance.
 - Which transformations are valid (recoloring, rotating, how heads scale with size) is still open in the
-  deck: its p. 2 note says it isn't written down yet. Until it is, draw each shape as its reference diagram.
+  deck: its p. 2 note says it isn't written down yet. Until it is, draw each letter as its reference diagram.
 
-## Primitives
+## What makes a letter
 
-These are the strokes that compositions are built from. On their own they mean nothing; they're listed so
-that every composition is built from the same parts.
+A letter is in the alphabet only if it passes all three tests. The count is whatever survives them.
+1. **Irreducible.** It can't be spelled from the other letters. A Path is story arrows and nodes, so it's a
+   spelling, not a letter.
+2. **Needed.** It shows up in at least two different kinds of material. The Return earns its place from the
+   Krebs cycle and the water cycle; a shape only one diagram uses doesn't.
+3. **Distinct.** It keeps its own silhouette when small, so it can't be mistaken for another letter at a
+   glance.
 
-| Primitive | Looks like | Used in | Deck | Code |
-|---|---|---|---|---|
-| Story arrow | a fat block arrow, pointing down (may rotate) | Path, Intro, sections | p. 2, 7 | `StoryArrow` in `src/Grow.tsx`; `storyArrow` in `src/ChunkMapView.tsx` |
-| Angular bend | a straight diagonal stroke, three weights | Category (vertical), Description, Procedure | p. 2, 4 | `src/SemShapes.tsx` (the description bend) |
-| Bus | a straight line, three widths, vertical or horizontal | Category, Description, Procedure | p. 2, 3 | `src/SemShapes.tsx`; `.grown-facts-col` |
-| Leading arrow | a straight line ending in a head | into each child of a bus | p. 2 | `src/SemShapes.tsx` (the heads) |
-| Bended arrow | a curved arrow, entering its target travelling right | Path steps, Aside | p. 2, 8 | `BendArrow`, `AsideArrow` in `src/Grow.tsx` |
+The language can have holes. A needed letter that isn't designed yet is listed as a placeholder (like the
+Return) and drawn nowhere until it's designed through [Proposing a letter](#proposing-a-shape).
 
-## Compositions
+## Spellings
+
+Everything larger is a spelling: letters in fixed positions. Different structures spell differently, so they
+look different from far back. Some examples from real material:
+- **The Krebs cycle:** eight nodes joined by story arrows and closed by a Return, with asides for what goes
+  in and comes out at each step.
+- **The breakup of Yugoslavia:** an Axis, with one node opening by a Bus into many at points along it, and
+  Versus between the forces pulling apart and holding together.
+- **A math paper (two ReLU layers suffice):** a chain of story arrows, a Fork into two proofs, a Y where they
+  meet at the theorem.
+- **A history essay (was the Internet built to survive a nuclear attack?):** an Axis, two chains of story
+  arrows (the myth and the record) with Versus between them, the sources checked with a Circle.
+- **A literature paper (virgins, mothers and whores):** a Bus into three types, a Versus of two characters in
+  each, and a Y into the thesis.
+
+The deck's compositions below are the standard spellings, with its drawing rules. They're kept for those
+rules: they're words in the language, not letters.
+
+### The strokes
+
+The marks the letters are drawn with:
+
+| Stroke | Looks like | Deck | Code |
+|---|---|---|---|
+| Story arrow | a fat block arrow, pointing down (may rotate) | p. 2, 7 | `StoryArrow` in `src/Grow.tsx`; `storyArrow` in `src/ChunkMapView.tsx` |
+| Angular bend | a straight diagonal stroke, three weights | p. 2, 4 | `src/SemShapes.tsx` (the description bend) |
+| Bus | a straight line, three widths, vertical or horizontal | p. 2, 3 | `src/SemShapes.tsx`; `.grown-facts-col` |
+| Leading arrow | a straight line ending in a head | p. 2 | `src/SemShapes.tsx` (the heads) |
+| Bended arrow | a curved arrow, entering its target travelling right | p. 2, 8 | `BendArrow`, `AsideArrow` in `src/Grow.tsx` |
+
+## Standard spellings
 
 ### Category (horizontal)
 - **Means:** this thing has these parts, side by side, of equal standing.
@@ -241,7 +289,7 @@ sources. If so, they come back through a proposal.
 
 ## Proposing a shape
 
-A new shape comes in as a proposal. It gets listed only when all of these are done:
+A new letter comes in as a proposal, and must pass [the test](#what-makes-a-letter). It gets listed only when all of these are done:
 1. **Meaning**: the one relation it asserts, and why no listed shape already says it.
 2. **Use**: real sources that need it (at least two different kinds), and when *not* to use it.
 3. **Reference diagram and drawing rules**: anatomy, alignments, weights and spacing, in the deck's style.
