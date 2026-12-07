@@ -60,6 +60,22 @@ user settles something new of this weight, add it here, in their terms, with the
     first. Short stories may underperform. Monographs and theses (80,000 to 100,000 words) are built by
     composition: spell each chapter, then spell the whole from the chapters. (2026-12-07)
 
+## References the user has already given
+
+These were shown more than once because earlier context was lost. They're known; don't ask for them again,
+and don't explain them back as if new.
+- **The Dima millers' counting marks** (Bizkaia; Ariznabarreta, Ibabe and Velasen, *Kobie*, 1994/96): a stroke
+  is 1, an angular crook 5, a crossbar 10, a circle 40, stacked on one stem. Given about four times before it
+  stuck. The model for composite letters (axiom 5).
+- **Hangul**: featural letters stacked into syllable blocks.
+- **Chinese characters** as composites of 偏旁 (radicals) and 象形 (pictographs): the category read before the
+  word (axiom 12).
+- **The VizShapes deck**, *Reference Implementation and Qualification* (Feb 2013): the shape reference behind
+  [SHAPES.md](SHAPES.md). Given twice. Not the user's, not kept here (axiom 9).
+- **Cartographic generalization**: different features at each zoom level (axiom 14). Raised again after
+  compaction.
+- **PenPoint**, not GoodNotes, is the lineage for gestures and ink.
+
 ## How to work
 
 16. **Mock up by hand on a real source before building,** and get the user's yes. Rigor about faithfulness is
