@@ -8,7 +8,12 @@ user settles something new of this weight, add it here, in their terms, with the
 
 1. **For the person lost after a jargon-heavy lecture.** It's a research assistant, not a grader: it names what
    they're doing and never hands down ✓/✗ verdicts.
-2. **The ontology is in the drawing; the canvas is epistemology.** Mind-map tools give boxes and lines that mean
+2. **A formal spatial grammar: this is why it isn't mind-map software.** The spatial system is a formal grammar
+   with semantic rules. It has linguistic properties (an alphabet, composition, syntax, meaning), but it is
+   expressed geometrically and geographically across the canvas: shape carries meaning, and so do placement and
+   distance. (2026-12-07)
+
+   **The ontology is in the drawing; the canvas is epistemology.** Mind-map tools give boxes and lines that mean
    only "related", with all the meaning in the words. In Saseo the mapping itself says what kind of thing each
    piece is and how it relates. Working the canvas (growing, descending, zooming out, checking against sources,
    keeping the record) is how someone comes to know a thing. (2026-12-07)
