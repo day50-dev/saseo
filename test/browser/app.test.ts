@@ -1211,9 +1211,35 @@ describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", 
     await map.locator(".sp-explain").click();
     const explained = await until(async () => (await state("chnk0001")).find((i) => i.kind === "card" && i.selection === "in the middle, from ten countries") as CardItem | undefined, 8000, "the card for the selected words");
     assert.match(explained.context ?? "", /Plastic gathers in it/);
-    // And a box's + explains the box.
-    await map.locator('.sp-node[data-node="n1"] .sp-grow').click();
-    await until(async () => (await state("chnk0001")).find((i) => i.kind === "card" && i.selection === "Wind makes the gyre"), 8000, "the card for the box");
+    // The card remembers its box, which lights up and goes to it.
+    assert.deepEqual(explained.mapAt?.node, "n2");
+    await map.locator('.sp-node.lit[data-node="n2"] .sp-cards', { hasText: "Your card" }).waitFor({ timeout: 8000 });
+    // And a box has the card's own +: the same palette, and what grows stays in the box, with the map as context.
+    let asked = "";
+    llm.on(/They pointed at one piece and asked for more right there/, (q) => {
+      asked = q.user;
+      return { items: ["Trade winds and westerlies turn it", "Coriolis bends it"] };
+    });
+    await map.locator('.sp-node[data-node="n1"] .grow-btn').click();
+    await map.locator('.sp-node[data-node="n1"] .grow-menu button', { hasText: "Say more" }).click();
+    await map.locator('.sp-node[data-node="n1"] .grown', { hasText: "Coriolis bends it" }).waitFor({ timeout: 8000 });
+    assert.match(asked, /Wind makes the gyre: Ekman pumping turns the water/, "the box is the piece");
+    assert.match(asked, /Plastic gathers in it is set against|is set against/, "the whole map is the explanation");
+    const grown = ((await state("chnk0001")).find((i) => i.kind === "outline") as { ext?: { at: string; status: string }[] }).ext ?? [];
+    assert.deepEqual(grown.map((e) => [e.at, e.status]), [["n1", "done"]]);
+    // And it can be asked about, as a card is: the answer comes from the map and its page.
+    let about = "";
+    llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
+    llm.on(/talking with a curious/, (q) => {
+      about = q.system;
+      return "The wind does, through **Ekman pumping**.";
+    });
+    const ask = map.locator(".sp-chat textarea.chat-input");
+    await ask.fill("What drives the gyre?");
+    await ask.press("Enter");
+    await map.getByText("The wind does, through Ekman pumping.").waitFor({ timeout: 8000 });
+    assert.match(about, /A map of/, "answered from the map");
+    assert.match(about, /Wind makes the gyre/);
     if (process.env.SHOT) {
       await p.waitForTimeout(500);
       await p.screenshot({ path: process.env.SHOT });

@@ -4,6 +4,8 @@
 // its real height. What has no letter yet (a return, a correspondence, a hole) is said in words below.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BOX_W, LINE_W, layoutSpelling, type Spelling } from "../shared/spelling.ts";
+import type { Extension } from "../shared/canvas.ts";
+import { GrowButton, Grown, type GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
 const estimate = (text: string, perLine: number, lineH: number) => Math.ceil(Math.max(1, text.length) / perLine) * lineH;
@@ -12,8 +14,29 @@ const estimate = (text: string, perLine: number, lineH: number) => Math.ceil(Mat
  * `onExplain`: a card explaining these words (selected in a box, or a whole box from its +), with the box
  * they're in as their context; `clientY` is where on the screen they are.
  */
-export function SpellingView({ spelling, onExplain }: { spelling: Spelling; onExplain?: (text: string, context: string, clientY: number) => void }) {
-  const [picked, setPicked] = useState<{ text: string; context: string; x: number; y: number; clientY: number } | null>(null);
+export function SpellingView({
+  spelling,
+  ext = [],
+  lit,
+  onFocusCard,
+  onExplain,
+  onGrow,
+  onUngrow,
+  onShow,
+}: {
+  spelling: Spelling;
+  /** Shapes grown from its boxes, as on a card. */
+  ext?: Extension[];
+  onExplain?: (text: string, context: string, clientY: number, node?: string) => void;
+  /** The boxes your cards came from, and those cards. */
+  lit?: Record<string, string[]>;
+  onFocusCard?: (id: string) => void;
+  /** A map is a card: each box has the card's + and grows the same shapes under it. */
+  onGrow?: (r: GrowRequest) => void;
+  onUngrow?: (extId: string) => void;
+  onShow?: (cardId: string) => void;
+}) {
+  const [picked, setPicked] = useState<{ text: string; context: string; node?: string; x: number; y: number; clientY: number } | null>(null);
   const byId = useMemo(() => new Map(spelling.nodes.map((n) => [n.id, n])), [spelling]);
   const [heights, setHeights] = useState<Record<string, number>>({});
   const [lineHeights, setLineHeights] = useState<Record<string, number>>({});
@@ -52,6 +75,10 @@ export function SpellingView({ spelling, onExplain }: { spelling: Spelling; onEx
     const n = byId.get(id?.dataset.node ?? id?.dataset.line ?? "");
     return n ? `${n.name}: ${n.says}` : "";
   };
+  const nodeOf = (el: Element | null | undefined) => {
+    const id = el?.closest<HTMLElement>("[data-node], [data-line]");
+    return id?.dataset.node ?? id?.dataset.line;
+  };
   // Words selected in a box: offer to explain them, just under where they sit.
   const onMouseUp = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest(".descend, .grow-btn")) return;
@@ -63,7 +90,7 @@ export function SpellingView({ spelling, onExplain }: { spelling: Spelling; onEx
     const r = sel!.getRangeAt(0).getBoundingClientRect();
     const box = drawingEl.getBoundingClientRect();
     const scale = box.width / drawingEl.offsetWidth || 1;
-    setPicked({ text: text.slice(0, 300), context: contextOf(anchor), x: (r.left - box.left) / scale, y: (r.bottom - box.top) / scale + 6, clientY: r.top });
+    setPicked({ text: text.slice(0, 300), context: contextOf(anchor), node: nodeOf(anchor), x: (r.left - box.left) / scale, y: (r.bottom - box.top) / scale + 6, clientY: r.top });
   };
 
   return (
@@ -86,22 +113,17 @@ export function SpellingView({ spelling, onExplain }: { spelling: Spelling; onEx
         {drawing.nodes.map((n) => {
           const node = byId.get(n.id)!;
           return (
-            <div key={n.id} className="sp-node" data-node={n.id} style={{ left: n.x, top: n.y, width: BOX_W }}>
-              {onExplain && (
-                <button
-                  type="button"
-                  className="grow-btn sp-grow"
-                  title="Explain this"
-                  aria-label="Explain this"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => onExplain(node.name, node.says, (e.currentTarget as HTMLElement).getBoundingClientRect().top)}
-                >
-                  +
-                </button>
-              )}
+            <div key={n.id} className={`sp-node${lit?.[n.id]?.length ? " lit" : ""}`} data-node={n.id} style={{ left: n.x, top: n.y, width: BOX_W }}>
+              {onGrow && <span className="sp-grow"><GrowButton at={n.id} onGrow={onGrow} /></span>}
               {n.when && <div className="sp-when">{n.when}</div>}
               <div className="sp-name">{withMath(node.name)}</div>
               {node.says && <div className="sp-says">{withMath(node.says)}</div>}
+              {lit?.[n.id]?.length && onFocusCard ? (
+                <button type="button" className="link sp-cards" title="Go to the card you have from this box" onClick={() => onFocusCard(lit[n.id][0])}>
+                  {lit[n.id].length === 1 ? "Your card" : `${lit[n.id].length} of your cards`}
+                </button>
+              ) : null}
+              {onGrow && onUngrow && <Grown ext={ext} at={n.id} render={withMath} onGrow={onGrow} onRemove={onUngrow} onShow={onShow} />}
             </div>
           );
         })}
@@ -125,7 +147,7 @@ export function SpellingView({ spelling, onExplain }: { spelling: Spelling; onEx
               const p = picked;
               setPicked(null);
               window.getSelection()?.removeAllRanges();
-              onExplain(p.text, p.context, p.clientY);
+              onExplain(p.text, p.context, p.clientY, p.node);
             }}
           >
             Explain “{picked.text.length > 60 ? `${picked.text.slice(0, 60)}…` : picked.text}”

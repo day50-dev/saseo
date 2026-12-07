@@ -556,6 +556,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const notes = shown.filter((i): i is NoteItem => i.kind === "note");
   const inks = shown.filter((i): i is InkItem => i.kind === "ink");
   const outlines = shown.filter((i): i is OutlineItem => i.kind === "outline");
+  // A map's boxes your cards were explained from: by map, then box, the cards.
+  const mapLit = useMemo(() => {
+    const m = new Map<string, Record<string, string[]>>();
+    for (const i of shown) if (i.kind === "card" && i.mapAt) (m.get(i.mapAt.id) ?? m.set(i.mapAt.id, {}).get(i.mapAt.id)!)[i.mapAt.node] = [...(m.get(i.mapAt.id)?.[i.mapAt.node] ?? []), i.id];
+    return m;
+  }, [shown]);
   // Steps of each map opened onto their own maps: the step's key, and the map it opened.
   const openedSteps = useMemo(() => {
     const out = new Map<string, Map<string, string>>();
@@ -1778,7 +1784,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // ---- Descending from a card ----
 
-  const descend = async (parent: CardItem, selection: string, context: string, worldY: number, piece?: string, atX?: number) => {
+  const descend = async (parent: CardItem, selection: string, context: string, worldY: number, piece?: string, atX?: number, mapAt?: { id: string; node: string }) => {
     // Grow the same way as the branch: a card put left of, above or below its source sends its
     // own descents further that way. Asked from a map, beside the map instead (atX).
     const dir = atX !== undefined ? "right" : dirOf(parent);
@@ -1787,7 +1793,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const y = vertical === null ? slotY(x, Math.round(worldY - 20)) : dir === "below" ? slotY(x, Math.round(vertical)) : Math.round(vertical);
     const done = expect({ x, y, label: selection, parentId: parent.id, ...(piece ? { piece } : {}) });
     try {
-      const res = await api.descend({ parentId: parent.id, selection, context, x, y, ...(piece ? { piece } : {}) });
+      const res = await api.descend({ parentId: parent.id, selection, context, x, y, ...(piece ? { piece } : {}), ...(mapAt ? { mapAt } : {}) });
       added(`explain “${selection.slice(0, 30)}”`, [res.card.id]);
       await refresh();
       return res.card.id;
@@ -1802,11 +1808,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * Explain words on a map, as on a card: a card from the map's source (its page's reading, or its PDF's),
    * the box they're in as context, placed beside the map.
    */
-  const explainOnMap = async (m: OutlineItem, text: string, context: string, clientY: number) => {
+  const explainOnMap = async (m: OutlineItem, text: string, context: string, clientY: number, node?: string) => {
     const source = byId.get(m.sourceId);
     const reading = source?.kind === "card" ? source : cards.find((c) => c.origin?.kind === "page" && c.origin.doc === m.sourceId);
     if (!reading) return setError("Couldn't find what this map is of.");
-    return descend(reading, text, [m.title, context].filter(Boolean).join(" — ").slice(0, 500), toWorld(0, clientY).y, undefined, m.x + (widths[m.id] ?? m.w) + GAP);
+    return descend(reading, text, [m.title, context].filter(Boolean).join(" — ").slice(0, 500), toWorld(0, clientY).y, undefined, m.x + (widths[m.id] ?? m.w) + GAP, node ? { id: m.id, node } : undefined);
   };
 
   /** Shows a placeholder where a card is about to land, and returns a function that removes it. */
@@ -3142,7 +3148,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onRetry={() => void api.retryOutline(m.id).then(refresh, (e) => setError(`Couldn't map it: ${e}`))}
               onRemove={() => remove(m.id, "remove map")}
               onFocusCard={follow}
-              onExplain={(text, context, clientY) => void explainOnMap(m, text, context, clientY)}
+              onExplain={(text, context, clientY, node) => void explainOnMap(m, text, context, clientY, node)}
+              mapLit={mapLit.get(m.id)}
+              onGrow={(r) => api.extend(m.id, r).then(({ ext }) => (grewStep(m.id, ext.id), refresh()), (e) => setError(`Couldn't grow that: ${e}`))}
+              onUngrow={(extId) => api.unextend(m.id, extId).then(({ taken }) => (ungrewStep(m.id, extId, taken), refresh()), (e) => setError(`Couldn't take that away: ${e}`))}
+              onAsk={async (text) => {
+                try {
+                  await api.chat(m.id, text);
+                  await refresh();
+                } catch (e) {
+                  setError(`Couldn't send: ${e}`);
+                }
+              }}
               paras={m.unit === "para" ? pageParas(m.sourceId) : undefined}
             />
           ))}

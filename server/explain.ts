@@ -4,6 +4,7 @@ import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
 import { DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { spellingText } from "../shared/spelling.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
@@ -771,8 +772,13 @@ const SEARCH_OFFER = `A web search and a code sandbox are available. What you wr
 
 /** The text of a piece by key: a part of the Sem, a whole section, or a piece of an extension. */
 function pieceAt(sem: Sem, ext: Extension[], key: string): string {
-  // Extension pieces: x<id>.<n> a line, .p<n> a part, .t what the parts add up to,
-  // .b<j> a branch's heading, .b<j>.<n> a line in it.
+  const grown = extPieceAt(ext, key);
+  if (grown !== null) return grown;
+  return semPieceAt(sem, key);
+}
+
+/** A piece of a grown shape (null when the key isn't one): x<id>.<n> a line, .p<n> a part, .t what the parts add up to, .b<j> a branch's heading, .b<j>.<n> a line in it. */
+function extPieceAt(ext: Extension[], key: string): string | null {
   const x = /^x([^.]+)\.(?:(\d+)|p(\d+)|(t)|b(\d+)(?:\.(\d+))?)$/.exec(key);
   if (x) {
     const e = ext.find((e) => e.id === x[1]);
@@ -786,6 +792,10 @@ function pieceAt(sem: Sem, ext: Extension[], key: string): string {
     const branch = e.branches?.[Number(x[5])];
     return (x[6] !== undefined ? branch?.items[Number(x[6])] : branch?.label) ?? "";
   }
+  return null;
+}
+
+function semPieceAt(sem: Sem, key: string): string {
   const sections: Record<string, string> = {
     "cat-why": `Why it exists:\n${sem.why.join("\n")}`,
     "cat-what": `What it is:\n${[sem.what.gist, ...sem.what.details].join("\n")}`,
@@ -802,11 +812,11 @@ function pieceAt(sem: Sem, ext: Extension[], key: string): string {
 }
 
 /** The chain of pieces from the explanation down to `key`, through the extensions it grew from. */
-function lineage(sem: Sem, ext: Extension[], key: string): string[] {
+function lineage(piece: (key: string) => string, ext: Extension[], key: string): string[] {
   const out: string[] = [];
   let k: string | undefined = key;
   for (let i = 0; k && i < 20; i++) {
-    out.unshift(pieceAt(sem, ext, k));
+    out.unshift(piece(k));
     const x = /^x([^.]+)\./.exec(k);
     k = x ? ext.find((e) => e.id === x[1])?.at : undefined;
   }
@@ -815,18 +825,60 @@ function lineage(sem: Sem, ext: Extension[], key: string): string[] {
 
 const shortStrs = (v: unknown, max: number) => strs(v, max).map((t) => t.slice(0, 400));
 
+/**
+ * What pieces can be grown from, a card's explanation or a map (a map is a card, with the same rules): its
+ * subject, the whole of it as text, a piece's words by its key, its grown shapes and sources, and the
+ * card that what's found for it hangs from (a map's: its source's reading).
+ */
+export interface GrowHost {
+  id: string;
+  subject: string;
+  whole: string;
+  piece: (key: string) => string;
+  ext: Extension[];
+  sources: FoundSource[];
+  card: CardItem | undefined;
+}
+
+export async function growHost(store: CanvasStore, id: string): Promise<GrowHost | null> {
+  const item = await store.findItem(id);
+  if (item?.kind === "card" && item.sem) {
+    const sem = item.sem;
+    // Pieces of the restructured page can be grown from like any other.
+    const all = [...(item.ext ?? []), ...(item.sections ?? []).flatMap((sec) => sec.blocks ?? [])];
+    return { id, subject: item.subject ?? item.selection ?? "", whole: semText(sem), piece: (k) => pieceAt(sem, all, k), ext: all, sources: item.sources ?? [], card: item };
+  }
+  if (item?.kind === "outline" && item.spelled) {
+    const sp = item.spelled;
+    const ext = item.ext ?? [];
+    const nodes = new Map(sp.nodes.map((n) => [n.id, n]));
+    const { items } = await store.getState();
+    const source = items.find((i) => i.id === item.sourceId);
+    const reading = source?.kind === "card" ? source : (items.find((i) => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === item.sourceId) as CardItem | undefined);
+    return {
+      id,
+      subject: item.title,
+      whole: spellingText(sp),
+      piece: (k) => extPieceAt(ext, k) ?? (nodes.get(k) ? `${nodes.get(k)!.name}: ${nodes.get(k)!.says}` : ""),
+      ext,
+      sources: item.sources ?? [],
+      card: reading,
+    };
+  }
+  return null;
+}
+
 /** Writes one extension: the shape the reader picked (or the one their words call for) at a piece. */
 export async function extendPiece(store: CanvasStore, cardId: string, extId: string) {
-  const card = (await store.findItem(cardId)) as CardItem | undefined;
-  const ext = card?.ext?.find((e) => e.id === extId);
-  if (!card?.sem || !ext) return;
+  const host = await growHost(store, cardId);
+  const ext = host?.ext.find((e) => e.id === extId);
+  if (!host || !ext) return;
+  const card = host.card;
   const save = (patch: Partial<Extension>) =>
-    store.edit(cardId, (now) => (now?.kind === "card" && now.ext ? { ext: now.ext.map((e) => (e.id === extId ? { ...e, ...patch } : e)) } : null));
+    store.edit(cardId, (now) => ((now?.kind === "card" || now?.kind === "outline") && now.ext ? { ext: now.ext.map((e) => (e.id === extId ? { ...e, ...patch } : e)) } : null));
   try {
-    // Pieces of the restructured page can be grown from like any other.
-    const all = [...(card.ext ?? []), ...(card.sections ?? []).flatMap((sec) => sec.blocks ?? [])];
-    const chain = lineage(card.sem, all, ext.at);
-    const sources = card.sources ?? [];
+    const chain = lineage(host.piece, host.ext, ext.at);
+    const sources = host.sources;
     const told = await readerNotes(store, card);
     // "Yo I need more", "expand", "keep going": more of the same kind as what they pointed at,
     // decided here rather than left to the model, which reads a vague ask too freely.
@@ -837,11 +889,11 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
     // (or drawn) on its own card, hung from this piece, and the piece points to it.
     if (choosing) {
       const piece = chain[chain.length - 1] ?? "";
-      const { kind, request } = await decideIntent(ext.ask!, `${card.subject ?? ""}: ${ext.focus || piece}`);
+      const { kind, request } = await decideIntent(ext.ask!, `${host.subject}: ${ext.focus || piece}`);
       if (kind === "note") {
         // A note isn't a shape: it goes beside the card, about this piece, and the ask is dropped.
         await addNote(store, { text: request, by: "librarian", via: "canvas", on: { id: cardId, key: ext.at, quote: ext.focus || piece }, said: ext.ask });
-        await store.edit(cardId, (now) => (now?.kind === "card" && now.ext ? { ext: now.ext.filter((e) => e.id !== extId) } : null));
+        await store.edit(cardId, (now) => ((now?.kind === "card" || now?.kind === "outline") && now.ext ? { ext: now.ext.filter((e) => e.id !== extId) } : null));
         return;
       }
       // Asking a piece for "the concepts in it" (or about the card's sources) is answered in the piece itself, as more words.
@@ -854,8 +906,8 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
     const target: ExtensionShape = same ?? ext.shape;
     const shapes = choosing ? EXTENSION_SHAPES.map((k) => `- ${EXTEND_SHAPES[k]}`).join("\n") : `- ${EXTEND_SHAPES[target]}`;
     const lines = [
-      `Subject of the explanation: ${card.subject ?? card.selection ?? ""}`,
-      `The whole explanation:\n${semText(card.sem)}`,
+      `Subject of the explanation: ${host.subject}`,
+      `The whole explanation:\n${host.whole}`,
       `The piece they pointed at${chain.length > 1 ? " (with the pieces it grew from, top first)" : ""}:\n${chain.join("\n  → ")}`,
       ext.focus ? `They circled these words in it, and want more about them in particular: "${ext.focus}"` : "",
       choosing
@@ -891,7 +943,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         .slice(0, 5);
       let next = Math.max(0, ...sources.map((x) => x.n));
       const fresh = found.map((f) => ({ ...f, n: ++next }));
-      if (fresh.length) await store.edit(cardId, (now) => (now?.kind === "card" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
+      if (fresh.length) await store.edit(cardId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
       raw = await chatJson<Record<string, unknown>>(llm, [
         { role: "system", content: EXTEND },
         {
@@ -1512,6 +1564,22 @@ async function describe(store: CanvasStore, id: string, query = ""): Promise<{ n
     const name = topic || item.name;
     return { name, text: [`The whole page "${name}" (${item.name}) reads:`, pageText].filter(Boolean).join("\n") };
   }
+  if (item?.kind === "outline" && item.spelled) {
+    // A map is a card: described by its boxes and how they join, what grew from them, and its source.
+    const host = await growHost(store, id);
+    const grown = (item.ext ?? []).filter((e) => e.status === "done").map((e) => `- grown from "${host?.piece(e.at).split(":")[0] ?? e.at}": ${[...(e.items ?? []), ...(e.parts ?? []).map((p) => `${p.name}: ${p.note}`), ...(e.branches ?? []).flatMap((b) => [b.label, ...b.items])].join("; ")}`);
+    const reading = host?.card;
+    return {
+      name: item.title,
+      text: [
+        `A map of "${item.title}", drawn in shapes:\n${spellingText(item.spelled)}`,
+        grown.length ? `Grown from its boxes:\n${grown.join("\n")}` : "",
+        reading ? (pdfReading(reading) ? await pdfContext(reading, query) : reading.pageText ? `The page it maps reads:\n${reading.pageText}` : "") : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    };
+  }
   if (item?.kind !== "card") return { name: "?", text: "" };
   const name = item.subject ?? item.selection ?? "this";
   const lines = [
@@ -1607,7 +1675,9 @@ Rules:
 /** Answers the learner's latest message in a card's conversation, with everything known about the card. */
 export async function chatAbout(store: CanvasStore, cardId: string) {
   const config = await loadConfig();
-  const card = (await store.findItem(cardId)) as CardItem;
+  // A map's conversation is answered the same way, from what describes it (its boxes and its source).
+  const item = await store.findItem(cardId);
+  const card = (item?.kind === "outline" ? { ...item, kind: "card", subject: item.title } : item) as CardItem;
   try {
     const asked = [...(card.chat ?? [])].reverse().find((m) => m.role === "user")?.text ?? "";
     const about = await describe(store, cardId, asked);
@@ -2271,7 +2341,9 @@ Return JSON only: {"query": "..."}`;
 
 /** Handles the latest message in a card's conversation: answers it, or makes what it asks for. */
 export async function handleChat(store: CanvasStore, cardId: string, decided?: { kind: Intent; request: string }) {
-  const card = (await store.findItem(cardId)) as CardItem;
+  const found = await store.findItem(cardId);
+  if (found?.kind === "outline") return mapChat(store, cardId, decided);
+  const card = found as CardItem;
   const last = [...(card.chat ?? [])].reverse().find((m) => m.role === "user");
   if (!last) return store.update(cardId, { chatPending: false });
   // On a card that holds something found (videos, reading, papers, a diagram, a notebook), a message
@@ -2304,6 +2376,31 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
     message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id },
   });
   await store.update(cardId, { chatPending: false });
+  await makeObject(store, object.id);
+}
+
+/**
+ * A map's conversation, with a card's rules: an answer from the map and its source, a note beside it, or
+ * something found (videos, reading, a diagram…), hung from its source's reading. Asked to change the map
+ * itself (edit, redraw) or for cards on its concepts, it answers in words for now.
+ */
+async function mapChat(store: CanvasStore, mapId: string, decided?: { kind: Intent; request: string }) {
+  const map = await store.findItem(mapId);
+  if (map?.kind !== "outline") return;
+  const last = [...(map.chat ?? [])].reverse().find((m) => m.role === "user");
+  if (!last) return store.update(mapId, { chatPending: false });
+  const { kind, request } = decided ?? (await decideIntent(last.text, map.title, (map.chat ?? []).slice(0, -1).slice(-6)));
+  const reading = (await growHost(store, mapId))?.card;
+  if (kind === "note") {
+    const note = await addNote(store, { text: request, by: "librarian", via: "chat", on: { id: mapId }, said: last.text });
+    await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `Noted beside the map: ${request}`, at: new Date().toISOString(), ...(note ? { objectId: note.id } : {}) } });
+    await store.update(mapId, { chatPending: false });
+    return;
+  }
+  if (kind === "answer" || kind === "edit" || kind === "redraw" || kind === "concepts" || !reading) return chatAbout(store, mapId);
+  const object = await addObject(store, reading, kind, request);
+  await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id } });
+  await store.update(mapId, { chatPending: false });
   await makeObject(store, object.id);
 }
 

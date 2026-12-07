@@ -6,6 +6,8 @@ import type { OutlineItem, OutlineLabel } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
 import { SpellingView } from "./SpellingView.tsx";
+import { ChatBox } from "./Card.tsx";
+import type { GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
 const clock = (t: number) => {
@@ -46,7 +48,14 @@ export function OutlineView(props: {
   onRemove: () => void;
   onFocusCard: (id: string) => void;
   /** A card explaining words on the map (selected, or a whole box from its +), with their box as context. */
-  onExplain?: (text: string, context: string, clientY: number) => void;
+  onExplain?: (text: string, context: string, clientY: number, node?: string) => void;
+  /** A map's boxes your cards came from: box, the cards. */
+  mapLit?: Record<string, string[]>;
+  /** A map is a card: its boxes grow shapes as a card's pieces do. */
+  onGrow?: (r: GrowRequest) => void;
+  onUngrow?: (extId: string) => void;
+  /** Asking the map, as a card is asked. */
+  onAsk?: (text: string) => void;
   /** For a linked page's map: the page's paragraphs, which its chunks are made of. */
   paras?: string[];
 }) {
@@ -190,7 +199,12 @@ export function OutlineView(props: {
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
         </p>
       )}
-      {item.spelled && <SpellingView spelling={item.spelled} onExplain={props.onExplain} />}
+      {item.spelled && <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} />}
+      {item.spelled && props.onAsk && (
+        <div className="sp-chat" onPointerDown={(e) => e.stopPropagation()}>
+          <ChatBox card={item} sources={item.sources ?? []} onAsk={props.onAsk} onFocus={props.onFocusCard} />
+        </div>
+      )}
       {item.chunked?.paper && <PaperMapView map={item.chunked} lit={lit} onFocusCard={props.onFocusCard} />}
       {item.chunked && !item.chunked.paper && <ChunkMapView map={item.chunked} paras={props.paras ?? []} lit={lit} onFocusCard={props.onFocusCard} onHeight={() => {}} />}
       {o && (

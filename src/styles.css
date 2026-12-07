@@ -1992,3 +1992,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-node .sp-grow { position: absolute; top: 4px; right: 4px; }
 .sp-node { padding-right: 30px; }
 .sp-explain { position: absolute; z-index: 3; white-space: nowrap; }
+.sp-node:has(.grow.open) { z-index: 5; }
+.sp-chat { margin: 14px 16px 4px; max-width: 760px; }
+.sp-node.lit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.sp-cards { display: block; margin-top: 4px; font-size: 12px; }

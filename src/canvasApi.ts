@@ -120,7 +120,7 @@ export function canvasApi(cid: string) {
     relate: (body: { a: string; b: string; x: number; y: number; kind?: string }) =>
       post(`${base}/relate`, body).then((r) => json<{ card: CardItem }>(r)),
 
-    descend: (body: { parentId: string; selection: string; context: string; piece?: string; x: number; y: number }) =>
+    descend: (body: { parentId: string; selection: string; context: string; piece?: string; x: number; y: number; mapAt?: { id: string; node: string } }) =>
       post(`${base}/descend`, body).then((r) => json<{ card: CardItem }>(r)),
 
     /** Leaves a note: loose, or about a card or an image (`on`). */

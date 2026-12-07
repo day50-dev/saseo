@@ -412,3 +412,27 @@ function shiftPath(d: string, dx: number, dy: number): string {
   }
   return out.join(" ");
 }
+
+/** A map in words, for the model: its boxes, then how they're joined, letter by letter. */
+export function spellingText(sp: Spelling): string {
+  const nm = new Map(sp.nodes.map((n) => [n.id, n.name]));
+  const of = (id: string) => `“${nm.get(id) ?? id}”`;
+  const all = (ids: string[]) => ids.map(of).join(", ");
+  const joined = sp.letters.map((l) => {
+    switch (l.letter) {
+      case "story": return `${of(l.from)} leads to ${of(l.to)}`;
+      case "bus": return `${of(l.from)} has the parts ${all(l.to)}`;
+      case "y": return `${all(l.from)} together make ${of(l.to)}`;
+      case "fork": return `${of(l.from)} goes separate ways: ${all(l.to)}`;
+      case "describe": return `${of(l.of)} is described by ${all(l.by)}`;
+      case "aside": return `beside ${of(l.of)}: ${all(l.by)}`;
+      case "steps": return `${of(l.of)} in steps: ${all(l.steps)}`;
+      case "versus": return `${of(l.a)} is set against ${of(l.b)}`;
+      case "axis": return `in time: ${l.at.map((a) => `${a.when} ${of(a.node)}`).join(", ")}`;
+      case "return": return `${of(l.from)} comes back round to ${of(l.to)}`;
+      case "correspond": return `these stand for each other: ${l.pairs.map((p) => `${of(p[0])} and ${of(p[1])}`).join("; ")}`;
+      case "hole": return l.says;
+    }
+  });
+  return [sp.glance, ...sp.nodes.map((n) => `- ${n.name}: ${n.says}`), ...joined.map((j) => `  ${j}`)].filter(Boolean).join("\n");
+}

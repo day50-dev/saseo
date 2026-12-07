@@ -469,7 +469,7 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
     else if (item?.kind === "image")
       Object.assign(item, { pageText: e.patch.pageText ?? item.pageText, topic: e.patch.topic ?? item.topic, video: e.patch.video ?? item.video });
     else if (item?.kind === "outline")
-      for (const k of ["outline", "chunked", "spelled", "mapProgress", "outlineState", "outlineError", "span"] as const) if (k in e.patch) Object.assign(item, { [k]: e.patch[k] });
+      for (const k of ["outline", "chunked", "spelled", "ext", "sources", "chatPending", "mapProgress", "outlineState", "outlineError", "span"] as const) if (k in e.patch) Object.assign(item, { [k]: e.patch[k] });
   } else if (e.type === "rotate") {
     // Only how it's shown: a quarter turn swaps its footprint, and the picture is drawn turned in it.
     const img = s.items.find((i) => i.id === e.id);
@@ -490,7 +490,7 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
     }
   } else if (e.type === "chat") {
     const item = s.items.find((i) => i.id === e.id);
-    if (item?.kind === "card") item.chat = [...(item.chat ?? []), e.message];
+    if (item?.kind === "card" || item?.kind === "outline") item.chat = [...(item.chat ?? []), e.message];
   } else if (e.type === "chatTrim") {
     const item = s.items.find((i) => i.id === e.id);
     if (item?.kind === "card" && item.chat) {
@@ -597,7 +597,7 @@ export class CanvasStore {
       if (img.kind === "image" && img.video?.hosted === "downloading") await this.update(img.id, { video: { ...img.video, hosted: "failed" } });
     }
     for (const card of s.items) {
-      if (card.kind !== "card" || !card.chatPending) continue;
+      if ((card.kind !== "card" && card.kind !== "outline") || !card.chatPending) continue;
       await this.record({ type: "chat", id: card.id, message: { role: "assistant", text: "(Interrupted by a server restart; ask again.)", at: new Date().toISOString() } });
       await this.update(card.id, { chatPending: false });
     }

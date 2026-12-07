@@ -783,7 +783,8 @@ function TermsList({ terms }: { terms: RegisterNote[] }) {
 }
 
 /** A conversation held at this card: everything said stays here, on the canvas. */
-function ChatBox({
+/** A card's conversation; a map has the same one (it reads only these fields). */
+export function ChatBox({
   card,
   sources,
   onAsk,
@@ -793,7 +794,7 @@ function ChatBox({
   onRetry,
   onEdit,
 }: {
-  card: CardItem;
+  card: Pick<CardItem, "chat" | "chatPending" | "object" | "progress">;
   sources: FoundSource[];
   onAsk: (text: string) => void;
   onFocus: (id: string) => void;

@@ -578,7 +578,7 @@ app.post("/api/canvases/:cid/regions", async (c) => {
 app.post("/api/canvases/:cid/descend", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
-  const body = (await c.req.json()) as { parentId: string; selection: string; context?: string; piece?: string; x: number; y: number };
+  const body = (await c.req.json()) as { parentId: string; selection: string; context?: string; piece?: string; x: number; y: number; mapAt?: { id?: unknown; node?: unknown } };
   const parent = await store.findItem(body.parentId);
   if (parent?.kind !== "card") return c.json({ error: "unknown card" }, 404);
   const selection = body.selection?.trim().slice(0, 300);
@@ -586,7 +586,9 @@ app.post("/api/canvases/:cid/descend", async (c) => {
   const context = typeof body.context === "string" ? body.context.trim().slice(0, 500) : undefined;
   // The words were picked right there, so where they are is known, not looked for later.
   const mark: CardMark = { ...(typeof body.piece === "string" && MARK_PIECE.test(body.piece) ? { piece: body.piece } : {}), text: selection };
-  const card: CardItem = { kind: "card", id: newId(), parentId: parent.id, selection, context, mark, x: body.x, y: body.y, w: CARD_WIDTH, stage: "reading", subject: selection };
+  // Explained from a map's box: the box it lights.
+  const mapAt = typeof body.mapAt?.id === "string" && typeof body.mapAt?.node === "string" ? { id: body.mapAt.id.slice(0, 20), node: body.mapAt.node.slice(0, 20) } : undefined;
+  const card: CardItem = { kind: "card", id: newId(), parentId: parent.id, selection, context, mark, ...(mapAt ? { mapAt } : {}), x: body.x, y: body.y, w: CARD_WIDTH, stage: "reading", subject: selection };
   await store.add(card);
   void explainSelection(store, card.id);
   return c.json({ card });
@@ -797,7 +799,8 @@ app.post("/api/canvases/:cid/cards/:id/extend", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
-  if (card?.kind !== "card" || !card.sem) return c.json({ error: "not a card with a diagram" }, 409);
+  // A map is a card, with the same rules: its boxes grow like a card's pieces.
+  if (!((card?.kind === "card" && card.sem) || (card?.kind === "outline" && card.spelled))) return c.json({ error: "not a card with a diagram" }, 409);
   const body = (await c.req.json()) as { at?: string; shape?: string; ask?: string; focus?: string };
   const at = typeof body.at === "string" ? body.at.slice(0, 80) : "";
   const ask = typeof body.ask === "string" ? body.ask.trim().slice(0, 500) : "";
@@ -811,7 +814,7 @@ app.post("/api/canvases/:cid/cards/:id/extend", async (c) => {
     ...(typeof body.focus === "string" && body.focus.trim() ? { focus: body.focus.trim().slice(0, 200) } : {}),
     status: "working",
   };
-  await store.edit(card.id, (now) => (now?.kind === "card" ? { ext: [...(now.ext ?? []), ext] } : null));
+  await store.edit(card.id, (now) => (now?.kind === "card" || now?.kind === "outline" ? { ext: [...(now.ext ?? []), ext] } : null));
   void extendPiece(store, card.id, ext.id);
   return c.json({ ext });
 });
@@ -821,11 +824,11 @@ app.post("/api/canvases/:cid/cards/:id/extend/:extId/remove", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
-  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  if (card?.kind !== "card" && card?.kind !== "outline") return c.json({ error: "unknown card" }, 404);
   const gone = new Set([c.req.param("extId")]);
   let taken: Extension[] = [];
   await store.edit(card.id, (now) => {
-    if (now?.kind !== "card") return null;
+    if (now?.kind !== "card" && now?.kind !== "outline") return null;
     for (let grew = true; grew; ) {
       grew = false;
       for (const e of now.ext ?? []) {
@@ -966,12 +969,12 @@ app.post("/api/canvases/:cid/cards/:id/extend/restore", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
-  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  if (card?.kind !== "card" && card?.kind !== "outline") return c.json({ error: "unknown card" }, 404);
   const body = (await c.req.json()) as { ext?: Extension[] };
   const back = (Array.isArray(body.ext) ? body.ext : []).filter((e) => e && typeof e.id === "string" && typeof e.at === "string");
   let added: Extension[] = [];
   await store.edit(card.id, (now) => {
-    if (now?.kind !== "card") return null;
+    if (now?.kind !== "card" && now?.kind !== "outline") return null;
     const have = new Set((now.ext ?? []).map((e) => e.id));
     added = back.filter((e) => !have.has(e.id));
     return { ext: [...(now.ext ?? []), ...added] };
@@ -1138,7 +1141,8 @@ app.post("/api/canvases/:cid/cards/:id/chat", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
-  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  // A map is a card, with the same rules: it can be asked about too.
+  if (card?.kind !== "card" && !(card?.kind === "outline" && card.spelled)) return c.json({ error: "unknown card" }, 404);
   const { text } = (await c.req.json()) as { text?: string };
   const clean = typeof text === "string" ? text.trim().slice(0, 4000) : "";
   if (!clean) return c.json({ error: "text is required" }, 400);

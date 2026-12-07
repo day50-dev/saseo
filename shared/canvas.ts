@@ -110,7 +110,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "mapProgress" | "outlineState" | "outlineError" | "span">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "ext" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -760,6 +760,8 @@ export interface CardItem extends ItemState {
    * `selection` instead.
    */
   mark?: CardMark;
+  /** Explained from a box of a map: that map and box, which it lights. */
+  mapAt?: { id: string; node: string };
   /** For a descent: whether the selected words were a strict term, an idiom, casual, or notation. */
   register?: RegisterNote;
   /** For a box on a page: the whole page's text, so every later step knows the context. */
@@ -969,6 +971,13 @@ export interface OutlineItem extends ItemState {
   chunked?: ChunkMap;
   /** A page or PDF spelled in the shape letters (docs/SHAPES.md): what Map it makes now. */
   spelled?: Spelling;
+  /** Shapes grown from its boxes, as on a card (a map is a card, with the same rules). */
+  ext?: Extension[];
+  /** Pages found while growing it. */
+  sources?: FoundSource[];
+  /** Its conversation, as a card's: asked about, it answers from the map and its source. */
+  chat?: ChatMessage[];
+  chatPending?: boolean;
   /** While a page is chunked: how many of its sections are done, and when the last one finished. */
   mapProgress?: { done: number; of: number; at: string };
   outlineError?: string;
