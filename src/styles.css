@@ -703,7 +703,9 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   background: var(--card); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
 }
 .start-dock input { border: none !important; background: transparent !important; padding: 8px 10px !important; }
-.source-page { margin-top: 6px; }
+/* Its paragraphs sit in from the card's edge, so the ◆ that links one to its shape has room inside the card. */
+.source-page { margin-top: 6px; padding-left: 16px; }
+.source-page > .source-link { margin-left: -16px; }
 .source-link { display: inline-block; margin-bottom: 6px; }
 .source-para { margin: 0 0 10px; line-height: 1.55; white-space: pre-line; }
 .source-figure { margin: 4px 0 12px; text-align: center; }
@@ -749,7 +751,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   font-size: 13px; font-weight: 400; }
 .from-para { display: block; margin: 0 0 6px; }
 .source-para.anchored { position: relative; }
-.to-shape { position: absolute; left: -18px; top: 2px; padding: 0; border: none; background: none; color: var(--accent); cursor: pointer; font-size: 11px; }
+.to-shape { position: absolute; left: -16px; top: 2px; padding: 0; border: none; background: none; color: var(--accent); cursor: pointer; font-size: 11px; }
 @keyframes flash { from { background: rgba(255, 200, 0, 0.55); } to { background: transparent; } }
 .flash { animation: flash 1.8s ease-out; border-radius: 4px; }
 .sem-part .from-quote { font-size: 12px; padding: 4px 6px; margin-top: 4px; }
