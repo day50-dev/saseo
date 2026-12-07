@@ -1173,6 +1173,32 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
   });
 });
 
+describe("F-MAP-SHAPES-VIDEO: a video is mapped in the same shape letters", () => {
+  test("its map icon spells it from what was said, with the times, not the old fixed slots", async () => {
+    llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["lights"], why: "one after another" }], main: [] });
+    llm.on(/You'll spell a piece of writing in a small visual language/, {
+      nodes: [
+        { id: "n1", name: "Three lights", says: "and how they throw their beams" },
+        { id: "n2", name: "Beam patterns", says: "come back later" },
+      ],
+      letters: [{ letter: "story", from: "n1", to: "n2" }],
+      glance: "A review that builds to beam patterns.",
+    });
+    const p = await open("/c/vcal0001", 1600, 1000);
+    try {
+      await p.locator(".video-bar .video-map").click();
+      const map = p.locator(".outline-item");
+      await map.locator(".sp-node").nth(1).waitFor({ timeout: 20000 });
+      assert.equal(await map.locator(".sem-story").count(), 1);
+      const spelled = llm.asked.findLast((a) => /You'll spell a piece of writing/.test(a.system));
+      assert.ok(spelled, "spelled, not mapped the old way");
+      assert.match(spelled!.user, /\(0:00\) Today we look at three lights/, "read from what was said, each stretch with its time");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", () => {
   test("a page set against itself reads as two side by side with vs between; asked again, it's the same map", async () => {
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "versus", over: ["theory", "plastic"], why: "two sides" }], main: [] });

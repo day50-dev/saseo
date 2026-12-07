@@ -1714,14 +1714,14 @@ app.post("/api/canvases/:cid/outlines", async (c) => {
     // Beside the source, past its reading if it has one.
     x: Number.isFinite(b.x) ? Math.round(b.x!) : Math.max(source!.x + source!.w, ...items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === source!.id).map((r) => r.x + r.w)) + 100,
     y: Number.isFinite(b.y) ? Math.round(b.y!) : source!.y,
-    w: source!.kind === "card" || source!.doc ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH,
+    w: CHUNK_MAP_WIDTH,
     outlineState: "mapping",
     ...(actor.getStore() ? { author: actor.getStore() } : {}),
     at: new Date().toISOString(),
   };
   await store.add(outline);
-  // A page or a PDF is spelled in the shape letters (server/spelling.ts); a video is mapped by its shape in time.
-  void (outline.unit === "para" ? spellSource(store, outline.id) : mapOutline(store, outline.id));
+  // A page, a PDF or a video is spelled in the shape letters (server/spelling.ts); a video's from what was said, with times.
+  void spellSource(store, outline.id);
   return c.json({ outline });
 });
 
@@ -1765,7 +1765,8 @@ app.post("/api/canvases/:cid/outlines/:id/retry", async (c) => {
   const item = await store.findItem(c.req.param("id"));
   if (item?.kind !== "outline") return c.json({ error: "unknown map" }, 404);
   await store.update(item.id, { outlineState: "mapping", outlineError: undefined, mapProgress: undefined });
-  void (item.unit === "para" ? spellSource(store, item.id) : mapOutline(store, item.id));
+  // A part opened from a map made before the shape letters is made the old way; every whole map is spelled.
+  void (item.under ? mapOutline(store, item.id) : spellSource(store, item.id));
   return c.json({ ok: true });
 });
 

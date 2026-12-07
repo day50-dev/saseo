@@ -10,6 +10,8 @@ import { type CanvasStore, DATA_DIR } from "./canvas.ts";
 import type { Endpoint } from "./config.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson } from "./llm.ts";
+import { sourcePassages } from "./outline.ts";
+import { clock } from "./video.ts";
 import { readPdf } from "./pdftext.ts";
 
 const LETTERS = `The letters (the only ways two things may be joined):
@@ -116,10 +118,12 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     if (item?.kind !== "outline") return;
     const source = await store.findItem(item.sourceId);
     const pdf = source?.kind === "image" && source.doc ? await readPdf(source.doc) : null;
-    if (!pdf && (source?.kind !== "card" || !source.pageText)) return void (await fail("What this maps isn't on the canvas any more."));
-    const text = pdf ? pdf.text : (source as { pageText: string }).pageText;
+    // A video is read from what was said, each stretch with its time, so the map can place things in time.
+    const said = source?.kind === "image" && source.video ? (await sourcePassages(source)).passages : null;
+    if (!pdf && !said && (source?.kind !== "card" || !source.pageText)) return void (await fail("What this maps isn't on the canvas any more."));
+    const text = pdf ? pdf.text : said ? said.map((p) => `(${clock(p.at)}) ${p.text}`).join("\n\n") : (source as { pageText: string }).pageText;
     if (!text.trim()) return void (await fail("There's no text here to map."));
-    const title = source?.kind === "image" ? (source.doc?.title ?? source.name) : source?.kind === "card" ? (source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "")) : "";
+    const title = source?.kind === "image" ? (source.doc?.title ?? source.video?.title ?? source.name) : source?.kind === "card" ? (source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "")) : "";
     const already = await kept(text);
     if (already) return void (await store.update(id, { spelled: already, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
     const llm = (await loadConfig()).llm;
