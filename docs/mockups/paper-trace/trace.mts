@@ -20,6 +20,19 @@ mkdirSync(OUT, { recursive: true });
 const d = JSON.parse(readFileSync(SRC, "utf8")) as { text: string; pageOf: number[] };
 const paras = paragraphs(d.text);
 const llm = (await loadConfig()).llm;
+// Calls at once on the server: TRACE_N, 15 by default. Results keep the input's order.
+const N = Number(process.env.TRACE_N) || 15;
+async function pool<T, R>(items: T[], fn: (x: T, i: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(N, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  }));
+  return out;
+}
 const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function pass<T>(file: string, run: () => Promise<T>): Promise<T> {
@@ -93,8 +106,8 @@ const ROLES = ["motivation", "background", "related work", "overview", "definiti
 interface Role { id: string; role: string; about: string }
 const roles = await pass<Role[]>("2-roles.json", async () => {
   const out: Role[] = [];
-  for (let i = 0; i < units.length; i += 20) {
-    const batch = units.slice(i, i + 20);
+  const batches = Array.from({ length: Math.ceil(units.length / 20) }, (_, i) => units.slice(i * 20, i * 20 + 20));
+  const answers = await pool(batches, async (batch) => {
     const r = await chatJson<{ units?: { id?: string; role?: string; about?: string }[] }>(llm, [
       {
         role: "system",
@@ -105,13 +118,16 @@ Return JSON only: {"units": [{"id": "u1", "role": "...", "about": "..."}, ...]},
       },
       { role: "user", content: batch.map((u) => `${u.id} [${u.section || "opening"}]${u.statement ? ` (${u.statement})` : u.proofOf ? ` (proof of ${u.proofOf})` : ""}: ${brief(u)}`).join("\n\n") },
     ]);
-    const got = new Map((r.units ?? []).map((x) => [str(x.id, 10), x]));
+    log("roles: a batch of", batch.length);
+    return r;
+  });
+  batches.forEach((batch, b) => {
+    const got = new Map((answers[b].units ?? []).map((x) => [str(x.id, 10), x]));
     for (const u of batch) {
       const x = got.get(u.id);
       out.push({ id: u.id, role: ROLES.includes(str(x?.role, 30)) ? str(x?.role, 30) : "remark", about: str(x?.about, 80) });
     }
-    log("roles", out.length, "of", units.length);
-  }
+  });
   return out;
 });
 const roleOf = new Map(roles.map((r) => [r.id, r]));
@@ -154,12 +170,11 @@ Return JSON only:
   // The check: each unit's embedding, each group's centroid; a unit nearer another group's centroid disagrees.
   const vf = path.join(OUT, "3-embeddings.json");
   const vec = new Map<string, number[]>(existsSync(vf) ? Object.entries(JSON.parse(readFileSync(vf, "utf8")) as Record<string, number[]>) : []);
-  for (const u of units) {
-    if (vec.has(u.id)) continue;
+  await pool(units.filter((u) => !vec.has(u.id)), async (u) => {
     const v = await embed(`${u.section}\n\n${brief(u, 1500)}`);
     if (v) vec.set(u.id, v);
     if (vec.size % 40 === 0) log("embedded", vec.size, "of", units.length);
-  }
+  });
   writeFileSync(vf, JSON.stringify(Object.fromEntries(vec)));
   const norm = (v: number[]) => {
     const n = Math.sqrt(v.reduce((a, x) => a + x * x, 0)) || 1;
@@ -255,16 +270,15 @@ interface Checked { groups: Record<string, Verdict>; relations: Verdict[] }
 const checked = await pass<Checked>("5-checked.json", async () => {
   const listing = grouping.groups.map((g) => `${g.id}: ${g.name}: ${g.says}`).join("\n");
   const groups: Record<string, Verdict> = {};
-  for (const g of grouping.groups) {
+  await pool(grouping.groups, async (g) => {
     const sample = g.members.slice(0, 5).map((m) => brief(unitById.get(m)!, 600));
     const r = await chatJson<{ part?: string; quote?: string }>(llm, [
       { role: "system", content: `Below are the parts of a paper, then some passages from it. Which one part are the passages about? Return JSON only: {"part": "g1", "quote": "the deciding words, at most 25, copied exactly"}` },
       { role: "user", content: `Parts:\n${listing}\n\nPassages:\n${sample.join("\n\n")}` },
     ]).catch(() => ({ part: "", quote: "" }));
     groups[g.id] = { ok: str(r.part, 8) === g.id, answer: str(r.part, 8), quote: str(r.quote, 300) };
-  }
-  const relations: Verdict[] = [];
-  for (const x of relating.relations) {
+  });
+  const relations: Verdict[] = await pool(relating.relations, async (x) => {
     const parts = [...new Set([x.from, x.to, ...(x.ways ?? [])].filter(Boolean))];
     const a =
       x.type === "two ways" ? `${(x.ways ?? []).join(" and ")} are separate ways to ${x.to}`
@@ -284,8 +298,8 @@ Return JSON only: {"answer": "A" | "B" | "C", "quote": "the deciding words, at m
       { role: "user", content: `Parts:\n${parts.map((p) => `${p}: ${gById.get(p)!.name}: ${gById.get(p)!.says}`).join("\n")}\n\nSentences:\n${x.evidence.map((e) => sById.get(e)!.text).join("\n")}` },
     ]).catch(() => ({ answer: "", quote: "" }));
     const ans = str(r.answer, 2).toUpperCase();
-    relations.push({ ok: ans === "A", answer: ans, quote: str(r.quote, 300) });
-  }
+    return { ok: ans === "A", answer: ans, quote: str(r.quote, 300) };
+  });
   log("checked", Object.values(groups).filter((v) => v.ok).length, "of", grouping.groups.length, "groups;", relations.filter((v) => v.ok).length, "of", relations.length, "relations");
   return { groups, relations };
 });
