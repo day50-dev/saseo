@@ -72,7 +72,7 @@ LLMs, decision models (such as [Jev](https://www.sanity.io/glossary/jev-typesafe
 
 ### 5. Semantics are separate from presentation
 
-The map stores what things mean, and a stylesheet decides how they look: `class=important`, never `class=bright-red`. This is WYSIWYM, as in LyX, notebooks or early HTML. Node kinds (goal, definition, claim, step, aside, example) and relations (decomposes-into, defines, therefore, because, depends-on, joins, explains-in-terms-of) are stored; colours, arrows and line weights are a theme. The shape vocabulary is called **semshapes** for now. Position is the exception: it is semantic, so themes never move anything.
+The map stores what things mean, and a stylesheet decides how they look: `class=important`, never `class=bright-red`. This is WYSIWYM, as in LyX, notebooks or early HTML. Node kinds (goal, definition, claim, step, aside, example) and relations (decomposes-into, defines, therefore, because, depends-on, joins, explains-in-terms-of) are stored; colours, arrows and line weights are a theme. The shape vocabulary is called **semshapes** for now; its official catalog is [SHAPES.md](SHAPES.md), and nothing outside it is drawn. Position is the exception: it is semantic, so themes never move anything.
 
 ### 6. Sources are chosen, and you find before you generate
 
