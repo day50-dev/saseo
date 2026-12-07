@@ -126,20 +126,98 @@ that every composition is built from the same parts.
 - **Deck:** p. 19–20. Titled but empty in the deck.
 - **Code:** nothing to build until they're defined.
 
-## Drawn in the code but not in the deck
+## Proposals
 
-These are in the app today without a deck entry. Each one needs a decision: list it properly here, or take
-it out.
+The app draws four things today that have no deck entry. Each is written up below as a proposal, for the user
+to accept or reject. Until one is accepted, it stays as it is in the code and isn't used anywhere new.
 
-- **"vs" between two things**: a contrast. In `src/ChunkMapView.tsx` (a page map's threads), and among the
-  relation marks in `shared/canvas.ts` `RELATION_MARK`.
-- **Relation marks ⟷ ≠ → ⊂**: `RELATION_MARK` in `shared/canvas.ts`. These are placeholders shown
-  between two names while the librarian works out the relation's own name, so they aren't really shapes.
-- **A dashed line between threads, with words on it**: `src/ChunkMapView.tsx`. It breaks the no-words rule.
-- **Colored category tags** ("Why it exists", "What it is"…): `.sem-cat`. These may be the deck's category
-  node, but the fixed set of section names is a template, not a shape.
-- **The four section colors**: `src/SemShapes.tsx`. A theme matter, allowed by the deck (p. 3, item 12),
-  but not written down anywhere.
+### Proposal 1: Versus
+- **Means:** these two are set against each other. They're at the same level, neither leads to the other, and
+  neither is part of the other.
+- **Why no listed shape says it:**
+  - A Bifurcation is two ways out of one place, toward the same end; it doesn't say they oppose each other.
+  - A Category is parts of a whole.
+  - A Path is order.
+  - None of them says "one against the other".
+- **Uses:**
+  - **A history essay:** the popular story set against the documented record (*Was the Internet Designed to
+    Survive a Nuclear Attack?*).
+  - **A literature paper:** within one type, two characters set against each other (Amaranta against Férula).
+  - **The app:** a page map's threads, where the page says two of its parts contrast; and a relation card
+    for "how are they different?" or "where do they disagree?".
+- **Not when:**
+  - One replaces the other later in time, as a correction or a successor. That's a Path.
+  - They're two methods to the same end. That's a Bifurcation.
+  - They're a point-by-point comparison. That's the relation card's two columns, a Bifurcation.
+- **Drawing:** ![Versus, reference diagram](shapes/versus.svg)
+  - The two sit side by side, tops aligned, at the same depth and the same height.
+  - Between them, centered in the gap and on their first lines, is the mark *vs*, set as a Label: one line,
+    the content's size, bold, the line's color.
+  - No line joins them: the mark and the side-by-side position carry it.
+  - The gap is the same as between categories at that depth.
+- **Code today:** `src/ChunkMapView.tsx`, between adjacent chunks of one thread with a "contrasts with" link
+  (text "vs" at the gap's middle, 34 px down; no story arrow).
+- **To list it:**
+  - Make one `Versus` component, used by the page map and by the relation card for differs and disputes.
+  - Add a FEATURES row, plus a browser test checking that a contrast draws *vs* and no story arrow.
+
+### Proposal 2: The relation marks are not shapes
+- **What they are:** ⟷ ≠ vs → ⊂ in a relation card's question line ("You asked: How are they related? A ⟷ B").
+  They're symbols in a sentence, standing in until the librarian names the relation.
+- **Proposal:** don't list them as shapes. They're typography, like "+" in a formula, and nothing on a
+  canvas reads them as structure. Record them here so nobody mistakes them for shapes later.
+- **Code today:** `RELATION_MARK` in `shared/canvas.ts`, used once in `src/Card.tsx` (`RelationAsked`).
+- **To settle it:** nothing to build. Accepting this moves them to a short "Typography, not shapes" note.
+
+### Proposal 3: Cross-link
+- **Means:** the source says these two connect (one causes, is part of, or is needed for the other), and
+  they sit in separate lines of the map.
+- **Why no listed shape says it:**
+  - A Path joins steps within one line.
+  - A Y-connector gathers several into a new idea.
+  - An Aside hangs off its own source.
+  - Nothing reaches across from one line of thought to another.
+- **Uses:**
+  - **A history essay:** what keeps a myth alive (the Pentagon's agency, real military networks) feeds the
+    myth's own line.
+  - **A math paper:** an appendix lemma used inside Part I's proof.
+  - **The app:** a page map, between threads, wherever the page says so.
+- **Not when:**
+  - Both are in one line. That's a Path.
+  - Several join into one thing. That's a Y-connector.
+  - The link is the map's own guess rather than something the source says: then it isn't drawn at all.
+- **Drawing:** ![Cross-link, reference diagram](shapes/cross-link.svg)
+  - A thin dashed curve in the accent color, from the cause, the part, or what's needed first, into the
+    other.
+  - It leaves its source's bottom center and enters its target's top center (or bottom, going up), with one
+    leading arrow at the target.
+  - It carries no words. Why they connect is reached by descent: following the line opens the source's
+    own sentence, with the words circled by a source connector.
+  - At most a handful per map. Past that, the map is a tangle, and a Category or Y says it better.
+- **Code today:** `src/ChunkMapView.tsx` draws it, with the link's reason written on the line (`cm-cross-why`).
+  That breaks the no-words rule.
+- **To list it:**
+  - Drop the words.
+  - Make following the line open the sentence.
+  - Add a FEATURES row, plus a browser test checking that a cross-thread link draws a dashed curve with no
+    text on it.
+
+### Proposal 4: Category node, with names from the content
+- **What it is:** the colored tags (`.sem-cat`): "Why it exists", "What it is", "Its parts", "How it's used
+  here" on an explanation; "What it shows", "Where it lands", "Around it" on maps.
+- **Proposal:**
+  - The tag as drawn is the deck's Category node (p. 3: a colored node with a bottom border; colors
+    inherited and overridden), so list it under Category as that node.
+  - Separate the node from its names. The shape is the node; the names are content.
+  - An explanation's four sections are the product's explanation design (DESIGN.md), and they keep their
+    names.
+  - The maps' fixed names ("What it shows", "Where it lands", "Around it") are the template rejected on
+    2026-12-06. Under this proposal, a map's category names come from its source.
+- **Code today:** `.sem-cat` in `src/SemShapes.tsx`, `src/OutlineView.tsx`, `src/ChunkMapView.tsx`,
+  `src/PaperMapView.tsx`; the four colors in `src/SemShapes.tsx`.
+- **To list it:**
+  - Write the node into Category's entry, including the four section colors as the default theme.
+  - Changing the maps' names is a separate product change, decided on its own.
 
 ## Never in the alphabet
 

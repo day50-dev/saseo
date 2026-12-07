@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <rect width="640" height="230" fill="#edeae0"/>
+  <!-- Context: a category bus into the two, at the same depth. -->
+  <path d="M320 18 V40 M140 40 H500 M140 40 V58 M500 40 V58" fill="none" stroke="#1f3b63" stroke-width="4"/>
+  <path d="M132 56 L148 56 L140 68 Z M492 56 L508 56 L500 68 Z" fill="#1f3b63"/>
+  <!-- The two, tops aligned, same height. -->
+  <rect x="40" y="72" width="200" height="92" fill="#fff" stroke="#bdb9ad"/>
+  <text x="52" y="96" font-size="15" font-weight="700" fill="#1d1d1b">The popular story</text>
+  <text x="52" y="118" font-size="13" fill="#55544e">Built to survive a</text>
+  <text x="52" y="135" font-size="13" fill="#55544e">nuclear attack.</text>
+  <rect x="400" y="72" width="200" height="92" fill="#fff" stroke="#bdb9ad"/>
+  <text x="412" y="96" font-size="15" font-weight="700" fill="#1d1d1b">The record</text>
+  <text x="412" y="118" font-size="13" fill="#55544e">Built to share costly</text>
+  <text x="412" y="135" font-size="13" fill="#55544e">computers.</text>
+  <!-- The mark: a Label, centered in the gap on the first lines. No line joins them. -->
+  <text x="320" y="97" font-size="15" font-weight="700" fill="#1f3b63" text-anchor="middle">vs</text>
+  <text x="320" y="210" font-size="12" fill="#6b6a64" text-anchor="middle">Proposed. Two at the same depth, set against each other: side by side, the mark between, no line.</text>
+</svg>
