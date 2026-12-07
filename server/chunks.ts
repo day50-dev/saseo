@@ -149,6 +149,31 @@ const AT_ONCE = 2;
 /** A paper's sections run small (2.1, 2.2…): neighbors are read together up to about this many characters. */
 const PAPER_SECTION = 6000;
 
+/**
+ * A section longer than `size` cut into pieces: at its own subheadings where it has them, else between
+ * paragraphs. A paper puts a whole chapter under one top heading; read at once, it's too much for one ask.
+ */
+export function splitLong(sections: { title: string; from: number; to: number }[], paras: string[], size: number): { title: string; from: number; to: number }[] {
+  const out: { title: string; from: number; to: number }[] = [];
+  for (const s of sections) {
+    let piece = { title: s.title, from: s.from, to: s.from };
+    let used = 0;
+    for (let i = s.from; i < s.to; i++) {
+      const h = headingOf(paras[i]);
+      // A new piece at a subheading once this one has some length, or wherever it would run over.
+      if (i > piece.from && ((h && used >= size / 2) || used + paras[i].length > size)) {
+        out.push(piece);
+        piece = { title: h?.text ?? piece.title, from: i, to: i };
+        used = 0;
+      } else if (h && i > s.from && used === 0) piece.title = h.text;
+      piece.to = i + 1;
+      used += paras[i].length;
+    }
+    if (piece.to > piece.from) out.push(piece);
+  }
+  return out;
+}
+
 /** Neighboring sections joined until each is about `size` characters, so a paper isn't read a subsection at a time. */
 export function joinSmall(sections: { title: string; from: number; to: number }[], paras: string[], size: number): { title: string; from: number; to: number }[] {
   const len = (s: { from: number; to: number }) => paras.slice(s.from, s.to).reduce((n, p) => n + p.length, 0);
@@ -177,7 +202,7 @@ export async function chunkPage(store: CanvasStore, id: string): Promise<void> {
     if (already) return void (await store.update(id, { chunked: already, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
     const paras = paragraphs(text);
     const all = pageSections(paras).filter((s) => paras.slice(s.from, s.to).some((p) => !headingOf(p) && !isPicture(p)));
-    const sections = paper ? joinSmall(all, paras, PAPER_SECTION) : all;
+    const sections = paper ? joinSmall(splitLong(all, paras, PAPER_SECTION), paras, PAPER_SECTION) : all;
     if (!sections.length) return void (await fail("There's no text here to map."));
     const llm = (await loadConfig()).llm;
     const title = source?.kind === "image" ? (source.doc?.title ?? source.name) : source?.kind === "card" ? (source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "")) : "";

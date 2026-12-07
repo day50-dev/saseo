@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ChunkMap } from "../../shared/canvas.ts";
 import { edgeOf, layersOf } from "../../shared/paperMap.ts";
-import { cleanRelations, joinSmall } from "../../server/chunks.ts";
+import { cleanRelations, joinSmall, splitLong } from "../../server/chunks.ts";
 
 const chunk = (id: string) => ({ id, title: id, gist: "", kind: "idea", paras: [Number(id.slice(1))], section: "" });
 const paper = (links: ChunkMap["links"]): ChunkMap => ({ what: { name: "A paper", words: "" }, chunks: ["c1", "c2", "c3", "c4", "c5", "c6"].map(chunk), links, threads: [], paper: true });
@@ -56,4 +56,14 @@ test("a paper's small subsections are read together, up to a size; a long one st
 test("a proof proving its theorem is a relation kept from the model", () => {
   const rel = cleanRelations({ links: [{ from: "c1", to: "c2", kind: "proves", why: "Proof of Theorem 1" }] }, [chunk("c1"), chunk("c2")]);
   assert.deepEqual(rel.links, [{ from: "c1", to: "c2", kind: "proves", why: "Proof of Theorem 1" }]);
+});
+
+test("a paper's long section is cut at its subheadings, and between paragraphs where it has none", () => {
+  const paras = ["## 2 Background", "a".repeat(4000), "### 2.1 Books", "b".repeat(4000), "### 2.2 Flow", "c".repeat(4000), "d".repeat(4000)];
+  assert.deepEqual(splitLong([{ title: "2 Background", from: 0, to: 7 }], paras, 6000), [
+    { title: "2 Background", from: 0, to: 2 },
+    { title: "2.1 Books", from: 2, to: 4 },
+    { title: "2.2 Flow", from: 4, to: 6 },
+    { title: "2.2 Flow", from: 6, to: 7 },
+  ]);
 });
