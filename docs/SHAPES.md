@@ -1,5 +1,11 @@
 # Semantic shapes: the catalog
 
+> **This is the innovation, and it is not negotiable.** The shapes and lines are a hard semantic language, as
+> real as the letter "U": it means something, and it looks a certain way. A story arrow means one thing and is
+> drawn one way, everywhere, every time, the way a letter is. They are not decoration, not free-spirited lines,
+> not an illustration drawn to suit a page. Anything that draws a shape writes in this language, and anything
+> not in this catalog isn't in the language.
+
 The shapes are an alphabet. A shape asserts one kind of relation, and a reader learns it once and reads it
 everywhere. So nothing gets drawn that isn't listed here, and nothing gets listed that hasn't been designed,
 given a purpose and tested. If a source seems to need a shape that isn't here, say so and propose it under
