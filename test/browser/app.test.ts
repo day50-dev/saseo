@@ -1150,7 +1150,7 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
     const map = p.locator('[data-outline-id="smap"]');
     await map.locator(".pm-fork").waitFor();
     assert.equal(await map.locator(".pm-fork > .pm-chunk .cm-title").textContent(), "Theorem 1");
-    assert.equal(await map.locator(".pm-fork > .grown-fork").count(), 1, "a fork into the ways");
+    assert.equal(await map.locator(".pm-fork .pm-forkline path").count(), 2, "a fork reaching each way");
     assert.deepEqual(await map.locator(".pm-way > .grown-branch-head").allTextContents(), ["homological proof", "direct proof"]);
     assert.deepEqual(await map.locator(".pm-way > .pm-node > .pm-chunk .cm-title").allTextContents(), ["Theorem 14", "Theorem 22"]);
     assert.equal(await map.locator(".pm-word, .pm-line").count(), 0, "no line says what it means");
