@@ -55,6 +55,7 @@ export function PdfReader({
   onPage,
   onTake,
   onResize,
+  onSelectText,
 }: {
   item: ImageItem;
   /** The page showing, 1-based. */
@@ -70,9 +71,36 @@ export function PdfReader({
   onTake: (n: number) => Promise<void>;
   /** Drag its right edge or corner to make it bigger or smaller. */
   onResize: (e: React.PointerEvent) => void;
+  /**
+   * Words selected on the page showing (empty when the selection goes): the words, where they are on the
+   * screen, and where on the page, as fractions of its width and height, so they can be found again once
+   * the page is taken out.
+   */
+  onSelectText?: (text: string, rect: DOMRect | null, at: { page: number; x0: number; y0: number; x1: number; y1: number } | null) => void;
 }) {
   const d = item.doc!;
   const sheet = useRef<HTMLDivElement>(null);
+  // A selection that starts on the page's words, wherever the mouse is let go (as on a page taken out).
+  const select = useRef(onSelectText);
+  select.current = onSelectText;
+  const pageNow = useRef(page);
+  pageNow.current = page;
+  useEffect(() => {
+    const up = () =>
+      setTimeout(() => {
+        const sel = window.getSelection();
+        const el = sheet.current;
+        if (!sel || !el?.querySelector(".textLayer")?.contains(sel.anchorNode)) return;
+        const words = !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
+        if (!words) return select.current?.("", null, null);
+        const r = sel.getRangeAt(0).getBoundingClientRect();
+        const s = el.getBoundingClientRect();
+        const f = (v: number, a: number, len: number) => Math.min(1, Math.max(0, (v - a) / len));
+        select.current?.(words, r, { page: pageNow.current, x0: f(r.left, s.left, s.width), y0: f(r.top, s.top, s.height), x1: f(r.right, s.left, s.width), y1: f(r.bottom, s.top, s.height) });
+      });
+    document.addEventListener("mouseup", up);
+    return () => document.removeEventListener("mouseup", up);
+  }, []);
   const [drawn, setDrawn] = useState(false);
   // The PDF, and the page showing's shape (width over height), to fit it inside the frame.
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);

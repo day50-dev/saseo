@@ -132,7 +132,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [notebook, setNotebook] = useState<{ id: string; autoRun: boolean } | null>(null);
   const seenNotebooks = useRef<Set<string> | null>(null);
   // Words selected on a PDF page, waiting for "Explain".
-  const [pdfSel, setPdfSel] = useState<{ imageId: string; text: string; rect: DOMRect } | null>(null);
+  // From the PDF reader, also where on which page (fractions of it), to find them again on the page taken out.
+  const [pdfSel, setPdfSel] = useState<{ imageId: string; text: string; rect: DOMRect; at?: { page: number; x0: number; y0: number; x1: number; y1: number } } | null>(null);
   useEffect(() => {
     // Gone when the selection is.
     const change = () => {
@@ -1827,7 +1828,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** Takes a page out: beside the PDF, below the pages already taken from it. */
-  const takePage = async (doc: ImageItem, n: number) => {
+  /** Words selected in the PDF reader: their page, taken out if it isn't, then explained there. */
+  const explainInDoc = async (doc: ImageItem, at: { page: number; x0: number; y0: number; x1: number; y1: number }, text: string) => {
+    const out = images.find((m) => m.pdf?.doc === doc.id && m.pdf.page === at.page) ?? (await takePage(doc, at.page));
+    if (!out) return;
+    // Its picture has to be on the canvas before a part of it can be read.
+    for (let i = 0; i < 60 && !imgRefs.current[out.id]; i++) await new Promise((r) => setTimeout(r, 50));
+    await explainArea(out, { x0: out.x + at.x0 * out.w - 4, y0: out.y + at.y0 * out.h - 4, x1: out.x + at.x1 * out.w + 4, y1: out.y + at.y1 * out.h + 4 }, text);
+  };
+  const takePage = async (doc: ImageItem, n: number): Promise<ImageItem | undefined> => {
     const x = doc.x + doc.w + GAP;
     let below = doc.y;
     for (const m of images) if (m.pdf?.doc === doc.id) below = Math.max(below, m.y + m.h + STACK_GAP * 2);
@@ -1837,6 +1846,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const res = await api.takePage(doc.id, n, x, y);
       added(`take out page ${n}`, [res.image.id]);
       await refresh();
+      return res.image as ImageItem;
     } catch (e) {
       setError(`Couldn't take that page out: ${e}`);
     } finally {
@@ -3238,8 +3248,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 selected={selected === img.id || picked.has(img.id)}
                 taken={new Set(images.filter((m) => m.pdf?.doc === img.id).map((m) => m.pdf!.page))}
                 onPage={(n) => turnTo(img.id, n)}
-                onTake={(n) => takePage(img, n)}
+                onTake={async (n) => void (await takePage(img, n))}
                 onResize={(e) => startVideoResize(img.id, e)}
+                onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
               />
             ))}
           {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => (
@@ -3617,6 +3628,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             setPdfSel(null);
             window.getSelection()?.removeAllRanges();
             if (img?.kind !== "image") return;
+            // Selected in the whole PDF: explained on its page, taken out (or already out), as if selected there.
+            if (img.doc && s.at) return void explainInDoc(img, s.at, s.text);
             const a = toWorld(s.rect.left, s.rect.top);
             const b = toWorld(s.rect.right, s.rect.bottom);
             void explainArea(img, { x0: a.x - 4, y0: a.y - 4, x1: b.x + 4, y1: b.y + 4 }, s.text);

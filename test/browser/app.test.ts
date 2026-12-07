@@ -31,6 +31,11 @@ before(async () => {
     { id: "nbok0001", name: "Notebook", items: [objectCard("nb", { type: "notebook", title: "Circuits", cells: [{ id: "c1", kind: "code", source: "import networkx as nx\n# a comment\nG = nx.DiGraph()" }] })] },
     { id: "size0001", name: "Resize", items: [explained("r1", "Width", 0, 0)] },
     {
+      id: "pexp0001",
+      name: "Explain in a PDF",
+      items: [{ kind: "image", id: "edoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem],
+    },
+    {
       id: "omap0001",
       name: "A paper to map",
       items: [
@@ -2672,5 +2677,35 @@ describe("F-MATH-EVERYWHERE: no TeX is ever shown as typed", () => {
       await p.context().close();
     }
     assert.deepEqual(raw, []);
+  });
+});
+
+describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
+  test("words selected in the PDF reader are explained on their page, taken out", async () => {
+    const p = await open("/c/pexp0001");
+    try {
+      await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
+      // Select the words, as a reader does, and let go.
+      await p.evaluate(() => {
+        const span = [...document.querySelectorAll(".doc-sheet .textLayer span")].find((x) => /crease by crease/.test(x.textContent ?? ""))!;
+        const r = document.createRange();
+        r.selectNodeContents(span);
+        const sel = window.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(r);
+        document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      });
+      const explain = p.locator(".pdf-explain");
+      await explain.waitFor({ timeout: 5000 });
+      assert.match(await explain.innerText(), /crease by crease/);
+      await explain.click();
+      const page = await until(async () => (await state("pexp0001")).find((i) => i.kind === "image" && i.pdf?.doc === "edoc") as ImageItem | undefined, 15000, "the page taken out");
+      assert.equal(page.pdf!.page, 1, "the page the words are on");
+      const region = await until(async () => (await state("pexp0001")).find((i) => i.kind === "region") as RegionItem | undefined, 15000, "the box around the words");
+      assert.equal(region.imageId, page.id, "on the page taken out");
+      assert.ok(region.rect.y / page.naturalH < 0.3, `near the top, where the words are (${JSON.stringify(region.rect)})`);
+    } finally {
+      await p.context().close();
+    }
   });
 });
