@@ -36,7 +36,8 @@ padding, a bend), the deck wins over the code.
 | 10 | Versus | set against | in the code; [proposed](#proposal-1-versus) |
 | 11 | Axis | when: placed in time | deck p. 10; not built |
 | 12 | Return | comes back round to | a hole: placeholder until designed |
-| (13) | Cross-link | connects across separate lines | [on trial](#proposal-3-cross-link): it may just be a Story arrow at a distance |
+| 13 | Correspondence | stands in place of: one structure mapped onto another, pair by pair | a hole: placeholder until designed |
+| (14) | Cross-link | connects across separate lines | [on trial](#proposal-3-cross-link): it may just be a Story arrow at a distance |
 
 Rules for every letter (deck p. 2, 10, 17):
 - **No words on lines.** Connectors carry no labels. The one exception is a Label, the punctuation that
@@ -54,7 +55,7 @@ A letter is in the alphabet only if it passes all three tests. The count is what
 1. **Irreducible.** It can't be spelled from the other letters. A Path is story arrows and nodes, so it's a
    spelling, not a letter.
 2. **Needed.** It shows up in at least two different kinds of material. The Return earns its place from the
-   Krebs cycle and the water cycle; a shape only one diagram uses doesn't.
+   Krebs cycle and the water cycle, and Correspondence from a retelling and from teaching by analogy; a shape only one diagram uses doesn't.
 3. **Distinct.** It keeps its own silhouette when small, so it can't be mistaken for another letter at a
    glance.
 
@@ -73,6 +74,10 @@ look different from far back. Some examples from real material:
   meet at the theorem.
 - **A history essay (was the Internet built to survive a nuclear attack?):** an Axis, two chains of story
   arrows (the myth and the record) with Versus between them, the sources checked with a Circle.
+- **A retelling (*Pascarella*, Cinderella remade):** two chains of story arrows (her study, his courting) meeting
+  in a Y on the hilltop, a Versus (republic against monarchy), story arrows to the end; and under it all a
+  Correspondence to the original, pair by pair (godmother to telescope, slipper to vellum, wedding to a sack
+  of gold).
 - **A literature paper (virgins, mothers and whores):** a Bus into three types, a Versus of two characters in
   each, and a Y into the thesis.
 
