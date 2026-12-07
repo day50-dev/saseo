@@ -1,0 +1,179 @@
+{
+ "count": {
+  "story": 2,
+  "y": 2,
+  "steps": 1
+ },
+ "won": [
+  "story",
+  "y"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "story",
+     "over": [
+      "component log resolution root",
+      "reduction chain to finite fields",
+      "Theorem A one blowup",
+      "relative frame property (R)",
+      "valuation theory inputs"
+     ],
+     "why": "The proof is a spine of reductions from the local component statement to Theorem A, its frame property, and the valuation inputs."
+    },
+    {
+     "letter": "y",
+     "over": [
+      "charts along axes",
+      "toric refinement",
+      "frames return",
+      "valuation theory inputs",
+      "Theorem A one blowup"
+     ],
+     "why": "The three frame ingredients and valuation inputs jointly yield the relative resolution proving Theorem A."
+    }
+   ],
+   "main": [
+    {
+     "name": "component log resolution root",
+     "says": "Complete Noetherian local ring with p=0 and F-finite residue field has component log resolution."
+    },
+    {
+     "name": "reduction chain to finite fields",
+     "says": "Root reduces via completion, power series, and algebraization to log resolution over F-finite fields."
+    },
+    {
+     "name": "Theorem A one blowup",
+     "says": "Integral varieties over F-finite fields have log resolution by one blowup, regular with snc boundary."
+    },
+    {
+     "name": "relative frame property (R)",
+     "says": "A stable ideal resolution on a link region extends to the whole link by induction."
+    },
+    {
+     "name": "charts along axes",
+     "says": "At ball-invariant valuations, Gauss extension gives log regular charts preserved by flows."
+    },
+    {
+     "name": "toric refinement",
+     "says": "Monomial charts refine to adapted monomial charts preserving flows and tori."
+    },
+    {
+     "name": "frames return",
+     "says": "Absolute Jacobian ideal reduces arbitrary frames to admissible frames of higher torus rank."
+    },
+    {
+     "name": "valuation theory inputs",
+     "says": "Approximate additive flows and stable Hahn charts supply the local valuation charts."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "story",
+     "over": [
+      "reduction chain from root to Theorem A",
+      "property (R) and its induction",
+      "three ingredients of the induction",
+      "local uniformization of thick valuations",
+      "approximate additive flows",
+      "stable charts over Hahn fields",
+      "the one-variable step"
+     ],
+     "why": "The entire section is a linear descent: each level reduces to the next, each theorem is discharged by a deeper one, forming a single unbroken chain from the root statement to the deepest valuation-theoretic results."
+    }
+   ],
+   "main": [
+    {
+     "name": "Reduction chain, levels 0 through 5",
+     "says": "Five named reductions, each a closed term, from component log resolution to one-blowup resolution over F-finite fields."
+    },
+    {
+     "name": "Property (R) and its induction",
+     "says": "Relative resolution on the link, proved by lexicographic strong induction on (effective dimension, codimension, torus rank)."
+    },
+    {
+     "name": "Three ingredients: charts, toric refinement, frames return",
+     "says": "All theorems of the project; together they discharge the induction step for (R)."
+    },
+    {
+     "name": "Local uniformization of thick valuations",
+     "says": "Monomial chart uniformization for thick valuations, by induction on transcendence degree over all F-finite grounds."
+    },
+    {
+     "name": "Approximate additive flows and the slice theorem",
+     "says": "A contracting flow on a thick valued field, proved by descent on level j; the slice gives a terminal datum."
+    },
+    {
+     "name": "Stable charts over Hahn fields",
+     "says": "p-basis valuation charts stable under automorphism families, over an uncountable algebraically closed Hahn field."
+    },
+    {
+     "name": "The one-variable step with potential",
+     "says": "A forward chain of states whose potential drops lexicographically, ending in a regular chart with monomiality."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "steps",
+     "over": [
+      "root component log resolution",
+      "reduction chain to F-finite varieties",
+      "one-blowup Theorem A",
+      "frame property (R)",
+      "thick valuation uniformization"
+     ],
+     "why": "The section orders the proof as successive reductions and inductions from the root statement to Theorem A."
+    },
+    {
+     "letter": "y",
+     "over": [
+      "charts along axes",
+      "toric refinement",
+      "frames return",
+      "frame property (R)"
+     ],
+     "why": "The three named frame inputs are combined to establish the relative resolution property."
+    }
+   ],
+   "main": [
+    {
+     "name": "root component log resolution",
+     "says": "Complete local equal-characteristic component log resolution is the starting statement."
+    },
+    {
+     "name": "reduction chain to F-finite varieties",
+     "says": "The root reduces through algebraization to log resolution over F-finite fields."
+    },
+    {
+     "name": "one-blowup Theorem A",
+     "says": "Integral varieties over F-finite fields get log resolution by a single blowup."
+    },
+    {
+     "name": "frame property (R)",
+     "says": "Relative resolution extends local link control to the whole link."
+    },
+    {
+     "name": "charts along axes",
+     "says": "Gauss extension and stable Hahn charts give flow-adapted log regular charts."
+    },
+    {
+     "name": "toric refinement",
+     "says": "A log regular chart is refined so chosen functions become adapted monomials."
+    },
+    {
+     "name": "frames return",
+     "says": "The absolute Jacobian ideal reduces frames to admissible frames of higher rank."
+    },
+    {
+     "name": "thick valuation uniformization",
+     "says": "Thick valuations admit monomial charts, proved by induction on transcendence degree."
+    }
+   ]
+  }
+ ]
+}

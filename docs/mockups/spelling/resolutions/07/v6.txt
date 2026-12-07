@@ -1,0 +1,31 @@
+Resolution Lean project overview. Section 7. Semistable local uniformization of valued function fields This section describes the proof of the semistable  (v6, 752 s)
+Glance: A theorem splits into two characteristic routes that both feed a shared four-input induction, then rejoin as R10 and feed downstream uses.
+Letters used: story 3, bus 1, describe 1, fork 1, y 1
+
+Nodes:
+  [Semistable local uniformization theorem] Valued function fields admit étale semistable monomial charts under (H1), (H2).
+  [Common induction architecture] One characteristic-independent strong induction on transcendence degree drives both proofs.
+  [Four induction inputs] Transfer, Abhyankar case, terminal pairs, and one-variable step are separate inputs.
+  [Equal-characteristic input proofs] Characteristic p proves the four inputs, with broad fields using approximate additive flows.
+  [Mixed-characteristic tilting proof] Mixed characteristic reuses the induction, tilts broad fields to characteristic p, and adds cohomological input.
+  [Union and downstream use] R10 combines the two roots and feeds semistable reduction over DVRs and families.
+  [Transfer input] A monomial chart refines to an étale semistable chart with same properties.
+  [Abhyankar case input] Corank zero gives local uniformization directly, using no algebraic immersion.
+  [Terminal pairs input] Positive corank fields have a terminal pair adding one immediate variable.
+  [One-variable step input] A terminal pair is finished by a lexicographic one-variable chart step.
+
+Spelling:
+  [Semistable local uniformization theorem] ⇒ [Common induction architecture]
+      “Both cases go through one scheme that is independent of the characteristic.”
+  [Common induction architecture] ⇒ [Four induction inputs]
+      “The proof needs four inputs (Table 6).”
+  [Four induction inputs] ┬ [Transfer input] + [Abhyankar case input] + [Terminal pairs input] + [One-variable step input]
+      “Transfer, Abhyankar case, terminal pairs, one-variable step”
+  [Equal-characteristic input proofs] ⟋ [Four induction inputs]
+      “The four inputs are proved separately below.”
+  [Mixed-characteristic tilting proof] ⇒ [Common induction architecture]
+      “Mixed characteristic reuses the induction and reaches characteristic p by tilting.”
+  [Semistable local uniformization theorem] ⑂ [Equal-characteristic input proofs] + [Mixed-characteristic tilting proof]
+      “either char C = p (R8), or char C = 0 and |p| < 1 (R9)”
+  [Equal-characteristic input proofs] + [Mixed-characteristic tilting proof] ⋎ [Union and downstream use]
+      “equal characteristic (R8), mixed characteristic (R9) and their union (R10)”

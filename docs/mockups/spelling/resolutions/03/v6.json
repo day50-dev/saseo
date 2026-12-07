@@ -1,0 +1,191 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Main theorems demand foundations",
+   "says": "Stated for Noetherian quasi-excellent schemes with F-finite residue fields; conclusions are universal-property blowups.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Project proves and audits its foundations",
+   "says": "Mathlib provides little, so the project proves its own and lists what is proved and what is not.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Blowups are constructed and controlled",
+   "says": "Existence, properness, affine charts, flat base change, Cartier pullback, and composition.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Quasi-excellence results and gaps",
+   "says": "F-finite rings and some finite-type algebras are quasi-excellent; the general statement is missing.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "F-finiteness is stable under constructions",
+   "says": "It passes to finite-type algebras, quotients, localizations, residue fields, field extensions, and completions.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Terminal among Cartier lifts",
+   "says": "π is terminal among maps making J·O effective Cartier; no finiteness on J, no condition on X.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Composition makes one blowup enough",
+   "says": "Used in the local-to-global step and the component resolutions of Sections 4–6.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Theorem A: F-finite is quasi-excellent",
+   "says": "Noetherian characteristic-p ring with finite Frobenius is quasi-excellent, proved via p-bases.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Cohen structure splits the characteristic",
+   "says": "The completion is a quotient of a power series ring over the residue field.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Characteristic 0: Jacobian criterion",
+   "says": "Â is a quotient of κ[[x]]; finite-type algebras over it are G-rings.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Characteristic p: Frobenius-lift base",
+   "says": "Λ = O[[x]] with a Frobenius lift; mod p, Theorem A applies.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Theorem B: finite type over quasi-excellent",
+   "says": "Quasi-excellent with F-finite residue fields; every finite-type algebra is quasi-excellent.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "The general statement is missing",
+   "says": "Formulated but not proved; the mod-p method cannot reach it, since κ[[x]] is not F-finite.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Residue-field hypothesis explained",
+   "says": "F-finiteness is used in three places: Theorem B's step (4), the local resolution, and Theorem L.",
+   "outside": false
+  },
+  {
+   "id": "n15",
+   "name": "Residue fields propagate along finite type",
+   "says": "Residue field extensions of locally finite-type morphisms are finitely generated.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "Mathlib provides little of this, so the project proves its own foundations."
+  },
+  {
+   "letter": "bus",
+   "from": "n2",
+   "to": [
+    "n3",
+    "n4",
+    "n5"
+   ],
+   "because": "This section lists exactly which standard results are proved, in what generality, and which are not"
+  },
+  {
+   "letter": "describe",
+   "of": "n3",
+   "by": [
+    "n6"
+   ],
+   "because": "π is terminal among g : T → X with J OT effective Cartier"
+  },
+  {
+   "letter": "aside",
+   "of": "n3",
+   "by": [
+    "n7"
+   ],
+   "because": "Composition is what lets every resolution in the project be one blowup"
+  },
+  {
+   "letter": "bus",
+   "from": "n4",
+   "to": [
+    "n8",
+    "n12",
+    "n13"
+   ],
+   "because": "Theorem A (F-finite rings are quasi-excellent); Theorem B (Finite type over quasi-excellent); What is missing for the general statement"
+  },
+  {
+   "letter": "describe",
+   "of": "n12",
+   "by": [
+    "n9"
+   ],
+   "because": "Step (4) is where the residue-field hypothesis enters, and it is proved via Cohen's structure theorem"
+  },
+  {
+   "letter": "fork",
+   "from": "n9",
+   "to": [
+    "n10",
+    "n11"
+   ],
+   "because": "Residue characteristic 0 ... Residue characteristic p, κ F-finite"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n10",
+    "n11"
+   ],
+   "to": "n12",
+   "because": "finite-type algebras over κ[[x]] are G-rings; so Theorem A applies"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n11",
+   "because": "so Theorem A applies"
+  },
+  {
+   "letter": "story",
+   "from": "n13",
+   "to": "n14",
+   "because": "the latter explains several hypotheses in Section 2"
+  },
+  {
+   "letter": "return",
+   "from": "n14",
+   "to": "n1",
+   "because": "demands F-finiteness at all points"
+  },
+  {
+   "letter": "aside",
+   "of": "n5",
+   "by": [
+    "n15"
+   ],
+   "because": "Residue field extensions of morphisms locally of finite type are finitely generated"
+  }
+ ],
+ "glance": "The main theorems' demands force an audit that opens into blowups, quasi-excellence and F-finiteness; inside quasi-excellence two characteristic routes rejoin at Theorem B, and the missing general case loops back to explain the standing hypothesis."
+}

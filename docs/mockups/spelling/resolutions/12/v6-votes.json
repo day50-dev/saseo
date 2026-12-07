@@ -1,0 +1,168 @@
+{
+ "count": {
+  "steps": 3,
+  "correspond": 3
+ },
+ "won": [
+  "steps",
+  "correspond"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "steps",
+     "over": [
+      "The principalization algorithm",
+      "The extraction of resolution",
+      "The descent to global rule"
+     ],
+     "why": "The text is structured as a procedural proof, detailing the ordered rules of the algorithm, the step-by-step extraction of the resolution tower, and the sequential descent from affine to global cases."
+    },
+    {
+     "letter": "correspond",
+     "over": [
+      "ResolutionCharZero library",
+      "Main library copy"
+     ],
+     "why": "A significant portion of the text is dedicated to mapping the standalone library's names and files to their counterparts in the main library, establishing that they are the same development under renaming."
+    }
+   ],
+   "main": [
+    {
+     "name": "Strong Resolution Theorem",
+     "says": "Defines the functorial resolution rule R for characteristic zero fields, specifying smoothness, properness, and pullback properties."
+    },
+    {
+     "name": "Principalization Theorem",
+     "says": "States the existence of a blowup sequence resolving an ideal on a smooth variety, commuting with smooth morphisms and extensions."
+    },
+    {
+     "name": "Kollar's Algorithm",
+     "says": "Describes the three recursive rules (max-order, boundary-divisor, general) and the dimension recursion that ensures termination."
+    },
+    {
+     "name": "Correctness Proof",
+     "says": "Explains the induction over levels, certificates for centres, and the key lemma on independence of the maximal-contact hypersurface."
+    },
+    {
+     "name": "Extraction to Resolution",
+     "says": "Details how the principalization sequence is converted into a resolution tower by isolating frozen components."
+    },
+    {
+     "name": "Global Descent",
+     "says": "Explains how the affine rule is glued to a global rule using etale descent and graph embeddings for smooth morphisms."
+    },
+    {
+     "name": "Library Correspondence",
+     "says": "Maps the names and files of the standalone ResolutionCharZero library to the main Desingularization library."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "correspond",
+     "over": [
+      "One development under two names",
+      "Two root theorems"
+     ],
+     "why": "The section opens by calling this library a systematically renamed copy of the main library's and closes with a pair-by-pair table of names and files, so the whole is read as one development under two nameings."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "Three rules, recursion on dimension",
+      "Correctness by specification records and certificates",
+      "Freezing components, then descending"
+     ],
+     "why": "Everything downstream is an ordered procedure or an induction along it: three rules chained level by level, four specification records by induction over levels, centres by induction on certificates, extraction by freezing then descending."
+    }
+   ],
+   "main": [
+    {
+     "name": "Two root theorems",
+     "says": "A rule gives blowups smooth off Sing X with snc preimage and is functorial; principalization resolves an ideal with controlled boundary."
+    },
+    {
+     "name": "Claims deliberately withheld",
+     "says": "Centres not asserted smooth or reduced, nonemptiness, multiplicities, intermediate Xi; the unrestricted form is proved only to imply the relative-dimension one."
+    },
+    {
+     "name": "Marked triples and tuned ideals",
+     "says": "The working object (k, X, I, m, E) with its dimension and cosupport, and Kollár's D-balanced, max-contact-invariant tuned ideal with its exponent."
+    },
+    {
+     "name": "Three rules, recursion on dimension",
+     "says": "General, max-order and boundary-divisor rules chained level by level; termination is structural, no invariant is computed."
+    },
+    {
+     "name": "Correctness by records and certificates",
+     "says": "Four specification records proved by induction over levels; a mutual inductive certificate records how each centre arose."
+    },
+    {
+     "name": "Hypersurface independence by étale equalization",
+     "says": "Two maximal-contact hypersurfaces give isomorphic sequences via Włodarczyk's étale argument; faithfully flat descent then produces the sequence on X."
+    },
+    {
+     "name": "Freezing components, then descending",
+     "says": "Embed affinely, principalize, set aside each component as it becomes a centre (isolation makes it clopen), then glue to a global rule."
+    },
+    {
+     "name": "One development under two names",
+     "says": "166 file pairs coincide up to renaming; the main library's copy is nearly a subset, sharing only the blowup foundations."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "steps",
+     "over": [
+      "The principalization algorithm",
+      "The passage from principalization to resolution"
+     ],
+     "why": "The text is structured as a rigorous procedure where the algorithm's three rules and the extraction/descent steps form an ordered chain that terminates and proves correctness."
+    },
+    {
+     "letter": "correspond",
+     "over": [
+      "ResolutionCharZero library",
+      "Main library copy"
+     ],
+     "why": "A central theme is the systematic renaming and structural identity between the standalone library and the main library's copy, mapping one structure onto the other pair by pair."
+    }
+   ],
+   "main": [
+    {
+     "name": "Theorem A: Strong Resolution",
+     "says": "A functorial rule assigning blowup sequences to reduced schemes in char 0, ensuring smoothness and snc preimage of singularities."
+    },
+    {
+     "name": "Theorem B: Principalization",
+     "says": "A rule resolving ideals on smooth schemes with smooth centers, commuting with smooth morphisms and field extensions."
+    },
+    {
+     "name": "Marked Triple and Tuned Ideal",
+     "says": "The working object (k, X, I, m, E) and the D-balanced, MC-invariant ideal W used to define maximal contact."
+    },
+    {
+     "name": "Three Rules and Dimension Recursion",
+     "says": "The algorithm's structure: max-order, boundary-divisor, and general rules, terminating via structural recursion on dimension."
+    },
+    {
+     "name": "Correctness via Certificates",
+     "says": "Proof of resolution using inductive specification records and certificates tracking how each center arises."
+    },
+    {
+     "name": "Extraction and Isolation",
+     "says": "Converting principalization to resolution by isolating frozen components and proving they are clopen and smooth."
+    },
+    {
+     "name": "Global Descent",
+     "says": "Gluing affine resolutions to global ones using etale descent and graph embeddings for smooth morphisms."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "count": {
+  "correspond": 1,
+  "steps": 2,
+  "story": 1,
+  "fork": 2
+ },
+ "won": [
+  "steps",
+  "fork"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "correspond",
+     "over": [
+      "The rule promised",
+      "The same rule over Z",
+      "The global induction"
+     ],
+     "why": "One statement and one proof scheme are mapped pair by pair onto the other — the over-Z definitions are literally copies — and the same map reappears at smaller scale for block chains against Section 9 and for snc principalization against the induction."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "The global induction"
+     ],
+     "why": "Both theorems ride the same four ordered steps — local existence, canonical choice, global centre, progress — and the last of them, the drop of the singular image's dimension, is what stops the tower after dim V."
+    }
+   ],
+   "main": [
+    {
+     "name": "The rule promised",
+     "says": "Every reduced separated finite-type scheme gets a tower of blowups, regular after dim V steps, cartesian along every smooth morphism."
+    },
+    {
+     "name": "The same rule over Z",
+     "says": "Identical claim for reduced schemes over Spec Z, with clause (iii) for every smooth morphism of schemes."
+    },
+    {
+     "name": "What the rule does not say",
+     "says": "Centres are arbitrary coherent ideals, no snc is asserted, functoriality covers only smooth maps, and the rule comes from Classical.choose."
+    },
+    {
+     "name": "The global induction",
+     "says": "Generic points of the singular image get invariant centres chosen canonically by descent; that image's dimension drops each step."
+    },
+    {
+     "name": "Invariant local centres over a perfect field",
+     "says": "Frobenius-truncated jets, a frame groupoid, its GLr-quotient and an equivariant resolution make the centre stable under a group."
+    },
+    {
+     "name": "Three normalized blowups become one",
+     "says": "Fifteen reductions discharge hypotheses one at a time; then one ordinary blowup ideal replaces the chain of three."
+    },
+    {
+     "name": "Over Z, split by residue characteristic",
+     "says": "Char 0 uses Section 4; char p splits vertical (Theorem A over Fp) and flat (tilting, Witt lifts, log descent)."
+    },
+    {
+     "name": "What Section 9 supplies, what is left undescribed",
+     "says": "Section 9's LU, SC, patching and triple induction feed the block chains; the 38 ingredients and chart property go undescribed."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "story",
+     "over": [
+      "the global induction",
+      "the invariant local centre",
+      "the jet groupoid and its quotient",
+      "the equivariant resolution for block chains",
+      "the chart property"
+     ],
+     "why": "The piece is a linear chain of reductions: the shared induction engine demands an invariant local centre, which over perfect fields is produced by a sequence (Frobenius jets → Rees algebra → jet groupoid → groupoid quotient → equivariant resolution → chart property), each link implying the next."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "the residue-characteristic split",
+      "the mixed-characteristic lift",
+      "the global induction"
+     ],
+     "why": "Theorem B's local canonicity is obtained by splitting on the residue characteristic of the generic singular point into three separate routes (char 0 via Section 4, vertical via Theorem A over Fp, flat via tilting and log descent) that all arrive at the same end: a locally canonical centre over Z."
+    }
+   ],
+   "main": [
+    {
+     "name": "the global induction",
+     "says": "At each stage blow up the scheme-theoretic closure of invariant local centres at generic singular points; the singular image loses its generic points so dimension drops and the tower stops after dim V steps."
+    },
+    {
+     "name": "the invariant local centre",
+     "says": "An ideal on the local scheme at a generic singular point that is resolving and fixed by every smooth self-correspondence of the singular germ."
+    },
+    {
+     "name": "the jet groupoid and its quotient",
+     "says": "Basis changes of the Frobenius-truncated Rees jet presentation form a groupoid; a GLr-quotient turns its orbits into orbits of a group on a smooth variety."
+    },
+    {
+     "name": "the equivariant resolution for block chains",
+     "says": "Section 9's relative resolution theorem re-proved allowing an initial non-commuting block of flows, yielding a G-stable ideal whose normalized blowup is regular with normal crossings."
+    },
+    {
+     "name": "the chart property",
+     "says": "Near the singular point the singularity is, to the relevant jet order, a smooth pullback of a universal model built from the groupoid quotient."
+    },
+    {
+     "name": "the residue-characteristic split over Z",
+     "says": "Local canonicity over Z decomposes into char-0 (Section 4), vertical (Theorem A over Fp), and flat (mixed-characteristic) cases, each with its own mechanism."
+    },
+    {
+     "name": "the mixed-characteristic lift",
+     "says": "The Fp principalization tower is transported to mixed characteristic via window ideals, Witt-vector point lifts, and a 54-step log descent ending in a monoidal resolution."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "Perfect field proof",
+      "Integer proof"
+     ],
+     "why": "The section splits into two distinct proof strategies (Theorem A and Theorem B) that both resolve to the same global induction structure."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "Global induction",
+      "Local center construction"
+     ],
+     "why": "The core logic is an ordered procedure: local existence, canonical choice, global center formation, and dimension drop."
+    }
+   ],
+   "main": [
+    {
+     "name": "Functorial Resolution Theorems",
+     "says": "Statements for perfect fields and integers assigning blowup towers compatible with smooth maps."
+    },
+    {
+     "name": "Global Induction Scheme",
+     "says": "Iterative process reducing singular locus dimension via generic point analysis and canonical choices."
+    },
+    {
+     "name": "Invariant Local Centres",
+     "says": "Local ideals resolving singularities that remain unchanged under smooth equivalences of germs."
+    },
+    {
+     "name": "Jet Groupoid Quotient",
+     "says": "Algebraic structure of jet frames reduced to a GLr-quotient for equivariant resolution."
+    },
+    {
+     "name": "Mixed Characteristic Lift",
+     "says": "Method using tilting, Witt vectors, and log descent to extend field results to Z."
+    },
+    {
+     "name": "Block Chain Resolution",
+     "says": "Extension of Section 9's relative resolution to non-commuting flow blocks."
+    }
+   ]
+  }
+ ]
+}

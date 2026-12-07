@@ -1,0 +1,55 @@
+{
+ "carry": [
+  {
+   "letter": "steps",
+   "over": [
+    "The global induction"
+   ],
+   "why": "Both theorems ride the same four ordered steps — local existence, canonical choice, global centre, progress — and the last of them, the drop of the singular image's dimension, is what stops the tower after dim V."
+  },
+  {
+   "letter": "fork",
+   "over": [
+    "the residue-characteristic split",
+    "the mixed-characteristic lift",
+    "the global induction"
+   ],
+   "why": "Theorem B's local canonicity is obtained by splitting on the residue characteristic of the generic singular point into three separate routes (char 0 via Section 4, vertical via Theorem A over Fp, flat via tilting and log descent) that all arrive at the same end: a locally canonical centre over Z."
+  }
+ ],
+ "main": [
+  {
+   "name": "The rule promised",
+   "says": "Every reduced separated finite-type scheme gets a tower of blowups, regular after dim V steps, cartesian along every smooth morphism."
+  },
+  {
+   "name": "The same rule over Z",
+   "says": "Identical claim for reduced schemes over Spec Z, with clause (iii) for every smooth morphism of schemes."
+  },
+  {
+   "name": "What the rule does not say",
+   "says": "Centres are arbitrary coherent ideals, no snc is asserted, functoriality covers only smooth maps, and the rule comes from Classical.choose."
+  },
+  {
+   "name": "The global induction",
+   "says": "Generic points of the singular image get invariant centres chosen canonically by descent; that image's dimension drops each step."
+  },
+  {
+   "name": "Invariant local centres over a perfect field",
+   "says": "Frobenius-truncated jets, a frame groupoid, its GLr-quotient and an equivariant resolution make the centre stable under a group."
+  },
+  {
+   "name": "Three normalized blowups become one",
+   "says": "Fifteen reductions discharge hypotheses one at a time; then one ordinary blowup ideal replaces the chain of three."
+  },
+  {
+   "name": "Over Z, split by residue characteristic",
+   "says": "Char 0 uses Section 4; char p splits vertical (Theorem A over Fp) and flat (tilting, Witt lifts, log descent)."
+  },
+  {
+   "name": "What Section 9 supplies, what is left undescribed",
+   "says": "Section 9's LU, SC, patching and triple induction feed the block chains; the 38 ingredients and chart property go undescribed."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: steps, fork.

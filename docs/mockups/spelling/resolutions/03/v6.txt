@@ -1,0 +1,46 @@
+Resolution Lean project overview. Section 3. Foundations: blowups, quasi-excellence and F-finiteness The main theorems (Section 2, Theorems A–C and K) are (v6, 583 s)
+Glance: The main theorems' demands force an audit that opens into blowups, quasi-excellence and F-finiteness; inside quasi-excellence two characteristic routes rejoin at Theorem B, and the missing general case loops back to explain the standing hypothesis.
+Letters used: story 3, bus 2, describe 2, aside 2, fork 1, y 1, return 1
+
+Nodes:
+  [Main theorems demand foundations] Stated for Noetherian quasi-excellent schemes with F-finite residue fields; conclusions are universal-property blowups.
+  [Project proves and audits its foundations] Mathlib provides little, so the project proves its own and lists what is proved and what is not.
+  [Blowups are constructed and controlled] Existence, properness, affine charts, flat base change, Cartier pullback, and composition.
+  [Quasi-excellence results and gaps] F-finite rings and some finite-type algebras are quasi-excellent; the general statement is missing.
+  [F-finiteness is stable under constructions] It passes to finite-type algebras, quotients, localizations, residue fields, field extensions, and completions.
+  [Terminal among Cartier lifts] π is terminal among maps making J·O effective Cartier; no finiteness on J, no condition on X.
+  [Composition makes one blowup enough] Used in the local-to-global step and the component resolutions of Sections 4–6.
+  [Theorem A: F-finite is quasi-excellent] Noetherian characteristic-p ring with finite Frobenius is quasi-excellent, proved via p-bases.
+  [Cohen structure splits the characteristic] The completion is a quotient of a power series ring over the residue field.
+  [Characteristic 0: Jacobian criterion] Â is a quotient of κ[[x]]; finite-type algebras over it are G-rings.
+  [Characteristic p: Frobenius-lift base] Λ = O[[x]] with a Frobenius lift; mod p, Theorem A applies.
+  [Theorem B: finite type over quasi-excellent] Quasi-excellent with F-finite residue fields; every finite-type algebra is quasi-excellent.
+  [The general statement is missing] Formulated but not proved; the mod-p method cannot reach it, since κ[[x]] is not F-finite.
+  [Residue-field hypothesis explained] F-finiteness is used in three places: Theorem B's step (4), the local resolution, and Theorem L.
+  [Residue fields propagate along finite type] Residue field extensions of locally finite-type morphisms are finitely generated.
+
+Spelling:
+  [Main theorems demand foundations] ⇒ [Project proves and audits its foundations]
+      “Mathlib provides little of this, so the project proves its own foundations.”
+  [Project proves and audits its foundations] ┬ [Blowups are constructed and controlled] + [Quasi-excellence results and gaps] + [F-finiteness is stable under constructions]
+      “This section lists exactly which standard results are proved, in what generality, and which are not”
+  [Blowups are constructed and controlled] ⟋ [Terminal among Cartier lifts]
+      “π is terminal among g : T → X with J OT effective Cartier”
+  [Blowups are constructed and controlled] ⤷ [Composition makes one blowup enough]
+      “Composition is what lets every resolution in the project be one blowup”
+  [Quasi-excellence results and gaps] ┬ [Theorem A: F-finite is quasi-excellent] + [Theorem B: finite type over quasi-excellent] + [The general statement is missing]
+      “Theorem A (F-finite rings are quasi-excellent); Theorem B (Finite type over quasi-excellent); What is missing for the general statement”
+  [Theorem B: finite type over quasi-excellent] ⟋ [Cohen structure splits the characteristic]
+      “Step (4) is where the residue-field hypothesis enters, and it is proved via Cohen's structure theorem”
+  [Cohen structure splits the characteristic] ⑂ [Characteristic 0: Jacobian criterion] + [Characteristic p: Frobenius-lift base]
+      “Residue characteristic 0 ... Residue characteristic p, κ F-finite”
+  [Characteristic 0: Jacobian criterion] + [Characteristic p: Frobenius-lift base] ⋎ [Theorem B: finite type over quasi-excellent]
+      “finite-type algebras over κ[[x]] are G-rings; so Theorem A applies”
+  [Theorem A: F-finite is quasi-excellent] ⇒ [Characteristic p: Frobenius-lift base]
+      “so Theorem A applies”
+  [The general statement is missing] ⇒ [Residue-field hypothesis explained]
+      “the latter explains several hypotheses in Section 2”
+  [Residue-field hypothesis explained] ↺ [Main theorems demand foundations]
+      “demands F-finiteness at all points”
+  [F-finiteness is stable under constructions] ⤷ [Residue fields propagate along finite type]
+      “Residue field extensions of morphisms locally of finite type are finitely generated”

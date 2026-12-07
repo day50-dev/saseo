@@ -1,0 +1,174 @@
+{
+ "count": {
+  "steps": 3,
+  "fork": 1,
+  "correspond": 2
+ },
+ "won": [
+  "steps",
+  "correspond"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "steps",
+     "over": [
+      "The induction on divisor count",
+      "The base case: patching on the norm sphere"
+     ],
+     "why": "The proof is organized as ordered steps: the induction sub-steps (a)–(d) and the four layers (A)–(D) of the base case, each in fixed sequence."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "The case split on p in the divisor's residue field"
+     ],
+     "why": "At the restriction step, the divisor's residue field either has p = 0 (equal-characteristic theorem) or p ≠ 0 (induction hypothesis via base change), two separate methods both resolving D0."
+    }
+   ],
+   "main": [
+    {
+     "name": "The six-level reduction chain",
+     "says": "Theorem A reduces through Cohen structure, dominance, Frobenius lift, frames, induction, to the base case."
+    },
+    {
+     "name": "The induction on divisor count",
+     "says": "Pm for m divisors; the step m→m+1 has four ordered sub-steps: level blowup, restriction, gluing, new region."
+    },
+    {
+     "name": "The base case: patching on the norm sphere",
+     "says": "Join(0,0) from germ properties (Glue, Fam0, JoinB) gives log principalization over a Frobenius-lift base."
+    },
+    {
+     "name": "The window proposition",
+     "says": "Four outputs (W1)–(W4) for stable ideals, proved via a tilt frame and the relative resolution theorem (R) over κ."
+    },
+    {
+     "name": "The Teichmüller correspondence",
+     "says": "Maps a mixed-characteristic chart to its tilt over κ; transfer theorems (T1)–(T4) move snc-ness and order between the two sides."
+    },
+    {
+     "name": "The case split on p in the divisor's residue field",
+     "says": "p = 0 applies the equal-characteristic theorem over Λ; p ≠ 0 applies the induction hypothesis via a finite local base change."
+    },
+    {
+     "name": "The two new ingredients",
+     "says": "Schwarz lemma on untilt-point balls replaces the order invariant; a p-derivation in the Jacobian replaces Taylor translations."
+    },
+    {
+     "name": "The transport table",
+     "says": "Pairs each Section 5 object (tube, frames, induction, local uniformization) with its Section 6 replacement over Λ."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "correspond",
+     "over": [
+      "Table 5: Section 5 objects transported",
+      "Untilt points and the Teichmüller correspondence",
+      "The window proposition importing (R)"
+     ],
+     "why": "The whole section is built as a pair-by-pair matching of a mixed-characteristic object with its tilt over κ: Table 5 sets them side by side, double charts and the transfer theorems (T1)–(T4) make the matching a theorem, and the window dictionary is that matching used to import inductive strength from characteristic p."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "Theorem A, the mixed-characteristic statement",
+      "The reduction chain, levels 0 to 6",
+      "Induction on the number of divisors",
+      "The base case on the norm sphere"
+     ],
+     "why": "The proof is one ordered descent: Theorem A is reduced level by level (0 ⇐ 1 ⇐ 2 ⇐ 3 ⇐ 4) to frames and to Pm, whose step runs (a)–(d) and whose base case runs (A)–(D), each an ordered sequence of one argument rather than a list of parts."
+    }
+   ],
+   "main": [
+    {
+     "name": "Theorem A, the mixed-characteristic statement",
+     "says": "Every normal projective X over a complete local ring of mixed characteristic has a component log resolution."
+    },
+    {
+     "name": "The reduction chain, levels 0 to 6",
+     "says": "Cohen's theorems reduce X to dominant over Λ = O[[t]], then to frames, then to the relative statement Pm."
+    },
+    {
+     "name": "Induction on the number of divisors",
+     "says": "Divisors are removed one at a time, for all bases at once; the step splits on whether p vanishes."
+    },
+    {
+     "name": "The base case on the norm sphere",
+     "says": "The norm-sphere germ has Glue, Fam0 and JoinB, hence Join(0,0), giving principalization and the relative statement with no divisors."
+    },
+    {
+     "name": "Untilt points and the Teichmüller correspondence",
+     "says": "Mixed charts and their tilts over κ are matched through log charts, transferring norms, snc-ness and centres of blowups."
+    },
+    {
+     "name": "The window proposition importing (R)",
+     "says": "A window is a p-adic precision; its tilt frame plus Section 5's relative resolution theorem yields (W1)–(W4)."
+    },
+    {
+     "name": "Table 5: Section 5 objects transported",
+     "says": "Each equal-characteristic object listed beside its mixed-characteristic replacement: moves for Taylor translations, Schwarz contraction for order drop."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "correspond",
+     "over": [
+      "Section 5's objects against Section 6's",
+      "Untilt points and the Teichmüller correspondence"
+     ],
+     "why": "The whole section is a transport: Table 5 sets each equal-characteristic object beside its mixed-characteristic replacement, and the Teichmüller correspondence matches every mixed chart with its tilt, pair by pair, so that all inductive strength is imported from characteristic p."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "Theorem A and the reduction ladder",
+      "Induction on the number of divisors",
+      "The base case on the norm sphere"
+     ],
+     "why": "The proof is laid out as an ordered descent — levels 0⇐1⇐2⇐3, the induction step's (a)–(d), the base case's (A)–(D) — each stage discharged from the one below it."
+    }
+   ],
+   "main": [
+    {
+     "name": "Theorem A and the reduction ladder",
+     "says": "The mixed-characteristic log resolution follows from a chain of statements, each proved from the next, down to frames over Λ."
+    },
+    {
+     "name": "Cohen's theorems, p as boundary coordinate",
+     "says": "A is a quotient of Λ = O[[t]]; X becomes quasi-projective and dominant over Λ, with p one more boundary coordinate."
+    },
+    {
+     "name": "Induction on the number of divisors",
+     "says": "Pm, over all bases at once, removes divisors one at a time, feeding partial solutions on ratio regions back in."
+    },
+    {
+     "name": "The split on p in the residue field",
+     "says": "p = 0 on the divisor: Section 5's theorem over Λ; p ≠ 0: finite base change, induction over another base."
+    },
+    {
+     "name": "The base case on the norm sphere",
+     "says": "P0 comes from the germ theorem: cube towers, patching, transfer to any frame, local charts by zooming order reduction."
+    },
+    {
+     "name": "Untilt points and the Teichmüller correspondence",
+     "says": "Mixed charts and their tilts are matched pair by pair, transferring ideal norms, snc-ness and centres of blowups."
+    },
+    {
+     "name": "Windows and the window proposition",
+     "says": "A window is a p-adic precision |T| = |π|^{1/r0}; Section 5's (R) over κ is transported to Λ in four outputs."
+    },
+    {
+     "name": "Section 5's objects against Section 6's",
+     "says": "Each equal-characteristic object is listed against its mixed replacement: moves for Taylor translations, Schwarz contraction for the order drop."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "carry": [
+  {
+   "letter": "bus",
+   "over": [
+    "Weak factorization over perfect fields",
+    "One-blowup embedded resolution",
+    "Locally monomial principalization",
+    "Embedded resolution by four blowups"
+   ],
+   "why": "The section opens into these results, with the last two forming the Together/Embedded pair."
+  },
+  {
+   "letter": "steps",
+   "over": [
+    "Cobordism and wall-crossing proof",
+    "One-blowup embedded resolution",
+    "Locally monomial principalization",
+    "Embedded resolution by four blowups"
+   ],
+   "why": "Each proof is carried by an ordered assembly of named stages and closed inputs."
+  }
+ ],
+ "main": [
+  {
+   "name": "Weak factorization over perfect fields",
+   "says": "A regular blowup of an ideal factors into regular blowups and blowdowns over its zero locus."
+  },
+  {
+   "name": "Cobordism and wall-crossing proof",
+   "says": "A Gm-cobordism, chambers, walls, and toric weak factorization chain regular models from X to Y."
+  },
+  {
+   "name": "Toric weak factorization",
+   "says": "Regular fans projective over a base fan are joined by star subdivisions."
+  },
+  {
+   "name": "One-blowup embedded resolution",
+   "says": "A single blowup makes a closed subscheme regular and transverse to an snc exceptional divisor."
+  },
+  {
+   "name": "Locally monomial principalization",
+   "says": "Two blowups make an ideal effective Cartier and a boundary snc with monomial equations."
+  },
+  {
+   "name": "Embedded resolution by four blowups",
+   "says": "Four blowups resolve a closed subscheme while keeping it good with an snc boundary."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: bus, steps.

@@ -1,0 +1,169 @@
+{
+ "count": {
+  "steps": 2,
+  "story": 1,
+  "bus": 1,
+  "fork": 1
+ },
+ "won": [
+  "steps"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "steps",
+     "over": [
+      "gauge gives p0",
+      "stage invariant exists",
+      "stages reach last",
+      "final blowup"
+     ],
+     "why": "The overview is organized as an ordered proof pipeline from a good gauge to a stage invariant, a last stage, and one blowup."
+    }
+   ],
+   "main": [
+    {
+     "name": "resolution as one blowup",
+     "says": "A resolution is one blowup of an ideal, regular target, snc exceptional locus."
+    },
+    {
+     "name": "resolution and principalization theorems",
+     "says": "They assert resolution/principalization for fields, excellent, characteristic-zero, and mixed cases."
+    },
+    {
+     "name": "gauge gives p0",
+     "says": "A good gauge on d+2 letters supplies the explicit lower bound p0."
+    },
+    {
+     "name": "local invariant",
+     "says": "Class DD rings get µ and inv from optimal weighted projections."
+    },
+    {
+     "name": "stage invariant exists",
+     "says": "Concrete local invariants satisfy axioms, giving a stage invariant for p≥p0."
+    },
+    {
+     "name": "stages reach last",
+     "says": "S1–S8 stages pass through phase one and phase two to a last stage."
+    },
+    {
+     "name": "final blowup",
+     "says": "A last stage yields one ordinary blowup proving the resolution conclusion."
+    },
+    {
+     "name": "variant settings",
+     "says": "Equivariance, excellent, characteristic-zero, and mixed-characteristic cases follow from the same architecture."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "story",
+     "over": [
+      "Good gauge on d+2 letters defines 'large p'",
+      "Eight axioms any stage invariant must satisfy",
+      "Stages are graded Rees algebras of weighted blowups",
+      "A last stage collapses to one ordinary blowup",
+      "Theorems A–F, one conclusion over many bases"
+     ],
+     "why": "The whole document is one chain of implications — good gauge ⇒ stage invariant exists ⇒ last stage ⇒ single blowup ⇒ theorems — with each section just the next link."
+    },
+    {
+     "letter": "bus",
+     "over": [
+      "Theorems A–F, one conclusion over many bases"
+     ],
+     "why": "The single resolution conclusion opens into its kinds: principalization, equivariance, excellent schemes, characteristic zero, mixed characteristic, each a copy of the same chain."
+    }
+   ],
+   "main": [
+    {
+     "name": "Resolution is one blowup of one ideal",
+     "says": "A single blowup of a coherent ideal lying in the singular locus: W regular, exceptional locus snc, iso over Reg X."
+    },
+    {
+     "name": "Theorems A–F, one conclusion over many bases",
+     "says": "Large-characteristic fields, principalization, equivariance, excellent schemes, characteristic zero, mixed characteristic — same shape each time."
+    },
+    {
+     "name": "Gauges on d+2 letters define 'large p'",
+     "says": "Decreasing Q-linearly independent reals, recursively good for p; p0 is the maximum of finitely many explicit bounds."
+    },
+    {
+     "name": "The invariant (µ, inv) from weighted projections",
+     "says": "Lexicographic pair built from optimal weighted centres, a Hironaka-polyhedron analogue; µ = 1 exactly when the ring is regular."
+    },
+    {
+     "name": "Eight axioms any stage invariant must satisfy",
+     "says": "Semicontinuity, normal form, vertex improvement under weighted blowup, ACC — the abstract interface the proof consumes."
+    },
+    {
+     "name": "Stages are graded Rees algebras of weighted blowups",
+     "says": "Conditions S1–S8 on a multigraded extended Rees algebra; phase one improves, phase two destackifies, last is finished."
+    },
+    {
+     "name": "A last stage collapses to one ordinary blowup",
+     "says": "J^ncλ = J^cλ, so the whole sequence of weighted blowups is replaced by one blowup of J."
+    },
+    {
+     "name": "The limit lemma controls centres under specialization",
+     "says": "A centre at a generic point specializes to one at the limit with gauge value dropping; the engine of semicontinuity."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "steps",
+     "over": [
+      "The three-step proof chain (Descent, Last Stage, Blowup)",
+      "The recursive construction of the gauge and invariant"
+     ],
+     "why": "The text explicitly maps the proof architecture to an ordered sequence of dependencies (Descent -> Last Stage -> Blowup) and recursive inductive steps (gauge construction, limit lemma induction) that must be executed in a specific order to resolve the singularity."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "Theorem A (Fields)",
+      "Theorem D (Excellent Schemes)",
+      "Theorem E (Char Zero)",
+      "Theorem F (Mixed Char)"
+     ],
+     "why": "The core machinery (Stage Invariant) branches into distinct but parallel implementations for different base contexts (large p, excellent, char 0, mixed), which are presented as alternative routes to the same resolution conclusion."
+    }
+   ],
+   "main": [
+    {
+     "name": "Resolution Conclusion Definition",
+     "says": "A single blowup of a coherent ideal with snc exceptional locus, defined via universal property."
+    },
+    {
+     "name": "Gauge and p0 Bound",
+     "says": "A strictly decreasing sequence of reals defining a weight function; 'large characteristic' means the gauge is good for p."
+    },
+    {
+     "name": "Class DD Rings and Invariant",
+     "says": "Local rings with projections; the invariant is the infimum of gauge values over admissible monic systems."
+    },
+    {
+     "name": "Stage Invariant Axioms",
+     "says": "An axiomatic interface (S1-S8, ACC, Vertex) ensuring the invariant improves under blowups and terminates."
+    },
+    {
+     "name": "Limit Lemma",
+     "says": "A specialization argument proving semicontinuity of the invariant; the engine of the descent proof."
+    },
+    {
+     "name": "Phase One and Two",
+     "says": "Phase one improves the invariant value; Phase two removes stabilizers to reach a 'last stage'."
+    },
+    {
+     "name": "Mixed Characteristic Strategy",
+     "says": "Resolve the generic fiber first, then apply a logarithmic invariant to the special fiber."
+    }
+   ]
+  }
+ ]
+}

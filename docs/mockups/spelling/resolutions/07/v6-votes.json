@@ -1,0 +1,168 @@
+{
+ "count": {
+  "bus": 2,
+  "fork": 3,
+  "return": 1
+ },
+ "won": [
+  "bus",
+  "fork"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Common induction architecture",
+      "Four induction inputs"
+     ],
+     "why": "The proof is organized as one characteristic-independent induction whose four inputs are supplied separately."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "Semistable local uniformization theorem",
+      "Equal-characteristic input proofs",
+      "Mixed-characteristic tilting proof",
+      "Union and downstream use"
+     ],
+     "why": "The theorem is proved by two characteristic-specific routes that share an induction and rejoin as R10."
+    }
+   ],
+   "main": [
+    {
+     "name": "Semistable local uniformization theorem",
+     "says": "Over a countably valued algebraically closed base with |p|<1, valued function fields admit étale semistable monomial charts."
+    },
+    {
+     "name": "Common induction architecture",
+     "says": "A characteristic-independent strong induction on transcendence degree uses terminal pairs and a one-variable step."
+    },
+    {
+     "name": "Four induction inputs",
+     "says": "Transfer, Abhyankar case, terminal pairs, and one-variable step are the induction's separate inputs."
+    },
+    {
+     "name": "Equal-characteristic input proofs",
+     "says": "Characteristic p proves the four inputs, with broad fields using approximate additive flows."
+    },
+    {
+     "name": "Mixed-characteristic tilting proof",
+     "says": "Mixed characteristic reuses the induction, tilts broad fields to characteristic p, and adds cohomological input."
+    },
+    {
+     "name": "Union and downstream use",
+     "says": "R10 combines the two roots and feeds semistable reduction over DVRs and families."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "return",
+     "over": [
+      "local uniformization above K",
+      "lower-dimensional local uniformization"
+     ],
+     "why": "The proof is a strong induction on transcendence degree, reducing each field to a terminal pair and then a one-variable extension."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "equal-characteristic route",
+      "mixed-characteristic route"
+     ],
+     "why": "The theorem is reached by two characteristic-specific routes that share the same induction and end in the same semistable local uniformization."
+    }
+   ],
+   "main": [
+    {
+     "name": "semistable local uniformization theorem",
+     "says": "Every finitely generated valued field extension admits an etale semistable chart with monomial denominators."
+    },
+    {
+     "name": "etale semistable chart",
+     "says": "A localization of an etale semistable model with value-independent x, small y, and residually independent W coordinates."
+    },
+    {
+     "name": "local uniformization above K",
+     "says": "Monomial charts exist for every affine model and finite set of prescribed functions."
+    },
+    {
+     "name": "lower-dimensional local uniformization",
+     "says": "The same chart property is assumed for fields of one smaller transcendence degree."
+    },
+    {
+     "name": "terminal pair",
+     "says": "A one-variable immediate extension that adds no value-group rank or residual transcendence."
+    },
+    {
+     "name": "one-variable disc step",
+     "says": "A lexicographic potential controls roots of polynomials near U, splitting tame and wild cases."
+    },
+    {
+     "name": "equal-characteristic route",
+     "says": "Thin fields give terminal pairs directly; broad fields use approximate additive flows, overconvergence, and slices."
+    },
+    {
+     "name": "mixed-characteristic route",
+     "says": "Narrow fields are handled directly; broad fields are tilted to characteristic p and untilted."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Common induction scheme",
+      "Four induction inputs",
+      "Equal-characteristic proof",
+      "Mixed-characteristic proof"
+     ],
+     "why": "One characteristic-independent induction opens into the four inputs that both characteristic packages must supply."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "Equal-characteristic proof",
+      "Mixed-characteristic proof",
+      "Union R10"
+     ],
+     "why": "The theorem is proved by two separate characteristic routes that meet in the union R10."
+    }
+   ],
+   "main": [
+    {
+     "name": "Semistable local uniformization theorem",
+     "says": "Valued function fields admit charts with monomial denominators and prescribed monomials."
+    },
+    {
+     "name": "Common induction scheme",
+     "says": "Characteristic-independent proof by strong induction on transcendence degree via terminal pairs."
+    },
+    {
+     "name": "Four induction inputs",
+     "says": "Transfer, Abhyankar case, terminal pairs, and one-variable step assemble the induction."
+    },
+    {
+     "name": "Equal-characteristic proof",
+     "says": "Splits thin and broad fields, using additive flows and disc steps."
+    },
+    {
+     "name": "Mixed-characteristic proof",
+     "says": "Runs the same induction, tilting broad fields to characteristic p."
+    },
+    {
+     "name": "Union R10",
+     "says": "Assumes |p| < 1 and splits into characteristic p or mixed."
+    },
+    {
+     "name": "Downstream use",
+     "says": "Feeds semistable reduction over DVRs and families over curves."
+    }
+   ]
+  }
+ ]
+}

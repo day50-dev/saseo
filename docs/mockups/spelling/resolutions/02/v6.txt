@@ -1,0 +1,27 @@
+Resolution Lean project overview. Section 2. The main statements of Desingularization and Together, and how they reduce to a few deep theorems This sectio (v6, 580 s)
+Glance: Conventions frame a top layer of theorems that is reduced by deduction chains to deep roots, while import closures separate two proof cores.
+Letters used: y 1, bus 1, describe 2, hole 1
+
+Nodes:
+  [Conventions fix the vocabulary] blowup, regular, snc, quasi-excellent, F-finite, strict log resolution
+  [Main theorems A–M] top-layer resolution, semistable reduction, functoriality, weak factorization
+  [Deep roots R1–R17] closed theorems supporting the top layer
+  [Deduction chains] each main theorem reduces to named deep roots
+  [Hypotheses are discharged] implications are applied to proved premises, no open assumptions
+  [Import graph separates cores] R1 and SemistableReduction closures share about 400 modules
+  [Top layer rests on deep roots] A–M are deduced from R1–R17
+  [Theorem A adds properness] R1 gives nonproper resolution; blowup properness adds properness
+  [Semistable reduction splits by characteristic] D uses p-route and 0-route, both via KMW
+  [Perfect-field statements use separate core] I and J rest on monomialization and Hahn charts
+
+Spelling:
+  [Main theorems A–M] + [Deep roots R1–R17] ⋎ [Top layer rests on deep roots]
+      “The main theorems (A-M); The deep roots (R1-R17)”
+  [Deduction chains] ┬ [Theorem A adds properness] + [Semistable reduction splits by characteristic] + [Perfect-field statements use separate core] + [Hypotheses are discharged]
+      “Deduction chains; Theorem A; semistable reduction; perfect-field; hypotheses”
+  [Top layer rests on deep roots] ⟋ [Deduction chains]
+      “describes in words the deep theorems on which these rest, and the deductions”
+  [Main theorems A–M] ⟋ [Conventions fix the vocabulary]
+      “§2.1 gives the conventions and definitions”
+  HOLE [Import graph separates cores] + [Perfect-field statements use separate core]: undefined
+      “it is not in the import closure of Theorem A”

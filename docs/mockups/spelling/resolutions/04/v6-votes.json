@@ -1,0 +1,171 @@
+{
+ "count": {
+  "fork": 3,
+  "steps": 1,
+  "story": 2
+ },
+ "won": [
+  "fork",
+  "story"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "the relative local log resolution at a point x",
+      "the residue-characteristic-p reduction chain",
+      "the residue-characteristic-zero reduction chain"
+     ],
+     "why": "The local statement at x splits on char κ(x) into two independent chains of reductions (completion→normalization→component→base case) that each close the local result, and neither branch depends on the other."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "the Noetherian-induction gluing from local to global"
+     ],
+     "why": "The global theorem is proved by induction on the closed bad locus: start with the blowup of I_B, then at a maximal generic point of the current bad set apply the local statement, spread the centre, and show the bad image strictly shrinks—each step calling the fork's local result."
+    }
+   ],
+   "main": [
+    {
+     "name": "Noetherian-induction gluing",
+     "says": "Local solutions at generic points of the bad image are spread by closure; the bad set strictly decreases, no patching or comparison."
+    },
+    {
+     "name": "Relative local log resolution",
+     "says": "Every blowup already snc off the closed point can be finished by one further blowup centred at the closed point."
+    },
+    {
+     "name": "Characteristic-p descent chain",
+     "says": "Regular completion, conductor trick on normalizations, component log resolution, then equal/mixed split on the function field."
+    },
+    {
+     "name": "Characteristic-zero algebraization chain",
+     "says": "Cohen structure, marked Elkik ideals (Jacobian minors), Newton lift to a finite-type κ-algebra, then Hironaka on that model."
+    },
+    {
+     "name": "Component log resolution",
+     "says": "For complete local A: blowup making strict transforms of divisors snc and each ideal locally principal by a nonzerodivisor."
+    },
+    {
+     "name": "Hironaka principalization by three rules",
+     "says": "Marked ideals with boundary; general, maximal-contact, and boundary-divisor rules call each other in dimension recursion; no numerical invariant."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "The split on residue characteristic",
+      "Local log resolution, relative",
+      "Component log resolution",
+      "The char-0 reduction chain"
+     ],
+     "why": "The root's local statement is reached by two independent routes — the F-finite char-p chain and the self-contained char-0 Hironaka chain — neither depending on the other, and the equal/mixed split forks the same way one layer down."
+    },
+    {
+     "letter": "story",
+     "over": [
+      "The root: ten lines, eight results",
+      "Local log resolution, relative",
+      "Component log resolution",
+      "The char-0 reduction chain"
+     ],
+     "why": "The whole section is one reduction chain: root to gluing, gluing to the relative local statement, local to component, component down through Cohen, Elkik, algebraization, and Hironaka."
+    }
+   ],
+   "main": [
+    {
+     "name": "The root: ten lines, eight results",
+     "says": "Assembles eight named results into strictLogResolutionOfFFiniteBoundary, reducing Theorem A to a local statement at each point of B."
+    },
+    {
+     "name": "Local log resolution, relative",
+     "says": "Any blowup already good off the closed fibre can be finished by one further blowup centred over the closed point."
+    },
+    {
+     "name": "Component log resolution",
+     "says": "Over a complete local ring: one blowup makes the preimage of the closed fibre snc and principalizes the given ideals."
+    },
+    {
+     "name": "Gluing by Noetherian induction",
+     "says": "At a generic point of the minimal bad image, spread one local solution out; the bad closed set strictly shrinks."
+    },
+    {
+     "name": "The upgrade to strict",
+     "says": "G is open, and a blowup invertible on an open set is an isomorphism over it."
+    },
+    {
+     "name": "The split on residue characteristic",
+     "says": "char κ(x) = 0 uses Q-algebra Hironaka; char p descends from the completion, normalizes, then splits equal from mixed characteristic."
+    },
+    {
+     "name": "The char-0 reduction chain",
+     "says": "Cohen to power series, marked Elkik ideals, Newton algebraization, then Hironaka's single blowup and embedded resolution of divisors."
+    },
+    {
+     "name": "Marked ideals, three rules",
+     "says": "General, maximal-contact and boundary-divisor rules call each other one dimension down; termination by recursion, no numerical invariant."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "story",
+     "over": [
+      "global strict log resolution",
+      "Noetherian-induction gluing",
+      "local log resolution",
+      "complete-local component log resolution",
+      "characteristic-zero Hironaka theory"
+     ],
+     "why": "The section follows the proof's reduction chain from the global theorem through gluing to local statements and then to complete-local and Hironaka inputs."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "local log resolution",
+      "residue-characteristic-zero route",
+      "residue-characteristic-p route"
+     ],
+     "why": "The local statement is proved by separate characteristic-zero and characteristic-p routes."
+    }
+   ],
+   "main": [
+    {
+     "name": "global strict log resolution",
+     "says": "Theorem A: a reduced quasi-excellent scheme has a strict log resolution of B by one blowup."
+    },
+    {
+     "name": "local log resolution",
+     "says": "Every stalk in B has the relative local log-resolution property."
+    },
+    {
+     "name": "Noetherian-induction gluing",
+     "says": "Local log resolution at all bad points yields a global resolution by decreasing the bad closed set."
+    },
+    {
+     "name": "residue-characteristic-zero route",
+     "says": "Char-zero local log resolution uses completion descent, normalization, and Hironaka principalization."
+    },
+    {
+     "name": "residue-characteristic-p route",
+     "says": "Char-p local log resolution uses completion descent, normalization, and equal/mixed component statements."
+    },
+    {
+     "name": "complete-local component log resolution",
+     "says": "Complete local rings have component log resolution in characteristic-zero and positive-characteristic forms."
+    },
+    {
+     "name": "characteristic-zero Hironaka theory",
+     "says": "A marked-ideal algorithm gives single-blowup resolution and embedded divisor resolution in characteristic zero."
+    }
+   ]
+  }
+ ]
+}

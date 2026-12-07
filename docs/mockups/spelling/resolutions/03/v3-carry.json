@@ -1,0 +1,41 @@
+{
+ "carry": [
+  {
+   "letter": "bus",
+   "over": [
+    "Project audits proved foundational results",
+    "Blowups are constructed and controlled",
+    "Quasi-excellence results and gaps",
+    "F-finiteness is stable under constructions"
+   ],
+   "why": "The project's audit opens into the three kinds of foundational facts it records."
+  }
+ ],
+ "main": [
+  {
+   "name": "Foundations needed by main theorems",
+   "says": "Main theorems require quasi-excellent schemes with F-finite residue fields."
+  },
+  {
+   "name": "Project audits proved foundational results",
+   "says": "The project supplies missing proofs and lists what is proved or unproved."
+  },
+  {
+   "name": "Blowups are constructed and controlled",
+   "says": "Universal-property blowups exist, are proper, have charts, base-change, compose."
+  },
+  {
+   "name": "Quasi-excellence results and gaps",
+   "says": "F-finite rings and some finite-type algebras are quasi-excellent; general case missing."
+  },
+  {
+   "name": "F-finiteness is stable under constructions",
+   "says": "It passes to finite-type algebras, quotients, localizations, fields, completions."
+  },
+  {
+   "name": "Residue-field hypotheses are explained",
+   "says": "F-finiteness is needed in three places and due to a missing generality."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: bus.

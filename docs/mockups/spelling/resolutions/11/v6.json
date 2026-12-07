@@ -1,0 +1,160 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Resolution Lean results",
+   "says": "The overview opens into weak factorization, one-blowup resolution, and Together/Embedded results.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Weak factorization over perfect fields",
+   "says": "A regular blowup of an ideal factors into regular blowups and blowdowns over its zero locus.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Cobordism and wall-crossing proof",
+   "says": "A Gm-cobordism, chambers, walls, and toric weak factorization chain regular models from X to Y.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Toric weak factorization",
+   "says": "Regular fans projective over a base fan are joined by star subdivisions.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "One-blowup embedded resolution",
+   "says": "A single blowup makes a closed subscheme regular and transverse to an snc exceptional divisor.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Locally monomial principalization",
+   "says": "Two blowups make an ideal effective Cartier and a boundary snc with monomial equations.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Embedded resolution by four blowups",
+   "says": "Four blowups resolve a closed subscheme while keeping it good with an snc boundary.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Cobordism and chambers",
+   "says": "Graded cobordism slices give chambers, with first chamber normalized BlI Y and last Y.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Wall crossing to schemes",
+   "says": "Walls are crossed by zigzags, then models are realized as schemes.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Separate centers",
+   "says": "A principal stage separates the strict transforms of the components of Z.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Transverse cut and snc",
+   "says": "Relative resolution makes each strict transform a transverse cut, then boundary snc.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "First blowup of I",
+   "says": "Blowing up I gives M1 and a boundary B1 containing Sing M1.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Theorem A blowup",
+   "says": "Theorem A blowup makes the boundary snc and supplies the final regular model.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Fitting, X-side, dilatation",
+   "says": "Fitting ideal, X-side principalization, and dilatation readiness prepare the final blowup.",
+   "outside": false
+  },
+  {
+   "id": "n15",
+   "name": "Together/Embedded results",
+   "says": "The pair of locally monomial principalization and four-blowup embedded resolution.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n5",
+    "n6",
+    "n7"
+   ],
+   "because": "This section covers three results ... (a) Weak factorization ... (b) One-blowup ... (c) The Together/Embedded results"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n2",
+   "because": "Theorem A ... The proof is a birational cobordism"
+  },
+  {
+   "letter": "steps",
+   "of": "n3",
+   "steps": [
+    "n8",
+    "n4",
+    "n9"
+   ],
+   "because": "cobordism and chamber code and the toric theorem; Chaining over all walls gives a zigzag"
+  },
+  {
+   "letter": "steps",
+   "of": "n5",
+   "steps": [
+    "n10",
+    "n11"
+   ],
+   "because": "separateCenters ... transverseCutAllCenters ... normalCrossingsTransverseCut"
+  },
+  {
+   "letter": "steps",
+   "of": "n6",
+   "steps": [
+    "n12",
+    "n13"
+   ],
+   "because": "blowup of I ... Theorem A applied to (M1 , B1 ) gives π2"
+  },
+  {
+   "letter": "steps",
+   "of": "n7",
+   "steps": [
+    "n14",
+    "n13"
+   ],
+   "because": "Fitting ideal ... X-side ... Dilatation readiness ... Theorem A for M3"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n6",
+    "n7"
+   ],
+   "to": "n15",
+   "because": "Locally monomial principalization ... Embedded resolution by four blowups"
+  }
+ ],
+ "glance": "A results bus opens into four resolution results, with ordered proof steps and a Together/Embedded pair."
+}

@@ -1,0 +1,168 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "component log resolution root",
+   "says": "A complete Noetherian local ring with p = 0 and F-finite residue field has component log resolution.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "reduction chain to finite fields",
+   "says": "Completion, power series, and algebraization reduce the root to log resolution over F-finite fields.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Theorem A one blowup",
+   "says": "Integral varieties over an F-finite field have log resolution by a single blowup, regular with snc boundary.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "relative frame property (R)",
+   "says": "A stable ideal resolution on a region of the link extends to the whole link, unchanged nearby.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "charts along axes",
+   "says": "At ball-invariant valuations, Gauss extension gives log regular charts preserved by all the flows.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "toric refinement",
+   "says": "Monomial charts refine to adapted, totally ordered monomial charts, keeping every preservation property.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "frames return",
+   "says": "Every frame is reduced to admissible frames of one more torus rank, so charts exist.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "valuation theory inputs",
+   "says": "Approximate additive flows and stable Hahn charts supply the local valuation charts.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "induction on (n, m, j)",
+   "says": "Strong induction, lexicographic on effective dimension, codimension bound, torus rank.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "thick valuations only",
+   "says": "Local uniformization is proved only for thick valuations, so charts exist only at admissible frames.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "absolute Jacobian ideal",
+   "says": "Maximal minors of (∂g/∂θᵢ | δg) over a p-basis; monomial at log regular points, preserved by flows.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "approximate additive flows",
+   "says": "A thick valued function field carries contracting approximate additive flows, polynomial on a p-basis.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "stable Hahn charts",
+   "says": "Over a Hahn field, invariant automorphism families get stable p-basis valuation charts after Gauss extension.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Section 9 stable chart theorem",
+   "says": "The perfect-field stable chart theorem; neither statement implies the other.",
+   "outside": true
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "The root is a two-line term; the levels below it are reductions between named statements"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "After an algebraization step everything rests on one theorem of independent interest"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n3",
+   "because": "Theorem A is proved as Thm. A ⇐ (R) for all frames"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n5",
+    "n6",
+    "n7",
+    "n8"
+   ],
+   "to": "n4",
+   "because": "(R) for all frames ⇐ (I) charts along axes + (II) toric refinement + (III) frames return"
+  },
+  {
+   "letter": "bus",
+   "from": "n8",
+   "to": [
+    "n12",
+    "n13"
+   ],
+   "because": "Two deep theorems carry the valuation theory"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n12",
+    "n13"
+   ],
+   "to": "n5",
+   "because": "(I) built from local uniformization of thick valuations and stable charts over a Hahn field"
+  },
+  {
+   "letter": "return",
+   "from": "n9",
+   "to": "n4",
+   "because": "So the induction never uses (R) at (n, m, j) itself"
+  },
+  {
+   "letter": "story",
+   "from": "n10",
+   "to": "n7",
+   "because": "Hence charts are produced only at admissible frames, and frames return is needed"
+  },
+  {
+   "letter": "describe",
+   "of": "n7",
+   "by": [
+    "n11"
+   ],
+   "because": "The key is the absolute Jacobian ideal"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n13",
+     "n14"
+    ]
+   ],
+   "because": "It is the F-finite analogue, clause by clause, of the stable chart theorem of Section 9"
+  }
+ ],
+ "glance": "A descent from a local root through reductions to one theorem over F-finite fields, which is itself assembled from a relative property — proved by induction out of three frame ingredients and two deep valuation theorems."
+}

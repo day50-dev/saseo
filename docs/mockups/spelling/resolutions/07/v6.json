@@ -1,0 +1,122 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Semistable local uniformization theorem",
+   "says": "Valued function fields admit étale semistable monomial charts under (H1), (H2).",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Common induction architecture",
+   "says": "One characteristic-independent strong induction on transcendence degree drives both proofs.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Four induction inputs",
+   "says": "Transfer, Abhyankar case, terminal pairs, and one-variable step are separate inputs.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Equal-characteristic input proofs",
+   "says": "Characteristic p proves the four inputs, with broad fields using approximate additive flows.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Mixed-characteristic tilting proof",
+   "says": "Mixed characteristic reuses the induction, tilts broad fields to characteristic p, and adds cohomological input.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Union and downstream use",
+   "says": "R10 combines the two roots and feeds semistable reduction over DVRs and families.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Transfer input",
+   "says": "A monomial chart refines to an étale semistable chart with same properties.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Abhyankar case input",
+   "says": "Corank zero gives local uniformization directly, using no algebraic immersion.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Terminal pairs input",
+   "says": "Positive corank fields have a terminal pair adding one immediate variable.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "One-variable step input",
+   "says": "A terminal pair is finished by a lexicographic one-variable chart step.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "Both cases go through one scheme that is independent of the characteristic."
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "The proof needs four inputs (Table 6)."
+  },
+  {
+   "letter": "bus",
+   "from": "n3",
+   "to": [
+    "n7",
+    "n8",
+    "n9",
+    "n10"
+   ],
+   "because": "Transfer, Abhyankar case, terminal pairs, one-variable step"
+  },
+  {
+   "letter": "describe",
+   "of": "n4",
+   "by": [
+    "n3"
+   ],
+   "because": "The four inputs are proved separately below."
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n2",
+   "because": "Mixed characteristic reuses the induction and reaches characteristic p by tilting."
+  },
+  {
+   "letter": "fork",
+   "from": "n1",
+   "to": [
+    "n4",
+    "n5"
+   ],
+   "because": "either char C = p (R8), or char C = 0 and |p| < 1 (R9)"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n4",
+    "n5"
+   ],
+   "to": "n6",
+   "because": "equal characteristic (R8), mixed characteristic (R9) and their union (R10)"
+  }
+ ],
+ "glance": "A theorem splits into two characteristic routes that both feed a shared four-input induction, then rejoin as R10 and feed downstream uses."
+}

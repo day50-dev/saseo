@@ -1,0 +1,111 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Conventions fix the vocabulary",
+   "says": "blowup, regular, snc, quasi-excellent, F-finite, strict log resolution",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Main theorems A–M",
+   "says": "top-layer resolution, semistable reduction, functoriality, weak factorization",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Deep roots R1–R17",
+   "says": "closed theorems supporting the top layer",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Deduction chains",
+   "says": "each main theorem reduces to named deep roots",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Hypotheses are discharged",
+   "says": "implications are applied to proved premises, no open assumptions",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Import graph separates cores",
+   "says": "R1 and SemistableReduction closures share about 400 modules",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Top layer rests on deep roots",
+   "says": "A–M are deduced from R1–R17",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Theorem A adds properness",
+   "says": "R1 gives nonproper resolution; blowup properness adds properness",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Semistable reduction splits by characteristic",
+   "says": "D uses p-route and 0-route, both via KMW",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Perfect-field statements use separate core",
+   "says": "I and J rest on monomialization and Hahn charts",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "y",
+   "from": [
+    "n2",
+    "n3"
+   ],
+   "to": "n7",
+   "because": "The main theorems (A-M); The deep roots (R1-R17)"
+  },
+  {
+   "letter": "bus",
+   "from": "n4",
+   "to": [
+    "n8",
+    "n9",
+    "n10",
+    "n5"
+   ],
+   "because": "Deduction chains; Theorem A; semistable reduction; perfect-field; hypotheses"
+  },
+  {
+   "letter": "describe",
+   "of": "n7",
+   "by": [
+    "n4"
+   ],
+   "because": "describes in words the deep theorems on which these rest, and the deductions"
+  },
+  {
+   "letter": "describe",
+   "of": "n2",
+   "by": [
+    "n1"
+   ],
+   "because": "§2.1 gives the conventions and definitions"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n6",
+    "n10"
+   ],
+   "because": "it is not in the import closure of Theorem A"
+  }
+ ],
+ "glance": "Conventions frame a top layer of theorems that is reduced by deduction chains to deep roots, while import closures separate two proof cores."
+}

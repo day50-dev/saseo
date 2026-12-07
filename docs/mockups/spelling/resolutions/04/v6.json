@@ -1,0 +1,103 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Root: strict log resolution theorem",
+   "says": "Ten-line term assembled from eight named results; properness added afterwards.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Noetherian-induction gluing",
+   "says": "Local solutions at generic points of bad image spread by closure; bad set strictly decreases.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Relative local log resolution at x",
+   "says": "Every blowup already snc off closed point can be finished by one closed-point blowup.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Characteristic-p descent chain",
+   "says": "Regular completion, conductor trick on normalizations, component log resolution, equal/mixed split.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Characteristic-zero reduction chain",
+   "says": "Cohen structure, marked Elkik ideals, Newton lift, Hironaka on finite-type model.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Pointwise local log resolution",
+   "says": "OX,x has local log resolution, as needed by gluing.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Component log resolution",
+   "says": "Complete local A: blowup makes strict divisor transforms snc and ideals principal by nonzerodivisor.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Hironaka principalization by three rules",
+   "says": "Marked ideals with boundary; general, maximal-contact, boundary-divisor rules recurse in dimension; no invariant.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "The root theorem reads upgrade gluing"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "the last condition is proved by a case split on char κ(x)"
+  },
+  {
+   "letter": "fork",
+   "from": "n3",
+   "to": [
+    "n4",
+    "n5"
+   ],
+   "because": "At x ∈ B the root splits on char κ(x)."
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n4",
+    "n5"
+   ],
+   "to": "n6",
+   "because": "gives local log resolution; is the chain"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n7",
+   "because": "from two statements about complete local rings"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n5",
+   "because": "The latter is a chain of reductions"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n8",
+   "because": "This uses both char-0 Hironaka results"
+  }
+ ],
+ "glance": "A root theorem reduces by Noetherian-induction gluing to a pointwise local claim, which forks into characteristic-p and characteristic-zero chains that rejoin as local log resolution and then descend through component resolution to Hironaka."
+}

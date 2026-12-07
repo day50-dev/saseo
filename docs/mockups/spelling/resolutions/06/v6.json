@@ -1,0 +1,165 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "The six-level reduction chain",
+   "says": "Theorem A reduces through Cohen structure, dominance, Frobenius lift, frames, induction, to base case.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Induction on divisor count",
+   "says": "P_m for m divisors; step m to m+1 removes one divisor at a time.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Base case patching norm sphere",
+   "says": "Join(0,0) from germ properties gives log principalization over a Frobenius-lift base.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Window proposition for stable ideals",
+   "says": "Four outputs (W1)–(W4) for stable ideals, proved via tilt frame and (R) over κ.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Teichmüller correspondence",
+   "says": "Maps mixed-characteristic chart to tilt over κ; transfer theorems move snc-ness and order.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Case split on p",
+   "says": "p=0 uses equal-characteristic theorem over Λ; p≠0 uses induction after finite local base change.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Two new ingredients",
+   "says": "Schwarz lemma on untilt-point balls replaces order invariant; p-derivation in Jacobian replaces Taylor translations.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Transport table",
+   "says": "Pairs Section 5 objects with Section 6 replacements over Λ.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Level blowup and separation",
+   "says": "Cuts norm-sphere part for first divisor; separates branches; applies induction to tail.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Gluing back",
+   "says": "Compares divisor resolution with boundary-conductor blowup; snc on strict transform, harmless elsewhere.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "New region and tail",
+   "says": "Enlarges good region to new ratio region; tail induction finishes the step.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Layer A base germs",
+   "says": "Cube towers and patching over snc base give Join(0,0) from germ axioms.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Layer B transfer",
+   "says": "Base-germ Join(0,0) gives JoinB on norm sphere of any quasiprojective frame.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Layer C norm-sphere germ",
+   "says": "Glue and Fam0 proved directly; with JoinB they give Join(0,0).",
+   "outside": false
+  },
+  {
+   "id": "n15",
+   "name": "Layer D local charts",
+   "says": "Zooming order reduction on radius-torsor towers; p-derivation Jacobian bounds order.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "relative statement Pm for m divisors, by induction on m"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "The base case is the frame method"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4",
+   "because": "The inputs from characteristic p enter only through the window proposition"
+  },
+  {
+   "letter": "steps",
+   "of": "n2",
+   "steps": [
+    "n9",
+    "n6",
+    "n10",
+    "n11"
+   ],
+   "because": "In the step m → m + 1"
+  },
+  {
+   "letter": "steps",
+   "of": "n3",
+   "steps": [
+    "n12",
+    "n13",
+    "n14",
+    "n15"
+   ],
+   "because": "The proof has four layers."
+  },
+  {
+   "letter": "return",
+   "from": "n11",
+   "to": "n2",
+   "because": "the induction hypothesis for the tail, applied once more"
+  },
+  {
+   "letter": "aside",
+   "of": "n1",
+   "by": [
+    "n7"
+   ],
+   "because": "Two further new ingredients"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n8",
+     "n5"
+    ],
+    [
+     "n4",
+     "n5"
+    ]
+   ],
+   "because": "Table 5. Transport; Teichmüller correspondence; window proposition; tilt over κ"
+  }
+ ],
+ "glance": "A reduction chain drives an ordered induction and an ordered base case, while a mixed–tilt correspondence transports characteristic-p strength."
+}

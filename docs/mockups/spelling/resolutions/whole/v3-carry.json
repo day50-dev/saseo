@@ -1,0 +1,57 @@
+{
+ "carry": [
+  {
+   "letter": "bus",
+   "over": [
+    "Large-characteristic resolution",
+    "Main theorems",
+    "Foundations audit",
+    "Local log resolution",
+    "Perfect-field core",
+    "Semistable reduction",
+    "Char-zero libraries"
+   ],
+   "why": "The overview opens the project into these substantive proof components."
+  },
+  {
+   "letter": "fork",
+   "over": [
+    "The characteristic fork",
+    "The top layer, Theorems A–M",
+    "Foundations proved from scratch"
+   ],
+   "why": "Nearly every theorem is proved two or three times over — equal characteristic p, mixed characteristic, characteristic zero — along separate routes that rejoin at one statement."
+  }
+ ],
+ "main": [
+  {
+   "name": "Large-characteristic resolution",
+   "says": "Resolution holds for fields of characteristic at least p0(d)."
+  },
+  {
+   "name": "Main theorems",
+   "says": "Resolution, semistable, functorial, and factorization results are deduced from deep roots."
+  },
+  {
+   "name": "Foundations audit",
+   "says": "Blowups, quasi-excellence, and F-finiteness are proved or gaps noted."
+  },
+  {
+   "name": "Local log resolution",
+   "says": "Equal and mixed local proofs use frames, tilting, and induction."
+  },
+  {
+   "name": "Perfect-field core",
+   "says": "Frames, patching, and induction prove perfect-field principalization and resolution."
+  },
+  {
+   "name": "Semistable reduction",
+   "says": "Valued fields and KMW produce strictly semistable models over DVRs and curves."
+  },
+  {
+   "name": "Char-zero libraries",
+   "says": "Hironaka algorithm gives functorial resolution and foliation reductions in characteristic zero."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: bus, fork.

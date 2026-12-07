@@ -1,0 +1,47 @@
+{
+ "carry": [
+  {
+   "letter": "fork",
+   "over": [
+    "residue-characteristic-p proof",
+    "residue-characteristic-0 proof",
+    "families-over-curves proof"
+   ],
+   "why": "The section routes the semistable reduction problem into alternative proof methods that all end in a strictly semistable blowup."
+  },
+  {
+   "letter": "steps",
+   "over": [
+    "residue-characteristic-p proof"
+   ],
+   "why": "The p route is an ordered chain from rank-one base through toroidalization, KMW, descent, and scheme reconstruction."
+  }
+ ],
+ "main": [
+  {
+   "name": "semistable reduction statements",
+   "says": "Theorems A, B, and C assert finite base change and one blowup making a flat morphism strictly semistable."
+  },
+  {
+   "name": "residue-characteristic-p proof",
+   "says": "Rank-one base, normalization, toroidalization, KMW, descent, and scheme reconstruction form an ordered proof chain."
+  },
+  {
+   "name": "rank-one valued setting",
+   "says": "O sits in an algebraically closed countably valued rank-one field, with local-ring models, log coordinates, levels, forms, tubes."
+  },
+  {
+   "name": "KMW combinatorial theorem",
+   "says": "Finite cone complexes admit compatible unimodular triangulations and strictly concave support functions, used to build semistable charts."
+  },
+  {
+   "name": "residue-characteristic-0 proof",
+   "says": "Strict log resolution and Kummer covers produce a toroidal model, then the p pipeline is reused without local uniformization."
+  },
+  {
+   "name": "families-over-curves proof",
+   "says": "The p machine is run simultaneously at finitely many bad points, then globalized by normalization, flat base change, and gluing."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: fork, steps.

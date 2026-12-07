@@ -1,0 +1,171 @@
+{
+ "count": {
+  "versus": 2,
+  "bus": 1,
+  "fork": 1,
+  "steps": 2
+ },
+ "won": [
+  "versus",
+  "steps"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "versus",
+     "over": [
+      "Theorems A and B, in three forms",
+      "What the theorems do not assert",
+      "Codimension one, named not proved"
+     ],
+     "why": "Each theorem is set beside the classical result its name evokes — Seidenberg, Cano, McQuillan–Panazzolo — and beside the clauses it deliberately omits, so the section reads as a standing contrast between what is suggested and what is stated, neither side leading to the other."
+    },
+    {
+     "letter": "bus",
+     "over": [
+      "The clauses of a reduction",
+      "Theorems A and B, in three forms",
+      "Foliations by curves",
+      "Architecture: two inductions"
+     ],
+     "why": "Nothing leads onward; each main thing opens into its parts — the main theorem into its clauses, the library into two chains that import neither other, the any-rank proof into its local and global halves."
+    }
+   ],
+   "main": [
+    {
+     "name": "Strong goodness at a point",
+     "says": "Singular derivations' linear parts act on invariant classes with no nonzero nilpotent combination; equivalently a valuative span condition."
+    },
+    {
+     "name": "The clauses of a reduction",
+     "says": "A proper modification covered étale-locally by abelian quotients of smooth affines, snc boundary, free and strongly good log foliation."
+    },
+    {
+     "name": "Theorems A and B, in three forms",
+     "says": "Every foliation of any rank on any proper X reduces over Z, over Sing F, or over Bad F."
+    },
+    {
+     "name": "What the theorems do not assert",
+     "says": "No blowup tower, no canonical singularities, no normal form, no stack, nothing about F on W."
+    },
+    {
+     "name": "Uniformization up to Kummer covers",
+     "says": "At the centre of any valuation, after a Kummer cover, the log foliation is regular, free and strongly good."
+    },
+    {
+     "name": "Foliations by curves",
+     "says": "Theorem D reduces a single derivation to log canonical singularities, via valuatively log canonical models and Galois charts."
+    },
+    {
+     "name": "Codimension one, named not proved",
+     "says": "ExistsSimpleModel has Cano's shape but no file mentions it; CodimOne/ holds only algebra used by AllRanks."
+    },
+    {
+     "name": "Architecture: two inductions",
+     "says": "Locally, induction on (n,ρ) by slicing or a terminal case; globally, dimension induction gluing listed structures into Kummer charts."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "Any-rank foliation reduction",
+      "Foliations by curves reduction"
+     ],
+     "why": "The text presents two distinct, parallel proof chains (Theorems A/B vs. Theorems D-F) that share infrastructure but have separate architectures and conclusions."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "Any-rank proof architecture"
+     ],
+     "why": "Section 13.7 details the ordered procedural logic of the main proof, moving from local uniformization via induction to global gluing and equivariant resolution."
+    }
+   ],
+   "main": [
+    {
+     "name": "Strongly good singularities",
+     "says": "A local condition where linear parts of derivations are non-nilpotent, defining the target log canonical type."
+    },
+    {
+     "name": "Theorem A: Any-rank reduction",
+     "says": "Proves existence of a proper modification with abelian quotient charts for foliations of any rank."
+    },
+    {
+     "name": "Theorem D: Curve reduction",
+     "says": "Proves reduction for rank-one foliations to log canonical singularities without boundary conditions."
+    },
+    {
+     "name": "Local uniformization via Kummer covers",
+     "says": "Uniformizes foliations at valuation centers using finite abelian extensions and rational charts."
+    },
+    {
+     "name": "Slicing induction on transcendence degree",
+     "says": "The core local proof step reducing rank and dimension via formal flows and terminal cases."
+    },
+    {
+     "name": "Equivariant resolution rule",
+     "says": "A functorial resolution algorithm that preserves derivation structures, enabling the global construction."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "versus",
+     "over": [
+      "Reduction over a closed set",
+      "What reduction does not assert",
+      "Codimension one, named not proved"
+     ],
+     "why": "The section announces that the theorem names suggest more than they state, then sets each formal statement against Seidenberg, Cano, McQuillan–Panazzolo, Theorem A at rank one, and its own stated-but-unproved codimension-one form."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "The ordered proof architecture",
+      "Uniformization up to Kummer covers"
+     ],
+     "why": "§13.7 is an ordered procedure — walk to the centre by induction on (trdeg, rank), then dimension induction on frames, gluing, Kummer charts, equivariant resolution — and the local walk itself runs choose-place, rational chart, blowup, dimension increases."
+    }
+   ],
+   "main": [
+    {
+     "name": "The library and its imports",
+     "says": "Foliation proves any-rank reduction in characteristic zero; Section 2 never imports it; it imports ResolutionCharZero and 470 Desingularization modules."
+    },
+    {
+     "name": "Strong goodness at a point",
+     "says": "Singular derivations' linear parts act on invariant classes with no nonzero nilpotent combination; equivalently a valuative span condition."
+    },
+    {
+     "name": "Reduction over a closed set",
+     "says": "Proper modification, isomorphic off Z, étale-locally covered by finite abelian quotients of smooth charts, snc boundary, free strongly good log foliation."
+    },
+    {
+     "name": "What reduction does not assert",
+     "says": "No blowup tower, no projectivity, no smooth W, no faithful or free action, no Seidenberg-canonical singularities, nothing about F on W."
+    },
+    {
+     "name": "Uniformization up to Kummer covers",
+     "says": "After a Kummer cover branched along prescribed elements, every valuation's centre sits regularly with free, strongly good log foliation."
+    },
+    {
+     "name": "Foliations by curves, proved separately",
+     "says": "Theorem D's orbifold charts, Theorem E's valuatively log canonical model, Theorem F's finite Galois uniformization; no boundary, own 2,232-module chain."
+    },
+    {
+     "name": "Codimension one, named not proved",
+     "says": "ExistsSimpleModel states Cano's simple-singularity shape; no file mentions it, and CodimOne/ holds algebra and curve inputs."
+    },
+    {
+     "name": "The ordered proof architecture",
+     "says": "Walk to the centre by induction on (trdeg, rank), then dimension induction on frames, gluing, Kummer charts, equivariant resolution."
+    }
+   ]
+  }
+ ]
+}

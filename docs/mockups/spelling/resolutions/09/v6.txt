@@ -1,0 +1,52 @@
+Resolution Lean project overview. Section 9. The perfect-field core: frames, patching, local monomialization and stable charts This section describes the  (v6, 604 s)
+Glance: One bus opens the perfect-field core into frames, the compact link, the patching machine and two deep local theorems; those theorems plus the link's compactness feed eight hypotheses that a self-calling triple induction turns into property (R), and (R) comes back around through toric resolution and a single honest blowup to the root theorems — with an F-finite twin standing opposite, matched pair by pair but sharing nothing but the patching module.
+Letters used: bus 2, story 6, y 2, return 1, versus 1, correspond 1, hole 2
+
+Nodes:
+  [perfect-field resolution core] Principalization, embedded resolution, resolution and log resolution of varieties over a perfect field of characteristic p.
+  [frames and stable ideals] Normal varieties with split torus action, invertible boundary ideal, chain of formal flows; stable ideals.
+  [link and seminorm points] Compact space of real seminorms with a centre: tubes, the normalized link, level classes.
+  [patching and triple induction] Glues local models on the link by induction on effective dimension, codimension, torus rank.
+  [local monomialization] Every real valuation of a function field gets a regular local chart, monomial with monomial denominators.
+  [approximate additive flows] Bounded derivations and positive corank give an approximate one-parameter additive symmetry of the valuation.
+  [stable charts over Hahn field] Monomial charts over a Hahn field, stable for the given formal flows, by corank induction.
+  [F-finite parallel core] Section 5's F-finite core: thick valuations only, flows moving the constants of k, its own code.
+  [relative resolution property (R)] A controlling model known near a ratio region extends over the whole link, unchanged on a smaller one.
+  [eight patching hypotheses] Eight hypotheses (P1)–(P8): gluing, descent, Abhyankar's bound, and five local statements.
+  [triple induction on n, m, j] Strong induction on n, inside it on codimension, inside that on torus rank.
+  [toric resolution] Makes the normalized blowup regular, with the ideal principal and strict normal crossings.
+  [one honest blowup] Replaces the normalized blowup by an ordinary blowup, using quasi-compactness of Y.
+  [thick local uniformization] Section 5's ThickLocalUniformization: monomial charts for thick valuations over F-finite grounds.
+  [stable chart refinement] Section 5's StableChartRefinement: flow-stable charts over F-finite grounds, sharp-henselization variant.
+
+Spelling:
+  [perfect-field resolution core] ┬ [frames and stable ideals] + [link and seminorm points] + [patching and triple induction] + [local monomialization] + [stable charts over Hahn field]
+      “every result is deduced from a relative resolution theorem for frames ... compact space of real seminorms ... Three deep theorems enter”
+  [patching and triple induction] ┬ [eight patching hypotheses] + [triple induction on n, m, j]
+      “Eight hypotheses (P1)–(P8) imply (R) ... weakRelativeExtensionOfInduction proves (R) for every member by strong induction on n”
+  [approximate additive flows] ⇒ [local monomialization]
+      “Theorem C is used only inside the proof of Theorem B.”
+  [local monomialization] ⇒ [stable charts over Hahn field]
+      “Its hypothesis on K0 is an instance of Theorem B”
+  [local monomialization] + [stable charts over Hahn field] ⋎ [eight patching hypotheses]
+      “local models near every level class (uses Thm. E, B) ... local radius models on cubes (uses Thm. E, B)”
+  [triple induction on n, m, j] ⇒ [eight patching hypotheses]
+      “(P5) and (P7) are proved assuming (R) for frames with the same n and codimension ≤ m − 1”
+  [triple induction on n, m, j] ↺ [relative resolution property (R)]
+      “(P6) and (P8) are proved assuming (R) for lexicographically smaller frames”
+  [eight patching hypotheses] + [link and seminorm points] ⋎ [relative resolution property (R)]
+      “Eight hypotheses (P1)–(P8) imply (R) ... compactness turns finitely many local controlling models into one stable ideal”
+  [relative resolution property (R)] ⇒ [toric resolution]
+      “This gives a coherent ideal J whose normalized blowup is log regular along the boundary”
+  [toric resolution] ⇒ [one honest blowup]
+      “Finally, exists blowup le of normalizedBlowup isRegular replaces the normalized blowup by an ordinary blowup of Y”
+  [one honest blowup] ⇒ [perfect-field resolution core]
+      “A monomiality lemma (isMonomialAt of snc of principal) converts "principal and snc" into the unit-times-monomial form of Theorem A”
+  [perfect-field resolution core] vs [F-finite parallel core]
+      “F-finite, ring maps, moving the constants of k, thick ones only ... perfect, k-linear, all real ones”
+  correspond: [local monomialization]≈[thick local uniformization (outside)], [stable charts over Hahn field]≈[stable chart refinement (outside)]
+      “Section 5 has its own FFiniteResolution, StableChartRefinement, ThickLocalUniformization ... thick LU, flows over F-finite grounds, a sharp-henselization variant of SC”
+  HOLE [frames and stable ideals] + [link and seminorm points]: The link is the slice of the frame's own boundary, and stable ideals are what is read on it; the two objects are built together, not merely listed side by side.
+      “the normalized link L the slice |π| = e−1 ... Stable ideals have the same norm at w and at ηc (w)”
+  HOLE [patching and triple induction] + [F-finite parallel core]: Section 5 runs the same patching-and-induction method as its own separate code over the one shared module, so the two cores are twins rather than one proof and one corollary.
+      “the patching machine CubePatching ... Nothing of the induction, of local monomialization or of the stable charts is shared”

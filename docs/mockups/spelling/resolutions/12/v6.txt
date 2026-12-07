@@ -1,0 +1,29 @@
+Resolution Lean project overview. Section 12. Functorial resolution in characteristic zero: the standalone library The library ResolutionCharZero (481 fil (v6, 204 s)
+Glance: A procedural proof of resolution of singularities, structured as an ordered sequence of algorithmic steps, with a parallel correspondence between two library implementations.
+Letters used: steps 1, correspond 1, story 4, bus 1
+
+Nodes:
+  [Strong Resolution Theorem] Defines functorial resolution rule R for characteristic zero fields, specifying smoothness, properness, and pullback properties.
+  [Principalization Theorem] States existence of blowup sequence resolving an ideal on a smooth variety, commuting with smooth morphisms.
+  [Kollar's Algorithm] Describes three recursive rules (max-order, boundary-divisor, general) and dimension recursion ensuring termination.
+  [Correctness Proof] Explains induction over levels, certificates for centres, and key lemma on independence of maximal-contact hypersurface.
+  [Extraction to Resolution] Details how principalization sequence is converted into resolution tower by isolating frozen components.
+  [Global Descent] Explains how affine rule is glued to global rule using etale descent and graph embeddings.
+  [ResolutionCharZero Library] Standalone library proving Theorem H, containing 481 files and systematic renaming of main library concepts.
+  [Main Library Copy] Desingularization library copy, almost a subset of ResolutionCharZero, sharing blowup foundations.
+
+Spelling:
+  [Strong Resolution Theorem] ① [Principalization Theorem] + [Kollar's Algorithm] + [Correctness Proof] + [Extraction to Resolution] + [Global Descent]
+      “The text is structured as a procedural proof, detailing the ordered rules of the algorithm, the step-by-step extraction of the resolution tower, and the sequential descent from affine to global cases.”
+  correspond: [ResolutionCharZero Library]≈[Main Library Copy]
+      “A significant portion of the text is dedicated to mapping the standalone library's names and files to their counterparts in the main library, establishing that they are the same development under renaming.”
+  [Principalization Theorem] ⇒ [Kollar's Algorithm]
+      “The principalization theorem is proved by the Kollar algorithm.”
+  [Kollar's Algorithm] ⇒ [Correctness Proof]
+      “The correctness of the algorithm is proved by induction and certificates.”
+  [Correctness Proof] ⇒ [Extraction to Resolution]
+      “Certificates are used in the extraction step to isolate frozen components.”
+  [Extraction to Resolution] ⇒ [Global Descent]
+      “The affine resolution is glued to a global rule via descent.”
+  [Kollar's Algorithm] ┬ [Correctness Proof]
+      “The algorithm's correctness is broken down into specification records and certificates.”

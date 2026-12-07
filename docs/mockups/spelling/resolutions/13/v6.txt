@@ -1,0 +1,40 @@
+Resolution Lean project overview. Section 13. Reduction of singularities of foliations in characteristic zero The library Foliation (3,334 files) proves a (v6, 656 s)
+Glance: A contrast between named theorems and their limits, with a proof architecture that steps from local induction to global gluing and equivariant resolution.
+Letters used: y 1, describe 1, versus 2, correspond 1, story 3, steps 1, return 1
+
+Nodes:
+  [Strong goodness at a point] Linear parts act on invariant classes with no nonzero nilpotent combination.
+  [Proper modification, snc boundary, abelian charts] Proper modification, snc boundary, abelian quotient charts.
+  [The clauses of a reduction] Proper modification, abelian quotient charts, snc boundary, free strongly good log foliation.
+  [Theorems A and B, in three forms] Any-rank foliations reduce over Z, Sing F, or Bad F.
+  [What the theorems do not assert] No blowup tower, canonical singularities, normal form, stack, or F on W.
+  [Classical singularity targets] Seidenberg reduced, Cano simple, McQuillan–Panazzolo log canonical.
+  [Codimension one, named not proved] ExistsSimpleModel has Cano's shape but no file proves or uses it.
+  [Uniformization up to Kummer covers] At a valuation centre, after Kummer cover, log foliation is free and strongly good.
+  [Foliations by curves] Single derivation reduces to log canonical singularities via valuative models and Galois charts.
+  [Any-rank proof architecture] Local induction, global gluing, and equivariant resolution assemble the reduction.
+  [Local induction on (n,ρ)] Slicing lowers (n,ρ); terminal case produces non-nilpotent linear parts.
+  [Global dimension induction gluing] Listed structures are glued on compact neighbourhoods into Kummer charts.
+  [Equivariant resolution rule] Resolution rule lifts derivations and preserves centres at every stage.
+
+Spelling:
+  [Strong goodness at a point] + [Proper modification, snc boundary, abelian charts] ⋎ [The clauses of a reduction]
+      “strongly good; snc boundary; abelian quotient charts”
+  [Theorems A and B, in three forms] ⟋ [The clauses of a reduction]
+      “A reduction of F over Z consists of”
+  [Theorems A and B, in three forms] vs [What the theorems do not assert]
+      “Theorems A and B; do not assert”
+  [Theorems A and B, in three forms] vs [Codimension one, named not proved]
+      “Theorems A and B; named not proved”
+  correspond: [Theorems A and B, in three forms]≈[Classical singularity targets]
+      “Theorems A and B; Seidenberg, Cano, McQuillan–Panazzolo”
+  [Uniformization up to Kummer covers] ⇒ [Global dimension induction gluing]
+      “built from relativeUniformization and étale spreading of the good Kummer data”
+  [Global dimension induction gluing] ⇒ [Equivariant resolution rule]
+      “applies the functorial resolution rule R”
+  [Equivariant resolution rule] ⇒ [Foliations by curves]
+      “obtained from W by Galois/Kummer charts and the equivariant resolution”
+  [Any-rank proof architecture] ① [Local induction on (n,ρ)] + [Global dimension induction gluing] + [Equivariant resolution rule]
+      “Local: uniformization of a valuation; Global. Dimension induction; Equivariant resolution”
+  [Local induction on (n,ρ)] ↺ [Uniformization up to Kummer covers]
+      “decreasing to (n − 1, ρ − 1)”

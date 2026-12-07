@@ -1,0 +1,52 @@
+{
+ "carry": [
+  {
+   "letter": "steps",
+   "over": [
+    "The principalization algorithm",
+    "The extraction of resolution",
+    "The descent to global rule"
+   ],
+   "why": "The text is structured as a procedural proof, detailing the ordered rules of the algorithm, the step-by-step extraction of the resolution tower, and the sequential descent from affine to global cases."
+  },
+  {
+   "letter": "correspond",
+   "over": [
+    "ResolutionCharZero library",
+    "Main library copy"
+   ],
+   "why": "A significant portion of the text is dedicated to mapping the standalone library's names and files to their counterparts in the main library, establishing that they are the same development under renaming."
+  }
+ ],
+ "main": [
+  {
+   "name": "Strong Resolution Theorem",
+   "says": "Defines the functorial resolution rule R for characteristic zero fields, specifying smoothness, properness, and pullback properties."
+  },
+  {
+   "name": "Principalization Theorem",
+   "says": "States the existence of a blowup sequence resolving an ideal on a smooth variety, commuting with smooth morphisms and extensions."
+  },
+  {
+   "name": "Kollar's Algorithm",
+   "says": "Describes the three recursive rules (max-order, boundary-divisor, general) and the dimension recursion that ensures termination."
+  },
+  {
+   "name": "Correctness Proof",
+   "says": "Explains the induction over levels, certificates for centres, and the key lemma on independence of the maximal-contact hypersurface."
+  },
+  {
+   "name": "Extraction to Resolution",
+   "says": "Details how the principalization sequence is converted into a resolution tower by isolating frozen components."
+  },
+  {
+   "name": "Global Descent",
+   "says": "Explains how the affine rule is glued to a global rule using etale descent and graph embeddings for smooth morphisms."
+  },
+  {
+   "name": "Library Correspondence",
+   "says": "Maps the names and files of the standalone ResolutionCharZero library to the main Desingularization library."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: steps, correspond.

@@ -1,0 +1,216 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "perfect-field resolution core",
+   "says": "Principalization, embedded resolution, resolution and log resolution of varieties over a perfect field of characteristic p.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "frames and stable ideals",
+   "says": "Normal varieties with split torus action, invertible boundary ideal, chain of formal flows; stable ideals.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "link and seminorm points",
+   "says": "Compact space of real seminorms with a centre: tubes, the normalized link, level classes.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "patching and triple induction",
+   "says": "Glues local models on the link by induction on effective dimension, codimension, torus rank.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "local monomialization",
+   "says": "Every real valuation of a function field gets a regular local chart, monomial with monomial denominators.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "approximate additive flows",
+   "says": "Bounded derivations and positive corank give an approximate one-parameter additive symmetry of the valuation.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "stable charts over Hahn field",
+   "says": "Monomial charts over a Hahn field, stable for the given formal flows, by corank induction.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "F-finite parallel core",
+   "says": "Section 5's F-finite core: thick valuations only, flows moving the constants of k, its own code.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "relative resolution property (R)",
+   "says": "A controlling model known near a ratio region extends over the whole link, unchanged on a smaller one.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "eight patching hypotheses",
+   "says": "Eight hypotheses (P1)–(P8): gluing, descent, Abhyankar's bound, and five local statements.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "triple induction on n, m, j",
+   "says": "Strong induction on n, inside it on codimension, inside that on torus rank.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "toric resolution",
+   "says": "Makes the normalized blowup regular, with the ideal principal and strict normal crossings.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "one honest blowup",
+   "says": "Replaces the normalized blowup by an ordinary blowup, using quasi-compactness of Y.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "thick local uniformization",
+   "says": "Section 5's ThickLocalUniformization: monomial charts for thick valuations over F-finite grounds.",
+   "outside": true
+  },
+  {
+   "id": "n15",
+   "name": "stable chart refinement",
+   "says": "Section 5's StableChartRefinement: flow-stable charts over F-finite grounds, sharp-henselization variant.",
+   "outside": true
+  }
+ ],
+ "letters": [
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n7"
+   ],
+   "because": "every result is deduced from a relative resolution theorem for frames ... compact space of real seminorms ... Three deep theorems enter"
+  },
+  {
+   "letter": "bus",
+   "from": "n4",
+   "to": [
+    "n10",
+    "n11"
+   ],
+   "because": "Eight hypotheses (P1)–(P8) imply (R) ... weakRelativeExtensionOfInduction proves (R) for every member by strong induction on n"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n5",
+   "because": "Theorem C is used only inside the proof of Theorem B."
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n7",
+   "because": "Its hypothesis on K0 is an instance of Theorem B"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n5",
+    "n7"
+   ],
+   "to": "n10",
+   "because": "local models near every level class (uses Thm. E, B) ... local radius models on cubes (uses Thm. E, B)"
+  },
+  {
+   "letter": "story",
+   "from": "n11",
+   "to": "n10",
+   "because": "(P5) and (P7) are proved assuming (R) for frames with the same n and codimension ≤ m − 1"
+  },
+  {
+   "letter": "return",
+   "from": "n11",
+   "to": "n9",
+   "because": "(P6) and (P8) are proved assuming (R) for lexicographically smaller frames"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n10",
+    "n3"
+   ],
+   "to": "n9",
+   "because": "Eight hypotheses (P1)–(P8) imply (R) ... compactness turns finitely many local controlling models into one stable ideal"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n12",
+   "because": "This gives a coherent ideal J whose normalized blowup is log regular along the boundary"
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n13",
+   "because": "Finally, exists blowup le of normalizedBlowup isRegular replaces the normalized blowup by an ordinary blowup of Y"
+  },
+  {
+   "letter": "story",
+   "from": "n13",
+   "to": "n1",
+   "because": "A monomiality lemma (isMonomialAt of snc of principal) converts \"principal and snc\" into the unit-times-monomial form of Theorem A"
+  },
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n8",
+   "because": "F-finite, ring maps, moving the constants of k, thick ones only ... perfect, k-linear, all real ones"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n5",
+     "n14"
+    ],
+    [
+     "n7",
+     "n15"
+    ]
+   ],
+   "because": "Section 5 has its own FFiniteResolution, StableChartRefinement, ThickLocalUniformization ... thick LU, flows over F-finite grounds, a sharp-henselization variant of SC"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n2",
+    "n3"
+   ],
+   "says": "The link is the slice of the frame's own boundary, and stable ideals are what is read on it; the two objects are built together, not merely listed side by side.",
+   "because": "the normalized link L the slice |π| = e−1 ... Stable ideals have the same norm at w and at ηc (w)"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n4",
+    "n8"
+   ],
+   "says": "Section 5 runs the same patching-and-induction method as its own separate code over the one shared module, so the two cores are twins rather than one proof and one corollary.",
+   "because": "the patching machine CubePatching ... Nothing of the induction, of local monomialization or of the stable charts is shared"
+  }
+ ],
+ "glance": "One bus opens the perfect-field core into frames, the compact link, the patching machine and two deep local theorems; those theorems plus the link's compactness feed eight hypotheses that a self-calling triple induction turns into property (R), and (R) comes back around through toric resolution and a single honest blowup to the root theorems — with an F-finite twin standing opposite, matched pair by pair but sharing nothing but the patching module."
+}

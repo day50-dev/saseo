@@ -1,0 +1,136 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "semistable reduction statements",
+   "says": "Theorems A, B, C assert finite base change and one blowup making a flat morphism strictly semistable.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "residue-characteristic-p proof",
+   "says": "Ordered chain from rank-one base through toroidalization, KMW, descent, and scheme reconstruction.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "rank-one valued setting",
+   "says": "O sits in an algebraically closed countably valued rank-one field, with local-ring models, log coordinates, levels, forms, tubes.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "KMW combinatorial theorem",
+   "says": "Finite cone complexes admit compatible unimodular triangulations and strictly concave support functions, used to build semistable charts.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "residue-characteristic-0 proof",
+   "says": "Strict log resolution and Kummer covers produce a toroidal model, then the p pipeline is reused without local uniformization.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "families-over-curves proof",
+   "says": "The p machine is run simultaneously at finitely many bad points, then globalized by normalization, flat base change, and gluing.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "strictly semistable blowup",
+   "says": "A single proper blowup, isomorphism over generic fibre, whose morphism is strictly semistable.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "normalization finiteness over OF",
+   "says": "Normalization of finitely generated OF-algebras remains finitely generated, a Grauert–Remmert type finiteness theorem.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "relative toroidalization over OF",
+   "says": "Relative frame theorem gives a log smooth normalized blowup with log coordinates everywhere.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "descent to finite level",
+   "says": "Common finite level and forms make the semistable charts uniform over all components.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "scheme reconstruction",
+   "says": "Components are normalized, blown up, glued, and shown étale-locally standard over a DVR.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "fork",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n5",
+    "n6"
+   ],
+   "because": "Residue characteristic p; Residue characteristic 0; Families over curves"
+  },
+  {
+   "letter": "steps",
+   "of": "n2",
+   "steps": [
+    "n3",
+    "n8",
+    "n9",
+    "n4",
+    "n10",
+    "n11"
+   ],
+   "because": "The proof term applies S0, . . . , S7 in this order."
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n2",
+    "n5",
+    "n6"
+   ],
+   "to": "n7",
+   "because": "p; characteristic 0; families; strictly semistable blowup"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5",
+   "because": "Theorem B uses KMW as well as Theorem Strict log resolution"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n6",
+   "because": "It applies KMW to the finite family of strata complexes"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n2",
+    "n5"
+   ],
+   "says": "characteristic 0 reuses the p pipeline",
+   "because": "Residue characteristic 0 uses the same second half"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n2",
+    "n6"
+   ],
+   "says": "families run the p machine simultaneously",
+   "because": "Families over curves run the residue-characteristic-p machine simultaneously"
+  }
+ ],
+ "glance": "Statements fork into three proof routes, the p route is an ordered chain, and all routes converge to one strictly semistable blowup."
+}

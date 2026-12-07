@@ -1,0 +1,132 @@
+{
+ "count": {
+  "y": 2,
+  "correspond": 1,
+  "bus": 1
+ },
+ "won": [
+  "y"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "y",
+     "over": [
+      "The main theorems (A-M)",
+      "The deep roots (R1-R17)"
+     ],
+     "why": "The section's primary purpose is to demonstrate how a wide array of top-level theorems (A-M) are deduced from and rest upon a small set of deep, foundational theorems (R1-R17)."
+    }
+   ],
+   "main": [
+    {
+     "name": "Conventions and Definitions",
+     "says": "Defines blowups, regularity, snc, quasi-excellence, F-finiteness, and strict log resolution."
+    },
+    {
+     "name": "Main Theorems A-M",
+     "says": "States the top-layer results: resolution, semistable reduction, functoriality, and weak factorization."
+    },
+    {
+     "name": "Deep Roots R1-R17",
+     "says": "Identifies the closed theorems (e.g., relative resolution, local monomialization) that support the main results."
+    },
+    {
+     "name": "Deduction Chains",
+     "says": "Explains the logical steps reducing main theorems to deep roots, including hypothesis discharge."
+    },
+    {
+     "name": "Import Graph Analysis",
+     "says": "Shows the structural separation between the LogResolution and SemistableReduction cores via import closures."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "y",
+     "over": [
+      "the top-layer theorems A through M",
+      "the deep theorems R1 through R17"
+     ],
+     "why": "The piece's central claim is that the many stated theorems of Desingularization and Together are all deduced from a small number of deep results, so the several top-layer theorems together make the one achievement of resolution of singularities in all its forms."
+    }
+   ],
+   "main": [
+    {
+     "name": "Top-layer theorems A–M",
+     "says": "The main statements of Desingularization and Together with exact hypotheses and Lean names."
+    },
+    {
+     "name": "Deep theorems R1–R17",
+     "says": "The closed theorems the top layer rests on, with their Lean roots and import-closure sizes."
+    },
+    {
+     "name": "The reduction structure",
+     "says": "How each top-layer theorem is deduced from the deep ones, clause by clause."
+    },
+    {
+     "name": "Conventions and definitions",
+     "says": "Blowups, regularity, snc, quasi-excellence, F-finiteness, and strict log resolution as used throughout."
+    },
+    {
+     "name": "Three recurring deep theorems",
+     "says": "Relative resolution for frames, local monomialization, and the Hahn-field chart theorem."
+    },
+    {
+     "name": "Architectural separation of cores",
+     "says": "Theorem A's core and the semistable-reduction core share little; char-p resolution is proved twice."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "correspond",
+     "over": [
+      "top-layer theorems A-M",
+      "deep roots R1-R17"
+     ],
+     "why": "The section pairs each top theorem with the closed deep theorem(s) that prove it."
+    },
+    {
+     "letter": "bus",
+     "over": [
+      "conventions and definitions",
+      "theorem families",
+      "deep-root deductions",
+      "import graph separation"
+     ],
+     "why": "It opens the overview into its constituent parts: definitions, theorem groups, dependency deductions, and import-core separation."
+    }
+   ],
+   "main": [
+    {
+     "name": "top-layer theorems A-M",
+     "says": "Strict log resolution, consequences, base rings, semistable, functorial, perfect-field, Together results."
+    },
+    {
+     "name": "deep roots R1-R17",
+     "says": "Frames, local monomialization, Hahn charts, KMW, quasi-excellence, and Together roots."
+    },
+    {
+     "name": "conventions and definitions",
+     "says": "Blowups, regularity, snc, quasi-excellence, F-finiteness, and strict log resolution."
+    },
+    {
+     "name": "theorem families",
+     "says": "A-B, C, D-G, H-J, K-L, and M grouped by content."
+    },
+    {
+     "name": "deep-root deductions",
+     "says": "Each top theorem is reduced to named deep roots and discharged hypotheses."
+    },
+    {
+     "name": "import graph separation",
+     "says": "A's core and semistable/perfect-field core share few modules; resolution proved twice."
+    }
+   ]
+  }
+ ]
+}

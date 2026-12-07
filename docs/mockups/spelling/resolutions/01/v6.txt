@@ -1,0 +1,39 @@
+Resolution Lean project overview. Section 1. Resolution in large characteristic: statements and structure of the proof This section describes the library  (v6, 346 s)
+Glance: Four ordered steps — gauge, invariant, stages, last stage — collapse into the single blowup the theorems assert, with the limit lemma and axioms feeding the invariant and the variant settings hanging beside it.
+Letters used: steps 1, story 2, y 1, describe 3, aside 2, correspond 1
+
+Nodes:
+  [resolution as one blowup] A resolution is one blowup of an ideal: W regular, π proper, exceptional locus snc.
+  [Theorems A and B] Resolution and principalization over fields of characteristic ≥ p0(d), with p0 given explicitly.
+  [gauge gives p0] A good gauge on d + 2 letters supplies the explicit lower bound p0.
+  [local invariant on class DD rings] Class DD rings get µ and inv from optimal weighted projections, ordered lexicographically.
+  [stage invariant exists] The concrete invariants satisfy axioms (i)–(viii), giving a stage invariant for p ≥ p0.
+  [stages reach last] S1–S8 stages pass through phase one and phase two to a last stage.
+  [final blowup] A last stage yields one ordinary blowup of Jcλ with regular snc charts.
+  [variant settings] Equivariance, excellent, characteristic-zero and mixed cases follow from the same architecture.
+  [limit lemma] A centre at a nearby point specializes to a centre at the limit, gauge value controlled.
+  [conditions S1–S8] Eight affine conditions on the multigraded extended Rees algebra of a stage.
+  [vertex and ACC axioms] The invariant strictly improves under the weighted blowup of its centre; ACC terminates.
+  [mixed characteristic: two blowups] Resolve the generic fibre, run a logarithmic phase one, then a last stage: two blowups.
+
+Spelling:
+  [Theorems A and B] ① [gauge gives p0] + [stage invariant exists] + [stages reach last] + [final blowup]
+      “gauge good for p ≥ p0, stage invariant, phase one → phase two → last, last stage ⇒ blowup”
+  [gauge gives p0] ⇒ [stage invariant exists]
+      “Descent.stageInvariant builds a stage invariant from a gauge g on d + 2 letters that is good for p”
+  [local invariant on class DD rings] + [limit lemma] ⋎ [stage invariant exists]
+      “with the invariant of §1.2.2 computed on completions; this is the engine of semicontinuity”
+  [stage invariant exists] ⟋ [vertex and ACC axioms]
+      “the invariant strictly improves under the weighted blowup of its centre; (viii) gives termination”
+  [stages reach last] ⟋ [conditions S1–S8]
+      “The conditions S1–S8 say, on every affine”
+  [final blowup] ⇒ [resolution as one blowup]
+      “the whole sequence of weighted blowups is replaced at the end by one ordinary blowup of Jcλ”
+  [Theorems A and B] ⟋ [resolution as one blowup]
+      “X admits a resolution in the sense of Definition 1.1.1”
+  [Theorems A and B] ⤷ [variant settings]
+      “Theorems A, B and C hold for X; the statements of Theorems A–C hold for all fields of characteristic 0”
+  correspond: [gauge gives p0]≈[limit lemma]
+      “The recursion in ConditionG mirrors the proof of the limit lemma, whose inductive step uses the tail gauge”
+  [variant settings] ⤷ [mixed characteristic: two blowups]
+      “π2 π1 π : W → X which is a composite of two blowups”

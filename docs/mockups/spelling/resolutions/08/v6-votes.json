@@ -1,0 +1,167 @@
+{
+ "count": {
+  "fork": 2,
+  "steps": 3,
+  "correspond": 1
+ },
+ "won": [
+  "fork",
+  "steps"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "residue-characteristic-p proof",
+      "residue-characteristic-0 proof",
+      "families-over-curves proof"
+     ],
+     "why": "The section routes the semistable reduction problem into alternative proof methods that all end in a strictly semistable blowup."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "residue-characteristic-p proof"
+     ],
+     "why": "The p route is an ordered chain from rank-one base through toroidalization, KMW, descent, and scheme reconstruction."
+    }
+   ],
+   "main": [
+    {
+     "name": "semistable reduction statements",
+     "says": "Theorems A, B, and C assert finite base change and one blowup making a flat morphism strictly semistable."
+    },
+    {
+     "name": "residue-characteristic-p proof",
+     "says": "Rank-one base, normalization, toroidalization, KMW, descent, and scheme reconstruction form an ordered proof chain."
+    },
+    {
+     "name": "rank-one valued setting",
+     "says": "O sits in an algebraically closed countably valued rank-one field, with local-ring models, log coordinates, levels, forms, tubes."
+    },
+    {
+     "name": "KMW combinatorial theorem",
+     "says": "Finite cone complexes admit compatible unimodular triangulations and strictly concave support functions, used to build semistable charts."
+    },
+    {
+     "name": "residue-characteristic-0 proof",
+     "says": "Strict log resolution and Kummer covers produce a toroidal model, then the p pipeline is reused without local uniformization."
+    },
+    {
+     "name": "families-over-curves proof",
+     "says": "The p machine is run simultaneously at finitely many bad points, then globalized by normalization, flat base change, and gluing."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "steps",
+     "over": [
+      "Residue-characteristic-p proof chain",
+      "Characteristic-0 reuse",
+      "Simultaneous family reduction"
+     ],
+     "why": "The ordered p-pipeline is the procedure, and the other cases are variants reusing its later steps."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "Theorem A: residue characteristic p",
+      "Theorem B: residue characteristic 0",
+      "Theorem C: families over curves"
+     ],
+     "why": "One semistable-reduction goal splits into separate characteristic and family routes that all end in semistable models."
+    }
+   ],
+   "main": [
+    {
+     "name": "Theorem A: residue characteristic p",
+     "says": "Flat finite-type X over DVR gets finite base change and one blowup to strictly semistable, locally standard model."
+    },
+    {
+     "name": "Theorem B: residue characteristic 0",
+     "says": "Same conclusion in residue characteristic 0, using strict log resolution, Kummer covers, and the p-pipeline's later steps."
+    },
+    {
+     "name": "Theorem C: families over curves",
+     "says": "Families over curves get finite surjective base change and one blowup, isomorphic over a good open."
+    },
+    {
+     "name": "Rank-one base and log-coordinate models",
+     "says": "O embeds in rank-one valued field; models use log coordinates, levels, forms, compact tubes."
+    },
+    {
+     "name": "Residue-characteristic-p proof chain",
+     "says": "S0-S7 order: rank-one base, finiteness, toroidalization, KMW semistable, descent, schemes, standard form."
+    },
+    {
+     "name": "KMW cone triangulation",
+     "says": "A compatible cone complex admits a unimodular triangulation with strictly concave support function."
+    },
+    {
+     "name": "Characteristic-0 reuse",
+     "says": "Strict log resolution and Kummer covers produce a toric model, then S2, S5-S7 finish."
+    },
+    {
+     "name": "Simultaneous family reduction",
+     "says": "The p-machine runs at finitely many bad DVRs at once, then glues globally."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "steps",
+     "over": [
+      "The eight-step chain S0–S7",
+      "Triangulating a cone complex"
+     ],
+     "why": "The proof term applies S0,…,S7 in this order, each hypothesis discharged inside the root term, and KMW's proof is likewise five ordered index-reduction steps."
+    },
+    {
+     "letter": "correspond",
+     "over": [
+      "Models as sets of local rings",
+      "Three deep theorems feeding the chain",
+      "Characteristic zero reuses the machine",
+      "One machine at every bad point"
+     ],
+     "why": "Section 9's frame theorem is mapped pair by pair onto its relative version over OF (R10 standing in for LU and SC), and the same chain is copied step for step in characteristic 0 and simultaneously at the bad points of a curve."
+    }
+   ],
+   "main": [
+    {
+     "name": "Three theorems and their exact reach",
+     "says": "Blowups to strictly semistable models over a DVR in either residue characteristic, and over curves; no excellence, no functoriality."
+    },
+    {
+     "name": "Models as sets of local rings",
+     "says": "Over the algebraic closure: rank-one base, log coordinates, levels and forms, compact tubes that turn local statements into finitely many charts."
+    },
+    {
+     "name": "The eight-step chain S0–S7",
+     "says": "Rank-one base, finiteness of normalization, toroidalization, KMW refinement, descent to a finite level, back to schemes over O′."
+    },
+    {
+     "name": "Three deep theorems feeding the chain",
+     "says": "Local uniformization used three times, Section 9's frame theorem over the residue field, and KMW; each discharges named steps."
+    },
+    {
+     "name": "Triangulating a cone complex",
+     "says": "KMW's statement, then index reduction: markings, dilation, Freudenthal staircase subdivisions that strictly lower the maximal index."
+    },
+    {
+     "name": "Characteristic zero reuses the machine",
+     "says": "Strict log resolution and Kummer covers give the toroidal model; no defect replaces uniformization; then S2 and S5–S7 again."
+    },
+    {
+     "name": "One machine at every bad point",
+     "says": "Simultaneous reduction at finitely many DVRs sharing one c, then normalization and gluing into a single blowup."
+    }
+   ]
+  }
+ ]
+}

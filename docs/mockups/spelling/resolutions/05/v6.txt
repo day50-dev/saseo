@@ -1,0 +1,41 @@
+Resolution Lean project overview. Section 5. Local log resolution in equal characteristic p This section describes the proof of the equal-characteristic h (v6, 817 s)
+Glance: A descent from a local root through reductions to one theorem over F-finite fields, which is itself assembled from a relative property — proved by induction out of three frame ingredients and two deep valuation theorems.
+Letters used: story 4, y 2, bus 1, return 1, describe 1, correspond 1
+
+Nodes:
+  [component log resolution root] A complete Noetherian local ring with p = 0 and F-finite residue field has component log resolution.
+  [reduction chain to finite fields] Completion, power series, and algebraization reduce the root to log resolution over F-finite fields.
+  [Theorem A one blowup] Integral varieties over an F-finite field have log resolution by a single blowup, regular with snc boundary.
+  [relative frame property (R)] A stable ideal resolution on a region of the link extends to the whole link, unchanged nearby.
+  [charts along axes] At ball-invariant valuations, Gauss extension gives log regular charts preserved by all the flows.
+  [toric refinement] Monomial charts refine to adapted, totally ordered monomial charts, keeping every preservation property.
+  [frames return] Every frame is reduced to admissible frames of one more torus rank, so charts exist.
+  [valuation theory inputs] Approximate additive flows and stable Hahn charts supply the local valuation charts.
+  [induction on (n, m, j)] Strong induction, lexicographic on effective dimension, codimension bound, torus rank.
+  [thick valuations only] Local uniformization is proved only for thick valuations, so charts exist only at admissible frames.
+  [absolute Jacobian ideal] Maximal minors of (∂g/∂θᵢ | δg) over a p-basis; monomial at log regular points, preserved by flows.
+  [approximate additive flows] A thick valued function field carries contracting approximate additive flows, polynomial on a p-basis.
+  [stable Hahn charts] Over a Hahn field, invariant automorphism families get stable p-basis valuation charts after Gauss extension.
+  [Section 9 stable chart theorem] The perfect-field stable chart theorem; neither statement implies the other.
+
+Spelling:
+  [component log resolution root] ⇒ [reduction chain to finite fields]
+      “The root is a two-line term; the levels below it are reductions between named statements”
+  [reduction chain to finite fields] ⇒ [Theorem A one blowup]
+      “After an algebraization step everything rests on one theorem of independent interest”
+  [relative frame property (R)] ⇒ [Theorem A one blowup]
+      “Theorem A is proved as Thm. A ⇐ (R) for all frames”
+  [charts along axes] + [toric refinement] + [frames return] + [valuation theory inputs] ⋎ [relative frame property (R)]
+      “(R) for all frames ⇐ (I) charts along axes + (II) toric refinement + (III) frames return”
+  [valuation theory inputs] ┬ [approximate additive flows] + [stable Hahn charts]
+      “Two deep theorems carry the valuation theory”
+  [approximate additive flows] + [stable Hahn charts] ⋎ [charts along axes]
+      “(I) built from local uniformization of thick valuations and stable charts over a Hahn field”
+  [induction on (n, m, j)] ↺ [relative frame property (R)]
+      “So the induction never uses (R) at (n, m, j) itself”
+  [thick valuations only] ⇒ [frames return]
+      “Hence charts are produced only at admissible frames, and frames return is needed”
+  [frames return] ⟋ [absolute Jacobian ideal]
+      “The key is the absolute Jacobian ideal”
+  correspond: [stable Hahn charts]≈[Section 9 stable chart theorem (outside)]
+      “It is the F-finite analogue, clause by clause, of the stable chart theorem of Section 9”

@@ -1,0 +1,50 @@
+{
+ "carry": [
+  {
+   "letter": "bus",
+   "over": [
+    "frames and stable ideals",
+    "link and seminorm points",
+    "patching and triple induction",
+    "local monomialization",
+    "stable charts over Hahn field"
+   ],
+   "why": "The section opens the perfect-field core into its main proof components."
+  }
+ ],
+ "main": [
+  {
+   "name": "perfect-field resolution core",
+   "says": "principalization, embedded resolution, and log resolution over perfect fields."
+  },
+  {
+   "name": "frames and stable ideals",
+   "says": "normal varieties with torus action, boundary, flows, and stable ideals."
+  },
+  {
+   "name": "link and seminorm points",
+   "says": "compact space of real seminorms, with tubes, links, and level classes."
+  },
+  {
+   "name": "patching and triple induction",
+   "says": "glues local models on the link by induction on dimension, codimension, torus rank."
+  },
+  {
+   "name": "local monomialization",
+   "says": "regular local charts make every real valuation monomial, with no thickness hypothesis."
+  },
+  {
+   "name": "approximate additive flows",
+   "says": "bounded derivations and positive corank yield an approximate one-parameter symmetry."
+  },
+  {
+   "name": "stable charts over Hahn field",
+   "says": "monomial charts compatible with formal flows, proved by corank induction."
+  },
+  {
+   "name": "F-finite parallel core",
+   "says": "F-finite characteristic p log resolution, with thick valuations and moving constants."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: bus.

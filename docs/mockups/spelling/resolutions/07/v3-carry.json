@@ -1,0 +1,49 @@
+{
+ "carry": [
+  {
+   "letter": "bus",
+   "over": [
+    "Common induction architecture",
+    "Four induction inputs"
+   ],
+   "why": "The proof is organized as one characteristic-independent induction whose four inputs are supplied separately."
+  },
+  {
+   "letter": "fork",
+   "over": [
+    "Semistable local uniformization theorem",
+    "Equal-characteristic input proofs",
+    "Mixed-characteristic tilting proof",
+    "Union and downstream use"
+   ],
+   "why": "The theorem is proved by two characteristic-specific routes that share an induction and rejoin as R10."
+  }
+ ],
+ "main": [
+  {
+   "name": "Semistable local uniformization theorem",
+   "says": "Over a countably valued algebraically closed base with |p|<1, valued function fields admit étale semistable monomial charts."
+  },
+  {
+   "name": "Common induction architecture",
+   "says": "A characteristic-independent strong induction on transcendence degree uses terminal pairs and a one-variable step."
+  },
+  {
+   "name": "Four induction inputs",
+   "says": "Transfer, Abhyankar case, terminal pairs, and one-variable step are the induction's separate inputs."
+  },
+  {
+   "name": "Equal-characteristic input proofs",
+   "says": "Characteristic p proves the four inputs, with broad fields using approximate additive flows."
+  },
+  {
+   "name": "Mixed-characteristic tilting proof",
+   "says": "Mixed characteristic reuses the induction, tilts broad fields to characteristic p, and adds cohomological input."
+  },
+  {
+   "name": "Union and downstream use",
+   "says": "R10 combines the two roots and feeds semistable reduction over DVRs and families."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: bus, fork.

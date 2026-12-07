@@ -1,0 +1,55 @@
+{
+ "carry": [
+  {
+   "letter": "versus",
+   "over": [
+    "Theorems A and B, in three forms",
+    "What the theorems do not assert",
+    "Codimension one, named not proved"
+   ],
+   "why": "Each theorem is set beside the classical result its name evokes — Seidenberg, Cano, McQuillan–Panazzolo — and beside the clauses it deliberately omits, so the section reads as a standing contrast between what is suggested and what is stated, neither side leading to the other."
+  },
+  {
+   "letter": "steps",
+   "over": [
+    "Any-rank proof architecture"
+   ],
+   "why": "Section 13.7 details the ordered procedural logic of the main proof, moving from local uniformization via induction to global gluing and equivariant resolution."
+  }
+ ],
+ "main": [
+  {
+   "name": "Strong goodness at a point",
+   "says": "Singular derivations' linear parts act on invariant classes with no nonzero nilpotent combination; equivalently a valuative span condition."
+  },
+  {
+   "name": "The clauses of a reduction",
+   "says": "A proper modification covered étale-locally by abelian quotients of smooth affines, snc boundary, free and strongly good log foliation."
+  },
+  {
+   "name": "Theorems A and B, in three forms",
+   "says": "Every foliation of any rank on any proper X reduces over Z, over Sing F, or over Bad F."
+  },
+  {
+   "name": "What the theorems do not assert",
+   "says": "No blowup tower, no canonical singularities, no normal form, no stack, nothing about F on W."
+  },
+  {
+   "name": "Uniformization up to Kummer covers",
+   "says": "At the centre of any valuation, after a Kummer cover, the log foliation is regular, free and strongly good."
+  },
+  {
+   "name": "Foliations by curves",
+   "says": "Theorem D reduces a single derivation to log canonical singularities, via valuatively log canonical models and Galois charts."
+  },
+  {
+   "name": "Codimension one, named not proved",
+   "says": "ExistsSimpleModel has Cano's shape but no file mentions it; CodimOne/ holds only algebra used by AllRanks."
+  },
+  {
+   "name": "Architecture: two inductions",
+   "says": "Locally, induction on (n,ρ) by slicing or a terminal case; globally, dimension induction gluing listed structures into Kummer charts."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: versus, steps.

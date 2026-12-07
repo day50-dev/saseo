@@ -1,0 +1,42 @@
+Resolution Lean project overview. Section 10. Functorial resolution over perfect fields and over the integers This section describes the proofs of Theorem (v6, 890 s)
+Glance: One four-step induction proves a functorial blowup rule, while local centres come from jet-groupoid stability and, over Z, from three characteristic routes.
+Letters used: steps 1, fork 1, y 1, describe 2, aside 1, story 3, versus 1
+
+Nodes:
+  [The rule promised] Every reduced separated finite-type scheme gets a blowup tower regular after dim V steps, cartesian along smooth morphisms.
+  [The same rule over Z] Identical claim for reduced schemes over Spec Z, with clause iii for every smooth morphism of schemes.
+  [What the rule does not say] Centres are arbitrary coherent ideals, no snc asserted, functoriality covers only smooth maps, rule from Classical.choose.
+  [The global induction] Generic singular image points get invariant centres by descent; the image dimension drops each step.
+  [Invariant local centres over a perfect field] Frobenius-truncated jets, frame groupoid, GLr quotient, equivariant resolution make the centre stable under a group.
+  [Three normalized blowups become one] Fifteen reductions discharge hypotheses; one ordinary blowup ideal replaces the chain of three normalized blowups.
+  [Residue-characteristic split over Z] Char 0 uses Section 4; char p splits vertical and flat parts.
+  [Section 9 supplies, left undescribed] Section 9 LU, SC, patching, triple induction feed block chains; 38 ingredients and chart property undescribed.
+  [Local existence] For every generic singular point there is a resolving invariant local centre on a smooth roof.
+  [Canonical choice] One anchor per smooth-equivalence class of singular germs is chosen; descent makes the centre canonical.
+  [Global centre] The global centre is the scheme-theoretic closure of the union of the local centres.
+  [Progress stops tower] The singular image loses generic points each step, so dimension drops and the tower stops.
+  [Char 0 route] Residue characteristic zero uses the characteristic-0 algorithm of Section 4.
+  [Vertical route] Residue characteristic p vertical part uses Theorem A over Fp.
+  [Mixed characteristic lift] Flat part uses tilting, Witt-vector lifts, log descent fed by snc principalization over Fp.
+
+Spelling:
+  [The global induction] ① [Local existence] + [Canonical choice] + [Global centre] + [Progress stops tower]
+      “The induction step (functorialResolution comp) runs as follows.”
+  [Residue-characteristic split over Z] ⑂ [Char 0 route] + [Vertical route] + [Mixed characteristic lift]
+      “Local canonicity at a generic singular point ξ is split by the residue characteristic”
+  [Char 0 route] + [Vertical route] + [Mixed characteristic lift] ⋎ [The global induction]
+      “Local canonicity; global induction”
+  [The rule promised] ⟋ [What the rule does not say]
+      “What the statements say and do not say”
+  [The same rule over Z] ⟋ [What the rule does not say]
+      “What the statements say and do not say”
+  [Invariant local centres over a perfect field] ⤷ [Section 9 supplies, left undescribed]
+      “rests on Section 9’s Theorems LU and SC”
+  [Invariant local centres over a perfect field] ⇒ [Three normalized blowups become one]
+      “replaces the normalized chain by one ordinary blowup ideal”
+  [Three normalized blowups become one] ⇒ [Local existence]
+      “This is the input of §10.2(1)”
+  [The global induction] ⇒ [The same rule over Z]
+      “Both theorems are proved by the same scheme.”
+  [The rule promised] vs [The same rule over Z]
+      “over perfect fields and over the integers”

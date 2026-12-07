@@ -1,0 +1,176 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "The rule promised",
+   "says": "Every reduced separated finite-type scheme gets a blowup tower regular after dim V steps, cartesian along smooth morphisms.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "The same rule over Z",
+   "says": "Identical claim for reduced schemes over Spec Z, with clause iii for every smooth morphism of schemes.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "What the rule does not say",
+   "says": "Centres are arbitrary coherent ideals, no snc asserted, functoriality covers only smooth maps, rule from Classical.choose.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "The global induction",
+   "says": "Generic singular image points get invariant centres by descent; the image dimension drops each step.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Invariant local centres over a perfect field",
+   "says": "Frobenius-truncated jets, frame groupoid, GLr quotient, equivariant resolution make the centre stable under a group.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Three normalized blowups become one",
+   "says": "Fifteen reductions discharge hypotheses; one ordinary blowup ideal replaces the chain of three normalized blowups.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Residue-characteristic split over Z",
+   "says": "Char 0 uses Section 4; char p splits vertical and flat parts.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Section 9 supplies, left undescribed",
+   "says": "Section 9 LU, SC, patching, triple induction feed block chains; 38 ingredients and chart property undescribed.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Local existence",
+   "says": "For every generic singular point there is a resolving invariant local centre on a smooth roof.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Canonical choice",
+   "says": "One anchor per smooth-equivalence class of singular germs is chosen; descent makes the centre canonical.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Global centre",
+   "says": "The global centre is the scheme-theoretic closure of the union of the local centres.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Progress stops tower",
+   "says": "The singular image loses generic points each step, so dimension drops and the tower stops.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Char 0 route",
+   "says": "Residue characteristic zero uses the characteristic-0 algorithm of Section 4.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Vertical route",
+   "says": "Residue characteristic p vertical part uses Theorem A over Fp.",
+   "outside": false
+  },
+  {
+   "id": "n15",
+   "name": "Mixed characteristic lift",
+   "says": "Flat part uses tilting, Witt-vector lifts, log descent fed by snc principalization over Fp.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "steps",
+   "of": "n4",
+   "steps": [
+    "n9",
+    "n10",
+    "n11",
+    "n12"
+   ],
+   "because": "The induction step (functorialResolution comp) runs as follows."
+  },
+  {
+   "letter": "fork",
+   "from": "n7",
+   "to": [
+    "n13",
+    "n14",
+    "n15"
+   ],
+   "because": "Local canonicity at a generic singular point ξ is split by the residue characteristic"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n13",
+    "n14",
+    "n15"
+   ],
+   "to": "n4",
+   "because": "Local canonicity; global induction"
+  },
+  {
+   "letter": "describe",
+   "of": "n1",
+   "by": [
+    "n3"
+   ],
+   "because": "What the statements say and do not say"
+  },
+  {
+   "letter": "describe",
+   "of": "n2",
+   "by": [
+    "n3"
+   ],
+   "because": "What the statements say and do not say"
+  },
+  {
+   "letter": "aside",
+   "of": "n5",
+   "by": [
+    "n8"
+   ],
+   "because": "rests on Section 9’s Theorems LU and SC"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "replaces the normalized chain by one ordinary blowup ideal"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n9",
+   "because": "This is the input of §10.2(1)"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n2",
+   "because": "Both theorems are proved by the same scheme."
+  },
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n2",
+   "because": "over perfect fields and over the integers"
+  }
+ ],
+ "glance": "One four-step induction proves a functorial blowup rule, while local centres come from jet-groupoid stability and, over Z, from three characteristic routes."
+}

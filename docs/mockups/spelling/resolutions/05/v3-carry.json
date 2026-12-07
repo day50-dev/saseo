@@ -1,0 +1,61 @@
+{
+ "carry": [
+  {
+   "letter": "story",
+   "over": [
+    "component log resolution root",
+    "reduction chain to finite fields",
+    "Theorem A one blowup",
+    "relative frame property (R)",
+    "valuation theory inputs"
+   ],
+   "why": "The proof is a spine of reductions from the local component statement to Theorem A, its frame property, and the valuation inputs."
+  },
+  {
+   "letter": "y",
+   "over": [
+    "charts along axes",
+    "toric refinement",
+    "frames return",
+    "valuation theory inputs",
+    "Theorem A one blowup"
+   ],
+   "why": "The three frame ingredients and valuation inputs jointly yield the relative resolution proving Theorem A."
+  }
+ ],
+ "main": [
+  {
+   "name": "component log resolution root",
+   "says": "Complete Noetherian local ring with p=0 and F-finite residue field has component log resolution."
+  },
+  {
+   "name": "reduction chain to finite fields",
+   "says": "Root reduces via completion, power series, and algebraization to log resolution over F-finite fields."
+  },
+  {
+   "name": "Theorem A one blowup",
+   "says": "Integral varieties over F-finite fields have log resolution by one blowup, regular with snc boundary."
+  },
+  {
+   "name": "relative frame property (R)",
+   "says": "A stable ideal resolution on a link region extends to the whole link by induction."
+  },
+  {
+   "name": "charts along axes",
+   "says": "At ball-invariant valuations, Gauss extension gives log regular charts preserved by flows."
+  },
+  {
+   "name": "toric refinement",
+   "says": "Monomial charts refine to adapted monomial charts preserving flows and tori."
+  },
+  {
+   "name": "frames return",
+   "says": "Absolute Jacobian ideal reduces arbitrary frames to admissible frames of higher torus rank."
+  },
+  {
+   "name": "valuation theory inputs",
+   "says": "Approximate additive flows and stable Hahn charts supply the local valuation charts."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: story, y.

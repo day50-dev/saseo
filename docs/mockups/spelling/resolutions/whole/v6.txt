@@ -1,0 +1,51 @@
+An overview of the Resolution Lean project: its parts (v6, 1032 s)
+Glance: The overview bus opens seven proof components, while a characteristic fork sends equal p, mixed, and zero routes to one top layer above foundations.
+Letters used: bus 2, aside 1, fork 1, y 1, describe 2, story 7, correspond 1
+
+Nodes:
+  [Resolution Lean project] Proves resolution, semistable, functorial, and factorization results.
+  [Large-characteristic resolution] Resolution holds for fields of characteristic at least p0(d).
+  [Main theorems] Resolution, semistable, functorial, and factorization results are deduced from deep roots.
+  [Foundations audit] Blowups, quasi-excellence, and F-finiteness are proved or gaps noted.
+  [Local log resolution] Equal and mixed local proofs use frames, tilting, and induction.
+  [Perfect-field core] Frames, patching, and induction prove perfect-field principalization and resolution.
+  [Semistable reduction] Valued fields and KMW produce strictly semistable models over DVRs and curves.
+  [Char-zero libraries] Hironaka algorithm gives functorial resolution and foliation reductions in characteristic zero.
+  [The characteristic fork] Theorems are proved in equal p, mixed, and characteristic zero.
+  [Equal characteristic p route] Frames, patching, and induction prove equal characteristic p local resolution.
+  [Mixed characteristic route] Cohen structure, tilting, and induction prove mixed characteristic local resolution.
+  [Characteristic zero route] Hironaka algorithm proves functorial resolution and foliation reductions.
+  [The top layer, Theorems A-M] Top-layer statements are deduced from closed deep roots.
+  [Foundations proved from scratch] Project proves blowup, quasi-excellence, and F-finiteness foundations.
+
+Spelling:
+  [Resolution Lean project] ┬ [Large-characteristic resolution] + [Main theorems] + [Foundations audit] + [Local log resolution] + [Perfect-field core] + [Semistable reduction] + [Char-zero libraries]
+      “An overview of the Resolution Lean project: its parts”
+  [Main theorems] ⤷ [The characteristic fork]
+      “Nearly every theorem is proved two or three times over”
+  [The characteristic fork] ⑂ [Equal characteristic p route] + [Mixed characteristic route] + [Characteristic zero route]
+      “equal characteristic p, mixed characteristic, characteristic zero”
+  [Equal characteristic p route] + [Mixed characteristic route] + [Characteristic zero route] ⋎ [The top layer, Theorems A-M]
+      “separate routes that rejoin at one statement”
+  [Main theorems] ⟋ [The top layer, Theorems A-M]
+      “These final statements (the top layer )”
+  [Local log resolution] ┬ [Equal characteristic p route] + [Mixed characteristic route]
+      “Equal and mixed local proofs”
+  [Perfect-field core] ⇒ [Mixed characteristic route]
+      “The base case is the frame method of the perfect-field development”
+  [Semistable reduction] ⇒ [Main theorems]
+      “R10 is an input of semistable reduction over DVRs”
+  [Char-zero libraries] ⇒ [Main theorems]
+      “It gives Theorem H of Section 2”
+  [Large-characteristic resolution] ⇒ [Main theorems]
+      “Theorem A (Fields of large characteristic)”
+  [Local log resolution] ⇒ [Main theorems]
+      “the residue-characteristic-p local input of Theorem A”
+  [Foundations proved from scratch] ⇒ [Foundations audit]
+      “lists exactly which standard results are proved”
+  [Foundations audit] ⇒ [Main theorems]
+      “are stated for Noetherian quasi-excellent schemes”
+  [Char-zero libraries] ⟋ [Characteristic zero route]
+      “The library ResolutionCharZero”
+  correspond: [Equal characteristic p route]≈[Perfect-field core]
+      “The method is that of Section 5”

@@ -1,0 +1,29 @@
+Resolution Lean project overview. Section 4. Strict log resolution: from local to global, and residue characteristic zero This section describes the top o (v6, 963 s)
+Glance: A root theorem reduces by Noetherian-induction gluing to a pointwise local claim, which forks into characteristic-p and characteristic-zero chains that rejoin as local log resolution and then descend through component resolution to Hironaka.
+Letters used: story 5, fork 1, y 1
+
+Nodes:
+  [Root: strict log resolution theorem] Ten-line term assembled from eight named results; properness added afterwards.
+  [Noetherian-induction gluing] Local solutions at generic points of bad image spread by closure; bad set strictly decreases.
+  [Relative local log resolution at x] Every blowup already snc off closed point can be finished by one closed-point blowup.
+  [Characteristic-p descent chain] Regular completion, conductor trick on normalizations, component log resolution, equal/mixed split.
+  [Characteristic-zero reduction chain] Cohen structure, marked Elkik ideals, Newton lift, Hironaka on finite-type model.
+  [Pointwise local log resolution] OX,x has local log resolution, as needed by gluing.
+  [Component log resolution] Complete local A: blowup makes strict divisor transforms snc and ideals principal by nonzerodivisor.
+  [Hironaka principalization by three rules] Marked ideals with boundary; general, maximal-contact, boundary-divisor rules recurse in dimension; no invariant.
+
+Spelling:
+  [Root: strict log resolution theorem] ⇒ [Noetherian-induction gluing]
+      “The root theorem reads upgrade gluing”
+  [Noetherian-induction gluing] ⇒ [Relative local log resolution at x]
+      “the last condition is proved by a case split on char κ(x)”
+  [Relative local log resolution at x] ⑂ [Characteristic-p descent chain] + [Characteristic-zero reduction chain]
+      “At x ∈ B the root splits on char κ(x).”
+  [Characteristic-p descent chain] + [Characteristic-zero reduction chain] ⋎ [Pointwise local log resolution]
+      “gives local log resolution; is the chain”
+  [Relative local log resolution at x] ⇒ [Component log resolution]
+      “from two statements about complete local rings”
+  [Component log resolution] ⇒ [Characteristic-zero reduction chain]
+      “The latter is a chain of reductions”
+  [Characteristic-zero reduction chain] ⇒ [Hironaka principalization by three rules]
+      “This uses both char-0 Hironaka results”

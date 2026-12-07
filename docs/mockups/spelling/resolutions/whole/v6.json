@@ -1,0 +1,210 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Resolution Lean project",
+   "says": "Proves resolution, semistable, functorial, and factorization results.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Large-characteristic resolution",
+   "says": "Resolution holds for fields of characteristic at least p0(d).",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Main theorems",
+   "says": "Resolution, semistable, functorial, and factorization results are deduced from deep roots.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Foundations audit",
+   "says": "Blowups, quasi-excellence, and F-finiteness are proved or gaps noted.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Local log resolution",
+   "says": "Equal and mixed local proofs use frames, tilting, and induction.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Perfect-field core",
+   "says": "Frames, patching, and induction prove perfect-field principalization and resolution.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Semistable reduction",
+   "says": "Valued fields and KMW produce strictly semistable models over DVRs and curves.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Char-zero libraries",
+   "says": "Hironaka algorithm gives functorial resolution and foliation reductions in characteristic zero.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "The characteristic fork",
+   "says": "Theorems are proved in equal p, mixed, and characteristic zero.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Equal characteristic p route",
+   "says": "Frames, patching, and induction prove equal characteristic p local resolution.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Mixed characteristic route",
+   "says": "Cohen structure, tilting, and induction prove mixed characteristic local resolution.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Characteristic zero route",
+   "says": "Hironaka algorithm proves functorial resolution and foliation reductions.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "The top layer, Theorems A-M",
+   "says": "Top-layer statements are deduced from closed deep roots.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Foundations proved from scratch",
+   "says": "Project proves blowup, quasi-excellence, and F-finiteness foundations.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8"
+   ],
+   "because": "An overview of the Resolution Lean project: its parts"
+  },
+  {
+   "letter": "aside",
+   "of": "n3",
+   "by": [
+    "n9"
+   ],
+   "because": "Nearly every theorem is proved two or three times over"
+  },
+  {
+   "letter": "fork",
+   "from": "n9",
+   "to": [
+    "n10",
+    "n11",
+    "n12"
+   ],
+   "because": "equal characteristic p, mixed characteristic, characteristic zero"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n10",
+    "n11",
+    "n12"
+   ],
+   "to": "n13",
+   "because": "separate routes that rejoin at one statement"
+  },
+  {
+   "letter": "describe",
+   "of": "n3",
+   "by": [
+    "n13"
+   ],
+   "because": "These final statements (the top layer )"
+  },
+  {
+   "letter": "bus",
+   "from": "n5",
+   "to": [
+    "n10",
+    "n11"
+   ],
+   "because": "Equal and mixed local proofs"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n11",
+   "because": "The base case is the frame method of the perfect-field development"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n3",
+   "because": "R10 is an input of semistable reduction over DVRs"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n3",
+   "because": "It gives Theorem H of Section 2"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "Theorem A (Fields of large characteristic)"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n3",
+   "because": "the residue-characteristic-p local input of Theorem A"
+  },
+  {
+   "letter": "story",
+   "from": "n14",
+   "to": "n4",
+   "because": "lists exactly which standard results are proved"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n3",
+   "because": "are stated for Noetherian quasi-excellent schemes"
+  },
+  {
+   "letter": "describe",
+   "of": "n8",
+   "by": [
+    "n12"
+   ],
+   "because": "The library ResolutionCharZero"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n10",
+     "n6"
+    ]
+   ],
+   "because": "The method is that of Section 5"
+  }
+ ],
+ "glance": "The overview bus opens seven proof components, while a characteristic fork sends equal p, mixed, and zero routes to one top layer above foundations."
+}

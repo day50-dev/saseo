@@ -1,0 +1,32 @@
+Resolution Lean project overview. Section 8. Semistable reduction over discrete valuation rings and over curves This section describes how the project pro (v6, 2072 s)
+Glance: Statements fork into three proof routes, the p route is an ordered chain, and all routes converge to one strictly semistable blowup.
+Letters used: fork 1, steps 1, y 1, story 2, hole 2
+
+Nodes:
+  [semistable reduction statements] Theorems A, B, C assert finite base change and one blowup making a flat morphism strictly semistable.
+  [residue-characteristic-p proof] Ordered chain from rank-one base through toroidalization, KMW, descent, and scheme reconstruction.
+  [rank-one valued setting] O sits in an algebraically closed countably valued rank-one field, with local-ring models, log coordinates, levels, forms, tubes.
+  [KMW combinatorial theorem] Finite cone complexes admit compatible unimodular triangulations and strictly concave support functions, used to build semistable charts.
+  [residue-characteristic-0 proof] Strict log resolution and Kummer covers produce a toroidal model, then the p pipeline is reused without local uniformization.
+  [families-over-curves proof] The p machine is run simultaneously at finitely many bad points, then globalized by normalization, flat base change, and gluing.
+  [strictly semistable blowup] A single proper blowup, isomorphism over generic fibre, whose morphism is strictly semistable.
+  [normalization finiteness over OF] Normalization of finitely generated OF-algebras remains finitely generated, a Grauert–Remmert type finiteness theorem.
+  [relative toroidalization over OF] Relative frame theorem gives a log smooth normalized blowup with log coordinates everywhere.
+  [descent to finite level] Common finite level and forms make the semistable charts uniform over all components.
+  [scheme reconstruction] Components are normalized, blown up, glued, and shown étale-locally standard over a DVR.
+
+Spelling:
+  [semistable reduction statements] ⑂ [residue-characteristic-p proof] + [residue-characteristic-0 proof] + [families-over-curves proof]
+      “Residue characteristic p; Residue characteristic 0; Families over curves”
+  [residue-characteristic-p proof] ① [rank-one valued setting] + [normalization finiteness over OF] + [relative toroidalization over OF] + [KMW combinatorial theorem] + [descent to finite level] + [scheme reconstruction]
+      “The proof term applies S0, . . . , S7 in this order.”
+  [residue-characteristic-p proof] + [residue-characteristic-0 proof] + [families-over-curves proof] ⋎ [strictly semistable blowup]
+      “p; characteristic 0; families; strictly semistable blowup”
+  [KMW combinatorial theorem] ⇒ [residue-characteristic-0 proof]
+      “Theorem B uses KMW as well as Theorem Strict log resolution”
+  [KMW combinatorial theorem] ⇒ [families-over-curves proof]
+      “It applies KMW to the finite family of strata complexes”
+  HOLE [residue-characteristic-p proof] + [residue-characteristic-0 proof]: characteristic 0 reuses the p pipeline
+      “Residue characteristic 0 uses the same second half”
+  HOLE [residue-characteristic-p proof] + [families-over-curves proof]: families run the p machine simultaneously
+      “Families over curves run the residue-characteristic-p machine simultaneously”

@@ -1,0 +1,166 @@
+{
+ "count": {
+  "bus": 3,
+  "fork": 2
+ },
+ "won": [
+  "bus",
+  "fork"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Large-characteristic resolution",
+      "Main theorems",
+      "Foundations audit",
+      "Local log resolution",
+      "Perfect-field core",
+      "Semistable reduction",
+      "Char-zero libraries"
+     ],
+     "why": "The overview opens the project into these substantive proof components."
+    }
+   ],
+   "main": [
+    {
+     "name": "Large-characteristic resolution",
+     "says": "Resolution holds for fields of characteristic at least p0(d)."
+    },
+    {
+     "name": "Main theorems",
+     "says": "Resolution, semistable, functorial, and factorization results are deduced from deep roots."
+    },
+    {
+     "name": "Foundations audit",
+     "says": "Blowups, quasi-excellence, and F-finiteness are proved or gaps noted."
+    },
+    {
+     "name": "Local log resolution",
+     "says": "Equal and mixed local proofs use frames, tilting, and induction."
+    },
+    {
+     "name": "Perfect-field core",
+     "says": "Frames, patching, and induction prove perfect-field principalization and resolution."
+    },
+    {
+     "name": "Semistable reduction",
+     "says": "Valued fields and KMW produce strictly semistable models over DVRs and curves."
+    },
+    {
+     "name": "Char-zero libraries",
+     "says": "Hironaka algorithm gives functorial resolution and foliation reductions in characteristic zero."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "The top layer, Theorems A–M",
+      "Deep roots and deduction chains",
+      "Frames, link and patching",
+      "Foundations proved from scratch"
+     ],
+     "why": "The whole overview is one opening-into-parts: the top layer of statements opens into deep roots, each root into frames, patching and valuation inputs, and the document itself into thirteen parts."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "The characteristic fork",
+      "The top layer, Theorems A–M",
+      "Foundations proved from scratch"
+     ],
+     "why": "Nearly every theorem is proved two or three times over — equal characteristic p, mixed characteristic, characteristic zero — along separate routes that rejoin at one statement."
+    }
+   ],
+   "main": [
+    {
+     "name": "Resolution as a single blowup",
+     "says": "A resolution is one blowup of one ideal: W regular, π proper, V(J) inside Sing X, exceptional locus snc."
+    },
+    {
+     "name": "The top layer, Theorems A–M",
+     "says": "Resolution, principalization, semistable reduction, functoriality and weak factorization for quasi-excellent schemes with F-finite residue fields."
+    },
+    {
+     "name": "Deep roots and deduction chains",
+     "says": "Seventeen closed theorems from which every top statement is deduced; no axiom, sorry or open hypothesis."
+    },
+    {
+     "name": "Foundations proved from scratch",
+     "says": "Blowups, quasi-excellence and F-finiteness, proved in-house; the general quasi-excellence statement is missing, explaining standing hypotheses."
+    },
+    {
+     "name": "The characteristic fork",
+     "says": "Equal characteristic p, mixed characteristic and characteristic zero are separate routes that rejoin at one theorem."
+    },
+    {
+     "name": "Frames, link and patching",
+     "says": "Frames with flows, a compact link of seminorms, property (R) by triple induction, then toric resolution and one honest blowup."
+    },
+    {
+     "name": "Valuation-theoretic local inputs",
+     "says": "Approximate additive flows, stable Hahn charts and local monomialization supply the charts every induction consumes."
+    },
+    {
+     "name": "Same method, separate code",
+     "says": "The F-finite twin, the perfect-field core, the block-chain versions and the standalone char-0 library match pair by pair."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "top-layer theorems A–M",
+      "proof sections 3–13"
+     ],
+     "why": "The main theorems of Section 2 open into their proof components: foundations, local-to-global reduction, characteristic-p local proofs, semistable reduction, the perfect-field core, functoriality, applications, char-0, and foliations."
+    },
+    {
+     "letter": "fork",
+     "over": [
+      "local log resolution at a point",
+      "characteristic-p and characteristic-zero routes"
+     ],
+     "why": "Every local resolution statement splits into a characteristic-p chain and a characteristic-zero chain that rejoin at the local log resolution conclusion, and the char-p chain further forks into equal and mixed characteristic."
+    }
+   ],
+   "main": [
+    {
+     "name": "Top theorems reduce to deep roots",
+     "says": "Theorems A–M are deduced by closed implication chains from named deep roots R1–R17; no axioms or sorries remain."
+    },
+    {
+     "name": "Characteristic-p frame engine",
+     "says": "Frames, the compact link of seminorms, patching by triple induction, local monomialization, and stable Hahn charts prove property (R)."
+    },
+    {
+     "name": "Characteristic-zero Hironaka algorithm",
+     "says": "Three recursive rules (max-order, boundary-divisor, general) with dimension recursion, proved correct by induction over levels."
+    },
+    {
+     "name": "Foundations proved in-project",
+     "says": "Blowups by universal property, quasi-excellence of F-finite rings, and stability of F-finiteness under finite-type constructions."
+    },
+    {
+     "name": "Tilting transports char-p strength",
+     "says": "Mixed-characteristic resolution imports the equal-characteristic theorem via tilting, Teichmüller correspondence, and a window proposition."
+    },
+    {
+     "name": "F-finite and perfect-field twins",
+     "says": "Sections 5 and 9 implement the same frame method with separate code, matched pair by pair, sharing only the patching module."
+    },
+    {
+     "name": "Functoriality via jet-groupoid stability",
+     "says": "Invariant local centres from Frobenius-truncated jets and a GLr-quotient of the frame groupoid make the blowup rule cartesian."
+    }
+   ]
+  }
+ ]
+}

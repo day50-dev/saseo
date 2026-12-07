@@ -1,0 +1,143 @@
+{
+ "count": {
+  "bus": 3,
+  "steps": 2
+ },
+ "won": [
+  "bus",
+  "steps"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Weak factorization over perfect fields",
+      "One-blowup embedded resolution",
+      "Locally monomial principalization",
+      "Embedded resolution by four blowups"
+     ],
+     "why": "The section opens into these results, with the last two forming the Together/Embedded pair."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "Cobordism and wall-crossing proof",
+      "One-blowup embedded resolution",
+      "Locally monomial principalization",
+      "Embedded resolution by four blowups"
+     ],
+     "why": "Each proof is carried by an ordered assembly of named stages and closed inputs."
+    }
+   ],
+   "main": [
+    {
+     "name": "Weak factorization over perfect fields",
+     "says": "A regular blowup of an ideal factors into regular blowups and blowdowns over its zero locus."
+    },
+    {
+     "name": "Cobordism and wall-crossing proof",
+     "says": "A Gm-cobordism, chambers, walls, and toric weak factorization chain regular models from X to Y."
+    },
+    {
+     "name": "Toric weak factorization",
+     "says": "Regular fans projective over a base fan are joined by star subdivisions."
+    },
+    {
+     "name": "One-blowup embedded resolution",
+     "says": "A single blowup makes a closed subscheme regular and transverse to an snc exceptional divisor."
+    },
+    {
+     "name": "Locally monomial principalization",
+     "says": "Two blowups make an ideal effective Cartier and a boundary snc with monomial equations."
+    },
+    {
+     "name": "Embedded resolution by four blowups",
+     "says": "Four blowups resolve a closed subscheme while keeping it good with an snc boundary."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "weak factorization of a blowup at a regular centre",
+      "one-blowup embedded resolution via relative resolution",
+      "locally monomial principalization and embedded resolution by four blowups"
+     ],
+     "why": "The section is one unit that opens into three named theorems (a), (b), (c), each stated and proved independently, all sitting on top of earlier resolution theorems."
+    },
+    {
+     "letter": "steps",
+     "over": [
+      "Gm-equivariant birational cobordism sliced into chambers and walls",
+      "crossing each wall by a toric zigzag of regular models",
+      "converting the zigzag of models to a zigzag of schemes",
+      "assembling the one-blowup embedded resolution from three named blowups",
+      "assembling the four-blowup embedded resolution from Fitting, X-side, Lift, Dilatation, and final Theorem A calls"
+     ],
+     "why": "Within each theorem, the proof is an explicitly ordered sequence of named components (the Table 11 chain, the three-blowup and four-blowup assemblies), each discharged by a closed theorem."
+    }
+   ],
+   "main": [
+    {
+     "name": "Weak factorization of a blowup at regular centre",
+     "says": "A blowup of a nonzero ideal with regular source factors into blowups and blowdowns at regular centres over the zero locus."
+    },
+    {
+     "name": "Gm-equivariant cobordism, chambers, walls",
+     "says": "A graded extension K⊂K(t) gives a cobordism between X and Y; Gm-weight slices yield chambers; integer slices are walls crossed by zigzags."
+    },
+    {
+     "name": "Toric weak factorization by star subdivisions",
+     "says": "A regular projective refinement of a regular fan is connected to it by a chain of star subdivisions in either direction."
+    },
+    {
+     "name": "One-blowup embedded resolution from relative resolution",
+     "says": "A closed subscheme becomes regular with transverse snc exceptional locus in one blowup, using (R) and Theorem LU, not principalization."
+    },
+    {
+     "name": "Locally monomial principalization in two blowups",
+     "says": "On a QEF scheme, an ideal and boundary become exactly monomial in a regular parameter system on a regular scheme."
+    },
+    {
+     "name": "Embedded resolution by exactly four blowups",
+     "says": "A closed subscheme in a regular scheme resolves to snc via Fitting, X-side principalization, dilatation, and a final Theorem A call."
+    },
+    {
+     "name": "Named-component proof assembly and dependency table",
+     "says": "Each theorem is decomposed into explicitly named Lean modules, each discharged by a closed theorem, with a shared dependency table."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "weak factorization over perfect fields",
+      "one-blowup embedded resolution",
+      "locally monomial principalization and four-blowup resolution"
+     ],
+     "why": "The section opens into three separate results built on the project's resolution theorems."
+    }
+   ],
+   "main": [
+    {
+     "name": "weak factorization over perfect fields",
+     "says": "Over perfect fields, a regular blowup of a nonzero ideal factors into regular blowups and blowdowns over its zero locus."
+    },
+    {
+     "name": "one-blowup embedded resolution",
+     "says": "A reduced closed subscheme over a perfect field is resolved by one blowup with snc exceptional and transverse strict transform."
+    },
+    {
+     "name": "locally monomial principalization and four-blowup resolution",
+     "says": "For QEF schemes, two or four explicit blowups principalize ideals or resolve closed subschemes without Section 9."
+    }
+   ]
+  }
+ ]
+}

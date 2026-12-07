@@ -1,0 +1,177 @@
+{
+ "count": {
+  "bus": 2,
+  "correspond": 1,
+  "story": 1,
+  "versus": 1
+ },
+ "won": [
+  "bus"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "frames and stable ideals",
+      "link and seminorm points",
+      "patching and triple induction",
+      "local monomialization",
+      "stable charts over Hahn field"
+     ],
+     "why": "The section opens the perfect-field core into its main proof components."
+    },
+    {
+     "letter": "correspond",
+     "over": [
+      "perfect-field resolution core",
+      "F-finite parallel core"
+     ],
+     "why": "The overview maps the same proof method pair by pair across the two separate developments."
+    }
+   ],
+   "main": [
+    {
+     "name": "perfect-field resolution core",
+     "says": "principalization, embedded resolution, and log resolution over perfect fields."
+    },
+    {
+     "name": "frames and stable ideals",
+     "says": "normal varieties with torus action, boundary, flows, and stable ideals."
+    },
+    {
+     "name": "link and seminorm points",
+     "says": "compact space of real seminorms, with tubes, links, and level classes."
+    },
+    {
+     "name": "patching and triple induction",
+     "says": "glues local models on the link by induction on dimension, codimension, torus rank."
+    },
+    {
+     "name": "local monomialization",
+     "says": "regular local charts make every real valuation monomial, with no thickness hypothesis."
+    },
+    {
+     "name": "approximate additive flows",
+     "says": "bounded derivations and positive corank yield an approximate one-parameter symmetry."
+    },
+    {
+     "name": "stable charts over Hahn field",
+     "says": "monomial charts compatible with formal flows, proved by corank induction."
+    },
+    {
+     "name": "F-finite parallel core",
+     "says": "F-finite characteristic p log resolution, with thick valuations and moving constants."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "story",
+     "over": [
+      "Three roots: principalization, embedded, resolution",
+      "Frames, the link, stable ideals, (R)",
+      "Patching plus the triple induction",
+      "One honest blowup from a normalized one",
+      "Local monomialization of every real valuation",
+      "Approximate additive flows at critical radius",
+      "Stable charts over a Hahn field"
+     ],
+     "why": "The whole section is one chain of deductions: the roots from (R) plus toric resolution, (R) from the patching theorem and the triple induction, that induction's two local hypotheses from B and E, B from C, E from towers with radius bound — the architecture table is nothing but story arrows pointing downward from the roots."
+    },
+    {
+     "letter": "versus",
+     "over": [
+      "The same method proved twice",
+      "Stable charts over a Hahn field",
+      "Local monomialization of every real valuation"
+     ],
+     "why": "Section 9 is framed and closed as the second large proof: §9.4 sets Section 5 against it pair by pair (ground field, flows, valuations uniformized, deep theorems, boundary) and insists neither development is a formal consequence of the other, so log resolution over perfect fields stands twice by two instances of one method that do not use each other."
+    }
+   ],
+   "main": [
+    {
+     "name": "Three roots: principalization, embedded, resolution",
+     "says": "Principalization with monomial pullback, embedded resolution, resolution of varieties and its log form; the roots reach 5,960 modules."
+    },
+    {
+     "name": "Frames, the link, stable ideals, (R)",
+     "says": "Normal varieties with split torus, boundary and flow chains; the compact link of real seminorms; stable ideals; the relative extension property (R)."
+    },
+    {
+     "name": "Patching plus the triple induction",
+     "says": "Eight hypotheses on the compact link give (R); strong induction on effective dimension, codimension, torus rank, with no invariant dropping."
+    },
+    {
+     "name": "One honest blowup from a normalized one",
+     "says": "Toric resolution makes the normalized blowup regular with I principal and snc; quasi-compactness of Y turns it into one blowup."
+    },
+    {
+     "name": "Local monomialization of every real valuation",
+     "says": "Every nontrivial real valuation over k has a regular local model with multiplicatively independent parameters and monomial denominators; no thickness."
+    },
+    {
+     "name": "Approximate additive flows at critical radius",
+     "says": "Bounded derivations plus positive corank force an approximate additive symmetry of v whose critical radius no single function attains."
+    },
+    {
+     "name": "Stable charts over a Hahn field",
+     "says": "Monomial charts over κ((t^R)) stable under given flows, torus flows and rescaled coordinate translations, by corank induction and pushing."
+    },
+    {
+     "name": "The same method proved twice",
+     "says": "Section 5 and this section share the patching machine but no induction; log resolution over perfect fields is proved twice."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Relative resolution property (R)",
+      "Frames and the link",
+      "Patching theorem and triple induction",
+      "Local monomialization (Theorem B)",
+      "Approximate additive flows (Theorem C)",
+      "Stable charts (Theorem E)",
+      "Root theorems (A, D, E)"
+     ],
+     "why": "The section is a decomposition of the perfect-field resolution theorems into their constituent parts: top-level statements, the central reduction target, the objects it lives on, the global mechanism that proves it, and the two deep local inputs that feed the mechanism."
+    }
+   ],
+   "main": [
+    {
+     "name": "Relative resolution property (R)",
+     "says": "A controlling model near a ratio region extends to the whole link without change on a smaller region."
+    },
+    {
+     "name": "Frames and the link",
+     "says": "Normal varieties with torus action, boundary, flow chain; the compact space of real seminorms on the function field."
+    },
+    {
+     "name": "Patching theorem and triple induction",
+     "says": "Topological gluing on the compact link plus strong induction on effective dimension, codimension, and torus rank."
+    },
+    {
+     "name": "Local monomialization (Theorem B)",
+     "says": "Every real valuation of a function field over k admits a monomial chart with monomial denominators."
+    },
+    {
+     "name": "Approximate additive flows (Theorem C)",
+     "says": "An approximate one-parameter additive symmetry of a positive-corank valuation, witnessing its defect."
+    },
+    {
+     "name": "Stable charts (Theorem E)",
+     "says": "Local monomialization compatible with formal flows, over a Hahn field of real exponents."
+    },
+    {
+     "name": "Root theorems (A, D, E)",
+     "says": "Principalization, relative resolution of frames, and stable charts: the top-level statements of the section."
+    }
+   ]
+  }
+ ]
+}

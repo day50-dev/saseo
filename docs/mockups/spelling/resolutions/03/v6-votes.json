@@ -1,0 +1,147 @@
+{
+ "count": {
+  "bus": 3,
+  "story": 1,
+  "y": 1
+ },
+ "won": [
+  "bus"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Project audits proved foundational results",
+      "Blowups are constructed and controlled",
+      "Quasi-excellence results and gaps",
+      "F-finiteness is stable under constructions"
+     ],
+     "why": "The project's audit opens into the three kinds of foundational facts it records."
+    },
+    {
+     "letter": "story",
+     "over": [
+      "Foundations needed by main theorems",
+      "Project audits proved foundational results",
+      "Residue-field hypotheses are explained"
+     ],
+     "why": "Needed foundations lead to this audit, whose gaps explain theorem hypotheses."
+    }
+   ],
+   "main": [
+    {
+     "name": "Foundations needed by main theorems",
+     "says": "Main theorems require quasi-excellent schemes with F-finite residue fields."
+    },
+    {
+     "name": "Project audits proved foundational results",
+     "says": "The project supplies missing proofs and lists what is proved or unproved."
+    },
+    {
+     "name": "Blowups are constructed and controlled",
+     "says": "Universal-property blowups exist, are proper, have charts, base-change, compose."
+    },
+    {
+     "name": "Quasi-excellence results and gaps",
+     "says": "F-finite rings and some finite-type algebras are quasi-excellent; general case missing."
+    },
+    {
+     "name": "F-finiteness is stable under constructions",
+     "says": "It passes to finite-type algebras, quotients, localizations, fields, completions."
+    },
+    {
+     "name": "Residue-field hypotheses are explained",
+     "says": "F-finiteness is needed in three places and due to a missing generality."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Foundations of the Resolution Lean project",
+      "Blowup theory",
+      "Quasi-excellence and F-finiteness",
+      "Summary of proved results"
+     ],
+     "why": "The text is structured as a comprehensive inventory that breaks down the foundational requirements into specific mathematical domains (blowups, regularity, F-finiteness) and lists the exact theorems proved within each."
+    },
+    {
+     "letter": "y",
+     "over": [
+      "Blowup existence and properties",
+      "Quasi-excellence criteria",
+      "F-finiteness inheritance"
+     ],
+     "why": "The separate technical results regarding blowups, ring regularity, and Frobenius finiteness are synthesized to satisfy the specific hypotheses required for the main resolution theorems in Section 2."
+    }
+   ],
+   "main": [
+    {
+     "name": "Blowup existence and properness",
+     "says": "Proves blowups exist for any quasi-coherent ideal and are proper over locally Noetherian schemes."
+    },
+    {
+     "name": "Affine chart structure",
+     "says": "Establishes that blowup charts are isomorphic to specific subalgebras of localized rings, defined by generators of the ideal."
+    },
+    {
+     "name": "F-finiteness implies quasi-excellence",
+     "says": "Demonstrates that Noetherian rings of characteristic p with finite Frobenius are quasi-excellent using p-bases."
+    },
+    {
+     "name": "Finite type quasi-excellence",
+     "says": "Shows finite-type algebras over quasi-excellent bases with F-finite residue fields are themselves quasi-excellent."
+    },
+    {
+     "name": "Concrete quasi-excellent bases",
+     "says": "Identifies specific rings like fields, Z, and DVRs as quasi-excellent to serve as valid bases for resolution."
+    },
+    {
+     "name": "F-finiteness inheritance properties",
+     "says": "Lists how F-finiteness propagates through finite-type extensions, localizations, and completions of Noetherian rings."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "blowup existence and properties",
+      "quasi-excellence via F-finiteness (Kunz-type theorem)",
+      "finite-type-over-quasi-excellent preservation",
+      "concrete quasi-excellent bases",
+      "F-finiteness inheritance as standing hypothesis"
+     ],
+     "why": "The section is one foundational layer that the main theorems in Section 2 require, and it opens into these constituent parts—each stated with its exact generality, what is and is not proved, and where it feeds back into resolution."
+    }
+   ],
+   "main": [
+    {
+     "name": "Blowup existence and core properties",
+     "says": "Exist for any scheme/ideal; proper over Noetherian; affine charts A[g/gi]; compose, base-change flatly, iso off centre"
+    },
+    {
+     "name": "F-finite implies quasi-excellent (Kunz-type)",
+     "says": "Via p-basis regularity criterion, Frobenius-pushout completion square, and spread-out finite type; 109 modules"
+    },
+    {
+     "name": "Finite type over QE preserves QE",
+     "says": "Chain through complete local ring step requires F-finite residue field; general version without it is unproved and explains the hypothesis"
+    },
+    {
+     "name": "Concrete quasi-excellent bases enumerated",
+     "says": "Perfect or F-finite fields, Z, DVRs of char 0, complete mixed-char DVRs with F-finite residue field"
+    },
+    {
+     "name": "F-finiteness inheritance and three use-sites",
+     "says": "Passes to finite type, completions, residue fields; needed in Theorem B step (4), local resolution at p-points, and Theorem L"
+    }
+   ]
+  }
+ ]
+}

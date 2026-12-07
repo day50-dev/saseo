@@ -1,0 +1,36 @@
+Resolution Lean project overview. Section 11. Weak factorization, embedded resolution and locally monomial principalization This section covers three resu (v6, 2455 s)
+Glance: A results bus opens into four resolution results, with ordered proof steps and a Together/Embedded pair.
+Letters used: bus 1, story 1, steps 4, y 1
+
+Nodes:
+  [Resolution Lean results] The overview opens into weak factorization, one-blowup resolution, and Together/Embedded results.
+  [Weak factorization over perfect fields] A regular blowup of an ideal factors into regular blowups and blowdowns over its zero locus.
+  [Cobordism and wall-crossing proof] A Gm-cobordism, chambers, walls, and toric weak factorization chain regular models from X to Y.
+  [Toric weak factorization] Regular fans projective over a base fan are joined by star subdivisions.
+  [One-blowup embedded resolution] A single blowup makes a closed subscheme regular and transverse to an snc exceptional divisor.
+  [Locally monomial principalization] Two blowups make an ideal effective Cartier and a boundary snc with monomial equations.
+  [Embedded resolution by four blowups] Four blowups resolve a closed subscheme while keeping it good with an snc boundary.
+  [Cobordism and chambers] Graded cobordism slices give chambers, with first chamber normalized BlI Y and last Y.
+  [Wall crossing to schemes] Walls are crossed by zigzags, then models are realized as schemes.
+  [Separate centers] A principal stage separates the strict transforms of the components of Z.
+  [Transverse cut and snc] Relative resolution makes each strict transform a transverse cut, then boundary snc.
+  [First blowup of I] Blowing up I gives M1 and a boundary B1 containing Sing M1.
+  [Theorem A blowup] Theorem A blowup makes the boundary snc and supplies the final regular model.
+  [Fitting, X-side, dilatation] Fitting ideal, X-side principalization, and dilatation readiness prepare the final blowup.
+  [Together/Embedded results] The pair of locally monomial principalization and four-blowup embedded resolution.
+
+Spelling:
+  [Resolution Lean results] ┬ [Weak factorization over perfect fields] + [One-blowup embedded resolution] + [Locally monomial principalization] + [Embedded resolution by four blowups]
+      “This section covers three results ... (a) Weak factorization ... (b) One-blowup ... (c) The Together/Embedded results”
+  [Cobordism and wall-crossing proof] ⇒ [Weak factorization over perfect fields]
+      “Theorem A ... The proof is a birational cobordism”
+  [Cobordism and wall-crossing proof] ① [Cobordism and chambers] + [Toric weak factorization] + [Wall crossing to schemes]
+      “cobordism and chamber code and the toric theorem; Chaining over all walls gives a zigzag”
+  [One-blowup embedded resolution] ① [Separate centers] + [Transverse cut and snc]
+      “separateCenters ... transverseCutAllCenters ... normalCrossingsTransverseCut”
+  [Locally monomial principalization] ① [First blowup of I] + [Theorem A blowup]
+      “blowup of I ... Theorem A applied to (M1 , B1 ) gives π2”
+  [Embedded resolution by four blowups] ① [Fitting, X-side, dilatation] + [Theorem A blowup]
+      “Fitting ideal ... X-side ... Dilatation readiness ... Theorem A for M3”
+  [Locally monomial principalization] + [Embedded resolution by four blowups] ⋎ [Together/Embedded results]
+      “Locally monomial principalization ... Embedded resolution by four blowups”

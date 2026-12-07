@@ -1,0 +1,49 @@
+{
+ "carry": [
+  {
+   "letter": "steps",
+   "over": [
+    "gauge gives p0",
+    "stage invariant exists",
+    "stages reach last",
+    "final blowup"
+   ],
+   "why": "The overview is organized as an ordered proof pipeline from a good gauge to a stage invariant, a last stage, and one blowup."
+  }
+ ],
+ "main": [
+  {
+   "name": "resolution as one blowup",
+   "says": "A resolution is one blowup of an ideal, regular target, snc exceptional locus."
+  },
+  {
+   "name": "resolution and principalization theorems",
+   "says": "They assert resolution/principalization for fields, excellent, characteristic-zero, and mixed cases."
+  },
+  {
+   "name": "gauge gives p0",
+   "says": "A good gauge on d+2 letters supplies the explicit lower bound p0."
+  },
+  {
+   "name": "local invariant",
+   "says": "Class DD rings get µ and inv from optimal weighted projections."
+  },
+  {
+   "name": "stage invariant exists",
+   "says": "Concrete local invariants satisfy axioms, giving a stage invariant for p≥p0."
+  },
+  {
+   "name": "stages reach last",
+   "says": "S1–S8 stages pass through phase one and phase two to a last stage."
+  },
+  {
+   "name": "final blowup",
+   "says": "A last stage yields one ordinary blowup proving the resolution conclusion."
+  },
+  {
+   "name": "variant settings",
+   "says": "Equivariance, excellent, characteristic-zero, and mixed-characteristic cases follow from the same architecture."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: steps.

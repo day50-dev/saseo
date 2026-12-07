@@ -1,0 +1,161 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "resolution as one blowup",
+   "says": "A resolution is one blowup of an ideal: W regular, π proper, exceptional locus snc.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Theorems A and B",
+   "says": "Resolution and principalization over fields of characteristic ≥ p0(d), with p0 given explicitly.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "gauge gives p0",
+   "says": "A good gauge on d + 2 letters supplies the explicit lower bound p0.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "local invariant on class DD rings",
+   "says": "Class DD rings get µ and inv from optimal weighted projections, ordered lexicographically.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "stage invariant exists",
+   "says": "The concrete invariants satisfy axioms (i)–(viii), giving a stage invariant for p ≥ p0.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "stages reach last",
+   "says": "S1–S8 stages pass through phase one and phase two to a last stage.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "final blowup",
+   "says": "A last stage yields one ordinary blowup of Jcλ with regular snc charts.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "variant settings",
+   "says": "Equivariance, excellent, characteristic-zero and mixed cases follow from the same architecture.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "limit lemma",
+   "says": "A centre at a nearby point specializes to a centre at the limit, gauge value controlled.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "conditions S1–S8",
+   "says": "Eight affine conditions on the multigraded extended Rees algebra of a stage.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "vertex and ACC axioms",
+   "says": "The invariant strictly improves under the weighted blowup of its centre; ACC terminates.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "mixed characteristic: two blowups",
+   "says": "Resolve the generic fibre, run a logarithmic phase one, then a last stage: two blowups.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "steps",
+   "of": "n2",
+   "steps": [
+    "n3",
+    "n5",
+    "n6",
+    "n7"
+   ],
+   "because": "gauge good for p ≥ p0, stage invariant, phase one → phase two → last, last stage ⇒ blowup"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n5",
+   "because": "Descent.stageInvariant builds a stage invariant from a gauge g on d + 2 letters that is good for p"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n4",
+    "n9"
+   ],
+   "to": "n5",
+   "because": "with the invariant of §1.2.2 computed on completions; this is the engine of semicontinuity"
+  },
+  {
+   "letter": "describe",
+   "of": "n5",
+   "by": [
+    "n11"
+   ],
+   "because": "the invariant strictly improves under the weighted blowup of its centre; (viii) gives termination"
+  },
+  {
+   "letter": "describe",
+   "of": "n6",
+   "by": [
+    "n10"
+   ],
+   "because": "The conditions S1–S8 say, on every affine"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n1",
+   "because": "the whole sequence of weighted blowups is replaced at the end by one ordinary blowup of Jcλ"
+  },
+  {
+   "letter": "describe",
+   "of": "n2",
+   "by": [
+    "n1"
+   ],
+   "because": "X admits a resolution in the sense of Definition 1.1.1"
+  },
+  {
+   "letter": "aside",
+   "of": "n2",
+   "by": [
+    "n8"
+   ],
+   "because": "Theorems A, B and C hold for X; the statements of Theorems A–C hold for all fields of characteristic 0"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n3",
+     "n9"
+    ]
+   ],
+   "because": "The recursion in ConditionG mirrors the proof of the limit lemma, whose inductive step uses the tail gauge"
+  },
+  {
+   "letter": "aside",
+   "of": "n8",
+   "by": [
+    "n12"
+   ],
+   "because": "π2 π1 π : W → X which is a composite of two blowups"
+  }
+ ],
+ "glance": "Four ordered steps — gauge, invariant, stages, last stage — collapse into the single blowup the theorems assert, with the limit lemma and axioms feeding the invariant and the variant settings hanging beside it."
+}

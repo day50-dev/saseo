@@ -1,0 +1,50 @@
+{
+ "carry": [
+  {
+   "letter": "fork",
+   "over": [
+    "the relative local log resolution at a point x",
+    "the residue-characteristic-p reduction chain",
+    "the residue-characteristic-zero reduction chain"
+   ],
+   "why": "The local statement at x splits on char κ(x) into two independent chains of reductions (completion→normalization→component→base case) that each close the local result, and neither branch depends on the other."
+  },
+  {
+   "letter": "story",
+   "over": [
+    "The root: ten lines, eight results",
+    "Local log resolution, relative",
+    "Component log resolution",
+    "The char-0 reduction chain"
+   ],
+   "why": "The whole section is one reduction chain: root to gluing, gluing to the relative local statement, local to component, component down through Cohen, Elkik, algebraization, and Hironaka."
+  }
+ ],
+ "main": [
+  {
+   "name": "Noetherian-induction gluing",
+   "says": "Local solutions at generic points of the bad image are spread by closure; the bad set strictly decreases, no patching or comparison."
+  },
+  {
+   "name": "Relative local log resolution",
+   "says": "Every blowup already snc off the closed point can be finished by one further blowup centred at the closed point."
+  },
+  {
+   "name": "Characteristic-p descent chain",
+   "says": "Regular completion, conductor trick on normalizations, component log resolution, then equal/mixed split on the function field."
+  },
+  {
+   "name": "Characteristic-zero algebraization chain",
+   "says": "Cohen structure, marked Elkik ideals (Jacobian minors), Newton lift to a finite-type κ-algebra, then Hironaka on that model."
+  },
+  {
+   "name": "Component log resolution",
+   "says": "For complete local A: blowup making strict transforms of divisors snc and each ideal locally principal by a nonzerodivisor."
+  },
+  {
+   "name": "Hironaka principalization by three rules",
+   "says": "Marked ideals with boundary; general, maximal-contact, and boundary-divisor rules call each other in dimension recursion; no numerical invariant."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: fork, story.

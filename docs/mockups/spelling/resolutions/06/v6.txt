@@ -1,0 +1,38 @@
+Resolution Lean project overview. Section 6. Local log resolution in mixed characteristic This section describes the proof of the mixed-characteristic hal (v6, 1124 s)
+Glance: A reduction chain drives an ordered induction and an ordered base case, while a mixed–tilt correspondence transports characteristic-p strength.
+Letters used: story 3, steps 2, return 1, aside 1, correspond 1
+
+Nodes:
+  [The six-level reduction chain] Theorem A reduces through Cohen structure, dominance, Frobenius lift, frames, induction, to base case.
+  [Induction on divisor count] P_m for m divisors; step m to m+1 removes one divisor at a time.
+  [Base case patching norm sphere] Join(0,0) from germ properties gives log principalization over a Frobenius-lift base.
+  [Window proposition for stable ideals] Four outputs (W1)–(W4) for stable ideals, proved via tilt frame and (R) over κ.
+  [Teichmüller correspondence] Maps mixed-characteristic chart to tilt over κ; transfer theorems move snc-ness and order.
+  [Case split on p] p=0 uses equal-characteristic theorem over Λ; p≠0 uses induction after finite local base change.
+  [Two new ingredients] Schwarz lemma on untilt-point balls replaces order invariant; p-derivation in Jacobian replaces Taylor translations.
+  [Transport table] Pairs Section 5 objects with Section 6 replacements over Λ.
+  [Level blowup and separation] Cuts norm-sphere part for first divisor; separates branches; applies induction to tail.
+  [Gluing back] Compares divisor resolution with boundary-conductor blowup; snc on strict transform, harmless elsewhere.
+  [New region and tail] Enlarges good region to new ratio region; tail induction finishes the step.
+  [Layer A base germs] Cube towers and patching over snc base give Join(0,0) from germ axioms.
+  [Layer B transfer] Base-germ Join(0,0) gives JoinB on norm sphere of any quasiprojective frame.
+  [Layer C norm-sphere germ] Glue and Fam0 proved directly; with JoinB they give Join(0,0).
+  [Layer D local charts] Zooming order reduction on radius-torsor towers; p-derivation Jacobian bounds order.
+
+Spelling:
+  [The six-level reduction chain] ⇒ [Induction on divisor count]
+      “relative statement Pm for m divisors, by induction on m”
+  [Induction on divisor count] ⇒ [Base case patching norm sphere]
+      “The base case is the frame method”
+  [Base case patching norm sphere] ⇒ [Window proposition for stable ideals]
+      “The inputs from characteristic p enter only through the window proposition”
+  [Induction on divisor count] ① [Level blowup and separation] + [Case split on p] + [Gluing back] + [New region and tail]
+      “In the step m → m + 1”
+  [Base case patching norm sphere] ① [Layer A base germs] + [Layer B transfer] + [Layer C norm-sphere germ] + [Layer D local charts]
+      “The proof has four layers.”
+  [New region and tail] ↺ [Induction on divisor count]
+      “the induction hypothesis for the tail, applied once more”
+  [The six-level reduction chain] ⤷ [Two new ingredients]
+      “Two further new ingredients”
+  correspond: [Transport table]≈[Teichmüller correspondence], [Window proposition for stable ideals]≈[Teichmüller correspondence]
+      “Table 5. Transport; Teichmüller correspondence; window proposition; tilt over κ”

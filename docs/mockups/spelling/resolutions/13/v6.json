@@ -1,0 +1,158 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Strong goodness at a point",
+   "says": "Linear parts act on invariant classes with no nonzero nilpotent combination.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Proper modification, snc boundary, abelian charts",
+   "says": "Proper modification, snc boundary, abelian quotient charts.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "The clauses of a reduction",
+   "says": "Proper modification, abelian quotient charts, snc boundary, free strongly good log foliation.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Theorems A and B, in three forms",
+   "says": "Any-rank foliations reduce over Z, Sing F, or Bad F.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "What the theorems do not assert",
+   "says": "No blowup tower, canonical singularities, normal form, stack, or F on W.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Classical singularity targets",
+   "says": "Seidenberg reduced, Cano simple, McQuillan–Panazzolo log canonical.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Codimension one, named not proved",
+   "says": "ExistsSimpleModel has Cano's shape but no file proves or uses it.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Uniformization up to Kummer covers",
+   "says": "At a valuation centre, after Kummer cover, log foliation is free and strongly good.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Foliations by curves",
+   "says": "Single derivation reduces to log canonical singularities via valuative models and Galois charts.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Any-rank proof architecture",
+   "says": "Local induction, global gluing, and equivariant resolution assemble the reduction.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Local induction on (n,ρ)",
+   "says": "Slicing lowers (n,ρ); terminal case produces non-nilpotent linear parts.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Global dimension induction gluing",
+   "says": "Listed structures are glued on compact neighbourhoods into Kummer charts.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Equivariant resolution rule",
+   "says": "Resolution rule lifts derivations and preserves centres at every stage.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "y",
+   "from": [
+    "n1",
+    "n2"
+   ],
+   "to": "n3",
+   "because": "strongly good; snc boundary; abelian quotient charts"
+  },
+  {
+   "letter": "describe",
+   "of": "n4",
+   "by": [
+    "n3"
+   ],
+   "because": "A reduction of F over Z consists of"
+  },
+  {
+   "letter": "versus",
+   "a": "n4",
+   "b": "n5",
+   "because": "Theorems A and B; do not assert"
+  },
+  {
+   "letter": "versus",
+   "a": "n4",
+   "b": "n7",
+   "because": "Theorems A and B; named not proved"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n4",
+     "n6"
+    ]
+   ],
+   "because": "Theorems A and B; Seidenberg, Cano, McQuillan–Panazzolo"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n12",
+   "because": "built from relativeUniformization and étale spreading of the good Kummer data"
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n13",
+   "because": "applies the functorial resolution rule R"
+  },
+  {
+   "letter": "story",
+   "from": "n13",
+   "to": "n9",
+   "because": "obtained from W by Galois/Kummer charts and the equivariant resolution"
+  },
+  {
+   "letter": "steps",
+   "of": "n10",
+   "steps": [
+    "n11",
+    "n12",
+    "n13"
+   ],
+   "because": "Local: uniformization of a valuation; Global. Dimension induction; Equivariant resolution"
+  },
+  {
+   "letter": "return",
+   "from": "n11",
+   "to": "n8",
+   "because": "decreasing to (n − 1, ρ − 1)"
+  }
+ ],
+ "glance": "A contrast between named theorems and their limits, with a proof architecture that steps from local induction to global gluing and equivariant resolution."
+}

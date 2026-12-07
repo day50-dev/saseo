@@ -1,0 +1,101 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Strong Resolution Theorem",
+   "says": "Defines functorial resolution rule R for characteristic zero fields, specifying smoothness, properness, and pullback properties."
+  },
+  {
+   "id": "n2",
+   "name": "Principalization Theorem",
+   "says": "States existence of blowup sequence resolving an ideal on a smooth variety, commuting with smooth morphisms."
+  },
+  {
+   "id": "n3",
+   "name": "Kollar's Algorithm",
+   "says": "Describes three recursive rules (max-order, boundary-divisor, general) and dimension recursion ensuring termination."
+  },
+  {
+   "id": "n4",
+   "name": "Correctness Proof",
+   "says": "Explains induction over levels, certificates for centres, and key lemma on independence of maximal-contact hypersurface."
+  },
+  {
+   "id": "n5",
+   "name": "Extraction to Resolution",
+   "says": "Details how principalization sequence is converted into resolution tower by isolating frozen components."
+  },
+  {
+   "id": "n6",
+   "name": "Global Descent",
+   "says": "Explains how affine rule is glued to global rule using etale descent and graph embeddings."
+  },
+  {
+   "id": "n7",
+   "name": "ResolutionCharZero Library",
+   "says": "Standalone library proving Theorem H, containing 481 files and systematic renaming of main library concepts."
+  },
+  {
+   "id": "n8",
+   "name": "Main Library Copy",
+   "says": "Desingularization library copy, almost a subset of ResolutionCharZero, sharing blowup foundations."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "steps",
+   "of": "n1",
+   "steps": [
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6"
+   ],
+   "because": "The text is structured as a procedural proof, detailing the ordered rules of the algorithm, the step-by-step extraction of the resolution tower, and the sequential descent from affine to global cases."
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n7",
+     "n8"
+    ]
+   ],
+   "because": "A significant portion of the text is dedicated to mapping the standalone library's names and files to their counterparts in the main library, establishing that they are the same development under renaming."
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "The principalization theorem is proved by the Kollar algorithm."
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4",
+   "because": "The correctness of the algorithm is proved by induction and certificates."
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5",
+   "because": "Certificates are used in the extraction step to isolate frozen components."
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "The affine resolution is glued to a global rule via descent."
+  },
+  {
+   "letter": "bus",
+   "from": "n3",
+   "to": [
+    "n4"
+   ],
+   "because": "The algorithm's correctness is broken down into specification records and certificates."
+  }
+ ],
+ "glance": "A procedural proof of resolution of singularities, structured as an ordered sequence of algorithmic steps, with a parallel correspondence between two library implementations."
+}

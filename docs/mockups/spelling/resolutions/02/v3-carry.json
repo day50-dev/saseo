@@ -1,0 +1,35 @@
+{
+ "carry": [
+  {
+   "letter": "y",
+   "over": [
+    "The main theorems (A-M)",
+    "The deep roots (R1-R17)"
+   ],
+   "why": "The section's primary purpose is to demonstrate how a wide array of top-level theorems (A-M) are deduced from and rest upon a small set of deep, foundational theorems (R1-R17)."
+  }
+ ],
+ "main": [
+  {
+   "name": "Conventions and Definitions",
+   "says": "Defines blowups, regularity, snc, quasi-excellence, F-finiteness, and strict log resolution."
+  },
+  {
+   "name": "Main Theorems A-M",
+   "says": "States the top-layer results: resolution, semistable reduction, functoriality, and weak factorization."
+  },
+  {
+   "name": "Deep Roots R1-R17",
+   "says": "Identifies the closed theorems (e.g., relative resolution, local monomialization) that support the main results."
+  },
+  {
+   "name": "Deduction Chains",
+   "says": "Explains the logical steps reducing main theorems to deep roots, including hypothesis discharge."
+  },
+  {
+   "name": "Import Graph Analysis",
+   "says": "Shows the structural separation between the LogResolution and SemistableReduction cores via import closures."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: y.
