@@ -45,6 +45,8 @@ export function OutlineView(props: {
   onRetry: () => void;
   onRemove: () => void;
   onFocusCard: (id: string) => void;
+  /** A card explaining words on the map (selected, or a whole box from its +), with their box as context. */
+  onExplain?: (text: string, context: string, clientY: number) => void;
   /** For a linked page's map: the page's paragraphs, which its chunks are made of. */
   paras?: string[];
 }) {
@@ -188,7 +190,7 @@ export function OutlineView(props: {
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
         </p>
       )}
-      {item.spelled && <SpellingView spelling={item.spelled} />}
+      {item.spelled && <SpellingView spelling={item.spelled} onExplain={props.onExplain} />}
       {item.chunked?.paper && <PaperMapView map={item.chunked} lit={lit} onFocusCard={props.onFocusCard} />}
       {item.chunked && !item.chunked.paper && <ChunkMapView map={item.chunked} paras={props.paras ?? []} lit={lit} onFocusCard={props.onFocusCard} onHeight={() => {}} />}
       {o && (

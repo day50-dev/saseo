@@ -8,7 +8,12 @@ import { withMath } from "./MathText.tsx";
 
 const estimate = (text: string, perLine: number, lineH: number) => Math.ceil(Math.max(1, text.length) / perLine) * lineH;
 
-export function SpellingView({ spelling }: { spelling: Spelling }) {
+/**
+ * `onExplain`: a card explaining these words (selected in a box, or a whole box from its +), with the box
+ * they're in as their context; `clientY` is where on the screen they are.
+ */
+export function SpellingView({ spelling, onExplain }: { spelling: Spelling; onExplain?: (text: string, context: string, clientY: number) => void }) {
+  const [picked, setPicked] = useState<{ text: string; context: string; x: number; y: number; clientY: number } | null>(null);
   const byId = useMemo(() => new Map(spelling.nodes.map((n) => [n.id, n])), [spelling]);
   const [heights, setHeights] = useState<Record<string, number>>({});
   const [lineHeights, setLineHeights] = useState<Record<string, number>>({});
@@ -42,8 +47,27 @@ export function SpellingView({ spelling }: { spelling: Spelling }) {
     if (l) setLineHeights(l);
   });
 
+  const contextOf = (el: Element | null | undefined) => {
+    const id = el?.closest<HTMLElement>("[data-node], [data-line]");
+    const n = byId.get(id?.dataset.node ?? id?.dataset.line ?? "");
+    return n ? `${n.name}: ${n.says}` : "";
+  };
+  // Words selected in a box: offer to explain them, just under where they sit.
+  const onMouseUp = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest(".descend, .grow-btn")) return;
+    const sel = window.getSelection();
+    const text = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
+    const drawingEl = root.current?.querySelector<HTMLElement>(".sp-drawing");
+    const anchor = sel?.anchorNode instanceof Element ? sel.anchorNode : sel?.anchorNode?.parentElement;
+    if (!text || !drawingEl || !anchor || !drawingEl.contains(anchor)) return setPicked(null);
+    const r = sel!.getRangeAt(0).getBoundingClientRect();
+    const box = drawingEl.getBoundingClientRect();
+    const scale = box.width / drawingEl.offsetWidth || 1;
+    setPicked({ text: text.slice(0, 300), context: contextOf(anchor), x: (r.left - box.left) / scale, y: (r.bottom - box.top) / scale + 6, clientY: r.top });
+  };
+
   return (
-    <div className="sp-body" ref={root}>
+    <div className="sp-body" ref={root} onMouseUp={onExplain ? onMouseUp : undefined}>
       {spelling.glance && <p className="sp-glance">{withMath(spelling.glance)}</p>}
       <div className="sp-drawing" style={{ width: drawing.width, height: drawing.height }}>
         <svg className="sp-strokes" width={drawing.width} height={drawing.height} aria-hidden>
@@ -63,6 +87,18 @@ export function SpellingView({ spelling }: { spelling: Spelling }) {
           const node = byId.get(n.id)!;
           return (
             <div key={n.id} className="sp-node" data-node={n.id} style={{ left: n.x, top: n.y, width: BOX_W }}>
+              {onExplain && (
+                <button
+                  type="button"
+                  className="grow-btn sp-grow"
+                  title="Explain this"
+                  aria-label="Explain this"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => onExplain(node.name, node.says, (e.currentTarget as HTMLElement).getBoundingClientRect().top)}
+                >
+                  +
+                </button>
+              )}
               {n.when && <div className="sp-when">{n.when}</div>}
               <div className="sp-name">{withMath(node.name)}</div>
               {node.says && <div className="sp-says">{withMath(node.says)}</div>}
@@ -78,6 +114,23 @@ export function SpellingView({ spelling }: { spelling: Spelling }) {
             </div>
           );
         })}
+        {picked && onExplain && (
+          <button
+            type="button"
+            className="descend sp-explain"
+            style={{ left: picked.x, top: picked.y }}
+            onMouseDown={(e) => e.preventDefault()}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              const p = picked;
+              setPicked(null);
+              window.getSelection()?.removeAllRanges();
+              onExplain(p.text, p.context, p.clientY);
+            }}
+          >
+            Explain “{picked.text.length > 60 ? `${picked.text.slice(0, 60)}…` : picked.text}”
+          </button>
+        )}
       </div>
       {drawing.notDrawn.length > 0 && (
         <div className="sp-notdrawn small muted">

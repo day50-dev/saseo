@@ -1989,3 +1989,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-line { position: absolute; font-size: 12.5px; line-height: 1.35; }
 .sp-notdrawn { margin-top: 10px; }
 .sp-notdrawn ul { margin: 4px 0 0; padding-left: 18px; }
+.sp-node .sp-grow { position: absolute; top: 4px; right: 4px; }
+.sp-node { padding-right: 30px; }
+.sp-explain { position: absolute; z-index: 3; white-space: nowrap; }

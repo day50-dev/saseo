@@ -1199,6 +1199,21 @@ describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", 
     // Asked again, it's the same map.
     await p.locator(".map-it-btn", { hasText: "Its map" }).evaluate((b: HTMLElement) => b.click());
     assert.equal((await state("chnk0001")).filter((i) => i.kind === "outline").length, 1);
+    // A map is a card: words selected in a box are explained, with the box as context, beside the map.
+    await map.locator('.sp-node[data-node="n2"] .sp-says').evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el.firstChild!);
+      const sel = window.getSelection()!;
+      sel.removeAllRanges();
+      sel.addRange(r);
+      el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    });
+    await map.locator(".sp-explain").click();
+    const explained = await until(async () => (await state("chnk0001")).find((i) => i.kind === "card" && i.selection === "in the middle, from ten countries") as CardItem | undefined, 8000, "the card for the selected words");
+    assert.match(explained.context ?? "", /Plastic gathers in it/);
+    // And a box's + explains the box.
+    await map.locator('.sp-node[data-node="n1"] .sp-grow').click();
+    await until(async () => (await state("chnk0001")).find((i) => i.kind === "card" && i.selection === "Wind makes the gyre"), 8000, "the card for the box");
     if (process.env.SHOT) {
       await p.waitForTimeout(500);
       await p.screenshot({ path: process.env.SHOT });

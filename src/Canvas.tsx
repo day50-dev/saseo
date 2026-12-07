@@ -1778,11 +1778,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // ---- Descending from a card ----
 
-  const descend = async (parent: CardItem, selection: string, context: string, worldY: number, piece?: string) => {
+  const descend = async (parent: CardItem, selection: string, context: string, worldY: number, piece?: string, atX?: number) => {
     // Grow the same way as the branch: a card put left of, above or below its source sends its
-    // own descents further that way.
-    const dir = dirOf(parent);
-    const x = dir === "left" ? parent.x - GAP - CARD_WIDTH : dir === "right" ? parent.x + parent.w + GAP : parent.x;
+    // own descents further that way. Asked from a map, beside the map instead (atX).
+    const dir = atX !== undefined ? "right" : dirOf(parent);
+    const x = atX ?? (dir === "left" ? parent.x - GAP - CARD_WIDTH : dir === "right" ? parent.x + parent.w + GAP : parent.x);
     const vertical = dir === "below" ? parent.y + cardHeight(parent) + STACK_GAP * 2 : dir === "above" ? parent.y - STACK_GAP * 2 - PENDING_HEIGHT : null;
     const y = vertical === null ? slotY(x, Math.round(worldY - 20)) : dir === "below" ? slotY(x, Math.round(vertical)) : Math.round(vertical);
     const done = expect({ x, y, label: selection, parentId: parent.id, ...(piece ? { piece } : {}) });
@@ -1796,6 +1796,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     } finally {
       done();
     }
+  };
+
+  /**
+   * Explain words on a map, as on a card: a card from the map's source (its page's reading, or its PDF's),
+   * the box they're in as context, placed beside the map.
+   */
+  const explainOnMap = async (m: OutlineItem, text: string, context: string, clientY: number) => {
+    const source = byId.get(m.sourceId);
+    const reading = source?.kind === "card" ? source : cards.find((c) => c.origin?.kind === "page" && c.origin.doc === m.sourceId);
+    if (!reading) return setError("Couldn't find what this map is of.");
+    return descend(reading, text, [m.title, context].filter(Boolean).join(" — ").slice(0, 500), toWorld(0, clientY).y, undefined, m.x + (widths[m.id] ?? m.w) + GAP);
   };
 
   /** Shows a placeholder where a card is about to land, and returns a function that removes it. */
@@ -3131,6 +3142,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onRetry={() => void api.retryOutline(m.id).then(refresh, (e) => setError(`Couldn't map it: ${e}`))}
               onRemove={() => remove(m.id, "remove map")}
               onFocusCard={follow}
+              onExplain={(text, context, clientY) => void explainOnMap(m, text, context, clientY)}
               paras={m.unit === "para" ? pageParas(m.sourceId) : undefined}
             />
           ))}

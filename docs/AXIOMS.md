@@ -32,6 +32,10 @@ user settles something new of this weight, add it here, in their terms, with the
    The semantics are separate from the look, WYSIWYM as in LyX, notebooks, or early HTML: `<div class=important>`,
    never `<div class=bright-red>`. A theme may restyle; the meaning stays. (2026-11-21)
 
+2c. **A map is a card, a very sophisticated one.** Whatever a card offers, a map offers too: select words to
+   explain them, the + to grow from a piece, asking it questions. A map that can only be looked at is a
+   picture, not part of the canvas's way of working. (2026-12-07)
+
 3. **The canvas is a record.** Never rewrite what's on it; new context shapes only what comes next.
 
 ## The shape language
