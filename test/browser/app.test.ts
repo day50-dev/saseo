@@ -1142,23 +1142,30 @@ describe("F-MAP-SPINE: a paper's main result, the routes to it, opened a result 
   test("shows the main result over its routes, each line named; a route opens onto what it rests on; the rest is apart", async () => {
     const p = await open("/c/spne0001", 1600, 1000);
     const map = p.locator('[data-outline-id="smap"]');
-    await map.locator(".pm-layer").nth(1).waitFor();
-    const layer = (i: number) => map.locator(".pm-layer").nth(i).locator(".cm-title").allTextContents();
+    // The results at a depth of the tree: the main result, what it rests on, what that rests on.
+    const level = (d: number) => `.pm-spine > .pm-tree${" > .pm-kids > .pm-tree".repeat(d)}`;
+    const layer = (d: number) => map.locator(`${level(d)} > .pm-chunk .cm-title`).allTextContents();
+    await map.locator(level(1)).first().waitFor();
     assert.deepEqual(await layer(0), ["Theorem 1"]);
     assert.deepEqual(await layer(1), ["Theorem 14", "Theorem 22"]);
-    assert.equal(await map.locator(".pm-layer").count(), 2, "what the routes rest on starts folded");
+    assert.equal(await map.locator(level(2)).count(), 0, "what the routes rest on starts folded");
     assert.deepEqual((await map.locator(".pm-word").allTextContents()).sort(), ["direct proof", "homological proof"]);
     // The lines go up from each route into the main result.
     const t1 = (await map.locator('[data-chunk="Theorem 1"]').boundingBox())!;
     const t14 = (await map.locator('[data-chunk="Theorem 14"]').boundingBox())!;
     assert.ok(t14.y > t1.y + t1.height, "the route sits under the main result");
     await map.locator('[data-chunk="Theorem 14"] .pm-open', { hasText: "Rests on 1" }).click();
-    await map.locator(".pm-layer").nth(2).waitFor();
+    await map.locator(level(2)).first().waitFor();
     assert.deepEqual(await layer(2), ["Lemma 3"]);
-    assert.ok((await map.locator(".pm-word").allTextContents()).includes("used by"));
+    // Under the route that uses it, with a line up into it; only a route's line carries a word.
+    const l3 = (await map.locator('[data-chunk="Lemma 3"]').boundingBox())!;
+    const t14b = (await map.locator('[data-chunk="Theorem 14"]').boundingBox())!;
+    assert.ok(Math.abs(l3.x + l3.width / 2 - (t14b.x + t14b.width / 2)) < 4, "Lemma 3 is under Theorem 14");
+    assert.equal(await map.locator(".pm-line").count(), 3);
+    assert.deepEqual((await map.locator(".pm-word").allTextContents()).sort(), ["direct proof", "homological proof"]);
     assert.match((await map.locator('[data-chunk="Lemma 3"] .cm-from').textContent())!, /proved 2 ways/);
     await map.locator('[data-chunk="Theorem 14"] .pm-open', { hasText: "Fold" }).click();
-    await until(async () => (await map.locator(".pm-layer").count()) === 2, 3000, "folded again");
+    await until(async () => (await map.locator(level(2)).count()) === 0, 3000, "folded again");
     // The prose around it, and what the paper doesn't tie to the main result, apart and without lines.
     assert.deepEqual(await map.locator(".facet-why .pm-alone .cm-title").allTextContents(), ["Statement of AI use"]);
     assert.match((await map.locator(".pm-off > summary").textContent())!, /1 more statement/);
@@ -1166,7 +1173,7 @@ describe("F-MAP-SPINE: a paper's main result, the routes to it, opened a result 
       await map.locator('[data-chunk="Theorem 14"] .pm-open').click();
       await p.evaluate(() => localStorage.setItem("librarian.view.spne0001", JSON.stringify({ x: -380, y: 0, scale: 0.7 })));
       await p.reload();
-      await p.locator(".pm-layer").first().waitFor();
+      await p.locator(".pm-tree").first().waitFor();
       await p.waitForTimeout(500);
       await p.screenshot({ path: process.env.SHOT });
     }

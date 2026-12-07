@@ -127,6 +127,19 @@ export function PaperMapView(props: {
     );
   };
 
+  // A result, and under it, side by side, what it rests on: each in a column of its own, so lines stay short.
+  const tree = (id: string): React.ReactNode => {
+    const c = byId.get(id);
+    if (!c) return null;
+    const under = spine?.kids.get(id) ?? [];
+    return (
+      <div key={id} className="pm-tree">
+        {chunk(c)}
+        {under.length > 0 && <div className="pm-kids">{under.map(tree)}</div>}
+      </div>
+    );
+  };
+
   return (
     <div className="cm-body pm-body">
       <div className="cm-what facet-what">
@@ -139,12 +152,14 @@ export function PaperMapView(props: {
       {layers.length > 0 ? (
         <div className="pm-section facet-parts">
           <div className="sem-cat">{spine ? "Its main result, and what it rests on" : "What rests on what"}</div>
-          <div className="pm-graph" ref={graph}>
-            {layers.map((row, r) => (
-              <div key={r} className="pm-layer">
-                {row.map((id) => byId.get(id) && chunk(byId.get(id)!))}
-              </div>
-            ))}
+          <div className={`pm-graph${spine ? " pm-spine" : ""}`} ref={graph}>
+            {spine
+              ? tree(map.main!)
+              : layers.map((row, r) => (
+                  <div key={r} className="pm-layer">
+                    {row.map((id) => byId.get(id) && chunk(byId.get(id)!))}
+                  </div>
+                ))}
             <svg className="ol-lines">
               {lines.map((l, i) => (
                 <g key={i}>
@@ -153,11 +168,14 @@ export function PaperMapView(props: {
                 </g>
               ))}
             </svg>
-            {lines.map((l, i) => (
-              <span key={i} className={`pm-word${l.contrast ? " vs" : ""}`} style={{ left: l.x, top: l.y }} title={l.why}>
-                {l.word}
-              </span>
-            ))}
+            {lines.map(
+              (l, i) =>
+                l.word && (
+                  <span key={i} className={`pm-word${l.contrast ? " vs" : ""}`} style={{ left: l.x, top: l.y }} title={l.why}>
+                    {l.word}
+                  </span>
+                ),
+            )}
           </div>
         </div>
       ) : (

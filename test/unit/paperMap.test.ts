@@ -95,5 +95,7 @@ test("a paper's spine: its main result, the routes to it, and what each rests on
   const open = spineView(map, new Set(["T14"]));
   assert.deepEqual(open.layers, [["T1"], ["T14", "T22"], ["L3", "L10"]]);
   assert.equal(open.folded.get("T14"), 0);
-  assert.ok(open.edges.some((e) => e.used === "L3" && e.by === "T14" && e.word === "used by"));
+  assert.ok(open.edges.some((e) => e.used === "L3" && e.by === "T14" && e.word === ""), "a plain use needs no word: the arrow says it");
+  assert.deepEqual(open.kids.get("T1"), ["T14", "T22"]);
+  assert.deepEqual(open.kids.get("T14"), ["L3", "L10"]);
 });
