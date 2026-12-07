@@ -27,6 +27,13 @@ user settles something new of this weight, add it here, in their terms, with the
    marks do (a stroke is 1, a crook 5, a crossbar 10, a circle 40, so 53 is a circle, a crossbar and three
    strokes) or the way Hangul letters stack into a syllable. Category, Path, Bifurcation and Procedure are
    spellings, not letters. (2026-12-07)
+5a. **Literacy, not decoding.** Because it's a real grammar, it gets what grammar gives people: chunking and the
+   rest of how humans learn a language. A fluent writer doesn't think about the strokes of a letter, or the
+   letters, or even the words, but about constructs and concepts, and the rest flows mechanically. Readers gain
+   literacy in this the same way, so that a fork meeting in a Y reads at once as "two ways to one end". That only
+   works if every letter and every common spelling looks the same every time: each inconsistency breaks the
+   chunking. (2026-12-07)
+
 6. **Small, learnable at a sitting.** The Dima marks take five minutes and Hangul an afternoon. Roughly 7 to 17
    letters, wherever the test in [SHAPES.md](SHAPES.md) settles it; never forty diagram types. (2026-12-07)
 7. **Only catalogued letters are drawn.** The catalog is [SHAPES.md](SHAPES.md). A letter that's needed but not
