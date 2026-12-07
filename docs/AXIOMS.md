@@ -1,0 +1,68 @@
+# Axioms
+
+Settled positions, each won the hard way. They hold unless the user changes them. Don't re-argue them, don't
+quietly drift from them, and read them before any work on maps, shapes, explanations or the canvas. When the
+user settles something new of this weight, add it here, in their terms, with the date.
+
+## What Saseo is
+
+1. **For the person lost after a jargon-heavy lecture.** It's a research assistant, not a grader: it names what
+   they're doing and never hands down ✓/✗ verdicts.
+2. **The ontology is in the drawing; the canvas is epistemology.** Mind-map tools give boxes and lines that mean
+   only "related", with all the meaning in the words. In Saseo the mapping itself says what kind of thing each
+   piece is and how it relates. Working the canvas (growing, descending, zooming out, checking against sources,
+   keeping the record) is how someone comes to know a thing. (2026-12-07)
+3. **The canvas is a record.** Never rewrite what's on it; new context shapes only what comes next.
+
+## The shape language
+
+4. **The shapes are a hard semantic language,** as real as the letter "U": each means one thing and looks one
+   way, everywhere. They are the innovation, not decoration, and not free-spirited lines. (2026-12-07)
+5. **An alphabet of primitives, combined by rule.** Letters stack into composites the way the Dima millers'
+   marks do (a stroke is 1, a crook 5, a crossbar 10, a circle 40, so 53 is a circle, a crossbar and three
+   strokes) or the way Hangul letters stack into a syllable. Category, Path, Bifurcation and Procedure are
+   spellings, not letters. (2026-12-07)
+6. **Small, learnable at a sitting.** The Dima marks take five minutes and Hangul an afternoon. Roughly 7 to 17
+   letters, wherever the test in [SHAPES.md](SHAPES.md) settles it; never forty diagram types. (2026-12-07)
+7. **Only catalogued letters are drawn.** The catalog is [SHAPES.md](SHAPES.md). A letter that's needed but not
+   yet designed is a hole: listed as a placeholder, drawn nowhere. A new letter is designed, purposed, tested
+   and listed first, by the user's decision. Never improvised in a drawing. (2026-12-07)
+8. **Shapes, not words.** Relations are shown by shape and position, never by words written on lines. The one
+   exception is a Label, which names a connection ("Two ways", "5 steps"). (2026-12-06)
+9. **Shapes are free to use; documents aren't.** Shapes can't be copyrighted, which is why we build on them. The
+   VizShapes deck that describes them belongs to someone else and is never kept in this repository. (2026-12-07)
+
+## Representing content
+
+10. **The content's own structure, never a template.** Everything has a structure, but not an orthodox one
+    imposed on it. Ask openly what the topics are, how they connect and how that's best shown, then say it in
+    the letters. If a map would look the same for a different source, it's a template, and it's wrong.
+    (2026-12-06)
+11. **Ideas, not enumerations.** People ask what a thing is, what its parts are and how they connect, not for
+    every lemma in a list to scroll through. A paper's numbered statements are raw material, never a map's
+    units. (2026-12-06)
+12. **Different structures look different at a glance.** The Krebs cycle must not look like the breakup of
+    Yugoslavia. Seen from far back, a canvas should let someone say "that's probably math", or tell which
+    teaching task it's doing, the way a radical (偏旁) gives a Chinese character's category before the word is
+    read. Today's oblong boxes with lines fall far short, as if the language had one word. (2026-12-07)
+13. **Find the carrying shape first.** Each piece has one or two letters that carry it (a fork, an axis, a
+    correspondence, a return), the way a radical carries a character. Spell the rest on that skeleton.
+    (2026-12-07, from testing)
+
+## Scale
+
+14. **Views at different scales show different features, like cartography.** A zoomed-out map isn't the same
+    map shrunk: a continent map shows coasts and countries, not the entrance to 34 5th Street. A work has views
+    at roughly 100,000, 10,000, 1,000, 100 and 10 words; maybe only three are truly distinct. Each view picks
+    its own features from the same alphabet. Street-level detail at continent scale is the failure.
+    (2026-12-07)
+15. **The target is substantive work.** Articles, academic papers and math papers around 10,000 words come
+    first. Short stories may underperform. Monographs and theses (80,000 to 100,000 words) are built by
+    composition: spell each chapter, then spell the whole from the chapters. (2026-12-07)
+
+## How to work
+
+16. **Mock up by hand on a real source before building,** and get the user's yes. Rigor about faithfulness is
+    not the goal; showing the content is. (2026-12-06)
+17. **Stop when told, and back up when asked "what is my objective".** Re-derive the goal from the user's words,
+    not from the momentum of the work in progress. (2026-12-06)
