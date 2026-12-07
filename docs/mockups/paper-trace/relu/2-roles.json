@@ -1,0 +1,1012 @@
+[
+ {
+  "id": "u1",
+  "role": "claim",
+  "about": "Every deep network has two layer equivalent"
+ },
+ {
+  "id": "u2",
+  "role": "motivation",
+  "about": "Why study neural network capabilities"
+ },
+ {
+  "id": "u3",
+  "role": "background",
+  "about": "Depth versus one layer approximation"
+ },
+ {
+  "id": "u4",
+  "role": "related work",
+  "about": "Prior depth studies and open question"
+ },
+ {
+  "id": "u5",
+  "role": "definition",
+  "about": "Defines neural network layers"
+ },
+ {
+  "id": "u6",
+  "role": "definition",
+  "about": "Explains affine maps and activation"
+ },
+ {
+  "id": "u7",
+  "role": "background",
+  "about": "Such networks compute piecewise linear functions"
+ },
+ {
+  "id": "u8",
+  "role": "definition",
+  "about": "Defines function classes and inclusions"
+ },
+ {
+  "id": "u9",
+  "role": "remark",
+  "about": "States coefficient field assumptions"
+ },
+ {
+  "id": "u10",
+  "role": "overview",
+  "about": "Main goal and key prior result"
+ },
+ {
+  "id": "u11",
+  "role": "related work",
+  "about": "Every piecewise linear function uses maximum"
+ },
+ {
+  "id": "u12",
+  "role": "related work",
+  "about": "Explains affine pieces and simplex proof"
+ },
+ {
+  "id": "u13",
+  "role": "related work",
+  "about": "Known strict inclusions and upper bound"
+ },
+ {
+  "id": "u14",
+  "role": "related work",
+  "about": "Logarithmic depth conjecture for maximum"
+ },
+ {
+  "id": "u15",
+  "role": "related work",
+  "about": "Integer case validates logarithmic conjecture"
+ },
+ {
+  "id": "u16",
+  "role": "related work",
+  "about": "Extends integer lower bounds to rings"
+ },
+ {
+  "id": "u17",
+  "role": "related work",
+  "about": "Special network lower bounds"
+ },
+ {
+  "id": "u18",
+  "role": "related work",
+  "about": "Recent result disproves conjecture"
+ },
+ {
+  "id": "u19",
+  "role": "related work",
+  "about": "Gives improved logarithmic depth bound"
+ },
+ {
+  "id": "u20",
+  "role": "related work",
+  "about": "Computer search finds two layer example"
+ },
+ {
+  "id": "u21",
+  "role": "claim",
+  "about": "improved asymptotic bound for maximum function"
+ },
+ {
+  "id": "u22",
+  "role": "claim",
+  "about": "depth hierarchy collapses to second level"
+ },
+ {
+  "id": "u23",
+  "role": "claim",
+  "about": "maximum equals two layer class"
+ },
+ {
+  "id": "u24",
+  "role": "example",
+  "about": "illustrates depth hierarchy collapse"
+ },
+ {
+  "id": "u25",
+  "role": "step",
+  "about": "suffices to prove two layer inclusion"
+ },
+ {
+  "id": "u26",
+  "role": "overview",
+  "about": "two proofs abstract and concrete"
+ },
+ {
+  "id": "u27",
+  "role": "remark",
+  "about": "precision limits for two layer maximum"
+ },
+ {
+  "id": "u28",
+  "role": "background",
+  "about": "zero biases and maximum gates"
+ },
+ {
+  "id": "u29",
+  "role": "background",
+  "about": "duality between maximum networks and simplex"
+ },
+ {
+  "id": "u30",
+  "role": "background",
+  "about": "one and two layer polytopes"
+ },
+ {
+  "id": "u31",
+  "role": "definition",
+  "about": "defines paramid and support function"
+ },
+ {
+  "id": "u32",
+  "role": "definition",
+  "about": "support function formula for paramid"
+ },
+ {
+  "id": "u33",
+  "role": "claim",
+  "about": "two layer class spanned by paramids"
+ },
+ {
+  "id": "u34",
+  "role": "example",
+  "about": "shows a paramid pyramid"
+ },
+ {
+  "id": "u35",
+  "role": "definition",
+  "about": "defines lower dimensional functions"
+ },
+ {
+  "id": "u36",
+  "role": "step",
+  "about": "induction using lower dimensional remainder"
+ },
+ {
+  "id": "u37",
+  "role": "background",
+  "about": "subdivisions do not increase depth"
+ },
+ {
+  "id": "u38",
+  "role": "claim",
+  "about": "valuation formula for polytope unions"
+ },
+ {
+  "id": "u39",
+  "role": "remark",
+  "about": "empty polytope means zero"
+ },
+ {
+  "id": "u40",
+  "role": "overview",
+  "about": "goal build simplex with paramids"
+ },
+ {
+  "id": "u41",
+  "role": "motivation",
+  "about": "Intuition for filling simplex boundaries"
+ },
+ {
+  "id": "u42",
+  "role": "background",
+  "about": "Basic chain complex ideas"
+ },
+ {
+  "id": "u43",
+  "role": "definition",
+  "about": "Homology as cycles modulo boundaries"
+ },
+ {
+  "id": "u44",
+  "role": "definition",
+  "about": "Cycles, boundaries, and homology meaning"
+ },
+ {
+  "id": "u45",
+  "role": "definition",
+  "about": "Main polytope chain complex and injectivity"
+ },
+ {
+  "id": "u46",
+  "role": "definition",
+  "about": "Paramid subcomplex and induction question"
+ },
+ {
+  "id": "u47",
+  "role": "definition",
+  "about": "Parallelepiped complex and coning map"
+ },
+ {
+  "id": "u48",
+  "role": "step",
+  "about": "Inductive construction using copies and filling"
+ },
+ {
+  "id": "u49",
+  "role": "step",
+  "about": "Injectivity gives desired simplex"
+ },
+ {
+  "id": "u50",
+  "role": "claim",
+  "about": "Boundaries satisfy augmentation condition"
+ },
+ {
+  "id": "u51",
+  "role": "example",
+  "about": "Triangle fails augmentation property"
+ },
+ {
+  "id": "u52",
+  "role": "claim",
+  "about": "Augmentation condition is only obstruction"
+ },
+ {
+  "id": "u53",
+  "role": "example",
+  "about": "Hexagon example shows filling method"
+ },
+ {
+  "id": "u54",
+  "role": "example",
+  "about": "Hexagon has augmentation property"
+ },
+ {
+  "id": "u55",
+  "role": "proof",
+  "about": "General filling proof by edge directions"
+ },
+ {
+  "id": "u56",
+  "role": "step",
+  "about": "Facet copies may fail augmentation"
+ },
+ {
+  "id": "u57",
+  "role": "step",
+  "about": "Doubling map fixes augmentation condition"
+ },
+ {
+  "id": "u58",
+  "role": "step",
+  "about": "Scaling gives boundary of simplex"
+ },
+ {
+  "id": "u59",
+  "role": "step",
+  "about": "Filling yields required chain"
+ },
+ {
+  "id": "u60",
+  "role": "step",
+  "about": "Injectivity completes induction"
+ },
+ {
+  "id": "u61",
+  "role": "example",
+  "about": "Doubling map scales and subdivides shapes."
+ },
+ {
+  "id": "u62",
+  "role": "overview",
+  "about": "Direct proof builds a simplex from pieces."
+ },
+ {
+  "id": "u63",
+  "role": "step",
+  "about": "Only largest copies contribute to simplex."
+ },
+ {
+  "id": "u64",
+  "role": "step",
+  "about": "Rewrites shapes as pieces using cancellation."
+ },
+ {
+  "id": "u65",
+  "role": "step",
+  "about": "Cancellation leaves only special walking paths."
+ },
+ {
+  "id": "u66",
+  "role": "step",
+  "about": "Shows equivalent weighted sums for three cases."
+ },
+ {
+  "id": "u67",
+  "role": "example",
+  "about": "Illustrates pieces and shapes for three."
+ },
+ {
+  "id": "u68",
+  "role": "step",
+  "about": "Support functions reduce to simplex copies."
+ },
+ {
+  "id": "u69",
+  "role": "step",
+  "about": "Induction gives two layer representation of maximum."
+ },
+ {
+  "id": "u70",
+  "role": "remark",
+  "about": "Lean code for direct proof is provided."
+ },
+ {
+  "id": "u71",
+  "role": "related work",
+  "about": "Two other works prove same theorem."
+ },
+ {
+  "id": "u72",
+  "role": "remark",
+  "about": "Explains computer assistance used in paper."
+ },
+ {
+  "id": "u73",
+  "role": "remark",
+  "about": "Names computer models used for proof."
+ },
+ {
+  "id": "u74",
+  "role": "remark",
+  "about": "Authors designed strategy and models checked proofs."
+ },
+ {
+  "id": "u75",
+  "role": "remark",
+  "about": "Models proved key facts and map."
+ },
+ {
+  "id": "u76",
+  "role": "remark",
+  "about": "Claude helped develop direct proof content."
+ },
+ {
+  "id": "u77",
+  "role": "remark",
+  "about": "Authors set outline and models did calculations."
+ },
+ {
+  "id": "u78",
+  "role": "remark",
+  "about": "Models wrote proof in Lean language."
+ },
+ {
+  "id": "u79",
+  "role": "remark",
+  "about": "Models helped create figures from ideas."
+ },
+ {
+  "id": "u80",
+  "role": "acknowledgment",
+  "about": "Thanks community and funding sources."
+ },
+ {
+  "id": "u81",
+  "role": "definition",
+  "about": "Introduces chain complex of polytopes"
+ },
+ {
+  "id": "u82",
+  "role": "definition",
+  "about": "Defines vector space of polytope pairs"
+ },
+ {
+  "id": "u83",
+  "role": "definition",
+  "about": "Defines quotient removing translations and lower parts"
+ },
+ {
+  "id": "u84",
+  "role": "definition",
+  "about": "Defines chain groups from oriented subspaces"
+ },
+ {
+  "id": "u85",
+  "role": "definition",
+  "about": "Defines zero dimensional chain group"
+ },
+ {
+  "id": "u86",
+  "role": "definition",
+  "about": "Defines boundary map using faces"
+ },
+ {
+  "id": "u87",
+  "role": "definition",
+  "about": "Defines boundary for line segments"
+ },
+ {
+  "id": "u88",
+  "role": "step",
+  "about": "Checks linearity of boundary map"
+ },
+ {
+  "id": "u89",
+  "role": "step",
+  "about": "Checks boundary vanishes on relations"
+ },
+ {
+  "id": "u90",
+  "role": "proof",
+  "about": "Proves boundary squared is zero"
+ },
+ {
+  "id": "u91",
+  "role": "definition",
+  "about": "Defines paramid subcomplex and closure"
+ },
+ {
+  "id": "u92",
+  "role": "motivation",
+  "about": "States goal for simplex networks"
+ },
+ {
+  "id": "u93",
+  "role": "claim",
+  "about": "Announces top boundary one to one lemma"
+ },
+ {
+  "id": "u94",
+  "role": "claim",
+  "about": "States top boundary is one to one"
+ },
+ {
+  "id": "u95",
+  "role": "proof",
+  "about": "Begins proof of one to one lemma"
+ },
+ {
+  "id": "u96",
+  "role": "claim",
+  "about": "States face criterion for zero"
+ },
+ {
+  "id": "u97",
+  "role": "claim",
+  "about": "Explains subspace and translation setup"
+ },
+ {
+  "id": "u98",
+  "role": "proof",
+  "about": "Proves one to one from face criterion"
+ },
+ {
+  "id": "u99",
+  "role": "proof",
+  "about": "Proves one direction of criterion"
+ },
+ {
+  "id": "u100",
+  "role": "related work",
+  "about": "Recalls zero criterion and dilation"
+ },
+ {
+  "id": "u101",
+  "role": "example",
+  "about": "Example in two dimensions with shapes"
+ },
+ {
+  "id": "u102",
+  "role": "claim",
+  "about": "Group splits into degree pieces"
+ },
+ {
+  "id": "u103",
+  "role": "definition",
+  "about": "Defines map from polytopes to classes"
+ },
+ {
+  "id": "u104",
+  "role": "claim",
+  "about": "Map matches degree one exactly"
+ },
+ {
+  "id": "u105",
+  "role": "remark",
+  "about": "Maps keep degree pieces separate"
+ },
+ {
+  "id": "u106",
+  "role": "definition",
+  "about": "Defines maps between related spaces"
+ },
+ {
+  "id": "u107",
+  "role": "claim",
+  "about": "Kernel is higher degree pieces"
+ },
+ {
+  "id": "u108",
+  "role": "proof",
+  "about": "Proves kernel is higher degrees"
+ },
+ {
+  "id": "u109",
+  "role": "proof",
+  "about": "Proves one direction of a lemma"
+ },
+ {
+  "id": "u110",
+  "role": "definition",
+  "about": "Defines standard simplex and support function"
+ },
+ {
+  "id": "u111",
+  "role": "definition",
+  "about": "Defines grid from simplex edge directions"
+ },
+ {
+  "id": "u112",
+  "role": "definition",
+  "about": "Defines algebra from grid elements"
+ },
+ {
+  "id": "u113",
+  "role": "definition",
+  "about": "Defines chain of parallelepiped shapes"
+ },
+ {
+  "id": "u114",
+  "role": "definition",
+  "about": "Describes basic pieces as parallelepipeds"
+ },
+ {
+  "id": "u115",
+  "role": "definition",
+  "about": "Defines boundary rule for pieces"
+ },
+ {
+  "id": "u116",
+  "role": "remark",
+  "about": "Explains notation for removed entry"
+ },
+ {
+  "id": "u117",
+  "role": "definition",
+  "about": "Defines map to pyramid shapes"
+ },
+ {
+  "id": "u118",
+  "role": "definition",
+  "about": "Specifies map value and orientation"
+ },
+ {
+  "id": "u119",
+  "role": "claim",
+  "about": "Map is well defined"
+ },
+ {
+  "id": "u120",
+  "role": "proof",
+  "about": "Proves map is well defined"
+ },
+ {
+  "id": "u121",
+  "role": "claim",
+  "about": "Boundary map commutes with projection"
+ },
+ {
+  "id": "u122",
+  "role": "proof",
+  "about": "Checks nondegenerate and degenerate parallelepipeds"
+ },
+ {
+  "id": "u123",
+  "role": "overview",
+  "about": "Homology comes from relations among directions"
+ },
+ {
+  "id": "u124",
+  "role": "definition",
+  "about": "Defines free cover and its complex"
+ },
+ {
+  "id": "u125",
+  "role": "background",
+  "about": "Identifies complex with cubical chains"
+ },
+ {
+  "id": "u126",
+  "role": "step",
+  "about": "Quotient identifies translated parallelepipeds"
+ },
+ {
+  "id": "u127",
+  "role": "claim",
+  "about": "Generalizes quotient picture to any directions"
+ },
+ {
+  "id": "u128",
+  "role": "remark",
+  "about": "Free directions give point homology"
+ },
+ {
+  "id": "u129",
+  "role": "definition",
+  "about": "Defines translation quotient and augmentation"
+ },
+ {
+  "id": "u130",
+  "role": "claim",
+  "about": "Vanishing augmentation is necessary for boundaries"
+ },
+ {
+  "id": "u131",
+  "role": "claim",
+  "about": "Cycle boundary exactly when augmentation zero"
+ },
+ {
+  "id": "u132",
+  "role": "proof",
+  "about": "Proves sufficiency using free and extra directions"
+ },
+ {
+  "id": "u133",
+  "role": "overview",
+  "about": "Starts simplex filling construction"
+ },
+ {
+  "id": "u134",
+  "role": "step",
+  "about": "Begins realizing zero augmentation condition"
+ },
+ {
+  "id": "u135",
+  "role": "claim",
+  "about": "Adjusts cycle to zero augmentation"
+ },
+ {
+  "id": "u136",
+  "role": "proof",
+  "about": "Uses subdivision to adjust cycles"
+ },
+ {
+  "id": "u137",
+  "role": "claim",
+  "about": "Lifts simplex filling one dimension up"
+ },
+ {
+  "id": "u138",
+  "role": "proof",
+  "about": "Builds higher dimensional cycle from copies"
+ },
+ {
+  "id": "u139",
+  "role": "claim",
+  "about": "Simplex class lies in target group"
+ },
+ {
+  "id": "u140",
+  "role": "proof",
+  "about": "Proves by induction from base case"
+ },
+ {
+  "id": "u141",
+  "role": "overview",
+  "about": "direct combinatorial proof plan for maximum function"
+ },
+ {
+  "id": "u142",
+  "role": "definition",
+  "about": "basic notation for support and indicator functions"
+ },
+ {
+  "id": "u143",
+  "role": "definition",
+  "about": "standard simplex maximum function and zero plane"
+ },
+ {
+  "id": "u144",
+  "role": "definition",
+  "about": "lower dimensional equivalence and almost everywhere identities"
+ },
+ {
+  "id": "u145",
+  "role": "background",
+  "about": "valuation idea from indicator function relations"
+ },
+ {
+  "id": "u146",
+  "role": "claim",
+  "about": "indicator relations imply support function cancellation"
+ },
+ {
+  "id": "u147",
+  "role": "proof",
+  "about": "additivity proves the valuation lemma"
+ },
+ {
+  "id": "u148",
+  "role": "claim",
+  "about": "almost everywhere indicator relations give lower terms"
+ },
+ {
+  "id": "u149",
+  "role": "claim",
+  "about": "lower dimensional case vanishes modulo lower terms"
+ },
+ {
+  "id": "u150",
+  "role": "proof",
+  "about": "subdivision and lemma prove corollary"
+ },
+ {
+  "id": "u151",
+  "role": "definition",
+  "about": "shifted scaled simplex in zero sum plane"
+ },
+ {
+  "id": "u152",
+  "role": "definition",
+  "about": "sign defined regions inside shifted simplex"
+ },
+ {
+  "id": "u153",
+  "role": "claim",
+  "about": "regions form a unique subdivision"
+ },
+ {
+  "id": "u154",
+  "role": "overview",
+  "about": "compute region support functions via sums"
+ },
+ {
+  "id": "u155",
+  "role": "claim",
+  "about": "each region equals sum of simplices"
+ },
+ {
+  "id": "u156",
+  "role": "definition",
+  "about": "simplex notation for chosen coordinate sets"
+ },
+ {
+  "id": "u157",
+  "role": "proof",
+  "about": "slice comparison proves region sum formula"
+ },
+ {
+  "id": "u158",
+  "role": "claim",
+  "about": "region support functions vanish or match simplex"
+ },
+ {
+  "id": "u159",
+  "role": "proof",
+  "about": "additivity and translation prove support result"
+ },
+ {
+  "id": "u160",
+  "role": "definition",
+  "about": "paramids used to build simplex support"
+ },
+ {
+  "id": "u161",
+  "role": "definition",
+  "about": "defines a paramid set by inequalities"
+ },
+ {
+  "id": "u162",
+  "role": "definition",
+  "about": "defines cumulative coordinate sums"
+ },
+ {
+  "id": "u163",
+  "role": "claim",
+  "about": "each set is a paramid"
+ },
+ {
+  "id": "u164",
+  "role": "proof",
+  "about": "shows fixed slices are cubes"
+ },
+ {
+  "id": "u165",
+  "role": "overview",
+  "about": "introduces a counting argument"
+ },
+ {
+  "id": "u166",
+  "role": "claim",
+  "about": "gives signed sum value"
+ },
+ {
+  "id": "u167",
+  "role": "definition",
+  "about": "defines positive count and orderings"
+ },
+ {
+  "id": "u168",
+  "role": "proof",
+  "about": "proves the signed sum formula"
+ },
+ {
+  "id": "u169",
+  "role": "overview",
+  "about": "connects paramids to sign regions"
+ },
+ {
+  "id": "u170",
+  "role": "claim",
+  "about": "states identity between paramids and sign regions"
+ },
+ {
+  "id": "u171",
+  "role": "claim",
+  "about": "states a support function equality"
+ },
+ {
+  "id": "u172",
+  "role": "proof",
+  "about": "proves the replacement identity"
+ },
+ {
+  "id": "u173",
+  "role": "overview",
+  "about": "explains how theorem gives network"
+ },
+ {
+  "id": "u174",
+  "role": "claim",
+  "about": "states simplex as signed paramid sum"
+ },
+ {
+  "id": "u175",
+  "role": "proof",
+  "about": "proves final theorem and network"
+ },
+ {
+  "id": "u176",
+  "role": "overview",
+  "about": "introduces appendix results"
+ },
+ {
+  "id": "u177",
+  "role": "motivation",
+  "about": "motivates using paramids"
+ },
+ {
+  "id": "u178",
+  "role": "related work",
+  "about": "uses prior universality results"
+ },
+ {
+  "id": "u179",
+  "role": "definition",
+  "about": "defines antipodal map notation"
+ },
+ {
+  "id": "u180",
+  "role": "claim",
+  "about": "states a shape identity"
+ },
+ {
+  "id": "u181",
+  "role": "proof",
+  "about": "checks empty cases for lemma"
+ },
+ {
+  "id": "u182",
+  "role": "background",
+  "about": "identifies chain complex as Koszul complex"
+ },
+ {
+  "id": "u183",
+  "role": "definition",
+  "about": "defines Koszul complex and differential"
+ },
+ {
+  "id": "u184",
+  "role": "definition",
+  "about": "defines regular sequence and its meaning"
+ },
+ {
+  "id": "u185",
+  "role": "overview",
+  "about": "introduces known homology result"
+ },
+ {
+  "id": "u186",
+  "role": "claim",
+  "about": "states homology of Koszul complex"
+ },
+ {
+  "id": "u187",
+  "role": "step",
+  "about": "sets up doubling map action"
+ },
+ {
+  "id": "u188",
+  "role": "background",
+  "about": "recalls quotient and lift of map"
+ },
+ {
+  "id": "u189",
+  "role": "background",
+  "about": "describes covering space relationship"
+ },
+ {
+  "id": "u190",
+  "role": "step",
+  "about": "identifies lifted map as doubling"
+ },
+ {
+  "id": "u191",
+  "role": "step",
+  "about": "shows induced map doubles loops"
+ },
+ {
+  "id": "u192",
+  "role": "claim",
+  "about": "concludes doubling acts by powers"
+ },
+ {
+  "id": "u193",
+  "role": "proof",
+  "about": "gives alternative proof of lemma"
+ },
+ {
+  "id": "u194",
+  "role": "related work",
+  "about": "uses external result to prove lemma"
+ },
+ {
+  "id": "u195",
+  "role": "claim",
+  "about": "states piecewise linear decomposition criterion"
+ },
+ {
+  "id": "u196",
+  "role": "remark",
+  "about": "connects theorem to polytope characterization"
+ },
+ {
+  "id": "u197",
+  "role": "claim",
+  "about": "states homogeneous decomposition lemma"
+ },
+ {
+  "id": "u198",
+  "role": "proof",
+  "about": "proves homogeneous decomposition by constants"
+ },
+ {
+  "id": "u199",
+  "role": "claim",
+  "about": "states vanishing for nonhomogeneous flags"
+ },
+ {
+  "id": "u200",
+  "role": "claim",
+  "about": "states flag face normal lemma"
+ },
+ {
+  "id": "u201",
+  "role": "proof",
+  "about": "Proves a formula for the doubling map action."
+ },
+ {
+  "id": "u202",
+  "role": "proof",
+  "about": "Proves one direction of a polytope face lemma."
+ }
+]

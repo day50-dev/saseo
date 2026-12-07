@@ -1,0 +1,101 @@
+{
+ "groups": {
+  "g1": {
+   "ok": true,
+   "answer": "g1",
+   "quote": "two hidden layers"
+  },
+  "g2": {
+   "ok": true,
+   "answer": "g2",
+   "quote": "Both of the constructions we describe use a particular class of two-layer components we call paramids."
+  },
+  "g3": {
+   "ok": true,
+   "answer": "g3",
+   "quote": "This type of “boundary filling” question naturally suggests using the framework of chain complexes and homology."
+  },
+  "g4": {
+   "ok": true,
+   "answer": "g4",
+   "quote": "The second proof we present is based on building the simplex by directly constructing a family of paramids"
+  },
+  "g5": {
+   "ok": true,
+   "answer": "g5",
+   "quote": "We start by defining a chain complex"
+  },
+  "g6": {
+   "ok": false,
+   "answer": "g5",
+   "quote": "We define a chain complex \\(C_{\\bullet}^{n}\\) consisting of formal oriented parallelepipeds"
+  },
+  "g7": {
+   "ok": false,
+   "answer": "g4",
+   "quote": "In this part we give a direct combinatorial proof"
+  },
+  "g8": {
+   "ok": false,
+   "answer": "g2",
+   "quote": "Here we define the paramids that we use in our construction to express the support function of the simplex"
+  },
+  "g9": {
+   "ok": true,
+   "answer": "g9",
+   "quote": "Paramids correspond to an a priori very restricted type of two-layer computations."
+  },
+  "g10": {
+   "ok": true,
+   "answer": "g10",
+   "quote": "The role of depth"
+  },
+  "g11": {
+   "ok": true,
+   "answer": "g11",
+   "quote": "Here we describe the contribution of AI tools to the paper."
+  },
+  "g12": {
+   "ok": true,
+   "answer": "g12",
+   "quote": "The authors thank the members of the Neural Polytopes Zulip community."
+  }
+ },
+ "relations": [
+  {
+   "ok": false,
+   "answer": "B",
+   "quote": "Paramids are the simplest two-layer polytopes and are thus a natural starting point to understand two-layer computations."
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "quote": "We provide two proofs of the inclusion."
+  },
+  {
+   "ok": false,
+   "answer": "B",
+   "quote": "Proof that Lemma 4 implies Lemma 3."
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "quote": "It also follows from properties of the Koszul complex, see Section 9.2."
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "quote": "building the simplex by directly constructing a family of paramids whose indicator functions exhibit a combinatorial cancellation"
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "quote": "Applying Corollary 16 in \\(H_{0}\\) gives the support-function identity"
+  },
+  {
+   "ok": false,
+   "answer": "C",
+   "quote": "This establishes Theorem 1."
+  }
+ ]
+}
