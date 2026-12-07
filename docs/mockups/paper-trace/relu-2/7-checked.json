@@ -1,0 +1,64 @@
+{
+ "relations": [
+  {
+   "ok": false,
+   "answer": "B",
+   "votes": [
+    "B",
+    "B",
+    "B",
+    "A",
+    "B"
+   ],
+   "quote": "build the simplex using paramids"
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "C",
+    "A",
+    "A",
+    "A",
+    "A"
+   ],
+   "quote": "By Lemma 13, there is a cycle y in C_{n-1}^{n+1} such that rho(y)=d(Delta^{n+1})."
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "A",
+    "A",
+    "A",
+    "A",
+    "A"
+   ],
+   "quote": "We provide two proofs of the inclusion."
+  },
+  {
+   "ok": false,
+   "answer": "C",
+   "votes": [
+    "C",
+    "C",
+    "C",
+    "C",
+    "C"
+   ],
+   "quote": "This establishes Theorem 1."
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "A",
+    "A",
+    "A",
+    "A",
+    "A"
+   ],
+   "quote": "This establishes Theorem 1."
+  }
+ ]
+}

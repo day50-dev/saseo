@@ -7,9 +7,9 @@ import { join } from "node:path";
 const [dir, TITLE = "Paper"] = process.argv.slice(2);
 const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
 const units: { id: string; page: number }[] = read("1-units.json");
-const { groups } = read("3-groups.json") as { groups: { id: string; name: string; says: string; members: string[]; around?: boolean }[] };
-const rel = read("4-relations.json") as { what: string; why: string[]; lands: string; relations: { from: string; to: string; type: string; ways: string[] }[] };
-const checked = read("5-checked.json") as { relations: { ok: boolean }[] };
+const { groups } = read("5-merged.json") as { groups: { id: string; name: string; says: string; members: string[]; around?: boolean }[] };
+const rel = read("6-relations.json") as { what: string; why: string[]; lands: string; relations: { from: string; to: string; type: string; ways: string[] }[] };
+const checked = read("7-checked.json") as { relations: { ok: boolean }[] };
 
 const page = new Map(units.map((u) => [u.id, u.page]));
 const G = new Map(groups.map((g) => [g.id, g]));
@@ -63,9 +63,15 @@ const column = (id: string, x: number, y: number, w: number): number => {
   if (id === rel.lands) (tag(x, y, "Where it lands", HERE), (y += 30));
   let bottom = y + box(id, x, y, w);
   for (const n of next.get(id) ?? []) {
-    if (drawn.has(n)) continue;
+    if (n === rel.what && fork?.ways.includes(id)) continue; // the fork already says this way reaches it
     storyD(x + w / 2, bottom + 6, bottom + 40);
-    bottom = column(n, x, bottom + 46, w);
+    if (!drawn.has(n)) {
+      bottom = column(n, x, bottom + 46, w);
+      continue;
+    }
+    // Into a part drawn elsewhere on the map: a dashed stand-in for it, its name only.
+    s += `<rect x="${x}" y="${bottom + 46}" width="${w}" height="34" rx="3" fill="#fff" stroke="#8a877d" stroke-width="1.3" stroke-dasharray="5 4"/>` + T(x + 12, bottom + 68, G.get(n)!.name, { w: 700, size: 13, c: "#55544e" });
+    bottom += 80;
   }
   return bottom;
 };
@@ -101,17 +107,18 @@ if (fork) {
 }
 // What the paper's argument has that no confirmed relation ties in: apart, each with what's confirmed of it.
 const apart = groups.filter((g) => !g.around && !drawn.has(g.id));
-const roots = apart.filter((g) => !ok.some((r) => r.type !== "two ways" && r.to === g.id && apart.some((a) => a.id === r.from)));
+const tied = (id: string) => ok.some((r) => r.from === id || r.to === id || r.ways?.includes(id));
 let ay = 20;
 const AX = Math.max(right, wx + 420) + 70;
-if (roots.length) {
-  tag(AX, ay, "Not tied in by the check", HERE);
+for (const [label, gs] of [["More of the argument", apart.filter((g) => tied(g.id))], ["Not tied in by the check", apart.filter((g) => !tied(g.id))]] as const) {
+  const top = gs.filter((g) => !ok.some((r) => r.type !== "two ways" && r.to === g.id && gs.some((a) => a.id === r.from)));
+  if (!gs.length) continue;
+  tag(AX, ay, label, HERE);
   ay += 36;
-  for (const g of roots) if (!drawn.has(g.id)) ay = column(g.id, AX, ay, 280) + 24;
-  for (const g of apart) if (!drawn.has(g.id)) ay = column(g.id, AX, ay, 280) + 24;
+  for (const g of [...top, ...gs]) if (!drawn.has(g.id)) ay = column(g.id, AX, ay, 280) + 24;
 }
 // Around it: as facts down the left.
-const around = groups.filter((g) => g.around);
+const around = groups.filter((g) => g.around && !drawn.has(g.id));
 let fy = 20;
 if (around.length) {
   tag(20, fy, "Around it", HERE);

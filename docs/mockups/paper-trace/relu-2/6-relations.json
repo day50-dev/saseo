@@ -1,0 +1,424 @@
+{
+ "sentences": [
+  {
+   "id": "u10.2",
+   "unit": "u10",
+   "group": "g1",
+   "text": "Wang and Sun [wang2005generalization] identified a key structural result; see also [16, bakaev2026better] for alternative, more geometric proofs."
+  },
+  {
+   "id": "u22.1",
+   "unit": "u22",
+   "group": "g1",
+   "text": "Our main result is that the entire depth hierarchy collapses to the second level, which is optimal by [mukherjee2017lower]."
+  },
+  {
+   "id": "u26.1",
+   "unit": "u26",
+   "group": "g1",
+   "text": "We provide two proofs of the inclusion."
+  },
+  {
+   "id": "u26.3",
+   "unit": "u26",
+   "group": "g1",
+   "text": "The second is concrete and is based on exact combinatorial cancellations."
+  },
+  {
+   "id": "u33.1",
+   "unit": "u33",
+   "group": "g2",
+   "text": "Paramids are the simplest two-layer polytopes and are thus a natural starting point to understand two-layer computations."
+  },
+  {
+   "id": "u40.1",
+   "unit": "u40",
+   "group": "g2",
+   "text": "Our new goal is thus to build the simplex using paramids modulo sums of lower dimensional pieces."
+  },
+  {
+   "id": "u40.4",
+   "unit": "u40",
+   "group": "g2",
+   "text": "The second construction is based on a direct inclusion-exclusion formula."
+  },
+  {
+   "id": "u50.3",
+   "unit": "u50",
+   "group": "g3",
+   "text": "Every boundary \\(x\\) in \\(C_{\\bullet}\\) satisfies the augmentation condition, which says that \\(x\\) becomes \\(0\\) if we work modulo translations, because pairs of opposite faces of a parallelepiped give sign-reversed translates of each other after taking the boundary."
+  },
+  {
+   "id": "u62.1",
+   "unit": "u62",
+   "group": "g4",
+   "text": "The second proof we present is based on building the simplex by directly constructing a family of paramids whose indicator functions exhibit a combinatorial cancellation when being summed up."
+  },
+  {
+   "id": "u64.3",
+   "unit": "u64",
+   "group": "g4",
+   "text": "By the valuation property (Corollary 16, which is an extension of Lemma 2), the resulting identity of indicator functions translates to an identity of support functions, allowing to represent a positive multiple of \\(h_{\\Delta}\\) in terms of the \\(h_{P_{A}}\\) and therefore also in terms of support functions of paramids."
+  },
+  {
+   "id": "u71.1",
+   "unit": "u71",
+   "group": "g6",
+   "text": "We are aware of two concurrent works that establish proofs of Theorem 1."
+  },
+  {
+   "id": "u72.3",
+   "unit": "u72",
+   "group": "g7",
+   "text": "Our two proofs of Theorem 1 were initially developed separately by different groups of authors."
+  },
+  {
+   "id": "u74.2",
+   "unit": "u74",
+   "group": "g7",
+   "text": "The constructions of the chain complexes \\(P_{\\bullet}\\) and \\(\\Lambda_{\\bullet}\\), the idea to represent elements of \\(\\Lambda_{\\bullet}\\) as images of a coning map \\(\\rho:C_{\\bullet}\\rightarrow P_{\\bullet}\\), and the injectivity of the top boundary (Lemma 3) are all authors’ ideas."
+  },
+  {
+   "id": "u75.1",
+   "unit": "u75",
+   "group": "g7",
+   "text": "The largest contributions from AI are the proofs of Lemma 11 and the doubling map used to prove Lemma 12."
+  },
+  {
+   "id": "u75.2",
+   "unit": "u75",
+   "group": "g7",
+   "text": "The proof of Lemma 4 that appears in this paper is also due largely to AI, but another proof was previously known to the authors (see Section 9.5)."
+  },
+  {
+   "id": "u76.1",
+   "unit": "u76",
+   "group": "g7",
+   "text": "We used Claude Opus 5.5 extensively in developing the mathematical content of the combinatorial proof."
+  },
+  {
+   "id": "u77.4",
+   "unit": "u77",
+   "group": "g7",
+   "text": "Working interactively with the authors, the model implemented and carried out calculations in small dimensions, identified patterns in the resulting solutions and proposed the concrete constructions underlying Lemmas 20 and 21."
+  },
+  {
+   "id": "u78.1",
+   "unit": "u78",
+   "group": "g7",
+   "text": "As noted above, Claude Code using Opus 5.5 formalized the combinatorial proof in Lean from a preliminary draft of this paper, with minimal human intervention."
+  },
+  {
+   "id": "u93.1",
+   "unit": "u93",
+   "group": "g3",
+   "text": "The key property of \\(P_{\\bullet}^{n}\\) is the following lemma, which says that a top-dimensional polytope is uniquely defined by its boundary, modulo lower-dimensional terms."
+  },
+  {
+   "id": "u98.1",
+   "unit": "u98",
+   "group": "g3",
+   "text": "Proof that Lemma 4 implies Lemma 3."
+  },
+  {
+   "id": "u98.6",
+   "unit": "u98",
+   "group": "g3",
+   "text": "All these components are \\(0\\), so by Lemma 4, \\((X,Y)=0\\) in \\(\\widetilde{V}_{\\mathbb{Q}^{n}}\\), so \\(x=0\\). ∎ It remains to prove Lemma 4."
+  },
+  {
+   "id": "u100.2",
+   "unit": "u100",
+   "group": "g6",
+   "text": "([20], Theorem 1) An element \\(x\\in\\mathcal{B}_{S}\\) is \\(0\\) in \\(\\Pi_{S}\\) if and only if \\(\\text{Vol}_{S}(x)=0\\) and \\(h_{Q,v}(x)\\) is \\(0\\) in \\(\\Pi_{Q}\\) for every codimension \\(1\\) subspace \\(Q\\subseteq S\\) and \\(v\\in S\\setminus Q\\)."
+  },
+  {
+   "id": "u102.6",
+   "unit": "u102",
+   "group": "g3",
+   "text": "So the difference of a triangle and a rectangle of the same area is in \\(\\Pi_{\\mathbb{Q}^{2}}^{1}\\) (bottom)."
+  },
+  {
+   "id": "u103.3",
+   "unit": "u103",
+   "group": "g3",
+   "text": "When \\(n\\geq 1\\), Lemma 2 says that \\(\\xi\\) descends to a map \\(\\Pi_{S}\\rightarrow\\widetilde{V}_{S}\\)."
+  },
+  {
+   "id": "u103.4",
+   "unit": "u103",
+   "group": "g3",
+   "text": "In order to use Theorem 5, we need to understand \\(\\xi\\) better."
+  },
+  {
+   "id": "u104.5",
+   "unit": "u104",
+   "group": "g3",
+   "text": "Note that an element of \\(\\Pi_{S}^{i}\\) for \\(i<\\text{dim}(S)\\) has volume \\(0\\) because \\[k^{i}\\text{Vol}_{S}(x)=\\text{Vol}_{S}(k^{i}x)=\\text{Vol}_{S}(\\lambda_{k}(x))=k^{\\text{dim}(S)}\\text{Vol}_{S}(x).\\]"
+  },
+  {
+   "id": "u108.15",
+   "unit": "u108",
+   "group": "g3",
+   "text": "So by Theorem 5, \\(x=0\\) in \\(\\Pi_{S}\\). ∎"
+  },
+  {
+   "id": "u109.5",
+   "unit": "u109",
+   "group": "g3",
+   "text": "Since \\(h_{Q,v}(x)\\in\\Pi_{S}^{1}\\), we have \\(h_{Q,v}(x)=0\\) by Lemma 8."
+  },
+  {
+   "id": "u122.25",
+   "unit": "u122",
+   "group": "g3",
+   "text": "So by Lemma 2, the contributions from the positively-oriented pieces cancel with the contributions from the negatively-oriented pieces."
+  },
+  {
+   "id": "u123.5",
+   "unit": "u123",
+   "group": "g3",
+   "text": "It also follows from properties of the Koszul complex, see Section 9.2."
+  },
+  {
+   "id": "u130.1",
+   "unit": "u130",
+   "group": "g3",
+   "text": "Every boundary \\(x\\) in \\(C_{k}^{n}\\) has \\(\\varepsilon(x)=0\\) because opposite pairs of faces of a parallelepiped cancel after taking \\(\\varepsilon\\)."
+  },
+  {
+   "id": "u140.15",
+   "unit": "u140",
+   "group": "g3",
+   "text": "By Lemma 13, there is a cycle \\(y\\in C_{n-1}^{n+1}\\) such that \\(\\rho(y)=d(\\Delta^{n+1})\\)."
+  },
+  {
+   "id": "u140.16",
+   "unit": "u140",
+   "group": "g3",
+   "text": "By Lemma 12, there is some \\(y^{\\prime}\\) such that \\(\\rho(y^{\\prime})=\\rho(y)=d(\\Delta^{n+1})\\) and \\(\\varepsilon(y^{\\prime})=0\\)."
+  },
+  {
+   "id": "u140.17",
+   "unit": "u140",
+   "group": "g3",
+   "text": "So by Lemma 11, there is some \\(z\\in C_{n}^{n+1}\\) with \\(d(z)=y^{\\prime}\\) (so \\(d(z)\\) satisfies the face direction condition)."
+  },
+  {
+   "id": "u140.18",
+   "unit": "u140",
+   "group": "g3",
+   "text": "By Lemma 10, we have \\(d(\\rho(z))=\\rho(d(z))=\\rho(y^{\\prime})=d(\\Delta^{n+1})\\)."
+  },
+  {
+   "id": "u140.19",
+   "unit": "u140",
+   "group": "g3",
+   "text": "By Lemma 3, this means that \\(\\rho(z)=\\Delta^{n+1}\\). ∎"
+  },
+  {
+   "id": "u141.1",
+   "unit": "u141",
+   "group": "g5",
+   "text": "In this part we give a direct combinatorial proof of Theorem 1 that does not require homological algebra."
+  },
+  {
+   "id": "u141.2",
+   "unit": "u141",
+   "group": "g5",
+   "text": "We again proceed by induction on the arity of the maximum function \\(\\MAX_{n}\\), using a subdivision construction inspired by the proof of \\(\\MAX_{5}\\) in [3]."
+  },
+  {
+   "id": "u145.1",
+   "unit": "u145",
+   "group": "g5",
+   "text": "Lemma 2 implies an inclusion–exclusion formula for support functions of a polytope covered by polytopes used in [3] for expressing \\(\\MAX_{5}\\) with a two-hidden-layer ReLU network."
+  },
+  {
+   "id": "u159.2",
+   "unit": "u159",
+   "group": "g5",
+   "text": "By Lemma 17 and additivity of support functions under Minkowski sums, if \\(\\lvert A\\rvert\\leq n-2\\), then \\(h_{P_{A}}\\) is a sum of support functions of simplices of dimension at most \\(n-2\\) and therefore \\(h_{P_{A}}\\equiv 0\\)."
+  },
+  {
+   "id": "u160.1",
+   "unit": "u160",
+   "group": "g4",
+   "text": "Here we define the paramids that we use in our construction to express the support function of the simplex \\(\\Delta\\)."
+  },
+  {
+   "id": "u169.1",
+   "unit": "u169",
+   "group": "g4",
+   "text": "Summing over \\(v\\) now expresses a weighted sum of the sign regions \\(P_{A}\\) using paramids."
+  },
+  {
+   "id": "u172.4",
+   "unit": "u172",
+   "group": "g4",
+   "text": "If \\(\\min_{i}y_{i}<-1\\), the left-hand side vanishes by Lemma 20, and the right-hand side vanishes because every \\(P_{A}\\) is contained in \\(\\tilde{\\Delta}\\)."
+  },
+  {
+   "id": "u172.6",
+   "unit": "u172",
+   "group": "g4",
+   "text": "By Lemma 20, summing over \\(v\\) gives \\((-1)^{s-1}s!(n-1-s)!\\), where \\(s\\) is the number of positive coordinates of \\(y\\)."
+  },
+  {
+   "id": "u172.9",
+   "unit": "u172",
+   "group": "g4",
+   "text": "Applying Corollary 16 in \\(H_{0}\\) gives the support-function identity modulo \\(\\mathcal{L}_{n-2}\\). ∎"
+  },
+  {
+   "id": "u173.2",
+   "unit": "u173",
+   "group": "g4",
+   "text": "The support function of each paramid can be represented using two ReLU layers and by induction on \\(n\\) the lower-dimensional corrections terms also have a two-layer representation, therefore \\(\\MAX_{n}=h_{\\Delta}\\) also has one."
+  },
+  {
+   "id": "u175.3",
+   "unit": "u175",
+   "group": "g4",
+   "text": "By Corollary 18, only the support functions of \\(P_{A}\\) with \\(A=[n]\\setminus\\{j\\}\\) contribute modulo \\(\\mathcal{L}_{n-2}\\)."
+  },
+  {
+   "id": "u175.5",
+   "unit": "u175",
+   "group": "g4",
+   "text": "Therefore \\[\\sum_{v,\\pi,M}(-1)^{\\lvert M\\rvert}h_{{K_{v,\\pi,M}}}\\equiv n(-1)^{n-2}(n-1)!h_{\\Delta}=(-1)^{n}n!h_{\\Delta}.\\] ∎ This establishes Theorem 1."
+  },
+  {
+   "id": "u178.2",
+   "unit": "u178",
+   "group": "g6",
+   "text": "By [13, Propositions 9 and 10] and Lemma 2, such a polytope can be written in terms of polytopes of form \\(\\text{conv}(A\\cup B)\\) that are the join of two parallelepipeds \\(A\\) and \\(B\\) (i.e., \\(A\\) and \\(B\\) have disjoint affine hulls and their tangent spaces are transverse)."
+  },
+  {
+   "id": "u181.2",
+   "unit": "u181",
+   "group": "g3",
+   "text": "In this proof, we use the convention that a zero-dimensional point has a single \\((-1)\\)-dimensional facet, which is the empty set."
+  },
+  {
+   "id": "u181.23",
+   "unit": "u181",
+   "group": "g3",
+   "text": "By Lemma 4, this completes the proof. ∎ In particular, if \\(A\\) and \\(B\\) are zonotopes, then the class of \\(\\text{conv}(A\\cup B)\\) is, up to lower dimensional terms, equal to \\((-1)^{\\dim(A)}\\) times the class of \\(\\text{conv}(\\{0\\},B+\\alpha(A))\\)."
+  },
+  {
+   "id": "u181.26",
+   "unit": "u181",
+   "group": "g3",
+   "text": "Of course, this follows from Theorem 14 as well."
+  },
+  {
+   "id": "u193.2",
+   "unit": "u193",
+   "group": "g3",
+   "text": "An Alternative Proof of Lemma 11 \\(D_{\\bullet}^{n}\\) is a chain complex with boundary map \\(0\\)."
+  },
+  {
+   "id": "u193.11",
+   "unit": "u193",
+   "group": "g3",
+   "text": "This map is injective (this follows from functoriality of \\(\\bigwedge^{k}\\) and the fact that the inclusion \\(\\mathbb{Q}\\otimes G\\rightarrow\\mathbb{Q}\\otimes\\mathbb{Z}^{r}\\) is split injective), giving an alternate proof of Lemma 11."
+  },
+  {
+   "id": "u194.2",
+   "unit": "u194",
+   "group": "g6",
+   "text": "An Alternate Proof of Lemma 4 A result of Koutschan, Ponomarchuk, and Schicho [22] gives an exact condition for when a continuous piecewise linear function \\(f\\) in \\(n\\) inputs can be written as a linear combination of “lower-dimensional” functions."
+  },
+  {
+   "id": "u194.3",
+   "unit": "u194",
+   "group": "g6",
+   "text": "Here we show how to derive Lemma 4 from their result."
+  },
+  {
+   "id": "u195.2",
+   "unit": "u195",
+   "group": "g3",
+   "text": "([22], Theorem 1) Let \\(f:\\mathbb{R}^{n}\\rightarrow\\mathbb{R}\\) be a continuous piecewise linear function."
+  },
+  {
+   "id": "u196.2",
+   "unit": "u196",
+   "group": "g3",
+   "text": "So Theorem 25 is close to giving a characterization of \\(\\widetilde{V}_{S}\\)."
+  },
+  {
+   "id": "u202.6",
+   "unit": "u202",
+   "group": "g3",
+   "text": "By Theorem 25 and Lemmas 26 and 27, it is sufficient to show that, for any homogeneous flag \\(\\mathcal{H}=\\{H_{1},\\dots,H_{n}\\}\\), we have \\(\\Delta_{f}(\\mathcal{H})(0)=0\\)."
+  },
+  {
+   "id": "u202.11",
+   "unit": "u202",
+   "group": "g3",
+   "text": "By Lemma 28, we have \\(\\Delta_{f^{\\prime}}(\\mathcal{H}^{\\prime})(0)=\\Delta_{f}(\\mathcal{H})(0)\\), where \\(\\mathcal{H}^{\\prime}\\) is the flag obtained as in Lemma 28."
+  }
+ ],
+ "what": "g1",
+ "why": [
+  "g6"
+ ],
+ "lands": "g1",
+ "relations": [
+  {
+   "from": "g1",
+   "to": "g2",
+   "type": "leads to",
+   "ways": [],
+   "evidence": [
+    "u33.1",
+    "u40.1"
+   ]
+  },
+  {
+   "from": "g2",
+   "to": "g3",
+   "type": "built from",
+   "ways": [],
+   "evidence": [
+    "u50.3",
+    "u140.15",
+    "u140.19"
+   ]
+  },
+  {
+   "from": "g1",
+   "to": "g5",
+   "type": "two ways",
+   "ways": [
+    "g3",
+    "g5"
+   ],
+   "evidence": [
+    "u26.1",
+    "u141.1"
+   ]
+  },
+  {
+   "from": "g5",
+   "to": "g4",
+   "type": "leads to",
+   "ways": [],
+   "evidence": [
+    "u173.2",
+    "u175.5"
+   ]
+  },
+  {
+   "from": "g4",
+   "to": "g1",
+   "type": "leads to",
+   "ways": [],
+   "evidence": [
+    "u175.5"
+   ]
+  }
+ ]
+}

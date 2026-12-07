@@ -2,9 +2,11 @@
 //   1-units.json      the paper cut into addressed units (paragraphs, with section, page, statement)
 //   2-roles.json      what each unit does (motivation, definition, claim, step, proof, …) and its topic
 //   3-groups.json     units grouped into ideas (the map's parts), checked against embeddings and sections
-//   4-relations.json  relations between groups, each citing the paper's sentences as evidence
-//   5-checked.json    every label and relation checked against the passages it cites; unsupported ones cut
-//   map.html          the map drawn from what survived, and the trace under it
+//   4-group-checks.json  each group's passages, picked out among all groups by several votes
+//   5-merged.json     groups whose passages are taken for another group, merged into it and renamed
+//   6-relations.json  relations between the merged groups, each citing the paper's sentences as evidence
+//   7-checked.json    each relation checked against its sentences by several votes; unsupported ones cut
+//   trace.html        the whole trace (map.mts draws the map from these files)
 // Run: node --import tsx docs/mockups/paper-trace/trace.mts <pdftext.json> <title> <outdir>
 // A pass whose file exists is read back, not run again: delete a file to redo that pass and the ones after.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,7 +21,8 @@ const [, , SRC, TITLE, OUT] = process.argv;
 mkdirSync(OUT, { recursive: true });
 const d = JSON.parse(readFileSync(SRC, "utf8")) as { text: string; pageOf: number[] };
 const paras = paragraphs(d.text);
-const llm = (await loadConfig()).llm;
+// One call here can read the whole paper's sentences: it gets longer than the app's limit for a reply.
+const llm = { ...(await loadConfig()).llm, timeoutSeconds: 1800 };
 // Calls at once on the server: TRACE_N, 15 by default. Results keep the input's order.
 const N = Number(process.env.TRACE_N) || 15;
 async function pool<T, R>(items: T[], fn: (x: T, i: number) => Promise<R>): Promise<R[]> {
@@ -135,7 +138,7 @@ const roleOf = new Map(roles.map((r) => [r.id, r]));
 // ---- 3. Groups: units into the paper's ideas. The model groups; embeddings and sections check it.
 interface Group { id: string; name: string; says: string; members: string[]; around?: boolean }
 interface Grouping { groups: Group[]; unassigned: string[]; audit: { agree: number; of: number; disagree: { unit: string; in: string; nearer: string }[]; sectionsPerGroup: Record<string, string[]> } }
-const grouping = await pass<Grouping>("3-groups.json", async () => {
+const firstGrouping = await pass<Grouping>("3-groups.json", async () => {
   const lines = units.map((u) => {
     const r = roleOf.get(u.id)!;
     return `${u.id} [${u.section || "opening"}] (${r.role}${u.statement ? `, ${u.statement}` : u.proofOf ? `, proof of ${u.proofOf}` : ""}) ${r.about}${u.names.length ? ` — names ${u.names.join(", ")}` : ""}`;
@@ -167,6 +170,11 @@ Return JSON only:
     ...(g.around ? { around: true } : {}),
   })).filter((g) => g.name && g.members.length);
   const unassigned = units.map((u) => u.id).filter((id) => !seen.has(id));
+  return { groups, unassigned, audit: await audit(groups) };
+});
+
+// The grouping's check by embeddings: each unit's embedding, each group's centroid; a unit nearer another group's centroid disagrees.
+async function audit(groups: Group[]): Promise<Grouping["audit"]> {
   // The check: each unit's embedding, each group's centroid; a unit nearer another group's centroid disagrees.
   const vf = path.join(OUT, "3-embeddings.json");
   const vec = new Map<string, number[]>(existsSync(vf) ? Object.entries(JSON.parse(readFileSync(vf, "utf8")) as Record<string, number[]>) : []);
@@ -197,7 +205,79 @@ Return JSON only:
       else disagree.push({ unit: m, in: g.id, nearer: best });
     }
   const sectionsPerGroup = Object.fromEntries(groups.map((g) => [g.id, [...new Set(g.members.map((m) => unitById.get(m)!.section.split(" › ")[0] || "opening"))]]));
-  return { groups, unassigned, audit: { agree, of: agree + disagree.length, disagree, sectionsPerGroup } };
+  return { agree, of: agree + disagree.length, disagree, sectionsPerGroup };
+}
+
+// ---- 4. Each group checked, as a choice: its passages, among all the groups, must be picked out as it. Several votes.
+// A check that can be swayed by one reading isn't a check: K votes each, the most-picked part is the answer.
+const K = Number(process.env.TRACE_VOTES) || 5;
+interface Verdict { ok: boolean; quote: string; answer?: string; votes?: string[] }
+const majority = (xs: string[]) => {
+  const n = new Map<string, number>();
+  for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+};
+const groupChecks = await pass<Record<string, Verdict>>("4-group-checks.json", async () => {
+  const gs = firstGrouping.groups;
+  const listing = gs.map((g) => `${g.id}: ${g.name}: ${g.says}`).join("\n");
+  const asks = gs.flatMap((g) => Array.from({ length: K }, (_, k) => ({ g, k })));
+  const got = await pool(asks, async ({ g, k }) => {
+    // Each vote reads a different handful of the group's passages, so the vote is about the group, not one sample.
+    const step = Math.max(1, Math.floor(g.members.length / K));
+    const sample = Array.from({ length: Math.min(5, g.members.length) }, (_, i) => g.members[(k * step + i * Math.max(1, Math.floor(g.members.length / 5))) % g.members.length]);
+    const r = await chatJson<{ part?: string; quote?: string }>(llm, [
+      { role: "system", content: `Below are the parts of a paper, then some passages from it. Which one part are the passages about? Return JSON only: {"part": "g1", "quote": "the deciding words, at most 25, copied exactly"}` },
+      { role: "user", content: `Parts:\n${listing}\n\nPassages:\n${[...new Set(sample)].map((m) => brief(unitById.get(m)!, 600)).join("\n\n")}` },
+    ]).catch(() => ({ part: "", quote: "" }));
+    return { g: g.id, part: str(r.part, 8), quote: str(r.quote, 300) };
+  });
+  const out: Record<string, Verdict> = {};
+  for (const g of gs) {
+    const mine = got.filter((x) => x.g === g.id);
+    const answer = majority(mine.map((x) => x.part));
+    out[g.id] = { ok: answer === g.id, answer, votes: mine.map((x) => x.part), quote: mine.find((x) => x.part === answer)?.quote ?? "" };
+  }
+  log("group checks", Object.values(out).filter((v) => v.ok).length, "of", gs.length);
+  return out;
+});
+
+// ---- 5. Merged: a group the votes take for another is the same idea seen twice (an overview and its body, two halves of
+// a proof). It joins that group, and the joined group is named again from what it now holds.
+interface Merged extends Grouping { from: Record<string, string[]> }
+const grouping = await pass<Merged>("5-merged.json", async () => {
+  const gs = firstGrouping.groups;
+  const byId = new Map(gs.map((g) => [g.id, g]));
+  const root = new Map(gs.map((g) => [g.id, g.id]));
+  const find = (x: string): string => (root.get(x) === x ? x : find(root.get(x)!));
+  // Two groups whose passages are taken for each other in 2 or more votes, either way round, are one idea.
+  const crossed = new Map<string, number>();
+  for (const g of gs)
+    for (const v of groupChecks[g.id]?.votes ?? [])
+      if (v !== g.id && byId.has(v)) {
+        const k = [g.id, v].sort().join(" ");
+        crossed.set(k, (crossed.get(k) ?? 0) + 1);
+      }
+  for (const [k, n] of crossed) {
+    const [a, b] = k.split(" ").map((x) => byId.get(x)!);
+    if (n >= 2 && !a.around && !b.around) root.set(find(a.id), find(b.id));
+  }
+  const sets = new Map<string, Group[]>();
+  for (const g of gs) sets.set(find(g.id), [...(sets.get(find(g.id)) ?? []), g]);
+  const order = new Map(units.map((u, i) => [u.id, i]));
+  const joined = await pool([...sets.values()], async (parts) => {
+    const members = parts.flatMap((g) => g.members).sort((a, b) => order.get(a)! - order.get(b)!);
+    if (parts.length === 1) return { ...parts[0], members, was: [parts[0].id] };
+    const r = await chatJson<{ name?: string; says?: string }>(llm, [
+      { role: "system", content: `These parts of a paper are one idea. Name it as a newcomer would. Return JSON only: {"name": "2 to 6 plain words", "says": "at most 16 plain words: what this part is"}` },
+      { role: "user", content: parts.map((g) => `${g.name}: ${g.says}`).join("\n") },
+    ]).catch(() => ({ name: "", says: "" }));
+    return { id: "", name: str(r.name, 60) || parts[0].name, says: str(r.says, 160) || parts[0].says, members, was: parts.map((g) => g.id) };
+  });
+  joined.sort((a, b) => Number(!!a.around) - Number(!!b.around) || order.get(a.members[0])! - order.get(b.members[0])!);
+  const groups: Group[] = joined.map(({ was: _, ...g }, i) => ({ ...g, id: `g${i + 1}` }));
+  const from = Object.fromEntries(joined.map((g, i) => [`g${i + 1}`, g.was]));
+  log("merged", gs.length, "groups into", groups.length);
+  return { groups, unassigned: firstGrouping.unassigned, audit: await audit(groups), from };
 });
 const groupOf = new Map<string, string>();
 for (const g of grouping.groups) for (const m of g.members) groupOf.set(m, g.id);
@@ -210,7 +290,7 @@ interface Sentence { id: string; unit: string; group: string; text: string }
 interface Relation { from: string; to: string; type: string; ways?: string[]; evidence: string[] }
 interface Relating { sentences: Sentence[]; what: string; why: string[]; lands: string; relations: Relation[] }
 const CUE = /\b(reduc|equivalen|amounts to|so the|thus|therefore|hence|implies|follows from|because|based on|builds? on|we use|using|by (Lemma|Theorem|Corollary|Claim)|two (proofs|ways|approaches|constructions)|second proof|first proof|alternative|instead|in contrast|unlike|special case|generaliz|key|main result|our main)/i;
-const relating = await pass<Relating>("4-relations.json", async () => {
+const relating = await pass<Relating>("6-relations.json", async () => {
   const sentences: Sentence[] = [];
   const home = new Map<string, string>();
   for (const u of units) if (u.statement && !home.has(u.statement)) home.set(u.statement, groupOf.get(u.id) ?? "");
@@ -233,12 +313,14 @@ const relating = await pass<Relating>("4-relations.json", async () => {
 Say how the parts connect, citing the sentences that say so. Use only what the sentences state.
 
 Return JSON only:
-{"what": "the part that is the paper's main claim", "why": ["parts that say why the paper exists"], "lands": "the part where it ends up, or \\"\\"",
+{"what": "the part that is the paper's main claim", "why": ["parts that hold the question the paper answers"], "lands": "the part whose result the argument finishes on, or \\"\\"",
  "relations": [{"from": "g1", "to": "g2", "type": "leads to" | "built from" | "two ways" | "case of" | "contrasts", "ways": ["g3", "g4"], "evidence": ["u12.2", ...]}]}
 - "leads to": the paper's argument goes from one part to the next ("this reduces to", "so the question becomes", "is equivalent to").
 - "built from": "from" is used to build or prove "to" ("by Lemma 3", "using the construction").
 - "two ways": "ways" are separate routes the paper takes to the same "to" ("we give two proofs"); set "from" to the part they start from.
 - "case of", "contrasts": as said.
+- "why" is the question or gap the paper takes up, not a step of its argument. When the argument finishes by proving the
+  main claim, "lands" is the main claim's part.
 - Every relation cites at least one sentence id that states it. No sentence, no relation.`,
     },
     {
@@ -263,22 +345,12 @@ Return JSON only:
 log("relations", relating.relations.length, "what", relating.what, "lands", relating.lands);
 const sById = new Map(relating.sentences.map((s) => [s.id, s]));
 
-// ---- 5. Checked, as choices (a model asked "is this supported?" says no to nearly everything; asked to choose, it reads):
-// each group's own passages must be picked out as that group among all of them; each relation's sentences must state it.
-interface Verdict { ok: boolean; quote: string; answer?: string }
-interface Checked { groups: Record<string, Verdict>; relations: Verdict[] }
-const checked = await pass<Checked>("5-checked.json", async () => {
-  const listing = grouping.groups.map((g) => `${g.id}: ${g.name}: ${g.says}`).join("\n");
-  const groups: Record<string, Verdict> = {};
-  await pool(grouping.groups, async (g) => {
-    const sample = g.members.slice(0, 5).map((m) => brief(unitById.get(m)!, 600));
-    const r = await chatJson<{ part?: string; quote?: string }>(llm, [
-      { role: "system", content: `Below are the parts of a paper, then some passages from it. Which one part are the passages about? Return JSON only: {"part": "g1", "quote": "the deciding words, at most 25, copied exactly"}` },
-      { role: "user", content: `Parts:\n${listing}\n\nPassages:\n${sample.join("\n\n")}` },
-    ]).catch(() => ({ part: "", quote: "" }));
-    groups[g.id] = { ok: str(r.part, 8) === g.id, answer: str(r.part, 8), quote: str(r.quote, 300) };
-  });
-  const relations: Verdict[] = await pool(relating.relations, async (x) => {
+// ---- 7. Each relation checked, as a choice (a model asked "is this supported?" says no to nearly everything; asked to
+// choose, it reads): do its sentences state it? K votes each, the most-chosen answer stands.
+interface Checked { relations: Verdict[] }
+const checked = await pass<Checked>("7-checked.json", async () => {
+  const asks = relating.relations.flatMap((x, i) => Array.from({ length: K }, () => ({ x, i })));
+  const votes = await pool(asks, async ({ x, i }) => {
     const parts = [...new Set([x.from, x.to, ...(x.ways ?? [])].filter(Boolean))];
     const a =
       x.type === "two ways" ? `${(x.ways ?? []).join(" and ")} are separate ways to ${x.to}`
@@ -298,10 +370,15 @@ Return JSON only: {"answer": "A" | "B" | "C", "quote": "the deciding words, at m
       { role: "user", content: `Parts:\n${parts.map((p) => `${p}: ${gById.get(p)!.name}: ${gById.get(p)!.says}`).join("\n")}\n\nSentences:\n${x.evidence.map((e) => sById.get(e)!.text).join("\n")}` },
     ]).catch(() => ({ answer: "", quote: "" }));
     const ans = str(r.answer, 2).toUpperCase();
-    return { ok: ans === "A", answer: ans, quote: str(r.quote, 300) };
+    return { i, ans, quote: str(r.quote, 300) };
   });
-  log("checked", Object.values(groups).filter((v) => v.ok).length, "of", grouping.groups.length, "groups;", relations.filter((v) => v.ok).length, "of", relations.length, "relations");
-  return { groups, relations };
+  const relations: Verdict[] = relating.relations.map((_, i) => {
+    const mine = votes.filter((v) => v.i === i);
+    const answer = majority(mine.map((v) => v.ans));
+    return { ok: answer === "A", answer, votes: mine.map((v) => v.ans), quote: mine.find((v) => v.ans === answer)?.quote ?? "" };
+  });
+  log("checked", relations.filter((v) => v.ok).length, "of", relations.length, "relations");
+  return { relations };
 });
 
 // ---- 6. The map from what survived, and the whole trace under it.
@@ -319,12 +396,12 @@ table{border-collapse:collapse}td{padding:3px 8px;vertical-align:top;border-top:
 <p><b>Why:</b> ${relating.why.map(gname).join(", ") || "—"} &nbsp; <b>What:</b> ${gname(relating.what)} &nbsp; <b>Lands:</b> ${relating.lands ? gname(relating.lands) : "—"}</p>
 <table>${keptRel.map((r) => `<tr><td>${r.type === "two ways" ? `${(r.ways ?? []).map(gname).join(" | ")}` : gname(r.from)}</td><td><b>${esc(r.type)}</b></td><td>${gname(r.to)}</td><td class="muted">${r.evidence.join(", ")}</td></tr>`).join("")}</table>
 <h2>Groups, with their units</h2>
-${grouping.groups.map((g) => `<div class="g ${checked.groups[g.id]?.ok ? "" : "bad"}"><b>${g.id} ${esc(g.name)}</b>${g.around ? " <span class=muted>(around)</span>" : ""} — ${esc(g.says)}
-<div class="muted">sections: ${esc(grouping.audit.sectionsPerGroup[g.id].join(" · "))} · check: ${checked.groups[g.id]?.ok ? "its passages are picked out as this part" : `its passages were taken for ${checked.groups[g.id]?.answer || "none"}`} <span class="q">${esc(checked.groups[g.id]?.quote ?? "")}</span></div>
+${grouping.groups.map((g) => `<div class="g"><b>${g.id} ${esc(g.name)}</b>${g.around ? " <span class=muted>(around)</span>" : ""} — ${esc(g.says)}
+<div class="muted">sections: ${esc(grouping.audit.sectionsPerGroup[g.id].join(" · "))} · from: ${(grouping.from[g.id] ?? []).map((o) => `${o} ${esc(firstGrouping.groups.find((x) => x.id === o)?.name ?? "")} (votes: ${(groupChecks[o]?.votes ?? []).join(" ")})`).join(" + ")}</div>
 ${g.members.map((m) => { const u = unitById.get(m)!; const r = roleOf.get(m)!; const dis = grouping.audit.disagree.find((x) => x.unit === m); return `<div class="u">${m} p.${u.page} <b>${esc(r.role)}</b>${u.statement ? ` ${esc(u.statement)}` : u.proofOf ? ` proof of ${esc(u.proofOf)}` : ""} — ${esc(r.about)}${dis ? ` <span style="color:#c0392b">(embedding: nearer ${dis.nearer})</span>` : ""}</div>`; }).join("")}</div>`).join("")}
 ${grouping.unassigned.length ? `<p class="bad">Unassigned: ${grouping.unassigned.join(", ")}</p>` : ""}
 <h2>Relations, with their evidence</h2>
-${relating.relations.map((r, i) => `<div class="g ${checked.relations[i]?.ok ? "" : "bad"}"><b>${r.type === "two ways" ? (r.ways ?? []).map(gname).join(" and ") : gname(r.from)} — ${esc(r.type)} — ${gname(r.to)}</b> · ${checked.relations[i]?.ok ? "stated" : checked.relations[i]?.answer === "B" ? "connected, but not this way: not drawn" : "not stated: cut"}
+${relating.relations.map((r, i) => `<div class="g ${checked.relations[i]?.ok ? "" : "bad"}"><b>${r.type === "two ways" ? (r.ways ?? []).map(gname).join(" and ") : gname(r.from)} — ${esc(r.type)} — ${gname(r.to)}</b> · votes ${(checked.relations[i]?.votes ?? []).join(" ")} · ${checked.relations[i]?.ok ? "stated" : checked.relations[i]?.answer === "B" ? "connected, but not this way: not drawn" : "not stated: cut"}
 ${r.evidence.map((e) => `<div class="u">${e}: ${esc(sById.get(e)?.text ?? "")}</div>`).join("")}<div class="u q">${esc(checked.relations[i]?.quote ?? "")}</div></div>`).join("")}
 </main></body></html>`;
 writeFileSync(path.join(OUT, "trace.html"), html);

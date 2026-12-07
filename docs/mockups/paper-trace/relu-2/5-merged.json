@@ -1,0 +1,430 @@
+{
+ "groups": [
+  {
+   "id": "g1",
+   "name": "Main two-layer theorem",
+   "says": "States maximum function is two ReLU layers.",
+   "members": [
+    "u1",
+    "u2",
+    "u3",
+    "u5",
+    "u6",
+    "u7",
+    "u8",
+    "u9",
+    "u10",
+    "u21",
+    "u22",
+    "u23",
+    "u24",
+    "u25",
+    "u26",
+    "u27"
+   ]
+  },
+  {
+   "id": "g2",
+   "name": "Paramid simplex reformulation",
+   "says": "Turns two-layer maximum into signed paramid simplex.",
+   "members": [
+    "u28",
+    "u29",
+    "u30",
+    "u31",
+    "u32",
+    "u33",
+    "u34",
+    "u35",
+    "u36",
+    "u37",
+    "u38",
+    "u39",
+    "u40"
+   ]
+  },
+  {
+   "id": "g3",
+   "name": "Chain complexes fill simplex boundaries",
+   "says": "It builds polytope chain complexes to fill simplex boundaries.",
+   "members": [
+    "u41",
+    "u42",
+    "u43",
+    "u44",
+    "u45",
+    "u46",
+    "u47",
+    "u48",
+    "u49",
+    "u50",
+    "u51",
+    "u52",
+    "u53",
+    "u54",
+    "u55",
+    "u56",
+    "u57",
+    "u58",
+    "u59",
+    "u60",
+    "u61",
+    "u81",
+    "u82",
+    "u83",
+    "u84",
+    "u85",
+    "u86",
+    "u87",
+    "u88",
+    "u89",
+    "u90",
+    "u91",
+    "u92",
+    "u93",
+    "u94",
+    "u95",
+    "u96",
+    "u97",
+    "u98",
+    "u99",
+    "u101",
+    "u102",
+    "u103",
+    "u104",
+    "u105",
+    "u106",
+    "u107",
+    "u108",
+    "u109",
+    "u110",
+    "u111",
+    "u112",
+    "u113",
+    "u114",
+    "u115",
+    "u116",
+    "u117",
+    "u118",
+    "u119",
+    "u120",
+    "u121",
+    "u122",
+    "u123",
+    "u124",
+    "u125",
+    "u126",
+    "u127",
+    "u128",
+    "u129",
+    "u130",
+    "u131",
+    "u132",
+    "u133",
+    "u134",
+    "u135",
+    "u136",
+    "u137",
+    "u138",
+    "u139",
+    "u140",
+    "u176",
+    "u177",
+    "u179",
+    "u180",
+    "u181",
+    "u182",
+    "u183",
+    "u184",
+    "u185",
+    "u186",
+    "u187",
+    "u188",
+    "u189",
+    "u190",
+    "u191",
+    "u192",
+    "u193",
+    "u195",
+    "u196",
+    "u197",
+    "u198",
+    "u199",
+    "u200",
+    "u201",
+    "u202"
+   ]
+  },
+  {
+   "id": "g4",
+   "name": "Proof Strategy Overview",
+   "says": "Explains how to build the simplex and replace regions to finish the proof.",
+   "members": [
+    "u62",
+    "u63",
+    "u64",
+    "u65",
+    "u66",
+    "u67",
+    "u68",
+    "u69",
+    "u70",
+    "u160",
+    "u161",
+    "u162",
+    "u163",
+    "u164",
+    "u165",
+    "u166",
+    "u167",
+    "u168",
+    "u169",
+    "u170",
+    "u171",
+    "u172",
+    "u173",
+    "u174",
+    "u175"
+   ]
+  },
+  {
+   "id": "g5",
+   "name": "Direct valuations and subdivision",
+   "says": "Proves valuation cancellations and simplex region formulas.",
+   "members": [
+    "u141",
+    "u142",
+    "u143",
+    "u144",
+    "u145",
+    "u146",
+    "u147",
+    "u148",
+    "u149",
+    "u150",
+    "u151",
+    "u152",
+    "u153",
+    "u154",
+    "u155",
+    "u156",
+    "u157",
+    "u158",
+    "u159"
+   ]
+  },
+  {
+   "id": "g6",
+   "name": "Related work context",
+   "says": "Prior depth results and concurrent theorem context.",
+   "members": [
+    "u4",
+    "u11",
+    "u12",
+    "u13",
+    "u14",
+    "u15",
+    "u16",
+    "u17",
+    "u18",
+    "u19",
+    "u20",
+    "u71",
+    "u100",
+    "u178",
+    "u194"
+   ],
+   "around": true
+  },
+  {
+   "id": "g7",
+   "name": "AI use statement",
+   "says": "Describes computer assistance in proofs and code.",
+   "members": [
+    "u72",
+    "u73",
+    "u74",
+    "u75",
+    "u76",
+    "u77",
+    "u78",
+    "u79"
+   ],
+   "around": true
+  },
+  {
+   "id": "g8",
+   "name": "Acknowledgments",
+   "says": "Thanks contributors and funding sources.",
+   "members": [
+    "u80"
+   ],
+   "around": true
+  }
+ ],
+ "unassigned": [],
+ "audit": {
+  "agree": 183,
+  "of": 202,
+  "disagree": [
+   {
+    "unit": "u10",
+    "in": "g1",
+    "nearer": "g6"
+   },
+   {
+    "unit": "u21",
+    "in": "g1",
+    "nearer": "g6"
+   },
+   {
+    "unit": "u26",
+    "in": "g1",
+    "nearer": "g3"
+   },
+   {
+    "unit": "u176",
+    "in": "g3",
+    "nearer": "g7"
+   },
+   {
+    "unit": "u177",
+    "in": "g3",
+    "nearer": "g4"
+   },
+   {
+    "unit": "u179",
+    "in": "g3",
+    "nearer": "g4"
+   },
+   {
+    "unit": "u180",
+    "in": "g3",
+    "nearer": "g4"
+   },
+   {
+    "unit": "u181",
+    "in": "g3",
+    "nearer": "g5"
+   },
+   {
+    "unit": "u195",
+    "in": "g3",
+    "nearer": "g5"
+   },
+   {
+    "unit": "u196",
+    "in": "g3",
+    "nearer": "g5"
+   },
+   {
+    "unit": "u197",
+    "in": "g3",
+    "nearer": "g5"
+   },
+   {
+    "unit": "u198",
+    "in": "g3",
+    "nearer": "g5"
+   },
+   {
+    "unit": "u70",
+    "in": "g4",
+    "nearer": "g7"
+   },
+   {
+    "unit": "u4",
+    "in": "g6",
+    "nearer": "g1"
+   },
+   {
+    "unit": "u12",
+    "in": "g6",
+    "nearer": "g5"
+   },
+   {
+    "unit": "u71",
+    "in": "g6",
+    "nearer": "g7"
+   },
+   {
+    "unit": "u100",
+    "in": "g6",
+    "nearer": "g3"
+   },
+   {
+    "unit": "u178",
+    "in": "g6",
+    "nearer": "g4"
+   },
+   {
+    "unit": "u194",
+    "in": "g6",
+    "nearer": "g5"
+   }
+  ],
+  "sectionsPerGroup": {
+   "g1": [
+    "Abstract.",
+    "1. Introduction"
+   ],
+   "g2": [
+    "1. Introduction"
+   ],
+   "g3": [
+    "1. Introduction",
+    "Part I A Homological Algebra Proof",
+    "Part II A Direct Combinatorial Proof"
+   ],
+   "g4": [
+    "1. Introduction",
+    "Part II A Direct Combinatorial Proof"
+   ],
+   "g5": [
+    "Part II A Direct Combinatorial Proof"
+   ],
+   "g6": [
+    "1. Introduction",
+    "Concurrent Works and Context",
+    "Part I A Homological Algebra Proof",
+    "Part II A Direct Combinatorial Proof"
+   ],
+   "g7": [
+    "Statement of AI Use"
+   ],
+   "g8": [
+    "Acknowledgments"
+   ]
+  }
+ },
+ "from": {
+  "g1": [
+   "g1"
+  ],
+  "g2": [
+   "g2"
+  ],
+  "g3": [
+   "g3",
+   "g5",
+   "g6",
+   "g9"
+  ],
+  "g4": [
+   "g4",
+   "g8"
+  ],
+  "g5": [
+   "g7"
+  ],
+  "g6": [
+   "g10"
+  ],
+  "g7": [
+   "g11"
+  ],
+  "g8": [
+   "g12"
+  ]
+ }
+}

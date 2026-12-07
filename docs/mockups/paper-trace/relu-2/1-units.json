@@ -1,0 +1,2379 @@
+[
+ {
+  "id": "u1",
+  "paras": [
+   1
+  ],
+  "section": "Abstract.",
+  "page": 1,
+  "text": "We prove that every \\(\\relufn\\) network can be exactly simulated by a \\(\\relufn\\) network with two hidden layers.",
+  "names": []
+ },
+ {
+  "id": "u2",
+  "paras": [
+   3
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "The ubiquity and success of neural networks as a model of computation motivates studying the capabilities of their architectures. This study raises familiar complexity-theoretic questions, like what is the class of functions they can compute, at what depth, with how many gates, etc.?",
+  "names": []
+ },
+ {
+  "id": "u3",
+  "paras": [
+   4
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "This work investigates the role of depth in neural networks. On the one hand, deep learning is one of the major successes of modern computer science. On the other hand, classical approximation theorems dating back to the late 1980s show that, for many activation functions including \\(\\relufn\\), a single hidden layer suffices to approximate any continuous function arbitrarily well on a compact domain [9, 18, 23]. Although various explanations for the power of compositions have been proposed [4, 25], a quantitative understanding of the role of depth remains incomplete [19, 16].",
+  "names": []
+ },
+ {
+  "id": "u4",
+  "paras": [
+   5
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "The role of depth has been studied from several perspectives. One line of work investigates depth-width tradeoffs in expressivity: can additional layers reduce the resources needed to represent or approximate a function [2, 11, 32]? Another asks whether depth can provide advantages for training [28]. Perhaps the simplest question, however, is whether deeper networks can represent functions that shallower networks cannot, even if the width is unbounded. Until now, this question has remained open.",
+  "names": []
+ },
+ {
+  "id": "u5",
+  "paras": [
+   6,
+   7
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "We focus on neural networks that use the \\(\\relufn(x)=\\max\\{0,x\\}\\) activation function, which are among the most widely used ones in practice [12, 19]. A \\(\\relufn\\) network with \\(k\\) hidden layers (and depth \\(k+1\\)) is traditionally defined as the alternating composition\n\\[T^{(k)}\\circ\\relufn\\circ T^{(k-1)}\\circ\\cdots\\circ\\relufn\\circ T^{(1)}\\circ\\relufn\\circ{}T^{(0)}\\]",
+  "names": []
+ },
+ {
+  "id": "u6",
+  "paras": [
+   8
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "where \\(T^{(i)}\\) is an affine map between two Euclidean spaces and \\(\\relufn\\) stands for entry-wise application.",
+  "names": []
+ },
+ {
+  "id": "u7",
+  "paras": [
+   9
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "\\(\\relufn\\) networks compute continuous and piecewise linear (CPWL) functions. These are continuous functions that are affine on each cell of a finite polyhedral partition of the input Euclidean space. Conversely, every CPWL function can be computed by a \\(\\relufn\\) network (see e.g. [arora2018understanding]). Their ability to capture nonlinear behavior while retaining a simple local affine structure makes CPWL functions useful beyond neural networks. For example, they are central to finite element methods [15], and their structure enables exact verification of stability conditions in robotic control [10].",
+  "names": []
+ },
+ {
+  "id": "u8",
+  "paras": [
+   10,
+   11
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "For a ring \\(R\\subseteq\\mathbb{R}\\), denote by \\(\\CPWL_{n}(R)\\) the space of \\(\\CPWL\\) functions whose affine pieces have coefficients in \\(R\\). Denote by \\(\\reluclass_{n,k}(R)\\) the subset of \\(\\CPWL_{n}(R)\\) representable by \\(\\relufn\\) networks with \\(k\\) hidden layers, and weights and biases in \\(R\\). The obvious inclusions are\n(1) \\(\\displaystyle\\reluclass_{n,0}(R)\\subseteq\\reluclass_{n,1}(R)\\subseteq\\reluclass_{n,2}(R)\\subseteq\\ldots\\subseteq\\CPWL_{n}(R).\\)",
+  "names": []
+ },
+ {
+  "id": "u9",
+  "paras": [
+   12
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "Our main results work when \\(R\\) is any field containing \\(\\mathbb{Q}\\). We often write \\(\\CPWL_{n}\\) and \\(\\reluclass_{n,k}\\) for \\(\\CPWL_{n}(\\mathbb{Q})\\) and \\(\\reluclass_{n,k}(\\mathbb{Q})\\) respectively.",
+  "names": []
+ },
+ {
+  "id": "u10",
+  "paras": [
+   13,
+   14
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "The main goal of this work is understanding the inclusions in the chain (1). Wang and Sun [wang2005generalization] identified a key structural result; see also [16, bakaev2026better] for alternative, more geometric proofs. They showed that\n\\[\\MAX_{n}(x_{1},\\ldots,x_{n})\\coloneqq\\max\\{x_{1},\\ldots,x_{n}\\}\\]",
+  "names": []
+ },
+ {
+  "id": "u11",
+  "paras": [
+   15,
+   16
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "is complete for \\(\\CPWL_{n-1}(\\mathbb{R})\\) with respect to depth. That is, every function \\(f\\in\\CPWL_{n}(\\mathbb{R})\\) can be expressed as a finite sum\n(2) \\(\\displaystyle f(x)=\\sum_{i}\\sigma_{i}\\MAX_{n+1}(A_{i}(x))\\)",
+  "names": []
+ },
+ {
+  "id": "u12",
+  "paras": [
+   17
+  ],
+  "section": "1. Introduction",
+  "page": 2,
+  "text": "where \\(A_{i}:\\mathbb{R}^{n}\\to\\mathbb{R}^{n+1}\\) is an affine map and \\(\\sigma_{i}\\in\\{\\pm 1\\}\\). The geometric proof by [bakaev2026better] for the universality of \\(\\MAX_{n+1}\\) relies on the fact that \\(\\MAX_{n+1}\\) is the support function of a simplex, and every polytope can be triangulated into simplices.",
+  "names": []
+ },
+ {
+  "id": "u13",
+  "paras": [
+   18,
+   19
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "The first inclusion in (1) is trivially strict because \\(\\reluclass_{n,0}(\\mathbb{R})\\) is precisely the set of affine functions. Mukherjee and Basu [mukherjee2017lower] showed that the second inclusion is strict for \\(n\\geq 3\\) because \\(\\MAX_{3}\\in\\reluclass_{3,2}(\\mathbb{R})\\) but \\(\\MAX_{3}\\not\\in\\reluclass_{3,1}(\\mathbb{R})\\). In the other direction, Arora, Basu, Mianjy, and Mukherjee [arora2018understanding] observed that (2) implies that the length of the chain is at most logarithmic:\n\\[\\CPWL_{n}=\\reluclass_{n,k}\\qquad\\text{for $k\\geq\\lceil\\log_{2}(n+1)\\rceil$.}\\]",
+  "names": []
+ },
+ {
+  "id": "u14",
+  "paras": [
+   20
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "The reason is that a divide-and-conquer network of depth \\(\\lceil\\log_{2}(n+1)\\rceil\\) computes \\(\\MAX_{n+1}\\). Subsequently, Hertrich, Basu, Di Summa, and Skutella [16] conjectured that the length of the chain is exactly \\(\\lceil\\log_{2}(n+1)\\rceil\\). In other words, they conjectured that \\(\\MAX_{n}\\) can not be computed by less than \\(\\lceil\\log_{2}(n)\\rceil\\) hidden layers.",
+  "names": []
+ },
+ {
+  "id": "u15",
+  "paras": [
+   21,
+   22
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "A series of works validated this conjecture in a variety of special cases. Haase, Hertrich, and Loho [haase2023lower] proved the conjecture over the integers:\n\\[k<\\lceil\\log_{2}(n)\\rceil\\qquad\\Rightarrow\\qquad\\MAX_{n}\\not\\in\\reluclass_{n,k}(\\mathbb{Z}).\\]",
+  "names": []
+ },
+ {
+  "id": "u16",
+  "paras": [
+   23,
+   24
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "Averkov, Hojny, and Merkert [averkov2025expressiveness] extended the logarithmic lower bounds to rings of the form \\(\\mathbb{Z}[1/N]\\) for an integer \\(N>0\\). They showed that if a prime \\(p\\) does not divide \\(N\\) then\n\\[k<\\lceil\\log_{p}(n)\\rceil\\qquad\\Rightarrow\\qquad\\MAX_{n}\\not\\in\\reluclass_{n,k}(\\mathbb{Z}[1/N]).\\]",
+  "names": []
+ },
+ {
+  "id": "u17",
+  "paras": [
+   25
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "There are more lower bounds for special classes of networks. Valerdi [valerdi2024minimal] proved the conjecture for input convex neural networks (\\(\\ICNN\\)), which was defined by Amos, Xu and Kolter [1] and studied in subsequent works (e.g. [6, 7, 8, 5, 17]). Grillo, Hertrich, and Loho [grillo2025depth] proved an \\(\\Omega(\\log\\log n)\\) lower bound for \\(\\relufn\\) networks that “respect the singularities of \\(\\MAX_{n}\\)”.",
+  "names": []
+ },
+ {
+  "id": "u18",
+  "paras": [
+   26,
+   27
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "The conjecture was, however, recently disproved by Bakaev, Brunck, Hertrich, Stade, and Yehudayoff [bakaev2026better]. They proved that\n\\[\\MAX_{5}\\in\\reluclass_{5,2}\\]",
+  "names": []
+ },
+ {
+  "id": "u19",
+  "paras": [
+   28,
+   29
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "and concluded the asymptotic improvement\n\\[\\MAX_{n}\\in\\reluclass_{n,k}\\qquad\\text{for $k=\\lceil\\log_{3}(n-2)\\rceil+1$}.\\]",
+  "names": []
+ },
+ {
+  "id": "u20",
+  "paras": [
+   30,
+   31
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "Shortly after, computer-assisted constructions [27] showed that\n\\[\\MAX_{12}\\in\\reluclass_{12,2}.\\]",
+  "names": []
+ },
+ {
+  "id": "u21",
+  "paras": [
+   32,
+   33
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "Again, this finite case can be converted into an improvement of the asymptotic bound from [3], yielding\n\\[\\MAX_{n}\\in\\reluclass_{n,k}\\qquad\\text{for $k=\\lceil\\log_{6}(n/2)\\rceil+1$}.\\]",
+  "names": []
+ },
+ {
+  "id": "u22",
+  "paras": [
+   34
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "Our main result is that the entire depth hierarchy collapses to the second level, which is optimal by [mukherjee2017lower]. See Figure 1 for an illustration.",
+  "names": []
+ },
+ {
+  "id": "u23",
+  "paras": [
+   35,
+   36,
+   37
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "statement": "Theorem 1",
+  "text": "Theorem 1.\nFor all \\(n\\geq 1\\) and any field \\(R\\subseteq\\mathbb{R}\\) containing \\(\\mathbb{Q}\\),\n\\[\\CPWL_{n}(R)=\\reluclass_{n,2}(R).\\]",
+  "names": []
+ },
+ {
+  "id": "u24",
+  "paras": [
+   38
+  ],
+  "section": "1. Introduction",
+  "page": 4,
+  "text": "Figure 1. The depth hierarchy of \\(\\relufn\\) networks collapses to its first 3 levels.",
+  "names": []
+ },
+ {
+  "id": "u25",
+  "paras": [
+   39,
+   40
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "To prove our main result, it suffices to prove the inclusion\n\\[\\MAX_{n}\\in\\reluclass_{n,2}(\\mathbb{Q})\\]",
+  "names": []
+ },
+ {
+  "id": "u26",
+  "paras": [
+   41
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "We provide two proofs of the inclusion. The first is abstract and uses the language of homological algebra. The second is concrete and is based on exact combinatorial cancellations.",
+  "names": []
+ },
+ {
+  "id": "u27",
+  "paras": [
+   42
+  ],
+  "section": "1. Introduction",
+  "page": 3,
+  "text": "We, in fact, show that there is a \\(\\relufn\\) network with two hidden layers for \\(\\MAX_{n}\\) over the rationals where the precision required is \\(\\text{poly}(n)\\) many bits. The lower bound from [averkov2025expressiveness] says that such a network must divide by the product of all primes up to \\(\\approx\\sqrt{n}\\), which requires precision of \\(\\approx\\sqrt{n}\\) many bits. The combinatorial proof requires division by \\(n!\\), which is consistent with this barrier. As written, the homological algebra proof also uses division by \\(n!\\), but this is not strictly necessary. What the homological proof actually uses is division by \\(2^{k}-1\\) for \\(k=1,\\dots,n\\), which is consistent with the barrier by Fermat’s little theorem.",
+  "names": []
+ },
+ {
+  "id": "u28",
+  "paras": [
+   44
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 4,
+  "text": "Because \\(\\MAX_{n}\\) is positively homogeneous, we can assume that all biases in the network expressing it are zero, see [16]. Because \\(\\MAX_{2}(x_{1},x_{2})=x_{1}+\\relufn(x_{2}-x_{1})\\), we can and will work with networks that use \\(\\MAX_{2}\\) gates instead of \\(\\relufn\\) gates, also known as maxout networks.",
+  "names": []
+ },
+ {
+  "id": "u29",
+  "paras": [
+   45
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 4,
+  "text": "There is a duality between computing functions with \\(\\MAX_{2}\\) networks and building formal Minkowski differences of polytopes (so-called virtual polytopes [26]) using the two operations: Minkowski sums and convex hulls of a union (see e.g. [16, 3] and references therein). This duality says that computing \\(\\MAX_{n+1}\\) is equivalent to building the \\(n\\)-dimensional simplex \\(\\Delta^{n}\\). (There are \\(n+1\\) vertices and the dimension is \\(n\\).)",
+  "names": []
+ },
+ {
+  "id": "u30",
+  "paras": [
+   46
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 4,
+  "text": "Computations with one hidden layer exactly correspond to differences of zonotopes, i.e. Minkowski sums of segments. Every zonotope can be decomposed into parallelepipeds ([30, Theorem (54)]) so one hidden layer is actually captured by parallelepipeds \\(\\sum_{i}[a_{i},b_{i}]\\). A general two-layer computation corresponds to a linear combination of support functions of convex hulls of two zonotopes.",
+  "names": []
+ },
+ {
+  "id": "u31",
+  "paras": [
+   47
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 4,
+  "text": "Both of the constructions we describe use a particular class of two-layer components we call paramids. A paramid is the convex hull of an apex \\(\\gamma\\in\\mathbb{R}^{n}\\) and a parallelepiped \\(\\sum_{i}[a_{i},b_{i}]\\). For an example see Figure 2. The support function of a paramid is thus of the form",
+  "names": []
+ },
+ {
+  "id": "u32",
+  "paras": [
+   48,
+   49
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 4,
+  "text": "(3)\n\\[\\MAX_{2}\\Big(\\langle\\gamma,x\\rangle,\\sum_{i}\\MAX_{2}(\\langle a_{i},x\\rangle,\\langle b_{i},x\\rangle)\\Big).\\]",
+  "names": []
+ },
+ {
+  "id": "u33",
+  "paras": [
+   50
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 4,
+  "text": "Paramids are the simplest two-layer polytopes and are thus a natural starting point to understand two-layer computations. Our results imply that \\(\\reluclass_{n,2}\\) is spanned by support functions of paramids. Actually, there is a more direct way to see this (see Section 9.1). Informally, every convex hull of two zonotopes can be expressed algebraically in terms of paramids.",
+  "names": []
+ },
+ {
+  "id": "u34",
+  "paras": [
+   51
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 5,
+  "text": "Figure 2. A paramid given as the pyramid over a two-dimensional parallelepiped \\(B\\) with apex \\(q\\).",
+  "names": []
+ },
+ {
+  "id": "u35",
+  "paras": [
+   52,
+   53
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 4,
+  "text": "Another natural idea is to work modulo lower-dimensional pieces. A \\(\\CPWL\\) function \\(f\\colon\\mathbb{R}^{n}\\to\\mathbb{R}\\) is said to be lower-dimensional if there is a non-zero direction \\(v\\) such that \\(f(x+tv)=f(x)\\) for all \\(x\\in\\mathbb{R}^{n}\\) and \\(t\\in\\mathbb{R}\\). So if, for each \\(n\\), we can write \\(\\MAX_{n+1}\\) as a\n\\[\\MAX_{n+1}=\\sum_{i}c_{i}h_{P_{i}}+R\\]",
+  "names": []
+ },
+ {
+  "id": "u36",
+  "paras": [
+   54
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 4,
+  "text": "where each \\(P_{i}\\) is a paramid and the remainder \\(R\\) is a sum of lower-dimensional functions, then we are done by induction. The reason is that every lower dimensional function is reducible to \\(\\MAX_{n}\\), which we already know how to compute.",
+  "names": []
+ },
+ {
+  "id": "u37",
+  "paras": [
+   55
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 5,
+  "text": "Subdivisions give us a powerful tool in these arguments. If we can subdivide \\(\\Delta\\) into pieces that can be computed in \\(k\\) hidden layers, then \\(\\Delta\\) can be computed by \\(k\\) hidden layers. So subdivisions are “free” in the sense that they do not cost us anything in terms of depth. This follows from the following well-known inclusion–exclusion-like formula also known as valuation (see e.g. Lemma 6.1.1 in [29] or 5.20 in [24]):",
+  "names": [
+   "Lemma 6.1.1"
+  ]
+ },
+ {
+  "id": "u38",
+  "paras": [
+   56,
+   57,
+   58
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 5,
+  "statement": "Lemma 2",
+  "text": "Lemma 2 (Valuation property).\nSuppose that a polytope \\(X\\) can be written as a union of polytopes \\(X=A_{1}\\cup\\dots\\cup A_{k}\\). Then,\n\\[X+\\sum_{\\begin{subarray}{c}\\emptyset\\neq S\\subseteq\\{1,\\dots,k\\}\\\\ |S|\\text{ even}\\end{subarray}}\\bigcap_{i\\in S}A_{i}=\\sum_{\\begin{subarray}{c}S\\subseteq\\{1,\\dots,k\\}\\\\ |S|\\text{ odd}\\end{subarray}}\\bigcap_{i\\in S}A_{i},\\]",
+  "names": []
+ },
+ {
+  "id": "u39",
+  "paras": [
+   59
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 5,
+  "text": "where an empty polytope is interpreted as zero.",
+  "names": []
+ },
+ {
+  "id": "u40",
+  "paras": [
+   60
+  ],
+  "section": "1. Introduction › 1.1. Building the Simplex",
+  "page": 5,
+  "text": "Our new goal is thus to build the simplex using paramids modulo sums of lower dimensional pieces. We present two such constructions. One construction proceeds by induction and uses the language of chain complexes and homological algebra. The second construction is based on a direct inclusion-exclusion formula.",
+  "names": []
+ },
+ {
+  "id": "u41",
+  "paras": [
+   62
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 5,
+  "text": "Let us start with some intuition. Imagine we already found a two-layer representation of \\(\\Delta^{n}\\). By restricting the representation to a facet, we get a two-layer representation of \\(\\Delta^{n-1}\\). Each facet has its own representation and the \\(n+1\\) representations are somehow glued together coherently. What extra conditions does the boundary representation need to satisfy in order for it to extend to the \\(n\\)-simplex?",
+  "names": []
+ },
+ {
+  "id": "u42",
+  "paras": [
+   63
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 5,
+  "text": "This type of “boundary filling” question naturally suggests using the framework of chain complexes and homology. A chain complex \\(C_{\\bullet}\\) is a sequence of vector spaces \\(C_{0},C_{1},C_{2},\\dots\\) equipped with linear boundary maps \\(d:C_{k}\\rightarrow C_{k-1}\\). The boundary map satisfies \\(d^{2}=0\\), which implies that the image of \\(d:C_{k+1}\\rightarrow C_{k}\\) is a subspace of the kernel of \\(d:C_{k}\\rightarrow C_{k-1}\\). This leads to homology:",
+  "names": []
+ },
+ {
+  "id": "u43",
+  "paras": [
+   64
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 5,
+  "text": "\\[H_{k}(C_{\\bullet})={\\mathchoice{\\raisebox{3.75pt}{$\\displaystyle{\\ker(d:C_{k}\\rightarrow C_{k-1})}$}\\mkern-5.0mu\\diagup\\mkern-4.0mu\\raisebox{-3.75pt}{$\\displaystyle{\\text{img}\\left(d:C_{k+1}\\rightarrow C_{k}\\right)}$}}{\\raisebox{3.75pt}{$\\textstyle{\\ker(d:C_{k}\\rightarrow C_{k-1})}$}\\mkern-5.0mu\\diagup\\mkern-4.0mu\\raisebox{-3.75pt}{$\\textstyle{\\text{img}\\left(d:C_{k+1}\\rightarrow C_{k}\\right)}$}}{\\raisebox{2.625pt}{$\\scriptstyle{\\ker(d:C_{k}\\rightarrow C_{k-1})}$}\\mkern-5.0mu\\diagup\\mkern-4.0mu\\raisebox{-2.625pt}{$\\scriptstyle{\\text{img}\\left(d:C_{k+1}\\rightarrow C_{k}\\right)}$}}{\\raisebox{1.875pt}{$\\scriptscriptstyle{\\ker(d:C_{k}\\rightarrow C_{k-1})}$}\\mkern-5.0mu\\diagup\\mkern-4.0mu\\raisebox{-1.875pt}{$\\scriptscriptstyle{\\text{img}\\left(d:C_{k+1}\\rightarrow C_{k}\\right)}$}}}.\\]",
+  "names": []
+ },
+ {
+  "id": "u44",
+  "paras": [
+   65
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 5,
+  "text": "An element \\(x\\) satisfying \\(d(x)=0\\) is called a cycle (we use lowercase \\(x\\) to distinguish a formal element \\(x\\) of a chain complex from a polytope, which we would represent with a capital \\(X\\)). An element \\(x\\) that is equal to \\(d(y)\\) for some \\(y\\) is called a boundary. The condition that \\(d^{2}=0\\) says that every boundary is a cycle. The homology groups record which cycles are boundaries.",
+  "names": []
+ },
+ {
+  "id": "u45",
+  "paras": [
+   66
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 5,
+  "text": "In Section 2, we define the chain complex \\(P_{\\bullet}\\) of formal Minkowski differences of polytopes (i.e., virtual polytopes [26]) modulo lower dimensional polytopes. This is the main chain complex we care about, because it corresponds to \\(\\relufn\\) networks by the duality discussed above. A central property for performing induction is that a top-dimensional class in \\(P_{\\bullet}\\) is determined by its boundary. Namely, for chains of polytopes in \\(\\mathbb{R}^{n}\\), the map \\(d:P_{n}\\to P_{n-1}\\) is injective. This is a consequence of known results (see Lemma 3). So if we can find some \\(x\\in P_{n}\\) such that \\(d(x)=d(\\Delta^{n})\\) then we actually obtained \\(\\Delta^{n}\\).",
+  "names": [
+   "Lemma 3"
+  ]
+ },
+ {
+  "id": "u46",
+  "paras": [
+   67
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 6,
+  "text": "We let \\(\\Lambda_{\\bullet}\\) be the subcomplex of \\(P_{\\bullet}\\) generated by paramids. This chain complex corresponds to the subclass of two-layer \\(\\relufn\\) networks we focus on. The homology of \\(\\Lambda_{\\bullet}\\) tells us a lot about the functions that can be represented in terms of paramids. If we can represent the \\(n\\)-simplex by paramids, then the boundary of the \\((n+1)\\)-simplex is a cycle in \\(\\Lambda_{n}\\). By injectivity, the question of whether we can represent the \\((n+1)\\)-simplex by paramids exactly asks whether this cycle is a boundary in \\(\\Lambda_{\\bullet}\\).",
+  "names": []
+ },
+ {
+  "id": "u47",
+  "paras": [
+   68
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 6,
+  "text": "The Minkowski sum relations in \\(\\Lambda_{\\bullet}\\) are complicated, and it is difficult to perform calculations in this complex directly. So we try to approximate \\(\\Lambda_{\\bullet}\\) with a chain complex that is easier to understand. We define a chain complex \\(C_{\\bullet}\\) of parallelepipeds. There is a coning map \\(\\rho:C_{k}\\rightarrow P_{k+1}\\) that sends a parallelepiped \\(X\\) to the paramid with base \\(X\\) and apex at the origin. The image of \\(\\rho\\) lies in the subcomplex \\(\\Lambda_{\\bullet}\\) of \\(P_{\\bullet}\\). A parallelepiped is a sum of intervals so it is zero in \\(P_{k}\\) for \\(k\\geq 2\\). The parallelepiped facet of a \\(k\\)-dimensional paramid is zero in \\(P_{k-1}\\) for \\(k\\geq 3\\). Because the base does not survive in \\(\\Lambda_{\\bullet}\\), this means that \\(\\rho\\) commutes with the boundary maps of \\(C_{\\bullet}\\) and \\(P_{\\bullet}\\) for \\(k\\geq 2\\).",
+  "names": []
+ },
+ {
+  "id": "u48",
+  "paras": [
+   69,
+   70
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 6,
+  "text": "Let us try to implement the inductive construction. We start with a chain of parallelepipeds \\(x\\in C_{n-1}\\) such that \\(\\rho(x)\\) is the \\(n\\)-simplex. We then create copies of \\(x\\) for each facet of the \\((n+1)\\)-simplex to get a cycle \\(x^{\\prime}\\in C_{n-1}\\) such that \\(\\rho(x^{\\prime})\\) is the boundary of the \\(n+1\\) simplex. If we can find some \\(y\\in C_{n}\\) such that \\(d(y)=x^{\\prime}\\), then \\(\\rho(y)\\) satisfies\n\\[d(\\rho(y))=\\rho(d(y))=\\rho(x^{\\prime})=d(\\Delta^{n+1}).\\]",
+  "names": []
+ },
+ {
+  "id": "u49",
+  "paras": [
+   71
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 6,
+  "text": "Injectivity tells us that \\(\\rho(y)\\) is the needed \\((n+1)\\)-simplex.",
+  "names": []
+ },
+ {
+  "id": "u50",
+  "paras": [
+   72
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 6,
+  "text": "This still does not explain how we find \\(y\\in C_{n}\\) with \\(d(y)=x^{\\prime}\\). We notice that not all cycles in \\(C_{\\bullet}\\) are boundaries. Every boundary \\(x\\) in \\(C_{\\bullet}\\) satisfies the augmentation condition, which says that \\(x\\) becomes \\(0\\) if we work modulo translations, because pairs of opposite faces of a parallelepiped give sign-reversed translates of each other after taking the boundary. But there are cycles in \\(C_{\\bullet}\\) that do not have this property, see for example Figure 3.",
+  "names": []
+ },
+ {
+  "id": "u51",
+  "paras": [
+   73
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 6,
+  "text": "Figure 3. This triangle cannot be a boundary because it does not have the augmentation property.",
+  "names": []
+ },
+ {
+  "id": "u52",
+  "paras": [
+   74
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 6,
+  "text": "We show that this is the only obstruction to filling boundaries in \\(C_{\\bullet}\\): any cycle with the augmentation condition is a boundary. The idea is that non-trivial homology in \\(C_{\\bullet}\\) comes from relations among edge directions (see Section 3.2, or Section 9.2 for a different perspective). For example, the triangle illustrated in Figure 3 is a cycle in \\(C_{1}\\) that is not a boundary due to the relation \\(t_{1}+t_{2}+t_{3}=0\\), where \\(t_{1},t_{2}\\) and \\(t_{3}\\) are the edge vectors of the triangle.",
+  "names": []
+ },
+ {
+  "id": "u53",
+  "paras": [
+   75
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 6,
+  "text": "We first illustrate our solution with the example of a regular hexagon, as shown in Figure 4. Of the three edge directions \\(t_{1},t_{2}\\) and \\(t_{3}\\), we choose the free generating set \\(t_{1}\\) and \\(t_{2}\\). The two edges with direction \\(t_{3}\\) can be connected by parallelepipeds, as shown in the right part of the figure. After subtracting the boundary of these parallelepipeds, the remaining boundary (bottom part of the figure) has only \\(t_{1}\\) and \\(t_{2}\\) as edge directions. Since \\(t_{1}\\) and \\(t_{2}\\) are independent, this remaining boundary can be filled.",
+  "names": []
+ },
+ {
+  "id": "u54",
+  "paras": [
+   76
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 7,
+  "text": "Figure 4. The hexagon has the augmentation property, so it can be filled.",
+  "names": []
+ },
+ {
+  "id": "u55",
+  "paras": [
+   77
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 7,
+  "text": "More generally, choose a set \\(E\\) of edge directions that have no relations among them. Let \\(x\\in C_{k}\\) be a cycle with the augmentation property. Write \\(x=x_{0}+\\dots+x_{k}\\), where \\(x_{i}\\) is a parallelepiped with \\(i\\) edge directions in \\(E\\) and \\(k-i\\) edge directions not in \\(E\\). Letting \\(x_{j}\\) be the first non-zero term, we can find a boundary \\(y=y_{j}+\\dots+y_{k}\\) where \\(y_{i}\\) has \\(i\\) directions in \\(E\\) such that \\(y_{j}=x_{j}\\). The \\(j=0\\) case requires the augmentation condition. By subtracting \\(y\\) from \\(x\\), we reduce the number of non-zero terms. Inductively, this implies that \\(x\\) is a boundary.",
+  "names": []
+ },
+ {
+  "id": "u56",
+  "paras": [
+   78
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 7,
+  "text": "We are still not done. By induction, we constructed \\(x\\) such that \\(\\rho(x)\\) is \\(\\Delta^{n}\\). To perform the induction step, we take \\(x^{\\prime}\\) to be copies of \\(x\\) for the facets of \\(\\Delta^{n+1}\\) so that \\(\\rho(x^{\\prime})=d(\\Delta^{n+1})\\). We now want to fill \\(x^{\\prime}\\), but in general it is not true that \\(x^{\\prime}\\) satisfies the augmentation condition.",
+  "names": []
+ },
+ {
+  "id": "u57",
+  "paras": [
+   79,
+   80
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 7,
+  "text": "The last ingredient is the doubling map \\(\\lambda:C_{\\bullet}\\rightarrow C_{\\bullet}\\). It takes a \\(k\\)-dimensional parallelepiped, scales it by a factor of \\(2\\), and then subdivides the scaled parallelepiped into \\(2^{k}\\) copies of the original one. This is illustrated in Figure 5. The element \\(x^{\\prime\\prime}=2^{n-1}x^{\\prime}-\\lambda x^{\\prime}\\) is a cycle and it satisfies the augmentation property, so it can be filled. Geometrically, \\(\\lambda\\) is just a dilation by a factor of two:\n\\[\\rho(\\lambda(x^{\\prime}))=2\\rho(x^{\\prime}).\\]",
+  "names": []
+ },
+ {
+  "id": "u58",
+  "paras": [
+   81,
+   82
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 7,
+  "text": "So, for \\(n-1\\geq 2\\),\n\\[\\rho\\left(\\frac{x^{\\prime\\prime}}{2^{n-1}-2}\\right)=\\rho(x^{\\prime})=d(\\Delta^{n+1}).\\]",
+  "names": []
+ },
+ {
+  "id": "u59",
+  "paras": [
+   83,
+   84
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 7,
+  "text": "Because \\(x^{\\prime\\prime}\\) can be filled, there is \\(y\\) such that\n\\[d(y)=\\frac{x^{\\prime\\prime}}{2^{n-1}-2}.\\]",
+  "names": []
+ },
+ {
+  "id": "u60",
+  "paras": [
+   85,
+   86
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 7,
+  "text": "Finally, by injectivity, the induction is complete\n\\[\\rho(y)=\\Delta^{n+1}.\\]",
+  "names": []
+ },
+ {
+  "id": "u61",
+  "paras": [
+   87
+  ],
+  "section": "1. Introduction › 1.2. Overview of the Homological Algebra Implementation",
+  "page": 8,
+  "text": "Figure 5. The doubling map \\(\\lambda\\) scales a parallelogram in \\(C_{k}\\) by a factor of \\(2\\), then subdivides the parallelepiped face into \\(2^{k}\\) pieces, which are each a translated copy of the original parallelepiped face. In \\(P_{\\bullet}\\), this corresponds to scaling a paramid by \\(2\\) and then subdividing into \\(2^{k}\\) pieces. But subdivision does not change a class in \\(P_{\\bullet}\\), so \\(\\rho\\circ S\\) is equal to \\(2\\rho\\).",
+  "names": []
+ },
+ {
+  "id": "u62",
+  "paras": [
+   89,
+   90
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 8,
+  "text": "The second proof we present is based on building the simplex by directly constructing a family of paramids whose indicator functions exhibit a combinatorial cancellation when being summed up. We write \\(\\mathbf{1}_{P}\\) for the indicator function of \\(P\\). Here the goal is to build the regular \\((n-1)\\)-simplex \\(\\Delta=\\conv\\{e_{i}\\mathclose{}:\\mathopen{}i\\in[n]\\}\\) that sits inside the space \\(\\{x\\in\\mathbb{R}^{n}\\mathclose{}:\\mathopen{}\\sum_{i}x_{i}=1\\}\\). There are two main ingredients to the construction. The first step is a subdivision of the dilated and translated simplex \\(n\\Delta-\\mathbf{1}\\), where \\(\\mathbf{1}=(1,\\ldots,1)\\in\\mathbb{R}^{n}\\), into polytopes \\(P_{A}\\) defined by the signs of the coordinates. Namely, for a proper nonempty subset \\(A\\subset[n]\\) define\n\\[P_{A}\\coloneqq\\{y\\in n\\Delta-\\mathbf{1}\\mathclose{}:\\mathopen{}y_{i}\\geq 0\\,(i\\in A),\\;y_{j}\\leq 0\\,(j\\notin A)\\}.\\]",
+  "names": []
+ },
+ {
+  "id": "u63",
+  "paras": [
+   91
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 8,
+  "text": "See the right-hand side of Figure 6 for an illustration. Writing these polytopes as Minkowski sums of simplices shows that, modulo lower-dimensional terms, only those with \\(n-1\\) positive coordinates contribute. Each of these is a translate of the original simplex, as illustrated by the green triangles in Fig. 6. This property allows us to represent the original simplex in terms of the polytopes \\(P_{A}\\).",
+  "names": []
+ },
+ {
+  "id": "u64",
+  "paras": [
+   92
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 8,
+  "text": "The second weightier step is showing that the remaining expression involving the polytopes \\(P_{A}\\) can equivalently be rewritten in terms of paramids modulo support functions of lower-dimensional polytopes. The coefficients in this identity are determined by a combinatorial cancellation argument. By the valuation property (Corollary 16, which is an extension of Lemma 2), the resulting identity of indicator functions translates to an identity of support functions, allowing to represent a positive multiple of \\(h_{\\Delta}\\) in terms of the \\(h_{P_{A}}\\) and therefore also in terms of support functions of paramids.",
+  "names": [
+   "Corollary 16",
+   "Lemma 2"
+  ]
+ },
+ {
+  "id": "u65",
+  "paras": [
+   93,
+   94
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 8,
+  "text": "More precisely, in the combinatorial cancellation argument, for each vertex index \\(v\\in[n]=\\{1,\\ldots,n\\}\\), we construct a family of paramids \\(K_{v,\\pi,M}\\) indexed by orderings \\(\\pi\\) of \\([n]\\setminus\\{v\\}\\) and sets of positions \\(M\\subseteq\\{2,\\ldots,n-1\\}\\). Their signed indicator sum can be evaluated by viewing the coordinates of \\(y\\) other than \\(y_{v}\\) as steps of a walk from \\(0\\) to \\(t=-y_{v}\\). Inclusion–exclusion cancels all walks except the thermostat walks which rise below level \\(t\\) and fall above level \\(t\\). Their signed count turns out to be exactly \\((-1)^{s-1}s!(n-1-s)!\\) if \\(v\\) is the index of the minimal coordinate and \\(y_{v}>-1\\), and zero otherwise, where \\(s\\) is the number of positive coordinates of the (generic) input. Summing over \\(v\\) and grouping points by their positive coordinates gives an identity that holds almost everywhere:\n\\[\\sum_{v=1}^{n}\\sum_{\\pi}\\sum_{M}(-1)^{\\lvert M\\rvert}\\mathbf{1}_{K_{v,\\pi,M}}=\\sum_{\\emptyset\\neq A\\subsetneq[n]}(-1)^{\\lvert A\\rvert-1}\\lvert A\\rvert!(n-\\lvert A\\rvert-1)!\\mathbf{1}_{P_{A}}.\\]",
+  "names": []
+ },
+ {
+  "id": "u66",
+  "paras": [
+   95,
+   96
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 8,
+  "text": "This identity allows us to replace the weighted sum of indicator functions of the polytopes \\(P_{A}\\) with a signed sum involving the paramids \\(K_{v,\\pi,M}\\). The equivalence of these two expressions is illustrated in Figure 6 for \\(n=3\\).\n\\(+1\\)\\(+1\\)\\(-2\\)\\(v=1\\)\\(+1\\)\\(+1\\)\\(-2\\)\\(v=2\\)\\(+1\\)\\(+1\\)\\(-2\\)\\(v=3\\)\\(+\\)\\(+\\)\\(=\\)\\(+1\\)\\(+1\\)\\(+1\\)\\(-2\\)\\(-2\\)\\(-2\\)\\(P_{\\{1\\}}\\)\\(P_{\\{2\\}}\\)\\(P_{\\{3\\}}\\)\\(P_{\\{1,2\\}}\\)\\(P_{\\{1,3\\}}\\)\\(P_{\\{2,3\\}}\\)",
+  "names": []
+ },
+ {
+  "id": "u67",
+  "paras": [
+   97
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 9,
+  "text": "Figure 6. On the left, the paramids \\(K_{v,\\pi,M}\\) for \\(n=3\\), grouped by \\(v\\), with the values of their signed indicator sum. On the right, the same weighted indicator sum expressed using the polytopes \\(P_{A}\\) and their respective coefficients.",
+  "names": []
+ },
+ {
+  "id": "u68",
+  "paras": [
+   98,
+   99
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 9,
+  "text": "Applying the valuation property transfers the identity to support functions. Modulo support functions of lower-dimensional polytopes, all \\(h_{P_{A}}\\) vanish except those with \\(\\lvert A\\rvert=n-1\\), which are exactly translated copies of the orginal simplex \\(\\Delta\\). This can be seen in Figure 6, where the green polytopes are simplices and the blue parallelograms are Minkowski sums of one-dimensional polytopes. Combining this gives \\(h_{\\Delta}\\) as a sum of support functions of paramids up to a remainder \\(R\\), which collects the lower-dimensional terms from these two steps:\n\\[\\MAX_{n}=h_{\\Delta}=\\frac{(-1)^{n}}{n!}\\sum_{v,\\pi,M}(-1)^{\\lvert M\\rvert}h_{K_{v,\\pi,M}}+R.\\]",
+  "names": []
+ },
+ {
+  "id": "u69",
+  "paras": [
+   100
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 9,
+  "text": "As \\(R\\) is a linear combination of support functions of polytopes of dimension at most \\(n-2\\), their support functions are linear combinations of maxima of at most \\(n-1\\) linear forms by (2) and can therefore be handled by induction. Together with the two-layer representations of the paramid support functions, this gives a two-layer representation of \\(\\MAX_{n}\\).",
+  "names": []
+ },
+ {
+  "id": "u70",
+  "paras": [
+   101
+  ],
+  "section": "1. Introduction › 1.3. Overview of the Direct Implementation",
+  "page": 9,
+  "text": "We also provide\\(^{1}\\)\\(^{1}\\) 1 https://github.com/kilianar/two-layer-formalization an autoformalization in Lean of the combinatorial proof that \\(\\MAX_{n}\\in\\reluclass_{n,2}(\\mathbb{R})\\). The formalization was generated by Claude Code using Opus 5.5 from a preliminary version of this paper, with minimal human intervention. The authors checked that the statements and definitions were faithfully expressed in Lean.",
+  "names": []
+ },
+ {
+  "id": "u71",
+  "paras": [
+   103
+  ],
+  "section": "Concurrent Works and Context",
+  "page": 9,
+  "text": "We are aware of two concurrent works that establish proofs of Theorem 1. One is by Zimmermann [34], and the other is by Tallavarjula and Rastegar [31]. Both of these proofs use constructions similar to our combinatorial construction, but with different analysis.",
+  "names": [
+   "Theorem 1"
+  ]
+ },
+ {
+  "id": "u72",
+  "paras": [
+   105
+  ],
+  "section": "Statement of AI Use",
+  "page": 9,
+  "text": "Here we describe the contribution of AI tools to the paper. The authors verified the correctness and originality of all content including references. Our two proofs of Theorem 1 were initially developed separately by different groups of authors. Below, we give separate breakdowns of the AI use in each proof.",
+  "names": [
+   "Theorem 1"
+  ]
+ },
+ {
+  "id": "u73",
+  "paras": [
+   107
+  ],
+  "section": "Statement of AI Use › Homological Algebra Approach",
+  "page": 10,
+  "text": "The proof contains significant technical contributions from both AI models and the authors. We used ChatGPT Sol 5.6 and ChatGPT Astra 6.",
+  "names": []
+ },
+ {
+  "id": "u74",
+  "paras": [
+   108
+  ],
+  "section": "Statement of AI Use › Homological Algebra Approach",
+  "page": 10,
+  "text": "The major contribution of the human authors is the overall proof strategy. The constructions of the chain complexes \\(P_{\\bullet}\\) and \\(\\Lambda_{\\bullet}\\), the idea to represent elements of \\(\\Lambda_{\\bullet}\\) as images of a coning map \\(\\rho:C_{\\bullet}\\rightarrow P_{\\bullet}\\), and the injectivity of the top boundary (Lemma 3) are all authors’ ideas. AI was used throughout the process to check proofs and look for simplifications.",
+  "names": [
+   "Lemma 3"
+  ]
+ },
+ {
+  "id": "u75",
+  "paras": [
+   109
+  ],
+  "section": "Statement of AI Use › Homological Algebra Approach",
+  "page": 10,
+  "text": "The largest contributions from AI are the proofs of Lemma 11 and the doubling map used to prove Lemma 12. The proof of Lemma 4 that appears in this paper is also due largely to AI, but another proof was previously known to the authors (see Section 9.5).",
+  "names": [
+   "Lemma 11",
+   "Lemma 12",
+   "Lemma 4"
+  ]
+ },
+ {
+  "id": "u76",
+  "paras": [
+   111
+  ],
+  "section": "Statement of AI Use › Direct Combinatorial Approach",
+  "page": 10,
+  "text": "We used Claude Opus 5.5 extensively in developing the mathematical content of the combinatorial proof.",
+  "names": []
+ },
+ {
+  "id": "u77",
+  "paras": [
+   112
+  ],
+  "section": "Statement of AI Use › Direct Combinatorial Approach",
+  "page": 10,
+  "text": "The outline of the proof was conceptualized by the authors. Our idea was to generalize the approach of subdividing into pyramids over zonotopes used in [3] to prove \\(\\MAX_{5}\\in\\reluclass_{5,2}\\), handling lower-dimensional intersections by induction. We proposed combining this approach with ideas from the computational proof that \\(\\MAX_{12}\\in\\reluclass_{12,2}\\) in [27]. Working interactively with the authors, the model implemented and carried out calculations in small dimensions, identified patterns in the resulting solutions and proposed the concrete constructions underlying Lemmas 20 and 21.",
+  "names": [
+   "Lemma 20",
+   "Lemma 21"
+  ]
+ },
+ {
+  "id": "u78",
+  "paras": [
+   113
+  ],
+  "section": "Statement of AI Use › Direct Combinatorial Approach",
+  "page": 10,
+  "text": "As noted above, Claude Code using Opus 5.5 formalized the combinatorial proof in Lean from a preliminary draft of this paper, with minimal human intervention. The authors checked that the statements and definitions were faithfully expressed in Lean.",
+  "names": []
+ },
+ {
+  "id": "u79",
+  "paras": [
+   114
+  ],
+  "section": "Statement of AI Use › Direct Combinatorial Approach",
+  "page": 10,
+  "text": "LLMs, primarily ChatGPT Sol 6.1, were also used to assist in translating the authors’ ideas and designs into TikZ code through an iterative process involving close interaction and refinement by the authors.",
+  "names": []
+ },
+ {
+  "id": "u80",
+  "paras": [
+   116
+  ],
+  "section": "Acknowledgments",
+  "page": 10,
+  "text": "The authors thank the members of the Neural Polytopes Zulip community. F.B. and A.Y. are supported by the DNRF Chair grant 20231101-28697. J.S. is supported by Starting Grant 1054-00032B from the Independent Research Fund Denmark under the Sapere Aude research career programme, and by the Carlsberg Foundation, grant CF24-1929.",
+  "names": []
+ },
+ {
+  "id": "u81",
+  "paras": [
+   120
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 10,
+  "text": "We start by defining a chain complex \\(P_{\\bullet}^{n}\\). Here \\(P_{k}^{n}\\) should represent “\\(k\\)-dimensional polytopes in \\(\\mathbb{Q}^{n}\\) under Minkowski sum, modulo polytopes of dimension \\(<k\\)”.",
+  "names": []
+ },
+ {
+  "id": "u82",
+  "paras": [
+   121
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 10,
+  "text": "For a finite-dimensional \\(\\mathbb{Q}\\)-vector space \\(S\\), let \\(V_{S}\\) be the vector space of formal Minkowski-linear combinations of polytopes in \\(S\\). That is, \\(V_{S}\\) is the \\(\\mathbb{Q}\\)-vector space spanned by pairs \\((X,Y)\\) of rational polytopes in \\(S\\) modulo the relation \\((X,X)=0\\). Addition in \\(V_{S}\\) is given by Minkowski sum \\((X_{1},Y_{1})+(X_{2},Y_{2})=(X_{1}+X_{2},Y_{1}+Y_{2})\\). Multiplication by a constant is given by \\(\\lambda(X,Y)=(\\lambda X,\\lambda Y)\\) when \\(\\lambda\\geq 0\\), and \\(\\lambda(X,Y)=(|\\lambda|Y,|\\lambda|X)\\) when \\(\\lambda<0\\).",
+  "names": []
+ },
+ {
+  "id": "u83",
+  "paras": [
+   122
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 10,
+  "text": "If \\(S^{\\prime}\\) is a subspace of \\(S\\), then there is a natural inclusion \\(V_{S^{\\prime}}\\rightarrow V_{S}\\). The image can be viewed as “polytopes in \\(S^{\\prime}\\)”. We define \\(\\widetilde{V}_{S}\\) to be the quotient of \\(V_{S}\\) by translations and by the sum over all proper subspaces \\(S^{\\prime}\\) of \\(S\\) of the images of \\(V_{S^{\\prime}}\\) in \\(V_{S}\\).",
+  "names": []
+ },
+ {
+  "id": "u84",
+  "paras": [
+   123
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "For \\(k\\geq 1\\), we define \\(P_{k}^{n}\\) to be the direct sum of \\(\\widetilde{V}_{S}\\) over all oriented \\(k\\)-dimensional subspace \\(S\\) of \\(\\mathbb{Q}^{n}\\), with relations that reversing the orientation of a subspace corresponds to reversing sign in \\(V_{S}\\). When we refer to “the class of a polytope in \\(P_{n}^{n}\\)”, we choose the standard orientation of \\(\\mathbb{R}^{n}\\).",
+  "names": []
+ },
+ {
+  "id": "u85",
+  "paras": [
+   124
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "\\(P_{0}^{n}\\) will be mostly irrelevant for our calculations, but we define it here for completeness. For \\(k=0\\), \\(P_{0}^{n}\\) is defined as a direct sum over \\(\\mathbb{Q}^{n}\\)-indexed copies of \\(\\mathbb{Q}\\), modulo global translations. Note a translation induces a permutation of the summands. Here we are adding relations \\(x-t(x)=0\\), where \\(x\\in\\bigoplus_{\\mathbb{Q}^{n}}\\mathbb{Q}\\) and \\(t\\) is the linear map induced by the rational translation \\(t\\) permuting the factors.",
+  "names": []
+ },
+ {
+  "id": "u86",
+  "paras": [
+   125
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "We now define the (standard) boundary map \\(d:P_{k+1}^{n}\\rightarrow P_{k}^{n}\\). We start with \\(k\\geq 1\\). Recall \\(P^{n}_{k+1}\\) is generated (as a \\(\\mathbb{Q}\\)-vector space) by classes of form \\((X,0)\\) with \\(X\\) a polytope in a \\((k+1)\\)-dimensional oriented subspace \\(S\\subseteq\\mathbb{Q}^{n}\\). The boundary of \\((X,0)\\) is defined as the sum over all directions \\(v\\) of the face of \\(X\\) in direction \\(v\\), translated so that it lies in the subspace \\(U\\) orthogonal to \\(v\\). The orientation \\(A\\) of \\(U\\) is chosen so that \\(v\\wedge A\\) represents the orientation of \\(S\\). Note that this term is zero in \\(P_{k}^{n}\\) unless \\(v\\) is orthogonal to a \\(k\\)-dimensional face of \\(X\\), so only finitely many terms are non-zero.",
+  "names": []
+ },
+ {
+  "id": "u87",
+  "paras": [
+   126
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "When \\(k=1\\), \\(P_{1}^{n}\\) is generated by classes of form \\((X,0)\\), with \\(X\\) a line segment in a \\(1\\)-dimensional space \\(S\\). Let \\(a\\) and \\(b\\) be the endpoints of \\(X\\), chosen so that the vector \\(a-b\\) induces the orientation on \\(S\\). We set \\(d((X,0))\\) to be the class of \\(e_{a}-e_{b}\\), where \\(e_{a}\\) is the standard basis vector corresponding the \\(a\\)-component of \\(\\bigoplus_{\\mathbb{Q}^{n}}\\mathbb{Q}\\), and \\(e_{b}\\) is the one of the \\(b\\) component.",
+  "names": []
+ },
+ {
+  "id": "u88",
+  "paras": [
+   127
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "We need to check that \\(d\\) is well-defined and linear. Linearity is straightforward: if \\(X\\) and \\(Y\\) are polytopes, then the face of \\(X+Y\\) in direction \\(v\\) is the Minkowski sum of the faces of \\(X\\) and \\(Y\\) in direction \\(v\\).",
+  "names": []
+ },
+ {
+  "id": "u89",
+  "paras": [
+   128
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "It is clear that \\(d((X,X))=0\\). If \\(X\\) is \\((\\leq k)\\)-dimensional and \\(S\\) is a \\((k+1)\\)-dimensional subspace containing \\(X\\), then \\((X,0)\\) is \\(0\\) in \\(\\widetilde{V}_{S}\\), so we also need to check that \\(d((X,0))=0\\). If \\(X\\) is \\((<k)\\)-dimensional, then it has no \\(k\\)-dimensional faces, so \\(d((X,0))\\) is \\(0\\) in \\(P_{k}^{n}\\). If \\(X\\) is \\(k\\)-dimensional, then it has two identical \\(k\\)-dimensional faces in the two directions orthogonal to \\(X\\). These induce opposite orientations of the same class in \\(P_{k}^{n}\\), so they cancel, and again \\(d((X,0))=0\\). This shows that \\(d\\) is well-defined.",
+  "names": []
+ },
+ {
+  "id": "u90",
+  "paras": [
+   129
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "We need to verify the main property of boundary maps \\(d^{2}=0\\). Let \\(X\\) be an \\(k\\)-dimensional polytope. Every \\((k-2)\\)-dimensional face \\(F\\) of \\(X\\) is a face of two \\((k-1)\\)-dimensional faces \\(Y_{1}\\) and \\(Y_{2}\\) of \\(X\\). When we take \\(d^{2}((X,0))\\), a class corresponding to \\(F\\) appears twice, but with opposite orientations. So \\(d^{2}((X,0))=0\\), and \\(d^{2}=0\\) by linearity.",
+  "names": []
+ },
+ {
+  "id": "u91",
+  "paras": [
+   130
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "We define \\(\\Lambda^{n}_{\\bullet}\\) to be the subcomplex of \\(P_{\\bullet}^{n}\\) where \\(\\Lambda_{k}^{n}\\) is generated by classes of paramids of dimension \\(k\\). For \\(k\\leq 2\\), a paramid is a simplex, so \\(\\Lambda^{n}_{k}=P_{k}^{n}\\). For \\(k\\geq 3\\), the parallelepiped face of a paramid is \\(0\\) in \\(P_{k-1}^{n}\\), and all the other faces of a paramid are paramids of one dimension lower. So \\(\\Lambda_{\\bullet}^{n}\\) is closed under the boundary map \\(d\\).",
+  "names": []
+ },
+ {
+  "id": "u92",
+  "paras": [
+   131
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "Paramids can be represented by \\(\\relufn\\) networks with two layers, so everything in \\(\\Lambda_{n}^{n}\\) can be represented in depth \\(2\\). Our goal is to show that the class of the \\(n\\)-simplex is in \\(\\Lambda_{n}^{n}\\) for each \\(n\\). By induction, this will show that the \\(n\\)-simplex has a two-layer network for all \\(n\\).",
+  "names": []
+ },
+ {
+  "id": "u93",
+  "paras": [
+   132
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "text": "The key property of \\(P_{\\bullet}^{n}\\) is the following lemma, which says that a top-dimensional polytope is uniquely defined by its boundary, modulo lower-dimensional terms.",
+  "names": []
+ },
+ {
+  "id": "u94",
+  "paras": [
+   133,
+   134
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "statement": "Lemma 3",
+  "text": "Lemma 3.\nThe top differential \\(d:P_{n}^{n}\\rightarrow P_{n-1}^{n}\\) is injective for \\(n\\geq 2\\).",
+  "names": []
+ },
+ {
+  "id": "u95",
+  "paras": [
+   135,
+   136
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 11,
+  "proofOf": "Lemma 3",
+  "text": "2.2. Proof of Top Injectivity\nThe rest of this section is devoted for the proof of this injectivity lemma. In order to prove Lemma 3, we need to understand the spaces \\(\\widetilde{V}_{S}\\) better.",
+  "names": []
+ },
+ {
+  "id": "u96",
+  "paras": [
+   137,
+   138,
+   139
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 12,
+  "statement": "Lemma 4",
+  "text": "Lemma 4.\nLet \\(X\\) and \\(Y\\) be polytopes in \\(\\mathbb{Q}^{n}\\) with \\(n\\geq 2\\). Then \\((X,Y)=0\\) in \\(\\widetilde{V}_{\\mathbb{Q}^{n}}\\) if and only if for each non-zero direction \\(v\\), the following property holds: let \\(F_{+}\\) and \\(F_{-}\\) be the faces of \\(X\\) in directions \\(v\\) and \\(-v\\) respectively, and let \\(G_{+}\\) and \\(G_{-}\\) be the faces of \\(Y\\) in directions \\(v\\) and \\(-v\\) respectively. Then, in \\(\\widetilde{V}_{S}\\),\n\\[(F_{+}+G_{-},F_{-}+G_{+})=0\\]",
+  "names": []
+ },
+ {
+  "id": "u97",
+  "paras": [
+   140
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 12,
+  "text": "where \\(S\\) is the subspace of \\(\\mathbb{Q}^{n}\\) orthogonal to \\(v\\), and we translate \\(F_{+},F_{-},G_{+}\\) and \\(G_{-}\\) so that they lie in \\(S\\).",
+  "names": []
+ },
+ {
+  "id": "u98",
+  "paras": [
+   141,
+   142,
+   143
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 12,
+  "proofOf": "Lemma 3",
+  "text": "Proof that Lemma 4 implies Lemma 3.\nLet \\(x=(X,Y)\\in P_{n}^{n}\\) satisfy \\(d(x)=0\\). Fix a hyperplane \\(S\\subseteq\\mathbb{R}^{n}\\) with unit normal \\(v\\). Let \\(F_{+},F_{-}\\) be the faces of \\(X\\) exposed by \\(v,-v\\), and let \\(G_{+},G_{-}\\) be the corresponding faces of \\(Y\\), translated into \\(S\\). The component of \\(d(x)\\) corresponding to \\(S\\) is \\((F_{+}+G_{-},F_{-}+G_{+})\\in\\widetilde{V}_{S}\\). All these components are \\(0\\), so by Lemma 4, \\((X,Y)=0\\) in \\(\\widetilde{V}_{\\mathbb{Q}^{n}}\\), so \\(x=0\\). ∎\nIt remains to prove Lemma 4. The “only if” direction appears in [21]. We reproduce the proof for completeness.",
+  "names": [
+   "Lemma 4"
+  ]
+ },
+ {
+  "id": "u99",
+  "paras": [
+   144,
+   145,
+   146,
+   147,
+   148,
+   149,
+   150,
+   151,
+   152,
+   153
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 12,
+  "proofOf": "Lemma 4",
+  "text": "Proof of the “only if” direction of Lemma 4.\nAssume \\((X,Y)=0\\). That is, there are polytopes \\(A_{1},\\dots,A_{k}\\) and \\(B_{1},\\dots,B_{j}\\), each of dimension \\(<n\\), such that \\(X+A_{1}+\\dots+A_{k}=Y+B_{1}+\\dots+B_{j}\\) (possibly \\(k=0\\) or \\(j=0\\)).\nFix a direction \\(v\\). Let \\(F_{+}\\) and \\(F_{-}\\) be the faces of \\(X\\) in directions \\(v\\) and \\(-v\\) respectively, and \\(G_{+}\\) and \\(G_{-}\\) similarly for \\(Y\\). For each \\(i\\), let \\(A_{i}^{+}\\) be the face of \\(A_{i}\\) in direction \\(v\\), and let \\(A_{i}^{-}\\) be the face of \\(A_{i}\\) in direction \\(-v\\), and define \\(B_{i}^{+}\\) and \\(B_{i}^{-}\\) similarly. Because \\(F_{+}+A_{1}^{+}+\\dots+A_{k}^{+}=G_{+}+B_{1}^{+}+\\dots+B_{j}^{+}\\) and similarly for \\(-\\),\n\\[F_{+}+G_{-}+A_{1}^{+}+\\dots+A_{k}^{+}+B_{1}^{-}+\\dots+B_{j}^{-}=F_{-}+G_{+}+A_{1}^{-}+\\dots+A_{k}^{-}+B_{1}^{+}+\\dots+B_{j}^{+}.\\]\nFor each \\(A_{i}\\), we have two cases: either \\(v\\) is not orthogonal to the affine span of \\(A_{i}\\), in which case \\(A_{i}^{+}\\) and \\(A_{i}^{-}\\) have dimension \\(<n-1\\), or otherwise \\(A_{i}^{+}=A_{i}^{-}\\). In the latter case, we can cancel \\(A_{i}^{+}\\) and \\(A_{i}^{-}\\) from both sides of the equation. A similar claim holds for \\(B_{i}^{+}\\) and \\(B_{i}^{-}\\). After canceling equivalent terms, we see that \\((F_{+}+G_{-},F_{-}+G_{+})=0\\) in \\(\\widetilde{V}_{S}\\), where \\(S\\) is the subspace orthogonal to \\(v\\). The assumption that \\(n\\geq 2\\) means that we can translate \\(F_{+}+G_{-}\\) and \\(F_{-}+G_{+}\\) so that they lie in \\(S\\). ∎\nThe other direction of the lemma could be deduced from the results in [22] (see Section 9.5). Instead, we will use a result of Jessen and Thorup [20]. They studied an algebra of polytopes modulo translations and a subdivision relation. Their results are stated for polytopes with vertices in an arbitrary subfield of \\(\\mathbb{R}\\). We specialize to the case of vertices in \\(\\mathbb{Q}\\).\nFor a finite-dimensional \\(\\mathbb{Q}\\)-vector space \\(S\\), we define \\(\\mathcal{B}_{S}\\) to the abelian group freely generated by generators corresponding to full-dimensional polytopes in \\(S\\). There is a homomorphism \\(\\text{Vol}_{S}:\\mathcal{B}_{S}\\rightarrow\\mathbb{Q}\\) that sends a polytope to its volume.\nWe define \\(\\Pi_{S}\\) to be \\(\\mathcal{B}_{S}\\) modulo translations and subdivision relations that say that \\(X_{1}+X_{2}=Z\\) if \\(X_{1},X_{2}\\) and \\(Z\\) are polytopes where \\(X_{1}\\) and \\(X_{2}\\) are interior-disjoint and \\(X_{1}\\cup X_{2}=Z\\). In words, it is the space of polytopes modulo translational scissors congruence. It is straightforward to see that \\(\\text{Vol}_{S}\\) descends to a map \\(\\Pi_{S}\\rightarrow\\mathbb{Q}\\).\nLet \\(Q\\) be a codimension \\(1\\) subspace of \\(S\\) and let \\(v\\) be a vector not in \\(Q\\). Then we define a map \\(h_{Q,v}:\\mathcal{B}_{S}\\rightarrow\\mathcal{B}_{Q}\\) as follows: for a polytope \\(X\\) in \\(S\\), let \\(F_{+}\\) and \\(F_{-}\\) be the faces of \\(X\\) in the directions orthogonal to \\(Q\\) with the normal to \\(F_{+}\\) being in the \\(+v\\) direction and the normal of \\(F_{-}\\) being in the \\(-v\\) direction, and translate \\(F_{+}\\) and \\(F_{-}\\) by multiples of \\(v\\) so that they are in \\(Q\\). We view \\(F_{+}\\) or \\(F_{-}\\) as being \\(0\\) if it is not full-dimensional in \\(Q\\).\nSimilar to the proof of the “only if” direction of Lemma 4, it is not too hard to see that if \\(x\\in\\mathcal{B}_{S}\\) is \\(0\\) in \\(\\Pi_{S}\\), then \\(h_{Q,v}(x)=0\\) in \\(\\Pi_{Q}\\). Jessen and Thorup proved the following.",
+  "names": []
+ },
+ {
+  "id": "u100",
+  "paras": [
+   154,
+   155,
+   156
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 13,
+  "statement": "Theorem 5",
+  "text": "Theorem 5.\n([20], Theorem 1) An element \\(x\\in\\mathcal{B}_{S}\\) is \\(0\\) in \\(\\Pi_{S}\\) if and only if \\(\\text{Vol}_{S}(x)=0\\) and \\(h_{Q,v}(x)\\) is \\(0\\) in \\(\\Pi_{Q}\\) for every codimension \\(1\\) subspace \\(Q\\subseteq S\\) and \\(v\\in S\\setminus Q\\).\nAn important tool in [20] is dilation. For \\(\\ell\\in\\mathbb{N}_{+}\\), the dilation \\(\\lambda_{\\ell}:\\Pi_{S}\\rightarrow\\Pi_{S}\\) is the map that sends a polytope \\(X\\) to \\(\\ell X\\). An element \\(x\\in\\Pi_{S}\\) is said to have degree \\(i\\) if \\(\\lambda_{\\ell}(x)=\\ell^{i}x\\) for each \\(\\ell\\). We let \\(\\Pi_{S}^{i}\\) be the subgroup of elements of degree \\(i\\).",
+  "names": [
+   "Theorem 1"
+  ]
+ },
+ {
+  "id": "u101",
+  "paras": [
+   157
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 13,
+  "text": "An example with \\(S=\\mathbb{Q}^{2}\\) is illustrated in Figure 7. In this case, \\(\\Pi_{\\mathbb{Q}^{2}}^{2}\\) is spanned by parallelograms, while \\(\\Pi_{\\mathbb{Q}^{2}}^{1}\\) is spanned by terms that are the difference of a triangle and a parallelogram with the same area. Jessen and Thorup showed the following.",
+  "names": []
+ },
+ {
+  "id": "u102",
+  "paras": [
+   158,
+   159,
+   160
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 13,
+  "statement": "Theorem 6",
+  "text": "Theorem 6.\n([20], Section 5) The group \\(\\Pi_{S}\\) is the direct sum of \\(\\Pi_{S}^{1},\\dots,\\Pi_{S}^{\\dim(S)}\\).\nFigure 7. Top: the dilation of a parallelogram by \\(2\\) can be subdivided into \\(4\\) copies of the original parallelogram. Middle: the dilation of a triangle by \\(2\\) can be subdivided into two copies of the original triangle and one parallelogram. So the difference of a triangle and a rectangle of the same area is in \\(\\Pi_{\\mathbb{Q}^{2}}^{1}\\) (bottom).",
+  "names": []
+ },
+ {
+  "id": "u103",
+  "paras": [
+   161
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 13,
+  "text": "We define a map \\(\\xi:\\mathcal{B}_{S}\\rightarrow V_{S}\\) that sends a polytope \\(X\\) to the class of \\((X,0)\\). Clearly, \\(\\xi\\) is surjective. When \\(n\\geq 1\\), Lemma 2 says that \\(\\xi\\) descends to a map \\(\\Pi_{S}\\rightarrow\\widetilde{V}_{S}\\). In order to use Theorem 5, we need to understand \\(\\xi\\) better. The most important fact for us is the following claim.",
+  "names": [
+   "Lemma 2",
+   "Theorem 5"
+  ]
+ },
+ {
+  "id": "u104",
+  "paras": [
+   162,
+   163,
+   164,
+   165
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 13,
+  "statement": "Claim 7",
+  "text": "Claim 7.\nThe map \\(\\xi\\) induces an isomorphism \\(\\Pi_{S}^{1}\\rightarrow\\widetilde{V}_{S}\\).\nOur next step is to show that \\(\\xi\\) gives an isomorphism \\(\\Pi_{S}^{1}\\rightarrow\\widetilde{V}_{S}\\). In words, the space \\(\\widetilde{V}_{S}\\) we care about is isomorphic to the degree \\(1\\) part. Note that an element of \\(\\Pi_{S}^{i}\\) for \\(i<\\text{dim}(S)\\) has volume \\(0\\) because\n\\[k^{i}\\text{Vol}_{S}(x)=\\text{Vol}_{S}(k^{i}x)=\\text{Vol}_{S}(\\lambda_{k}(x))=k^{\\text{dim}(S)}\\text{Vol}_{S}(x).\\]",
+  "names": []
+ },
+ {
+  "id": "u105",
+  "paras": [
+   166
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 14,
+  "text": "We also note that every \\(h_{Q,v}\\) map commutes with every \\(\\lambda_{k}\\), so \\(h_{Q,v}\\) preserves the decomposition into \\(\\Pi_{S}^{i}\\).",
+  "names": []
+ },
+ {
+  "id": "u106",
+  "paras": [
+   167
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 14,
+  "text": "If \\(S\\) has dimension \\(\\geq 2\\) and \\(Q\\subseteq S\\), then we can define a unique map \\(h_{Q,v}:V_{S}\\rightarrow V_{Q}\\) similarly to \\(h_{Q,v}\\) on \\(\\mathcal{B}_{S}\\). Note that \\(h_{Q,v}\\circ\\xi=\\xi\\circ h_{Q,v}\\). We can now determine the kernel of \\(\\xi\\).",
+  "names": []
+ },
+ {
+  "id": "u107",
+  "paras": [
+   168,
+   169
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 14,
+  "statement": "Lemma 8",
+  "text": "Lemma 8.\nThe kernel of \\(\\xi:\\Pi_{S}\\rightarrow\\widetilde{V}_{S}\\) is the sum of \\(\\Pi_{S}^{i}\\) for \\(i>1\\).",
+  "names": []
+ },
+ {
+  "id": "u108",
+  "paras": [
+   170,
+   171,
+   172,
+   173,
+   174,
+   175,
+   176
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 14,
+  "proofOf": "Lemma 8",
+  "text": "Proof.\nFirst, we notice that every degree \\(>1\\) component of \\(\\Pi_{S}\\) is in the kernel of \\(\\xi\\). This is because the dilation \\(\\lambda_{k}\\) commutes with multiplication by \\(k\\) in \\(\\widetilde{V}_{S}\\), so \\(\\xi(\\lambda_{k}(x))=k\\xi(x)\\).\nSo it remains to show that \\(\\xi\\) is injective on \\(\\Pi_{S}^{1}\\). Proceed by induction on \\(\\text{dim}(S)\\). The base case is \\(\\text{dim}(S)=1\\). In this case, \\(\\Pi_{S}=\\Pi_{S}^{1}\\) and indeed \\(\\xi:\\Pi_{S}\\rightarrow\\widetilde{V}_{S}\\) is an isomorphism.\nNow let \\(\\text{dim}(S)\\geq 2\\). Let \\(x\\in\\Pi_{S}^{1}\\) with \\(\\xi(x)=0\\). Represent \\(x\\) as a sum of polytopes \\(A_{1}+\\dots+A_{i}-B_{1}-\\dots-B_{j}\\). So in \\(\\widetilde{V}_{S}\\)\n\\[\\xi(x)=(A_{1}+\\dots+A_{i},B_{1}+\\dots+B_{j})=0.\\]\nThe “only if” part of Lemma 4 exactly says that \\(h_{Q,v}((A_{1}+\\dots+A_{i},B_{1}+\\dots+B_{j}))=0\\) for all \\(Q,v\\). So \\(\\xi(h_{Q,v}(x))=h_{Q,v}(\\xi(x))=0\\) for all \\(Q,v\\).\nNow \\(h_{Q,v}(x)\\) is in \\(\\Pi_{Q}^{1}\\) for all \\(Q,v\\), so by inductive assumption, \\(\\xi(h_{Q,v}(x))=0\\) implies \\(h_{Q,v}(x)=0\\). We also know that \\(\\text{Vol}_{S}(x)=0\\). So by Theorem 5, \\(x=0\\) in \\(\\Pi_{S}\\). ∎",
+  "names": [
+   "Lemma 4",
+   "Theorem 5"
+  ]
+ },
+ {
+  "id": "u109",
+  "paras": [
+   177,
+   178,
+   179,
+   180
+  ],
+  "section": "Part I A Homological Algebra Proof › 2. The Chain Complex of Polytopes › 2.1. Definitions and Top Injectivity",
+  "page": 14,
+  "proofOf": "Lemma 4",
+  "text": "Proof of the “if” part of Lemma 4.\nThe conditions of the lemma say exactly that\n\\[h_{Q,v}((X,Y))=0\\]\nfor every codimension \\(1\\) subspace \\(Q\\subseteq\\mathbb{Q}^{n}\\) and \\(v\\notin Q\\). Since \\(\\xi\\) is an isomorphism \\(\\Pi_{S}^{1}\\rightarrow\\widetilde{V}_{S}\\), there is some \\(x\\in\\Pi_{S}^{1}\\) such that \\(\\xi(x)=(X,Y)\\). For every \\(Q,v\\), we have \\(\\xi(h_{Q,v}(x))=h_{Q,v}(\\xi(x))=h_{Q,v}((X,Y))=0\\). Since \\(h_{Q,v}(x)\\in\\Pi_{S}^{1}\\), we have \\(h_{Q,v}(x)=0\\) by Lemma 8. Since \\(n\\geq 2\\), \\(\\text{Vol}_{\\mathbb{Q}^{n}}(x)=0\\), so \\(x=0\\) in \\(\\Pi_{S}\\). So \\((X,Y)=\\xi(0)=0\\) in \\(\\widetilde{V}_{S}\\). ∎",
+  "names": [
+   "Lemma 8"
+  ]
+ },
+ {
+  "id": "u110",
+  "paras": [
+   183
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 14,
+  "text": "When we say \\(\\Delta^{n}\\), we refer to the standard \\(n\\) simplex in \\(\\mathbb{R}^{n}\\). Its vertices are \\(0\\) and the standard basis vectors of \\(\\mathbb{R}^{n}\\). The support function of \\(\\Delta^{n}\\) is \\(\\max(0,x_{1},\\dots,x_{n})\\).",
+  "names": []
+ },
+ {
+  "id": "u111",
+  "paras": [
+   184
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 14,
+  "text": "Let \\(T=\\{t_{1},\\dots,t_{r}\\}\\) with \\(r={n+1\\choose 2}\\) be the set of edge directions of the \\(n\\) simplex (with an arbitrary direction chosen for each edge). Let \\(\\Gamma=\\mathrm{span}_{\\mathbb{Z}}T\\) be the lattice in \\(\\mathbb{Q}^{n}\\) generated by \\(T\\). Since \\(\\Delta^{n}\\) is the standard \\(n\\)-simplex in \\(\\mathbb{R}^{n}\\), \\(\\Gamma\\) is exactly \\(\\mathbb{Z}^{n}\\).",
+  "names": []
+ },
+ {
+  "id": "u112",
+  "paras": [
+   185
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 14,
+  "text": "The ring \\(\\mathbb{Q}[\\Gamma]\\) consists of formal \\(\\mathbb{Q}\\)-linear combinations of elements of \\(\\Gamma\\), where multiplication is given by the group law on \\(\\Gamma\\). We write \\(g_{1},\\dots,g_{r}\\) for the generators of \\(\\mathbb{Q}[\\Gamma]\\) corresponding to \\(t_{1},\\dots,t_{r}\\). So, for example, \\(g_{i}g_{j}\\) is the element of \\(\\mathbb{Q}[\\Gamma]\\) corresponding to \\(t_{i}+t_{j}\\). The element \\(g_{i}+g_{j}\\) is viewed as a superposition of \\(t_{i}\\) and \\(t_{j}\\).",
+  "names": []
+ },
+ {
+  "id": "u113",
+  "paras": [
+   186,
+   187
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 14,
+  "text": "We define a chain complex \\(C_{\\bullet}^{n}\\) consisting of formal oriented parallelepipeds with edge directions in \\(T\\) and vertices in \\(\\Gamma\\), with the differential defined in the standard way. Let \\(E=\\mathbb{Q}^{r}\\) with the standard basis \\(e_{1},\\dots,e_{r}\\). Formally, \\(C_{k}^{n}\\) is the \\(\\mathbb{Q}\\)-module \\(\\mathbb{Q}[\\Gamma]\\otimes_{\\mathbb{Q}}\\bigwedge^{k}_{\\mathbb{Q}}E\\), where \\(\\wedge\\) denotes exterior product. The elements\n\\[\\gamma\\otimes e_{i_{1}}\\wedge\\cdots\\wedge e_{i_{k}},\\qquad\\gamma\\in\\Gamma,\\quad i_{1}<\\ldots<i_{k},\\]",
+  "names": []
+ },
+ {
+  "id": "u114",
+  "paras": [
+   188,
+   189
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "text": "form a \\(\\mathbb{Q}\\)-basis of \\(C_{k}^{n}\\). We view this element as corresponding to the (oriented) parallelepiped\n\\[\\gamma+[0,t_{i_{1}}]+\\dots+[0,t_{i_{k}}]\\]",
+  "names": []
+ },
+ {
+  "id": "u115",
+  "paras": [
+   190,
+   191
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "text": "The boundary map on \\(C_{k}^{n}\\) is defined as the standard cubical boundary. That is, the base rule \\(d(e_{i})=g_{i}-1\\) extends to higher orders using the graded Leibniz rule:\n\\[d(\\gamma\\otimes e_{i_{1}}\\wedge\\dots\\wedge e_{i_{k}})=\\sum_{j=1}^{k}(-1)^{j-1}\\gamma(g_{i_{j}}-1)\\otimes x_{i_{1}}\\wedge\\dots\\wedge\\widehat{x_{i_{j}}}\\wedge\\dots\\wedge x_{k}\\]",
+  "names": []
+ },
+ {
+  "id": "u116",
+  "paras": [
+   192
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "text": "where \\(\\widehat{x_{i_{j}}}\\) means that this entry is removed.",
+  "names": []
+ },
+ {
+  "id": "u117",
+  "paras": [
+   193,
+   194
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "text": "We define a realization map \\(\\rho:C_{k}^{n}\\rightarrow P_{k+1}^{n}\\) from parallelepipeds to paramids. The map \\(\\rho\\) is linear and defined on the generating set as follows. Let \\(x=\\gamma\\otimes e_{i_{1}}\\wedge\\dots\\wedge e_{i_{k}}\\) be a parallelepiped in \\(C_{k}^{n}\\). Let \\(X\\) be the paramid with base corresponding to \\(x\\) and apex at the origin:\n\\[X=\\conv(0,\\gamma+[0,t_{i_{1}}]+\\dots+[0,t_{i_{k}}])\\]",
+  "names": []
+ },
+ {
+  "id": "u118",
+  "paras": [
+   195
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "text": "which is a polytope in \\(S=\\text{span}\\{\\gamma,t_{i_{1}},\\dots,t_{i_{k}}\\}\\). If \\(\\gamma,t_{i_{1}},\\dots,t_{i_{k}}\\) are linearly independent, then the cone is non-degenerate and \\(\\rho(x)\\) is the class corresponding to \\(X\\) in \\(S\\), with the orientation of \\(S\\) given by \\(t_{i_{1}}\\wedge\\dots\\wedge t_{i_{k}}\\wedge\\gamma\\). Otherwise, the cone is degenerate and \\(\\rho(x)=0\\).",
+  "names": []
+ },
+ {
+  "id": "u119",
+  "paras": [
+   196,
+   197
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "statement": "Lemma 9",
+  "text": "Lemma 9.\nThe map \\(\\rho\\) is well-defined.",
+  "names": []
+ },
+ {
+  "id": "u120",
+  "paras": [
+   198,
+   199,
+   200,
+   201
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "proofOf": "Lemma 9",
+  "text": "Proof.\nThe definition of \\(\\rho\\) respects \\(\\Gamma\\); the value depends only on the element \\(\\gamma\\in\\Gamma\\), and not on its expression in terms of \\(T\\). It remains to check that \\(\\rho\\) respects the orientation. ∎\nThe image of \\(\\rho\\) in \\(P_{\\bullet}^{n}\\) lies in the subcomplex \\(\\Lambda_{\\bullet}^{n}\\) generated by paramids. Parallelepipeds in \\(C_{\\bullet}^{n}\\) are restricted to having edge directions in \\(T\\), so being in the image of \\(\\rho\\) is more restrictive than just being in \\(\\Lambda_{\\bullet}^{n}\\).\nWe now claim that \\(\\rho\\) commutes with the differentials on \\(C_{\\bullet}^{n}\\) and \\(P_{\\bullet}^{n}\\) in degrees at least \\(2\\).",
+  "names": []
+ },
+ {
+  "id": "u121",
+  "paras": [
+   202,
+   203
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "statement": "Lemma 10",
+  "text": "Lemma 10.\nIf \\(x\\in C_{k}^{n}\\) for \\(k\\geq 2\\), then \\(d(\\rho(x))=\\rho(d(x))\\).",
+  "names": []
+ },
+ {
+  "id": "u122",
+  "paras": [
+   204,
+   205,
+   206,
+   207,
+   208,
+   209,
+   210,
+   211,
+   212,
+   213,
+   214
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.1. Basic Definitions",
+  "page": 15,
+  "proofOf": "Lemma 10",
+  "text": "Proof.\nIt is sufficient to check the claim for \\(x=\\gamma\\otimes x_{i_{1}}\\wedge\\dots\\wedge x_{i_{k}}\\), where\n\\[d(x)=\\sum_{j=1}^{k}(-1)^{j-1}\\gamma(g_{i_{j}}-1)\\otimes x_{i_{1}}\\wedge\\dots\\wedge\\widehat{x_{i_{j}}}\\wedge\\dots\\wedge x_{k}\\]\nThere are two cases to check, depending on whether \\(x\\) is degenerate or not. First, consider the case that \\(x\\) is not degenerate. In this case, \\(\\rho(x)\\) is the class in \\(P_{k+1}^{n}\\) of the polytope \\(X\\). The paramid \\(X\\) has \\(2k+1\\) facets. The face not containing \\(0\\) is \\(\\gamma+[0,t_{i_{1}}]+\\dots+[0,t_{i_{k}}]\\). This is a Minkowski sum of intervals, which have dimension \\(1<k\\). So the contribution of this face to \\(d(\\rho(x))\\) is \\(0\\).\nFor each \\(j\\in\\{1,\\dots,k\\}\\), the polytope \\(X\\) has two facets: the convex hull \\(F_{j}\\) of \\(0\\) and \\(\\gamma+\\sum_{\\ell\\neq j}[0,t_{i_{\\ell}}]\\) and the convex hull \\(G_{j}\\) of \\(0\\) and \\(\\gamma+t_{i_{j}}+\\sum_{\\ell\\neq j}[0,t_{i_{\\ell}}]\\). Recall that \\(\\gamma g_{i_{j}}\\) corresponds to \\(\\gamma+t_{i_{j}}\\). Their induced orientations give\n\\[[F_{j}]=(-1)^{j}\\rho(\\gamma\\otimes W_{j}),\\qquad[G_{j}]=(-1)^{j-1}\\rho(\\gamma g_{i_{j}}\\otimes W_{j})\\]\nwhere \\(W_{j}=e_{i_{1}}\\wedge\\cdots\\wedge\\widehat{e_{i_{j}}}\\wedge\\cdots\\wedge e_{i_{k}}\\). Hence,\n\\[[F_{j}]+[G_{j}]=\\rho((-1)^{j-1}\\gamma(g_{i_{j}}-1)\\otimes W_{j}).\\]\nSo \\(d(\\rho(x))=\\rho(d(x))\\) when \\(x\\) is non-degenerate.\nWe now move to the degenerate case. Again, let \\(X\\) be the convex hull of \\(0\\) and \\(\\gamma+\\sum_{j}[0,t_{i_{j}}]\\). The polytope \\(X\\) is \\((\\leq k)\\)-dimensional. If \\(X\\) is \\((<k)\\)-dimensional, then every face in \\(d(x)\\) is degenerate, so \\(\\rho(d(x))=0\\).\nThe remaining case is when \\(X\\) is exactly \\(k\\)-dimensional. Because \\(\\rho(x)=0\\), we need to prove \\(\\rho(d(x))=0\\). Let \\(S\\) be the \\(k\\)-dimensional subspace containing \\(X\\), and choose an arbitrary orientation of \\(S\\). Define \\(F_{j}\\) and \\(G_{j}\\) as oriented polytopes as before. We also denote the parallelepiped face by \\(Z=\\gamma+\\sum_{j}[0,t_{i_{j}}]\\). Each of the \\(F_{j}\\)’s, the \\(G_{j}\\)’s or \\(Z\\) is either degenerate, has positive orientation (with respect to the orientation chosen for \\(S\\)), or has negative orientation. A generic point in \\(X\\) is covered by two boundary points with opposite orientation. So, the positive-orientation faces give a subdivision of \\(X\\), and similarly the negative orientation faces also give a subdivision of \\(X\\). So by Lemma 2, the contributions from the positively-oriented pieces cancel with the contributions from the negatively-oriented pieces. Because \\(Z\\) is zero in \\(P_{k}^{n}\\), we can conclude \\(\\rho(d(x))=0\\). ∎",
+  "names": [
+   "Lemma 2"
+  ]
+ },
+ {
+  "id": "u123",
+  "paras": [
+   216
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.2. The Homology of \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "text": "There is a nice description of the homology of \\(C_{\\bullet}^{n}\\). The important point that we will show is that the non-trivial homology of \\(C_{\\bullet}^{n}\\) comes from relations among the elements of \\(T\\). In particular, if we replace \\(T\\) by a free generating set of \\(\\Gamma\\) (one without any relations), then \\(C_{\\bullet}^{n}\\) will have the homology of a point. In this section, we give a topological explanation for this. It also follows from properties of the Koszul complex, see Section 9.2.",
+  "names": []
+ },
+ {
+  "id": "u124",
+  "paras": [
+   217
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.2. The Homology of \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "text": "Let \\(\\hat{\\Gamma}=\\mathbb{Z}^{r}\\) be generated by \\(\\hat{t}_{1},\\dots,\\hat{t}_{r}\\), and let \\(\\pi\\) be the projection \\(\\hat{\\Gamma}\\rightarrow\\Gamma\\) given by \\(\\hat{t}_{i}\\rightarrow t_{i}\\). Let \\(\\hat{C}_{\\bullet}^{n}\\) be the chain complex of parallelepipeds (in \\(\\mathbb{R}^{r}\\)) with vertices in \\(\\hat{\\Gamma}\\) and edge direction in \\(\\{\\hat{t}_{1},\\dots,\\hat{t}_{r}\\}\\).",
+  "names": []
+ },
+ {
+  "id": "u125",
+  "paras": [
+   218
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.2. The Homology of \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "text": "There is CW decomposition of \\(\\mathbb{R}^{r}\\) where the \\(k\\)-cells are \\(k\\)-cubes with vertices in \\(\\mathbb{Z}^{r}\\) and standard basis vectors as edge vectors. The corresponding cellular chain complex (with \\(\\mathbb{Q}\\) coefficients) is naturally isomorphic to \\(\\hat{C}_{\\bullet}^{n}\\).",
+  "names": []
+ },
+ {
+  "id": "u126",
+  "paras": [
+   219
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.2. The Homology of \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "text": "Now \\(C_{\\bullet}^{n}\\) is obtained from \\(\\hat{C}_{\\bullet}^{n}\\) by identifying parallelepipeds that differ by a translation in \\(\\ker(\\pi)\\). By the structure theorem for finitely generated abelian groups ([14, A.22]), the subgroup \\(\\ker(\\pi)\\) is freely generated by elements \\(a_{1},\\dots,a_{r-n}\\) of \\(\\mathbb{Z}^{r}\\). Let \\(\\mathcal{T}\\) be the topological space that is the quotient of \\(\\mathbb{R}^{r}\\) by the action of \\(\\ker(\\pi)\\). We get a CW decomposition of \\(\\mathcal{T}\\) by identifying cells in the decomposition of \\(\\mathbb{R}^{r}\\) that differ by a translation in \\(\\ker(\\pi)\\). The associated chain complex (with \\(\\mathbb{Q}\\) coefficients) is \\(C_{\\bullet}^{n}\\), so by the cellular homology theorem ([14, Theorem 2.35]) \\(H_{\\bullet}(C_{\\bullet}^{n})\\cong H_{\\bullet}(\\mathcal{T};\\mathbb{Q})\\). Now \\(\\mathcal{T}\\) is homeomorphic to the product of \\(\\mathbb{R}^{n}\\) and \\(r-n\\) circles. Contracting the \\(\\mathbb{R}\\) factors and using homotopy invariance [14, Corollary 2.11] we obtain that \\(H_{k}(\\mathcal{T};\\mathbb{Q})\\cong H_{k}(S^{r-n};\\mathbb{Q})\\). By standard results, the \\(k\\)-th homology of the \\(r-n\\)-torus is the direct sum of \\({r-n\\choose k}\\) copies of \\(\\mathbb{Q}\\) (this can be computed using Kunneth’s formula or directly using the CW product structure of the torus for example [14, Examples 2.39 and 3B.3]).",
+  "names": [
+   "Theorem 2.35",
+   "Corollary 2.11"
+  ]
+ },
+ {
+  "id": "u127",
+  "paras": [
+   220
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.2. The Homology of \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "text": "We did not use anything special about \\(t_{1},\\dots,t_{r}\\) here. In general, let \\(T=\\{t_{1},\\dots,t_{r}\\}\\) be a set of directions generating an abelian group \\(\\Gamma\\), and let \\(C_{\\bullet}^{T}\\) be the chain complex of parallelepipeds with edges directions in \\(T\\) and vertices in \\(\\Gamma\\). The argument above shows that \\(C_{\\bullet}^{T}\\) is a cubicalization of a topological space which is the quotient of \\(\\mathbb{R}^{r}\\) by the set of relations among the \\(t_{i}\\).",
+  "names": []
+ },
+ {
+  "id": "u128",
+  "paras": [
+   221
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.2. The Homology of \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "text": "In particular, if the \\(t_{i}\\) freely generate \\(\\Gamma\\), then \\(C_{\\bullet}^{T}\\) has the homology of a point. This observation will be useful for filling cycles in \\(C_{\\bullet}^{n}\\). This last observation is also a consequence of a more general idea about the Koszul resolution of a regular sequence, see Section 9.2.",
+  "names": []
+ },
+ {
+  "id": "u129",
+  "paras": [
+   223
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.3. Filling Boundaries in \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "text": "Let \\(D_{\\bullet}^{n}\\) be \\(C_{\\bullet}^{n}\\) modulo translations. Formally, \\(D_{k}^{n}\\) is \\(\\bigwedge_{\\mathbb{Q}}^{k}E\\) (recall \\(E=\\mathbb{Q}^{r}\\), generated by \\(e_{1},\\dots,e_{r}\\)). Let \\(\\varepsilon\\) be the augmentation map \\(C_{\\bullet}^{n}\\rightarrow D_{\\bullet}^{n}\\) that forgets translation in \\(C_{\\bullet}^{n}\\). Using \\(C_{k}^{n}=\\mathbb{Q}[\\Gamma]\\otimes\\bigwedge_{\\mathbb{Q}}^{k}E\\), it is defined using the map \\(\\mathbb{Q}[\\Gamma]\\rightarrow\\mathbb{Q}\\) that sends each \\(\\gamma\\in\\Gamma\\) to \\(1\\).",
+  "names": []
+ },
+ {
+  "id": "u130",
+  "paras": [
+   224
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.3. Filling Boundaries in \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "text": "Every boundary \\(x\\) in \\(C_{k}^{n}\\) has \\(\\varepsilon(x)=0\\) because opposite pairs of faces of a parallelepiped cancel after taking \\(\\varepsilon\\). This gives a necessary condition for a cycle \\(x\\) to be a boundary. A central claim is that this condition is also sufficient.",
+  "names": []
+ },
+ {
+  "id": "u131",
+  "paras": [
+   225,
+   226
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.3. Filling Boundaries in \\(C_{\\bullet}^{n}\\)",
+  "page": 16,
+  "statement": "Lemma 11",
+  "text": "Lemma 11.\nA cycle \\(x\\in C_{k}^{n}\\) is a boundary if and only if \\(\\varepsilon(x)=0\\)",
+  "names": []
+ },
+ {
+  "id": "u132",
+  "paras": [
+   227,
+   228,
+   229,
+   230,
+   231,
+   232,
+   233,
+   234,
+   235,
+   236,
+   237
+  ],
+  "section": "Part I A Homological Algebra Proof › 3. The Chain Complex of Parallelepipeds › 3.3. Filling Boundaries in \\(C_{\\bullet}^{n}\\)",
+  "page": 17,
+  "proofOf": "Lemma 11",
+  "text": "Proof.\nThe “only if” direction is clear. For the other direction, suppose that \\(x\\in C_{k}^{n}\\) is a cycle with \\(\\varepsilon(x)=0\\). We need to show that \\(x\\) is a boundary.\nWithout loss of generality, suppose that \\(t_{1},\\dots,t_{n}\\) freely generate the rank-\\(n\\) free abelian group \\(\\Gamma\\). Write \\(A=\\{t_{1},\\dots,t_{n}\\}\\) and \\(B=\\{t_{n+1},\\dots,t_{r}\\}\\). Let \\(K_{\\bullet}\\) be the chain complex of parallelepipeds with edge directions in \\(A\\) and vertices in \\(\\Gamma\\), and similarly let \\(T_{\\bullet}\\) be the chain complex of parallelepipeds with edge direction in \\(B\\) and vertices in \\(\\Gamma\\). Write \\(\\delta\\) for the differential on \\(K_{\\bullet}\\) and \\(\\partial\\) for the differential on \\(T_{\\bullet}\\). The homology of \\(K_{\\bullet}\\) is the same as the homology of a point.\nObserve that \\(C_{\\bullet}^{n}\\cong K_{\\bullet}\\otimes T_{\\bullet}\\); that is,\n\\[C_{k}^{n}\\cong\\bigoplus_{p+q=k}K_{p}\\otimes_{\\mathbb{Q}[\\Gamma]}T_{q},\\]\nwhere \\(K_{p}=\\mathbb{Q}[\\Gamma]\\otimes\\bigwedge_{\\mathbb{Q}}^{p}\\langle e_{1},\\dots,e_{n}\\rangle\\) and \\(T_{q}=\\mathbb{Q}[\\Gamma]\\otimes\\bigwedge_{\\mathbb{Q}}^{q}\\langle e_{n+1},\\dots,e_{r}\\rangle\\). In other words, every parallelepiped in \\(C_{k}^{n}\\) can be written as a formal product of one in \\(K_{\\bullet}\\) and one in \\(T_{\\bullet}\\). Think of \\(K_{p}\\otimes T_{q}\\) as consisting of parallelepipeds with \\(p\\) edge directions in \\(A\\) and \\(q\\) edge directions in \\(B\\).\nThe differential requires some sign correction. We extend \\(\\delta\\) and \\(\\partial\\) to maps \\(\\delta:K_{p+1}\\otimes T_{q}\\rightarrow K_{p}\\otimes T_{q}\\) and \\(\\partial:K_{p}\\otimes T_{q+1}\\rightarrow K_{p}\\otimes T_{q}\\). In order for these to be compatible with the differential on \\(C_{\\bullet}^{n}\\), the map \\(\\partial:K_{p}\\otimes T_{q+1}\\rightarrow K_{p}\\otimes T_{q}\\) has a \\((-1)^{p}\\) factor compared to \\(\\partial:T_{q+1}\\rightarrow T_{q}\\). It follows that \\(\\delta\\partial+\\partial\\delta=0\\), and the differential \\(d\\) on \\(C_{\\bullet}^{n}\\) is identified with \\(\\delta+\\partial\\).\nFor \\(i\\in\\{0,\\dots,k\\}\\), let \\(x_{i}\\) be the component of \\(x\\) in \\(K_{i}\\otimes T_{k-i}\\). The strategy is to inductively add boundaries that zero \\(x_{i}\\), starting with \\(x_{0}\\). Because \\(\\varepsilon\\) preserves edge directions, \\(\\varepsilon(x_{i})=0\\) for each \\(i\\).\nThe chain \\(x_{0}\\) is in \\(K_{0}\\otimes T_{k}\\) with \\(\\varepsilon(x_{0})=0\\). The image of \\(\\delta:K_{1}\\rightarrow K_{0}\\) is the ideal \\(I\\) in \\(K_{0}=\\mathbb{Q}[\\Gamma]\\) generated by \\(g_{1}-1,\\dots,g_{n}-1\\). We claim that \\(x_{0}\\in I\\otimes T_{k}\\). Indeed, the parallelepipeds in \\(x_{0}\\) can be grouped in pairs that are orientation-reversed translates of each other, and each pair is an element of \\(I\\otimes T_{k}\\). This says that \\(x_{0}\\) is a \\(\\delta\\)-boundary. Let \\(y_{1}\\in K_{1}\\otimes T_{k}\\) with \\(\\delta(y_{1})=x_{0}\\). We can subtract \\(d(y_{1})=\\delta(y_{1})+\\partial(y_{1})\\) from \\(x\\) to get a new cycle \\(x-d(y_{1})\\) with no component in \\(K_{0}\\otimes T_{k}\\).\nNow proceed by induction. Suppose that, for some \\(j\\geq 1\\), \\(x_{i}=0\\) for each \\(i<j\\). We want to add a boundary to \\(x\\) that zeros \\(x_{j}\\). Note that \\(d(x_{i})\\) is in \\((K_{i-1}\\otimes T_{k-i})\\oplus(K_{i}\\otimes T_{k-i-1})\\). In particular, the only \\(x_{i}\\) where \\(d(x_{i})\\) has a non-zero component in \\(K_{j-1}\\otimes T_{k-j}\\) are \\(x_{j}\\) and \\(x_{j-1}\\). But \\(x_{j-1}=0\\) by the inductive assumption, so \\(x_{j}\\) is the only component with boundary in \\(K_{j-1}\\otimes T_{k-j}\\). Because \\(d(x)=0\\), it follows that \\(\\delta(x_{j})=0\\). Because the homology of \\(K_{\\bullet}\\) is the same as that of a point, there is some \\(y_{j+1}\\in K_{j+1}\\otimes T_{k-j}\\) with \\(\\delta(y_{j+1})=x_{j}\\). Subtracting \\(d(y_{j+1})=\\delta(y_{j+1})+\\partial(y_{j+1})\\) gives a new cycle with no \\(K_{j}\\otimes T_{k-j}\\) component.\nBy induction, we can eventually zero all the terms in \\(x\\). Since we have only subtracted boundaries, \\(x\\) is a boundary. ∎",
+  "names": []
+ },
+ {
+  "id": "u133",
+  "paras": [
+   239
+  ],
+  "section": "Part I A Homological Algebra Proof › 4. Filling Simplices",
+  "page": 17,
+  "text": "We are now ready to implemented the inductive construction outlined in Section 1.2. Embed the \\(n\\)-dimensional simplex \\(\\Delta^{n}\\) in \\(\\mathbb{Q}^{n}\\) and think of its vertices as the numbers \\(1,\\ldots,n+1\\). For a subset \\(J\\subseteq\\{1,\\dots,n+1\\}\\) of size \\(n\\), let \\(F_{J}\\) be the \\((n-1)\\)-dimensional subspace of \\(\\mathbb{Q}^{n}\\) spanned by edge directions contained in the face of \\(\\Delta^{n}\\) that is the convex hull of vertices in \\(J\\). We say that an element \\(x\\) of \\(C_{k}^{n}\\) satisfies the face direction condition if for every parallelepiped \\(p\\) with a non-zero coefficient in \\(x\\), all the vertices of \\(p\\) are contained in \\(F_{J}\\) for some \\(J\\).",
+  "names": []
+ },
+ {
+  "id": "u134",
+  "paras": [
+   240
+  ],
+  "section": "Part I A Homological Algebra Proof › 4. Filling Simplices",
+  "page": 18,
+  "text": "First, we show how to realize condition \\(\\varepsilon=0\\).",
+  "names": []
+ },
+ {
+  "id": "u135",
+  "paras": [
+   241,
+   242
+  ],
+  "section": "Part I A Homological Algebra Proof › 4. Filling Simplices",
+  "page": 18,
+  "statement": "Lemma 12",
+  "text": "Lemma 12.\nLet \\(x\\) be a cycle in \\(C_{k}^{n}\\) with \\(k\\geq 2\\). Then there is a cycle \\(x^{\\prime}\\in C_{k}^{n}\\) with \\(\\varepsilon(x^{\\prime})=0\\) and \\(\\rho(x^{\\prime})=\\rho(x)\\). Furthermore, if \\(x\\) satisfies the face direction condition, then \\(x^{\\prime}\\) does as well.",
+  "names": []
+ },
+ {
+  "id": "u136",
+  "paras": [
+   243,
+   244,
+   245,
+   246,
+   247,
+   248,
+   249,
+   250,
+   251
+  ],
+  "section": "Part I A Homological Algebra Proof › 4. Filling Simplices",
+  "page": 18,
+  "proofOf": "Lemma 12",
+  "text": "Proof.\nLet \\(\\lambda:C_{k}^{n}\\rightarrow C_{k}^{n}\\) be the map that takes a parallelepiped in \\(C_{k}^{n}\\), multiplies by \\(2\\), then subdivides it into \\(2^{k}\\) translated copies of the original parallelepiped (see Figure 5). Formally, on the basis elements\n\\[\\lambda(\\gamma\\otimes e_{i_{1}}\\wedge\\dots\\wedge e_{i_{k}})=\\sum_{(u_{1},\\dots,u_{k})\\in\\{0,1\\}^{k}}(\\gamma^{2}\\cdot g_{i_{1}}^{u_{1}}\\cdot\\ldots\\cdot g_{i_{k}}^{u_{k}})\\otimes e_{i_{1}}\\wedge\\dots\\wedge e_{i_{k}}.\\]\nIt follows that \\(\\varepsilon(\\lambda(x))=2^{k}\\varepsilon(x)\\).\nWe claim that \\(\\rho(\\lambda(x))=2\\rho(x)\\) in \\(P_{k+1}^{n}\\). To see this, let \\(x=\\gamma\\otimes e_{i_{1}}\\wedge\\dots\\wedge e_{i_{k}}\\) be a parallelepiped in \\(C_{k}^{n}\\). Recall that \\(\\rho(x)\\) is the (class of the) paramid \\(X\\) with apex at the origin and base \\(\\gamma+[0,t_{i_{1}}]+\\dots+[0,t_{i_{k}}]\\). So \\(2X\\) is the paramid with apex at the origin and base \\(2\\gamma+[0,2t_{i_{1}}]+\\dots+[0,2t_{i_{k}}]\\), which can be subdivided into \\(2^{k}\\) pieces, corresponding to the components of \\(\\lambda(x)\\).\nSo set \\(x^{\\prime}=\\frac{1}{2^{k}-2}(2^{k}x-\\lambda(x))\\). Since \\(k\\geq 2\\), the denominator is non-zero. As needed, \\(\\varepsilon(x^{\\prime})=0\\) and \\(\\rho(x^{\\prime})=\\rho(x)\\). Because \\(d\\lambda=\\lambda d\\),\n\\(\\displaystyle d(x^{\\prime})=\\frac{1}{2^{k}-2}(2^{k}d(x)-\\lambda(d(x)))=0.\\)\n∎\nNow, we prove the inductive step that constructs a boundary of \\(\\Delta^{n+1}\\) given \\(\\Delta^{n}\\).",
+  "names": []
+ },
+ {
+  "id": "u137",
+  "paras": [
+   252,
+   253
+  ],
+  "section": "Part I A Homological Algebra Proof › 4. Filling Simplices",
+  "page": 18,
+  "statement": "Lemma 13",
+  "text": "Lemma 13.\nLet \\(n\\geq 2\\). Suppose there is \\(x\\in C_{n-1}^{n}\\) such that \\(\\rho(x)=[\\Delta^{n}]\\), where \\(d(x)\\) satisfies the face direction condition. Then, there is a cycle \\(y\\in C_{n-1}^{n+1}\\) that satisfies the face direction condition such that \\(\\rho(y)=d([\\Delta^{n+1}])\\).",
+  "names": []
+ },
+ {
+  "id": "u138",
+  "paras": [
+   254,
+   255,
+   256,
+   257,
+   258,
+   259,
+   260,
+   261,
+   262,
+   263,
+   264
+  ],
+  "section": "Part I A Homological Algebra Proof › 4. Filling Simplices",
+  "page": 18,
+  "proofOf": "Lemma 13",
+  "text": "Proof.\nThe cycle \\(y\\) is constructed from one copy of \\(x\\) for each injective map \\(\\mu:\\{1,\\dots,n+1\\}\\rightarrow\\{1,\\dots,n+2\\}\\). We can view \\(\\mu\\) as a map that realizes \\(\\Delta^{n}\\) as a face of \\(\\Delta^{n+1}\\). Each facet of the \\(n\\)-simplex is represented by \\((n+1)!\\) symmetrized copies of \\(x\\).\nLet \\(\\Gamma\\) be the lattice generated by simplex edge directions in \\(\\mathbb{Q}^{n}\\), and let \\(\\Gamma^{\\prime}\\) be the lattice generated by simplex edge directions in \\(\\mathbb{Q}^{n+1}\\). A map \\(\\mu:\\{1,\\dots,n+1\\}\\rightarrow\\{1,\\dots,n+2\\}\\) induces a homomorphism \\(\\Gamma\\rightarrow\\Gamma^{\\prime}\\). This defines a map \\(\\psi_{\\mu}:C_{\\bullet}^{n}\\rightarrow C_{\\bullet}^{n+1}\\).\nEach injective map \\(\\mu:\\{1,\\dots,n+1\\}\\rightarrow\\{1,\\dots,n+2\\}\\) extends uniquely to a permutation \\(\\mu^{\\prime}:\\{1,\\dots,n+2\\}\\rightarrow\\{1,\\dots,n+2\\}\\). Define\n\\[y=\\frac{(-1)^{n+1}}{(n+1)!}\\sum_{\\mu}\\text{sign}(\\mu^{\\prime})\\psi_{\\mu}(x)\\]\nwhere the sum is over all injections \\(\\mu:\\{1,\\dots,n+1\\}\\rightarrow\\{1,\\dots,n+2\\}\\).\nWe claim that \\(\\rho(y)\\in P_{n}^{n+1}\\) is the boundary of \\(\\Delta^{n+1}\\). To see this, define \\(\\psi_{\\mu}:P_{\\bullet}^{n}\\rightarrow P_{\\bullet}^{n+1}\\) using the linear map \\(\\mathbb{Q}^{n}\\rightarrow\\mathbb{Q}^{n+1}\\) induced by \\(\\mu\\) (and using orientations induced by \\(\\mu\\)). Note that \\(\\psi_{\\mu}\\) commutes with \\(\\rho\\).\nFigure 8. An illustration of why \\(y\\) is a cycle.\nFor each \\(J\\subseteq\\{1,\\dots,n+2\\}\\) of size \\(n+1\\), there is a facet of \\(\\Delta^{n+1}\\) parallel to \\(F_{J}\\) (oriented as in \\(d([\\Delta^{n}])\\)). For \\(\\mu:\\{1,\\dots,n+1\\}\\rightarrow\\{1,\\dots,n+2\\}\\) with image \\(J\\), this facet is \\((-1)^{n+1}\\text{sign}(\\mu^{\\prime})\\psi_{\\mu}([\\Delta^{n}])\\). For each \\(J\\), there are \\((n+1)!\\) maps \\(\\mu:\\{1,\\dots,n+1\\}\\rightarrow\\{1,\\dots,n+2\\}\\) with image \\(J\\). Since \\(\\rho(x)=[\\Delta^{n}]\\) and \\(\\psi_{\\mu}\\) commutes with \\(\\rho\\), we see that \\(y\\) consists of one copy of each facet of \\(\\Delta^{n+1}\\) (with the correct orientations), so \\(y=d([\\Delta^{n+1}])\\).\nNext, we claim that \\(y\\) is a cycle in \\(C_{n-1}^{n+1}\\). The map \\(\\psi_{\\mu}\\) commutes with the boundary \\(d\\) on \\(C_{n-1}^{n+1}\\). Let \\(z\\) be a parallelepiped with a non-zero coefficient in \\(d(x)\\). We can choose some \\(J\\subseteq\\{1,\\dots,n+1\\}\\) of size \\(n\\) such that \\(z\\) is in \\(F_{J}\\), by the face direction condition for \\(d(x)\\). Let \\(\\mu:\\{1,\\dots,n+1\\}\\rightarrow\\{1,\\dots,n+2\\}\\) be injective, and let \\(\\kappa\\) be the unique injective map that agrees with \\(\\mu\\) on \\(J\\) but is not equal to \\(\\mu\\). Since \\(\\mu^{\\prime}\\) and \\(\\kappa^{\\prime}\\) differ by a transposition, \\(\\text{sign}(\\mu^{\\prime})=-\\text{sign}(\\kappa^{\\prime})\\); see Figure 8. Because \\(\\psi_{\\mu}(z)=\\psi_{\\kappa}(z)\\), these terms cancel in \\(d(y)\\), so \\(y\\) is a cycle.\nFinally, every parallelepiped in the image of \\(\\psi_{\\mu}\\) is contained in the subspace \\(F_{\\text{img}(\\mu)}\\), so \\(y\\) satisfies the face direction condition. ∎",
+  "names": []
+ },
+ {
+  "id": "u139",
+  "paras": [
+   265,
+   266
+  ],
+  "section": "Part I A Homological Algebra Proof › 4. Filling Simplices",
+  "page": 19,
+  "statement": "Theorem 14",
+  "text": "Theorem 14.\nFor each \\(n\\geq 3\\), \\([\\Delta^{n}]\\in\\Lambda^{n}_{n}\\).",
+  "names": []
+ },
+ {
+  "id": "u140",
+  "paras": [
+   267,
+   268,
+   269,
+   270,
+   271,
+   272
+  ],
+  "section": "Part I A Homological Algebra Proof › 4. Filling Simplices",
+  "page": 19,
+  "proofOf": "Theorem 14",
+  "text": "Proof.\nWe show by induction on \\(n\\) that there is \\(x\\in C_{n-1}^{n}\\) such that \\(\\rho(x)=\\Delta^{n}\\), and \\(d(x)\\) satisfies the face direction condition. The theorem follows since \\(\\text{img}(\\rho)\\subseteq\\Lambda_{\\bullet}^{n}\\).\nThe base case is \\(n=3\\). The \\(3\\)-simplex \\(\\Delta^{3}\\) is equivalent in \\(\\widetilde{V}_{\\mathbb{R}^{n}}\\) to the negation of a paramid \\(X\\) that satisfies the face direction conditions. This is illustrated in Figure 9. The two polytopes form a subdivision of a polytope that is the sum of a triangle and a line segment. Since the triangle and line segment are less than \\(3\\)-dimensional, this shows that \\(\\Delta^{3}+X=0\\) in \\(\\widetilde{V}_{\\mathbb{R}^{n}}\\). It is straightforward to check the face direction conditions for \\(X\\). So the class of the base of \\(X\\) (with appropriately chosen orientation) gives \\(x\\in C_{2}^{3}\\) such that \\(\\rho(x)=\\Delta^{3}\\).\nFigure 9. Top: Using inclusion-exclusion, we can write the union \\(P\\) of \\(\\Delta^{3}\\) and the paramid \\(\\Pi\\) as the sum of the simplex and the paramid minus their triangle intersection. Bottom: \\(P\\) is also the Minkowski sum of the triangular face \\(T\\) and the segment \\(E\\).\nFor the inductive step, suppose the claim is true for some \\(n\\geq 3\\). By Lemma 13, there is a cycle \\(y\\in C_{n-1}^{n+1}\\) such that \\(\\rho(y)=d(\\Delta^{n+1})\\). By Lemma 12, there is some \\(y^{\\prime}\\) such that \\(\\rho(y^{\\prime})=\\rho(y)=d(\\Delta^{n+1})\\) and \\(\\varepsilon(y^{\\prime})=0\\). So by Lemma 11, there is some \\(z\\in C_{n}^{n+1}\\) with \\(d(z)=y^{\\prime}\\) (so \\(d(z)\\) satisfies the face direction condition).\nBy Lemma 10, we have \\(d(\\rho(z))=\\rho(d(z))=\\rho(y^{\\prime})=d(\\Delta^{n+1})\\). By Lemma 3, this means that \\(\\rho(z)=\\Delta^{n+1}\\). ∎",
+  "names": [
+   "Lemma 13",
+   "Lemma 12",
+   "Lemma 11",
+   "Lemma 10",
+   "Lemma 3"
+  ]
+ },
+ {
+  "id": "u141",
+  "paras": [
+   274
+  ],
+  "section": "Part II A Direct Combinatorial Proof",
+  "page": 19,
+  "text": "In this part we give a direct combinatorial proof of Theorem 1 that does not require homological algebra. We again proceed by induction on the arity of the maximum function \\(\\MAX_{n}\\), using a subdivision construction inspired by the proof of \\(\\MAX_{5}\\) in [3]. We explicitly construct paramids whose weighted support functions add up to \\(\\MAX_{n}\\) modulo lower-dimensional terms, which can be handled inductively. In Section 5 we introduce notation and establish how identities of indicator functions transfer to support functions. In Section 6 we subdivide the simplex into smaller pieces, and in Section 7 we express a weighted sum of support functions of those pieces in terms of support functions of paramids, whose support functions have two-hidden-layer ReLU representations by the formula (3).",
+  "names": [
+   "Theorem 1"
+  ]
+ },
+ {
+  "id": "u142",
+  "paras": [
+   276,
+   277
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries",
+  "page": 20,
+  "text": "For a nonempty polytope \\(P\\subseteq\\mathbb{R}^{n}\\), we write \\(h_{P}(x)\\coloneqq\\max_{p\\in P}\\langle p,x\\rangle\\) for its support function and \\(\\mathbf{1}_{P}\\) for its indicator function. Throughout this part, let \\(n\\geq 2\\), let \\([n]\\coloneqq\\{1,\\ldots,n\\}\\), and let\n\\[\\Delta\\coloneqq\\conv\\{e_{1},\\ldots,e_{n}\\}\\subset H\\coloneqq\\left\\{x\\in\\mathbb{R}^{n}\\mathclose{}:\\mathopen{}\\sum_{i}x_{i}=1\\right\\}\\]",
+  "names": []
+ },
+ {
+  "id": "u143",
+  "paras": [
+   278,
+   279
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries",
+  "page": 20,
+  "text": "be the standard \\((n-1)\\)-simplex living in the affine subspace \\(H\\), where \\(e_{1},\\ldots,e_{n}\\) are the standard basis vectors, so that \\(h_{\\Delta}=\\MAX_{n}\\). For every index \\(v\\in[n]\\), let \\(V_{-v}\\coloneqq[n]\\setminus\\{v\\}\\). We also write\n\\[H_{0}\\coloneqq\\left\\{y\\in\\mathbb{R}^{n}\\mathclose{}:\\mathopen{}\\sum_{i}y_{i}=0\\right\\}.\\]",
+  "names": []
+ },
+ {
+  "id": "u144",
+  "paras": [
+   280
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries",
+  "page": 20,
+  "text": "for the hyperplane parallel to \\(H\\) that goes through the origin. Furthermore, let \\(\\mathcal{L}_{n-2}\\) be the span of support functions of polytopes in \\(\\mathbb{R}^{n}\\) of dimension at most \\(n-2\\). Write \\(f\\equiv g\\) if \\(f-g\\in\\mathcal{L}_{n-2}\\). We say that an identity holds “almost everywhere on an affine space \\(A\\)” if it holds outside a finite union of proper affine subspaces of \\(A\\).",
+  "names": []
+ },
+ {
+  "id": "u145",
+  "paras": [
+   282
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries › 5.1. Standard Valuations",
+  "page": 20,
+  "text": "Lemma 2 implies an inclusion–exclusion formula for support functions of a polytope covered by polytopes used in [3] for expressing \\(\\MAX_{5}\\) with a two-hidden-layer ReLU network. The following lemma extends this principle to arbitrary linear relations among indicator functions of polytopes.",
+  "names": [
+   "Lemma 2"
+  ]
+ },
+ {
+  "id": "u146",
+  "paras": [
+   283,
+   284,
+   285
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries › 5.1. Standard Valuations",
+  "page": 21,
+  "statement": "Lemma 15",
+  "text": "Lemma 15 (Valuation).\nLet \\(A\\subseteq\\mathbb{R}^{n}\\) be an affine subspace, let \\(P_{1},\\ldots,P_{k}\\subseteq A\\) be nonempty polytopes, and let \\(c_{1},\\ldots,c_{k}\\in\\mathbb{R}\\). If \\(\\sum_{i=1}^{k}c_{i}\\mathbf{1}_{P_{i}}=0\\) on \\(A\\), then\n\\[\\sum_{i=1}^{k}c_{i}h_{P_{i}}=0.\\]",
+  "names": []
+ },
+ {
+  "id": "u147",
+  "paras": [
+   286,
+   287,
+   288
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries › 5.1. Standard Valuations",
+  "page": 21,
+  "proofOf": "Lemma 15",
+  "text": "Proof.\nThis follows from full additivity of support functions. See for example [29, Theorems 6.1.2 and 6.2.1, Remark 6.2.2]. ∎\nIn the inductive argument we develop in this part, support functions of lower-dimensional polytopes are covered by the inductive hypothesis. It is therefore convenient to also formulate the valuation property modulo lower dimensional polytopes, so that we do not need to keep track of these contributions explicitly.",
+  "names": [
+   "Theorem 6.1.2",
+   "Theorem 6.2.1"
+  ]
+ },
+ {
+  "id": "u148",
+  "paras": [
+   289,
+   290,
+   291
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries › 5.1. Standard Valuations",
+  "page": 21,
+  "statement": "Corollary 16",
+  "text": "Corollary 16.\nLet \\(A\\subseteq\\mathbb{R}^{n}\\) be a \\(d\\)-dimensional affine subspace, let \\(P_{1},\\ldots,P_{k}\\subseteq A\\) be nonempty polytopes, and let \\(c_{1},\\ldots,c_{k}\\in\\mathbb{R}\\). If \\(\\sum_{i=1}^{k}c_{i}\\mathbf{1}_{P_{i}}=0\\) almost everywhere on \\(A\\), then\n\\[\\sum_{i=1}^{k}c_{i}h_{P_{i}}\\in\\operatorname{span}\\{h_{Q}\\mathclose{}:\\mathopen{}Q\\subseteq A\\text{ is a nonempty polytope},\\ \\dim Q\\leq d-1\\}.\\]",
+  "names": []
+ },
+ {
+  "id": "u149",
+  "paras": [
+   292
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries › 5.1. Standard Valuations",
+  "page": 21,
+  "text": "In particular, if \\(d\\leq n-1\\), then \\(\\sum_{i=1}^{k}c_{i}h_{P_{i}}\\equiv 0\\).",
+  "names": []
+ },
+ {
+  "id": "u150",
+  "paras": [
+   293,
+   294
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 5. Preliminaries › 5.1. Standard Valuations",
+  "page": 21,
+  "proofOf": "Corollary 16",
+  "text": "Proof.\nAfter a common polytopal subdivision, we can add suitable linear combinations of indicator functions of polytopes of dimension at most \\(d-1\\) to obtain a pointwise identity. Applying Lemma 15 and disregarding the lower dimensional terms proves the claim. ∎",
+  "names": [
+   "Lemma 15"
+  ]
+ },
+ {
+  "id": "u151",
+  "paras": [
+   297,
+   298
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.1. Subdivision",
+  "page": 21,
+  "text": "We define the translated and dilated simplex\n\\[\\tilde{\\Delta}\\coloneqq n\\Delta-\\mathbf{1}=\\{y\\in H_{0}\\mathclose{}:\\mathopen{}y_{i}\\geq-1\\}\\subset H_{0}.\\]",
+  "names": []
+ },
+ {
+  "id": "u152",
+  "paras": [
+   299,
+   300
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.1. Subdivision",
+  "page": 21,
+  "text": "For every nonempty proper subset \\(A\\subsetneq[n]\\), define the region with fixed coordinate signs\n\\[P_{A}\\coloneqq\\left\\{y\\in\\tilde{\\Delta}\\mathclose{}:\\mathopen{}y_{i}\\geq 0\\ (i\\in A),\\quad y_{j}\\leq 0\\ (j\\notin A)\\right\\}.\\]",
+  "names": []
+ },
+ {
+  "id": "u153",
+  "paras": [
+   301
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.1. Subdivision",
+  "page": 21,
+  "text": "These regions subdivide \\(\\tilde{\\Delta}\\). As they only overlap at boundaries, for a generic \\(y\\in\\tilde{\\Delta}\\) there is a unique region \\(P_{A}\\) containing it, with \\(A=\\{i\\mathclose{}:\\mathopen{}y_{i}>0\\}\\subset[n]\\) nonempty and proper.",
+  "names": []
+ },
+ {
+  "id": "u154",
+  "paras": [
+   303
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.2. Support functions of the subdivision",
+  "page": 21,
+  "text": "We determine the support functions of the \\(P_{A}\\) modulo lower-dimensional terms by writing the regions as Minkowski sums of simplices.",
+  "names": []
+ },
+ {
+  "id": "u155",
+  "paras": [
+   304,
+   305,
+   306
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.2. Support functions of the subdivision",
+  "page": 21,
+  "statement": "Lemma 17",
+  "text": "Lemma 17.\nFor every \\(\\emptyset\\neq A\\subsetneq[n]\\)\n\\[P_{A}=\\sum_{j\\notin A}\\left(\\Delta_{A\\cup\\{j\\}}-e_{j}\\right)\\]",
+  "names": []
+ },
+ {
+  "id": "u156",
+  "paras": [
+   307
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.2. Support functions of the subdivision",
+  "page": 21,
+  "text": "where \\(\\Delta_{S}\\coloneqq\\conv\\{e_{i}\\mathclose{}:\\mathopen{}i\\in S\\}\\).",
+  "names": []
+ },
+ {
+  "id": "u157",
+  "paras": [
+   308,
+   309,
+   310,
+   311,
+   312,
+   313
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.2. Support functions of the subdivision",
+  "page": 21,
+  "proofOf": "Lemma 17",
+  "text": "Proof.\nWrite \\(B=[n]\\setminus A\\) and fix an arbitrary \\(t=(t_{j})_{j\\in B}\\in\\mathopen{[}0,1\\mathclose{]}^{B}\\). We compare slices of both sides defined by \\(y_{j}=-t_{j}\\) for all \\(j\\in B\\). By the definition of \\(P_{A}\\), the coordinates indexed by \\(A\\) are nonnegative and sum to \\(\\sum_{j\\in B}t_{j}\\). Thus the slice of \\(P_{A}\\) is\n\\[\\left(\\sum_{j\\in B}t_{j}\\right)\\Delta_{A}-\\sum_{j\\in B}{t_{j}e_{j}}.\\]\nOn the right-hand side, the slice of \\(\\Delta_{A\\cup\\{j\\}}-e_{j}\\) at coordinate \\(y_{j}=-t_{j}\\) is \\(t_{j}\\Delta_{A}-t_{j}e_{j}\\). Since each summand is the only one with a possibly nonzero \\(j\\)-th coordinate among those indexed by \\(B\\), the slice of their Minkowski sum is the Minkowski sum of their slices. By convexity of \\(\\Delta_{A}\\), this equals\n\\[\\sum_{j\\in B}\\left(t_{j}\\Delta_{A}-t_{j}e_{j}\\right)=\\left(\\sum_{j\\in B}t_{j}\\right)\\Delta_{A}-\\sum_{j\\in B}t_{j}e_{j}\\]\nBoth sides have their \\(B\\)-coordinates in \\(\\mathopen{[}-1,0\\mathclose{]}^{B}\\), and the slices agree for every \\(t\\in\\mathopen{[}0,1\\mathclose{]}^{B}\\), proving the identity. ∎",
+  "names": []
+ },
+ {
+  "id": "u158",
+  "paras": [
+   314,
+   315,
+   316
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.2. Support functions of the subdivision",
+  "page": 22,
+  "statement": "Corollary 18",
+  "text": "Corollary 18.\nFor every \\(\\emptyset\\neq A\\subsetneq[n]\\),\n\\[h_{P_{A}}\\equiv\\begin{cases}0&\\lvert A\\rvert\\leq n-2,\\\\ h_{\\Delta}&\\lvert A\\rvert=n-1.\\end{cases}\\]",
+  "names": []
+ },
+ {
+  "id": "u159",
+  "paras": [
+   317,
+   318
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 6. A Subdivision of the Simplex › 6.2. Support functions of the subdivision",
+  "page": 22,
+  "proofOf": "Corollary 18",
+  "text": "Proof.\nBy Lemma 17 and additivity of support functions under Minkowski sums, if \\(\\lvert A\\rvert\\leq n-2\\), then \\(h_{P_{A}}\\) is a sum of support functions of simplices of dimension at most \\(n-2\\) and therefore \\(h_{P_{A}}\\equiv 0\\). If \\(\\lvert A\\rvert=n-1\\), the sum consists of a single simplex \\(P_{A}=\\Delta-e_{j}\\), where \\(\\{j\\}=[n]\\setminus A\\). Since translation changes a support function by a linear function, \\(h_{P_{A}}\\equiv h_{\\Delta}\\). ∎",
+  "names": [
+   "Lemma 17"
+  ]
+ },
+ {
+  "id": "u160",
+  "paras": [
+   321
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.1. The Paramids",
+  "page": 22,
+  "text": "Here we define the paramids that we use in our construction to express the support function of the simplex \\(\\Delta\\). For \\(v\\in[n]\\), an ordering \\(\\pi=(\\pi_{1},\\ldots,\\pi_{n-1})\\) of \\(V_{-v}\\), and a set of marked positions \\(M\\subseteq\\{2,\\ldots,n-1\\}\\), define",
+  "names": []
+ },
+ {
+  "id": "u161",
+  "paras": [
+   322,
+   323
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.1. The Paramids",
+  "page": 22,
+  "text": "(4)\n\\[K_{v,\\pi,M}\\coloneqq\\left\\{y\\in H_{0}\\mathclose{}:\\mathopen{}\\begin{array}[]{@{}r@{\\;}c@{\\;}c@{\\;}c@{\\;}l@{\\quad}l@{}}-1&\\leq&y_{v}&\\leq&0&\\\\ 0&\\leq&u_{i}&\\leq&-y_{v}&(i\\in M)\\\\ y_{v}&\\leq&y_{\\pi_{i}}&\\leq&0&(i\\in\\{2,\\dots,n-1\\}\\setminus M)\\end{array}\\right\\},\\]",
+  "names": []
+ },
+ {
+  "id": "u162",
+  "paras": [
+   324
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.1. The Paramids",
+  "page": 22,
+  "text": "where \\(u_{i}=\\sum_{j<i}y_{\\pi_{j}}\\).",
+  "names": []
+ },
+ {
+  "id": "u163",
+  "paras": [
+   325,
+   326
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.1. The Paramids",
+  "page": 22,
+  "statement": "Claim 19",
+  "text": "Claim 19.\nEach set \\(K_{v,\\pi,M}\\) is a paramid. It is the convex hull of a \\((n-2)\\)-dimensional parallelepiped in \\(H_{0}\\cap\\{y_{v}=-1\\}\\) and the origin.",
+  "names": []
+ },
+ {
+  "id": "u164",
+  "paras": [
+   327,
+   328,
+   329,
+   330
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.1. The Paramids",
+  "page": 22,
+  "proofOf": "Claim 19",
+  "text": "Proof.\nFix \\(t\\coloneqq-y_{v}\\in\\mathopen{[}0,1\\mathclose{]}\\). Since \\(\\sum_{i=1}^{n-1}y_{\\pi_{i}}=t\\), the coordinates \\(y_{\\pi_{2}},\\ldots,y_{\\pi_{n-1}}\\) determine \\(y\\) uniquely. For \\(2\\leq i\\leq n-1\\) the change of coordinates\n\\[z_{i}=\\begin{cases}u_{i}=t-\\sum_{j=i}^{n-1}y_{\\pi_{j}}&i\\in M,\\\\ -y_{\\pi_{i}}&i\\notin M\\end{cases}\\]\nis triangular with diagonal entries \\(-1\\), and hence invertible. In these coordinates, the section for fixed \\(t\\) is the cube \\([0,t]^{n-2}\\). Thus the section at \\(t=1\\) is a parallelepiped in \\(H_{0}\\cap\\{y_{v}=-1\\}\\), and every section is its dilation by \\(t\\) about the origin. At \\(t=0\\) the section consists only of the origin, which lies outside the affine hull of the base. Hence \\(K_{v,\\pi,M}\\) is a paramid. ∎",
+  "names": []
+ },
+ {
+  "id": "u165",
+  "paras": [
+   332
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.2. The Thermostat Cancellation",
+  "page": 22,
+  "text": "We evaluate the signed indicator sum of the paramids for each fixed \\(v\\) by a counting argument.",
+  "names": []
+ },
+ {
+  "id": "u166",
+  "paras": [
+   333,
+   334,
+   335
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.2. The Thermostat Cancellation",
+  "page": 22,
+  "statement": "Lemma 20",
+  "text": "Lemma 20.\nFor every \\(v\\in[n]\\) and almost every \\(y\\in H_{0}\\),\n\\[\\sum_{\\pi}\\sum_{M\\subseteq\\{2,\\ldots,n-1\\}}(-1)^{\\lvert M\\rvert}\\mathbf{1}_{K_{v,\\pi,M}}(y)=\\begin{cases}(-1)^{s-1}s!(n-1-s)!&y_{v}=\\min_{i}y_{i}>-1,\\\\ 0&\\text{otherwise},\\end{cases}\\]",
+  "names": []
+ },
+ {
+  "id": "u167",
+  "paras": [
+   336
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.2. The Thermostat Cancellation",
+  "page": 22,
+  "text": "where \\(s=\\lvert\\{i\\in[n]\\mathclose{}:\\mathopen{}y_{i}>0\\}\\rvert\\) and \\(\\pi\\) ranges over all orderings of \\(V_{-v}\\).",
+  "names": []
+ },
+ {
+  "id": "u168",
+  "paras": [
+   337,
+   338,
+   339,
+   340,
+   341,
+   342,
+   343,
+   344
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.2. The Thermostat Cancellation",
+  "page": 23,
+  "proofOf": "Lemma 20",
+  "text": "Proof.\nWe may assume that all coordinates \\(y_{i}\\) are nonzero and pairwise distinct, that \\(y_{v}\\neq-1\\), and that for every ordering \\(\\pi\\) the partial sums \\(u_{i}\\) with \\(2\\leq i\\leq n-1\\) are neither \\(0\\) nor \\(-y_{v}\\). This excludes only a finite union of proper hyperplanes in \\(H_{0}\\). Put \\(t\\coloneqq-y_{v}\\). If \\(t\\notin\\mathopen{(}0,1\\mathclose{)}\\), then \\(y\\) does not lie in any \\(K_{v,\\pi,M}\\) except possibly on a lower-dimensional boundary for \\(t=0,1\\). The right-hand side also vanishes, since \\(y_{v}=\\min_{i}y_{i}>-1\\) would imply \\(-1<y_{v}<0\\) by \\(\\sum_{i}y_{i}=0\\), and hence \\(0<t<1\\). Now assume \\(0<t<1\\) and fix an ordering \\(\\pi\\). For every \\(M\\), membership in \\(K_{v,\\pi,M}\\) requires \\(0<u_{i}<t\\) for \\(i\\in M\\) and \\(-t<y_{\\pi_{i}}<0\\) for \\(i\\in\\{2,\\ldots,n-1\\}\\setminus M\\). Summing over all \\(M\\),\n\\[\\sum_{M\\subseteq\\{2,\\ldots,n-1\\}}(-1)^{\\lvert M\\rvert}\\mathbf{1}_{K_{v,\\pi,M}}(y)=\\prod_{i=2}^{n-1}\\Big(\\mathbf{1}_{\\{-t<y_{\\pi_{i}}<0\\}}-\\mathbf{1}_{\\{0<u_{i}<t\\}}\\Big).\\]\nInterpret \\(y_{\\pi_{1}},\\ldots,y_{\\pi_{n-1}}\\) as steps of a walk whose levels are \\(u_{1}=0,u_{2},\\ldots,u_{n-1},u_{n}=t\\). As we describe next, for the product above to be nonzero, the walk must satisfy the thermostat properties: it is positive, rises below \\(t\\) and drops above \\(t\\).\n\\(0\\)\\(t=-y_{v}\\)\\({\\color[rgb]{0.707,0.3086,0.1133}(y_{\\pi_{1}}=0.2,\\,y_{\\pi_{2}}=0.9,\\,y_{\\pi_{4}}=0.6,\\,y_{\\pi_{6}}=0.4)}\\qquad{\\color[rgb]{0,0.4492,0.6992}(y_{\\pi_{3}}=-0.6,\\,y_{\\pi_{5}}=-0.7)}\\qquad y_{v}=-0.8\\)\\(y_{\\pi_{1}}\\)\\(y_{\\pi_{2}}\\)\\(y_{\\pi_{3}}\\)\\(y_{\\pi_{4}}\\)\\(y_{\\pi_{5}}\\)\\(y_{\\pi_{6}}\\)\\(u_{1}\\)\\(u_{2}\\)\\(u_{3}\\)\\(u_{4}\\)\\(u_{5}\\)\\(u_{6}\\)\\(u_{7}\\) Figure 10. A thermostat walk with steps \\(y_{\\pi_{i}}\\) and \\(t=0.8\\), obtained by merging the ordered positive and negative coordinate lists shown above it. Take the next positive step below level \\(t\\) and the next negative step above level \\(t\\).\nThe walk cannot reach a negative level because once it does, all subsequent permitted steps are negative, so it cannot finish at level \\(t\\). Inside \\((0,t)\\), the factor is \\(\\mathbf{1}_{\\{-t<y_{\\pi_{i}}<0\\}}-1\\). A negative step greater than \\(-t\\) makes this factor vanish by cancellation. Any other negative step takes the walk below \\(0\\), from which it cannot reach \\(t\\). Thus every nonzero complete walk must rise below \\(t\\). Above \\(t\\), the factor is \\(\\mathbf{1}_{\\{-t<y_{\\pi_{i}}<0\\}}\\), so the walk must fall by less than \\(t\\). The first step must be positive as well. In particular, all coordinates other than \\(y_{v}\\) exceed \\(-t=y_{v}\\).\nConversely, suppose that \\(y_{v}\\) is the unique minimal coordinate and \\(y_{v}>-1\\). Then \\(0<t<1\\) and every negative coordinate other than \\(y_{v}\\) exceeds \\(-t\\). Order the \\(s\\) positive coordinates and the \\(n-1-s\\) negative coordinates in \\(V_{-v}\\) separately. There is a unique way to merge these two lists into a walk of the required type; see Figure 10. Take a positive step first. Take the next positive step whenever the current level is below \\(t\\), and the next negative step whenever it is above \\(t\\). The required step is always available. Indeed, the remaining steps sum to \\(t-u_{i}\\), which is positive below \\(t\\) and negative above \\(t\\). Negative steps have size less than \\(t\\), so the walk stays positive. The genericity assumption prevents reaching level \\(t\\) before the final step.\nWe obtained a bijection between nonzero products and pairs of orderings of the positive and negative coordinates. There are \\(s!(n-1-s)!\\) pairs of orderings. Every nonzero product has sign \\((-1)^{s-1}\\), one \\((-1)\\) factor for each positive step after the first. ∎",
+  "names": []
+ },
+ {
+  "id": "u169",
+  "paras": [
+   346
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.3. The Replacement Lemma",
+  "page": 23,
+  "text": "Summing over \\(v\\) now expresses a weighted sum of the sign regions \\(P_{A}\\) using paramids.",
+  "names": []
+ },
+ {
+  "id": "u170",
+  "paras": [
+   347,
+   348,
+   349
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.3. The Replacement Lemma",
+  "page": 24,
+  "statement": "Lemma 21",
+  "text": "Lemma 21.\nFor almost every \\(y\\in H_{0}\\) the following identity holds:\n\\[\\sum_{v=1}^{n}\\sum_{\\pi}\\sum_{M\\subseteq\\{2,\\ldots,n-1\\}}(-1)^{\\lvert M\\rvert}\\mathbf{1}_{K_{v,\\pi,M}}(y)=\\sum_{\\emptyset\\neq A\\subsetneq[n]}(-1)^{\\lvert A\\rvert-1}\\lvert A\\rvert!(n-\\lvert A\\rvert-1)!\\mathbf{1}_{P_{A}}(y).\\]",
+  "names": []
+ },
+ {
+  "id": "u171",
+  "paras": [
+   350,
+   351
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.3. The Replacement Lemma",
+  "page": 24,
+  "text": "Consequently,\n\\[\\sum_{v=1}^{n}\\sum_{\\pi}\\sum_{M\\subseteq\\{2,\\ldots,n-1\\}}(-1)^{\\lvert M\\rvert}h_{K_{v,\\pi,M}}\\equiv\\sum_{\\emptyset\\neq A\\subsetneq[n]}(-1)^{\\lvert A\\rvert-1}\\lvert A\\rvert!(n-\\lvert A\\rvert-1)!h_{P_{A}}.\\]",
+  "names": []
+ },
+ {
+  "id": "u172",
+  "paras": [
+   352,
+   353
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 7. Replacing Polytopes by Paramids › 7.3. The Replacement Lemma",
+  "page": 24,
+  "proofOf": "Lemma 21",
+  "text": "Proof.\nFix a generic \\(y\\in H_{0}\\). Recall that \\(y\\in\\tilde{\\Delta}\\) if and only if \\(\\min_{i}y_{i}\\geq-1\\). If \\(\\min_{i}y_{i}<-1\\), the left-hand side vanishes by Lemma 20, and the right-hand side vanishes because every \\(P_{A}\\) is contained in \\(\\tilde{\\Delta}\\). Otherwise, \\(\\min_{i}y_{i}>-1\\), and exactly one index \\(v\\) is the minimum coordinate. By Lemma 20, summing over \\(v\\) gives \\((-1)^{s-1}s!(n-1-s)!\\), where \\(s\\) is the number of positive coordinates of \\(y\\). The unique region containing \\(y\\) is \\(P_{A}\\) with \\(A=\\{i\\mathclose{}:\\mathopen{}y_{i}>0\\}\\), whose coefficient on the right-hand side is the same, since \\(\\lvert A\\rvert=s\\). This proves the indicator identity. Applying Corollary 16 in \\(H_{0}\\) gives the support-function identity modulo \\(\\mathcal{L}_{n-2}\\). ∎",
+  "names": [
+   "Lemma 20",
+   "Corollary 16"
+  ]
+ },
+ {
+  "id": "u173",
+  "paras": [
+   355
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 8. Putting it Together",
+  "page": 24,
+  "text": "The following theorem expresses the simplex as a signed sum of paramids modulo lower dimensional pieces by putting together the machinery developed in the earlier sections. The support function of each paramid can be represented using two ReLU layers and by induction on \\(n\\) the lower-dimensional corrections terms also have a two-layer representation, therefore \\(\\MAX_{n}=h_{\\Delta}\\) also has one.",
+  "names": []
+ },
+ {
+  "id": "u174",
+  "paras": [
+   356,
+   357
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 8. Putting it Together",
+  "page": 24,
+  "statement": "Theorem 22",
+  "text": "Theorem 22.\n\\[h_{\\Delta}\\equiv\\frac{(-1)^{n}}{n!}\\sum_{v=1}^{n}\\sum_{\\pi}\\sum_{M\\subseteq\\{2,\\ldots,n-1\\}}(-1)^{\\lvert M\\rvert}h_{{K_{v,\\pi,M}}}.\\]",
+  "names": []
+ },
+ {
+  "id": "u175",
+  "paras": [
+   358,
+   359,
+   360,
+   361,
+   362
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 8. Putting it Together",
+  "page": 24,
+  "proofOf": "Theorem 22",
+  "text": "Proof.\nApply Lemma 21. By Corollary 18, only the support functions of \\(P_{A}\\) with \\(A=[n]\\setminus\\{j\\}\\) contribute modulo \\(\\mathcal{L}_{n-2}\\). Each has coefficient \\((-1)^{n-2}(n-1)!\\) and a support function congruent to \\(h_{\\Delta}\\). Therefore\n\\[\\sum_{v,\\pi,M}(-1)^{\\lvert M\\rvert}h_{{K_{v,\\pi,M}}}\\equiv n(-1)^{n-2}(n-1)!h_{\\Delta}=(-1)^{n}n!h_{\\Delta}.\\]\n∎\nThis establishes Theorem 1. Since all polytopes and coefficients involved in the construction are rational, the resulting network weights and biases can also be chosen to be rational.",
+  "names": [
+   "Lemma 21",
+   "Corollary 18",
+   "Theorem 1"
+  ]
+ },
+ {
+  "id": "u176",
+  "paras": [
+   364
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix",
+  "page": 24,
+  "text": "This section contains some results and alternate proofs that did not fit into the main body of this part of the paper. We believe that these ideas can be valuable intuition for understanding our result.",
+  "names": []
+ },
+ {
+  "id": "u177",
+  "paras": [
+   366
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.1. The Universality of Paramids",
+  "page": 24,
+  "text": "Paramids correspond to an a priori very restricted type of two-layer computations. In this section, we explain why paramids are in fact as expressive as general two-layer computations. This explains the choice to focus on paramids in our proof.",
+  "names": []
+ },
+ {
+  "id": "u178",
+  "paras": [
+   367
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.1. The Universality of Paramids",
+  "page": 24,
+  "text": "Haase, Hertrich, and Loho show that \\(\\reluclass_{n,2}\\) is generated by support functions of convex hulls of two zonotopes (see [13, Theorem 8]). By [13, Propositions 9 and 10] and Lemma 2, such a polytope can be written in terms of polytopes of form \\(\\text{conv}(A\\cup B)\\) that are the join of two parallelepipeds \\(A\\) and \\(B\\) (i.e., \\(A\\) and \\(B\\) have disjoint affine hulls and their tangent spaces are transverse). Working modulo lower-dimensional pieces, we can ignore pieces except those with \\(\\dim(A)+\\dim(B)=n-1\\). When \\(A\\) or \\(B\\) is a point, the piece we get is a paramid. Below we show that every such piece \\(\\text{conv}(A\\cup B)\\) is equivalent to a paramid (modulo lower-dimensional terms).",
+  "names": [
+   "Theorem 8",
+   "Proposition 9",
+   "Proposition 10",
+   "Lemma 2"
+  ]
+ },
+ {
+  "id": "u179",
+  "paras": [
+   368
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.1. The Universality of Paramids",
+  "page": 25,
+  "text": "We write \\(\\alpha:\\mathbb{R}^{n}\\rightarrow\\mathbb{R}^{n}\\) for the antipodal map (we use \\(\\alpha\\) to avoid confusion with formal Minkowski subtraction).",
+  "names": []
+ },
+ {
+  "id": "u180",
+  "paras": [
+   369,
+   370
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.1. The Universality of Paramids",
+  "page": 25,
+  "statement": "Lemma 23",
+  "text": "Lemma 23.\nLet \\(A\\) and \\(B\\) be polytopes in \\(\\mathbb{R}^{n}\\) (\\(n\\geq 1\\)) with disjoint affine hulls. Suppose \\(A\\) can be written \\(A_{1}+A_{2}\\), where \\(A_{1}\\) and \\(A_{2}\\) have transverse tangent spaces. Then in \\(\\widetilde{V}_{\\mathbb{R}^{n}}\\), the class of \\(\\conv(A\\cup B)\\) is equal to \\((-1)^{\\dim(A_{2})}\\) times the class of \\(\\conv(A_{1}\\cup(B+\\alpha(A_{2})))\\).",
+  "names": []
+ },
+ {
+  "id": "u181",
+  "paras": [
+   371,
+   372,
+   373,
+   374,
+   375,
+   376,
+   377,
+   378,
+   379,
+   380,
+   381,
+   382,
+   383,
+   384,
+   385,
+   386,
+   387,
+   388
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.1. The Universality of Paramids",
+  "page": 25,
+  "proofOf": "Lemma 23",
+  "text": "Proof.\nIn this proof, we use the convention that a zero-dimensional point has a single \\((-1)\\)-dimensional facet, which is the empty set. The Minkowski sum of any polytope with the empty set is empty. The way we use the induction hypothesis, we will sometimes need a version of the claim where \\(A_{1}\\) or \\(B\\) empty. We will check this case first.\nIf both \\(A_{1}\\) and \\(B\\) are empty, then both \\(\\text{conv}(A\\cup B)\\) and \\(\\text{conv}(A_{1}\\cup(B+\\alpha(A_{2})))\\) are empty, so the claim is trivial. If \\(A_{1}\\) is empty and \\(B\\) is not, then \\(\\text{conv}(A\\cup B)=B\\) and \\(\\text{conv}(A_{1}\\cup(B+A_{2}))=B+A_{2}\\). Since \\(A_{2}\\) and \\(B\\) have dimension \\(<n\\), these both represent \\(0\\) in \\(\\widetilde{V}_{\\mathbb{R}^{n}}\\).\nWe also handle the case \\(\\dim(A_{2})=0\\) separately. In this case, \\(A_{2}\\) is a point, and it is clear that \\(\\text{conv}(A_{1}\\cup(B+\\alpha(A_{2})))\\) is just \\(\\text{conv}(A\\cup B)\\) translated by \\(-A_{2}\\).\nNow suppose that \\(A\\) and \\(B\\) are non-empty and \\(A_{2}\\) has dimension at least \\(1\\). The proof is by induction on \\(n\\). When \\(n=1\\), the conditions of the lemma are impossible to satisfy, and so the result is true trivially.\nWe want to use Lemma 4. Since \\(A\\) and \\(B\\) have disjoint affine hulls, the facets of \\(\\text{conv}(A\\cup B)\\) are of form \\(\\text{conv}(F\\cup B)\\) or \\(\\text{conv}(A\\cup G)\\), where \\(F\\) is a facet of \\(A\\) or \\(G\\) is a facet of \\(B\\).\nSince \\(A_{1}\\) and \\(A_{2}\\) have transverse tangent spaces, the facets of \\(A=A_{1}+A_{2}\\) are of form \\(F_{1}+A_{2}\\) or \\(A_{1}+F_{2}\\), where \\(F_{1}\\) is a facet of \\(A_{1}\\) or \\(F_{2}\\) is a facet of \\(A_{2}\\). So the facets of \\(\\text{conv}(A\\cup B)\\) are:\n• • for each facet \\(G\\) of \\(B\\), \\(\\text{conv}(A\\cup G)\\),\n• • for each facet \\(F_{1}\\) of \\(A_{1}\\), \\(\\text{conv}((F_{1}+A_{2})\\cup B)\\), and\n• • for each facet \\(F_{2}\\) or \\(A_{2}\\), \\(\\text{conv}((A_{1}+F_{2})\\cup B)\\).\nSince \\(A\\) and \\(B\\) have transverse tangent spaces, \\(B\\) and \\(A_{2}\\) do as well. So by a similar argument to the above, the facets of \\(\\text{conv}(A_{1}\\cup(B+\\alpha(A_{2})))\\) are:\n• • for each facet \\(F_{1}\\) of \\(A_{1}\\), \\(\\text{conv}(F_{1}\\cup(B+\\alpha(A_{2})))\\),\n• • for each facet \\(G\\) of \\(B\\), \\(\\text{conv}(A_{1}\\cup(G+\\alpha(A_{2})))\\)\n• • for each facet \\(F_{2}\\) of \\(A_{2}\\), \\(\\text{conv}(A_{1}\\cup(B+\\alpha(F_{2})))\\)\nBy the inductive hypothesis, the class (in \\(\\widetilde{V}_{S}\\), where \\(S\\) contains \\(A_{1},G\\) and \\(A_{2}\\)) of \\(\\text{conv}(A_{1}\\cup(G+\\alpha(A_{2})))\\) is equal to \\((-1)^{\\dim(A_{2})}\\) times the class \\(\\text{conv}(A\\cup G)\\). Similarly, the class of \\(\\text{conv}(F_{1}\\cup(B+\\alpha(A_{2})))\\) is equivalent to \\((-1)^{\\dim(A_{2})}\\) times the class of \\(\\text{conv}((F_{1}+A_{2})\\cup B)\\). The dimension of \\(F_{2}\\) is one less than the dimension of \\(A_{2}\\), so the class of \\(\\text{conv}(A_{1}\\cup(B+\\alpha(F_{2})))\\) is \\(-(-1)^{\\dim(A_{2})}\\) times the class \\(\\text{conv}((A_{1}+F_{2})\\cup B)\\).\nWe notice that the outward facing normal vector of \\(\\text{conv}(A_{1}\\cup(G+\\alpha(A_{2})))\\) is the same as the one for \\(\\text{conv}(A\\cup G)\\), and similarly for \\(\\text{conv}(F_{1}\\cup(B+\\alpha(A_{2})))\\) and \\(\\text{conv}((F_{1}+A_{2})\\cup B)\\), while \\(\\text{conv}(A_{1}\\cup(B+\\alpha(F_{2})))\\) and \\(\\text{conv}((A_{1}+F_{2})\\cup B)\\) have opposite normal vectors. By Lemma 4, this completes the proof. ∎\nIn particular, if \\(A\\) and \\(B\\) are zonotopes, then the class of \\(\\text{conv}(A\\cup B)\\) is, up to lower dimensional terms, equal to \\((-1)^{\\dim(A)}\\) times the class of \\(\\text{conv}(\\{0\\},B+\\alpha(A))\\). The latter polytope is a paramid.\nSo, up to lower dimensional terms, support functions of paramids generate \\(\\reluclass_{n,2}\\). Of course, this follows from Theorem 14 as well.",
+  "names": [
+   "Lemma 4",
+   "Theorem 14"
+  ]
+ },
+ {
+  "id": "u182",
+  "paras": [
+   390
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.2. The Koszul Complex",
+  "page": 26,
+  "text": "The chain complex \\(C_{\\bullet}^{n}\\) that we define is also known as the Koszul complex of the sequence \\(t_{1}-1,\\dots,t_{r}-1\\), viewing \\(t_{1}-1,\\dots,t_{r}-1\\) as elements of \\(\\mathbb{Q}[\\Gamma]\\).",
+  "names": []
+ },
+ {
+  "id": "u183",
+  "paras": [
+   391
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.2. The Koszul Complex",
+  "page": 26,
+  "text": "Formally, given a ring \\(U\\) and a set of elements \\(x_{1},\\dots,x_{r}\\), the associated Koszul complex \\(K_{\\bullet}\\) is defined by \\(K_{p}=\\bigwedge_{U}^{p}U^{r}\\) (so \\(K_{0}=U\\)). Viewing \\(U^{r}\\) as being generated by \\(e_{1},\\dots,e_{r}\\), the differential is defined by \\(d(e_{i})=x_{i}\\) and graded Leibniz. Note that, if \\(U\\) is an \\(\\mathbb{Q}\\)-module (e.g. \\(\\mathbb{Q}[\\Gamma]\\)), then \\(K_{p}\\) is naturally isomorphic to \\(U\\otimes_{\\mathbb{Q}}\\bigwedge_{\\mathbb{Q}}^{p}\\mathbb{Q}^{r}\\).",
+  "names": []
+ },
+ {
+  "id": "u184",
+  "paras": [
+   392
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.2. The Koszul Complex",
+  "page": 26,
+  "text": "A sequence \\(F=(f_{1},\\dots,f_{r})\\) is called a regular sequence if the ideal \\((f_{1},\\dots,f_{r})\\) is not equal to \\(U\\) and, for each \\(i\\), \\(f_{i}\\) is not a zero-divisor in \\(R/(f_{1},\\dots,f_{i-1})\\). If \\(f_{i}=t_{i}-1\\) as in Section 3, then regularity says that the translations \\(t_{i}\\) freely generate an abelian subgroup of \\(\\mathbb{Q}^{n}\\).",
+  "names": []
+ },
+ {
+  "id": "u185",
+  "paras": [
+   393
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.2. The Koszul Complex",
+  "page": 26,
+  "text": "The homology of a Koszul complex of a regular sequence is well understood:",
+  "names": []
+ },
+ {
+  "id": "u186",
+  "paras": [
+   394,
+   395
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.2. The Koszul Complex",
+  "page": 26,
+  "statement": "Theorem 24",
+  "text": "Theorem 24.\n(See e.g. [33], Corollary 4.5.5) Let \\(U\\) be a ring, let \\(f_{1},\\dots,f_{r}\\) be a regular sequence, and let \\(K_{\\bullet}\\) be the Koszul complex. Then \\(H_{0}(K_{\\bullet})=U/(f_{1},\\dots,f_{r})\\), and all higher homology is zero.",
+  "names": [
+   "Corollary 4.5.5"
+  ]
+ },
+ {
+  "id": "u187",
+  "paras": [
+   397
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 26,
+  "text": "Let \\(\\lambda\\) be the doubling map defined in the proof of Lemma 12 (see also Figure 5). Instead of using the augmentation condition for cycle filing in \\(C_{\\bullet}^{n}\\), we could instead try to compute the action of \\(\\lambda\\) on \\(H_{\\bullet}(C_{\\bullet})\\). Note that \\(\\lambda\\) computes with the boundary on \\(C_{\\bullet}^{n}\\), so it induces a map \\(\\lambda_{*}:H_{\\bullet}(C_{\\bullet}^{n})\\rightarrow H_{\\bullet}(C_{\\bullet}^{n})\\).",
+  "names": [
+   "Lemma 12"
+  ]
+ },
+ {
+  "id": "u188",
+  "paras": [
+   398
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 26,
+  "text": "Recall from Section 3.2 that \\(C_{\\bullet}^{n}\\) is the quotient of the unit-cubical complex \\(\\hat{C}_{\\bullet}^{n}\\) of \\(\\mathbb{R}^{r}\\) by the subgroup of \\(\\mathbb{Z}^{r}\\) representing relations among the simplex edge directions \\(t_{1},\\dots,t_{r}\\). Now \\(\\lambda\\) lifts to a map \\(\\hat{C}_{\\bullet}^{n}\\rightarrow\\hat{C}_{\\bullet}^{n}\\) in a straightforward way.",
+  "names": []
+ },
+ {
+  "id": "u189",
+  "paras": [
+   399
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 26,
+  "text": "Note that \\(\\hat{C}_{\\bullet}^{n}\\) corresponds to a CW complex for \\(\\mathbb{R}^{r}\\) and \\(C_{\\bullet}^{n}\\) corresponds to a cubical complex for the product \\(\\mathbb{R}^{n}\\times(\\mathbb{S}^{1})^{r-n}\\). The map \\(\\pi:\\mathbb{R}^{r}\\rightarrow\\mathbb{R}^{n}\\times(\\mathbb{S}^{1})^{r-n}\\) is the universal covering map of \\(\\mathbb{R}^{n}\\times(\\mathbb{S}^{1})^{r-n}\\).",
+  "names": []
+ },
+ {
+  "id": "u190",
+  "paras": [
+   400
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 26,
+  "text": "The map \\(\\lambda\\) gives a map \\(\\mathbb{R}^{n}\\times(S^{1})^{r-n}\\rightarrow\\mathbb{R}^{n}\\times(S^{1})^{r-n}\\), which lifts to a map \\(\\lambda:\\mathbb{R}^{r}\\rightarrow\\mathbb{R}^{r}\\), which is given by multiplication by \\(2\\).",
+  "names": []
+ },
+ {
+  "id": "u191",
+  "paras": [
+   401
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 26,
+  "text": "Now \\(\\pi_{1}(\\mathbb{R}^{n}\\times(\\mathbb{S}^{1})^{r-n})\\) is naturally associated with the group of deck transformations of \\(\\mathbb{R}^{r}\\), which is the kernel of \\(\\pi:\\hat{\\Gamma}\\rightarrow\\Gamma\\). So we see that \\(\\lambda_{*}:\\pi_{1}(\\mathbb{R}^{n}\\times(\\mathbb{S}^{1})^{r-n})\\rightarrow\\pi_{1}(R^{n}\\times(\\mathbb{S}^{1})^{r-n})\\) is multiplication by \\(2\\).",
+  "names": []
+ },
+ {
+  "id": "u192",
+  "paras": [
+   402
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 26,
+  "text": "So \\(\\lambda_{*}:H_{1}(C_{\\bullet}^{n})\\rightarrow H_{1}(C_{\\bullet}^{n})\\) is multiplication by \\(2\\). By functoriality of the product structure on the (co)homology of \\((\\mathbb{S}^{1})^{r-n}\\), we see that \\(\\lambda_{*}:H_{k}(C_{\\bullet})\\rightarrow H_{k}(C_{\\bullet})\\) is multiplication by \\(2^{k}\\). This gives us a different way of seeing that, for a cycle \\(x\\in C_{k}^{n}\\), the chain \\(2^{k}x-\\lambda(x)\\) is a boundary.",
+  "names": []
+ },
+ {
+  "id": "u193",
+  "paras": [
+   403,
+   404,
+   405,
+   406,
+   407
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 26,
+  "proofOf": "Lemma 11",
+  "text": "9.4. An Alternative Proof of Lemma 11\n\\(D_{\\bullet}^{n}\\) is a chain complex with boundary map \\(0\\). The map \\(\\varepsilon:C_{\\bullet}^{n}\\rightarrow D_{\\bullet}^{n}\\) commutes with the boundary maps, so descends to a map \\(\\varepsilon_{*}\\) on homology. Since the boundary on \\(D_{\\bullet}^{n}\\) is \\(0\\), the homology of \\(D_{\\bullet}^{n}\\) is just \\(D_{\\bullet}^{n}\\).\nRecall that Lemma 11 says that \\(\\varepsilon:C_{\\bullet}^{n}\\rightarrow D_{\\bullet}^{n}\\) sends a cycle \\(x\\) to \\(0\\) if and only \\(x\\) is a boundary. This is equivalent to saying that \\(\\varepsilon_{*}:H_{\\bullet}(C_{\\bullet}^{n})\\rightarrow H_{\\bullet}(D_{\\bullet}^{n})\\) is injective.\nThe complex \\(D_{\\bullet}^{n}\\) is corresponds to the quotient of \\(\\mathbb{R}^{r}\\) by the action of \\(\\mathbb{Z}^{r}\\) (which is a product of \\(r\\) circles). Recall that \\(C_{\\bullet}^{n}\\) corresponds to the quotient of \\(\\mathbb{R}^{r}\\) by the group of relations among the \\(t_{i}\\), call this group \\(G\\). Now \\(\\varepsilon\\) corresponds to the natural covering map \\(\\mathbb{R}^{r}/G\\rightarrow\\mathbb{R}^{r}/\\mathbb{Z}^{n}\\).\nNow \\(H_{k}(C_{\\bullet}^{n})\\) is identified with \\(\\bigwedge_{\\mathbb{Q}}^{k}(\\mathbb{Q}\\otimes G)\\) and \\(H_{k}(D_{\\bullet}^{n})\\) is identified with \\(\\bigwedge_{\\mathbb{Q}}^{k}(\\mathbb{Q}\\otimes\\mathbb{Z}^{r})\\), and \\(\\varepsilon_{*}\\) is the map \\(\\bigwedge_{\\mathbb{Q}}^{k}(\\mathbb{Q}\\otimes G)\\rightarrow\\bigwedge_{\\mathbb{Q}}^{k}(\\mathbb{Q}\\otimes\\mathbb{Z}^{r})\\) induced by the inclusion \\(G\\rightarrow\\mathbb{Z}^{r}\\). This map is injective (this follows from functoriality of \\(\\bigwedge^{k}\\) and the fact that the inclusion \\(\\mathbb{Q}\\otimes G\\rightarrow\\mathbb{Q}\\otimes\\mathbb{Z}^{r}\\) is split injective), giving an alternate proof of Lemma 11.",
+  "names": []
+ },
+ {
+  "id": "u194",
+  "paras": [
+   408,
+   409,
+   410,
+   411,
+   412,
+   413,
+   414,
+   415
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 27,
+  "proofOf": "Lemma 4",
+  "text": "9.5. An Alternate Proof of Lemma 4\nA result of Koutschan, Ponomarchuk, and Schicho [22] gives an exact condition for when a continuous piecewise linear function \\(f\\) in \\(n\\) inputs can be written as a linear combination of “lower-dimensional” functions. Here we show how to derive Lemma 4 from their result. The results of [22] are stated over \\(\\mathbb{R}\\), so in this section we work with \\(\\mathbb{R}\\) coefficients instead of \\(\\mathbb{Q}\\).\nThe results of [22] are stated over the reals. We expect that the results also hold with rational coefficients, but in this section we will allow arbitrary real coefficients.\nLet \\(S\\) and \\(Q\\) be finite dimensional real vector spaces, and let \\(g:S\\rightarrow Q\\) be a piecewise constant function. We allow \\(g\\) to be defined only “almost everywhere” (precisely, we say that for “almost all” \\(x\\in S\\), \\(g(x)\\) is defined and constant on a neighborhood of \\(x\\)). Let \\(H\\subseteq S\\) be an oriented codimension \\(1\\) subspace. For \\(x\\in H\\) and \\(\\epsilon>0\\), let \\(B_{\\epsilon}^{+}(x)\\) and \\(B_{\\epsilon}^{-}(x)\\) be the two halves of the ball of radius \\(\\epsilon\\) around \\(x\\), split by \\(H\\), with \\(B_{\\epsilon}^{+}(x)\\) being the half on the positive side of \\(H\\). For almost all \\(x\\in H\\), \\(g\\) is constant on \\(B_{\\epsilon}^{+}(x)\\) and \\(B_{\\epsilon}^{-}(x)\\). We define \\(\\Delta_{g}(H):H\\rightarrow Q\\) to be the piecewise constant, almost everywhere defined function that is the difference of the values of \\(g\\) on \\(B_{\\epsilon}^{+}\\) and \\(B_{\\epsilon}^{-}\\), when this exists.\nAn oriented flag \\(\\mathcal{H}=(H_{1},\\dots,H_{k})\\) of length \\(k\\) in \\(S\\) is a sequence of oriented codimension \\(1\\) affine subspaces \\(H_{1}\\subseteq S\\) and \\(H_{i+1}\\subseteq H_{i}\\). For \\(g:S\\rightarrow Q\\) piecewise constant and almost everywhere defined, we define \\(\\Delta_{g}(\\mathcal{H})\\) inductively as follows: we define \\(g_{1}=\\Delta_{g}(H_{1})\\) and \\(g_{i+1}=\\Delta_{g_{i}}(H_{i+1})\\), and set \\(\\Delta_{g}(\\mathcal{H})=g_{k}\\). We say that \\(\\mathcal{H}\\) is critical for \\(g\\) if \\(g_{k}\\) is non-zero.\nLet \\(\\mathcal{H}=(H_{1},\\dots,H_{k})\\) be a flag, and let \\(v_{1},\\dots,v_{k}\\) be vectors such that \\(v_{i}\\) is the normal vector to \\(H_{i}\\) in \\(H_{i-1}\\), viewing \\(H_{0}\\) as the base space \\(S\\). Then, where \\(\\Delta_{g}(\\mathcal{H})\\) is defined, it is equal to:\n\\[\\Delta_{g}(\\mathcal{H})(x)=\\lim_{\\epsilon_{k}\\rightarrow 0^{+}}\\dots\\lim_{\\epsilon_{1}\\rightarrow 0^{+}}\\sum_{(s_{1},\\dots,s_{k})\\in\\{-1,1\\}^{k}}g(x+s_{1}\\epsilon_{1}v_{1}+\\dots+s_{k}\\epsilon_{k}v_{k})\\cdot\\prod_{i=1}^{k}s_{k}\\]\nIf \\(f:\\mathbb{R}^{n}\\rightarrow\\mathbb{R}\\) is a continuous piecewise linear function, then the gradient \\(\\nabla f:\\mathbb{R}^{n}\\rightarrow\\mathbb{R}^{n}\\) is a piecewise constant, almost everywhere defined function. The function \\(f\\) is said to be a \\(\\max_{k}\\) if it can be written \\(f=\\max(\\ell_{1},\\dots,\\ell_{k})\\), where each \\(\\ell_{i}\\) is an affine function. The following is proved in [22]:",
+  "names": []
+ },
+ {
+  "id": "u195",
+  "paras": [
+   416,
+   417,
+   418
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 27,
+  "statement": "Theorem 25",
+  "text": "Theorem 25.\n([22], Theorem 1) Let \\(f:\\mathbb{R}^{n}\\rightarrow\\mathbb{R}\\) be a continuous piecewise linear function. Then we can express \\(f\\) as a linear combination of \\(\\max_{k+1}\\) functions if and only if every critical flag for \\(\\nabla f\\) has length \\(\\leq k\\).\nA piecewise linear function is said to be homogeneous if every piece extends to a linear function (i.e. an affine function that is \\(0\\) at \\(0\\)). Given a polytope \\(X\\) in \\(\\mathbb{R}^{n}\\), its support function \\(h_{X}:\\mathbb{R}^{n}\\rightarrow\\mathbb{R}\\) is defined by \\(h_{X}(v)=\\max_{x\\in X}(v\\cdot x)\\). This is a homogeneous piecewise linear function. There is a linear map from \\(V_{S}\\) to the space of homogeneous piecewise linear functions on \\(S\\) that sends \\((X,Y)\\) to \\((h_{X},h_{Y})\\). This is an isomorphism.",
+  "names": [
+   "Theorem 1"
+  ]
+ },
+ {
+  "id": "u196",
+  "paras": [
+   419
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 28,
+  "text": "A homogeneous \\(\\max_{k+1}\\) (that is, a max of \\(k\\) linear functions) is the support function of a polytope with \\(k+1\\) vertices, which is at most \\(k\\) dimensional. So Theorem 25 is close to giving a characterization of \\(\\widetilde{V}_{S}\\). We need one more lemma:",
+  "names": [
+   "Theorem 25"
+  ]
+ },
+ {
+  "id": "u197",
+  "paras": [
+   420,
+   421
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 28,
+  "statement": "Lemma 26",
+  "text": "Lemma 26.\nIf \\(f:\\mathbb{R}^{n}\\rightarrow\\mathbb{R}\\) is a homogeneous piecewise linear function that can be written as a sum \\(\\max_{k}\\) functions, then \\(f\\) can be written as a sum of homogeneous \\(\\max_{k}\\) functions.",
+  "names": []
+ },
+ {
+  "id": "u198",
+  "paras": [
+   422,
+   423,
+   424,
+   425,
+   426,
+   427,
+   428,
+   429,
+   430,
+   431
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 28,
+  "proofOf": "Lemma 26",
+  "text": "Proof.\nWe write:\n\\[f+\\sum_{i=1}^{k}a_{i}-\\sum_{i=1}^{j}b_{i}=0\\]\nWhere each \\(a_{i}\\) and \\(b_{i}\\) is a \\(\\max_{k}\\) term. Now obtain \\(a_{i}^{\\prime}\\) from \\(a_{i}\\) by adding a constant so that \\(a_{i}^{\\prime}(0)=0\\). Since \\(f(0)=0\\), all the constant terms added must cancel, so:\n\\[h_{X}-h_{Y}+\\sum_{i=1}^{j}a_{i}^{\\prime}-\\sum_{i=1}^{m}b_{i}^{\\prime}=0\\]\nNow each \\(a_{i}^{\\prime}\\) or \\(b_{i}^{\\prime}\\) is a max of \\(n\\) terms, plus a constant. Write \\(a_{1}^{\\prime}=c_{0}+\\max(\\ell_{1}+c_{1},\\dots,\\ell_{n}+c_{n})=c_{0}+\\max(\\ell_{1}+c_{0}+c_{1},\\dots,\\ell_{n}+c_{0}+c_{n})\\), where each \\(\\ell_{i}\\) is linear and each \\(c_{i}\\) is a constant. We know that \\(a_{1}(0)=0\\), so all the \\(c_{0}+c_{i}\\) are \\(\\leq 0\\). Obtain \\(a_{1}^{\\prime\\prime}\\) from \\(a_{1}\\) by removing all the \\(\\ell_{i}+c_{0}+c_{i}\\) terms that have \\(c_{0}+c_{i}<0\\). Note that \\(a_{1}^{\\prime\\prime}=a_{1}^{\\prime}\\) in a neighborhood of \\(0\\). We similarly define \\(a_{i}^{\\prime\\prime}\\) and \\(b_{i}^{\\prime\\prime}\\) for each \\(a_{i}\\), and notice that:\n\\[f+\\sum_{i=1}^{j}a_{i}^{\\prime\\prime}-\\sum_{i=1}^{m}b_{i}^{\\prime\\prime}=0\\]\nin a neighborhood of \\(0\\). However, both sides are homogeneous, and a homogeneous piecewise linear function is determined by its behavior near \\(0\\), so both sides are equal. ∎\nWe now have a characterization of \\(\\widetilde{V}_{S}\\). Let \\((X,Y)\\) represent a class in \\(\\widetilde{V}_{S}\\) and let \\(g=\\nabla(h_{X}-h_{Y})\\). Then \\((X,Y)=0\\) in \\(\\widetilde{V}_{S}\\) if, for every flag \\(\\mathcal{H}\\) of length \\(n\\), \\(\\Delta_{g}(\\mathcal{H})=0\\). The converse is also true, but this won’t be relevant for our approach.\nWe say that a flag \\(\\mathcal{H}(H_{1},\\dots,H_{k})\\) is homogeneous if every \\(H_{i}\\) is a vector space (i.e. it contains \\(0\\)). The following shows that, if we want to apply Theorem 25 to a homogeneous function, then we only need to consider homogeneous flags. The following is straightforward:",
+  "names": [
+   "Theorem 25"
+  ]
+ },
+ {
+  "id": "u199",
+  "paras": [
+   432,
+   433
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 28,
+  "statement": "Lemma 27",
+  "text": "Lemma 27.\nIf \\(f\\) is a homogeneous piecewise linear function, \\(g=\\nabla f\\) and \\(\\mathcal{H}\\) is a flag, then \\(\\Delta_{g}(\\mathcal{H})=0\\) unless \\(\\mathcal{H}\\) is homogeneous.",
+  "names": []
+ },
+ {
+  "id": "u200",
+  "paras": [
+   434,
+   435
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 28,
+  "statement": "Lemma 28",
+  "text": "Lemma 28.\nLet \\(X\\) be a polytope in \\(\\mathbb{R}^{n}\\). Let \\(\\mathcal{H}=\\{H_{1},\\dots,H_{n}\\}\\) be a homogeneous flag (so \\(H_{n}=0\\)). Let \\(v_{1},\\dots,v_{n}\\) be vectors such that \\(v_{i}\\) is a normal vector to \\(H_{i}\\) in \\(H_{i-1}\\), viewing \\(H_{0}=\\mathbb{R}^{n}\\). Let \\(F_{1}\\) and \\(F_{2}\\) be the faces of \\(X\\) in directions \\(v_{n}\\) and \\(-v_{n}\\) respectively. Let \\(S\\) be the orthogonal complement of \\(v_{n}\\) in \\(\\mathbb{R}^{n}\\). For \\(i=1,\\dots,n-1\\), let \\(H_{i}^{\\prime}\\) be the orthogonal complement of \\(v_{n}\\) in \\(H_{i}\\), so \\(\\mathcal{H}^{\\prime}=\\{H_{1}^{\\prime},\\dots,H_{n-1}^{\\prime}\\}\\) is a flag on \\(S\\). Let \\(f=\\nabla h_{X}\\) and let \\(f^{\\prime}=\\nabla h_{F_{1}}-\\nabla h_{F_{2}}\\), where we restrict \\(f^{\\prime}\\) to a function \\(S\\rightarrow\\mathbb{R}^{n}\\). Then \\(\\Delta_{f}(\\mathcal{H})(0)=\\Delta_{f^{\\prime}}(\\mathcal{H}^{\\prime})(0)\\).",
+  "names": []
+ },
+ {
+  "id": "u201",
+  "paras": [
+   436,
+   437,
+   438,
+   439,
+   440,
+   441,
+   442,
+   443,
+   444,
+   445,
+   446,
+   447,
+   448
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 29,
+  "proofOf": "Lemma 28",
+  "text": "Proof.\nWe know that:\n\\[\\Delta_{f}(\\mathcal{H})(0)=\\lim_{\\epsilon_{n}\\rightarrow 0^{+}}\\dots\\lim_{\\epsilon_{1}\\rightarrow 0}\\sum_{(s_{1},\\dots,s_{n})\\in\\{-1,1\\}^{n}}g(s_{1}\\epsilon_{1}v_{1}+\\dots+s_{n}\\epsilon_{n}v_{n})\\cdot\\prod_{i=1}^{n}s_{i}\\]\nand:\n\\[\\Delta_{f^{\\prime}}(\\mathcal{H}^{\\prime})(0)=\\lim_{\\epsilon_{n-1}\\rightarrow 0^{+}}\\dots\\lim_{\\epsilon_{1}\\rightarrow 0^{+}}\\sum_{(s_{1},\\dots,s_{n-1})\\in\\{-1,1\\}^{n-1}}f^{\\prime}(s_{1}\\epsilon_{1}v_{1}+\\dots+s_{n-1}\\epsilon_{n-1}v_{n-1})\\cdot\\prod_{i=1}^{n-1}s_{i}\\]\nNote that \\(h_{X}\\), \\(h_{F_{1}}\\) and \\(h_{F_{2}}\\) are homogeneous, so \\(f(\\lambda x)=f(x)\\) for \\(\\lambda>0\\), and similarly for \\(f^{\\prime}\\). We observe that, for almost all \\(x\\in S\\):\n\\[\\nabla h_{F_{1}}(x)=\\lim_{\\epsilon\\rightarrow 0^{+}}f(v_{n}+\\epsilon x)\\]\nTo see this, we notice that, for \\(v\\) a direction, \\(\\nabla f(v)\\) is equal to the vertex \\(u\\) of \\(X\\) that maximizes \\(u\\cdot v\\) (\\(\\nabla f(x)\\) is defined when this is unique). Now \\(F_{1}\\) is the set of points \\(u\\) in \\(X\\) maximizing \\(u\\cdot v_{n}\\). So when \\(x\\) is sufficiently small, \\(f(v_{n}+x)\\) is the vertex \\(u\\) of \\(F_{1}\\) maximizing \\(u\\cdot x\\), which is equal to \\(h_{F_{1}}(x)\\).\nSimilarly, for almost all \\(x\\in S\\), we have:\n\\[\\nabla h_{F_{2}}(x)=\\lim_{\\epsilon\\rightarrow 0^{+}}f(-v_{n}+\\epsilon x)\\]\nSo for almost all \\(x\\in S\\), we have:\n\\[f^{\\prime}(x)=\\lim_{\\epsilon\\rightarrow 0^{+}}(f(v_{n}+\\epsilon x)-f(-v_{n}+\\epsilon_{x}))\\]\nIt follows that \\(\\Delta_{f}(\\mathcal{H})(0)=\\Delta_{f^{\\prime}}(\\mathcal{H}^{\\prime})(0)\\). ∎",
+  "names": []
+ },
+ {
+  "id": "u202",
+  "paras": [
+   449,
+   450,
+   451,
+   452,
+   453,
+   454
+  ],
+  "section": "Part II A Direct Combinatorial Proof › 9. Appendix › 9.3. The Action of the Doubling Map on \\(H_{\\bullet}(C_{\\bullet}^{n})\\)",
+  "page": 29,
+  "proofOf": "Lemma 4",
+  "text": "Proof of the “if” direction of Lemma 4.\nLet \\(X\\) and \\(Y\\) be polytopes in \\(\\mathbb{R}^{n}\\). Suppose that, for every direction \\(v\\), \\((F_{1}+G_{2},F_{2}+G_{1})=0\\) in \\(\\widetilde{V}_{S}\\), where \\(S\\) is the orthogonal complement of \\(v\\), \\(F_{1}\\) and \\(F_{2}\\) are the faces of \\(X\\) in directions \\(v\\) and \\(-v\\) respectively, and \\(G_{1}\\) and \\(G_{2}\\) are faces of \\(Y\\) in directions \\(v\\) and \\(-v\\) respectively.\nWe want to show that there are \\(A_{i}\\) and \\(B_{i}\\) such that \\(X+A_{1}+\\dots+A_{k}=Y+B_{1}+\\dots+B_{j}\\). Let \\(f=\\nabla(h_{X}-h_{Y})\\). By Theorem 25 and Lemmas 26 and 27, it is sufficient to show that, for any homogeneous flag \\(\\mathcal{H}=\\{H_{1},\\dots,H_{n}\\}\\), we have \\(\\Delta_{f}(\\mathcal{H})(0)=0\\). This is by induction on \\(n\\).\nLet \\(\\mathcal{H}=\\{H_{1},\\dots,H_{n}\\}\\) be a flag and let \\(v\\) be a vector in \\(H_{n}\\) representing the orientation of \\(H_{n-1}\\). Let \\(F_{1},F_{2},G_{1}\\) and \\(G_{2}\\) be faces of \\(X\\) and \\(Y\\) in directions \\(\\pm v\\), as in the statement of the lemma, but not translated. Let \\(f^{\\prime}=\\nabla(h_{F_{1}}+h_{G_{2}}-h_{F_{2}}-h_{G_{1}})\\). By Lemma 28, we have \\(\\Delta_{f^{\\prime}}(\\mathcal{H}^{\\prime})(0)=\\Delta_{f}(\\mathcal{H})(0)\\), where \\(\\mathcal{H}^{\\prime}\\) is the flag obtained as in Lemma 28.\nLet \\(F_{1}^{\\prime},F_{2}^{\\prime},G_{1}^{\\prime}\\) and \\(G_{2}^{\\prime}\\) be \\(F_{1}\\) etc. translated to lie in the subspace \\(S\\) orthogonal to \\(v\\). Let \\(f^{\\prime\\prime}=\\nabla(h_{F_{1}^{\\prime}}+h_{G_{2}^{\\prime}}-h_{F_{2}^{\\prime}}-h_{G_{1}^{\\prime}})\\). Translating a polytope changes its support function by adding a linear function, so \\(f^{\\prime\\prime}\\) differs from \\(f^{\\prime}\\) by a constant. Since \\(\\mathcal{H}^{\\prime}\\) has length \\(\\geq n-1\\geq 1\\), we have \\(\\Delta_{f^{\\prime\\prime}}(\\mathcal{H}^{\\prime})(0)=\\Delta_{f^{\\prime}}(\\mathcal{H}^{\\prime})(0)\\).\nWe know that \\((F_{1}^{\\prime}+G_{2}^{\\prime},F_{2}^{\\prime}+G_{1}^{\\prime})=0\\) in \\(\\widetilde{V}_{S}\\) by assumption. In the base case \\(n=2\\), this means that \\(F_{1}^{\\prime}+G_{2}^{\\prime},F_{2}^{\\prime}+G_{1}^{\\prime}\\) are translates of each other, so \\(f^{\\prime\\prime}\\) is constant and \\(\\Delta_{f^{\\prime\\prime}}(\\mathcal{H}^{\\prime})=0\\). When \\(n>2\\), the “only if” part of Lemma 4 shows that \\((F_{1}^{\\prime}+G_{2}^{\\prime},F_{2}^{\\prime}+G_{1}^{\\prime})\\) satisfies the conditions of the lemma. So we know by inductive assumption that \\(\\Delta_{f^{\\prime\\prime}}(\\mathcal{H}^{\\prime})(0)=0\\). In either case, we conclude that \\(\\Delta_{f}(\\mathcal{H})(0)\\), so \\(h_{X}-h_{Y}\\) can be written in terms of homogeneous \\(\\max_{n}\\) terms, which means that \\((X,Y)=0\\) in \\(\\widetilde{V}_{\\mathbb{R}^{n}}\\). ∎",
+  "names": [
+   "Theorem 25",
+   "Lemma 26",
+   "Lemma 27",
+   "Lemma 28"
+  ]
+ }
+]

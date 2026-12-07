@@ -1,0 +1,146 @@
+{
+ "g1": {
+  "ok": false,
+  "answer": "g10",
+  "votes": [
+   "g1",
+   "g1",
+   "g10",
+   "g10",
+   "g10"
+  ],
+  "quote": "This work investigates the role of depth in neural networks."
+ },
+ "g2": {
+  "ok": true,
+  "answer": "g2",
+  "votes": [
+   "g2",
+   "g7",
+   "g2",
+   "g2",
+   "g2"
+  ],
+  "quote": "A paramid given as the pyramid over a two-dimensional parallelepiped"
+ },
+ "g3": {
+  "ok": false,
+  "answer": "g6",
+  "votes": [
+   "g3",
+   "g6",
+   "g6",
+   "g6",
+   "g6"
+  ],
+  "quote": "this remaining boundary can be filled"
+ },
+ "g4": {
+  "ok": false,
+  "answer": "g8",
+  "votes": [
+   "g4",
+   "g8",
+   "g8",
+   "g8",
+   "g8"
+  ],
+  "quote": "This identity allows us to replace the weighted sum of indicator functions of the polytopes"
+ },
+ "g5": {
+  "ok": false,
+  "answer": "g9",
+  "votes": [
+   "g5",
+   "g9",
+   "g9",
+   "g9",
+   "g7"
+  ],
+  "quote": "Appendix supporting tools: Adds universality, Koszul, and doubling-map lemmas."
+ },
+ "g6": {
+  "ok": true,
+  "answer": "g6",
+  "votes": [
+   "g6",
+   "g6",
+   "g5",
+   "g5",
+   "g6"
+  ],
+  "quote": "There is a nice description of the homology of"
+ },
+ "g7": {
+  "ok": true,
+  "answer": "g7",
+  "votes": [
+   "g4",
+   "g7",
+   "g7",
+   "g7",
+   "g7"
+  ],
+  "quote": "Proves valuation cancellations and simplex region formulas."
+ },
+ "g8": {
+  "ok": true,
+  "answer": "g8",
+  "votes": [
+   "g8",
+   "g8",
+   "g8",
+   "g8",
+   "g7"
+  ],
+  "quote": "Paramid replacement theorem: Replaces sign regions by paramids to finish."
+ },
+ "g9": {
+  "ok": true,
+  "answer": "g9",
+  "votes": [
+   "g9",
+   "g9",
+   "g9",
+   "g9",
+   "g9"
+  ],
+  "quote": "Koszul, and doubling-map lemmas"
+ },
+ "g10": {
+  "ok": true,
+  "answer": "g10",
+  "votes": [
+   "g10",
+   "g10",
+   "g10",
+   "g10",
+   "g10"
+  ],
+  "quote": "The role of depth has been studied from several perspectives."
+ },
+ "g11": {
+  "ok": true,
+  "answer": "g11",
+  "votes": [
+   "g11",
+   "g11",
+   "g11",
+   "g11",
+   "g11"
+  ],
+  "quote": "Here we describe the contribution of AI tools to the paper."
+ },
+ "g12": {
+  "ok": true,
+  "answer": "g12",
+  "votes": [
+   "g12",
+   "g12",
+   "g12",
+   "g12",
+   "g12"
+  ],
+  "quote": "The authors thank the members of the Neural Polytopes Zulip community."
+ }
+}
