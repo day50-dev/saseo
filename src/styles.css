@@ -1999,4 +1999,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-chat { margin: 14px 16px 4px; max-width: 760px; }
 .sp-node.lit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .sp-cards { display: block; margin-top: 4px; font-size: 12px; }
+/* Clear of the corner grip (which grows as you zoom out), so a tap meant for the map doesn't resize. */
 .video-map { margin-left: auto; }
+.video-bar .doc-map, .doc-bar .doc-map { margin-right: calc(18px / var(--zoom, 1)); }
