@@ -1,0 +1,35 @@
+Was The Internet Designed to Survive a Nuclear Attack? (v4, 185 s)
+Glance: A single 1991 article forks into two incompatible narratives about the Internet's origin, one spreading through uncited repetition while the other is defended by its creators, with the false one sustained by related truths and social dynamics.
+Letters used: fork 1, versus 1, story 2, describe 3, aside 2
+
+Nodes:
+  [The nuclear survival myth] The widespread but false belief that the Internet was designed to survive nuclear attacks.
+  [The time-sharing reality] The actual purpose of ARPANET: sharing expensive computing resources and enabling collaboration.
+  [The 1991 origin point] The 1991 Network World article where the nuclear narrative first appeared in print.
+  [Common knowledge mechanism] How uncited, repeated claims become accepted as fact without verification.
+  [Paul Baran's rejected proposal] The unapproved RAND project for a nuclear-resilient network conflated with ARPANET.
+  [The Winner's Circle dynamic] Insiders narrow the narrative while outsiders broaden it, sustaining the split.
+  [The batch-to-time-sharing revolution] The broader computing movement from monolithic batch processing to shared time-sharing.
+  [Why the story sticks] Related truths (DARPA, Cold War, MILNET) make the core claim believable.
+  [The narrative survey] Chronological table showing the myth's spread across 20 media from 1988 to 1995.
+  [The evidence-supported story] Documented facts: Baran's proposal was rejected; ARPANET was for resource sharing.
+
+Spelling:
+  [The 1991 origin point] ⑂ [The nuclear survival myth] + [The time-sharing reality]
+      “The first instance of the misattribution / The original goal of the ARPANET was to allow government contractors to share expensive or scarce computing resources”
+  [The nuclear survival myth] vs [The time-sharing reality]
+      “It was a myth that had gone unchallenged long enough to become widely accepted as fact / ARPANET was conceived as a way to save money by getting government-funded researchers to share computers”
+  [The 1991 origin point] ⇒ [Common knowledge mechanism]
+      “Prior to 1991 there is no history narrative which has the nuclear origin story”
+  [Common knowledge mechanism] ⟋ [The narrative survey]
+      “the more careful a narration is, the more likely we are to an early version of it”
+  [Paul Baran's rejected proposal] ⇒ [The nuclear survival myth]
+      “the government commissioned a public net based on Baran's research”
+  [The time-sharing reality] ⟋ [The batch-to-time-sharing revolution]
+      “the next logical step in this program was the linking of computers and terminals by communications networks”
+  [The nuclear survival myth] ⤷ [Why the story sticks]
+      “Like good conspiracy theories, there's related truths that make the core message believable”
+  [The nuclear survival myth] ⤷ [The Winner's Circle dynamic]
+      “People in 'the winner's circle'... tend to narrow the narrative and give their efforts a higher priority”
+  [The time-sharing reality] ⟋ [The evidence-supported story]
+      “The 1967 ARPA Network proposal by BBN says it's for research, sharing, and cost cutting”

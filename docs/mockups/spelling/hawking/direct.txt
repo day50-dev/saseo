@@ -1,0 +1,37 @@
+Stephen Hawking had a time traveler birthday party (direct, 135 s)
+Glance: A public fact opens into a hidden warning chain that ends by returning to the public fact.
+Letters used: story 11, hole 1, aside 1, versus 1, return 1
+
+Nodes:
+  [Hawking's 2009 time-traveler party] Hawking's 2009 party invited only future time travelers.
+  [Public nobody-appeared conclusion] He announced nobody appeared, implying time travel impossible.
+  [Scarred future man appears] A scarred future man appears in the living room.
+  [Time travel as weapon] He warns that time travel is a destructive weapon.
+  [Future empires send spambots] Future empires send deceptive hologram visitors.
+  [Fake visitors are killed] He kills the fake visitors to protect Hawking.
+  [Knowledge as past shadows] He says all knowledge is made of past shadows.
+  [Liars rewrite past] Liars could use time travel to make false pasts true.
+  [Mutable past causes war] Mutable past destroys shared reality and causes war.
+  [Failed 4D Westphalia Treaty] A 4D Westphalia Treaty failed over disputed past.
+  [Demand for silence] The traveler asks Hawking to say nothing happened.
+  [Lie saves humanity] He says humanity's fate depends on that lie.
+  [Integrity urges truth] Hawking's integrity urges him to tell the truth.
+  [Cynicism urges the lie] Cynicism of experience urges the lie instead.
+  [Final record: nobody nothing] Hawking records nobody and nothing.
+
+Spelling:
+  [Hawking's 2009 time-traveler party] ⇒ [Public nobody-appeared conclusion]
+  HOLE [Public nobody-appeared conclusion] + [Scarred future man appears]: fictional retelling reframes the public result as a hidden event
+  [Scarred future man appears] ⇒ [Time travel as weapon]
+  [Time travel as weapon] ⇒ [Future empires send spambots]
+  [Future empires send spambots] ⇒ [Fake visitors are killed]
+  [Fake visitors are killed] ⇒ [Knowledge as past shadows]
+  [Knowledge as past shadows] ⇒ [Liars rewrite past]
+  [Liars rewrite past] ⇒ [Mutable past causes war]
+  [Mutable past causes war] ⤷ [Failed 4D Westphalia Treaty]
+  [Mutable past causes war] ⇒ [Demand for silence]
+  [Demand for silence] ⇒ [Lie saves humanity]
+  [Lie saves humanity] ⇒ [Integrity urges truth]
+  [Integrity urges truth] vs [Cynicism urges the lie]
+  [Cynicism urges the lie] ⇒ [Final record: nobody nothing]
+  [Final record: nobody nothing] ↺ [Public nobody-appeared conclusion]

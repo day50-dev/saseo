@@ -1,0 +1,263 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Wish: radical-republican Cinderella",
+   "says": "The piece wants Cinderella with a prince who abolishes monarchy for a republic."
+  },
+  {
+   "id": "n2",
+   "name": "Cinderella self-educates",
+   "says": "She studies Euclid, Islamic astronomers, and seafarers by candlelight under a retired professor."
+  },
+  {
+   "id": "n3",
+   "name": "Cinderella builds telescope",
+   "says": "She convinces a carpenter to make a telescope from rumors and study."
+  },
+  {
+   "id": "n4",
+   "name": "Telescope gives foresight",
+   "says": "She sees ships coming and trades ahead of their arrival."
+  },
+  {
+   "id": "n5",
+   "name": "Telescope gives science",
+   "says": "She sees moon mountains and a spot on Jupiter."
+  },
+  {
+   "id": "n6",
+   "name": "Prince rejects court ladies",
+   "says": "A well-dressed lady admits illiteracy; he laments wasted women's capability."
+  },
+  {
+   "id": "n7",
+   "name": "Prince walks by sea",
+   "says": "He leaves court to clear his head and crosses the hilltop path."
+  },
+  {
+   "id": "n8",
+   "name": "Guard stops telescope",
+   "says": "A guard demands disarm; the scholar says it is a magnifying tube."
+  },
+  {
+   "id": "n9",
+   "name": "Cinderella proves knowledge",
+   "says": "She names Jupiter's spot and Al-Khwarizmi's work, shocking the prince."
+  },
+  {
+   "id": "n10",
+   "name": "Political debate",
+   "says": "Prince asks about republics; Cinderella fears merchant rule without public welfare."
+  },
+  {
+   "id": "n11",
+   "name": "Prince proposes library",
+   "says": "He imagines taxes, responsibility, and the castle becoming a library."
+  },
+  {
+   "id": "n12",
+   "name": "Invitation to palace gates",
+   "says": "He invites her after market to show Jupiter's spot and share mathematics."
+  },
+  {
+   "id": "n13",
+   "name": "Cinderella leaves to trade",
+   "says": "She accepts but returns to market with gold, not to marry."
+  },
+  {
+   "id": "n14",
+   "name": "No marriage ending",
+   "says": "The scholar notes she is unmarried; the prince says romance is not all."
+  },
+  {
+   "id": "n15",
+   "name": "Retelling replaces fairy tale parts",
+   "says": "Telescope, hilltop, and independence replace godmother, ball, and marriage."
+  },
+  {
+   "id": "n16",
+   "name": "Knowledge becomes power",
+   "says": "Learning yields money, foresight, and the ability to impress the prince."
+  },
+  {
+   "id": "n17",
+   "name": "Who gets knowledge and power",
+   "says": "The piece asks who gains knowledge, opportunity, and power."
+  },
+  {
+   "id": "n18",
+   "name": "Prince optimism",
+   "says": "Republics may create more opportunity for progress."
+  },
+  {
+   "id": "n19",
+   "name": "Cinderella suspicion",
+   "says": "Republics may become ruthless merchant rule without public welfare."
+  },
+  {
+   "id": "n20",
+   "name": "Fairy godmother",
+   "says": "The usual magical helper in Cinderella, absent here."
+  },
+  {
+   "id": "n21",
+   "name": "The ball",
+   "says": "The usual royal dance where recognition happens."
+  },
+  {
+   "id": "n22",
+   "name": "The marriage",
+   "says": "The usual ending where Cinderella becomes a princess."
+  },
+  {
+   "id": "n23",
+   "name": "Existing monarchy",
+   "says": "The royal order the prince wants to abolish."
+  },
+  {
+   "id": "n24",
+   "name": "Desired republic",
+   "says": "The constitutional republic the prince wants to replace it with."
+  },
+  {
+   "id": "n25",
+   "name": "Prince's remark",
+   "says": "The prince says not all romance is of the heart."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "fork",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n6"
+   ]
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3"
+  },
+  {
+   "letter": "bus",
+   "from": "n3",
+   "to": [
+    "n4",
+    "n5"
+   ]
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n8"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n9"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n10"
+  },
+  {
+   "letter": "story",
+   "from": "n10",
+   "to": "n11"
+  },
+  {
+   "letter": "story",
+   "from": "n11",
+   "to": "n12"
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n13"
+  },
+  {
+   "letter": "story",
+   "from": "n13",
+   "to": "n14"
+  },
+  {
+   "letter": "return",
+   "from": "n14",
+   "to": "n1"
+  },
+  {
+   "letter": "versus",
+   "a": "n6",
+   "b": "n2"
+  },
+  {
+   "letter": "versus",
+   "a": "n23",
+   "b": "n24"
+  },
+  {
+   "letter": "versus",
+   "a": "n18",
+   "b": "n19"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n20",
+     "n3"
+    ],
+    [
+     "n21",
+     "n8"
+    ],
+    [
+     "n22",
+     "n14"
+    ]
+   ]
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n18",
+    "n19",
+    "n23",
+    "n24"
+   ],
+   "to": "n17"
+  },
+  {
+   "letter": "bus",
+   "from": "n17",
+   "to": [
+    "n6",
+    "n2",
+    "n3",
+    "n11",
+    "n14"
+   ]
+  },
+  {
+   "letter": "aside",
+   "of": "n14",
+   "by": [
+    "n25"
+   ]
+  }
+ ],
+ "glance": "A retelling of Cinderella branches into parallel preparations, hinges on a telescope, and ends by replacing marriage with trade and a library."
+}

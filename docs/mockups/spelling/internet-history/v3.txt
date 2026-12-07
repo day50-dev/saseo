@@ -1,0 +1,34 @@
+Was The Internet Designed to Survive a Nuclear Attack? (v3, 62 s)
+Glance: A forensic timeline contrasting the static reality of time-sharing with the evolving, year-by-year escalation of the nuclear survival myth from a minor error to institutional common knowledge.
+Letters used: versus 1, axis 1, story 4, aside 2, hole 1
+
+Nodes:
+  [Nuclear Survival Myth] The false belief that ARPANET was designed to survive nuclear attacks.
+  [Time-Sharing Reality] ARPANET's actual purpose: sharing expensive computing resources and enabling remote access.
+  [1991 Network World Error] First misattribution in Network World, 13 days after the Web was announced.
+  [1992 Krol Bomb Attack] Ed Krol's book links ARPANET to surviving unspecified bomb attacks.
+  [1993 Nuclear Upgrade] Narrative escalates to explicit nuclear war survival in popular texts.
+  [1994 Common Knowledge] Myth becomes uncited 'common knowledge' in mainstream media and textbooks.
+  [1995 Institutional Adoption] Congressional documents and academic texts adopt the nuclear narrative as fact.
+  [Paul Baran's Rejected Proposal] RAND's 1965 survivable network proposal rejected by the Air Force.
+  [Winner's Circle Narrowing] Dominant groups narrow history while outsiders broaden it, creating conflicting narratives.
+  [Insider Correction Efforts] ARPANET architects repeatedly tried to correct the record without success.
+
+Spelling:
+  [Nuclear Survival Myth] vs [Time-Sharing Reality]
+      “Myth vs. Reality... Rumors had persisted... It was a myth”
+  axis: 1991 [1991 Network World Error] · 1992 [1992 Krol Bomb Attack] · 1993 [1993 Nuclear Upgrade] · 1994 [1994 Common Knowledge] · 1995 [1995 Institutional Adoption]
+      “1991: Network World... 1992: The Inter-what?!... 1993: This thing's getting popular... 1994: The Cathedral Becomes a Bazaar... 1995: The extended universe”
+  [1991 Network World Error] ⇒ [1992 Krol Bomb Attack]
+      “Let's move on to 1992... first prominent and more direct... connection”
+  [1992 Krol Bomb Attack] ⇒ [1993 Nuclear Upgrade]
+      “By 1993, second generation references start to pop up... we've gone nuclear”
+  [1993 Nuclear Upgrade] ⇒ [1994 Common Knowledge]
+      “1994... first claim of a direct causal connection... common knowledge”
+  [1994 Common Knowledge] ⇒ [1995 Institutional Adoption]
+      “1995... nuclear narrative has become 'common knowledge'... official documents”
+  [1991 Network World Error] ⤷ [Paul Baran's Rejected Proposal]
+      “connecting a project that didn’t get approved... Paul Baran proposed to the Air Force”
+  [1994 Common Knowledge] ⤷ [Insider Correction Efforts]
+      “Myth vs. Reality... futile effort to try and dislodge things”
+  HOLE [Winner's Circle Narrowing] + [Nuclear Survival Myth]: The social dynamic where insiders narrow the narrative while outsiders broaden it, causing the myth to persist despite corrections.

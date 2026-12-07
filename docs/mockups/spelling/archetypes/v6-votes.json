@@ -1,0 +1,139 @@
+{
+ "count": {
+  "correspond": 2,
+  "fork": 1,
+  "story": 1,
+  "bus": 1
+ },
+ "won": [
+  "correspond"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "correspond",
+     "over": [
+      "the Virgin archetype",
+      "the Mother archetype",
+      "the Whore archetype"
+     ],
+     "why": "The paper maps each of the three archetypes in García Márquez's novel onto its counterpart in Allende's, pair by pair, to show the progression from bending to breaking."
+    }
+   ],
+   "main": [
+    {
+     "name": "The Virgin archetype",
+     "says": "Virgins conceal dark passions—narcissism, jealousy, hidden desire—beneath a façade of holiness and moral perfection."
+    },
+    {
+     "name": "The Mother archetype",
+     "says": "Mothers range from strong but still conventional (Úrsula) to fully independent and detached from domestic expectation (Clara)."
+    },
+    {
+     "name": "The Whore archetype",
+     "says": "Whores range from static and trapped in the role (Pilar) to empowered, self-determined, and ultimately savior-like (Tránsito)."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "Virgin archetype (Amaranta/Férula)",
+      "Mother archetype (Úrsula/Clara)",
+      "Whore archetype (Pilar/Tránsito)"
+     ],
+     "why": "The paper structures its analysis by examining three distinct female archetypes, contrasting their manifestations in García Márquez's work against their subversion in Allende's."
+    },
+    {
+     "letter": "story",
+     "over": [
+      "García Márquez's archetypes",
+      "Allende's archetypes"
+     ],
+     "why": "The argument progresses chronologically and causally, establishing that García Márquez's bending of traditional roles lays the groundwork for Allende's complete breaking of them."
+    }
+   ],
+   "main": [
+    {
+     "name": "Biblical roots of archetypes",
+     "says": "Virgin, Mother, and Whore originate in medieval Christian doctrine and Marianismo."
+    },
+    {
+     "name": "Amaranta Buendía",
+     "says": "A narcissistic virgin whose hidden incestuous desires and bitterness mask her public holiness."
+    },
+    {
+     "name": "Férula Trueba",
+     "says": "A resentful virgin who uses sainthood to hide her suppressed same-sex desires and gender frustration."
+    },
+    {
+     "name": "Úrsula Iguarán",
+     "says": "A strong, logical mother who inverts gender roles by dominating her husband and managing the family."
+    },
+    {
+     "name": "Clara del Valle",
+     "says": "A detached, spiritual mother who breaks the archetype by prioritizing her inner world over domestic duty."
+    },
+    {
+     "name": "Pilar Ternera",
+     "says": "A static, fertile whore who serves as the biological pillar of the Buendía lineage without character growth."
+    },
+    {
+     "name": "Tránsito Soto",
+     "says": "An ambitious, independent whore who rejects patriarchal dependency and saves the protagonist's granddaughter."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Virgin archetype",
+      "Mother archetype",
+      "Whore archetype"
+     ],
+     "why": "The article divides its central female-archetype problem into three biblical categories and builds each section on one."
+    },
+    {
+     "letter": "correspond",
+     "over": [
+      "Amaranta and Férula",
+      "Úrsula and Clara",
+      "Pilar and Tránsito"
+     ],
+     "why": "Each pair maps a García Márquez character onto an Allende counterpart within the same archetype."
+    }
+   ],
+   "main": [
+    {
+     "name": "Virgin archetype",
+     "says": "Purity masks hidden bitterness, narcissism, and secret desire."
+    },
+    {
+     "name": "Mother archetype",
+     "says": "Spiritual superiority demands sacrifice, but is stretched or abandoned."
+    },
+    {
+     "name": "Whore archetype",
+     "says": "Sexual freedom is condemned as sin, then reclaimed as power."
+    },
+    {
+     "name": "Amaranta and Férula",
+     "says": "Two virgins mask bitterness and secret desire with holy purity."
+    },
+    {
+     "name": "Úrsula and Clara",
+     "says": "Two mothers stretch or abandon self-sacrifice, one strong, one detached."
+    },
+    {
+     "name": "Pilar and Tránsito",
+     "says": "Two whores move from condemned sexuality to autonomous, empowered success."
+    }
+   ]
+  }
+ ]
+}

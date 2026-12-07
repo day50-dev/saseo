@@ -1,0 +1,345 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Nuclear Internet myth",
+   "says": "Popular story says Internet was designed to survive a nuclear attack."
+  },
+  {
+   "id": "n2",
+   "name": "Designers dispute myth",
+   "says": "ARPANET designers say it aimed to share expensive computers and enable collaboration."
+  },
+  {
+   "id": "n3",
+   "name": "Ordinary early network",
+   "says": "Early Internet sat in university offices without fortification, backup power, or military links."
+  },
+  {
+   "id": "n4",
+   "name": "Pre-1991 ARPA histories",
+   "says": "Before 1991, histories usually described ARPANET as resource sharing, not nuclear survival."
+  },
+  {
+   "id": "n5",
+   "name": "1991 Network World error",
+   "says": "A 1991 Network World biography links Baran's survivable network to ARPANET."
+  },
+  {
+   "id": "n6",
+   "name": "1992 Krol bomb claim",
+   "says": "Krol's 1992 guide says networks could withstand bomb attacks, mixing Baran and ARPANET."
+  },
+  {
+   "id": "n7",
+   "name": "1993 Dummies echo",
+   "says": "Internet for Dummies repeats Krol's backhoe/bomb wording almost verbatim."
+  },
+  {
+   "id": "n8",
+   "name": "1993 Sterling narrative",
+   "says": "Sterling's USENET text draws a smooth Baran-to-ARPANET chronology."
+  },
+  {
+   "id": "n9",
+   "name": "1994 direct causal claims",
+   "says": "1994 sources assert ARPANET was designed to survive nuclear attack, despite corrections."
+  },
+  {
+   "id": "n10",
+   "name": "1995 common knowledge",
+   "says": "By 1995, official and popular texts treat the nuclear origin as common knowledge."
+  },
+  {
+   "id": "n11",
+   "name": "Narrative camps",
+   "says": "Internet histories cluster into ARPA, Peers, and Outsiders with different emphases."
+  },
+  {
+   "id": "n12",
+   "name": "ARPA faction account",
+   "says": "ARPA people emphasize resource sharing, time-sharing, and research collaboration."
+  },
+  {
+   "id": "n13",
+   "name": "Peer faction account",
+   "says": "Peers document broader networks and give more diverse, inclusive histories."
+  },
+  {
+   "id": "n14",
+   "name": "Outsider faction account",
+   "says": "Outsiders spread uncited narratives, often fusing military context with ARPANET."
+  },
+  {
+   "id": "n15",
+   "name": "Evidence-supported story",
+   "says": "Baran proposed survivable military network; ARPANET was for research sharing over phone lines."
+  },
+  {
+   "id": "n16",
+   "name": "Why myth sticks",
+   "says": "Related military truths, memorable drama, and defensive folklore keep the myth alive."
+  },
+  {
+   "id": "n17",
+   "name": "Baran influence dispute",
+   "says": "Baran suspects ARPA knew his work; Cerf says influence is unproven."
+  },
+  {
+   "id": "n18",
+   "name": "Time-sharing context",
+   "says": "Computing moved from batch processing to time-sharing, making networked sharing logical."
+  },
+  {
+   "id": "n19",
+   "name": "Reddit prevalence",
+   "says": "Reddit analysis finds about one sixth affirm the nuclear ARPANET story."
+  },
+  {
+   "id": "n20",
+   "name": "Research method",
+   "says": "The author searched archives, books, and Reddit to trace the narrative."
+  },
+  {
+   "id": "n21",
+   "name": "Backhoe aside",
+   "says": "Backhoe cable-cut stories came from a 1986 ARPANET outage, not nuclear design."
+  },
+  {
+   "id": "n22",
+   "name": "Common knowledge definition",
+   "says": "Common knowledge is uncited, community-specific, and not required to be verified."
+  },
+  {
+   "id": "n23",
+   "name": "Batch cubby holes",
+   "says": "Users left programs in cubby holes and waited for output."
+  },
+  {
+   "id": "n24",
+   "name": "Time-sharing terminals",
+   "says": "Time-sharing let multiple users interact with one computer at once."
+  },
+  {
+   "id": "n25",
+   "name": "Remote computer access",
+   "says": "Remote terminals made calling any computer with agreed protocols desirable."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n20"
+  },
+  {
+   "letter": "story",
+   "from": "n20",
+   "to": "n4"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n9"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n10"
+  },
+  {
+   "letter": "story",
+   "from": "n10",
+   "to": "n11"
+  },
+  {
+   "letter": "story",
+   "from": "n11",
+   "to": "n15"
+  },
+  {
+   "letter": "story",
+   "from": "n15",
+   "to": "n16"
+  },
+  {
+   "letter": "story",
+   "from": "n16",
+   "to": "n17"
+  },
+  {
+   "letter": "story",
+   "from": "n17",
+   "to": "n18"
+  },
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n2"
+  },
+  {
+   "letter": "versus",
+   "a": "n12",
+   "b": "n13"
+  },
+  {
+   "letter": "bus",
+   "from": "n11",
+   "to": [
+    "n12",
+    "n13",
+    "n14"
+   ]
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "n10"
+   ],
+   "to": "n1"
+  },
+  {
+   "letter": "describe",
+   "of": "n10",
+   "by": [
+    "n22"
+   ]
+  },
+  {
+   "letter": "aside",
+   "of": "n2",
+   "by": [
+    "n3"
+   ]
+  },
+  {
+   "letter": "aside",
+   "of": "n16",
+   "by": [
+    "n19"
+   ]
+  },
+  {
+   "letter": "aside",
+   "of": "n22",
+   "by": [
+    "n14"
+   ]
+  },
+  {
+   "letter": "steps",
+   "of": "n18",
+   "steps": [
+    "n23",
+    "n24",
+    "n25"
+   ]
+  },
+  {
+   "letter": "axis",
+   "at": [
+    {
+     "node": "n1",
+     "when": "2022"
+    },
+    {
+     "node": "n2",
+     "when": "2022"
+    },
+    {
+     "node": "n4",
+     "when": "1988"
+    },
+    {
+     "node": "n5",
+     "when": "1991"
+    },
+    {
+     "node": "n6",
+     "when": "1992"
+    },
+    {
+     "node": "n7",
+     "when": "1993"
+    },
+    {
+     "node": "n8",
+     "when": "1993"
+    },
+    {
+     "node": "n9",
+     "when": "1994"
+    },
+    {
+     "node": "n10",
+     "when": "1995"
+    },
+    {
+     "node": "n19",
+     "when": "2022"
+    },
+    {
+     "node": "n20",
+     "when": "2022"
+    },
+    {
+     "node": "n21",
+     "when": "1986"
+    }
+   ]
+  },
+  {
+   "letter": "return",
+   "from": "n21",
+   "to": "n6"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n6",
+     "n7"
+    ]
+   ]
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n1",
+    "n15"
+   ],
+   "says": "myth conflates Baran's survivable network with ARPANET"
+  }
+ ],
+ "glance": "A debunking timeline grows from a popular myth through dated sources, branches into narrative camps, and folds back on its own evidence."
+}

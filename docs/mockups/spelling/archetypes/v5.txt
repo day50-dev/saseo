@@ -1,0 +1,37 @@
+Virgins, Mothers, and Whores: Female Archetypes in García Márquez and Allende (v5, 884 s)
+Glance: Three female archetypes with biblical roots, each illustrated by a paired character from two novels set in opposition.
+Letters used: story 1, bus 1, describe 1, versus 1, aside 3, correspond 1
+
+Nodes:
+  [Tripartite female archetype system] Virgin, Mother, and Whore categories based on women's sexual activity and social role
+  [Marianismo belief system] Belief system defining ideal woman through sexual purity, sacrifice, and spiritual superiority
+  [Virgin archetype] Asexual women expected to be holy, morally perfect, and self-sacrificing
+  [Mother archetype] Married women with children expected to be patient, selfless, and spiritually strong
+  [Whore archetype] Sexually active unmarried women associated with sin, temptation, and degradation
+  [García Márquez bends archetypes] Masculinizes traditional roles, stretching them but keeping them fundamentally intact
+  [Allende breaks archetypes] Obfuscates archetype limits to create complex, empowered women beyond medieval templates
+  [Biblical and medieval origins] Archetypes rooted in Mary, Woman Clothed with Sun, and Whore of Babylon
+  [Amaranta's narcissism and incest] Virgin facade hides pathological narcissism, vengeful pride, and secret incestuous desire
+  [Férula's hidden same-sex passion] Virginal sainthood conceals deep resentment and homoerotic desire for her sister-in-law
+  [Úrsula's logical, resourceful strength] Dominates family through sound reasoning, financial independence, and biting humor
+  [Clara's ethereal detachment] Emotionally independent, communicates with spirits, lets children live without supervision
+  [Pilar's static, unchanging existence] Remains a small-town prostitute from youth to death with no character progression
+  [Tránsito's ambition and power] Rises from child prostitute to wealthy madam who saves a life no man can
+
+Spelling:
+  [Biblical and medieval origins] ⇒ [Tripartite female archetype system]
+      “have their roots in the Bible and re-surfaced in art and literature during the medieval period”
+  [Tripartite female archetype system] ┬ [Virgin archetype] + [Mother archetype] + [Whore archetype]
+      “the Virgin, the Mother, and the Whore”
+  [Tripartite female archetype system] ⟋ [Marianismo belief system]
+      “a well-defined pattern of beliefs and behaviors centered on popular acceptance of a stereotype of the ideal woman”
+  [García Márquez bends archetypes] vs [Allende breaks archetypes]
+      “García Márquez masculinizes these traditional female archetypes / Allende subverts these literary archetypes by creating even stronger, more vocal female characters”
+  [Virgin archetype] ⤷ [Amaranta's narcissism and incest] + [Férula's hidden same-sex passion]
+      “Amaranta Buendía from Cien Años de Soledad and Férula Trueba from La Casa de los Espíritus”
+  [Mother archetype] ⤷ [Úrsula's logical, resourceful strength] + [Clara's ethereal detachment]
+      “García Márquez's Úrsula Iguarán and Allende's Clara del Valle”
+  [Whore archetype] ⤷ [Pilar's static, unchanging existence] + [Tránsito's ambition and power]
+      “Pilar Ternera from Cien Años de Soledad and Tránsito Soto from La Casa de los Espíritus”
+  correspond: [Amaranta's narcissism and incest]≈[Férula's hidden same-sex passion], [Úrsula's logical, resourceful strength]≈[Clara's ethereal detachment], [Pilar's static, unchanging existence]≈[Tránsito's ambition and power]
+      “Amaranta Buendía and Férula Trueba / Úrsula Iguarán and Clara del Valle / Pilar Ternera and Tránsito Soto”

@@ -1,0 +1,35 @@
+Virgins, Mothers, and Whores: Female Archetypes in García Márquez and Allende (v6, 933 s)
+Glance: A triptych of female archetypes is paired across two novels, moving from García Márquez's bending to Allende's breaking.
+Letters used: bus 1, aside 3, correspond 1, y 2, story 1
+
+Nodes:
+  [Female archetype triptych] Virgin, Mother, Whore divide women by sexual status and biblical roots.
+  [The Virgin archetype] Virgins conceal dark passions—narcissism, jealousy, hidden desire—beneath a façade of holiness and moral perfection.
+  [The Mother archetype] Mothers range from strong but still conventional (Úrsula) to fully independent and detached from domestic expectation (Clara).
+  [The Whore archetype] Whores range from static and trapped in the role (Pilar) to empowered, self-determined, and ultimately savior-like (Tránsito).
+  [Amaranta Buendía] Amaranta hides narcissism, jealousy, and incestuous desire behind virgin holiness.
+  [Férula Trueba] Férula hides resentment and same-sex desire behind saintly virginity.
+  [Úrsula Iguarán] Úrsula is strong, resourceful, and conventional enough to bend the Mother.
+  [Clara del Valle] Clara is independent, detached, and breaks domestic Mother expectations.
+  [Pilar Ternera] Pilar remains a static, trapped whore who supports the Buendía line.
+  [Tránsito Soto] Tránsito is ambitious, self-determined, and becomes a savior-like whore.
+  [García Márquez bends archetypes] García Márquez bends traditional female roles in Cien Años.
+  [Allende breaks archetypes] Allende breaks those roles in La Casa de los Espíritus.
+
+Spelling:
+  [Female archetype triptych] ┬ [The Virgin archetype] + [The Mother archetype] + [The Whore archetype]
+      “the Virgin, the Mother, and the Whore”
+  [The Virgin archetype] ⤷ [Amaranta Buendía] + [Férula Trueba]
+      “Amaranta Buendía from Cien Años de Soledad and Férula Trueba”
+  [The Mother archetype] ⤷ [Úrsula Iguarán] + [Clara del Valle]
+      “Úrsula Iguarán and Allende’s Clara del Valle”
+  [The Whore archetype] ⤷ [Pilar Ternera] + [Tránsito Soto]
+      “Pilar Ternera from Cien Años de Soledad and Tránsito Soto”
+  correspond: [Amaranta Buendía]≈[Férula Trueba], [Úrsula Iguarán]≈[Clara del Valle], [Pilar Ternera]≈[Tránsito Soto]
+      “Amaranta/Férula; Úrsula/Clara; Pilar/Tránsito”
+  [Amaranta Buendía] + [Úrsula Iguarán] + [Pilar Ternera] ⋎ [García Márquez bends archetypes]
+      “bent these traditional female roles”
+  [Férula Trueba] + [Clara del Valle] + [Tránsito Soto] ⋎ [Allende breaks archetypes]
+      “broke them”
+  [García Márquez bends archetypes] ⇒ [Allende breaks archetypes]
+      “laid the groundwork for Isabel Allende’s”

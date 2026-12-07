@@ -1,0 +1,43 @@
+Stephen Hawking had a time traveler birthday party (v3, 587 s)
+Glance: A secret party splits into a public lie and a hidden warning, whose fake visitors and soldier's argument force integrity into a cover story that returns to the opening claim.
+Letters used: return 1, axis 1, bus 3, correspond 1, describe 1, aside 1, story 2, versus 1, hole 1
+
+Nodes:
+  [secret time traveler party] Hawking secretly invites future time travelers to a birthday party.
+  [public nobody came claim] Hawking announces nobody appeared, suggesting time travel is impossible.
+  [future soldier warning] A scarred future soldier kills impostors and warns against time travel.
+  [fake future visitors] Robots and holograms spam Hawking with false future messages.
+  [Hawking integrity choice] Hawking first wants to describe exactly what happened.
+  [final cover story] Hawking records that nobody and nothing happened at the party.
+  [robot impostor] A monocled robot claims future secrets.
+  [hologram impostor] A woman hologram claims Interstellar Science Society.
+  [spam emails] They are spam emails from competing future empires.
+  [single reality idea] One fixed reality is essential for truth.
+  [liars become time travelers] Today's liars become tomorrow's time travelers.
+  [soldier orders lie] Soldier tells Hawking to say nothing happened.
+
+Spelling:
+  [final cover story] ↺ [public nobody came claim]
+      “it was nobody and nothing”
+  axis: 2009 [secret time traveler party]
+      “in 2009”
+  [secret time traveler party] ┬ [public nobody came claim] + [future soldier warning]
+      “secret party; what really happened”
+  [future soldier warning] ┬ [fake future visitors] + [soldier orders lie]
+      “shoots; lie about today”
+  [fake future visitors] ┬ [robot impostor] + [hologram impostor]
+      “robot; holographs”
+  correspond: [fake future visitors]≈[spam emails]
+      “spam emails; false future messages”
+  [future soldier warning] ⟋ [single reality idea]
+      “the world is better with A reality,”
+  [future soldier warning] ⤷ [liars become time travelers]
+      “The liars of today will become the time travelers of tomorrow.”
+  [future soldier warning] ⇒ [Hawking integrity choice]
+      “He’ll describe exactly what happened.”
+  [soldier orders lie] ⇒ [final cover story]
+      “Into his computer he enters,”
+  [Hawking integrity choice] vs [final cover story]
+      “integrity; lie about today”
+  HOLE [public nobody came claim] + [future soldier warning]: public claim conceals hidden warning
+      “There must be no historic record.”

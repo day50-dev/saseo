@@ -1,0 +1,37 @@
+Was The Internet Designed to Survive a Nuclear Attack? (v5, 678 s)
+Glance: A nuclear-survival myth is set against time-sharing evidence, while a 1991 misattribution spreads through the 1990s into uncited common knowledge, with source factions and persistence reasons branching off.
+Letters used: versus 1, story 2, aside 2, describe 1, bus 2
+
+Nodes:
+  [Nuclear-survival origin myth] Popular claim that the Internet or ARPANET was built to survive nuclear attack.
+  [Time-sharing origin evidence] Designers and documents say ARPANET aimed at sharing expensive computers, research collaboration, and cost cutting.
+  [Baran's failed RAND proposal] Baran proposed a survivable military network in 1965, but the Air Force did not adopt it.
+  [1991 first misattribution] A 1991 Network World biography wrongly linked Baran's packet-switching work to ARPANET's creation.
+  [1990s narrative spread] Books, magazines, and textbooks repeated and strengthened the nuclear-survival story through the 1990s.
+  [Common knowledge as uncited fact] Common knowledge is a falsifiable claim shared without citation or verification.
+  [Three source factions] Accounts split into ARPA, peer, and outsider groups, with different claims about Baran and war.
+  [Myth persistence reasons] Cold War context, dramatic appeal, and suspicion of correctors help the false story stick.
+  [ARPA faction] Documents bearing the ARPA name or people directly involved with the ARPANET project.
+  [Peer faction] Scholars or people who worked on other networks, giving broader histories.
+  [Outsider faction] Reporters and knowledge staters outside ARPA and peer groups, sometimes uncited.
+  [Cold War context] DARPA, DoD, Sputnik, and MILNET make a military connection plausible.
+  [Dramatic appeal] A nuclear story is more memorable than remote access to ILLIAC IV.
+  [Suspicion of correctors] Deniers may be dismissed as having a political agenda or being misinformed.
+
+Spelling:
+  [Nuclear-survival origin myth] vs [Time-sharing origin evidence]
+      “nuclear attack; time-sharing”
+  [1991 first misattribution] ⇒ [1990s narrative spread]
+      “first instance; first prominent and more direct”
+  [1990s narrative spread] ⇒ [Common knowledge as uncited fact]
+      “the nuclear narrative has become common knowledge”
+  [1991 first misattribution] ⤷ [Baran's failed RAND proposal]
+      “packet-switching research”
+  [1990s narrative spread] ⟋ [Three source factions]
+      “clustered in three general camps”
+  [Nuclear-survival origin myth] ⤷ [Myth persistence reasons]
+      “serious sticking power”
+  [Three source factions] ┬ [ARPA faction] + [Peer faction] + [Outsider faction]
+      “ARPA; Peers; Outsiders”
+  [Myth persistence reasons] ┬ [Cold War context] + [Dramatic appeal] + [Suspicion of correctors]
+      “Cold War; memorable; dismissed”

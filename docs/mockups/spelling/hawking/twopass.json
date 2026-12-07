@@ -1,0 +1,122 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Hawking's Public Claim",
+   "says": "Hawking announced no time travelers came, proving time travel impossible."
+  },
+  {
+   "id": "n2",
+   "name": "The Secret Party",
+   "says": "A scarred man appears; Hawking wakes to chaos in his living room."
+  },
+  {
+   "id": "n3",
+   "name": "The Warning",
+   "says": "Time travel is a weapon of war, not a marvel of progress."
+  },
+  {
+   "id": "n4",
+   "name": "The Fakes",
+   "says": "Robots and holograms from rival empires arrive to edit the past."
+  },
+  {
+   "id": "n5",
+   "name": "The Purge",
+   "says": "The scarred man destroys the fakes to prevent historical contamination."
+  },
+  {
+   "id": "n6",
+   "name": "The Philosophy",
+   "says": "The past is the only stable ground; mutability destroys reality and truth."
+  },
+  {
+   "id": "n7",
+   "name": "The Command",
+   "says": "Hawking must lie and say nothing happened to preserve the future."
+  },
+  {
+   "id": "n8",
+   "name": "The Departure",
+   "says": "The man evaporates, leaving Hawking alone with the secret."
+  },
+  {
+   "id": "n9",
+   "name": "The Choice",
+   "says": "Hawking chooses to report 'nobody and nothing,' aligning with his public claim."
+  },
+  {
+   "id": "n10",
+   "name": "The Cynical Twist",
+   "says": "The narrator reveals Hawking's lie is just naive optimism, not wisdom."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n2"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n9"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n10"
+  },
+  {
+   "letter": "return",
+   "from": "n9",
+   "to": "n1"
+  },
+  {
+   "letter": "aside",
+   "of": "n6",
+   "by": [
+    "n4"
+   ]
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n10",
+    "n6"
+   ],
+   "says": "The narrator undermines the philosophical core by framing the 'correct' action as mere delusion."
+  }
+ ],
+ "glance": "A narrative chain that inverts a public fact, builds a philosophical argument through action, and finally collapses that argument into cynical self-reference."
+}

@@ -1,0 +1,166 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Tripartite female archetype system",
+   "says": "Virgin, Mother, and Whore categories based on women's sexual activity and social role",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Marianismo belief system",
+   "says": "Belief system defining ideal woman through sexual purity, sacrifice, and spiritual superiority",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Virgin archetype",
+   "says": "Asexual women expected to be holy, morally perfect, and self-sacrificing",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Mother archetype",
+   "says": "Married women with children expected to be patient, selfless, and spiritually strong",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Whore archetype",
+   "says": "Sexually active unmarried women associated with sin, temptation, and degradation",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "García Márquez bends archetypes",
+   "says": "Masculinizes traditional roles, stretching them but keeping them fundamentally intact",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Allende breaks archetypes",
+   "says": "Obfuscates archetype limits to create complex, empowered women beyond medieval templates",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Biblical and medieval origins",
+   "says": "Archetypes rooted in Mary, Woman Clothed with Sun, and Whore of Babylon",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Amaranta's narcissism and incest",
+   "says": "Virgin facade hides pathological narcissism, vengeful pride, and secret incestuous desire",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Férula's hidden same-sex passion",
+   "says": "Virginal sainthood conceals deep resentment and homoerotic desire for her sister-in-law",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Úrsula's logical, resourceful strength",
+   "says": "Dominates family through sound reasoning, financial independence, and biting humor",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Clara's ethereal detachment",
+   "says": "Emotionally independent, communicates with spirits, lets children live without supervision",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Pilar's static, unchanging existence",
+   "says": "Remains a small-town prostitute from youth to death with no character progression",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Tránsito's ambition and power",
+   "says": "Rises from child prostitute to wealthy madam who saves a life no man can",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n1",
+   "because": "have their roots in the Bible and re-surfaced in art and literature during the medieval period"
+  },
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n3",
+    "n4",
+    "n5"
+   ],
+   "because": "the Virgin, the Mother, and the Whore"
+  },
+  {
+   "letter": "describe",
+   "of": "n1",
+   "by": [
+    "n2"
+   ],
+   "because": "a well-defined pattern of beliefs and behaviors centered on popular acceptance of a stereotype of the ideal woman"
+  },
+  {
+   "letter": "versus",
+   "a": "n6",
+   "b": "n7",
+   "because": "García Márquez masculinizes these traditional female archetypes / Allende subverts these literary archetypes by creating even stronger, more vocal female characters"
+  },
+  {
+   "letter": "aside",
+   "of": "n3",
+   "by": [
+    "n9",
+    "n10"
+   ],
+   "because": "Amaranta Buendía from Cien Años de Soledad and Férula Trueba from La Casa de los Espíritus"
+  },
+  {
+   "letter": "aside",
+   "of": "n4",
+   "by": [
+    "n11",
+    "n12"
+   ],
+   "because": "García Márquez's Úrsula Iguarán and Allende's Clara del Valle"
+  },
+  {
+   "letter": "aside",
+   "of": "n5",
+   "by": [
+    "n13",
+    "n14"
+   ],
+   "because": "Pilar Ternera from Cien Años de Soledad and Tránsito Soto from La Casa de los Espíritus"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n9",
+     "n10"
+    ],
+    [
+     "n11",
+     "n12"
+    ],
+    [
+     "n13",
+     "n14"
+    ]
+   ],
+   "because": "Amaranta Buendía and Férula Trueba / Úrsula Iguarán and Clara del Valle / Pilar Ternera and Tránsito Soto"
+  }
+ ],
+ "glance": "Three female archetypes with biblical roots, each illustrated by a paired character from two novels set in opposition."
+}

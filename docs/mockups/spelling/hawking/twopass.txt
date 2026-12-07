@@ -1,0 +1,29 @@
+Stephen Hawking had a time traveler birthday party (twopass, 74 s)
+Glance: A narrative chain that inverts a public fact, builds a philosophical argument through action, and finally collapses that argument into cynical self-reference.
+Letters used: versus 1, story 8, return 1, aside 1, hole 1
+
+Nodes:
+  [Hawking's Public Claim] Hawking announced no time travelers came, proving time travel impossible.
+  [The Secret Party] A scarred man appears; Hawking wakes to chaos in his living room.
+  [The Warning] Time travel is a weapon of war, not a marvel of progress.
+  [The Fakes] Robots and holograms from rival empires arrive to edit the past.
+  [The Purge] The scarred man destroys the fakes to prevent historical contamination.
+  [The Philosophy] The past is the only stable ground; mutability destroys reality and truth.
+  [The Command] Hawking must lie and say nothing happened to preserve the future.
+  [The Departure] The man evaporates, leaving Hawking alone with the secret.
+  [The Choice] Hawking chooses to report 'nobody and nothing,' aligning with his public claim.
+  [The Cynical Twist] The narrator reveals Hawking's lie is just naive optimism, not wisdom.
+
+Spelling:
+  [Hawking's Public Claim] vs [The Secret Party]
+  [The Secret Party] ⇒ [The Warning]
+  [The Warning] ⇒ [The Fakes]
+  [The Fakes] ⇒ [The Purge]
+  [The Purge] ⇒ [The Philosophy]
+  [The Philosophy] ⇒ [The Command]
+  [The Command] ⇒ [The Departure]
+  [The Departure] ⇒ [The Choice]
+  [The Choice] ⇒ [The Cynical Twist]
+  [The Choice] ↺ [Hawking's Public Claim]
+  [The Philosophy] ⤷ [The Fakes]
+  HOLE [The Cynical Twist] + [The Philosophy]: The narrator undermines the philosophical core by framing the 'correct' action as mere delusion.

@@ -1,0 +1,52 @@
+Bolga (v2, 450 s)
+Glance: A wandering narrator is led through a chain of introductions and explanations that recast flamboyant dress as warrior gear, ending in a curtsy and a meal.
+Letters used: story 12, bus 1, hole 1
+
+Nodes:
+  [Narrator nears giving up] After fifth day wandering island, about to forfeit journey.
+  [Chieftain appears friendly] Mysterious native emerges, identifies as chieftain, extends hand in friendship.
+  [Narrator escorted to village] Promised introduction to a prized member of the community.
+  [Crowd calls for Bolga] Crowd forms in square; chieftain calls Bolga to step forth.
+  [Bolga appears flamboyant] Tall man with long hair, makeup, jewelry, blue dress, high heels.
+  [Curtsy shows trust] Greeting sacrifices balance in trust and shows no hidden weapons.
+  [Bolga claims military leadership] He leads the military; high pitch heard in fiercest battles.
+  [Chieftain explains warrior gear] Red lips, camouflaged scars, ear jewelry, pendant, heels, outfit.
+  [Lips and scars] Red lips show taste for enemy blood; face paint hides scars.
+  [Ear jewelry and pendant] Ear jewelry pinpoints enemy footsteps; pendant shows top military honor.
+  [Heels aid stealth] High pointed heels help look over clearings and hide footsteps.
+  [Tunic enables ambush] Light, strong, flexible sky tunic hides warrior in trees.
+  [Spin disorients opponent] Tunic expands circular, hair covers face, foe cannot judge back/front.
+  [Narrator records display] Amazed, jots notes and draws diagrams in log book.
+  [Curtsies exchanged] Bolga curtsies, narrator clumsily curtsies, crowd laughs and cheers.
+  [Bolga glides to family] Crowd splits; Bolga glides down runway in heels to family.
+  [Chieftain offers insect cuisine] Roasted insects glazed with honeyed guano reduction.
+
+Spelling:
+  [Narrator nears giving up] ⇒ [Chieftain appears friendly]
+      “when a mysterious native suddenly emerges”
+  [Chieftain appears friendly] ⇒ [Narrator escorted to village]
+      “As I am escorted back to the secluded village”
+  [Narrator escorted to village] ⇒ [Crowd calls for Bolga]
+      “A crowd forms in front of me”
+  [Crowd calls for Bolga] ⇒ [Bolga appears flamboyant]
+      “A tall man of about 30 emerges”
+  [Bolga appears flamboyant] ⇒ [Curtsy shows trust]
+      “Please excuse our custom!”
+  [Curtsy shows trust] ⇒ [Bolga claims military leadership]
+      “The man introduces himself in a high-pitched falsetto voice”
+  [Bolga claims military leadership] ⇒ [Chieftain explains warrior gear]
+      “Let me introduce you to our warrior traditions”
+  [Chieftain explains warrior gear] ┬ [Lips and scars] + [Ear jewelry and pendant] + [Heels aid stealth] + [Tunic enables ambush]
+      “Let me introduce you to our warrior traditions”
+  [Tunic enables ambush] ⇒ [Spin disorients opponent]
+      “Bolga will demonstrate”
+  [Spin disorients opponent] ⇒ [Narrator records display]
+      “Amazed by what I just witnessed”
+  [Narrator records display] ⇒ [Curtsies exchanged]
+      “Then Bolga curtsies to me”
+  [Curtsies exchanged] ⇒ [Bolga glides to family]
+      “Then in silence, the crowd splits through the center”
+  [Bolga glides to family] ⇒ [Chieftain offers insect cuisine]
+      “Now on to our cuisine!”
+  HOLE [Bolga appears flamboyant] + [Chieftain explains warrior gear]: flamboyant dress and heels are recast as warrior gear
+      “Let me introduce you to our warrior traditions”

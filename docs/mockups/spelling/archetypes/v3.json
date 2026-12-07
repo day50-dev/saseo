@@ -1,0 +1,172 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Amaranta Buendía",
+   "says": "Her public virginity hides narcissism, bitterness, and a secret incestuous attraction.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Férula Trueba",
+   "says": "Her saintly spinsterhood hides resentment and a hidden same-sex desire for Clara.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Amaranta and Férula as false virgins",
+   "says": "Their public saintliness hides bitterness, narcissism, or forbidden desire.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Úrsula Iguarán",
+   "says": "A strong, resourceful matriarch who outmanages her husband and rebuilds family wealth.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Clara del Valle",
+   "says": "A detached, nonjudging mother who communicates with spirits and lets children live.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Úrsula and Clara as reworked mothers",
+   "says": "One is a strong, resourceful matriarch; the other is detached and nonjudging.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Pilar Ternera",
+   "says": "A stock prostitute who remains a cheap, fruitful pillar of the Buendía line.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Tránsito Soto",
+   "says": "An ambitious prostitute who becomes wealthy, self-empowered, and a savior.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Pilar and Tránsito as transformed whores",
+   "says": "One remains a stock prostitute; the other becomes ambitious, wealthy, and self-empowered.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Biblical sources of the three roles",
+   "says": "Virgin, Mother, and Whore derive from Mary and the Whore of Babylon.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "García Márquez's masculine women",
+   "says": "His women are stronger and more masculine, yet still sorted into three roles.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Allende's feminist breaking of roles",
+   "says": "Her women blur the categories and gain voice, agency, and feminist power.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "correspond",
+   "because": "Amaranta Buendía, Férula Trueba, Úrsula Iguarán, Clara del Valle, Pilar Ternera, Tránsito Soto",
+   "pairs": [
+    [
+     "n1",
+     "n2"
+    ],
+    [
+     "n4",
+     "n5"
+    ],
+    [
+     "n7",
+     "n8"
+    ]
+   ]
+  },
+  {
+   "letter": "y",
+   "because": "The Virgins: Amaranta Buendía and Férula Trueba",
+   "from": [
+    "n1",
+    "n2"
+   ],
+   "to": "n3"
+  },
+  {
+   "letter": "y",
+   "because": "The Mothers: Úrsula Iguarán and Clara Del Valle",
+   "from": [
+    "n4",
+    "n5"
+   ],
+   "to": "n6"
+  },
+  {
+   "letter": "y",
+   "because": "The Whores: Pilar Ternera and Tránsito Soto",
+   "from": [
+    "n7",
+    "n8"
+   ],
+   "to": "n9"
+  },
+  {
+   "letter": "bus",
+   "because": "Virgin, Mother, and Whore, false virgins, reworked mothers, transformed whores",
+   "from": "n10",
+   "to": [
+    "n3",
+    "n6",
+    "n9"
+   ]
+  },
+  {
+   "letter": "story",
+   "because": "García Márquez applied and bent these traditional female roles",
+   "from": "n10",
+   "to": "n11"
+  },
+  {
+   "letter": "story",
+   "because": "García Márquez’s novel laid the groundwork for Isabel Allende’s La Casa de los Espíritus",
+   "from": "n11",
+   "to": "n12"
+  },
+  {
+   "letter": "versus",
+   "because": "García Márquez masculinizes, Allende subverts",
+   "a": "n11",
+   "b": "n12"
+  },
+  {
+   "letter": "y",
+   "because": "Allende subverts, false virgins, reworked mothers, transformed whores",
+   "from": [
+    "n3",
+    "n6",
+    "n9"
+   ],
+   "to": "n12"
+  },
+  {
+   "letter": "describe",
+   "because": "falling into one of three traditional archetypes",
+   "of": "n11",
+   "by": [
+    "n3",
+    "n6",
+    "n9"
+   ]
+  }
+ ],
+ "glance": "A three-archetype correspondence between García Márquez and Allende, rooted in biblical roles, moves from masculine sorting to feminist breaking."
+}

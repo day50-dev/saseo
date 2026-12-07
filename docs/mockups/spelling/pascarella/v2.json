@@ -1,0 +1,205 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Radical prince",
+   "says": "The Prince is a radical republican who wants to abolish the monarchy and replace it with a constitutional republic.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Cinderella's self-education",
+   "says": "Cinderella is an autodidact, tutored by a retired professor and works as a lowly merchant at the seaport.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Cinderella studies telescope",
+   "says": "Cinderella uncovers rumors about telescopes and studies Islamic astronomers and seafarers.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Carpenter makes telescope",
+   "says": "Cinderella convinces a local carpenter to make one for her.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Telescope succeeds",
+   "says": "It’s a success.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Cinderella trades ahead",
+   "says": "She sees into the future from a hilltop and trades ahead of ships by handcart.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Candidate rejected",
+   "says": "A refined lady is brought to the Prince, fails his questions, and says she is not literate.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Prince's realization",
+   "says": "The Prince says women are capable but robbed of opportunities, and half of greatest people are held back.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Cinderella improves telescope",
+   "says": "Cinderella tries to improve the telescope with Euclid’s elements while the retired scholar sees her.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Cinderella's republic/library idea",
+   "says": "Cinderella asks if a Greek Republic would have an Alexandria library and links progress to contexts and resources.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Prince confronts and they explain",
+   "says": "A guard demands disarmament; the old man says it is only a magnifying tube to inspect ships.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Jupiter spot shocks prince",
+   "says": "Cinderella says with the cylinder she can see a spot on Jupiter; the Prince is shocked.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Prince recognizes al-Khwarizmi",
+   "says": "The Prince recognizes Musa al-Khwarizmi’s work in Cinderella's studies.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Cinderella denies republic",
+   "says": "Cinderella lies that she is no Republican after the Prince asks about Greeks and Bavaria.",
+   "outside": false
+  },
+  {
+   "id": "n15",
+   "name": "Republic debate",
+   "says": "The Prince asks if Republics provide more progress; Cinderella says they may be controlled by ruthless merchants.",
+   "outside": false
+  },
+  {
+   "id": "n16",
+   "name": "Prince proposes library and invites",
+   "says": "The Prince proposes a castle library and invites Cinderella after market to show Jupiter's spot.",
+   "outside": false
+  },
+  {
+   "id": "n17",
+   "name": "Cinderella returns and waves with gold",
+   "says": "Cinderella returns to trade and waves with an emptied cart and full sack of gold.",
+   "outside": false
+  },
+  {
+   "id": "n18",
+   "name": "Prince notes unmarried",
+   "says": "The scholar says she is unmarried; the Prince says she clearly prefers it.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "y",
+   "from": [
+    "n3",
+    "n4"
+   ],
+   "to": "n5",
+   "because": "It’s a success."
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "to trade ahead of the ship’s arrival."
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8",
+   "because": "The Prince sighs to his aid after she departs"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n10",
+   "because": "she hands the crude telescope to the professor as the Prince crosses their path."
+  },
+  {
+   "letter": "story",
+   "from": "n10",
+   "to": "n11",
+   "because": "as the Prince crosses their path"
+  },
+  {
+   "letter": "story",
+   "from": "n11",
+   "to": "n12",
+   "because": "With the cylinder I can see it has a spot!"
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n13",
+   "because": "The Prince is shocked and takes a step back at the thought of an educated commoner"
+  },
+  {
+   "letter": "story",
+   "from": "n13",
+   "to": "n14",
+   "because": "On guard Cinderella lies, “Yes. Yes to all your majesty, but I am no Republican!”"
+  },
+  {
+   "letter": "story",
+   "from": "n14",
+   "to": "n15",
+   "because": "A look of disappointment passes over the Prince"
+  },
+  {
+   "letter": "story",
+   "from": "n15",
+   "to": "n16",
+   "because": "The Prince thinks for a moment."
+  },
+  {
+   "letter": "story",
+   "from": "n16",
+   "to": "n17",
+   "because": "She rides the handcart down to the market to do her early trades."
+  },
+  {
+   "letter": "return",
+   "from": "n17",
+   "to": "n6",
+   "because": "She rides the handcart down to the market to do her early trades."
+  },
+  {
+   "letter": "story",
+   "from": "n17",
+   "to": "n18",
+   "because": "The scholar stands on the hill alone with the Prince"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n3",
+    "n5"
+   ],
+   "says": "telescopes replace the fairy godmother",
+   "because": "Instead of a fairy godmother, Cinderella uncovers rumors about telescopes"
+  }
+ ],
+ "glance": "A self-taught Cinderella builds a telescope, trades, and debates a republican prince, then returns to market while the prince offers a library."
+}

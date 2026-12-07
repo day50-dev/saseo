@@ -1,0 +1,114 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Cinderella's Autodidacticism",
+   "says": "Self-taught by candlelight, working as a merchant, hearing of revolutions."
+  },
+  {
+   "id": "n2",
+   "name": "Telescope Construction",
+   "says": "Studies Islamic astronomy, convinces carpenter to build a telescope."
+  },
+  {
+   "id": "n3",
+   "name": "Strategic Trading",
+   "says": "Uses telescope to see ships, trades ahead of arrival."
+  },
+  {
+   "id": "n4",
+   "name": "Prince's Disillusionment",
+   "says": "Rebuffed by illiterate noblewoman, realizes women are held back."
+  },
+  {
+   "id": "n5",
+   "name": "Hilltop Encounter",
+   "says": "Prince meets Cinderella and scholar while she studies Euclid."
+  },
+  {
+   "id": "n6",
+   "name": "Jupiter Spot Revelation",
+   "says": "Cinderella identifies a spot on Jupiter using the device."
+  },
+  {
+   "id": "n7",
+   "name": "Political Interrogation",
+   "says": "Prince probes her views on republics and monarchy."
+  },
+  {
+   "id": "n8",
+   "name": "Cinderella's Critique",
+   "says": "Argues republics risk merchant control and loss of social spirit."
+  },
+  {
+   "id": "n9",
+   "name": "Prince's Concession",
+   "says": "Proposes a library instead of a castle, invites her to palace."
+  },
+  {
+   "id": "n10",
+   "name": "Scholar's Aside",
+   "says": "Notes she is unmarried and prefers it; Prince agrees."
+  },
+  {
+   "id": "n11",
+   "name": "Successful Trade",
+   "says": "Cinderella returns with gold, having traded early."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n9"
+  },
+  {
+   "letter": "aside",
+   "of": "n9",
+   "by": [
+    "n10"
+   ]
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n11"
+  },
+  {
+   "letter": "versus",
+   "a": "n7",
+   "b": "n8"
+  }
+ ],
+ "glance": "A parallel narrative of a self-taught woman's practical innovation and a prince's political awakening converging in a debate on governance, ending in mutual respect rather than romance."
+}

@@ -1,0 +1,160 @@
+{
+ "count": {
+  "fork": 3,
+  "return": 2
+ },
+ "won": [
+  "fork",
+  "return"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "MAX carries the whole question",
+      "Filling boundaries homologically",
+      "Thermostat cancellation"
+     ],
+     "why": "The one inclusion MAX_n is in ReLU_{n,2} is proved twice by wholly unrelated methods, and the two routes rejoin at the same theorem, splitting the paper into two parts."
+    },
+    {
+     "letter": "return",
+     "over": [
+      "Lower dimensions are free",
+      "Filling boundaries homologically",
+      "Thermostat cancellation"
+     ],
+     "why": "Both proofs are inductive: the simplex in dimension n is built from the one below it, and whatever lower-dimensional remainder survives is the same problem called back one size smaller."
+    }
+   ],
+   "main": [
+    {
+     "name": "Depth hierarchy collapses to two",
+     "says": "Every ReLU network over a field containing Q is exactly a two-hidden-layer network; two layers is optimal."
+    },
+    {
+     "name": "MAX carries the whole question",
+     "says": "MAX is complete for CPWL functions under depth, so the entire hierarchy question reduces to one inclusion."
+    },
+    {
+     "name": "Networks dual to polytopes",
+     "says": "MAX_2 networks are support functions of polytopes; computing MAX_{n+1} amounts to building the n-simplex."
+    },
+    {
+     "name": "Paramids span two layers",
+     "says": "A pyramid over a parallelepiped is the simplest two-layer piece, and modulo lower dimensions generates all of them."
+    },
+    {
+     "name": "Filling boundaries homologically",
+     "says": "In complexes of polytopes and parallelepipeds, a cycle with zero augmentation is a boundary; doubling forces augmentation."
+    },
+    {
+     "name": "Thermostat cancellation",
+     "says": "Sign regions of the dilated simplex are rewritten as paramids whose walks cancel everything but the simplex itself."
+    },
+    {
+     "name": "Lower dimensions are free",
+     "says": "Subdivisions cost no depth, and any remainder of dimension at most n-2 is the same problem one size smaller."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "MAX_n carries the whole hierarchy",
+      "The collapse theorem",
+      "Homological filling of the simplex",
+      "Thermostat cancellation"
+     ],
+     "why": "The paper splits exactly once, at the single inclusion MAX_n ∈ reluclass_{n,2}, into an abstract homological route and a concrete combinatorial route, and both close on the same theorem."
+    },
+    {
+     "letter": "return",
+     "over": [
+      "The collapse theorem",
+      "Homological filling of the simplex",
+      "Thermostat cancellation",
+      "The chain of depth inclusions"
+     ],
+     "why": "Each proof is the same recursion — build the simplex from paramids modulo lower-dimensional pieces, then hand the remainder to the identical statement one dimension smaller — so the ending restates the opening chain with its middle levels erased."
+    }
+   ],
+   "main": [
+    {
+     "name": "The chain of depth inclusions",
+     "says": "reluclass_{n,0} ⊆ reluclass_{n,1} ⊆ … ⊆ CPWL_n; does any deeper layer compute anything new?"
+    },
+    {
+     "name": "MAX_n carries the whole hierarchy",
+     "says": "Every CPWL function is a signed sum of maxima of affine maps, so MAX_n's depth is everyone's depth."
+    },
+    {
+     "name": "Networks as virtual polytopes",
+     "says": "MAX_2 networks compute support functions; computing MAX_{n+1} is exactly building the n-simplex by Minkowski differences."
+    },
+    {
+     "name": "Paramids span two layers",
+     "says": "An apex over a parallelepiped has a two-hidden-layer support function, and such pieces generate all of reluclass_{n,2}."
+    },
+    {
+     "name": "The collapse theorem",
+     "says": "CPWL_n(R) = reluclass_{n,2}(R) over any field containing Q; two hidden layers are optimal."
+    },
+    {
+     "name": "Homological filling of the simplex",
+     "says": "Complexes P, Λ, C, a coning map, injective top boundary, and a doubling map fill every boundary; induct."
+    },
+    {
+     "name": "Thermostat cancellation",
+     "says": "A signed sum of paramids equals the weighted sign regions; only walks rising below t and falling above t survive."
+    },
+    {
+     "name": "The precision barrier",
+     "says": "Both constructions divide by n! or 2^k−1, needing poly(n) bits, consistent with the √n-bit lower bound."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "Homological chain-complex proof",
+      "Combinatorial thermostat proof"
+     ],
+     "why": "The central theorem is reached by two independent alternative constructions, both proving MAX_n has a two-layer ReLU representation."
+    }
+   ],
+   "main": [
+    {
+     "name": "Depth hierarchy collapse",
+     "says": "Every CPWL function is exactly computed by a ReLU network with two hidden layers."
+    },
+    {
+     "name": "MAX_n completeness",
+     "says": "MAX_n is complete for CPWL, so representing it in two layers proves the theorem."
+    },
+    {
+     "name": "Paramid building blocks",
+     "says": "Paramids are the simplest two-layer polytopes whose support functions generate all two-layer ReLU functions."
+    },
+    {
+     "name": "Homological chain-complex proof",
+     "says": "Chain complexes of polytopes and parallelepipeds fill the simplex boundary inductively."
+    },
+    {
+     "name": "Combinatorial thermostat proof",
+     "says": "Signed indicator sums of paramids cancel to express the simplex modulo lower-dimensional terms."
+    },
+    {
+     "name": "Lower-dimensional induction",
+     "says": "Lower-dimensional remainders reduce to smaller MAX functions, already representable in two layers."
+    }
+   ]
+  }
+ ]
+}

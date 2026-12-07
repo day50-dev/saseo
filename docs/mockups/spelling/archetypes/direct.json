@@ -1,0 +1,210 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Traditional female archetypes",
+   "says": "Virgin, Mother, and Whore archetypes have biblical roots and persist in Latin American literature."
+  },
+  {
+   "id": "n2",
+   "name": "Márquez bends, Allende breaks",
+   "says": "García Márquez bends traditional female archetypes; Allende breaks them with stronger female characters."
+  },
+  {
+   "id": "n3",
+   "name": "Virgin archetype",
+   "says": "Virgin is defined by sexual purity, holiness, and moral perfection."
+  },
+  {
+   "id": "n4",
+   "name": "Amaranta Buendía",
+   "says": "Amaranta flaunts virginity but hides narcissism, bitterness, and incestuous desire."
+  },
+  {
+   "id": "n5",
+   "name": "Férula Trueba",
+   "says": "Férula performs saintly virginity while hiding resentment and homoerotic desire."
+  },
+  {
+   "id": "n6",
+   "name": "Bent Virgin",
+   "says": "Both virgins expose hidden passions and the impossibility of pure virgin holiness."
+  },
+  {
+   "id": "n7",
+   "name": "Mother archetype",
+   "says": "Mother archetype rests on Marianismo, spiritual superiority, sacrifice, and obedience."
+  },
+  {
+   "id": "n8",
+   "name": "Úrsula Iguarán",
+   "says": "Úrsula is strong, logical, resourceful, and sometimes abandons maternal duty."
+  },
+  {
+   "id": "n9",
+   "name": "Clara del Valle",
+   "says": "Clara is detached, spiritual, independent, and loving without Marian self-sacrifice."
+  },
+  {
+   "id": "n10",
+   "name": "Broken Mother",
+   "says": "Allende breaks the Mother by making Clara non-obedient and emotionally independent."
+  },
+  {
+   "id": "n11",
+   "name": "Whore archetype",
+   "says": "Whore archetype arises from the Whore of Babylon and condemns sexual freedom."
+  },
+  {
+   "id": "n12",
+   "name": "Pilar Ternera",
+   "says": "Pilar is a fertile, static prostitute who supports the Buendía lineage."
+  },
+  {
+   "id": "n13",
+   "name": "Tránsito Soto",
+   "says": "Tránsito is an ambitious, independent prostitute who becomes powerful and saves a captive."
+  },
+  {
+   "id": "n14",
+   "name": "Broken Whore",
+   "says": "Allende breaks the Whore by making Tránsito self-reliant and feminist."
+  },
+  {
+   "id": "n15",
+   "name": "Feminist corrective",
+   "says": "The paper concludes that discussing rigid female categories can weaken patriarchy and Marianismo."
+  },
+  {
+   "id": "n16",
+   "name": "Jaquette's inadequate schema",
+   "says": "Jaquette's categories fail because many main characters fit none of them."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2"
+  },
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n3",
+    "n7",
+    "n11"
+   ]
+  },
+  {
+   "letter": "bus",
+   "from": "n2",
+   "to": [
+    "n6",
+    "n10",
+    "n14"
+   ]
+  },
+  {
+   "letter": "aside",
+   "of": "n3",
+   "by": [
+    "n4",
+    "n5"
+   ]
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n4",
+    "n5"
+   ],
+   "to": "n6"
+  },
+  {
+   "letter": "aside",
+   "of": "n7",
+   "by": [
+    "n8",
+    "n9"
+   ]
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n8",
+    "n9"
+   ],
+   "to": "n10"
+  },
+  {
+   "letter": "aside",
+   "of": "n11",
+   "by": [
+    "n12",
+    "n13"
+   ]
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n12",
+    "n13"
+   ],
+   "to": "n14"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n6",
+    "n10",
+    "n14"
+   ],
+   "to": "n15"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n4",
+     "n5"
+    ],
+    [
+     "n8",
+     "n9"
+    ],
+    [
+     "n12",
+     "n13"
+    ]
+   ]
+  },
+  {
+   "letter": "versus",
+   "a": "n3",
+   "b": "n11"
+  },
+  {
+   "letter": "aside",
+   "of": "n2",
+   "by": [
+    "n16"
+   ]
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n3",
+    "n7",
+    "n11"
+   ],
+   "says": "The archetypes coexist and react to each other in both novels."
+  },
+  {
+   "letter": "return",
+   "from": "n15",
+   "to": "n1"
+  }
+ ],
+ "glance": "A triptych of archetypes branches into paired novel examples, then converges into a feminist corrective."
+}

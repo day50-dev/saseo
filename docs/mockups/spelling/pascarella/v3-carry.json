@@ -1,0 +1,37 @@
+{
+ "carry": [
+  {
+   "letter": "fork",
+   "over": [
+    "Cinderella's telescope",
+    "Prince's library",
+    "Their hilltop meeting",
+    "Republic debate",
+    "Rejected romance"
+   ],
+   "why": "The opening wish forks into Cinderella's science and the Prince's awakening, both arriving at the same hilltop meeting, debate, and rejected romance."
+  }
+ ],
+ "main": [
+  {
+   "name": "Cinderella's telescope",
+   "says": "She builds a crude tube to see ships and Jupiter's spot."
+  },
+  {
+   "name": "Prince's library",
+   "says": "He offers his palace library as a place to meet."
+  },
+  {
+   "name": "Their hilltop meeting",
+   "says": "The Prince meets Cinderella and the scholar while she observes ships."
+  },
+  {
+   "name": "Republic debate",
+   "says": "They argue whether republics or monarchies better enable progress."
+  },
+  {
+   "name": "Rejected romance",
+   "says": "The scholar notes she is unmarried; the Prince says romance is not required."
+  }
+ ]
+}

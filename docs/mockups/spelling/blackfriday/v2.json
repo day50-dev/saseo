@@ -1,0 +1,156 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Capitalists raise mercenary to raid lords",
+   "says": "A capitalist cabal raised a mercenary to raid feudal lords' coffers in the 1700s.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Mercenary doorbusts castles and plunders",
+   "says": "The mercenary doorbusted castles and plundered everything they could see.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Stolen valuables sold at bargain rates",
+   "says": "Stolen valuables were peddled in the town square at bargain rates.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Buying frenzy in town square",
+   "says": "The bargain sales caused a buying frenzy.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Feudal lords fight mercenary with militia",
+   "says": "Incensed feudal lords used musket-armed militia against the mercenary's blunderbusses.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Streets black with soot and gunpowder",
+   "says": "The fight made streets black with soot and gunpowder.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Townspeople flee with new silk and chinaware",
+   "says": "Townspeople fled wearing cheap Prussian silk robes and carrying Ming chinaware.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Townspeople shout libertine frugality slogan",
+   "says": "They shouted “be a libertine, on dollar a day, frugality.”",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Capitalists escape like bandits",
+   "says": "The capitalists made off like bandits, because they were.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Townspeople busy enjoying new things",
+   "says": "Townspeople were busy enjoying their new things.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Town upended and covered in soot",
+   "says": "The town was upended and covered in soot.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Feudal lords see writing on wall",
+   "says": "The feudal lords saw the writing on the wall.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "This was the first Black Friday",
+   "says": "This was the first Black Friday.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "axis",
+   "at": [
+    {
+     "node": "n1",
+     "when": "1700s"
+    }
+   ],
+   "because": "During the 1700s"
+  },
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "raised a mercenary to raid the coffers"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "plundered all they could see and peddled the stolen valuables"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4",
+   "because": "causing a buying frenzy"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5",
+   "because": "The feudal lords were incensed and used their militia"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "causing the streets to become black with soot and gunpowder"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7",
+   "because": "The townspeople fled wearing their new cheaply bought Prussian silk robes"
+  },
+  {
+   "letter": "aside",
+   "of": "n7",
+   "by": [
+    "n8"
+   ],
+   "because": "shouting “be a libertine, on dollar a day, frugality”"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n9",
+   "because": "The capitalists made off like bandits"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n9",
+    "n10",
+    "n11",
+    "n12"
+   ],
+   "to": "n13",
+   "because": "This was the first Black Friday."
+  }
+ ],
+ "glance": "A 1700s raid-and-sale chain turns a town black, then names the event the first Black Friday."
+}

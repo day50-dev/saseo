@@ -1,0 +1,201 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Narrator nears giving up",
+   "says": "After fifth day wandering island, about to forfeit journey.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Chieftain appears friendly",
+   "says": "Mysterious native emerges, identifies as chieftain, extends hand in friendship.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Narrator escorted to village",
+   "says": "Promised introduction to a prized member of the community.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Crowd calls for Bolga",
+   "says": "Crowd forms in square; chieftain calls Bolga to step forth.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Bolga appears flamboyant",
+   "says": "Tall man with long hair, makeup, jewelry, blue dress, high heels.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Curtsy shows trust",
+   "says": "Greeting sacrifices balance in trust and shows no hidden weapons.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Bolga claims military leadership",
+   "says": "He leads the military; high pitch heard in fiercest battles.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Chieftain explains warrior gear",
+   "says": "Red lips, camouflaged scars, ear jewelry, pendant, heels, outfit.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Lips and scars",
+   "says": "Red lips show taste for enemy blood; face paint hides scars.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Ear jewelry and pendant",
+   "says": "Ear jewelry pinpoints enemy footsteps; pendant shows top military honor.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Heels aid stealth",
+   "says": "High pointed heels help look over clearings and hide footsteps.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Tunic enables ambush",
+   "says": "Light, strong, flexible sky tunic hides warrior in trees.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Spin disorients opponent",
+   "says": "Tunic expands circular, hair covers face, foe cannot judge back/front.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Narrator records display",
+   "says": "Amazed, jots notes and draws diagrams in log book.",
+   "outside": false
+  },
+  {
+   "id": "n15",
+   "name": "Curtsies exchanged",
+   "says": "Bolga curtsies, narrator clumsily curtsies, crowd laughs and cheers.",
+   "outside": false
+  },
+  {
+   "id": "n16",
+   "name": "Bolga glides to family",
+   "says": "Crowd splits; Bolga glides down runway in heels to family.",
+   "outside": false
+  },
+  {
+   "id": "n17",
+   "name": "Chieftain offers insect cuisine",
+   "says": "Roasted insects glazed with honeyed guano reduction.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "when a mysterious native suddenly emerges"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "As I am escorted back to the secluded village"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4",
+   "because": "A crowd forms in front of me"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5",
+   "because": "A tall man of about 30 emerges"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "Please excuse our custom!"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7",
+   "because": "The man introduces himself in a high-pitched falsetto voice"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8",
+   "because": "Let me introduce you to our warrior traditions"
+  },
+  {
+   "letter": "bus",
+   "from": "n8",
+   "to": [
+    "n9",
+    "n10",
+    "n11",
+    "n12"
+   ],
+   "because": "Let me introduce you to our warrior traditions"
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n13",
+   "because": "Bolga will demonstrate"
+  },
+  {
+   "letter": "story",
+   "from": "n13",
+   "to": "n14",
+   "because": "Amazed by what I just witnessed"
+  },
+  {
+   "letter": "story",
+   "from": "n14",
+   "to": "n15",
+   "because": "Then Bolga curtsies to me"
+  },
+  {
+   "letter": "story",
+   "from": "n15",
+   "to": "n16",
+   "because": "Then in silence, the crowd splits through the center"
+  },
+  {
+   "letter": "story",
+   "from": "n16",
+   "to": "n17",
+   "because": "Now on to our cuisine!"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n5",
+    "n8"
+   ],
+   "says": "flamboyant dress and heels are recast as warrior gear",
+   "because": "Let me introduce you to our warrior traditions"
+  }
+ ],
+ "glance": "A wandering narrator is led through a chain of introductions and explanations that recast flamboyant dress as warrior gear, ending in a curtsy and a meal."
+}

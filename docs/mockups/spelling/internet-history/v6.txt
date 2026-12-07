@@ -1,0 +1,28 @@
+Was The Internet Designed to Survive a Nuclear Attack? (v6, 432 s)
+Glance: A versus between myth and reality, threaded by a chronological story of the error's spread and refutation, with asides naming the source of confusion and looping back to confirm the myth's persistence.
+Letters used: versus 1, story 2, axis 1, aside 2, return 1
+
+Nodes:
+  [Nuclear-survival Internet myth] Internet was designed to survive nuclear attack
+  [ARPANET resource-sharing reality] ARPANET connected researchers to share expensive computers remotely
+  [Baran RAND survivable network] RAND proposed survivable packet network for Air Force command, rejected
+  [1991 Network World first conflation] First printed source conflates Baran's proposal with ARPANET
+  [1992-1995 narrative spread] Books and media repeat bomb and nuclear origin claims
+  [Evidence-supported separate histories] Documents show RAND and ARPANET had different goals
+  [Why myth persists] Cold War context and memorable stories keep myth alive
+  [2022 Reddit persistence check] Reddit comments still often affirm the nuclear-survival myth
+
+Spelling:
+  [Nuclear-survival Internet myth] vs [ARPANET resource-sharing reality]
+      “designed to withstand a nuclear attack / share expensive or scarce computing resources”
+  [1991 Network World first conflation] ⇒ [1992-1995 narrative spread]
+      “The first instance of the misattribution / second generation references start to pop up”
+  [1992-1995 narrative spread] ⇒ [Evidence-supported separate histories]
+      “This story has serious sticking power / I believe this is what has direct evidence”
+  axis: 1991 [1991 Network World first conflation] · 1992-1995 [1992-1995 narrative spread] · 2022 [2022 Reddit persistence check]
+  [Nuclear-survival Internet myth] ⤷ [Baran RAND survivable network]
+      “the government commissioned a public net based on Baran's research (my note: false)”
+  [Evidence-supported separate histories] ⤷ [Why myth persists]
+      “Like good conspiracy theories, there's related truths that make the core message believable”
+  [2022 Reddit persistence check] ↺ [Nuclear-survival Internet myth]
+      “about 1/6 affirm the nuclear narrative / Is any of this true?”

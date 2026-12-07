@@ -1,0 +1,160 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Female archetype triptych",
+   "says": "Virgin, Mother, Whore divide women by sexual status and biblical roots.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "The Virgin archetype",
+   "says": "Virgins conceal dark passions—narcissism, jealousy, hidden desire—beneath a façade of holiness and moral perfection.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "The Mother archetype",
+   "says": "Mothers range from strong but still conventional (Úrsula) to fully independent and detached from domestic expectation (Clara).",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "The Whore archetype",
+   "says": "Whores range from static and trapped in the role (Pilar) to empowered, self-determined, and ultimately savior-like (Tránsito).",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Amaranta Buendía",
+   "says": "Amaranta hides narcissism, jealousy, and incestuous desire behind virgin holiness.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Férula Trueba",
+   "says": "Férula hides resentment and same-sex desire behind saintly virginity.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Úrsula Iguarán",
+   "says": "Úrsula is strong, resourceful, and conventional enough to bend the Mother.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Clara del Valle",
+   "says": "Clara is independent, detached, and breaks domestic Mother expectations.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Pilar Ternera",
+   "says": "Pilar remains a static, trapped whore who supports the Buendía line.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Tránsito Soto",
+   "says": "Tránsito is ambitious, self-determined, and becomes a savior-like whore.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "García Márquez bends archetypes",
+   "says": "García Márquez bends traditional female roles in Cien Años.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Allende breaks archetypes",
+   "says": "Allende breaks those roles in La Casa de los Espíritus.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "because": "the Virgin, the Mother, and the Whore"
+  },
+  {
+   "letter": "aside",
+   "of": "n2",
+   "by": [
+    "n5",
+    "n6"
+   ],
+   "because": "Amaranta Buendía from Cien Años de Soledad and Férula Trueba"
+  },
+  {
+   "letter": "aside",
+   "of": "n3",
+   "by": [
+    "n7",
+    "n8"
+   ],
+   "because": "Úrsula Iguarán and Allende’s Clara del Valle"
+  },
+  {
+   "letter": "aside",
+   "of": "n4",
+   "by": [
+    "n9",
+    "n10"
+   ],
+   "because": "Pilar Ternera from Cien Años de Soledad and Tránsito Soto"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n5",
+     "n6"
+    ],
+    [
+     "n7",
+     "n8"
+    ],
+    [
+     "n9",
+     "n10"
+    ]
+   ],
+   "because": "Amaranta/Férula; Úrsula/Clara; Pilar/Tránsito"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n5",
+    "n7",
+    "n9"
+   ],
+   "to": "n11",
+   "because": "bent these traditional female roles"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n6",
+    "n8",
+    "n10"
+   ],
+   "to": "n12",
+   "because": "broke them"
+  },
+  {
+   "letter": "story",
+   "from": "n11",
+   "to": "n12",
+   "because": "laid the groundwork for Isabel Allende’s"
+  }
+ ],
+ "glance": "A triptych of female archetypes is paired across two novels, moving from García Márquez's bending to Allende's breaking."
+}

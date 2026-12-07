@@ -1,0 +1,40 @@
+The first Black Friday (v2, 775 s)
+Glance: A 1700s raid-and-sale chain turns a town black, then names the event the first Black Friday.
+Letters used: axis 1, story 7, aside 1, y 1
+
+Nodes:
+  [Capitalists raise mercenary to raid lords] A capitalist cabal raised a mercenary to raid feudal lords' coffers in the 1700s.
+  [Mercenary doorbusts castles and plunders] The mercenary doorbusted castles and plundered everything they could see.
+  [Stolen valuables sold at bargain rates] Stolen valuables were peddled in the town square at bargain rates.
+  [Buying frenzy in town square] The bargain sales caused a buying frenzy.
+  [Feudal lords fight mercenary with militia] Incensed feudal lords used musket-armed militia against the mercenary's blunderbusses.
+  [Streets black with soot and gunpowder] The fight made streets black with soot and gunpowder.
+  [Townspeople flee with new silk and chinaware] Townspeople fled wearing cheap Prussian silk robes and carrying Ming chinaware.
+  [Townspeople shout libertine frugality slogan] They shouted “be a libertine, on dollar a day, frugality.”
+  [Capitalists escape like bandits] The capitalists made off like bandits, because they were.
+  [Townspeople busy enjoying new things] Townspeople were busy enjoying their new things.
+  [Town upended and covered in soot] The town was upended and covered in soot.
+  [Feudal lords see writing on wall] The feudal lords saw the writing on the wall.
+  [This was the first Black Friday] This was the first Black Friday.
+
+Spelling:
+  axis: 1700s [Capitalists raise mercenary to raid lords]
+      “During the 1700s”
+  [Capitalists raise mercenary to raid lords] ⇒ [Mercenary doorbusts castles and plunders]
+      “raised a mercenary to raid the coffers”
+  [Mercenary doorbusts castles and plunders] ⇒ [Stolen valuables sold at bargain rates]
+      “plundered all they could see and peddled the stolen valuables”
+  [Stolen valuables sold at bargain rates] ⇒ [Buying frenzy in town square]
+      “causing a buying frenzy”
+  [Buying frenzy in town square] ⇒ [Feudal lords fight mercenary with militia]
+      “The feudal lords were incensed and used their militia”
+  [Feudal lords fight mercenary with militia] ⇒ [Streets black with soot and gunpowder]
+      “causing the streets to become black with soot and gunpowder”
+  [Streets black with soot and gunpowder] ⇒ [Townspeople flee with new silk and chinaware]
+      “The townspeople fled wearing their new cheaply bought Prussian silk robes”
+  [Townspeople flee with new silk and chinaware] ⤷ [Townspeople shout libertine frugality slogan]
+      “shouting “be a libertine, on dollar a day, frugality””
+  [Townspeople flee with new silk and chinaware] ⇒ [Capitalists escape like bandits]
+      “The capitalists made off like bandits”
+  [Capitalists escape like bandits] + [Townspeople busy enjoying new things] + [Town upended and covered in soot] + [Feudal lords see writing on wall] ⋎ [This was the first Black Friday]
+      “This was the first Black Friday.”

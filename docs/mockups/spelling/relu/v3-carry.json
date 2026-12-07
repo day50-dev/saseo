@@ -1,0 +1,53 @@
+{
+ "carry": [
+  {
+   "letter": "fork",
+   "over": [
+    "MAX carries the whole question",
+    "Filling boundaries homologically",
+    "Thermostat cancellation"
+   ],
+   "why": "The one inclusion MAX_n is in ReLU_{n,2} is proved twice by wholly unrelated methods, and the two routes rejoin at the same theorem, splitting the paper into two parts."
+  },
+  {
+   "letter": "return",
+   "over": [
+    "Lower dimensions are free",
+    "Filling boundaries homologically",
+    "Thermostat cancellation"
+   ],
+   "why": "Both proofs are inductive: the simplex in dimension n is built from the one below it, and whatever lower-dimensional remainder survives is the same problem called back one size smaller."
+  }
+ ],
+ "main": [
+  {
+   "name": "Depth hierarchy collapses to two",
+   "says": "Every ReLU network over a field containing Q is exactly a two-hidden-layer network; two layers is optimal."
+  },
+  {
+   "name": "MAX carries the whole question",
+   "says": "MAX is complete for CPWL functions under depth, so the entire hierarchy question reduces to one inclusion."
+  },
+  {
+   "name": "Networks dual to polytopes",
+   "says": "MAX_2 networks are support functions of polytopes; computing MAX_{n+1} amounts to building the n-simplex."
+  },
+  {
+   "name": "Paramids span two layers",
+   "says": "A pyramid over a parallelepiped is the simplest two-layer piece, and modulo lower dimensions generates all of them."
+  },
+  {
+   "name": "Filling boundaries homologically",
+   "says": "In complexes of polytopes and parallelepipeds, a cycle with zero augmentation is a boundary; doubling forces augmentation."
+  },
+  {
+   "name": "Thermostat cancellation",
+   "says": "Sign regions of the dilated simplex are rewritten as paramids whose walks cancel everything but the simplex itself."
+  },
+  {
+   "name": "Lower dimensions are free",
+   "says": "Subdivisions cost no depth, and any remainder of dimension at most n-2 is the same problem one size smaller."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: fork, return.

@@ -1,0 +1,175 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "secret time traveler party",
+   "says": "Hawking secretly invites future time travelers to a birthday party.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "public nobody came claim",
+   "says": "Hawking announces nobody appeared, suggesting time travel is impossible.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "future soldier warning",
+   "says": "A scarred future soldier kills impostors and warns against time travel.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "fake future visitors",
+   "says": "Robots and holograms spam Hawking with false future messages.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Hawking integrity choice",
+   "says": "Hawking first wants to describe exactly what happened.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "final cover story",
+   "says": "Hawking records that nobody and nothing happened at the party.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "robot impostor",
+   "says": "A monocled robot claims future secrets.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "hologram impostor",
+   "says": "A woman hologram claims Interstellar Science Society.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "spam emails",
+   "says": "They are spam emails from competing future empires.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "single reality idea",
+   "says": "One fixed reality is essential for truth.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "liars become time travelers",
+   "says": "Today's liars become tomorrow's time travelers.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "soldier orders lie",
+   "says": "Soldier tells Hawking to say nothing happened.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "return",
+   "from": "n6",
+   "to": "n2",
+   "because": "it was nobody and nothing"
+  },
+  {
+   "letter": "axis",
+   "at": [
+    {
+     "node": "n1",
+     "when": "2009"
+    }
+   ],
+   "because": "in 2009"
+  },
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n3"
+   ],
+   "because": "secret party; what really happened"
+  },
+  {
+   "letter": "bus",
+   "from": "n3",
+   "to": [
+    "n4",
+    "n12"
+   ],
+   "because": "shoots; lie about today"
+  },
+  {
+   "letter": "bus",
+   "from": "n4",
+   "to": [
+    "n7",
+    "n8"
+   ],
+   "because": "robot; holographs"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n4",
+     "n9"
+    ]
+   ],
+   "because": "spam emails; false future messages"
+  },
+  {
+   "letter": "describe",
+   "of": "n3",
+   "by": [
+    "n10"
+   ],
+   "because": "the world is better with A reality,"
+  },
+  {
+   "letter": "aside",
+   "of": "n3",
+   "by": [
+    "n11"
+   ],
+   "because": "The liars of today will become the time travelers of tomorrow."
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n5",
+   "because": "He’ll describe exactly what happened."
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n6",
+   "because": "Into his computer he enters,"
+  },
+  {
+   "letter": "versus",
+   "a": "n5",
+   "b": "n6",
+   "because": "integrity; lie about today"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n2",
+    "n3"
+   ],
+   "says": "public claim conceals hidden warning",
+   "because": "There must be no historic record."
+  }
+ ],
+ "glance": "A secret party splits into a public lie and a hidden warning, whose fake visitors and soldier's argument force integrity into a cover story that returns to the opening claim."
+}

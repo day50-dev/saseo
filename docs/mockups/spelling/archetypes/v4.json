@@ -1,0 +1,165 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Biblical-Marian female triad",
+   "says": "Virgin, Mother, and Whore arise from biblical images and Marianismo, sorting women by sexual status.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Amaranta and Férula as virgins",
+   "says": "Both hide bitterness, narcissism, or same-sex desire beneath a public mask of holy virginity.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Úrsula and Clara as mothers",
+   "says": "Úrsula bends motherhood into practical strength; Clara breaks it into detached, spiritual independence.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Pilar and Tránsito as whores",
+   "says": "Pilar remains a static sexual pillar; Tránsito turns prostitution into ambition, power, and rescue.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Amaranta Buendía",
+   "says": "Amaranta flaunts virginity while hiding narcissism, bitterness, and incestuous desire.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Férula Trueba",
+   "says": "Férula performs saintly virginity while hiding resentment and same-sex desire for Clara.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Úrsula Iguarán",
+   "says": "Úrsula bends motherhood into practical strength, finding Macondo's road and rebuilding wealth.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Clara del Valle",
+   "says": "Clara breaks motherhood into detached, spiritual independence, letting children live with little supervision.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Pilar Ternera",
+   "says": "Pilar remains a static sexual pillar, bearing Buendía children and dying as a madam.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Tránsito Soto",
+   "says": "Tránsito turns prostitution into ambition, power, and rescue, saving Blanca from the military.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Bent then broken archetypes",
+   "says": "The three cases show García Márquez bending roles and Allende breaking them.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "García Márquez's bent archetypes",
+   "says": "His women are stronger than men but still trapped in the three traditional female roles.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Allende's broken archetypes",
+   "says": "Her women blur the limits of virgin, mother, and whore, becoming more vocal and self-directed.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "fork",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "because": "This paper explores the archetypes of the Virgin, the Mother, and the Whore"
+  },
+  {
+   "letter": "bus",
+   "from": "n2",
+   "to": [
+    "n5",
+    "n6"
+   ],
+   "because": "Amaranta Buendía and Férula Trueba"
+  },
+  {
+   "letter": "bus",
+   "from": "n3",
+   "to": [
+    "n7",
+    "n8"
+   ],
+   "because": "Úrsula Iguarán and Clara Del Valle"
+  },
+  {
+   "letter": "bus",
+   "from": "n4",
+   "to": [
+    "n9",
+    "n10"
+   ],
+   "because": "Pilar Ternera and Tránsito Soto"
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n5",
+     "n6"
+    ],
+    [
+     "n7",
+     "n8"
+    ],
+    [
+     "n9",
+     "n10"
+    ]
+   ],
+   "because": "Amaranta Buendía; Férula Trueba; Úrsula Iguarán; Clara Del Valle; Pilar Ternera; Tránsito Soto"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "to": "n11",
+   "because": "virgins, mothers, and whores; bent; broken"
+  },
+  {
+   "letter": "bus",
+   "from": "n11",
+   "to": [
+    "n12",
+    "n13"
+   ],
+   "because": "bent these traditional female roles; broke them"
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n13",
+   "because": "García Márquez’s novel laid the groundwork for Isabel Allende’s La Casa de los Espíritus"
+  }
+ ],
+ "glance": "A biblical-Marian triad forks into three paired character cases, corresponding across the two novels, then converges into bent-then-broken archetypes."
+}

@@ -1,0 +1,236 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Narrator nears giving up",
+   "says": "After five days on the island, he almost forfeits the search."
+  },
+  {
+   "id": "n2",
+   "name": "Chieftain appears",
+   "says": "A native emerges from underbrush, claims chieftain, offers friendship."
+  },
+  {
+   "id": "n3",
+   "name": "Escort to village",
+   "says": "He is escorted to a secluded village, promised a prized member."
+  },
+  {
+   "id": "n4",
+   "name": "Crowd calls Bolga",
+   "says": "In the square, the chieftain calls out for Bolga to step forth."
+  },
+  {
+   "id": "n5",
+   "name": "Bolga's presentation",
+   "says": "A tall man in dress, makeup, and heels steps forward."
+  },
+  {
+   "id": "n6",
+   "name": "Bolga curtsies",
+   "says": "Bolga curtsies to the narrator."
+  },
+  {
+   "id": "n7",
+   "name": "Bolga speaks in falsetto",
+   "says": "Bolga says he leads the military in a high-pitched voice."
+  },
+  {
+   "id": "n8",
+   "name": "Bolga wears adornments",
+   "says": "Bolga wears makeup, jewelry, and a pink heart rainbow pendant."
+  },
+  {
+   "id": "n9",
+   "name": "Bolga wears high heels",
+   "says": "Bolga wears high pointed shoes with floral embroidery."
+  },
+  {
+   "id": "n10",
+   "name": "Bolga wears sky tunic",
+   "says": "Bolga wears a sky-colored cloud tunic."
+  },
+  {
+   "id": "n11",
+   "name": "Bolga pirouettes",
+   "says": "Bolga lifts one foot and spins, the dress unfurling as crowd cheers."
+  },
+  {
+   "id": "n12",
+   "name": "Chieftain recasts display",
+   "says": "The chieftain recasts each detail as warrior craft."
+  },
+  {
+   "id": "n13",
+   "name": "Curtsy explained",
+   "says": "The curtsy sacrifices balance, shows no weapons, and avoids handshakes."
+  },
+  {
+   "id": "n14",
+   "name": "Voice explained",
+   "says": "His high pitch can be heard clearly in fierce battle."
+  },
+  {
+   "id": "n15",
+   "name": "Adornments explained",
+   "says": "Lips, face paint, earrings, and pendant serve warrior functions."
+  },
+  {
+   "id": "n16",
+   "name": "Heels explained",
+   "says": "High pointed heels aid sight and leave untraceable jungle steps."
+  },
+  {
+   "id": "n17",
+   "name": "Tunic explained",
+   "says": "The sky-cloud tunic camouflages him and monitors the narrator."
+  },
+  {
+   "id": "n18",
+   "name": "Spin explained",
+   "says": "The spin makes the tunic circular and hair hides his face."
+  },
+  {
+   "id": "n19",
+   "name": "Narrator records display",
+   "says": "Amazed, the narrator jots notes and draws diagrams in his log book."
+  },
+  {
+   "id": "n20",
+   "name": "Curtsies exchanged",
+   "says": "Bolga and chieftain curtsy; the narrator clumsily curtsies and crowd laughs."
+  },
+  {
+   "id": "n21",
+   "name": "Bolga returns home",
+   "says": "Bolga glides down a runway to his wife and children."
+  },
+  {
+   "id": "n22",
+   "name": "Insect meal offered",
+   "says": "The chieftain leads him to roasted insects glazed with honeyed guano."
+  },
+  {
+   "id": "n23",
+   "name": "Slipper shown",
+   "says": "Bolga displays a green slipper with pink daisies and an embroidered bee."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n12"
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n19"
+  },
+  {
+   "letter": "story",
+   "from": "n19",
+   "to": "n20"
+  },
+  {
+   "letter": "story",
+   "from": "n20",
+   "to": "n21"
+  },
+  {
+   "letter": "story",
+   "from": "n21",
+   "to": "n22"
+  },
+  {
+   "letter": "bus",
+   "from": "n5",
+   "to": [
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "n10",
+    "n11"
+   ]
+  },
+  {
+   "letter": "bus",
+   "from": "n12",
+   "to": [
+    "n13",
+    "n14",
+    "n15",
+    "n16",
+    "n17",
+    "n18"
+   ]
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n6",
+     "n13"
+    ],
+    [
+     "n7",
+     "n14"
+    ],
+    [
+     "n8",
+     "n15"
+    ],
+    [
+     "n9",
+     "n16"
+    ],
+    [
+     "n10",
+     "n17"
+    ],
+    [
+     "n11",
+     "n18"
+    ]
+   ]
+  },
+  {
+   "letter": "aside",
+   "of": "n16",
+   "by": [
+    "n23"
+   ]
+  },
+  {
+   "letter": "axis",
+   "at": [
+    {
+     "node": "n1",
+     "when": "fifth day"
+    }
+   ]
+  }
+ ],
+ "glance": "A short story spine branches into two parallel lists, with each feminine-coded detail paired to a warrior explanation."
+}

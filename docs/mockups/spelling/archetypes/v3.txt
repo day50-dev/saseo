@@ -1,0 +1,39 @@
+Virgins, Mothers, and Whores: Female Archetypes in García Márquez and Allende (v3, 692 s)
+Glance: A three-archetype correspondence between García Márquez and Allende, rooted in biblical roles, moves from masculine sorting to feminist breaking.
+Letters used: correspond 1, y 4, bus 1, story 2, versus 1, describe 1
+
+Nodes:
+  [Amaranta Buendía] Her public virginity hides narcissism, bitterness, and a secret incestuous attraction.
+  [Férula Trueba] Her saintly spinsterhood hides resentment and a hidden same-sex desire for Clara.
+  [Amaranta and Férula as false virgins] Their public saintliness hides bitterness, narcissism, or forbidden desire.
+  [Úrsula Iguarán] A strong, resourceful matriarch who outmanages her husband and rebuilds family wealth.
+  [Clara del Valle] A detached, nonjudging mother who communicates with spirits and lets children live.
+  [Úrsula and Clara as reworked mothers] One is a strong, resourceful matriarch; the other is detached and nonjudging.
+  [Pilar Ternera] A stock prostitute who remains a cheap, fruitful pillar of the Buendía line.
+  [Tránsito Soto] An ambitious prostitute who becomes wealthy, self-empowered, and a savior.
+  [Pilar and Tránsito as transformed whores] One remains a stock prostitute; the other becomes ambitious, wealthy, and self-empowered.
+  [Biblical sources of the three roles] Virgin, Mother, and Whore derive from Mary and the Whore of Babylon.
+  [García Márquez's masculine women] His women are stronger and more masculine, yet still sorted into three roles.
+  [Allende's feminist breaking of roles] Her women blur the categories and gain voice, agency, and feminist power.
+
+Spelling:
+  correspond: [Amaranta Buendía]≈[Férula Trueba], [Úrsula Iguarán]≈[Clara del Valle], [Pilar Ternera]≈[Tránsito Soto]
+      “Amaranta Buendía, Férula Trueba, Úrsula Iguarán, Clara del Valle, Pilar Ternera, Tránsito Soto”
+  [Amaranta Buendía] + [Férula Trueba] ⋎ [Amaranta and Férula as false virgins]
+      “The Virgins: Amaranta Buendía and Férula Trueba”
+  [Úrsula Iguarán] + [Clara del Valle] ⋎ [Úrsula and Clara as reworked mothers]
+      “The Mothers: Úrsula Iguarán and Clara Del Valle”
+  [Pilar Ternera] + [Tránsito Soto] ⋎ [Pilar and Tránsito as transformed whores]
+      “The Whores: Pilar Ternera and Tránsito Soto”
+  [Biblical sources of the three roles] ┬ [Amaranta and Férula as false virgins] + [Úrsula and Clara as reworked mothers] + [Pilar and Tránsito as transformed whores]
+      “Virgin, Mother, and Whore, false virgins, reworked mothers, transformed whores”
+  [Biblical sources of the three roles] ⇒ [García Márquez's masculine women]
+      “García Márquez applied and bent these traditional female roles”
+  [García Márquez's masculine women] ⇒ [Allende's feminist breaking of roles]
+      “García Márquez’s novel laid the groundwork for Isabel Allende’s La Casa de los Espíritus”
+  [García Márquez's masculine women] vs [Allende's feminist breaking of roles]
+      “García Márquez masculinizes, Allende subverts”
+  [Amaranta and Férula as false virgins] + [Úrsula and Clara as reworked mothers] + [Pilar and Tránsito as transformed whores] ⋎ [Allende's feminist breaking of roles]
+      “Allende subverts, false virgins, reworked mothers, transformed whores”
+  [García Márquez's masculine women] ⟋ [Amaranta and Férula as false virgins] + [Úrsula and Clara as reworked mothers] + [Pilar and Tránsito as transformed whores]
+      “falling into one of three traditional archetypes”

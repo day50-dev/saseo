@@ -1,0 +1,38 @@
+Virgins, Mothers, and Whores: Female Archetypes in García Márquez and Allende (direct, 594 s)
+Glance: A triptych of archetypes branches into paired novel examples, then converges into a feminist corrective.
+Letters used: story 1, bus 2, aside 4, y 4, correspond 1, versus 1, hole 1, return 1
+
+Nodes:
+  [Traditional female archetypes] Virgin, Mother, and Whore archetypes have biblical roots and persist in Latin American literature.
+  [Márquez bends, Allende breaks] García Márquez bends traditional female archetypes; Allende breaks them with stronger female characters.
+  [Virgin archetype] Virgin is defined by sexual purity, holiness, and moral perfection.
+  [Amaranta Buendía] Amaranta flaunts virginity but hides narcissism, bitterness, and incestuous desire.
+  [Férula Trueba] Férula performs saintly virginity while hiding resentment and homoerotic desire.
+  [Bent Virgin] Both virgins expose hidden passions and the impossibility of pure virgin holiness.
+  [Mother archetype] Mother archetype rests on Marianismo, spiritual superiority, sacrifice, and obedience.
+  [Úrsula Iguarán] Úrsula is strong, logical, resourceful, and sometimes abandons maternal duty.
+  [Clara del Valle] Clara is detached, spiritual, independent, and loving without Marian self-sacrifice.
+  [Broken Mother] Allende breaks the Mother by making Clara non-obedient and emotionally independent.
+  [Whore archetype] Whore archetype arises from the Whore of Babylon and condemns sexual freedom.
+  [Pilar Ternera] Pilar is a fertile, static prostitute who supports the Buendía lineage.
+  [Tránsito Soto] Tránsito is an ambitious, independent prostitute who becomes powerful and saves a captive.
+  [Broken Whore] Allende breaks the Whore by making Tránsito self-reliant and feminist.
+  [Feminist corrective] The paper concludes that discussing rigid female categories can weaken patriarchy and Marianismo.
+  [Jaquette's inadequate schema] Jaquette's categories fail because many main characters fit none of them.
+
+Spelling:
+  [Traditional female archetypes] ⇒ [Márquez bends, Allende breaks]
+  [Traditional female archetypes] ┬ [Virgin archetype] + [Mother archetype] + [Whore archetype]
+  [Márquez bends, Allende breaks] ┬ [Bent Virgin] + [Broken Mother] + [Broken Whore]
+  [Virgin archetype] ⤷ [Amaranta Buendía] + [Férula Trueba]
+  [Amaranta Buendía] + [Férula Trueba] ⋎ [Bent Virgin]
+  [Mother archetype] ⤷ [Úrsula Iguarán] + [Clara del Valle]
+  [Úrsula Iguarán] + [Clara del Valle] ⋎ [Broken Mother]
+  [Whore archetype] ⤷ [Pilar Ternera] + [Tránsito Soto]
+  [Pilar Ternera] + [Tránsito Soto] ⋎ [Broken Whore]
+  [Bent Virgin] + [Broken Mother] + [Broken Whore] ⋎ [Feminist corrective]
+  correspond: [Amaranta Buendía]≈[Férula Trueba], [Úrsula Iguarán]≈[Clara del Valle], [Pilar Ternera]≈[Tránsito Soto]
+  [Virgin archetype] vs [Whore archetype]
+  [Márquez bends, Allende breaks] ⤷ [Jaquette's inadequate schema]
+  HOLE [Virgin archetype] + [Mother archetype] + [Whore archetype]: The archetypes coexist and react to each other in both novels.
+  [Feminist corrective] ↺ [Traditional female archetypes]

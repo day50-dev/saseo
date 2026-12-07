@@ -1,0 +1,118 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Traditional Female Archetypes",
+   "says": "Virgin, Mother, Whore rooted in biblical literature and medieval society."
+  },
+  {
+   "id": "n2",
+   "name": "García Márquez's Application",
+   "says": "Cien Años de Soledad applies and bends these traditional roles."
+  },
+  {
+   "id": "n3",
+   "name": "Allende's Subversion",
+   "says": "La Casa de los Espíritus breaks the archetypes with stronger female characters."
+  },
+  {
+   "id": "n4",
+   "name": "Virgin Archetype",
+   "says": "Defined by sexual purity and perceived moral perfection."
+  },
+  {
+   "id": "n5",
+   "name": "Amaranta Buendía",
+   "says": "Amaranta uses virginity as a badge of pride, hiding narcissism and bitterness."
+  },
+  {
+   "id": "n6",
+   "name": "Férula Trueba",
+   "says": "Férula hides resentment and same-sex desire beneath a veneer of sainthood."
+  },
+  {
+   "id": "n7",
+   "name": "Mother Archetype",
+   "says": "Defined by self-sacrifice, spiritual superiority, and domestic duty."
+  },
+  {
+   "id": "n8",
+   "name": "Úrsula Iguarán",
+   "says": "Úrsula is a strong, logical matriarch who inverts traditional gender roles."
+  },
+  {
+   "id": "n9",
+   "name": "Clara Del Valle",
+   "says": "Clara is emotionally detached, ethereal, and independent of domestic expectations."
+  },
+  {
+   "id": "n10",
+   "name": "Whore Archetype",
+   "says": "Defined by sexual freedom outside marriage, associated with sin and degradation."
+  },
+  {
+   "id": "n11",
+   "name": "Pilar Ternera",
+   "says": "Pilar is a static, fruitful figure who supports the Buendía lineage."
+  },
+  {
+   "id": "n12",
+   "name": "Tránsito Soto",
+   "says": "Tránsito is an ambitious, self-reliant businesswoman who rejects patriarchal dependency."
+  },
+  {
+   "id": "n13",
+   "name": "Feminist Progression",
+   "says": "Allende's characters serve as an empowering corrective to patriarchal systems."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "García Márquez applied and bent these traditional female roles"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "García Márquez’s novel laid the groundwork for Isabel Allende’s"
+  },
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n4",
+    "n7",
+    "n10"
+   ],
+   "because": "divides the female characters... into three archetypes"
+  },
+  {
+   "letter": "versus",
+   "a": "n5",
+   "b": "n6",
+   "because": "Amaranta Buendía from Cien Años... and Férula Trueba from La Casa"
+  },
+  {
+   "letter": "versus",
+   "a": "n8",
+   "b": "n9",
+   "because": "Úrsula Iguarán and Clara Del Valle"
+  },
+  {
+   "letter": "versus",
+   "a": "n11",
+   "b": "n12",
+   "because": "Pilar Ternera from Cien Años... and Tránsito Soto from La Casa"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n13",
+   "because": "Allende’s novel is an empowering corrective contribution"
+  }
+ ],
+ "glance": "A comparative analysis tracing how three female archetypes are bent by García Márquez and broken by Allende to create progressive feminist characters."
+}

@@ -1,0 +1,153 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Nuclear-survival origin myth",
+   "says": "Popular claim that the Internet or ARPANET was built to survive nuclear attack.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Time-sharing origin evidence",
+   "says": "Designers and documents say ARPANET aimed at sharing expensive computers, research collaboration, and cost cutting.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Baran's failed RAND proposal",
+   "says": "Baran proposed a survivable military network in 1965, but the Air Force did not adopt it.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "1991 first misattribution",
+   "says": "A 1991 Network World biography wrongly linked Baran's packet-switching work to ARPANET's creation.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "1990s narrative spread",
+   "says": "Books, magazines, and textbooks repeated and strengthened the nuclear-survival story through the 1990s.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Common knowledge as uncited fact",
+   "says": "Common knowledge is a falsifiable claim shared without citation or verification.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Three source factions",
+   "says": "Accounts split into ARPA, peer, and outsider groups, with different claims about Baran and war.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Myth persistence reasons",
+   "says": "Cold War context, dramatic appeal, and suspicion of correctors help the false story stick.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "ARPA faction",
+   "says": "Documents bearing the ARPA name or people directly involved with the ARPANET project.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Peer faction",
+   "says": "Scholars or people who worked on other networks, giving broader histories.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Outsider faction",
+   "says": "Reporters and knowledge staters outside ARPA and peer groups, sometimes uncited.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Cold War context",
+   "says": "DARPA, DoD, Sputnik, and MILNET make a military connection plausible.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Dramatic appeal",
+   "says": "A nuclear story is more memorable than remote access to ILLIAC IV.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Suspicion of correctors",
+   "says": "Deniers may be dismissed as having a political agenda or being misinformed.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n2",
+   "because": "nuclear attack; time-sharing"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5",
+   "because": "first instance; first prominent and more direct"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "the nuclear narrative has become common knowledge"
+  },
+  {
+   "letter": "aside",
+   "of": "n4",
+   "by": [
+    "n3"
+   ],
+   "because": "packet-switching research"
+  },
+  {
+   "letter": "describe",
+   "of": "n5",
+   "by": [
+    "n7"
+   ],
+   "because": "clustered in three general camps"
+  },
+  {
+   "letter": "aside",
+   "of": "n1",
+   "by": [
+    "n8"
+   ],
+   "because": "serious sticking power"
+  },
+  {
+   "letter": "bus",
+   "from": "n7",
+   "to": [
+    "n9",
+    "n10",
+    "n11"
+   ],
+   "because": "ARPA; Peers; Outsiders"
+  },
+  {
+   "letter": "bus",
+   "from": "n8",
+   "to": [
+    "n12",
+    "n13",
+    "n14"
+   ],
+   "because": "Cold War; memorable; dismissed"
+  }
+ ],
+ "glance": "A nuclear-survival myth is set against time-sharing evidence, while a 1991 misattribution spreads through the 1990s into uncited common knowledge, with source factions and persistence reasons branching off."
+}

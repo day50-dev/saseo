@@ -1,0 +1,104 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Nuclear survival myth",
+   "says": "The widespread belief that the Internet was designed to withstand nuclear attack."
+  },
+  {
+   "id": "n2",
+   "name": "Myth is false",
+   "says": "Architects and historians confirm the Internet was not built for nuclear survival."
+  },
+  {
+   "id": "n3",
+   "name": "Actual design purpose",
+   "says": "ARPANET was built for time-sharing, resource sharing, and research collaboration."
+  },
+  {
+   "id": "n4",
+   "name": "Myth origin timeline",
+   "says": "The false narrative emerged in media between 1991 and 1995."
+  },
+  {
+   "id": "n5",
+   "name": "1991 Network World error",
+   "says": "First instance of the misattribution in a biography of Paul Baran."
+  },
+  {
+   "id": "n6",
+   "name": "1992 Krol book",
+   "says": "Popularized the idea of networks withstanding bomb attacks."
+  },
+  {
+   "id": "n7",
+   "name": "1993-95 spread",
+   "says": "Textbooks and magazines like Time and For Dummies cemented the nuclear story."
+  },
+  {
+   "id": "n8",
+   "name": "Baran vs. ARPANET",
+   "says": "Paul Baran's rejected RAND proposal is distinct from the actual ARPANET project."
+  },
+  {
+   "id": "n9",
+   "name": "Common knowledge mechanism",
+   "says": "Uncited facts become accepted truth without verification, spreading the myth."
+  },
+  {
+   "id": "n10",
+   "name": "Why myth persists",
+   "says": "Cold War context and conspiracy tendencies make the story believable and sticky."
+  },
+  {
+   "id": "n11",
+   "name": "Time-sharing revolution",
+   "says": "The broader computing shift from batch processing to interactive time-sharing drove networking."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n2",
+   "because": "Is any of this true? Apparently... Is that true?"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "Instead it was computers sitting in normal offices... Designed for World War 3?"
+  },
+  {
+   "letter": "bus",
+   "from": "n4",
+   "to": [
+    "n5",
+    "n6",
+    "n7"
+   ],
+   "because": "1991: Network World... 1992: The Inter-what?!... 1993: This thing's getting popular"
+  },
+  {
+   "letter": "versus",
+   "a": "n8",
+   "b": "n3",
+   "because": "The Air Force did not follow up Baran’s work... Baran’s work... was not well known"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n10",
+   "because": "Like good conspiracy theories... The ARPANET project was by DARPA... understandable how fuzzy memories... can fuse connections"
+  },
+  {
+   "letter": "describe",
+   "of": "n3",
+   "by": [
+    "n11"
+   ],
+   "because": "The Internet can be seen as part of a larger movement... away from... batch-processing to... time-sharing"
+  }
+ ],
+ "glance": "A forensic debunking of the Internet's nuclear origin myth, tracing its spread through 1990s media while contrasting it with the actual history of time-sharing and resource sharing."
+}

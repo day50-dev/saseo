@@ -1,0 +1,169 @@
+{
+ "count": {
+  "versus": 3,
+  "axis": 1,
+  "story": 2
+ },
+ "won": [
+  "versus",
+  "story"
+ ],
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "versus",
+     "over": [
+      "Nuclear-survival Internet myth",
+      "ARPANET resource-sharing reality"
+     ],
+     "why": "The piece sets the popular nuclear-survival story against the documented resource-sharing history."
+    },
+    {
+     "letter": "axis",
+     "over": [
+      "1991 Network World error",
+      "1992-1995 narrative spread",
+      "2022 Reddit persistence check"
+     ],
+     "why": "The argument places the myth's first printed appearance, spread, and later persistence along a timeline."
+    }
+   ],
+   "main": [
+    {
+     "name": "Nuclear-survival Internet myth",
+     "says": "Internet was designed to survive nuclear attack."
+    },
+    {
+     "name": "ARPANET resource-sharing reality",
+     "says": "ARPANET connected researchers to share expensive computers remotely."
+    },
+    {
+     "name": "Baran RAND survivable network",
+     "says": "RAND proposed survivable packet network for Air Force command."
+    },
+    {
+     "name": "1991 Network World error",
+     "says": "First printed source conflates Baran's proposal with ARPANET."
+    },
+    {
+     "name": "1992-1995 narrative spread",
+     "says": "Books and media repeat bomb and nuclear origin claims."
+    },
+    {
+     "name": "Evidence-supported separate histories",
+     "says": "Documents show RAND and ARPANET had different goals."
+    },
+    {
+     "name": "Why myth persists",
+     "says": "Cold War context and memorable stories keep myth alive."
+    },
+    {
+     "name": "2022 Reddit persistence check",
+     "says": "Reddit comments still often affirm the nuclear-survival myth."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "story",
+     "over": [
+      "The chronological spread of the nuclear myth (1991-1995)",
+      "The evidence-based refutation of the myth"
+     ],
+     "why": "The text is structured as a forensic investigation that traces the origin of a false narrative through time and then dismantles it with primary sources."
+    },
+    {
+     "letter": "versus",
+     "over": [
+      "The 'Nuclear Survival' narrative",
+      "The 'Time-Sharing/Cost-Saving' reality"
+     ],
+     "why": "The core argument is a direct conflict between the popular folklore and the documented historical facts provided by the architects."
+    }
+   ],
+   "main": [
+    {
+     "name": "The Nuclear Myth",
+     "says": "The widespread belief that ARPANET was designed to survive nuclear attacks."
+    },
+    {
+     "name": "The 1991 Origin",
+     "says": "Network World's 1991 biography of Paul Baran is the first instance of the misattribution."
+    },
+    {
+     "name": "The Actual Purpose",
+     "says": "ARPANET was built for time-sharing expensive computers and research collaboration, not defense."
+    },
+    {
+     "name": "Paul Baran's Rejection",
+     "says": "Baran's nuclear-resilient network proposal was rejected by the Air Force and is distinct from ARPANET."
+    },
+    {
+     "name": "Narrative Contamination",
+     "says": "How 'common knowledge' and journalistic errors fused separate projects into one false story."
+    },
+    {
+     "name": "The Time-Sharing Context",
+     "says": "The broader computing shift from batch processing to time-sharing drove the need for networking."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "story",
+     "over": [
+      "First 1991 misattribution",
+      "1990s narrative spread",
+      "Surveyed source clusters"
+     ],
+     "why": "The article follows the nuclear myth from its first 1991 misattribution through 1990s repetition to a surveyed, evidence-corrected history."
+    },
+    {
+     "letter": "versus",
+     "over": [
+      "Nuclear survival myth",
+      "ARPANET's real purpose"
+     ],
+     "why": "It sets the popular nuclear-survival story against the documented purpose of ARPANET as a time-sharing and research network."
+    }
+   ],
+   "main": [
+    {
+     "name": "Nuclear survival myth",
+     "says": "A popular story claims the Internet was designed to survive nuclear attack."
+    },
+    {
+     "name": "First 1991 misattribution",
+     "says": "Network World links Baran's RAND work to ARPANET without causal proof."
+    },
+    {
+     "name": "1990s narrative spread",
+     "says": "Books and magazines turn bomb or nuclear attack into common knowledge."
+    },
+    {
+     "name": "ARPANET's real purpose",
+     "says": "ARPANET was for sharing expensive computers and research collaboration."
+    },
+    {
+     "name": "Baran's RAND proposal",
+     "says": "Baran's 1965 Air Force network was separate and not adopted."
+    },
+    {
+     "name": "Surveyed source clusters",
+     "says": "Sources cluster into ARPA, peer, and outsider accounts with different claims."
+    },
+    {
+     "name": "Why myth persists",
+     "says": "Cold War context, conspiracy appeal, and sloppy chronology sustain the myth."
+    },
+    {
+     "name": "Batch to time sharing",
+     "says": "Networking followed a broader shift from batch processing to remote time-sharing."
+    }
+   ]
+  }
+ ]
+}

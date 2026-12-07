@@ -1,0 +1,21 @@
+Bolga (v3, 348 s)
+Glance: A feminine-coded appearance is mapped item by item to claimed warrior functions.
+Letters used: correspond 1, bus 2
+
+Nodes:
+  [Bolga's appearance] Dress, makeup, heels, jewelry, curtsy, and falsetto.
+  [chieftain's warrior explanations] Each item is a military skill, stealth, or honor.
+  [curtsy as disarmament] Losing balance shows no hidden weapons.
+  [falsetto as battle call] High pitch carries clearly in fierce battles.
+  [heels as jungle stealth] Height, pointed heels, and flowers hide jungle steps.
+  [dress and spin as combat] Cloud colors hide; turning hides front and back.
+  [jewelry as sensing and honor] Ear jewelry locates footsteps; rainbow pendant marks top military honor.
+  [lips and face paint] Red lips show bloodlust; paint hides battle scars.
+
+Spelling:
+  correspond: [Bolga's appearance]≈[chieftain's warrior explanations]
+      “makeup, jewelry, lipstick, blue dress, high heeled shoes, curtsies, falsetto; no weapons, fiercest of battles, footsteps, ambush, military honor, blood”
+  [Bolga's appearance] ┬ [curtsy as disarmament] + [falsetto as battle call] + [heels as jungle stealth] + [dress and spin as combat] + [jewelry as sensing and honor] + [lips and face paint]
+      “makeup, jewelry, lipstick, blue dress, high heeled shoes, curtsies, falsetto; curtsies, high pitch, heels, tunic, jewelry, lips”
+  [chieftain's warrior explanations] ┬ [curtsy as disarmament] + [falsetto as battle call] + [heels as jungle stealth] + [dress and spin as combat] + [jewelry as sensing and honor] + [lips and face paint]
+      “warrior traditions; curtsies, high pitch, heels, tunic, jewelry, lips”

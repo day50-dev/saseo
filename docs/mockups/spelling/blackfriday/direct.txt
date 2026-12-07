@@ -1,0 +1,39 @@
+The first Black Friday (direct, 124 s)
+Glance: A 1700s raid unfolds in a chain, splits into a fight and a shopping frenzy, then converges into the named first Black Friday.
+Letters used: axis 1, story 9, versus 1, y 2, bus 1, describe 1, hole 1
+
+Nodes:
+  [Capitalist cabal raises mercenary] A 1700s capitalist cabal hires a mercenary to raid feudal lords' coffers.
+  [Mercenary plunders castles] The mercenary doorbusts castles and plunders every visible valuable.
+  [Stolen goods sold cheap] Stolen valuables are peddled in the town square at bargain rates.
+  [Buying frenzy erupts] Bargain prices cause a buying frenzy among townspeople.
+  [Feudal militia attacks] Incensed feudal lords send a musket-armed militia against the mercenary.
+  [Mercenary resists with blunderbusses] The mercenary fights back using blunderbusses.
+  [Streets blacken with soot] The streets become black with soot and gunpowder.
+  [Townspeople flee in silk] Townspeople flee wearing newly bought cheap Prussian silk robes.
+  [They carry chinaware] They carry knapsacks containing fine Ming chinaware.
+  [They shout slogan] They shout: be a libertine, on dollar a day, frugality.
+  [Capitalists escape like bandits] The capitalists make off like bandits.
+  [Townspeople enjoy new things] The townspeople are busy enjoying their new things.
+  [Town upended and soot-covered] The town is upended and covered in soot.
+  [Feudal lords see decline] The feudal lords see the writing on the wall.
+  [Event named first Black Friday] This event is called the first Black Friday.
+  [They were bandits] The capitalists were bandits.
+
+Spelling:
+  axis: 1700s [Capitalist cabal raises mercenary]
+  [Capitalist cabal raises mercenary] ⇒ [Mercenary plunders castles]
+  [Mercenary plunders castles] ⇒ [Stolen goods sold cheap]
+  [Stolen goods sold cheap] ⇒ [Buying frenzy erupts]
+  [Mercenary plunders castles] ⇒ [Feudal militia attacks]
+  [Feudal militia attacks] vs [Mercenary resists with blunderbusses]
+  [Feudal militia attacks] + [Mercenary resists with blunderbusses] ⋎ [Streets blacken with soot]
+  [Buying frenzy erupts] ⇒ [Townspeople flee in silk]
+  [Townspeople flee in silk] ┬ [They carry chinaware] + [They shout slogan]
+  [Stolen goods sold cheap] ⇒ [Capitalists escape like bandits]
+  [Townspeople flee in silk] ⇒ [Townspeople enjoy new things]
+  [Streets blacken with soot] ⇒ [Town upended and soot-covered]
+  [Streets blacken with soot] ⇒ [Feudal lords see decline]
+  [Streets blacken with soot] + [Capitalists escape like bandits] + [Townspeople enjoy new things] + [Town upended and soot-covered] + [Feudal lords see decline] ⋎ [Event named first Black Friday]
+  [Capitalists escape like bandits] ⟋ [They were bandits]
+  HOLE [Capitalist cabal raises mercenary] + [Event named first Black Friday]: the 1700s raid allegorizes modern Black Friday consumerism

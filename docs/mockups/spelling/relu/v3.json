@@ -1,0 +1,176 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Depth hierarchy collapses to two layers",
+   "says": "Over any field containing Q, CPWL_n(R) equals reluclass_{n,2}(R): two hidden layers suffice for every CPWL function.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "MAX_n is the universal test",
+   "says": "Every CPWL function is a finite signed sum of MAX_{n+1}(A_i(x)), so MAX is complete for CPWL with respect to depth.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Paramids are two-layer generators",
+   "says": "A paramid is a pyramid over a parallelepiped; its support function is two-layer, and paramids span reluclass_{n,2}.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Network-polytope duality guides both proofs",
+   "says": "Computing MAX with MAX_2 networks is equivalent to building the simplex from polytopes by Minkowski sums and convex hulls.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Homological proof fills simplex boundaries",
+   "says": "Chain complexes, a coning map to paramids, top injectivity, and cycle filling build the simplex inductively.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Combinatorial proof cancels paramid indicators",
+   "says": "A signed family of paramid indicators cancels pointwise, expressing the simplex as a paramid sum.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Lower-dimensional remainders are inductive",
+   "says": "Leftover lower-dimensional support functions reduce to MAX_n and stay two-layer, closing the induction.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "One layer is not enough",
+   "says": "MAX_3 lies in reluclass_{3,2} but not reluclass_{3,1}, so collapsing to two layers is optimal.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Top boundary is injective",
+   "says": "A top-dimensional class is determined by its boundary, so matching boundaries produces the simplex.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Doubling map clears the obstruction",
+   "says": "2^{n-1}x' − λx' satisfies the augmentation condition, so the facet cycle can be filled.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Thermostat walks survive cancellation",
+   "says": "Inclusion–exclusion cancels every walk except thermostat walks, leaving exact factorial coefficients.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Valuation moves indicators to support functions",
+   "says": "If a signed sum of indicator functions vanishes, the same signed sum of support functions does.",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Subdivisions cost no depth",
+   "says": "If a polytope subdivides into pieces computable in k layers, so is the polytope.",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Precision barrier",
+   "says": "The constructions divide by factorials, matching the √n-bit barrier coming from the lower bounds.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "bus",
+   "from": "n4",
+   "to": [
+    "n3",
+    "n7"
+   ],
+   "because": "Both of the constructions we describe use a particular class of two-layer components we call paramids; Another natural idea is to work modulo lower-dimensional pieces."
+  },
+  {
+   "letter": "fork",
+   "from": "n2",
+   "to": [
+    "n5",
+    "n6"
+   ],
+   "because": "it suffices to prove the inclusion MAX_n ∈ reluclass_{n,2}(Q) — We provide two proofs of the inclusion."
+  },
+  {
+   "letter": "steps",
+   "of": "n5",
+   "steps": [
+    "n9",
+    "n10"
+   ],
+   "because": "a top-dimensional polytope is uniquely defined by its boundary; The last ingredient is the doubling map λ"
+  },
+  {
+   "letter": "steps",
+   "of": "n6",
+   "steps": [
+    "n11",
+    "n12"
+   ],
+   "because": "Inclusion–exclusion cancels all walks except the thermostat walks; Applying the valuation property transfers the identity to support functions."
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n1",
+   "because": "Injectivity tells us that ρ(y) is the needed (n+1)-simplex."
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n1",
+   "because": "this gives a two-layer representation of MAX_n"
+  },
+  {
+   "letter": "return",
+   "from": "n7",
+   "to": "n2",
+   "because": "every lower dimensional function is reducible to MAX_n, which we already know how to compute"
+  },
+  {
+   "letter": "return",
+   "from": "n1",
+   "to": "n8",
+   "because": "the entire depth hierarchy collapses to the second level, which is optimal by [mukherjee2017lower]"
+  },
+  {
+   "letter": "aside",
+   "of": "n4",
+   "by": [
+    "n13"
+   ],
+   "because": "So subdivisions are “free” in the sense that they do not cost us anything in terms of depth."
+  },
+  {
+   "letter": "aside",
+   "of": "n1",
+   "by": [
+    "n14"
+   ],
+   "because": "The combinatorial proof requires division by n!, which is consistent with this barrier."
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n5",
+    "n6"
+   ],
+   "says": "Both routes are the same construction — build the simplex from paramids modulo lower-dimensional pieces — told in two languages; the fork records the split, not the shared move.",
+   "because": "Our new goal is thus to build the simplex using paramids modulo sums of lower dimensional pieces. We present two such constructions."
+  }
+ ],
+ "glance": "A reduction (MAX is universal) forks into two proofs that are really one simplex-building construction, each closing by induction on lower-dimensional remainders, and both land on the collapse theorem, which returns to the older one-layer lower bound that makes it optimal."
+}

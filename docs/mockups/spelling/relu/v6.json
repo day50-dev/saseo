@@ -1,0 +1,109 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Depth hierarchy collapses to two",
+   "says": "Every CPWL function over a field containing Q is a two-hidden-layer ReLU network, and two is optimal.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "MAX carries the whole question",
+   "says": "MAX is complete for CPWL depth, so each n reduces to proving MAX_n in two layers.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Networks dual to polytopes",
+   "says": "MAX_2 networks are support functions of polytopes; computing MAX_{n+1} means building the n-simplex.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Paramids span two layers",
+   "says": "A paramid is a pyramid over a parallelepiped; modulo lower dimensions it spans two-layer functions.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Filling boundaries homologically",
+   "says": "In polytope and parallelepiped complexes, a zero-augmentation cycle is a boundary; doubling forces augmentation.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Thermostat cancellation",
+   "says": "Sign regions of the dilated simplex become paramids whose signed walks cancel to the simplex.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Lower dimensions are free",
+   "says": "Subdivisions cost no depth; remainders of dimension at most n-2 are handled one size smaller.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "fork",
+   "from": "n2",
+   "to": [
+    "n5",
+    "n6"
+   ],
+   "because": "We provide two proofs of the inclusion."
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n5",
+    "n6"
+   ],
+   "to": "n1",
+   "because": "homological algebra; combinatorial cancellations; collapses to the second level"
+  },
+  {
+   "letter": "return",
+   "from": "n7",
+   "to": "n2",
+   "because": "can therefore be handled by induction"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "computing MAX_{n+1} is equivalent to building the n-dimensional simplex"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4",
+   "because": "Paramids are the simplest two-layer polytopes"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5",
+   "because": "Both of the constructions we describe use a particular class of two-layer components we call paramids."
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n6",
+   "because": "The second proof we present is based on building the simplex by directly constructing a family of paramids"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n7",
+   "because": "modulo lower dimensional polytopes"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7",
+   "because": "modulo support functions of lower-dimensional polytopes"
+  }
+ ],
+ "glance": "A depth-collapse theorem is reduced to MAX, then proved by two parallel paramid routes that both induct on lower dimensions."
+}

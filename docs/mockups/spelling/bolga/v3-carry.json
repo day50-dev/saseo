@@ -1,0 +1,46 @@
+{
+ "carry": [
+  {
+   "letter": "correspond",
+   "over": [
+    "Bolga's appearance",
+    "chieftain's warrior explanations"
+   ],
+   "why": "The piece maps each feminine-coded appearance item to a claimed warrior function."
+  }
+ ],
+ "main": [
+  {
+   "name": "Bolga's appearance",
+   "says": "Dress, makeup, heels, jewelry, curtsy, and falsetto."
+  },
+  {
+   "name": "chieftain's warrior explanations",
+   "says": "Each item is a military skill, stealth, or honor."
+  },
+  {
+   "name": "curtsy as disarmament",
+   "says": "Losing balance shows no hidden weapons."
+  },
+  {
+   "name": "falsetto as battle call",
+   "says": "High pitch carries clearly in fierce battles."
+  },
+  {
+   "name": "heels as jungle stealth",
+   "says": "Height, pointed heels, and flowers hide jungle steps."
+  },
+  {
+   "name": "dress and spin as combat",
+   "says": "Cloud colors hide; turning hides front and back."
+  },
+  {
+   "name": "jewelry as sensing and honor",
+   "says": "Ear jewelry locates footsteps; rainbow pendant marks top military honor."
+  },
+  {
+   "name": "lips and face paint",
+   "says": "Red lips show bloodlust; paint hides battle scars."
+  }
+ ]
+}

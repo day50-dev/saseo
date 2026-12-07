@@ -1,0 +1,52 @@
+Pascarella (twopass, 1259 s)
+Glance: A retelling of Cinderella branches into parallel preparations, hinges on a telescope, and ends by replacing marriage with trade and a library.
+Letters used: fork 1, story 10, bus 2, return 1, versus 3, correspond 1, y 1, aside 1
+
+Nodes:
+  [Wish: radical-republican Cinderella] The piece wants Cinderella with a prince who abolishes monarchy for a republic.
+  [Cinderella self-educates] She studies Euclid, Islamic astronomers, and seafarers by candlelight under a retired professor.
+  [Cinderella builds telescope] She convinces a carpenter to make a telescope from rumors and study.
+  [Telescope gives foresight] She sees ships coming and trades ahead of their arrival.
+  [Telescope gives science] She sees moon mountains and a spot on Jupiter.
+  [Prince rejects court ladies] A well-dressed lady admits illiteracy; he laments wasted women's capability.
+  [Prince walks by sea] He leaves court to clear his head and crosses the hilltop path.
+  [Guard stops telescope] A guard demands disarm; the scholar says it is a magnifying tube.
+  [Cinderella proves knowledge] She names Jupiter's spot and Al-Khwarizmi's work, shocking the prince.
+  [Political debate] Prince asks about republics; Cinderella fears merchant rule without public welfare.
+  [Prince proposes library] He imagines taxes, responsibility, and the castle becoming a library.
+  [Invitation to palace gates] He invites her after market to show Jupiter's spot and share mathematics.
+  [Cinderella leaves to trade] She accepts but returns to market with gold, not to marry.
+  [No marriage ending] The scholar notes she is unmarried; the prince says romance is not all.
+  [Retelling replaces fairy tale parts] Telescope, hilltop, and independence replace godmother, ball, and marriage.
+  [Knowledge becomes power] Learning yields money, foresight, and the ability to impress the prince.
+  [Who gets knowledge and power] The piece asks who gains knowledge, opportunity, and power.
+  [Prince optimism] Republics may create more opportunity for progress.
+  [Cinderella suspicion] Republics may become ruthless merchant rule without public welfare.
+  [Fairy godmother] The usual magical helper in Cinderella, absent here.
+  [The ball] The usual royal dance where recognition happens.
+  [The marriage] The usual ending where Cinderella becomes a princess.
+  [Existing monarchy] The royal order the prince wants to abolish.
+  [Desired republic] The constitutional republic the prince wants to replace it with.
+  [Prince's remark] The prince says not all romance is of the heart.
+
+Spelling:
+  [Wish: radical-republican Cinderella] ⑂ [Cinderella self-educates] + [Prince rejects court ladies]
+  [Cinderella self-educates] ⇒ [Cinderella builds telescope]
+  [Cinderella builds telescope] ┬ [Telescope gives foresight] + [Telescope gives science]
+  [Prince rejects court ladies] ⇒ [Prince walks by sea]
+  [Prince walks by sea] ⇒ [Guard stops telescope]
+  [Cinderella builds telescope] ⇒ [Guard stops telescope]
+  [Guard stops telescope] ⇒ [Cinderella proves knowledge]
+  [Cinderella proves knowledge] ⇒ [Political debate]
+  [Political debate] ⇒ [Prince proposes library]
+  [Prince proposes library] ⇒ [Invitation to palace gates]
+  [Invitation to palace gates] ⇒ [Cinderella leaves to trade]
+  [Cinderella leaves to trade] ⇒ [No marriage ending]
+  [No marriage ending] ↺ [Wish: radical-republican Cinderella]
+  [Prince rejects court ladies] vs [Cinderella self-educates]
+  [Existing monarchy] vs [Desired republic]
+  [Prince optimism] vs [Cinderella suspicion]
+  correspond: [Fairy godmother]≈[Cinderella builds telescope], [The ball]≈[Guard stops telescope], [The marriage]≈[No marriage ending]
+  [Prince optimism] + [Cinderella suspicion] + [Existing monarchy] + [Desired republic] ⋎ [Who gets knowledge and power]
+  [Who gets knowledge and power] ┬ [Prince rejects court ladies] + [Cinderella self-educates] + [Cinderella builds telescope] + [Prince proposes library] + [No marriage ending]
+  [No marriage ending] ⤷ [Prince's remark]

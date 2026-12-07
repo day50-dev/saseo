@@ -1,0 +1,36 @@
+Pascarella (v3, 629 s)
+Glance: A wish forks into Cinderella's telescope and the Prince's awakening, which meet on a hilltop, debate, and end in a rejected romance.
+Letters used: fork 1, story 5, y 2, versus 1
+
+Nodes:
+  [Opening wish] A reader wants Cinderella with a radical republican Prince.
+  [Cinderella's telescope] Cinderella studies astronomers and seafarers, then has a carpenter make a telescope.
+  [Hilltop trade] She uses it from a hilltop to spot ships and trade before arrival.
+  [Prince's awakening] The Prince, awakened by a lady's illiteracy, walks by the sea.
+  [Their hilltop meeting] The Prince meets Cinderella and the scholar on the hilltop.
+  [Jupiter spot] Cinderella says the cylinder shows Jupiter has a spot.
+  [Republics enable progress] Cinderella fears republics would be ruled by ruthless merchants.
+  [Monarchies enable progress] The Prince hopes monarchies can pair freedom with responsibility.
+  [Republic debate] They argue whether republics or monarchies better enable progress.
+  [Prince's library] He offers his palace library as a place to meet.
+  [Rejected romance] The scholar says she is unmarried; the Prince says romance is not required.
+
+Spelling:
+  [Opening wish] ⑂ [Cinderella's telescope] + [Prince's awakening]
+      “I want a version of Cinderella where the Prince is a radical republican”
+  [Cinderella's telescope] ⇒ [Hilltop trade]
+      “It’s a success. She perches herself on a hilltop”
+  [Hilltop trade] + [Prince's awakening] ⋎ [Their hilltop meeting]
+      “hilltop; walk by the sea”
+  [Their hilltop meeting] ⇒ [Jupiter spot]
+      “Do you know about Jupiter?”
+  [Republics enable progress] + [Monarchies enable progress] ⋎ [Republic debate]
+      “ruthless merchants; liberty of responsibility”
+  [Republics enable progress] vs [Monarchies enable progress]
+      “Republics; Monarchies”
+  [Jupiter spot] ⇒ [Republic debate]
+      “Have you read the Greeks? Demosthenes?”
+  [Republic debate] ⇒ [Prince's library]
+      “The castle would become, well perhaps a library.”
+  [Prince's library] ⇒ [Rejected romance]
+      “she’s unmarried.”

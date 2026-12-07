@@ -1,0 +1,44 @@
+Bolga (direct, 236 s)
+Glance: A short story spine branches into two parallel lists, with each feminine-coded detail paired to a warrior explanation.
+Letters used: story 9, bus 2, correspond 1, aside 1, axis 1
+
+Nodes:
+  [Narrator nears giving up] After five days on the island, he almost forfeits the search.
+  [Chieftain appears] A native emerges from underbrush, claims chieftain, offers friendship.
+  [Escort to village] He is escorted to a secluded village, promised a prized member.
+  [Crowd calls Bolga] In the square, the chieftain calls out for Bolga to step forth.
+  [Bolga's presentation] A tall man in dress, makeup, and heels steps forward.
+  [Bolga curtsies] Bolga curtsies to the narrator.
+  [Bolga speaks in falsetto] Bolga says he leads the military in a high-pitched voice.
+  [Bolga wears adornments] Bolga wears makeup, jewelry, and a pink heart rainbow pendant.
+  [Bolga wears high heels] Bolga wears high pointed shoes with floral embroidery.
+  [Bolga wears sky tunic] Bolga wears a sky-colored cloud tunic.
+  [Bolga pirouettes] Bolga lifts one foot and spins, the dress unfurling as crowd cheers.
+  [Chieftain recasts display] The chieftain recasts each detail as warrior craft.
+  [Curtsy explained] The curtsy sacrifices balance, shows no weapons, and avoids handshakes.
+  [Voice explained] His high pitch can be heard clearly in fierce battle.
+  [Adornments explained] Lips, face paint, earrings, and pendant serve warrior functions.
+  [Heels explained] High pointed heels aid sight and leave untraceable jungle steps.
+  [Tunic explained] The sky-cloud tunic camouflages him and monitors the narrator.
+  [Spin explained] The spin makes the tunic circular and hair hides his face.
+  [Narrator records display] Amazed, the narrator jots notes and draws diagrams in his log book.
+  [Curtsies exchanged] Bolga and chieftain curtsy; the narrator clumsily curtsies and crowd laughs.
+  [Bolga returns home] Bolga glides down a runway to his wife and children.
+  [Insect meal offered] The chieftain leads him to roasted insects glazed with honeyed guano.
+  [Slipper shown] Bolga displays a green slipper with pink daisies and an embroidered bee.
+
+Spelling:
+  [Narrator nears giving up] ⇒ [Chieftain appears]
+  [Chieftain appears] ⇒ [Escort to village]
+  [Escort to village] ⇒ [Crowd calls Bolga]
+  [Crowd calls Bolga] ⇒ [Bolga's presentation]
+  [Bolga's presentation] ⇒ [Chieftain recasts display]
+  [Chieftain recasts display] ⇒ [Narrator records display]
+  [Narrator records display] ⇒ [Curtsies exchanged]
+  [Curtsies exchanged] ⇒ [Bolga returns home]
+  [Bolga returns home] ⇒ [Insect meal offered]
+  [Bolga's presentation] ┬ [Bolga curtsies] + [Bolga speaks in falsetto] + [Bolga wears adornments] + [Bolga wears high heels] + [Bolga wears sky tunic] + [Bolga pirouettes]
+  [Chieftain recasts display] ┬ [Curtsy explained] + [Voice explained] + [Adornments explained] + [Heels explained] + [Tunic explained] + [Spin explained]
+  correspond: [Bolga curtsies]≈[Curtsy explained], [Bolga speaks in falsetto]≈[Voice explained], [Bolga wears adornments]≈[Adornments explained], [Bolga wears high heels]≈[Heels explained], [Bolga wears sky tunic]≈[Tunic explained], [Bolga pirouettes]≈[Spin explained]
+  [Heels explained] ⤷ [Slipper shown]
+  axis: fifth day [Narrator nears giving up]

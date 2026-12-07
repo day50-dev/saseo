@@ -1,0 +1,162 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Hawking's 2009 time-traveler party",
+   "says": "Hawking's 2009 party invited only future time travelers."
+  },
+  {
+   "id": "n2",
+   "name": "Public nobody-appeared conclusion",
+   "says": "He announced nobody appeared, implying time travel impossible."
+  },
+  {
+   "id": "n3",
+   "name": "Scarred future man appears",
+   "says": "A scarred future man appears in the living room."
+  },
+  {
+   "id": "n4",
+   "name": "Time travel as weapon",
+   "says": "He warns that time travel is a destructive weapon."
+  },
+  {
+   "id": "n5",
+   "name": "Future empires send spambots",
+   "says": "Future empires send deceptive hologram visitors."
+  },
+  {
+   "id": "n6",
+   "name": "Fake visitors are killed",
+   "says": "He kills the fake visitors to protect Hawking."
+  },
+  {
+   "id": "n7",
+   "name": "Knowledge as past shadows",
+   "says": "He says all knowledge is made of past shadows."
+  },
+  {
+   "id": "n8",
+   "name": "Liars rewrite past",
+   "says": "Liars could use time travel to make false pasts true."
+  },
+  {
+   "id": "n9",
+   "name": "Mutable past causes war",
+   "says": "Mutable past destroys shared reality and causes war."
+  },
+  {
+   "id": "n10",
+   "name": "Failed 4D Westphalia Treaty",
+   "says": "A 4D Westphalia Treaty failed over disputed past."
+  },
+  {
+   "id": "n11",
+   "name": "Demand for silence",
+   "says": "The traveler asks Hawking to say nothing happened."
+  },
+  {
+   "id": "n12",
+   "name": "Lie saves humanity",
+   "says": "He says humanity's fate depends on that lie."
+  },
+  {
+   "id": "n13",
+   "name": "Integrity urges truth",
+   "says": "Hawking's integrity urges him to tell the truth."
+  },
+  {
+   "id": "n14",
+   "name": "Cynicism urges the lie",
+   "says": "Cynicism of experience urges the lie instead."
+  },
+  {
+   "id": "n15",
+   "name": "Final record: nobody nothing",
+   "says": "Hawking records nobody and nothing."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n2",
+    "n3"
+   ],
+   "says": "fictional retelling reframes the public result as a hidden event"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n9"
+  },
+  {
+   "letter": "aside",
+   "of": "n9",
+   "by": [
+    "n10"
+   ]
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n11"
+  },
+  {
+   "letter": "story",
+   "from": "n11",
+   "to": "n12"
+  },
+  {
+   "letter": "story",
+   "from": "n12",
+   "to": "n13"
+  },
+  {
+   "letter": "versus",
+   "a": "n13",
+   "b": "n14"
+  },
+  {
+   "letter": "story",
+   "from": "n14",
+   "to": "n15"
+  },
+  {
+   "letter": "return",
+   "from": "n15",
+   "to": "n2"
+  }
+ ],
+ "glance": "A public fact opens into a hidden warning chain that ends by returning to the public fact."
+}

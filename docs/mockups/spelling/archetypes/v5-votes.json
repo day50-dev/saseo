@@ -1,0 +1,140 @@
+{
+ "votes": {
+  "bus+versus": 1,
+  "bus+correspond": 1,
+  "fork": 1
+ },
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "The Virgin archetype (Amaranta/Férula)",
+      "The Mother archetype (Úrsula/Clara)",
+      "The Whore archetype (Pilar/Tránsito)"
+     ],
+     "why": "The paper is structured around a tripartite classification of female characters, analyzing each archetype as a distinct category that contains specific character examples from the two novels."
+    },
+    {
+     "letter": "versus",
+     "over": [
+      "García Márquez's 'Cien Años de Soledad'",
+      "Isabel Allende's 'La Casa de los Espíritus'"
+     ],
+     "why": "The central argument contrasts how the two authors handle the same archetypes, positioning Allende's subversion against García Márquez's traditional application."
+    }
+   ],
+   "main": [
+    {
+     "name": "Virgin archetype",
+     "says": "Amaranta and Férula hide narcissism and secret desires beneath a facade of holiness."
+    },
+    {
+     "name": "Mother archetype",
+     "says": "Úrsula is a strong, logical matriarch, while Clara is detached and ethereal."
+    },
+    {
+     "name": "Whore archetype",
+     "says": "Pilar is a static figure, whereas Tránsito is ambitious, independent, and ultimately powerful."
+    },
+    {
+     "name": "Marianismo",
+     "says": "The religious and social framework that defines female roles based on sexual purity and sacrifice."
+    },
+    {
+     "name": "Archetypal subversion",
+     "says": "Allende breaks the traditional limits of these roles to create more complex, empowered women."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "bus",
+     "over": [
+      "Female archetypes",
+      "Virgin archetype",
+      "Mother archetype",
+      "Whore archetype"
+     ],
+     "why": "The paper opens its central triptych into three female archetypes, each examined through paired novel examples."
+    },
+    {
+     "letter": "correspond",
+     "over": [
+      "Virgin archetype",
+      "Mother archetype",
+      "Whore archetype"
+     ],
+     "why": "Each archetype maps a Garcia Marquez character onto an Allende character, pair by pair."
+    }
+   ],
+   "main": [
+    {
+     "name": "Female archetypes",
+     "says": "The paper's central triptych divides women into Virgin, Mother, and Whore."
+    },
+    {
+     "name": "Virgin archetype",
+     "says": "Purity masks bitterness, narcissism, and hidden desire."
+    },
+    {
+     "name": "Mother archetype",
+     "says": "Motherhood is power, resourcefulness, or absence, not self-sacrifice."
+    },
+    {
+     "name": "Whore archetype",
+     "says": "Sexual freedom is stigmatized but can become ambition and autonomy."
+    },
+    {
+     "name": "Garcia's bending",
+     "says": "Garcia strengthens women but keeps them inside traditional archetypes."
+    },
+    {
+     "name": "Allende's breaking",
+     "says": "Allende obfuscates archetype limits and makes women autonomous."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "The Virgin archetype (Amaranta Buendía and Férula Trueba)",
+      "The Mother archetype (Úrsula Iguarán and Clara del Valle)",
+      "The Whore archetype (Pilar Ternera and Tránsito Soto)"
+     ],
+     "why": "The essay structures its analysis by dividing the female characters into three distinct archetypal categories, examining each pair of counterparts from the two novels to show how García Márquez bends and Allende breaks these traditional roles."
+    }
+   ],
+   "main": [
+    {
+     "name": "Virgin Archetype",
+     "says": "Amaranta and Férula hide narcissism, bitterness, and hidden desires beneath a facade of holiness."
+    },
+    {
+     "name": "Mother Archetype",
+     "says": "Úrsula is a strong, logical matriarch, while Clara is emotionally detached and ethereal, breaking traditional expectations."
+    },
+    {
+     "name": "Whore Archetype",
+     "says": "Pilar is a static, accepting prostitute, while Tránsito is an ambitious, independent businesswoman who saves the family."
+    },
+    {
+     "name": "Marianismo",
+     "says": "The cultural belief system that defines women's roles through spiritual superiority, sacrifice, and sexual purity."
+    },
+    {
+     "name": "García Márquez's Cien Años",
+     "says": "The novel that innovatively bends traditional archetypes, creating strong but fundamentally categorized female characters."
+    },
+    {
+     "name": "Allende's La Casa de los Espíritus",
+     "says": "The novel that subverts and breaks archetypes, creating complex, empowered women who defy societal limits."
+    }
+   ]
+  }
+ ]
+}

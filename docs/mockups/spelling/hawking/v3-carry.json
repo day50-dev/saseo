@@ -1,0 +1,38 @@
+{
+ "carry": [
+  {
+   "letter": "return",
+   "over": [
+    "final cover story",
+    "public nobody came claim"
+   ],
+   "why": "The hidden ending returns to the opening public claim, making the secret event produce the lie."
+  }
+ ],
+ "main": [
+  {
+   "name": "secret time traveler party",
+   "says": "Hawking secretly invites future time travelers to a birthday party."
+  },
+  {
+   "name": "public nobody came claim",
+   "says": "Hawking announces nobody appeared, suggesting time travel is impossible."
+  },
+  {
+   "name": "future soldier warning",
+   "says": "A scarred future soldier kills impostors and warns against time travel."
+  },
+  {
+   "name": "fake future visitors",
+   "says": "Robots and holograms spam Hawking with false future messages."
+  },
+  {
+   "name": "Hawking integrity choice",
+   "says": "Hawking first wants to describe exactly what happened."
+  },
+  {
+   "name": "final cover story",
+   "says": "Hawking records that nobody and nothing happened at the party."
+  }
+ ]
+}

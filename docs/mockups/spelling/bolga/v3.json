@@ -1,0 +1,91 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Bolga's appearance",
+   "says": "Dress, makeup, heels, jewelry, curtsy, and falsetto.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "chieftain's warrior explanations",
+   "says": "Each item is a military skill, stealth, or honor.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "curtsy as disarmament",
+   "says": "Losing balance shows no hidden weapons.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "falsetto as battle call",
+   "says": "High pitch carries clearly in fierce battles.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "heels as jungle stealth",
+   "says": "Height, pointed heels, and flowers hide jungle steps.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "dress and spin as combat",
+   "says": "Cloud colors hide; turning hides front and back.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "jewelry as sensing and honor",
+   "says": "Ear jewelry locates footsteps; rainbow pendant marks top military honor.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "lips and face paint",
+   "says": "Red lips show bloodlust; paint hides battle scars.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n1",
+     "n2"
+    ]
+   ],
+   "because": "makeup, jewelry, lipstick, blue dress, high heeled shoes, curtsies, falsetto; no weapons, fiercest of battles, footsteps, ambush, military honor, blood"
+  },
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8"
+   ],
+   "because": "makeup, jewelry, lipstick, blue dress, high heeled shoes, curtsies, falsetto; curtsies, high pitch, heels, tunic, jewelry, lips"
+  },
+  {
+   "letter": "bus",
+   "from": "n2",
+   "to": [
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8"
+   ],
+   "because": "warrior traditions; curtsies, high pitch, heels, tunic, jewelry, lips"
+  }
+ ],
+ "glance": "A feminine-coded appearance is mapped item by item to claimed warrior functions."
+}

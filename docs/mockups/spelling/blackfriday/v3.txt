@@ -1,0 +1,26 @@
+The first Black Friday (v3, 998 s)
+Glance: A raid-and-sale chain branches into battle, flight, and escape, then all parts combine into the named first Black Friday.
+Letters used: story 3, fork 1, y 2
+
+Nodes:
+  [capitalist cabal raises mercenary] A 1700s capitalist cabal raises a mercenary to raid feudal lords' coffers.
+  [plunder and bargain sale] They raid castles, plunder valuables, and sell them cheap in the square, causing a buying frenzy.
+  [feudal lords fight back] Incensed feudal lords use musket-armed militia against the mercenary's blunderbusses.
+  [streets black with soot] The battle makes the streets black with soot and gunpowder.
+  [townspeople flee with new goods] Townspeople flee in cheap Prussian silk and Ming chinaware, shouting a frugality slogan.
+  [capitalists escape and town is upended] Capitalists escape, townspeople enjoy new things, the town is upended, and feudal lords see the writing on the wall.
+  [first Black Friday] The whole event is named the first Black Friday.
+
+Spelling:
+  [capitalist cabal raises mercenary] ⇒ [plunder and bargain sale]
+      “raised a mercenary to raid”
+  [plunder and bargain sale] ⇒ [feudal lords fight back]
+      “feudal lords were incensed”
+  [plunder and bargain sale] ⇒ [capitalists escape and town is upended]
+      “The capitalists made off like bandits”
+  [feudal lords fight back] ⑂ [streets black with soot] + [townspeople flee with new goods]
+      “causing the streets to become black with soot and gunpowder. The townspeople fled”
+  [streets black with soot] + [townspeople flee with new goods] ⋎ [capitalists escape and town is upended]
+      “fled; made off; the town was upended and covered in soot”
+  [capitalist cabal raises mercenary] + [plunder and bargain sale] + [feudal lords fight back] + [streets black with soot] + [townspeople flee with new goods] + [capitalists escape and town is upended] ⋎ [first Black Friday]
+      “This was the first Black Friday”

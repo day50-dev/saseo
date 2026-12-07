@@ -1,0 +1,60 @@
+{
+ "carry": [
+  {
+   "letter": "story",
+   "over": [
+    "capitalist cabal raises mercenary",
+    "plunder and bargain sale",
+    "feudal lords fight back",
+    "streets black with soot",
+    "townspeople flee with new goods",
+    "capitalists escape and town is upended",
+    "first Black Friday"
+   ],
+   "why": "The passage proceeds in cause-and-effect order from the cabal's raid through battle, flight, and aftermath to the final naming."
+  },
+  {
+   "letter": "y",
+   "over": [
+    "capitalist cabal raises mercenary",
+    "plunder and bargain sale",
+    "feudal lords fight back",
+    "streets black with soot",
+    "townspeople flee with new goods",
+    "capitalists escape and town is upended",
+    "first Black Friday"
+   ],
+   "why": "The raid, sale, battle, soot, flight, and aftermath combine into the single event called the first Black Friday."
+  }
+ ],
+ "main": [
+  {
+   "name": "capitalist cabal raises mercenary",
+   "says": "A 1700s capitalist cabal raises a mercenary to raid feudal lords' coffers."
+  },
+  {
+   "name": "plunder and bargain sale",
+   "says": "They raid castles, plunder valuables, and sell them cheap in the square, causing a buying frenzy."
+  },
+  {
+   "name": "feudal lords fight back",
+   "says": "Incensed feudal lords use musket-armed militia against the mercenary's blunderbusses."
+  },
+  {
+   "name": "streets black with soot",
+   "says": "The battle makes the streets black with soot and gunpowder."
+  },
+  {
+   "name": "townspeople flee with new goods",
+   "says": "Townspeople flee in cheap Prussian silk and Ming chinaware, shouting a frugality slogan."
+  },
+  {
+   "name": "capitalists escape and town is upended",
+   "says": "Capitalists escape, townspeople enjoy new things, the town is upended, and feudal lords see the writing on the wall."
+  },
+  {
+   "name": "first Black Friday",
+   "says": "The whole event is named the first Black Friday."
+  }
+ ]
+}

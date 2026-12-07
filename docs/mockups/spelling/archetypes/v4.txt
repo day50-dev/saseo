@@ -1,0 +1,36 @@
+Virgins, Mothers, and Whores: Female Archetypes in García Márquez and Allende (v4, 467 s)
+Glance: A biblical-Marian triad forks into three paired character cases, corresponding across the two novels, then converges into bent-then-broken archetypes.
+Letters used: fork 1, bus 4, correspond 1, y 1, story 1
+
+Nodes:
+  [Biblical-Marian female triad] Virgin, Mother, and Whore arise from biblical images and Marianismo, sorting women by sexual status.
+  [Amaranta and Férula as virgins] Both hide bitterness, narcissism, or same-sex desire beneath a public mask of holy virginity.
+  [Úrsula and Clara as mothers] Úrsula bends motherhood into practical strength; Clara breaks it into detached, spiritual independence.
+  [Pilar and Tránsito as whores] Pilar remains a static sexual pillar; Tránsito turns prostitution into ambition, power, and rescue.
+  [Amaranta Buendía] Amaranta flaunts virginity while hiding narcissism, bitterness, and incestuous desire.
+  [Férula Trueba] Férula performs saintly virginity while hiding resentment and same-sex desire for Clara.
+  [Úrsula Iguarán] Úrsula bends motherhood into practical strength, finding Macondo's road and rebuilding wealth.
+  [Clara del Valle] Clara breaks motherhood into detached, spiritual independence, letting children live with little supervision.
+  [Pilar Ternera] Pilar remains a static sexual pillar, bearing Buendía children and dying as a madam.
+  [Tránsito Soto] Tránsito turns prostitution into ambition, power, and rescue, saving Blanca from the military.
+  [Bent then broken archetypes] The three cases show García Márquez bending roles and Allende breaking them.
+  [García Márquez's bent archetypes] His women are stronger than men but still trapped in the three traditional female roles.
+  [Allende's broken archetypes] Her women blur the limits of virgin, mother, and whore, becoming more vocal and self-directed.
+
+Spelling:
+  [Biblical-Marian female triad] ⑂ [Amaranta and Férula as virgins] + [Úrsula and Clara as mothers] + [Pilar and Tránsito as whores]
+      “This paper explores the archetypes of the Virgin, the Mother, and the Whore”
+  [Amaranta and Férula as virgins] ┬ [Amaranta Buendía] + [Férula Trueba]
+      “Amaranta Buendía and Férula Trueba”
+  [Úrsula and Clara as mothers] ┬ [Úrsula Iguarán] + [Clara del Valle]
+      “Úrsula Iguarán and Clara Del Valle”
+  [Pilar and Tránsito as whores] ┬ [Pilar Ternera] + [Tránsito Soto]
+      “Pilar Ternera and Tránsito Soto”
+  correspond: [Amaranta Buendía]≈[Férula Trueba], [Úrsula Iguarán]≈[Clara del Valle], [Pilar Ternera]≈[Tránsito Soto]
+      “Amaranta Buendía; Férula Trueba; Úrsula Iguarán; Clara Del Valle; Pilar Ternera; Tránsito Soto”
+  [Amaranta and Férula as virgins] + [Úrsula and Clara as mothers] + [Pilar and Tránsito as whores] ⋎ [Bent then broken archetypes]
+      “virgins, mothers, and whores; bent; broken”
+  [Bent then broken archetypes] ┬ [García Márquez's bent archetypes] + [Allende's broken archetypes]
+      “bent these traditional female roles; broke them”
+  [García Márquez's bent archetypes] ⇒ [Allende's broken archetypes]
+      “García Márquez’s novel laid the groundwork for Isabel Allende’s La Casa de los Espíritus”

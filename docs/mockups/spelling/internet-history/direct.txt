@@ -1,0 +1,59 @@
+Was The Internet Designed to Survive a Nuclear Attack? (direct, 348 s)
+Glance: A debunking timeline grows from a popular myth through dated sources, branches into narrative camps, and folds back on its own evidence.
+Letters used: story 14, versus 2, bus 1, y 1, describe 1, aside 3, steps 1, axis 1, return 1, correspond 1, hole 1
+
+Nodes:
+  [Nuclear Internet myth] Popular story says Internet was designed to survive a nuclear attack.
+  [Designers dispute myth] ARPANET designers say it aimed to share expensive computers and enable collaboration.
+  [Ordinary early network] Early Internet sat in university offices without fortification, backup power, or military links.
+  [Pre-1991 ARPA histories] Before 1991, histories usually described ARPANET as resource sharing, not nuclear survival.
+  [1991 Network World error] A 1991 Network World biography links Baran's survivable network to ARPANET.
+  [1992 Krol bomb claim] Krol's 1992 guide says networks could withstand bomb attacks, mixing Baran and ARPANET.
+  [1993 Dummies echo] Internet for Dummies repeats Krol's backhoe/bomb wording almost verbatim.
+  [1993 Sterling narrative] Sterling's USENET text draws a smooth Baran-to-ARPANET chronology.
+  [1994 direct causal claims] 1994 sources assert ARPANET was designed to survive nuclear attack, despite corrections.
+  [1995 common knowledge] By 1995, official and popular texts treat the nuclear origin as common knowledge.
+  [Narrative camps] Internet histories cluster into ARPA, Peers, and Outsiders with different emphases.
+  [ARPA faction account] ARPA people emphasize resource sharing, time-sharing, and research collaboration.
+  [Peer faction account] Peers document broader networks and give more diverse, inclusive histories.
+  [Outsider faction account] Outsiders spread uncited narratives, often fusing military context with ARPANET.
+  [Evidence-supported story] Baran proposed survivable military network; ARPANET was for research sharing over phone lines.
+  [Why myth sticks] Related military truths, memorable drama, and defensive folklore keep the myth alive.
+  [Baran influence dispute] Baran suspects ARPA knew his work; Cerf says influence is unproven.
+  [Time-sharing context] Computing moved from batch processing to time-sharing, making networked sharing logical.
+  [Reddit prevalence] Reddit analysis finds about one sixth affirm the nuclear ARPANET story.
+  [Research method] The author searched archives, books, and Reddit to trace the narrative.
+  [Backhoe aside] Backhoe cable-cut stories came from a 1986 ARPANET outage, not nuclear design.
+  [Common knowledge definition] Common knowledge is uncited, community-specific, and not required to be verified.
+  [Batch cubby holes] Users left programs in cubby holes and waited for output.
+  [Time-sharing terminals] Time-sharing let multiple users interact with one computer at once.
+  [Remote computer access] Remote terminals made calling any computer with agreed protocols desirable.
+
+Spelling:
+  [Nuclear Internet myth] ⇒ [Designers dispute myth]
+  [Designers dispute myth] ⇒ [Research method]
+  [Research method] ⇒ [Pre-1991 ARPA histories]
+  [Pre-1991 ARPA histories] ⇒ [1991 Network World error]
+  [1991 Network World error] ⇒ [1992 Krol bomb claim]
+  [1992 Krol bomb claim] ⇒ [1993 Dummies echo]
+  [1993 Dummies echo] ⇒ [1993 Sterling narrative]
+  [1993 Sterling narrative] ⇒ [1994 direct causal claims]
+  [1994 direct causal claims] ⇒ [1995 common knowledge]
+  [1995 common knowledge] ⇒ [Narrative camps]
+  [Narrative camps] ⇒ [Evidence-supported story]
+  [Evidence-supported story] ⇒ [Why myth sticks]
+  [Why myth sticks] ⇒ [Baran influence dispute]
+  [Baran influence dispute] ⇒ [Time-sharing context]
+  [Nuclear Internet myth] vs [Designers dispute myth]
+  [ARPA faction account] vs [Peer faction account]
+  [Narrative camps] ┬ [ARPA faction account] + [Peer faction account] + [Outsider faction account]
+  [1991 Network World error] + [1992 Krol bomb claim] + [1993 Dummies echo] + [1993 Sterling narrative] + [1994 direct causal claims] + [1995 common knowledge] ⋎ [Nuclear Internet myth]
+  [1995 common knowledge] ⟋ [Common knowledge definition]
+  [Designers dispute myth] ⤷ [Ordinary early network]
+  [Why myth sticks] ⤷ [Reddit prevalence]
+  [Common knowledge definition] ⤷ [Outsider faction account]
+  [Time-sharing context] ① [Batch cubby holes] + [Time-sharing terminals] + [Remote computer access]
+  axis: 2022 [Nuclear Internet myth] · 2022 [Designers dispute myth] · 1988 [Pre-1991 ARPA histories] · 1991 [1991 Network World error] · 1992 [1992 Krol bomb claim] · 1993 [1993 Dummies echo] · 1993 [1993 Sterling narrative] · 1994 [1994 direct causal claims] · 1995 [1995 common knowledge] · 2022 [Reddit prevalence] · 2022 [Research method] · 1986 [Backhoe aside]
+  [Backhoe aside] ↺ [1992 Krol bomb claim]
+  correspond: [1992 Krol bomb claim]≈[1993 Dummies echo]
+  HOLE [Nuclear Internet myth] + [Evidence-supported story]: myth conflates Baran's survivable network with ARPANET

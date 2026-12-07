@@ -1,0 +1,137 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Nuclear Survival Myth",
+   "says": "The false belief that ARPANET was designed to survive nuclear attacks."
+  },
+  {
+   "id": "n2",
+   "name": "Time-Sharing Reality",
+   "says": "ARPANET's actual purpose: sharing expensive computing resources and enabling remote access."
+  },
+  {
+   "id": "n3",
+   "name": "1991 Network World Error",
+   "says": "First misattribution in Network World, 13 days after the Web was announced."
+  },
+  {
+   "id": "n4",
+   "name": "1992 Krol Bomb Attack",
+   "says": "Ed Krol's book links ARPANET to surviving unspecified bomb attacks."
+  },
+  {
+   "id": "n5",
+   "name": "1993 Nuclear Upgrade",
+   "says": "Narrative escalates to explicit nuclear war survival in popular texts."
+  },
+  {
+   "id": "n6",
+   "name": "1994 Common Knowledge",
+   "says": "Myth becomes uncited 'common knowledge' in mainstream media and textbooks."
+  },
+  {
+   "id": "n7",
+   "name": "1995 Institutional Adoption",
+   "says": "Congressional documents and academic texts adopt the nuclear narrative as fact."
+  },
+  {
+   "id": "n8",
+   "name": "Paul Baran's Rejected Proposal",
+   "says": "RAND's 1965 survivable network proposal rejected by the Air Force."
+  },
+  {
+   "id": "n9",
+   "name": "Winner's Circle Narrowing",
+   "says": "Dominant groups narrow history while outsiders broaden it, creating conflicting narratives."
+  },
+  {
+   "id": "n10",
+   "name": "Insider Correction Efforts",
+   "says": "ARPANET architects repeatedly tried to correct the record without success."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n2",
+   "because": "Myth vs. Reality... Rumors had persisted... It was a myth"
+  },
+  {
+   "letter": "axis",
+   "at": [
+    {
+     "node": "n3",
+     "when": "1991"
+    },
+    {
+     "node": "n4",
+     "when": "1992"
+    },
+    {
+     "node": "n5",
+     "when": "1993"
+    },
+    {
+     "node": "n6",
+     "when": "1994"
+    },
+    {
+     "node": "n7",
+     "when": "1995"
+    }
+   ],
+   "because": "1991: Network World... 1992: The Inter-what?!... 1993: This thing's getting popular... 1994: The Cathedral Becomes a Bazaar... 1995: The extended universe"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4",
+   "because": "Let's move on to 1992... first prominent and more direct... connection"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5",
+   "because": "By 1993, second generation references start to pop up... we've gone nuclear"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "1994... first claim of a direct causal connection... common knowledge"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7",
+   "because": "1995... nuclear narrative has become 'common knowledge'... official documents"
+  },
+  {
+   "letter": "aside",
+   "of": "n3",
+   "by": [
+    "n8"
+   ],
+   "because": "connecting a project that didn’t get approved... Paul Baran proposed to the Air Force"
+  },
+  {
+   "letter": "aside",
+   "of": "n6",
+   "by": [
+    "n10"
+   ],
+   "because": "Myth vs. Reality... futile effort to try and dislodge things"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n9",
+    "n1"
+   ],
+   "says": "The social dynamic where insiders narrow the narrative while outsiders broaden it, causing the myth to persist despite corrections."
+  }
+ ],
+ "glance": "A forensic timeline contrasting the static reality of time-sharing with the evolving, year-by-year escalation of the nuclear survival myth from a minor error to institutional common knowledge."
+}

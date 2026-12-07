@@ -1,0 +1,53 @@
+Pascarella (v2, 1176 s)
+Glance: A self-taught Cinderella builds a telescope, trades, and debates a republican prince, then returns to market while the prince offers a library.
+Letters used: y 1, story 11, return 1, hole 1
+
+Nodes:
+  [Radical prince] The Prince is a radical republican who wants to abolish the monarchy and replace it with a constitutional republic.
+  [Cinderella's self-education] Cinderella is an autodidact, tutored by a retired professor and works as a lowly merchant at the seaport.
+  [Cinderella studies telescope] Cinderella uncovers rumors about telescopes and studies Islamic astronomers and seafarers.
+  [Carpenter makes telescope] Cinderella convinces a local carpenter to make one for her.
+  [Telescope succeeds] It’s a success.
+  [Cinderella trades ahead] She sees into the future from a hilltop and trades ahead of ships by handcart.
+  [Candidate rejected] A refined lady is brought to the Prince, fails his questions, and says she is not literate.
+  [Prince's realization] The Prince says women are capable but robbed of opportunities, and half of greatest people are held back.
+  [Cinderella improves telescope] Cinderella tries to improve the telescope with Euclid’s elements while the retired scholar sees her.
+  [Cinderella's republic/library idea] Cinderella asks if a Greek Republic would have an Alexandria library and links progress to contexts and resources.
+  [Prince confronts and they explain] A guard demands disarmament; the old man says it is only a magnifying tube to inspect ships.
+  [Jupiter spot shocks prince] Cinderella says with the cylinder she can see a spot on Jupiter; the Prince is shocked.
+  [Prince recognizes al-Khwarizmi] The Prince recognizes Musa al-Khwarizmi’s work in Cinderella's studies.
+  [Cinderella denies republic] Cinderella lies that she is no Republican after the Prince asks about Greeks and Bavaria.
+  [Republic debate] The Prince asks if Republics provide more progress; Cinderella says they may be controlled by ruthless merchants.
+  [Prince proposes library and invites] The Prince proposes a castle library and invites Cinderella after market to show Jupiter's spot.
+  [Cinderella returns and waves with gold] Cinderella returns to trade and waves with an emptied cart and full sack of gold.
+  [Prince notes unmarried] The scholar says she is unmarried; the Prince says she clearly prefers it.
+
+Spelling:
+  [Cinderella studies telescope] + [Carpenter makes telescope] ⋎ [Telescope succeeds]
+      “It’s a success.”
+  [Telescope succeeds] ⇒ [Cinderella trades ahead]
+      “to trade ahead of the ship’s arrival.”
+  [Candidate rejected] ⇒ [Prince's realization]
+      “The Prince sighs to his aid after she departs”
+  [Cinderella improves telescope] ⇒ [Cinderella's republic/library idea]
+      “she hands the crude telescope to the professor as the Prince crosses their path.”
+  [Cinderella's republic/library idea] ⇒ [Prince confronts and they explain]
+      “as the Prince crosses their path”
+  [Prince confronts and they explain] ⇒ [Jupiter spot shocks prince]
+      “With the cylinder I can see it has a spot!”
+  [Jupiter spot shocks prince] ⇒ [Prince recognizes al-Khwarizmi]
+      “The Prince is shocked and takes a step back at the thought of an educated commoner”
+  [Prince recognizes al-Khwarizmi] ⇒ [Cinderella denies republic]
+      “On guard Cinderella lies, “Yes. Yes to all your majesty, but I am no Republican!””
+  [Cinderella denies republic] ⇒ [Republic debate]
+      “A look of disappointment passes over the Prince”
+  [Republic debate] ⇒ [Prince proposes library and invites]
+      “The Prince thinks for a moment.”
+  [Prince proposes library and invites] ⇒ [Cinderella returns and waves with gold]
+      “She rides the handcart down to the market to do her early trades.”
+  [Cinderella returns and waves with gold] ↺ [Cinderella trades ahead]
+      “She rides the handcart down to the market to do her early trades.”
+  [Cinderella returns and waves with gold] ⇒ [Prince notes unmarried]
+      “The scholar stands on the hill alone with the Prince”
+  HOLE [Cinderella studies telescope] + [Telescope succeeds]: telescopes replace the fairy godmother
+      “Instead of a fairy godmother, Cinderella uncovers rumors about telescopes”

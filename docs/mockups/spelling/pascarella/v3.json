@@ -1,0 +1,136 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Opening wish",
+   "says": "A reader wants Cinderella with a radical republican Prince.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Cinderella's telescope",
+   "says": "Cinderella studies astronomers and seafarers, then has a carpenter make a telescope.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Hilltop trade",
+   "says": "She uses it from a hilltop to spot ships and trade before arrival.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Prince's awakening",
+   "says": "The Prince, awakened by a lady's illiteracy, walks by the sea.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Their hilltop meeting",
+   "says": "The Prince meets Cinderella and the scholar on the hilltop.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Jupiter spot",
+   "says": "Cinderella says the cylinder shows Jupiter has a spot.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Republics enable progress",
+   "says": "Cinderella fears republics would be ruled by ruthless merchants.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Monarchies enable progress",
+   "says": "The Prince hopes monarchies can pair freedom with responsibility.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Republic debate",
+   "says": "They argue whether republics or monarchies better enable progress.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Prince's library",
+   "says": "He offers his palace library as a place to meet.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Rejected romance",
+   "says": "The scholar says she is unmarried; the Prince says romance is not required.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "fork",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n4"
+   ],
+   "because": "I want a version of Cinderella where the Prince is a radical republican"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "It’s a success. She perches herself on a hilltop"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n3",
+    "n4"
+   ],
+   "to": "n5",
+   "because": "hilltop; walk by the sea"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "Do you know about Jupiter?"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n7",
+    "n8"
+   ],
+   "to": "n9",
+   "because": "ruthless merchants; liberty of responsibility"
+  },
+  {
+   "letter": "versus",
+   "a": "n7",
+   "b": "n8",
+   "because": "Republics; Monarchies"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n9",
+   "because": "Have you read the Greeks? Demosthenes?"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n10",
+   "because": "The castle would become, well perhaps a library."
+  },
+  {
+   "letter": "story",
+   "from": "n10",
+   "to": "n11",
+   "because": "she’s unmarried."
+  }
+ ],
+ "glance": "A wish forks into Cinderella's telescope and the Prince's awakening, which meet on a hilltop, debate, and end in a rejected romance."
+}

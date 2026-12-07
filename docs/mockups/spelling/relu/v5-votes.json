@@ -1,0 +1,150 @@
+{
+ "votes": {
+  "fork": 1,
+  "fork+y": 1,
+  "correspond+fork": 1
+ },
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "the depth hierarchy collapses to two layers",
+      "the homological algebra proof",
+      "the direct combinatorial proof"
+     ],
+     "why": "Two independent proofs—chain-complex induction and thermostat-cancellation subdivision—arrive at the same theorem that every CPWL function is representable with exactly two hidden ReLU layers."
+    }
+   ],
+   "main": [
+    {
+     "name": "Depth hierarchy collapse",
+     "says": "The chain relu_class_{n,0} ⊆ … ⊆ CPWL_n collapses: CPWL_n = relu_class_{n,2} for all n."
+    },
+    {
+     "name": "Network-polytope duality",
+     "says": "Computing MAX_{n+1} is equivalent to building the n-simplex; one layer gives zonotopes, two layers give convex hulls of two zonotopes."
+    },
+    {
+     "name": "Paramids span two-layer computations",
+     "says": "The convex hull of an apex over a parallelepiped generates relu_class_{n,2}; every two-layer polytope is a paramid modulo lower-dimensional terms."
+    },
+    {
+     "name": "Top injectivity",
+     "says": "A top-dimensional polytope is uniquely determined by its boundary modulo lower-dimensional terms, enabling inductive construction."
+    },
+    {
+     "name": "Thermostat cancellation",
+     "says": "A signed sum of paramid indicators equals a signed sum of sign-region indicators, proven by counting walks that rise below and fall above a level."
+    },
+    {
+     "name": "Induction via lower-dimensional remainders",
+     "says": "Both proofs reduce the n-dimensional case to (n−1) because leftover terms are support functions of lower-dimensional polytopes."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "MAX_n is the key target",
+      "Homology fills simplex boundaries",
+      "Combinatorial cancellation builds simplex"
+     ],
+     "why": "The key MAX_n inclusion is reached by two separate proof routes."
+    },
+    {
+     "letter": "y",
+     "over": [
+      "Homology fills simplex boundaries",
+      "Combinatorial cancellation builds simplex",
+      "Two hidden ReLU layers suffice"
+     ],
+     "why": "Both proof routes converge into the two-layer universality theorem."
+    }
+   ],
+   "main": [
+    {
+     "name": "Two hidden ReLU layers suffice",
+     "says": "Every ReLU network can be exactly simulated by a two-hidden-layer ReLU network."
+    },
+    {
+     "name": "MAX_n is the key target",
+     "says": "Proving MAX_n has a two-layer ReLU network suffices for the collapse."
+    },
+    {
+     "name": "Paramids generate two-layer functions",
+     "says": "Paramids, pyramids over parallelepipeds, span the needed two-layer support functions."
+    },
+    {
+     "name": "Lower-dimensional terms are inductive",
+     "says": "Remainders from lower-dimensional polytopes are handled by induction on MAX_n."
+    },
+    {
+     "name": "Homology fills simplex boundaries",
+     "says": "Chain complexes and injectivity fill simplex boundaries using paramid images."
+    },
+    {
+     "name": "Combinatorial cancellation builds simplex",
+     "says": "Subdivision and signed indicator cancellation express the simplex via paramids."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "fork",
+     "over": [
+      "homological algebra proof",
+      "direct combinatorial proof"
+     ],
+     "why": "The paper splits into two independent proof routes that both end at the same two-layer theorem."
+    },
+    {
+     "letter": "correspond",
+     "over": [
+      "ReLU depth hierarchy",
+      "polytope construction"
+     ],
+     "why": "It maps ReLU-network depth onto polytope construction, so the depth question becomes a simplex-building question."
+    }
+   ],
+   "main": [
+    {
+     "name": "two-layer collapse theorem",
+     "says": "Every ReLU network equals a two-hidden-layer ReLU network."
+    },
+    {
+     "name": "MAX_n complete case",
+     "says": "Proving MAX_n in two layers proves all CPWL functions."
+    },
+    {
+     "name": "ReLU depth hierarchy",
+     "says": "Deeper ReLU networks form inclusions up to all CPWL functions."
+    },
+    {
+     "name": "polytope construction",
+     "says": "Building polytopes from paramids computes max functions."
+    },
+    {
+     "name": "paramids span two-layer class",
+     "says": "Paramids are cones over parallelepipeds and generate two-layer max functions."
+    },
+    {
+     "name": "homological algebra proof",
+     "says": "Chain complexes fill simplex boundaries to build two-layer representations."
+    },
+    {
+     "name": "direct combinatorial proof",
+     "says": "Signed paramid indicators cancel to the simplex modulo lower-dimensional terms."
+    },
+    {
+     "name": "lower-dimensional induction",
+     "says": "Lower-dimensional remainders reduce to smaller MAX_n by induction."
+    }
+   ]
+  }
+ ]
+}

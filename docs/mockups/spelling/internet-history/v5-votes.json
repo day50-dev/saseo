@@ -1,0 +1,170 @@
+{
+ "votes": {
+  "story+versus": 1,
+  "axis+story": 1,
+  "axis+versus": 1
+ },
+ "tries": [
+  {
+   "carry": [
+    {
+     "letter": "versus",
+     "over": [
+      "Nuclear-survival origin myth",
+      "Time-sharing origin evidence"
+     ],
+     "why": "The piece sets the popular nuclear-survival story against the documented time-sharing purpose of ARPANET."
+    },
+    {
+     "letter": "story",
+     "over": [
+      "1991 first misattribution",
+      "1990s narrative spread",
+      "Common knowledge as uncited fact"
+     ],
+     "why": "It traces the false origin from a 1991 misattribution through 1990s sources into common knowledge."
+    }
+   ],
+   "main": [
+    {
+     "name": "Nuclear-survival origin myth",
+     "says": "The popular claim that the Internet or ARPANET was built to survive nuclear attack."
+    },
+    {
+     "name": "Time-sharing origin evidence",
+     "says": "Designers and documents say ARPANET aimed at sharing expensive computers, research collaboration, and cost cutting."
+    },
+    {
+     "name": "Baran's failed RAND proposal",
+     "says": "Baran proposed a survivable military network in 1965, but the Air Force did not adopt it."
+    },
+    {
+     "name": "1991 first misattribution",
+     "says": "A 1991 Network World biography wrongly linked Baran's packet-switching work to ARPANET's creation."
+    },
+    {
+     "name": "1990s narrative spread",
+     "says": "Books, magazines, and textbooks repeated and strengthened the nuclear-survival story through the 1990s."
+    },
+    {
+     "name": "Common knowledge as uncited fact",
+     "says": "Common knowledge is a falsifiable claim shared without citation or verification."
+    },
+    {
+     "name": "Three source factions",
+     "says": "Accounts split into ARPA, peer, and outsider groups, with different claims about Baran and war."
+    },
+    {
+     "name": "Myth persistence reasons",
+     "says": "Cold War context, dramatic appeal, and suspicion of correctors help the false story stick."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "axis",
+     "over": [
+      "No trace before 1991",
+      "The hardening, 1992 to 1995",
+      "Twenty tellings, three camps"
+     ],
+     "why": "Every section is a year — 1988, 1990, 1991, 1992, 1993, 1994, 1995, 2022 — and the whole forensic method is that a story's position in time, and whether it cites anything, decides whether it counts as knowledge."
+    },
+    {
+     "letter": "story",
+     "over": [
+      "The story everyone tells",
+      "The designers' correction",
+      "The hardening, 1992 to 1995",
+      "The evidence-supported story"
+     ],
+     "why": "Each telling causes the next — Krol's error feeds Dummies, Dummies feeds Gilster, Gilster feeds Sterling, Sterling feeds INSCOM and TIME — and the myth itself is only a story-arrow, \"shortly afterward,\" between two projects no document links."
+    }
+   ],
+   "main": [
+    {
+     "name": "The story everyone tells",
+     "says": "DARPA built a distributed command-and-control network to survive a nuclear attack; professors, TIME, textbooks and Congress repeat it as fact."
+    },
+    {
+     "name": "The designers' correction",
+     "says": "The designers say it was for remote access to ILLIAC IV and time-sharing, correcting the record in vain for decades."
+    },
+    {
+     "name": "No trace before 1991",
+     "says": "No text before 1991 tells it; Network World's Baran biography mislinks RAND's packet-switching to the commissioned ARPANET."
+    },
+    {
+     "name": "The hardening, 1992 to 1995",
+     "says": "Krol's \"bomb\" becomes Gilster's \"nuclear,\" then INSCOM's direct cause and TIME's fact; uncited repetition turns it into common knowledge."
+    },
+    {
+     "name": "Twenty tellings, three camps",
+     "says": "Twenty media sources scored across story points and split into ARPA, Peers, and Outsiders camps, with word counts and factions."
+    },
+    {
+     "name": "The winner's circle",
+     "says": "Those whose project won narrow the history to themselves; outsiders broaden it; together the two make a complete picture."
+    },
+    {
+     "name": "The evidence-supported story",
+     "says": "Baran's rejected 1965 Air Force proposal and ARPA's 1967 BBN proposal were separate projects; ARPANET existed to share costly machines."
+    },
+    {
+     "name": "Why the story sticks",
+     "says": "DoD money, MILNET and packet radio give it true neighbors; conspiracies defend themselves; adjacent dates get mistaken for causes."
+    }
+   ]
+  },
+  {
+   "carry": [
+    {
+     "letter": "axis",
+     "over": [
+      "Pre-1991 ARPA accounts",
+      "1991 first misattribution",
+      "1992-1995 popularization",
+      "2022 evidence-supported origin",
+      "13-year Reddit persistence"
+     ],
+     "why": "The piece is organized as a chronology of sources showing when the nuclear story appeared, hardened, and persisted."
+    },
+    {
+     "letter": "versus",
+     "over": [
+      "Nuclear survival myth",
+      "2022 evidence-supported origin"
+     ],
+     "why": "It repeatedly sets the doomsday design story against the documented time-sharing and collaboration origin."
+    }
+   ],
+   "main": [
+    {
+     "name": "Nuclear survival myth",
+     "says": "The Internet was designed to survive a nuclear attack."
+    },
+    {
+     "name": "Pre-1991 ARPA accounts",
+     "says": "ARPANET was for sharing expensive computers and research collaboration."
+    },
+    {
+     "name": "1991 first misattribution",
+     "says": "Network World linked Baran's survivable network to ARPANET."
+    },
+    {
+     "name": "1992-1995 popularization",
+     "says": "Popular books turned bomb resilience into nuclear-war causation."
+    },
+    {
+     "name": "2022 evidence-supported origin",
+     "says": "ARPANET aimed at time-sharing, research, and cost cutting."
+    },
+    {
+     "name": "13-year Reddit persistence",
+     "says": "About one in six Reddit comments affirm the nuclear story."
+    }
+   ]
+  }
+ ]
+}

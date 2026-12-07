@@ -1,0 +1,34 @@
+Virgins, Mothers, and Whores: Female Archetypes in García Márquez and Allende (v2, 115 s)
+Glance: A comparative analysis tracing how three female archetypes are bent by García Márquez and broken by Allende to create progressive feminist characters.
+Letters used: story 3, bus 1, versus 3
+
+Nodes:
+  [Traditional Female Archetypes] Virgin, Mother, Whore rooted in biblical literature and medieval society.
+  [García Márquez's Application] Cien Años de Soledad applies and bends these traditional roles.
+  [Allende's Subversion] La Casa de los Espíritus breaks the archetypes with stronger female characters.
+  [Virgin Archetype] Defined by sexual purity and perceived moral perfection.
+  [Amaranta Buendía] Amaranta uses virginity as a badge of pride, hiding narcissism and bitterness.
+  [Férula Trueba] Férula hides resentment and same-sex desire beneath a veneer of sainthood.
+  [Mother Archetype] Defined by self-sacrifice, spiritual superiority, and domestic duty.
+  [Úrsula Iguarán] Úrsula is a strong, logical matriarch who inverts traditional gender roles.
+  [Clara Del Valle] Clara is emotionally detached, ethereal, and independent of domestic expectations.
+  [Whore Archetype] Defined by sexual freedom outside marriage, associated with sin and degradation.
+  [Pilar Ternera] Pilar is a static, fruitful figure who supports the Buendía lineage.
+  [Tránsito Soto] Tránsito is an ambitious, self-reliant businesswoman who rejects patriarchal dependency.
+  [Feminist Progression] Allende's characters serve as an empowering corrective to patriarchal systems.
+
+Spelling:
+  [Traditional Female Archetypes] ⇒ [García Márquez's Application]
+      “García Márquez applied and bent these traditional female roles”
+  [García Márquez's Application] ⇒ [Allende's Subversion]
+      “García Márquez’s novel laid the groundwork for Isabel Allende’s”
+  [Traditional Female Archetypes] ┬ [Virgin Archetype] + [Mother Archetype] + [Whore Archetype]
+      “divides the female characters... into three archetypes”
+  [Amaranta Buendía] vs [Férula Trueba]
+      “Amaranta Buendía from Cien Años... and Férula Trueba from La Casa”
+  [Úrsula Iguarán] vs [Clara Del Valle]
+      “Úrsula Iguarán and Clara Del Valle”
+  [Pilar Ternera] vs [Tránsito Soto]
+      “Pilar Ternera from Cien Años... and Tránsito Soto from La Casa”
+  [Allende's Subversion] ⇒ [Feminist Progression]
+      “Allende’s novel is an empowering corrective contribution”

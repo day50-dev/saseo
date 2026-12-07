@@ -1,0 +1,30 @@
+Was The Internet Designed to Survive a Nuclear Attack? (v2, 32 s)
+Glance: A forensic debunking of the Internet's nuclear origin myth, tracing its spread through 1990s media while contrasting it with the actual history of time-sharing and resource sharing.
+Letters used: versus 2, story 2, bus 1, describe 1
+
+Nodes:
+  [Nuclear survival myth] The widespread belief that the Internet was designed to withstand nuclear attack.
+  [Myth is false] Architects and historians confirm the Internet was not built for nuclear survival.
+  [Actual design purpose] ARPANET was built for time-sharing, resource sharing, and research collaboration.
+  [Myth origin timeline] The false narrative emerged in media between 1991 and 1995.
+  [1991 Network World error] First instance of the misattribution in a biography of Paul Baran.
+  [1992 Krol book] Popularized the idea of networks withstanding bomb attacks.
+  [1993-95 spread] Textbooks and magazines like Time and For Dummies cemented the nuclear story.
+  [Baran vs. ARPANET] Paul Baran's rejected RAND proposal is distinct from the actual ARPANET project.
+  [Common knowledge mechanism] Uncited facts become accepted truth without verification, spreading the myth.
+  [Why myth persists] Cold War context and conspiracy tendencies make the story believable and sticky.
+  [Time-sharing revolution] The broader computing shift from batch processing to interactive time-sharing drove networking.
+
+Spelling:
+  [Nuclear survival myth] vs [Myth is false]
+      “Is any of this true? Apparently... Is that true?”
+  [Myth is false] ⇒ [Actual design purpose]
+      “Instead it was computers sitting in normal offices... Designed for World War 3?”
+  [Myth origin timeline] ┬ [1991 Network World error] + [1992 Krol book] + [1993-95 spread]
+      “1991: Network World... 1992: The Inter-what?!... 1993: This thing's getting popular”
+  [Baran vs. ARPANET] vs [Actual design purpose]
+      “The Air Force did not follow up Baran’s work... Baran’s work... was not well known”
+  [Common knowledge mechanism] ⇒ [Why myth persists]
+      “Like good conspiracy theories... The ARPANET project was by DARPA... understandable how fuzzy memories... can fuse connections”
+  [Actual design purpose] ⟋ [Time-sharing revolution]
+      “The Internet can be seen as part of a larger movement... away from... batch-processing to... time-sharing”

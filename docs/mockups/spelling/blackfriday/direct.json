@@ -1,0 +1,188 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Capitalist cabal raises mercenary",
+   "says": "A 1700s capitalist cabal hires a mercenary to raid feudal lords' coffers."
+  },
+  {
+   "id": "n2",
+   "name": "Mercenary plunders castles",
+   "says": "The mercenary doorbusts castles and plunders every visible valuable."
+  },
+  {
+   "id": "n3",
+   "name": "Stolen goods sold cheap",
+   "says": "Stolen valuables are peddled in the town square at bargain rates."
+  },
+  {
+   "id": "n4",
+   "name": "Buying frenzy erupts",
+   "says": "Bargain prices cause a buying frenzy among townspeople."
+  },
+  {
+   "id": "n5",
+   "name": "Feudal militia attacks",
+   "says": "Incensed feudal lords send a musket-armed militia against the mercenary."
+  },
+  {
+   "id": "n6",
+   "name": "Mercenary resists with blunderbusses",
+   "says": "The mercenary fights back using blunderbusses."
+  },
+  {
+   "id": "n7",
+   "name": "Streets blacken with soot",
+   "says": "The streets become black with soot and gunpowder."
+  },
+  {
+   "id": "n8",
+   "name": "Townspeople flee in silk",
+   "says": "Townspeople flee wearing newly bought cheap Prussian silk robes."
+  },
+  {
+   "id": "n9",
+   "name": "They carry chinaware",
+   "says": "They carry knapsacks containing fine Ming chinaware."
+  },
+  {
+   "id": "n10",
+   "name": "They shout slogan",
+   "says": "They shout: be a libertine, on dollar a day, frugality."
+  },
+  {
+   "id": "n11",
+   "name": "Capitalists escape like bandits",
+   "says": "The capitalists make off like bandits."
+  },
+  {
+   "id": "n12",
+   "name": "Townspeople enjoy new things",
+   "says": "The townspeople are busy enjoying their new things."
+  },
+  {
+   "id": "n13",
+   "name": "Town upended and soot-covered",
+   "says": "The town is upended and covered in soot."
+  },
+  {
+   "id": "n14",
+   "name": "Feudal lords see decline",
+   "says": "The feudal lords see the writing on the wall."
+  },
+  {
+   "id": "n15",
+   "name": "Event named first Black Friday",
+   "says": "This event is called the first Black Friday."
+  },
+  {
+   "id": "n16",
+   "name": "They were bandits",
+   "says": "The capitalists were bandits."
+  }
+ ],
+ "letters": [
+  {
+   "letter": "axis",
+   "at": [
+    {
+     "node": "n1",
+     "when": "1700s"
+    }
+   ]
+  },
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n5"
+  },
+  {
+   "letter": "versus",
+   "a": "n5",
+   "b": "n6"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n5",
+    "n6"
+   ],
+   "to": "n7"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n8"
+  },
+  {
+   "letter": "bus",
+   "from": "n8",
+   "to": [
+    "n9",
+    "n10"
+   ]
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n11"
+  },
+  {
+   "letter": "story",
+   "from": "n8",
+   "to": "n12"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n13"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n14"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n7",
+    "n11",
+    "n12",
+    "n13",
+    "n14"
+   ],
+   "to": "n15"
+  },
+  {
+   "letter": "describe",
+   "of": "n11",
+   "by": [
+    "n16"
+   ]
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n1",
+    "n15"
+   ],
+   "says": "the 1700s raid allegorizes modern Black Friday consumerism"
+  }
+ ],
+ "glance": "A 1700s raid unfolds in a chain, splits into a fight and a shopping frenzy, then converges into the named first Black Friday."
+}

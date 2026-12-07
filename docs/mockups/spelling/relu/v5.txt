@@ -1,0 +1,44 @@
+Two ReLU Layers is All You Need (v5, 884 s)
+Glance: Two proof routes: homological filling and combinatorial cancellation both build the simplex from paramids, and induction collapses the depth hierarchy to two ReLU layers.
+Letters used: fork 1, y 1, story 5, steps 2, return 1, describe 1
+
+Nodes:
+  [Two proofs of MAX_n] We provide two proofs of the inclusion MAX_n in relu_class_{n,2}.
+  [Homological algebra proof] uses the language of homological algebra
+  [Direct combinatorial proof] based on exact combinatorial cancellations
+  [Depth hierarchy collapse] CPWL_n(R)=relu_class_{n,2}(R) for all n.
+  [MAX_n suffices] MAX_n in relu_class_{n,2} suffices for CPWL_n = relu_class_{n,2}.
+  [Network-polytope duality] Computing MAX_{n+1} is equivalent to building the n-dimensional simplex.
+  [Paramid] convex hull of an apex and a parallelepiped
+  [Paramids span two-layer computations] relu_class_{n,2} is spanned by support functions of paramids
+  [Top injectivity] the top differential d:P_n^n -> P_{n-1}^n is injective
+  [Parallelepiped coning and augmentation] rho commutes with boundary maps; any cycle with the augmentation condition is a boundary
+  [Sign-region subdivision] subdivision of the dilated and translated simplex into polytopes P_A
+  [Thermostat cancellation] inclusion-exclusion cancels all walks except the thermostat walks
+  [Valuation transfer] identity of indicator functions translates to an identity of support functions
+  [Induction via lower-dimensional remainders] leftover terms are support functions of lower-dimensional polytopes
+  [Paramid support formula] MAX2(<gamma,x>, sum MAX2(<a_i,x>,<b_i,x>))
+
+Spelling:
+  [Two proofs of MAX_n] ⑂ [Homological algebra proof] + [Direct combinatorial proof]
+      “We provide two proofs of the inclusion.”
+  [Homological algebra proof] + [Direct combinatorial proof] ⋎ [MAX_n suffices]
+      “homological algebra proof and combinatorial cancellations prove MAX_n”
+  [MAX_n suffices] ⇒ [Depth hierarchy collapse]
+      “Our main result is that the entire depth hierarchy collapses to the second level”
+  [Network-polytope duality] ⇒ [MAX_n suffices]
+      “equivalent to building the n-dimensional simplex”
+  [Network-polytope duality] ⇒ [Paramid]
+      “Both of the constructions we describe use a particular class of two-layer components we call paramids.”
+  [Paramid] ⇒ [Paramids span two-layer computations]
+      “spanned by support functions of paramids”
+  [Homological algebra proof] ① [Parallelepiped coning and augmentation] + [Top injectivity] + [Induction via lower-dimensional remainders]
+      “We start with a chain of parallelepipeds”
+  [Direct combinatorial proof] ① [Sign-region subdivision] + [Thermostat cancellation] + [Valuation transfer] + [Induction via lower-dimensional remainders]
+      “The first step is a subdivision”
+  [Induction via lower-dimensional remainders] ↺ [MAX_n suffices]
+      “which we already know how to compute”
+  [Top injectivity] ⇒ [Induction via lower-dimensional remainders]
+      “then we actually obtained”
+  [Paramid] ⟋ [Paramid support formula]
+      “support function of a paramid is thus of the form”

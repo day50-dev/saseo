@@ -1,0 +1,55 @@
+{
+ "carry": [
+  {
+   "letter": "versus",
+   "over": [
+    "Nuclear-survival Internet myth",
+    "ARPANET resource-sharing reality"
+   ],
+   "why": "The piece sets the popular nuclear-survival story against the documented resource-sharing history."
+  },
+  {
+   "letter": "story",
+   "over": [
+    "The chronological spread of the nuclear myth (1991-1995)",
+    "The evidence-based refutation of the myth"
+   ],
+   "why": "The text is structured as a forensic investigation that traces the origin of a false narrative through time and then dismantles it with primary sources."
+  }
+ ],
+ "main": [
+  {
+   "name": "Nuclear-survival Internet myth",
+   "says": "Internet was designed to survive nuclear attack."
+  },
+  {
+   "name": "ARPANET resource-sharing reality",
+   "says": "ARPANET connected researchers to share expensive computers remotely."
+  },
+  {
+   "name": "Baran RAND survivable network",
+   "says": "RAND proposed survivable packet network for Air Force command."
+  },
+  {
+   "name": "1991 Network World error",
+   "says": "First printed source conflates Baran's proposal with ARPANET."
+  },
+  {
+   "name": "1992-1995 narrative spread",
+   "says": "Books and media repeat bomb and nuclear origin claims."
+  },
+  {
+   "name": "Evidence-supported separate histories",
+   "says": "Documents show RAND and ARPANET had different goals."
+  },
+  {
+   "name": "Why myth persists",
+   "says": "Cold War context and memorable stories keep myth alive."
+  },
+  {
+   "name": "2022 Reddit persistence check",
+   "says": "Reddit comments still often affirm the nuclear-survival myth."
+  }
+ ]
+}
+Every one of these carrying letters must appear in the spelling: versus, story.

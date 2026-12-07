@@ -1,0 +1,134 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "The nuclear survival myth",
+   "says": "The widespread but false belief that the Internet was designed to survive nuclear attacks.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "The time-sharing reality",
+   "says": "The actual purpose of ARPANET: sharing expensive computing resources and enabling collaboration.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "The 1991 origin point",
+   "says": "The 1991 Network World article where the nuclear narrative first appeared in print.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Common knowledge mechanism",
+   "says": "How uncited, repeated claims become accepted as fact without verification.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Paul Baran's rejected proposal",
+   "says": "The unapproved RAND project for a nuclear-resilient network conflated with ARPANET.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "The Winner's Circle dynamic",
+   "says": "Insiders narrow the narrative while outsiders broaden it, sustaining the split.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "The batch-to-time-sharing revolution",
+   "says": "The broader computing movement from monolithic batch processing to shared time-sharing.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Why the story sticks",
+   "says": "Related truths (DARPA, Cold War, MILNET) make the core claim believable.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "The narrative survey",
+   "says": "Chronological table showing the myth's spread across 20 media from 1988 to 1995.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "The evidence-supported story",
+   "says": "Documented facts: Baran's proposal was rejected; ARPANET was for resource sharing.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "fork",
+   "from": "n3",
+   "to": [
+    "n1",
+    "n2"
+   ],
+   "because": "The first instance of the misattribution / The original goal of the ARPANET was to allow government contractors to share expensive or scarce computing resources"
+  },
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n2",
+   "because": "It was a myth that had gone unchallenged long enough to become widely accepted as fact / ARPANET was conceived as a way to save money by getting government-funded researchers to share computers"
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4",
+   "because": "Prior to 1991 there is no history narrative which has the nuclear origin story"
+  },
+  {
+   "letter": "describe",
+   "of": "n4",
+   "by": [
+    "n9"
+   ],
+   "because": "the more careful a narration is, the more likely we are to an early version of it"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n1",
+   "because": "the government commissioned a public net based on Baran's research"
+  },
+  {
+   "letter": "describe",
+   "of": "n2",
+   "by": [
+    "n7"
+   ],
+   "because": "the next logical step in this program was the linking of computers and terminals by communications networks"
+  },
+  {
+   "letter": "aside",
+   "of": "n1",
+   "by": [
+    "n8"
+   ],
+   "because": "Like good conspiracy theories, there's related truths that make the core message believable"
+  },
+  {
+   "letter": "aside",
+   "of": "n1",
+   "by": [
+    "n6"
+   ],
+   "because": "People in 'the winner's circle'... tend to narrow the narrative and give their efforts a higher priority"
+  },
+  {
+   "letter": "describe",
+   "of": "n2",
+   "by": [
+    "n10"
+   ],
+   "because": "The 1967 ARPA Network proposal by BBN says it's for research, sharing, and cost cutting"
+  }
+ ],
+ "glance": "A single 1991 article forks into two incompatible narratives about the Internet's origin, one spreading through uncited repetition while the other is defended by its creators, with the false one sustained by related truths and social dynamics."
+}

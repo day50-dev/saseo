@@ -1,0 +1,178 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "The chain of depth inclusions",
+   "says": "ReLU_{n,0} ⊆ ReLU_{n,1} ⊆ ⋯ ⊆ CPWL_n: deeper layers may compute strictly more, and where strictness stops was open.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "MAX_n is the simplex",
+   "says": "Every CPWL function is a signed sum of maxima, so MAX_n is the whole problem — the simplex's support function.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Networks as virtual polytopes",
+   "says": "MAX_2 gates compute Minkowski sums and convex hulls of support functions, so depth counts become polytope operations.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Paramids as the two-layer atom",
+   "says": "A pyramid over a parallelepiped; formula (3) is one two-hidden-layer network, and such pieces span all depth-two computations.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "Boundary determines the top",
+   "says": "d: P_n → P_{n−1} is injective, so a top class with the same boundary as Δ^n is Δ^n.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Augmentation, repaired by doubling",
+   "says": "A cycle of parallelepipeds fills exactly when it vanishes modulo translations; the map λ turns any cycle into one.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Sign regions of the dilated simplex",
+   "says": "Cut nΔ−1 by coordinate signs; modulo lower dimensions only pieces with n−1 positive coordinates survive.",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Thermostat walks cancel everything else",
+   "says": "Reading coordinates as walk steps, inclusion–exclusion kills every walk but the thermostat ones, leaving s!(n−1−s)!.",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "The conjecture, then MAX_5",
+   "says": "Hertrich et al. conjectured the chain has length ⌈log₂(n+1)⌉; MAX_5 ∈ ReLU_{5,2} disproved it.",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "A paramid sum plus a remainder",
+   "says": "MAX_n equals a signed sum of paramid support functions plus lower-dimensional terms — in both proofs.",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Subdivisions cost no depth",
+   "says": "The valuation identity turns a relation among indicator functions into the same relation among support functions.",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "The hierarchy collapses",
+   "says": "CPWL_n(R) = ReLU_{n,2}(R) for every field containing Q, optimal since MAX_3 needs two hidden layers.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "To prove our main result, it suffices to prove the inclusion MAX_n ∈ ReLU_{n,2}(Q)."
+  },
+  {
+   "letter": "correspond",
+   "pairs": [
+    [
+     "n2",
+     "n3"
+    ],
+    [
+     "n4",
+     "n7"
+    ]
+   ],
+   "because": "computing functions with MAX_2 networks and building formal Minkowski differences of polytopes; Lemma 21's two sums agree pointwise."
+  },
+  {
+   "letter": "story",
+   "from": "n3",
+   "to": "n4",
+   "because": "Both of the constructions we describe use a particular class of two-layer components we call paramids."
+  },
+  {
+   "letter": "fork",
+   "from": "n4",
+   "to": [
+    "n5",
+    "n7"
+   ],
+   "because": "The first is abstract and uses the language of homological algebra. The second is concrete."
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "We now want to fill x′, but in general it is not true that x′ satisfies the augmentation condition."
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8",
+   "because": "evaluated by viewing the coordinates of y other than y_v as steps of a walk"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n6",
+    "n8"
+   ],
+   "to": "n10",
+   "because": "ρ(y) = Δ^{n+1}; h_Δ = (−1)^n/n! Σ h_{K_{v,π,M}} + R."
+  },
+  {
+   "letter": "return",
+   "from": "n10",
+   "to": "n2",
+   "because": "every lower dimensional function is reducible to MAX_n, which we already know how to compute."
+  },
+  {
+   "letter": "story",
+   "from": "n10",
+   "to": "n12",
+   "because": "Our main result is that the entire depth hierarchy collapses to the second level."
+  },
+  {
+   "letter": "return",
+   "from": "n12",
+   "to": "n1",
+   "because": "For all n ≥ 1 and any field R ⊆ R containing Q, CPWL_n(R) = ReLU_{n,2}(R)."
+  },
+  {
+   "letter": "aside",
+   "of": "n1",
+   "by": [
+    "n9"
+   ],
+   "because": "conjectured that the length of the chain is exactly ⌈log₂(n+1)⌉ … They proved that MAX_5 ∈ ReLU_{5,2}."
+  },
+  {
+   "letter": "aside",
+   "of": "n10",
+   "by": [
+    "n11"
+   ],
+   "because": "the resulting identity of indicator functions translates to an identity of support functions"
+  },
+  {
+   "letter": "hole",
+   "between": [
+    "n6",
+    "n8"
+   ],
+   "says": "The two branches' cancellation devices — a dilation by 2 in one, inclusion–exclusion in the other — play the same role, and the writing never sets them side by side.",
+   "because": "x'' = 2^{n−1}x' − λx' … can be filled; inclusion–exclusion cancels all walks except the thermostat ones."
+  }
+ ],
+ "glance": "A chain of inclusions narrows to one function, MAX_n, which the paper reads twice — once as a polytope whose boundary must be filled, once as a simplex cut into sign regions — and both readings meet at a signed sum of paramids whose remainder is the same problem one size smaller, closing the opening chain at two layers."
+}

@@ -1,0 +1,112 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Nuclear-survival Internet myth",
+   "says": "Internet was designed to survive nuclear attack",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "ARPANET resource-sharing reality",
+   "says": "ARPANET connected researchers to share expensive computers remotely",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Baran RAND survivable network",
+   "says": "RAND proposed survivable packet network for Air Force command, rejected",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "1991 Network World first conflation",
+   "says": "First printed source conflates Baran's proposal with ARPANET",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "1992-1995 narrative spread",
+   "says": "Books and media repeat bomb and nuclear origin claims",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Evidence-supported separate histories",
+   "says": "Documents show RAND and ARPANET had different goals",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Why myth persists",
+   "says": "Cold War context and memorable stories keep myth alive",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "2022 Reddit persistence check",
+   "says": "Reddit comments still often affirm the nuclear-survival myth",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "versus",
+   "a": "n1",
+   "b": "n2",
+   "because": "designed to withstand a nuclear attack / share expensive or scarce computing resources"
+  },
+  {
+   "letter": "story",
+   "from": "n4",
+   "to": "n5",
+   "because": "The first instance of the misattribution / second generation references start to pop up"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n6",
+   "because": "This story has serious sticking power / I believe this is what has direct evidence"
+  },
+  {
+   "letter": "axis",
+   "at": [
+    {
+     "node": "n4",
+     "when": "1991"
+    },
+    {
+     "node": "n5",
+     "when": "1992-1995"
+    },
+    {
+     "node": "n8",
+     "when": "2022"
+    }
+   ]
+  },
+  {
+   "letter": "aside",
+   "of": "n1",
+   "by": [
+    "n3"
+   ],
+   "because": "the government commissioned a public net based on Baran's research (my note: false)"
+  },
+  {
+   "letter": "aside",
+   "of": "n6",
+   "by": [
+    "n7"
+   ],
+   "because": "Like good conspiracy theories, there's related truths that make the core message believable"
+  },
+  {
+   "letter": "return",
+   "from": "n8",
+   "to": "n1",
+   "because": "about 1/6 affirm the nuclear narrative / Is any of this true?"
+  }
+ ],
+ "glance": "A versus between myth and reality, threaded by a chronological story of the error's spread and refutation, with asides naming the source of confusion and looping back to confirm the myth's persistence."
+}

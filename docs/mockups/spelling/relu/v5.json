@@ -1,0 +1,180 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Two proofs of MAX_n",
+   "says": "We provide two proofs of the inclusion MAX_n in relu_class_{n,2}.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "Homological algebra proof",
+   "says": "uses the language of homological algebra",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "Direct combinatorial proof",
+   "says": "based on exact combinatorial cancellations",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "Depth hierarchy collapse",
+   "says": "CPWL_n(R)=relu_class_{n,2}(R) for all n.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "MAX_n suffices",
+   "says": "MAX_n in relu_class_{n,2} suffices for CPWL_n = relu_class_{n,2}.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "Network-polytope duality",
+   "says": "Computing MAX_{n+1} is equivalent to building the n-dimensional simplex.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "Paramid",
+   "says": "convex hull of an apex and a parallelepiped",
+   "outside": false
+  },
+  {
+   "id": "n8",
+   "name": "Paramids span two-layer computations",
+   "says": "relu_class_{n,2} is spanned by support functions of paramids",
+   "outside": false
+  },
+  {
+   "id": "n9",
+   "name": "Top injectivity",
+   "says": "the top differential d:P_n^n -> P_{n-1}^n is injective",
+   "outside": false
+  },
+  {
+   "id": "n10",
+   "name": "Parallelepiped coning and augmentation",
+   "says": "rho commutes with boundary maps; any cycle with the augmentation condition is a boundary",
+   "outside": false
+  },
+  {
+   "id": "n11",
+   "name": "Sign-region subdivision",
+   "says": "subdivision of the dilated and translated simplex into polytopes P_A",
+   "outside": false
+  },
+  {
+   "id": "n12",
+   "name": "Thermostat cancellation",
+   "says": "inclusion-exclusion cancels all walks except the thermostat walks",
+   "outside": false
+  },
+  {
+   "id": "n13",
+   "name": "Valuation transfer",
+   "says": "identity of indicator functions translates to an identity of support functions",
+   "outside": false
+  },
+  {
+   "id": "n14",
+   "name": "Induction via lower-dimensional remainders",
+   "says": "leftover terms are support functions of lower-dimensional polytopes",
+   "outside": false
+  },
+  {
+   "id": "n15",
+   "name": "Paramid support formula",
+   "says": "MAX2(<gamma,x>, sum MAX2(<a_i,x>,<b_i,x>))",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "fork",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n3"
+   ],
+   "because": "We provide two proofs of the inclusion."
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n2",
+    "n3"
+   ],
+   "to": "n5",
+   "because": "homological algebra proof and combinatorial cancellations prove MAX_n"
+  },
+  {
+   "letter": "story",
+   "from": "n5",
+   "to": "n4",
+   "because": "Our main result is that the entire depth hierarchy collapses to the second level"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n5",
+   "because": "equivalent to building the n-dimensional simplex"
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7",
+   "because": "Both of the constructions we describe use a particular class of two-layer components we call paramids."
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8",
+   "because": "spanned by support functions of paramids"
+  },
+  {
+   "letter": "steps",
+   "of": "n2",
+   "steps": [
+    "n10",
+    "n9",
+    "n14"
+   ],
+   "because": "We start with a chain of parallelepipeds"
+  },
+  {
+   "letter": "steps",
+   "of": "n3",
+   "steps": [
+    "n11",
+    "n12",
+    "n13",
+    "n14"
+   ],
+   "because": "The first step is a subdivision"
+  },
+  {
+   "letter": "return",
+   "from": "n14",
+   "to": "n5",
+   "because": "which we already know how to compute"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n14",
+   "because": "then we actually obtained"
+  },
+  {
+   "letter": "describe",
+   "of": "n7",
+   "by": [
+    "n15"
+   ],
+   "because": "support function of a paramid is thus of the form"
+  }
+ ],
+ "glance": "Two proof routes: homological filling and combinatorial cancellation both build the simplex from paramids, and induction collapses the depth hierarchy to two ReLU layers."
+}

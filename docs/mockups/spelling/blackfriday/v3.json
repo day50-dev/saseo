@@ -1,0 +1,98 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "capitalist cabal raises mercenary",
+   "says": "A 1700s capitalist cabal raises a mercenary to raid feudal lords' coffers.",
+   "outside": false
+  },
+  {
+   "id": "n2",
+   "name": "plunder and bargain sale",
+   "says": "They raid castles, plunder valuables, and sell them cheap in the square, causing a buying frenzy.",
+   "outside": false
+  },
+  {
+   "id": "n3",
+   "name": "feudal lords fight back",
+   "says": "Incensed feudal lords use musket-armed militia against the mercenary's blunderbusses.",
+   "outside": false
+  },
+  {
+   "id": "n4",
+   "name": "streets black with soot",
+   "says": "The battle makes the streets black with soot and gunpowder.",
+   "outside": false
+  },
+  {
+   "id": "n5",
+   "name": "townspeople flee with new goods",
+   "says": "Townspeople flee in cheap Prussian silk and Ming chinaware, shouting a frugality slogan.",
+   "outside": false
+  },
+  {
+   "id": "n6",
+   "name": "capitalists escape and town is upended",
+   "says": "Capitalists escape, townspeople enjoy new things, the town is upended, and feudal lords see the writing on the wall.",
+   "outside": false
+  },
+  {
+   "id": "n7",
+   "name": "first Black Friday",
+   "says": "The whole event is named the first Black Friday.",
+   "outside": false
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n2",
+   "because": "raised a mercenary to raid"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n3",
+   "because": "feudal lords were incensed"
+  },
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n6",
+   "because": "The capitalists made off like bandits"
+  },
+  {
+   "letter": "fork",
+   "from": "n3",
+   "to": [
+    "n4",
+    "n5"
+   ],
+   "because": "causing the streets to become black with soot and gunpowder. The townspeople fled"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n4",
+    "n5"
+   ],
+   "to": "n6",
+   "because": "fled; made off; the town was upended and covered in soot"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6"
+   ],
+   "to": "n7",
+   "because": "This was the first Black Friday"
+  }
+ ],
+ "glance": "A raid-and-sale chain branches into battle, flight, and escape, then all parts combine into the named first Black Friday."
+}

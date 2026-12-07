@@ -1,0 +1,28 @@
+Pascarella (direct, 20 s)
+Glance: A parallel narrative of a self-taught woman's practical innovation and a prince's political awakening converging in a debate on governance, ending in mutual respect rather than romance.
+Letters used: story 8, aside 1, versus 1
+
+Nodes:
+  [Cinderella's Autodidacticism] Self-taught by candlelight, working as a merchant, hearing of revolutions.
+  [Telescope Construction] Studies Islamic astronomy, convinces carpenter to build a telescope.
+  [Strategic Trading] Uses telescope to see ships, trades ahead of arrival.
+  [Prince's Disillusionment] Rebuffed by illiterate noblewoman, realizes women are held back.
+  [Hilltop Encounter] Prince meets Cinderella and scholar while she studies Euclid.
+  [Jupiter Spot Revelation] Cinderella identifies a spot on Jupiter using the device.
+  [Political Interrogation] Prince probes her views on republics and monarchy.
+  [Cinderella's Critique] Argues republics risk merchant control and loss of social spirit.
+  [Prince's Concession] Proposes a library instead of a castle, invites her to palace.
+  [Scholar's Aside] Notes she is unmarried and prefers it; Prince agrees.
+  [Successful Trade] Cinderella returns with gold, having traded early.
+
+Spelling:
+  [Cinderella's Autodidacticism] ⇒ [Telescope Construction]
+  [Telescope Construction] ⇒ [Strategic Trading]
+  [Prince's Disillusionment] ⇒ [Hilltop Encounter]
+  [Hilltop Encounter] ⇒ [Jupiter Spot Revelation]
+  [Jupiter Spot Revelation] ⇒ [Political Interrogation]
+  [Political Interrogation] ⇒ [Cinderella's Critique]
+  [Cinderella's Critique] ⇒ [Prince's Concession]
+  [Prince's Concession] ⤷ [Scholar's Aside]
+  [Prince's Concession] ⇒ [Successful Trade]
+  [Political Interrogation] vs [Cinderella's Critique]
