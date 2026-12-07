@@ -1,0 +1,184 @@
+{
+ "groups": [
+  {
+   "id": "g1",
+   "name": "Publication metadata",
+   "says": "Title, author, journal, and access details for the paper.",
+   "members": [
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "u5",
+    "u6",
+    "u7",
+    "u8",
+    "u9",
+    "u10",
+    "u11"
+   ],
+   "around": true
+  },
+  {
+   "id": "g2",
+   "name": "The Virgin archetype",
+   "says": "Defining the Virgin ideal and analyzing Amaranta and Férula as examples.",
+   "members": [
+    "u14",
+    "u15",
+    "u17",
+    "u18",
+    "u19",
+    "u20",
+    "u21",
+    "u22",
+    "u23",
+    "u24",
+    "u25",
+    "u26",
+    "u27",
+    "u52",
+    "u53",
+    "u54"
+   ]
+  },
+  {
+   "id": "g3",
+   "name": "The Mother archetype",
+   "says": "Defining Marianismo and analyzing Ursula and Clara as maternal figures.",
+   "members": [
+    "u28",
+    "u29",
+    "u30",
+    "u31",
+    "u32",
+    "u33",
+    "u34",
+    "u35",
+    "u36",
+    "u37"
+   ]
+  },
+  {
+   "id": "g4",
+   "name": "The Whore archetype",
+   "says": "Defining the Whore category and analyzing Pilar and Transito.",
+   "members": [
+    "u16",
+    "u38",
+    "u39",
+    "u40",
+    "u41",
+    "u42",
+    "u43",
+    "u44",
+    "u45",
+    "u46",
+    "u47"
+   ]
+  },
+  {
+   "id": "g5",
+   "name": "Conclusion",
+   "says": "Summarizing how Allende challenges rigid female archetypes.",
+   "members": [
+    "u48",
+    "u49",
+    "u50"
+   ]
+  },
+  {
+   "id": "g6",
+   "name": "References and notes",
+   "says": "Source quotations, bibliography, and author acknowledgments.",
+   "members": [
+    "u12",
+    "u13",
+    "u51",
+    "u55",
+    "u56",
+    "u57",
+    "u58",
+    "u59",
+    "u60",
+    "u61"
+   ],
+   "around": true
+  }
+ ],
+ "unassigned": [],
+ "audit": {
+  "agree": 52,
+  "of": 61,
+  "disagree": [
+   {
+    "unit": "u1",
+    "in": "g1",
+    "nearer": "g6"
+   },
+   {
+    "unit": "u11",
+    "in": "g1",
+    "nearer": "g6"
+   },
+   {
+    "unit": "u14",
+    "in": "g2",
+    "nearer": "g6"
+   },
+   {
+    "unit": "u15",
+    "in": "g2",
+    "nearer": "g3"
+   },
+   {
+    "unit": "u54",
+    "in": "g2",
+    "nearer": "g3"
+   },
+   {
+    "unit": "u42",
+    "in": "g4",
+    "nearer": "g3"
+   },
+   {
+    "unit": "u47",
+    "in": "g4",
+    "nearer": "g1"
+   },
+   {
+    "unit": "u13",
+    "in": "g6",
+    "nearer": "g4"
+   },
+   {
+    "unit": "u51",
+    "in": "g6",
+    "nearer": "g2"
+   }
+  ],
+  "sectionsPerGroup": {
+   "g1": [
+    "opening"
+   ],
+   "g2": [
+    "opening",
+    "11. El cariño que Férula sentía por su cuñada se transformó en",
+    "13. Usted no conoce los pensamientos que pueden haber en"
+   ],
+   "g3": [
+    "opening"
+   ],
+   "g4": [
+    "opening"
+   ],
+   "g5": [
+    "opening"
+   ],
+   "g6": [
+    "opening",
+    "20. Ayudada por Santa Sofía de la Piedad había dado un nuevo"
+   ]
+  }
+ }
+}

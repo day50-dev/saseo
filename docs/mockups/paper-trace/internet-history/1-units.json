@@ -1,0 +1,2342 @@
+[
+ {
+  "id": "u1",
+  "paras": [
+   1
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "You've probably heard the story of how the Internet was designed to withstand a nuclear attack. It usually goes \"DARPA was doing cold war planning and was eager for a distributed resilient command-and-contro\"… actually let's hear Professor Rob Larson, author of Bit Tyrants: The Political Economy of Silicon Valley, give it on Oct 18, 2022:",
+  "names": []
+ },
+ {
+  "id": "u2",
+  "paras": [
+   2
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "Is any of this true?",
+  "names": []
+ },
+ {
+  "id": "u3",
+  "paras": [
+   3
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "Apparently, the Internet is from \"back in the 1980s\", was called DARPAnet and was built to defend against a nuclear attack.",
+  "names": []
+ },
+ {
+  "id": "u4",
+  "paras": [
+   4
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "Is that true? Let's find out.",
+  "names": []
+ },
+ {
+  "id": "u5",
+  "paras": [
+   5
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "This is the story of the various histories of the Internet, where they came from and which ones are real.",
+  "names": []
+ },
+ {
+  "id": "u6",
+  "paras": [
+   6
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "The early Internet didn't look like the mountainside NORAD bunkers you see in movies. Instead it was computers sitting in normal offices in university buildings without any backup power, fortification, security (network or physical) and no connections to military communication. Designed for World War 3? The children in \"Duck and Cover\" from 1951 had a better chance of surviving.",
+  "names": []
+ },
+ {
+  "id": "u7",
+  "paras": [
+   7
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "The \"Computing on Doomsday\" story is disputed by people who did the actual designing of the Internet and an older network, ARPANET.\\(^{1}\\)",
+  "names": []
+ },
+ {
+  "id": "u8",
+  "paras": [
+   8
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "In texts giving Internet history a serious treatment, such as the 1996 “Where Wizards Stay Up Late - The Origin of the Internet” you can search the word “nuclear” and come up with passages like:",
+  "names": []
+ },
+ {
+  "id": "u9",
+  "paras": [
+   9
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "Bob Taylor… was also on a personal mission to correct an inaccuracy of long standing. Rumors had persisted for years that the ARPANET had been built to protect national security in the face of a nuclear attack. It was a myth that had gone unchallenged long enough to become widely accepted as fact.",
+  "names": []
+ },
+ {
+  "id": "u10",
+  "paras": [
+   10
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "and:",
+  "names": []
+ },
+ {
+  "id": "u11",
+  "paras": [
+   11
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "Lately, the mainstream press had picked up the grim myth of a nuclear survival scenario and had presented it as an established truth. When TIME magazine committed the error, Taylor wrote a letter to the editor, but the magazine didn’t print it. The effort to set the record straight was like chasing the wind",
+  "names": []
+ },
+ {
+  "id": "u12",
+  "paras": [
+   12
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "Here’s Vint Cerf, one of the key architects of the Internet, in July 2022 still trying to correct things. Apparently, the \"Networking for the Post-Apocalypse\" story has gotten out of hand and people who were there have been trying to politely fix things in vain for decades.",
+  "names": []
+ },
+ {
+  "id": "u13",
+  "paras": [
+   13
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "It's understandable how it could spread. Military communications during Nuclear War makes a more memorable story than designing a way to remote access what would become the first massively parallel computer, the ILLIAC IV. The funding and motivation for building ARPANET was partially to get this computer, once built, to be \"online\" in order to justify the cost of building it. This way more scientists could use the expensive machine.\\(^{2}\\)",
+  "names": []
+ },
+ {
+  "id": "u14",
+  "paras": [
+   14
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "See you glazed over that. I know it. Isn’t bringing the mainframe to the battlefield more sexy? That’s from June 2022.",
+  "names": []
+ },
+ {
+  "id": "u15",
+  "paras": [
+   15
+  ],
+  "section": "(Note: The print version has videos and some artwork removed. Hyperlinks are numbered like so [L##] with a corresponding list at the end)",
+  "page": 0,
+  "text": "To find out where this story comes from we're going back to when hard drives were measured in megabytes and colorful floppies arrived in your mail promising you 100 free hours online.",
+  "names": []
+ },
+ {
+  "id": "u16",
+  "paras": [
+   17
+  ],
+  "section": "The origin of the origin myth",
+  "page": 0,
+  "text": "That's not a typo. We're trying to find out when the folklore began; the history of this \"History of the Internet\".",
+  "names": []
+ },
+ {
+  "id": "u17",
+  "paras": [
+   18
+  ],
+  "section": "The origin of the origin myth",
+  "page": 0,
+  "text": "Prior to 1991 there is no history narrative which has the nuclear origin story so let's look at what came before.\\(^{3}\\)",
+  "names": []
+ },
+ {
+  "id": "u18",
+  "paras": [
+   19
+  ],
+  "section": "The origin of the origin myth",
+  "page": 0,
+  "text": "Back then, the stories more closely resembled the one Cerf and Taylor of the ARPANET project advocate for. In April 1988 for instance, Sharon Fisher\\(^{4}\\) in Infoworld says:",
+  "names": []
+ },
+ {
+  "id": "u19",
+  "paras": [
+   20
+  ],
+  "section": "The origin of the origin myth",
+  "page": 0,
+  "text": "The network was originally set up for universities and research organizations to exchange information efficiently.",
+  "names": []
+ },
+ {
+  "id": "u20",
+  "paras": [
+   21
+  ],
+  "section": "The origin of the origin myth",
+  "page": 0,
+  "text": "DARPA, the organization that funded the development of ARPANET in the 1960s (The \"D\" was added to ARPA in 1972) has a similar story in “DARPA Technical Accomplishments”, from 1990. ARPANET is in the “Information Processing” section claiming it's part of a larger “batch-processing” to “time-sharing” revolution (more about this later). From section 20-1:",
+  "names": []
+ },
+ {
+  "id": "u21",
+  "paras": [
+   22
+  ],
+  "section": "The origin of the origin myth",
+  "page": 0,
+  "text": "After time sharing had been demonstrated and its impact began to be widespread in the mid 1960’s, the next logical step in this program was the linking of computers and terminals by communications networks, so that computer capabilities, programs and file resources could be accessed readily and shared remotely. The mainstream of ARPANET development involved individuals and institutions in the computer research communities which were supported by the growing ARPA IPTO program.",
+  "names": []
+ },
+ {
+  "id": "u22",
+  "paras": [
+   23
+  ],
+  "section": "The origin of the origin myth",
+  "page": 0,
+  "text": "So what happened? We're going to set our Wayback machine to 1991 to find out. But first, homework!",
+  "names": []
+ },
+ {
+  "id": "u23",
+  "paras": [
+   25
+  ],
+  "section": "The origin of the origin myth › Common Knowledge or \"Come on! Knowledge!\"",
+  "page": 0,
+  "text": "Before we continue we need a headache-inducing distinction between \"common knowledge or wisdom\" and \"general knowledge\". Common knowledge is specific to a community and general knowledge is not. For instance, cultural customs are common knowledge.",
+  "names": []
+ },
+ {
+  "id": "u24",
+  "paras": [
+   26
+  ],
+  "section": "The origin of the origin myth › Common Knowledge or \"Come on! Knowledge!\"",
+  "page": 0,
+  "text": "This difference is important. If you meet a foreigner, you'll likely tell them about regional laws or customs. You don't need to cite anything or know the history to be correct. It's not general knowledge because you also presume the foreigner doesn't know it.",
+  "names": []
+ },
+ {
+  "id": "u25",
+  "paras": [
+   27
+  ],
+  "section": "The origin of the origin myth › Common Knowledge or \"Come on! Knowledge!\"",
+  "page": 0,
+  "text": "In our context, common knowledge is a statement which can be falsified and verified wherein the one who states feels an obligation to share the information but doesn't feel an obligation to falsify or verify the statement or provide a mechanism for others to do so. In more coarse language, these are facts that go uncited.",
+  "names": []
+ },
+ {
+  "id": "u26",
+  "paras": [
+   28
+  ],
+  "section": "The origin of the origin myth › Common Knowledge or \"Come on! Knowledge!\"",
+  "page": 0,
+  "text": "You may notice there is a requisite of commonality for common knowledge. When trying to figure out narrative histories, whether someone cites a passage or not is a forensic tool of how common they considered the knowledge. Generally speaking, presuming good intent, the more careful a narration is, the more likely we are to an early version of it. This is of course a statistical and not anecdotal statement.",
+  "names": []
+ },
+ {
+  "id": "u27",
+  "paras": [
+   29
+  ],
+  "section": "The origin of the origin myth › Common Knowledge or \"Come on! Knowledge!\"",
+  "page": 0,
+  "text": "Alright, good homework. You get an A+. Let's continue.",
+  "names": []
+ },
+ {
+  "id": "u28",
+  "paras": [
+   31
+  ],
+  "section": "The origin of the origin myth › 1991: Network World Vol.8-33 P65§12. It Begins.",
+  "page": 0,
+  "text": "The first instance\\(^{5}\\) of the misattribution is both a victim of how chronology works and slight journalistic error. The August 19, 1991 issue of Network World has a biography on someone who will be important in our story, Paul Baran. It’s a long passage. I snipped the relevant parts below:",
+  "names": []
+ },
+ {
+  "id": "u29",
+  "paras": [
+   32
+  ],
+  "section": "The origin of the origin myth › 1991: Network World Vol.8-33 P65§12. It Begins.",
+  "page": 0,
+  "text": "… questions were being asked regarding the U.S.’s ability to survive a pre-emptive nuclear attack with enough of its military capability intact … Baran and his RAND colleagues decided to keep the packet-switching research unclassified… After delays caused by political issues, the government commissioned a public net based on Baran’s research (my note: false). In 1969, the Defense Advanced Research Projects Agency completed the first packet switched net, dubbed ARPANET.",
+  "names": []
+ },
+ {
+  "id": "u30",
+  "paras": [
+   33
+  ],
+  "section": "The origin of the origin myth › 1991: Network World Vol.8-33 P65§12. It Begins.",
+  "page": 0,
+  "text": "This is the correct timeline, but not the correct chain of events. It’s not the last time that mistake will be made.",
+  "names": []
+ },
+ {
+  "id": "u31",
+  "paras": [
+   34
+  ],
+  "section": "The origin of the origin myth › 1991: Network World Vol.8-33 P65§12. It Begins.",
+  "page": 0,
+  "text": "This passage is buried right near the end of the magazine, after the small back-of-the issue black and white ads. But this is 1991, 13 days after Tim Berners-Lee announced the WorldWideWeb. Who cares about the Internet except for a bunch of nerds and weirdos? I'm sure it will continue to be obscure and irrelevant!",
+  "names": []
+ },
+ {
+  "id": "u32",
+  "paras": [
+   35
+  ],
+  "section": "The origin of the origin myth › 1991: Network World Vol.8-33 P65§12. It Begins.",
+  "page": 0,
+  "text": "Let's move on to 1992.",
+  "names": []
+ },
+ {
+  "id": "u33",
+  "paras": [
+   37
+  ],
+  "section": "The origin of the origin myth › 1992: The Inter-what?!",
+  "page": 0,
+  "text": "So apparently the Internet is becoming a big deal. The first prominent and more direct \"Internet was designed to survive bombs\" connection is in “The Whole Internet User’s Guide & Catalog” from September 1992 by Ed Krol. This is one of those books that’s so successful he came back to pen two sequels. Amazon even sells a Japanese version. Here, near the beginning of the book, we get our narrative. However, instead of “nuclear” it’s an unspecified “bomb attack”:",
+  "names": []
+ },
+ {
+  "id": "u34",
+  "paras": [
+   38
+  ],
+  "section": "The origin of the origin myth › 1992: The Inter-what?!",
+  "page": 0,
+  "text": "![An image of the first page of the book. The important text is 'research about how to build networks that could withstand partial outages (like bomb attacks) and still function'](https://siliconfolklore.com/internet-history/first-reference.png)",
+  "names": []
+ },
+ {
+  "id": "u35",
+  "paras": [
+   39
+  ],
+  "section": "The origin of the origin myth › 1992: The Inter-what?!",
+  "page": 0,
+  "text": "Figure 1. Is this the beginning?",
+  "names": []
+ },
+ {
+  "id": "u36",
+  "paras": [
+   40
+  ],
+  "section": "The origin of the origin myth › 1992: The Inter-what?!",
+  "page": 0,
+  "text": "This is an honest error connecting a project that didn’t get approved, the bomb resilient network Paul Baran proposed to the Air Force, with the ARPA Network project (more on both of these later). Specifically this is referring to what Baran called hot-potato routing in 1964.",
+  "names": []
+ },
+ {
+  "id": "u37",
+  "paras": [
+   41
+  ],
+  "section": "The origin of the origin myth › 1992: The Inter-what?!",
+  "page": 0,
+  "text": "Without knowing the individuals involved in each project it is understandable to assume they are connected; that a later effort was a result of an earlier effort as opposed to an independent one.",
+  "names": []
+ },
+ {
+  "id": "u38",
+  "paras": [
+   42
+  ],
+  "section": "The origin of the origin myth › 1992: The Inter-what?!",
+  "page": 0,
+  "text": "The ARPA narrative continues to persist as well such as in the 1992 “DNS and BIND in a nutshell” by Paul Albitz and Cricket Liu:",
+  "names": []
+ },
+ {
+  "id": "u39",
+  "paras": [
+   43
+  ],
+  "section": "The origin of the origin myth › 1992: The Inter-what?!",
+  "page": 0,
+  "text": "The original goal of the ARPANET was to allow government contractors to share expensive or scarce computing resources. (my note: time-sharing) From the beginning, however, users of the ARPANET also used the network for collaboration. This collaboration ranged from sharing files and software and exchanging electronic mail - to joint development and research using shared remote computers.",
+  "names": []
+ },
+ {
+  "id": "u40",
+  "paras": [
+   44
+  ],
+  "section": "The origin of the origin myth › 1992: The Inter-what?!",
+  "page": 0,
+  "text": "Looks like there's now two fairly incompatible stories. Well I'm sure this will be tidied right up. Hold on, I heard from the future. Apparently no, it's just a bigger mess.",
+  "names": []
+ },
+ {
+  "id": "u41",
+  "paras": [
+   46
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "By 1993, second generation references start to pop up. For instance, \"The Internet for Dummies\", in a section written by John Levine elaborates multiple narratives including from Ed Krol's 1992 work down to oddly specific details:",
+  "names": []
+ },
+ {
+  "id": "u42",
+  "paras": [
+   47
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "![Two screenshots comparing an almost identical passage between the two books. The text is 'these days backhoes cutting cables are more of a threat' compared with 'an errant backhoe cutting a cable is just as much of a threat'](https://siliconfolklore.com/internet-history/inet-for-dummies.jpg)",
+  "names": []
+ },
+ {
+  "id": "u43",
+  "paras": [
+   48
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Figure 2. “The Whole Internet User’s Guide & Catalog”, 1992 versus \"Internet for Dummies\", 1993.",
+  "names": []
+ },
+ {
+  "id": "u44",
+  "paras": [
+   49
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "(Note: John Levine responded to and disputed this section. Please see the note below for more information.)",
+  "names": []
+ },
+ {
+  "id": "u45",
+  "paras": [
+   50
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "The generic bomb gets an upgrade in what was at the time, a best-seller, the 1993 text, “The Internet Navigator” by Paul Gilster which, on page 14 says in an uncited passage:",
+  "names": []
+ },
+ {
+  "id": "u46",
+  "paras": [
+   51
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "The ARPANET was a network connecting university, military, and defense contractors; it was established to aid researchers in the process of sharing information, and not coincidentally to study how communications could be maintained in the event of nuclear attack.",
+  "names": []
+ },
+ {
+  "id": "u47",
+  "paras": [
+   52
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Ladies and gentlemen, we’ve gone nuclear.",
+  "names": []
+ },
+ {
+  "id": "u48",
+  "paras": [
+   53
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Also, notably, in February of 1993, the science fiction author Bruce Sterling writes perhaps the most compelling narrative fixture of what becomes a later source. This text was shared around USENET throughout 1993. USENET was in practice, social networking over email.",
+  "names": []
+ },
+ {
+  "id": "u49",
+  "paras": [
+   54
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "In it there’s a clean narrative line that’s drawn between Paul Baran and ARPANET. It’s a long passage so some cutting was done:",
+  "names": []
+ },
+ {
+  "id": "u50",
+  "paras": [
+   55
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "…the RAND Corporation, America’s foremost Cold War think-tank, faced a strange strategic problem. How could the US authorities successfully communicate after a nuclear war?",
+  "names": []
+ },
+ {
+  "id": "u51",
+  "paras": [
+   56
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Postnuclear America would need a command-and-control network, linked from city to city, state to state, base to base. But no matter how thoroughly that network was armored or protected, its switches and wiring would always be vulnerable to the impact of atomic bombs. A nuclear attack would reduce any conceivable network to tatters. …",
+  "names": []
+ },
+ {
+  "id": "u52",
+  "paras": [
+   57
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "RAND mulled over this grim puzzle in deep military secrecy, and arrived at a daring solution. The RAND proposal (the brainchild of RAND staffer Paul Baran) was made public in 1964. In the first place, the network would have no central authority. Furthermore, it would be designed from the beginning to operate while in tatters. …",
+  "names": []
+ },
+ {
+  "id": "u53",
+  "paras": [
+   58
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "During the 60s, this intriguing concept of a decentralized, blastproof, packet-switching network was kicked around by RAND, MIT and UCLA. The National Physical Laboratory in Great Britain set up the first test network on these principles in 1968. (my note: this is the transition) Shortly afterward, the Pentagon’s Advanced Research Projects Agency decided to fund a larger, more ambitious project in the USA. The nodes of the network were to be high-speed supercomputers (or what passed for supercomputers at the time). These were rare and valuable machines which were in real need of good solid networking, for the sake of national research-and-development projects.",
+  "names": []
+ },
+ {
+  "id": "u54",
+  "paras": [
+   59
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Look how smooth that is with the phrase \"Shortly afterward\". He's not exactly saying they're explicitly connected, just that's the chronology. Someone misreading this as a claim of attribution probably can't be faulted.",
+  "names": []
+ },
+ {
+  "id": "u55",
+  "paras": [
+   60
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "This connection can be found in other texts such as 1994’s “The Internet Connection: System Connectivity and Configuration” where the author, John Quarterman states without citation (going back to our \"common knowledge\" definition above) in a section titled “Surviving a Nuclear War” a very similar passage he stated in a 1993 text co-authored with Smoot Carl-Mitchell†, “Practical Internetworking with TCP/IP and Unix”:",
+  "names": []
+ },
+ {
+  "id": "u56",
+  "paras": [
+   61
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "![Another split image demonstrating an almost identical passage between two books. The passage reads 'The ARPANET was a direct product of the Cold War. ARPA itself was formed in response to the launching of the Sputnik satellite by the Soviet Union in 1957. It was intended to ensure the US got ahead in military research and stayed there. As DoD urgently wanted military command and control networks that could survive a nuclear war...'](https://siliconfolklore.com/internet-history/quarterman.png)",
+  "names": []
+ },
+ {
+  "id": "u57",
+  "paras": [
+   62
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Figure 3. Quite similar",
+  "names": []
+ },
+ {
+  "id": "u58",
+  "paras": [
+   63
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "It’s worth noting that John Quarterman might have had his mind changed on this. In an earlier, widely cited, 1990 text by him, \"The Matrix: Computer Networks and Conferencing Systems Worldwide\", he used a citation, suggesting we haven't entered a common knowledge phase, and told a much more ARPA history as follows:",
+  "names": []
+ },
+ {
+  "id": "u59",
+  "paras": [
+   64
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "In the beginning, ARPA…noticed that its contractors were tending to request the same resources (such as databases, powerful CPUs, and graphics facilities) and decided to develop a network among the contractors that would allow sharing such resources [Roberts 1974].",
+  "names": []
+ },
+ {
+  "id": "u60",
+  "paras": [
+   65
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Why didn’t he stick with that?",
+  "names": []
+ },
+ {
+  "id": "u61",
+  "paras": [
+   66
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Indeed, it looks like Quarterman had multiple tracks in his writing. For our purposes we can say there was one for a general audience and one with much more rigor (he claims this is a too primitive split see the full email dump below if interested). For instance, in the before August, 1993 more academic text with Susanne Wilhelm, \"UNIX, POSIX, and Open Systems: The Open Standards Puzzle\", the story given is:",
+  "names": []
+ },
+ {
+  "id": "u62",
+  "paras": [
+   67
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "…The ARPANET was created by DARPA as an experiment in and platform for research in packet switched networking.",
+  "names": []
+ },
+ {
+  "id": "u63",
+  "paras": [
+   68
+  ],
+  "section": "The origin of the origin myth › 1993: This thing's getting popular…",
+  "page": 0,
+  "text": "Regardless, the \"common knowledge\" narrative continues to evolve.",
+  "names": []
+ },
+ {
+  "id": "u64",
+  "paras": [
+   70
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "It's 1994! Along with GeoCitites, Lycos and CDNow, we get perhaps the first claim of a direct causal connection from INSCOM (Army Intelligence & Security Command) in March 1994 on page 10:",
+  "names": []
+ },
+ {
+  "id": "u65",
+  "paras": [
+   71
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "…says University of Pennsylvania Telecommunications Professor David Farber, “that the Internet is actually a cold war relic, designed in the 1960s as a decentralized military communications system capable of surviving a nuclear attack. The Internet, which has grown explosively ever since Hurricane Andrew in 1992, has now proved its usefulness for emergency action in the civilian world.”",
+  "names": []
+ },
+ {
+  "id": "u66",
+  "paras": [
+   72
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "There's that popular phrase \"capable of surviving a nuclear attack\" starting up. It's a good search term if you just feel like reading a mountainful of versions of this narrative. David Farber is not a nobody. Designer of predecessor networks such as CSNET, NSFNet, and NREN, he’s a Bell Labs, SDS and RAND Corporation alumni. That last one, RAND, will be more important in our story.",
+  "names": []
+ },
+ {
+  "id": "u67",
+  "paras": [
+   73
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "We also find the older narrative “ARPANET is an indirect consequence of nuclear war planning” starting to become \"common knowledge\" such as in “Japan’s Information Highway” from Nov 26, 1994, also uncited:",
+  "names": []
+ },
+ {
+  "id": "u68",
+  "paras": [
+   74
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "Spawned by a Pentagon doomsday scheme to keep US military computers operating in the event of a nuclear war, the Internet…",
+  "names": []
+ },
+ {
+  "id": "u69",
+  "paras": [
+   75
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "In all these claims the statement was ARPA was looking for a resilient network due to cold war politics with the risk of nuclear war playing somewhere in the background and the ARPANET came out of this dynamic.",
+  "names": []
+ },
+ {
+  "id": "u70",
+  "paras": [
+   76
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "Also by 1994 the ARPA people have started to hear the nuclear narrative a bit too much. In \"Network World\" from Aug 22, 1994 there's “Myth vs. Reality” inset from Leonard Kleinrock in an absolutely futile effort to try and dislodge things:",
+  "names": []
+ },
+ {
+  "id": "u71",
+  "paras": [
+   77
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "![The text of the image reads: Myth: ARPANET was conceived as a way to maintain government data communications after a nuclear war. Reality: ARPANET was conceived as a way to save money by getting government-funded researchers to share computers rather than each of them buying their own. Source: Leonard Kleinrock, UCLA](https://siliconfolklore.com/internet-history/myth-v-reality.jpg)",
+  "names": []
+ },
+ {
+  "id": "u72",
+  "paras": [
+   78
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "Figure 4. Sigh, we’re still trying to correct this",
+  "names": []
+ },
+ {
+  "id": "u73",
+  "paras": [
+   79
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "It was hopeless. Network World was the first source we found for spreading it to begin with.",
+  "names": []
+ },
+ {
+  "id": "u74",
+  "paras": [
+   80
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "While we're here, the article that was referenced in \"Where the Wizards Stay Up Late\" from the beginning is the lead for the July 25, 1994 issue of TIME Magazine\\(^{6}\\). Here's the now common story:",
+  "names": []
+ },
+ {
+  "id": "u75",
+  "paras": [
+   81
+  ],
+  "section": "The origin of the origin myth › 1994: The Cathedral Becomes a Bazaar",
+  "page": 0,
+  "text": "The Internet evolved from a computer system built 25 years ago by the Defense Department to enable academic and military researchers to continue to do government work even if part of the network were taken out in a nuclear attack. It eventually linked universities, government facilities and corporations around the world, and they all shared the costs and technical work of running the system.",
+  "names": []
+ },
+ {
+  "id": "u76",
+  "paras": [
+   83
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "1995! Let's log on to AOL and use the keyword MovieLink to find the screentimes for The Net with Sandra Bullock. Then we'll hop in the minivan and watch it at the mall!",
+  "names": []
+ },
+ {
+  "id": "u77",
+  "paras": [
+   84
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "By now the nuclear narrative has become \"common knowledge\" so people start making logical inferences from it in official documents such as the US Congressional Office of Technology Assessment's “Global Communications: Opportunities for Trade and Aid” from 1995, page 102:",
+  "names": []
+ },
+ {
+  "id": "u78",
+  "paras": [
+   85
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "…the desire for a computer network that would remain operational in the event that part of the network was destroyed by a nuclear explosion. The ARPANET therefore had no central control.",
+  "names": []
+ },
+ {
+  "id": "u79",
+  "paras": [
+   86
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "You even get hybrids combining multiple narrative strains. Watch it grow in the 1995 academic text, “Technology in The National Interest”:",
+  "names": []
+ },
+ {
+  "id": "u80",
+  "paras": [
+   87
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "war planners undertook and effort to ensure the survivability of America’s computing and communication capabilities in a nuclear first strike to preserve a credible U.S. retaliatory capability. From this initiative the first network, ARPANET, was established, allowing geographically separated researchers to share computer resources.",
+  "names": []
+ },
+ {
+  "id": "u81",
+  "paras": [
+   88
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "After that it was off to the races, such as in this 1995 text, \"VRML Browsing & Building Cyberspace: The Definitive Resource for VRML Technology\":",
+  "names": []
+ },
+ {
+  "id": "u82",
+  "paras": [
+   89
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "![The text of the image is 'To ARPAnet, nuclear war is no more than a bunch of routing errors that it could immediately correct'](https://siliconfolklore.com/internet-history/routing-errors.png)",
+  "names": []
+ },
+ {
+  "id": "u83",
+  "paras": [
+   90
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "Figure 5. What have we done?!",
+  "names": []
+ },
+ {
+  "id": "u84",
+  "paras": [
+   91
+  ],
+  "section": "The origin of the origin myth › 1995: The extended universe",
+  "page": 0,
+  "text": "This story has serious sticking power and other than for the people who actually built the Internet, nobody seems to have any desire to correct it.",
+  "names": []
+ },
+ {
+  "id": "u85",
+  "paras": [
+   93
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "The history narrative appears to be able to be clustered in three general camps:",
+  "names": []
+ },
+ {
+  "id": "u86",
+  "paras": [
+   94
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• ARPA: Documents bearing the ARPA name or people directly involved with the ARPANET project. (A)",
+  "names": []
+ },
+ {
+  "id": "u87",
+  "paras": [
+   95
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• Peers: Either scholars or people who worked on other networks. (P)",
+  "names": []
+ },
+ {
+  "id": "u88",
+  "paras": [
+   96
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• Outsiders: Those who are not in the first two groups but are what we called knowledge staters, such as reporters. They either credit members of either of the first two groups or nobody. (A\\(_{o}\\), P\\(_{o}\\), or N\\(_{o}\\)). Outsiders Nobody (N\\(_{o}\\)) is possibly equivalent to \"common knowledge\".",
+  "names": []
+ },
+ {
+  "id": "u89",
+  "paras": [
+   97
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "The narrative has been broken down into a number of story points and were arranged as chronologically as possible. The methodology can be found at the end.",
+  "names": []
+ },
+ {
+  "id": "u90",
+  "paras": [
+   98
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• Blue cells with a ✓ mean a claim was made. For instance, \"Paul Baran invented packet-switching at RAND which led to ARPAnet\".",
+  "names": []
+ },
+ {
+  "id": "u91",
+  "paras": [
+   99
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• Grey cells with a § sign means things were mentioned but not causally linked. For instance, \"Before ARPAnet, Paul Baran also had a packet-switching project at RAND\" would be \"sectional\" and not \"causal\".",
+  "names": []
+ },
+ {
+  "id": "u92",
+  "paras": [
+   100
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• Red cells with a ✗ mean a claim was refuted. For instance, \"ARPAnet's architecture was distinct from Paul Baran's and both groups say they're unrelated\".",
+  "names": []
+ },
+ {
+  "id": "u93",
+  "paras": [
+   101
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• Empty cells mean nothing either way was said.",
+  "names": []
+ },
+ {
+  "id": "u94",
+  "paras": [
+   102
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• Word count is the number of words dedicated to the telling of the narrative.",
+  "names": []
+ },
+ {
+  "id": "u95",
+  "paras": [
+   103
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• The \"faction\" is approximately where the narrative split is (see below).",
+  "names": []
+ },
+ {
+  "id": "u96",
+  "paras": [
+   104
+  ],
+  "section": "Narrative Survey",
+  "page": 0,
+  "text": "• The columns with the thicker border are ARPA faction narratives. They are additionally stylized to demonstrate a point made below.",
+  "names": []
+ },
+ {
+  "id": "u97",
+  "paras": [
+   106
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1988/04: Infoworld",
+  "names": []
+ },
+ {
+  "id": "u98",
+  "paras": [
+   107
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1990/01: Matrix",
+  "names": []
+ },
+ {
+  "id": "u99",
+  "paras": [
+   108
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1990/02: DARPA",
+  "names": []
+ },
+ {
+  "id": "u100",
+  "paras": [
+   109
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1990/09: NYT",
+  "names": []
+ },
+ {
+  "id": "u101",
+  "paras": [
+   110
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1991/08: Network World",
+  "names": []
+ },
+ {
+  "id": "u102",
+  "paras": [
+   111
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1991/09: Computer Magazine",
+  "names": []
+ },
+ {
+  "id": "u103",
+  "paras": [
+   112
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1992/09: Krol",
+  "names": []
+ },
+ {
+  "id": "u104",
+  "paras": [
+   113
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1992/10: DNS/BIND",
+  "names": []
+ },
+ {
+  "id": "u105",
+  "paras": [
+   114
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1993/02: Sterling",
+  "names": []
+ },
+ {
+  "id": "u106",
+  "paras": [
+   115
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1993/09: Gilster",
+  "names": []
+ },
+ {
+  "id": "u107",
+  "paras": [
+   116
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1993/11: The Internet For Dummies",
+  "names": []
+ },
+ {
+  "id": "u108",
+  "paras": [
+   117
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1994/02: Quarterman",
+  "names": []
+ },
+ {
+  "id": "u109",
+  "paras": [
+   118
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1994/03: INSCOM",
+  "names": []
+ },
+ {
+  "id": "u110",
+  "paras": [
+   119
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1994/07: The Internet Guide for New Users",
+  "names": []
+ },
+ {
+  "id": "u111",
+  "paras": [
+   120
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1994/07: Time",
+  "names": []
+ },
+ {
+  "id": "u112",
+  "paras": [
+   121
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1994/08: Network World",
+  "names": []
+ },
+ {
+  "id": "u113",
+  "paras": [
+   122
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1994/08: LA Times",
+  "names": []
+ },
+ {
+  "id": "u114",
+  "paras": [
+   123
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1995/??: Teach yourself the Internet in a Week",
+  "names": []
+ },
+ {
+  "id": "u115",
+  "paras": [
+   124
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1995/08: The Internet Show",
+  "names": []
+ },
+ {
+  "id": "u116",
+  "paras": [
+   125
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 1995/09: Global Communications",
+  "names": []
+ },
+ {
+  "id": "u117",
+  "paras": [
+   126
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "• 2022/02: Siliconfolklore.com",
+  "names": []
+ },
+ {
+  "id": "u118",
+  "paras": [
+   127
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Table 1. Narrative survey of 20 media from 1988-1995 + 1",
+  "names": []
+ },
+ {
+  "id": "u119",
+  "paras": [
+   128
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "1 2 3 4 5 6",
+  "names": []
+ },
+ {
+  "id": "u120",
+  "paras": [
+   129
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "RAND/Paul Baran ✗ § ✓ ✓ § ✗",
+  "names": []
+ },
+ {
+  "id": "u121",
+  "paras": [
+   130
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Bombs or Explosions ✓ ✓ ✓ ✓ §",
+  "names": []
+ },
+ {
+  "id": "u122",
+  "paras": [
+   131
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Nuclear Attack/War § ✓ ✓ ✓ ✓ ✓ ✓ ✗ ✓ ✓ ✓ §",
+  "names": []
+ },
+ {
+  "id": "u123",
+  "paras": [
+   132
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Not Central Due to War ✓ ✓ ✓ ✓ ✓ §",
+  "names": []
+ },
+ {
+  "id": "u124",
+  "paras": [
+   133
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Faction N\\(_{o}\\)\\(^{7}\\) P A A\\(_{o}\\) P\\(_{o}\\) N\\(_{o}\\) P\\(_{o}\\)?\\(^{8}\\) N\\(_{o}\\)\\(^{9}\\) P\\(_{o}\\)\\(^{10}\\) N\\(_{o}\\) N\\(_{o}\\) P P\\(_{o}\\) A\\(_{o}\\) P\\(_{o}\\)\\(^{11}\\) A\\(_{o}\\) A\\(_{o}\\) N\\(_{o}\\) N\\(_{o}\\)\\(^{12}\\) N\\(_{o}\\) P\\(_{o}\\)A\\(_{o}\\)",
+  "names": []
+ },
+ {
+  "id": "u125",
+  "paras": [
+   134
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Cost Cutting/Time-Sharing ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓",
+  "names": []
+ },
+ {
+  "id": "u126",
+  "paras": [
+   135
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Scientific Research ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓",
+  "names": []
+ },
+ {
+  "id": "u127",
+  "paras": [
+   136
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Collaborative by design ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓",
+  "names": []
+ },
+ {
+  "id": "u128",
+  "paras": [
+   137
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Collaborative by accident ✓ ✓ ✓ ✓ ✓",
+  "names": []
+ },
+ {
+  "id": "u129",
+  "paras": [
+   138
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Word Count 118 101 2050 316 200 136 60 86 683 110 168 91 24 388 228 42 520 53 96\\(^{13}\\) 83 138",
+  "names": []
+ },
+ {
+  "id": "u130",
+  "paras": [
+   139
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Year 1988 1990 1991 1992 1993 1994 1995 2022",
+  "names": []
+ },
+ {
+  "id": "u131",
+  "paras": [
+   140
+  ],
+  "section": "Narrative Survey › Table headers",
+  "page": 0,
+  "text": "Events/Era Cold War Gore\\(^{14}\\) AOL Email Netscape/Yahoo Amazon/Ebay",
+  "names": []
+ },
+ {
+  "id": "u132",
+  "paras": [
+   142
+  ],
+  "section": "Narrative Survey › The Winner's Circle Theory",
+  "page": 0,
+  "text": "There appears to roughly be two schools. The Peer group gave more encompassing histories then the ARPA group. The ARPA group told a history to more or less the exclusion or omission of other projects.",
+  "names": []
+ },
+ {
+  "id": "u133",
+  "paras": [
+   143
+  ],
+  "section": "Narrative Survey › The Winner's Circle Theory",
+  "page": 0,
+  "text": "Because the Peer group had more moving pieces, a wider diversity of narratives could be constructed from it.",
+  "names": []
+ },
+ {
+  "id": "u134",
+  "paras": [
+   144
+  ],
+  "section": "Narrative Survey › The Winner's Circle Theory",
+  "page": 0,
+  "text": "This is more a social phenomena than anything intentional and will be explored in other articles. People in \"the winner's circle\", defined by that which became dominant, tend to narrow the narrative and give their efforts a higher priority while the outsiders in other notable projects, tend to broaden the narrative and level things out.",
+  "names": []
+ },
+ {
+  "id": "u135",
+  "paras": [
+   145
+  ],
+  "section": "Narrative Survey › The Winner's Circle Theory",
+  "page": 0,
+  "text": "They both play an important role in the documentation. The outsiders carefully document the important contributions of others while the winner's circle carefully document their own contributions. They pair together to form a complete picture.",
+  "names": []
+ },
+ {
+  "id": "u136",
+  "paras": [
+   147
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Before we go on let's untangle things. I believe this is what has direct evidence. As this is yet an additional narrative, it's been included as the right-most column in Table 1:",
+  "names": []
+ },
+ {
+  "id": "u137",
+  "paras": [
+   148
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "• Paul Baran and RAND had a proposed network in 1965 to USAF.",
+  "names": []
+ },
+ {
+  "id": "u138",
+  "paras": [
+   149
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "• (same reference) It was not intended to use the phone system but instead, be an independent network built parallel to the electric grid.",
+  "names": []
+ },
+ {
+  "id": "u139",
+  "paras": [
+   150
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "• It was designed to be redundant, but not to scale.",
+  "names": []
+ },
+ {
+  "id": "u140",
+  "paras": [
+   151
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "• (same reference) It was meant to be used for command and control loads and not intended to be expanded beyond military communication and use.",
+  "names": []
+ },
+ {
+  "id": "u141",
+  "paras": [
+   152
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "• The 1967 ARPA Network proposal by BBN says it's for research, sharing, and cost cutting.",
+  "names": []
+ },
+ {
+  "id": "u142",
+  "paras": [
+   153
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "• (same reference) It was to run on normal phone lines and be focused on connecting nodes, presumed the network would be cared for, and did not offer extreme redundancy.",
+  "names": []
+ },
+ {
+  "id": "u143",
+  "paras": [
+   154
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Additionally, Cerf claims the following in personal email correspondances, with verifications below:",
+  "names": []
+ },
+ {
+  "id": "u144",
+  "paras": [
+   155
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Kleinrock did queueing theoretic analysis of capacity, delay, throughput of store-and-forward networks. The routing protocols of ARPANET were developed at Bolt, Beranek and Newman. Bob Kahn, John McQuillan and William Crowther and maybe David Walden (?) were principal architects of the routing system of the ARPANET.",
+  "names": []
+ },
+ {
+  "id": "u145",
+  "paras": [
+   156
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Kleinrock did lots of networking work. This is a claim of the work he did specifically for ARPANET. It can be confirmed in the 1970 ARPA document, DTIC AD0711342.",
+  "names": []
+ },
+ {
+  "id": "u146",
+  "paras": [
+   157
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "BBN did its routing work independent of Davies (my note: Paul Baran believes it was based on Davies work in a 2001 Wired article) Roberts learned of the NPL work while at a 1967 ACM conference in Gatlinburg, TN. One of the NPL team, Roger Scantlebury, was there and told Roberts about the NPL packet network (Davies coined the term \"packet\" to describe the system he had designed). The NPL network was a single node so there was no real routing in the system. Davies did invent something he called \"isarhythmic networking\" but it did not scale and was not implemented as far as I am aware.",
+  "names": []
+ },
+ {
+  "id": "u147",
+  "paras": [
+   158
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Here's the 1967 ACM Conference proceedings. There are two adjacent records in the proceedings:",
+  "names": []
+ },
+ {
+  "id": "u148",
+  "paras": [
+   159
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "• Donald W. Davies, Keith A. Bartlett, Roger A. Scantlebury, Peter T. Wilkinson:\nA digital communication network for computers giving rapid response at remote terminals.",
+  "names": []
+ },
+ {
+  "id": "u149",
+  "paras": [
+   160
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "• Lawrence G. Roberts:\nMultiple computer networks and intercomputer communication.",
+  "names": []
+ },
+ {
+  "id": "u150",
+  "paras": [
+   161
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Additionally Cerf backs the claim of the scaling over reliability aspect of ARPANET which really lays bare any design for nuclear survivability hypothesis:",
+  "names": []
+ },
+ {
+  "id": "u151",
+  "paras": [
+   162
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Regarding unreliability - yes, alternative, adaptive routing was part of the ARPANET design to deal with link and/or node (packet switch) failures but the protocols internal to the ARPANET were designed to include end-to-end retransmission WITHIN THE NETWORK. The Host-Host protocol (also known as the Network Control Protocol) basically assumed the network was reliable. The Internet design, which had to cope with unreliable radio communications of the Packet Radio and Packet Satellite networks, required end-to-end retransmission at the HOST level.",
+  "names": []
+ },
+ {
+  "id": "u152",
+  "paras": [
+   163
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Probably the most approachable narrative history of ARPA's side of the story is from a 1999 documentary, Nerds 2.0.1. The history goes from the timestamp at 19:22 to the end of the video with a bunch of interludes that make you think they're moving on from the narrative, but then they go right back. I clicked the gear, then playback speed and I know you will too.",
+  "names": []
+ },
+ {
+  "id": "u153",
+  "paras": [
+   164
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "Video 2. I'll hold my tongue on the narrator. However, Wikipedia does not.",
+  "names": []
+ },
+ {
+  "id": "u154",
+  "paras": [
+   165
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "The first article about ARPANET I could find was before it was called ARPANET. In September of 1968, Electronics Magazine:",
+  "names": []
+ },
+ {
+  "id": "u155",
+  "paras": [
+   166
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "The first time-sharing network using incompatible computers has come a big step closer to reality. The project, announced last year, now has a timetable and is ready to buy hardware, says Lawrence G. Roberts, assistant to the director of information processing at the Pentagon’s Advanced Research Projects Agency. In the ARPA network, a user of one computer will have access to programs in all other machines, even if those programs won’t run on the computer to which he’s directly connected.",
+  "names": []
+ },
+ {
+  "id": "u156",
+  "paras": [
+   167
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "This was followed up two weeks later by a 4-page article. The analysis of this text is amazing. And I quote, from 1968, before the ARPANET was built:",
+  "names": []
+ },
+ {
+  "id": "u157",
+  "paras": [
+   168
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "(Distributed Denial of Service Attacks): Roberts notes that sites with smaller computers could start “ganging up” on those with larger processors. This could mean that a lot of work could be thrust upon, say, the Univac 1108’s in the network.",
+  "names": []
+ },
+ {
+  "id": "u158",
+  "paras": [
+   169
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "(Societal Implications of the Network): …geographical separation and user isolation may limit the network’s utility. Mills believes the problem may grow as the user population increases. “There should have been a definition of the relationship between a man and his program, as a unit, and the distant central machine or other data processing gear with which they are working.” In other words, Mills believes ARPA put the cart before the horse by going ahead on interconnecting computers before determining what the benefits of such a network would be.",
+  "names": []
+ },
+ {
+  "id": "u159",
+  "paras": [
+   170
+  ],
+  "section": "Narrative Survey › The evidence supported story",
+  "page": 0,
+  "text": "I think this is prescient but I might be reading too much into this. Vint Cerf thinks it was impossible to predict things.\\(^{2}\\)",
+  "names": []
+ },
+ {
+  "id": "u160",
+  "paras": [
+   172
+  ],
+  "section": "Narrative Survey › How common are the narratives",
+  "page": 0,
+  "text": "Barry Gerber, who was contacted for this story and did some early social science research about the ARPAnet at UCLA presented an interesting question: \"I have to wonder how widespread the belief in this particular myth is today\".",
+  "names": []
+ },
+ {
+  "id": "u161",
+  "paras": [
+   173
+  ],
+  "section": "Narrative Survey › How common are the narratives",
+  "page": 0,
+  "text": "To make an attempt to discover this, a corpus of 13.5 billion Reddit comments were analyzed with a complex regex yielding 191,725 candidate comments. Then a second pass was done using a naive Regex classifier with another naive way to see if the user is negating (as in saying \"arpanet was not about ww3\"). No stemming, tokenizing or lemmatization was done; scikit wasn't even included. This is certainly ongoing research. (BERT Transformers are the most likely next approach along with also using the HackerNews corpus.)",
+  "names": []
+ },
+ {
+  "id": "u162",
+  "paras": [
+   174
+  ],
+  "section": "Narrative Survey › How common are the narratives",
+  "page": 0,
+  "text": "The first column are affirmatives of the story point and the second columns are instances where negation appeared. The \"sample size\" is the total number of comments considered for a given year. You can hover over each cell to see the value on desktop.",
+  "names": []
+ },
+ {
+  "id": "u163",
+  "paras": [
+   177
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Notes",
+  "page": 0,
+  "text": "When filtering strictly on \"ARPANET\", the nuclear affirmative numbers dropped by about ~4 percentage points which is to be expected if we are to assume those familiar with ARPANET may be more likely to know the (A) narrative. To answer the posed question, it looks to be, at least according to those opining on Reddit in a way that matches my filters, about 1/6 affirm the nuclear narrative and this appears to be more or less stable over the 13 year range.",
+  "names": []
+ },
+ {
+  "id": "u164",
+  "paras": [
+   178
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Notes",
+  "page": 0,
+  "text": "The robustness of this result is interesting. The most likely cause is my own incompetent execution. Ignoring that possibility, it's of unique interest simply because of Reddit's growth and demographic change over time.",
+  "names": []
+ },
+ {
+  "id": "u165",
+  "paras": [
+   179
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Notes",
+  "page": 0,
+  "text": "The graph below is the month-by-month line count for the archival comments linked above. Every comment in the archives is one line of encoded JSON.",
+  "names": []
+ },
+ {
+  "id": "u166",
+  "paras": [
+   180
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Notes",
+  "page": 0,
+  "text": "![A chart showing how Reddit has grown to 250 million comments per month since the start of the data dump in 2007'](https://siliconfolklore.com/internet-history/comments-per-month.png)",
+  "names": []
+ },
+ {
+  "id": "u167",
+  "paras": [
+   181
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Notes",
+  "page": 0,
+  "text": "Figure 6. Monthly comments on Reddit in millions.",
+  "names": []
+ },
+ {
+  "id": "u168",
+  "paras": [
+   182
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Notes",
+  "page": 0,
+  "text": "Then again, this is something that was communicated by University professors that had been publishing on networks since the 1970s. Newspapers, textbooks, congressional documents, a certain percentage all gave part of a (P) narrative. There could be more fundamental reasons for its continued persistence.",
+  "names": []
+ },
+ {
+  "id": "u169",
+  "paras": [
+   184
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Why the Nuclear story sticks",
+  "page": 0,
+  "text": "Like good conspiracy theories, there’s related truths that make the core message believable. The ARPANET project was by DARPA, which was under the Department of Defense. This organization was launched after Sputnik. The military had something called MILNET, it’s own split-off from the Internet from 1983 which became NIPRnet.",
+  "names": []
+ },
+ {
+  "id": "u170",
+  "paras": [
+   185
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Why the Nuclear story sticks",
+  "page": 0,
+  "text": "In 1971 the command and control WWMCCS had an ARPANET like system using BBN IMPs. ALOHAnet did lead to PRNET and a packet-radio van which interacted with a satellite network, SATNET.\\(^{14}\\) Before that there was a trans-atlantic link, NORSAR connecting to seismic units in Norway to, among other things, enforce the Comprehensive Nuclear Test Ban Treaty.",
+  "names": []
+ },
+ {
+  "id": "u171",
+  "paras": [
+   186
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Why the Nuclear story sticks",
+  "page": 0,
+  "text": "There is some cold war connection, just like there is in much of computer technology from the era. The generalized statement that DARPA money funded Silicon Valley is true and it’s understandable how fuzzy memories and a bit less rigor can fuse connections.",
+  "names": []
+ },
+ {
+  "id": "u172",
+  "paras": [
+   187
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Why the Nuclear story sticks",
+  "page": 0,
+  "text": "Also there’s a conspiracy tendency when it comes to grim folklore. Perhaps people denying the nuclear war connection have a political agenda, they were misinformed or they are too scared to admit it. It has its own defense built in that permits people trying to correct the narrative to be dismissed as trying to push an opinion or occluded political agenda.",
+  "names": []
+ },
+ {
+  "id": "u173",
+  "paras": [
+   188
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Why the Nuclear story sticks",
+  "page": 0,
+  "text": "However, the documentation is voluminous and the people who were in the room have all given a consistent story about how it was to build a network for time-sharing of expensive computers and better collaboration.",
+  "names": []
+ },
+ {
+  "id": "u174",
+  "paras": [
+   189
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Why the Nuclear story sticks",
+  "page": 0,
+  "text": "People also have a tendency to not be careful with chronologies and often attribute events in a narrative structure that would require people time-traveling to be possible.",
+  "names": []
+ },
+ {
+  "id": "u175",
+  "paras": [
+   190
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Why the Nuclear story sticks",
+  "page": 0,
+  "text": "To put this in perspective let’s use living recent memory. It would be like seeing a connection between say COVID-19 pandemic outcomes being related to political governance, that there was a 2012 Ebola outbreak and then claim the outcome of the Obama/Romney 2012 election was a direct consequence of the federal COVID-19 response.",
+  "names": []
+ },
+ {
+  "id": "u176",
+  "paras": [
+   191
+  ],
+  "section": "This table does not work on the print version due to being based on cell opacity and background colors. Sorry, I'll get around to fixing this. › Why the Nuclear story sticks",
+  "page": 0,
+  "text": "That’s really the same dynamic. Events in the 1970s are being placed categorically adjacent to events in the 1960s and after the table is set, a narrative is drawn between them.",
+  "names": []
+ },
+ {
+  "id": "u177",
+  "paras": [
+   193
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "As I’ll cover in further articles in this series, there’s no expectation that an engineer be a historian or that accurate scholarship can be expected in the days before mass digitization especially in texts where the history isn’t a focus of the scholarship.",
+  "names": []
+ },
+ {
+  "id": "u178",
+  "paras": [
+   194
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "Also, the prevailing assumption is to look for mistakes before assuming malice. Not just because it’s more polite to do so but also because these statements are small buried passages in much larger, often dry technical works. There’s no evidence these authors are fabulists trying to tell compelling stories.",
+  "names": []
+ },
+ {
+  "id": "u179",
+  "paras": [
+   195
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "To dig deeper on this we’ll refer back to the 1990 DARPA document.",
+  "names": []
+ },
+ {
+  "id": "u180",
+  "paras": [
+   196
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "From “DARPA Technical Accomplishments”, section 20-2 we find this:",
+  "names": []
+ },
+ {
+  "id": "u181",
+  "paras": [
+   197
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "Notable early contributions had been made by P. Baran and collaborators at RAND. Baran’s work in the early 1960’s outlined a distributed, survivable digital communications system for the Air Force, in which a data stream would be broken near the point of initiation into addressed subunits of less than two hundred bits, which would then be routed by “intelligent” nodes over multiple paths which could include satellites as well as telephone communication lines. Baran’s group also ran a simplified computer simulation of such a network, using six nodes, which demonstrated its workability and survivability and indicated that the nodes did not need to store many message segments in order to be effective… A 1962 thesis by L. Kleinrock, then at Lincoln Laboratory, came to a similar conclusion.",
+  "names": []
+ },
+ {
+  "id": "u182",
+  "paras": [
+   198
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "With the important part coming after:",
+  "names": []
+ },
+ {
+  "id": "u183",
+  "paras": [
+   199
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "The Air Force did not follow up Baran’s work, apparently because of skepticism from the communications community, which felt that data hang-ups would be common and buffer storage requirements large. Baran’s work, apparently, was not well known to members of the DARPA community when they began their plans for computer communications networks.",
+  "names": []
+ },
+ {
+  "id": "u184",
+  "paras": [
+   200
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "Vint Cerf says as much in the YouTube link provided above in the first section.",
+  "names": []
+ },
+ {
+  "id": "u185",
+  "paras": [
+   201
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "The work they are referring to is entitled “Recommendation to the Air Staff” by RAND, from August 1965. Quoting page 2:",
+  "names": []
+ },
+ {
+  "id": "u186",
+  "paras": [
+   202
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "In our view it is possible to build a new large common-user communication network able to withstand heavy damage. Such a network can provide a major step forward in Air Force military communication capability.",
+  "names": []
+ },
+ {
+  "id": "u187",
+  "paras": [
+   203
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "and then page 40 for more lurid detail:",
+  "names": []
+ },
+ {
+  "id": "u188",
+  "paras": [
+   204
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "The cloud-of-doom attitude that nuclear war spells the end of the earth is slowly lifting from the minds of the many. … If war does not mean the end of the earth in a black and white manner, then it follows that we should do those things that make the shade of gray as light as possible: to plan now to minimize potential destruction and to do all those things necessary to permit the survivors of the holocaust to shuck their ashes and reconstruct the economy swiftly.",
+  "names": []
+ },
+ {
+  "id": "u189",
+  "paras": [
+   205
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "So this failed proposal in 1965 matches our claim by David Farber. They both worked at RAND. In a 2019 interview Farber stated:",
+  "names": []
+ },
+ {
+  "id": "u190",
+  "paras": [
+   206
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "It allowed me to broaden out, quite a bit…. This is also the place where Paul Baran and I became good friends. We remained so for the rest of our lives.",
+  "names": []
+ },
+ {
+  "id": "u191",
+  "paras": [
+   207
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "This is consistent. In a 1988 interview he stated similarly:",
+  "names": []
+ },
+ {
+  "id": "u192",
+  "paras": [
+   208
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "He next joined RAND Corporation in Southern California where he was “heavily involved with, and affected” by, Paul Baran’s work.",
+  "names": []
+ },
+ {
+  "id": "u193",
+  "paras": [
+   209
+  ],
+  "section": "Right Click, View Source",
+  "page": 0,
+  "text": "So we have two possible strains, both sourcing back to early 1960s RAND work by Paul Baran; a connection between Baran and ARPANET made by a good friend of his and an understandable scholarship mistake.",
+  "names": []
+ },
+ {
+  "id": "u194",
+  "paras": [
+   211
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "After being rejected just to see another network take off a few years later, Paul Baran could have lived the life of Miss Havisham in contemptuous bitterness and obscurity but that’s not what he did. He dusted off his shoes, moved on and did many other great things. In March 2001, Wired interviewed him:",
+  "names": []
+ },
+ {
+  "id": "u195",
+  "paras": [
+   212
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "Wired: The myth of the Arpanet - which still persists - is that it was developed to withstand nuclear strikes. That’s wrong, isn’t it?",
+  "names": []
+ },
+ {
+  "id": "u196",
+  "paras": [
+   213
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "Baran: Yes. Bob Taylor had a couple of computer terminals speaking to different machines, and his idea was to have some way of having a terminal speak to any of them and have a network. That’s really the origin of the Arpanet. The method used to connect things together was an open issue for a time.",
+  "names": []
+ },
+ {
+  "id": "u197",
+  "paras": [
+   214
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "But some contention remained. First, as a 2016 article in The Conversation points out, RAND in Santa Monica and the original ARPANET node at UCLA were a short bus ride away from each other.",
+  "names": []
+ },
+ {
+  "id": "u198",
+  "paras": [
+   215
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "Could be a coincidence. Baran is a little skeptical of it though. Going back to the Wired article:",
+  "names": []
+ },
+ {
+  "id": "u199",
+  "paras": [
+   216
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "Wired: Taylor heard about not through you, but through Donald Davies originally?",
+  "names": []
+ },
+ {
+  "id": "u200",
+  "paras": [
+   217
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "Baran: I have two different views on that. I didn’t pay much attention to it then, but with all the nonsense about it, I went back and started digging through the old records. I don’t believe anything unless I can find it in writing, in contemporaneous documentation. I had many, many discussions with the folks at Arpa, starting in the very early ’60s. The information about packet switching was not a surprise, not new. People can listen to things and put them in the back of their mind. So you don’t know. People say they’d never heard of me at the time, yet I’d chaired a session with them in it.",
+  "names": []
+ },
+ {
+  "id": "u201",
+  "paras": [
+   218
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "Baran claims the ARPA people say they didn’t know about or were influenced by Baran’s work yet Baran finds that implausible. Vint Cerf responds to this via a personal email:",
+  "names": []
+ },
+ {
+  "id": "u202",
+  "paras": [
+   219
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "Roberts likely knew about Paul's report and had done a point-to-point experiment in 1966 (?) linking the TX-2 machine at Lincoln Labs to the ANS/Q-32 at System Development Corporation (Santa Monica spinout from RAND) using a packet-switching format.",
+  "names": []
+ },
+ {
+  "id": "u203",
+  "paras": [
+   220
+  ],
+  "section": "Right Click, View Source › Paul Baran's side",
+  "page": 0,
+  "text": "A pont-by-point, design decision by design decision analysis could be made and it might be possible to empirically favor a single narrative but that's out of scope here. Don't worry though, it actually falls within the scope of a planned article so I should get to it eventually.",
+  "names": []
+ },
+ {
+  "id": "u204",
+  "paras": [
+   222
+  ],
+  "section": "Right Click, View Source › Final words",
+  "page": 0,
+  "text": "There's earlier notable history to the Internet. Vannevar Bush's \"As We May Think\" in July 1945 describes a mechanical microfilm archival machine he dubs the Memex. The IPTO of ARPA, JCR Licklider's April 1963, \"Members and Affiliates of the Intergalactic Computer Network\".",
+  "names": []
+ },
+ {
+  "id": "u205",
+  "paras": [
+   223
+  ],
+  "section": "Right Click, View Source › Final words",
+  "page": 0,
+  "text": "There's also many other networks long forgotten. The best reference is in the April 1972 issue of Datamation which isn't digitized yet. However, I went to the archives at UCLA and painfully montaged some photocopies. David Farber, who was mentioned above, is the author. Pages 36, 37 and 38, 39. No mention of Paul Baran or nuclear war this time in his description of ARPANET and we even got a shout out to Slotnick's ILLIAC IV which is also called out in the DARPA document, section 18-1.",
+  "names": []
+ },
+ {
+  "id": "u206",
+  "paras": [
+   224
+  ],
+  "section": "Right Click, View Source › Final words",
+  "page": 0,
+  "text": "Also any scholar reading this will be yelling at their computer screen right now because I seemed to have forgotten the French CYCLADES network. Disarm your keyboards, comrades, we're good.",
+  "names": []
+ },
+ {
+  "id": "u207",
+  "paras": [
+   225
+  ],
+  "section": "Right Click, View Source › Final words",
+  "page": 0,
+  "text": "Also, the Internet is not the ARPANET, as Quarterman pointed out in a few texts, this one from Computerworld, February 22, 1993:",
+  "names": []
+ },
+ {
+  "id": "u208",
+  "paras": [
+   226
+  ],
+  "section": "Right Click, View Source › Final words",
+  "page": 0,
+  "text": "The Arpanet was merely one network within the Internet. Started in 1969, Arpanet was the first distributed packet-switched com- puter network. In 1977, the Arpanet became one of the Internet’s backbone networks, and the protocol research done on the Arpanet was very influential in the development of the TCP/IP currently used on the Internet. Arpanet’s technology became obsolete, however, and it was retired in 1990.",
+  "names": []
+ },
+ {
+  "id": "u209",
+  "paras": [
+   227
+  ],
+  "section": "Right Click, View Source › Final words",
+  "page": 0,
+  "text": "For an exhaustive survey of 133 (yes, one hundred and thirty three) networks from 1990, refer to \"!%@:: a directory of electronic mail addressing and networks\" (yes, pages vi and vii were somehow included twice).",
+  "names": []
+ },
+ {
+  "id": "u210",
+  "paras": [
+   229
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "This was alluded to above. The Internet can be seen as part of a larger movement in computing away from single monolith installations doing something called \"batch-processing\" to a world of \"time-sharing\".",
+  "names": []
+ },
+ {
+  "id": "u211",
+  "paras": [
+   230
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "At one time there was a computing center with cubby holes. You’d place your program in a cubby hole and the machine operator would eventually feed it in, generate output, and you’d come back later to see the results.",
+  "names": []
+ },
+ {
+  "id": "u212",
+  "paras": [
+   231
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "There’s all kinds of problems with this. You aren’t actually touching the computer. Syntax errors would have the turnaround time of days to correct. You had to go, physically, to the machine.",
+  "names": []
+ },
+ {
+  "id": "u213",
+  "paras": [
+   232
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "The fix was time-sharing: the ability of the computer to multi-task. This meant multiple people could interact with one computer simultaneously.",
+  "names": []
+ },
+ {
+  "id": "u214",
+  "paras": [
+   233
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "In order to do that you needed multiple input terminals. It wasn’t long before people realized it’d be nice to be able to roll their terminal home with them and just call it in.",
+  "names": []
+ },
+ {
+  "id": "u215",
+  "paras": [
+   234
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "This led to remote terminals.",
+  "names": []
+ },
+ {
+  "id": "u216",
+  "paras": [
+   235
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "Then people realized they could call up any computer once it got a phone number if only they had some agreed way to talk to it. This is still 1960s.",
+  "names": []
+ },
+ {
+  "id": "u217",
+  "paras": [
+   236
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "So you had terminals talking to computers. Surely this will be followed up by computers talking to computers. That’s an obvious next step.",
+  "names": []
+ },
+ {
+  "id": "u218",
+  "paras": [
+   237
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "ARPA even had a separate project, called project MAC, which along with having legends like Marvin Minsky and John McCarthy made a time-sharing system called CTSS.",
+  "names": []
+ },
+ {
+  "id": "u219",
+  "paras": [
+   238
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "The point is that Paul Baran wasn’t chartering a path through the wilderness. For instance, here's a 1963 text on \"Communication Network … Subject to Random Failure (or Destruction)\". Baran's work with hot-potato routing was a year later. Robust networked time-sharing and resource combination was the clear eventual trajectory. The obvious way to achieve this was to time-share the communication channel as well. That’s where you get packets and switching.",
+  "names": []
+ },
+ {
+  "id": "u220",
+  "paras": [
+   239
+  ],
+  "section": "Right Click, View Source › Final words › The Batch-Processing to Time-Sharing Revolution",
+  "page": 0,
+  "text": "Or hey, there’s probably more to it. There always is.",
+  "names": []
+ },
+ {
+  "id": "u221",
+  "paras": [
+   241
+  ],
+  "section": "Right Click, View Source › Final words › Backhoe Section",
+  "page": 0,
+  "text": "Here's John Levine's response to my claim of the Krol source:",
+  "names": []
+ },
+ {
+  "id": "u222",
+  "paras": [
+   242
+  ],
+  "section": "Right Click, View Source › Final words › Backhoe Section",
+  "page": 0,
+  "text": "The research is impressive but sometimes you just guessed wrong.",
+  "names": []
+ },
+ {
+  "id": "u223",
+  "paras": [
+   243
+  ],
+  "section": "Right Click, View Source › Final words › Backhoe Section",
+  "page": 0,
+  "text": "For example, the reference in Internet for Dummies about backhoe attacks didn't come from Krol's book. It was and is a cliche in the telecom world (memes hadn't been invented yet) and we both used it independently.",
+  "names": []
+ },
+ {
+  "id": "u224",
+  "paras": [
+   244
+  ],
+  "section": "Right Click, View Source › Final words › Backhoe Section",
+  "page": 0,
+  "text": "As a practice and a discipline, a source's claim takes precedence over any interpretation and should be disclosed. However, every subsequent claim needs to be subject to the same rigor and scrutiny and as of now, the phrasing similarity is just too close for me to claim they are disconnected. Additionally, there is no source that I could find that had such similarity prior to Krol. Of course it may not yet be digitized.",
+  "names": []
+ },
+ {
+  "id": "u225",
+  "paras": [
+   245
+  ],
+  "section": "Right Click, View Source › Final words › Backhoe Section",
+  "page": 0,
+  "text": "The origin of the backhoe seems to be a now obscure December 12, 1986 White Plains ARPAnet Northeast disconnect incident when 7 fiber optic cables going through the same conduit were cut. This has its own narrative history. All New England trunk lines were cut at 1:11 AM and were knocked off until about 12:11.",
+  "names": []
+ },
+ {
+  "id": "u226",
+  "paras": [
+   246
+  ],
+  "section": "Right Click, View Source › Final words › Backhoe Section",
+  "page": 0,
+  "text": "As far as I can tell, a backhoe started to be associated with this 1AM disconnect around 1988 and later was commonly claimed to be accidental. I was unable to find any criminal investigation, admittance of guilt, or direct evidence as to how the conduit was cut. Being an obscure event, a trip to archival rooms in New York libraries would probably be required to find out more information. Alternatively, it's possible that AT&T, which restored the line, could have a report somewhere.",
+  "names": []
+ },
+ {
+  "id": "u227",
+  "paras": [
+   247
+  ],
+  "section": "Right Click, View Source › Final words › Backhoe Section",
+  "page": 0,
+  "text": "I will happily annotate the section as false if more instances of backhoes or related narratives comes forward as removing it could lead to Mandela effects and further folklore.",
+  "names": []
+ },
+ {
+  "id": "u228",
+  "paras": [
+   249
+  ],
+  "section": "Right Click, View Source › Final words › Survey Methodology",
+  "page": 0,
+  "text": "Search queries were performed on archive.org text search, Google books, Google groups and ProQuest Central with the access covered by the LA public library card between February 18 2022 and March 6 2022.",
+  "names": []
+ },
+ {
+  "id": "u229",
+  "paras": [
+   250
+  ],
+  "section": "Right Click, View Source › Final words › Survey Methodology",
+  "page": 0,
+  "text": "Terms searched were \"arpanet\", \"arpa network\", \"darpanet\", \"internet 1969\", \"internet history\", \"internet started\", \"internet atomic\", \"internet bomb\", \"internet nuclear\", and \"internet war\"",
+  "names": []
+ },
+ {
+  "id": "u230",
+  "paras": [
+   251
+  ],
+  "section": "Right Click, View Source › Final words › Survey Methodology",
+  "page": 0,
+  "text": "• Feit, Sidnie. \"TCP/IP: Architecture, Protocols, and Implementation\", 1993: Description too short. (Scientific Research)",
+  "names": []
+ },
+ {
+  "id": "u231",
+  "paras": [
+   252
+  ],
+  "section": "Right Click, View Source › Final words › Survey Methodology",
+  "page": 0,
+  "text": "• Newsweek, Sep 9, 1993: Description too short. (Collaboration by design)",
+  "names": []
+ },
+ {
+  "id": "u232",
+  "paras": [
+   253
+  ],
+  "section": "Right Click, View Source › Final words › Survey Methodology",
+  "page": 0,
+  "text": "• (Proquest) Hyatt, Josh. \"Network difficulties Computer world's Internet sees clash of cultures\", Boston Globe, Sep 15 1993: Description too short (Collaboration by design)",
+  "names": []
+ },
+ {
+  "id": "u233",
+  "paras": [
+   254
+  ],
+  "section": "Right Click, View Source › Final words › Survey Methodology",
+  "page": 0,
+  "text": "• Kehoe, Brendan P. \"Zen and The Art of The Internet: A Beginner's Guide\", 1994: Frequently referenced, no origin story.",
+  "names": []
+ },
+ {
+  "id": "u234",
+  "paras": [
+   255
+  ],
+  "section": "Right Click, View Source › Final words › Survey Methodology",
+  "page": 0,
+  "text": "• (Proquest) Swisher, Kara. \"The Frenzy Over the Internet's Fee Enterprise\", The Washington Post, Oct 16, 1995: Description too short. (\"Since the Internet's founding in 1969 to aid government communications in wartime\")",
+  "names": []
+ }
+]

@@ -1,0 +1,307 @@
+[
+ {
+  "id": "u1",
+  "role": "overview",
+  "about": "Paper title and journal name"
+ },
+ {
+  "id": "u2",
+  "role": "background",
+  "about": "Link to the paper online"
+ },
+ {
+  "id": "u3",
+  "role": "background",
+  "about": "Journal name and issue number"
+ },
+ {
+  "id": "u4",
+  "role": "background",
+  "about": "Journal identification number"
+ },
+ {
+  "id": "u5",
+  "role": "background",
+  "about": "Name of the writer"
+ },
+ {
+  "id": "u6",
+  "role": "background",
+  "about": "Year the paper was published"
+ },
+ {
+  "id": "u7",
+  "role": "background",
+  "about": "Digital object identifier code"
+ },
+ {
+  "id": "u8",
+  "role": "background",
+  "about": "Copyright and permission details"
+ },
+ {
+  "id": "u9",
+  "role": "background",
+  "about": "Name of the hosting platform"
+ },
+ {
+  "id": "u10",
+  "role": "background",
+  "about": "University library that hosts the paper"
+ },
+ {
+  "id": "u11",
+  "role": "overview",
+  "about": "Title and author repeated"
+ },
+ {
+  "id": "u12",
+  "role": "related work",
+  "about": "Summary of previous scholarly analysis"
+ },
+ {
+  "id": "u13",
+  "role": "overview",
+  "about": "Main search terms for the paper"
+ },
+ {
+  "id": "u14",
+  "role": "claim",
+  "about": "Historical origin of female stereotypes"
+ },
+ {
+  "id": "u15",
+  "role": "definition",
+  "about": "Defining virgin and mother categories"
+ },
+ {
+  "id": "u16",
+  "role": "definition",
+  "about": "Defining the whore category"
+ },
+ {
+  "id": "u17",
+  "role": "background",
+  "about": "Cultural meaning of the Virgin"
+ },
+ {
+  "id": "u18",
+  "role": "evidence",
+  "about": "Analyzing Amaranta's purity and pride"
+ },
+ {
+  "id": "u19",
+  "role": "evidence",
+  "about": "Amaranta's jealousy and rejection of love"
+ },
+ {
+  "id": "u20",
+  "role": "evidence",
+  "about": "Amaranta's bitterness and name meaning"
+ },
+ {
+  "id": "u21",
+  "role": "remark",
+  "about": "Férula resents gender roles limiting her power"
+ },
+ {
+  "id": "u22",
+  "role": "remark",
+  "about": "Férula is trapped caring for her mother"
+ },
+ {
+  "id": "u23",
+  "role": "evidence",
+  "about": "Férula is praised for saintly devotion"
+ },
+ {
+  "id": "u24",
+  "role": "remark",
+  "about": "Férula uses holiness to justify her bitterness"
+ },
+ {
+  "id": "u25",
+  "role": "evidence",
+  "about": "Férula cares for her dying mother"
+ },
+ {
+  "id": "u26",
+  "role": "remark",
+  "about": "Férula is jealous of her sister Clara"
+ },
+ {
+  "id": "u27",
+  "role": "remark",
+  "about": "Férula hides her same sex love"
+ },
+ {
+  "id": "u28",
+  "role": "background",
+  "about": "Marianismo defines women as spiritually superior"
+ },
+ {
+  "id": "u29",
+  "role": "background",
+  "about": "Mary represents perfect motherhood and power"
+ },
+ {
+  "id": "u30",
+  "role": "background",
+  "about": "Latin American women must show superhuman patience"
+ },
+ {
+  "id": "u31",
+  "role": "evidence",
+  "about": "Ursula threatens to die to stay"
+ },
+ {
+  "id": "u32",
+  "role": "remark",
+  "about": "Ursula displays strength against her husband"
+ },
+ {
+  "id": "u33",
+  "role": "remark",
+  "about": "Ursula neglects one child to save another"
+ },
+ {
+  "id": "u34",
+  "role": "claim",
+  "about": "Ursula is a strong and right character"
+ },
+ {
+  "id": "u35",
+  "role": "remark",
+  "about": "Women are logical while men are weak"
+ },
+ {
+  "id": "u36",
+  "role": "remark",
+  "about": "Clara treats her husband like a pet"
+ },
+ {
+  "id": "u37",
+  "role": "remark",
+  "about": "Clara is independent and lets children be free"
+ },
+ {
+  "id": "u38",
+  "role": "evidence",
+  "about": "Biblical text describes the Whore of Babylon"
+ },
+ {
+  "id": "u39",
+  "role": "remark",
+  "about": "The Whore symbolizes evil and excess"
+ },
+ {
+  "id": "u40",
+  "role": "remark",
+  "about": "Sexually free women are seen as whores"
+ },
+ {
+  "id": "u41",
+  "role": "claim",
+  "about": "women trapped by sexual duties"
+ },
+ {
+  "id": "u42",
+  "role": "example",
+  "about": "Pilar Ternera as fertile mother"
+ },
+ {
+  "id": "u43",
+  "role": "example",
+  "about": "ambitious prostitute Transito Soto"
+ },
+ {
+  "id": "u44",
+  "role": "evidence",
+  "about": "quote about women sacrificing to men"
+ },
+ {
+  "id": "u45",
+  "role": "step",
+  "about": "Transito criticizes dependent feminine ideals"
+ },
+ {
+  "id": "u46",
+  "role": "claim",
+  "about": "Transito becomes savior archetype"
+ },
+ {
+  "id": "u47",
+  "role": "remark",
+  "about": "incomplete fragment"
+ },
+ {
+  "id": "u48",
+  "role": "overview",
+  "about": "conclusion heading"
+ },
+ {
+  "id": "u49",
+  "role": "claim",
+  "about": "Allende advances feminist characters"
+ },
+ {
+  "id": "u50",
+  "role": "claim",
+  "about": "novel challenges rigid female archetypes"
+ },
+ {
+  "id": "u51",
+  "role": "evidence",
+  "about": "notes with source quotations"
+ },
+ {
+  "id": "u52",
+  "role": "evidence",
+  "about": "quote about caring for Clara"
+ },
+ {
+  "id": "u53",
+  "role": "evidence",
+  "about": "notes describing care and resentment"
+ },
+ {
+  "id": "u54",
+  "role": "evidence",
+  "about": "notes with intimate and family quotes"
+ },
+ {
+  "id": "u55",
+  "role": "evidence",
+  "about": "notes on fortune and women"
+ },
+ {
+  "id": "u56",
+  "role": "evidence",
+  "about": "notes on women fearing men"
+ },
+ {
+  "id": "u57",
+  "role": "related work",
+  "about": "list of cited works"
+ },
+ {
+  "id": "u58",
+  "role": "related work",
+  "about": "more cited sources"
+ },
+ {
+  "id": "u59",
+  "role": "related work",
+  "about": "more cited and consulted works"
+ },
+ {
+  "id": "u60",
+  "role": "related work",
+  "about": "consulted article on virginity"
+ },
+ {
+  "id": "u61",
+  "role": "acknowledgment",
+  "about": "author bio and acknowledgments"
+ }
+]

@@ -63,7 +63,7 @@ const units = await pass<Unit[]>("1-units.json", async () => {
   const trail: string[] = [];
   const pageOf = (i: number) => {
     for (let k = i; k >= 0; k--) if (d.pageOf[k]) return d.pageOf[k];
-    return 1;
+    return 0; // a web page has no pages
   };
   for (let i = 0; i < paras.length; i++) {
     const p = paras[i];
@@ -105,7 +105,7 @@ const unitById = new Map(units.map((u) => [u.id, u]));
 const brief = (u: Unit, n = 500) => u.text.replace(/\s+/g, " ").slice(0, n);
 
 // ---- 2. Roles: what each unit does, and its topic in a few plain words.
-const ROLES = ["motivation", "background", "related work", "overview", "definition", "claim", "step", "proof", "example", "remark", "acknowledgment"];
+const ROLES = ["motivation", "background", "related work", "overview", "definition", "claim", "step", "proof", "evidence", "story", "example", "remark", "acknowledgment"];
 interface Role { id: string; role: string; about: string }
 const roles = await pass<Role[]>("2-roles.json", async () => {
   const out: Role[] = [];
@@ -114,8 +114,8 @@ const roles = await pass<Role[]>("2-roles.json", async () => {
     const r = await chatJson<{ units?: { id?: string; role?: string; about?: string }[] }>(llm, [
       {
         role: "system",
-        content: `Each item below is a unit of a paper (a paragraph, a statement, a proof), with its section. Say what each unit does in the
-paper, and what it's about in at most 8 plain words a newcomer could read (no symbols).
+        content: `Each item below is a unit of a piece of writing (a paragraph, a statement, a proof), with its section. Say what each unit
+does in the piece, and what it's about in at most 8 plain words a newcomer could read (no symbols).
 roles: ${ROLES.join(", ")}.
 Return JSON only: {"units": [{"id": "u1", "role": "...", "about": "..."}, ...]}, one per unit, in order.`,
       },
@@ -146,20 +146,20 @@ const firstGrouping = await pass<Grouping>("3-groups.json", async () => {
   const r = await chatJson<{ groups?: { name?: string; says?: string; members?: string[]; around?: boolean }[] }>(llm, [
     {
       role: "system",
-      content: `Below is every unit of a paper: its address, section, what it does, and what it's about. Group the units into the paper's
-ideas: the handful of parts a newcomer would name if asked "what are the parts of this paper, and how do they connect?".
-Not its sections, and not its statements one by one: a part is an idea, and its units are whatever in the paper is about that
-idea (a definition, the lemmas that serve it, their proofs, the overview's sentences about it).
-Follow the argument: each step the paper takes to get to its result is a part of its own (what the question is turned into,
-what that is turned into, the tool it's built with), in the paper's order; each separate proof or route is a part of its own.
+      content: `Below is every unit of a piece of writing: its address, section, what it does, and what it's about. Group the units into
+the piece's ideas: the handful of parts a newcomer would name if asked "what are the parts of this, and how do they connect?".
+Not its sections, and not its paragraphs one by one: a part is an idea, and its units are whatever in the piece is about that
+idea, wherever they sit (its definition, the evidence for it, the overview's sentences about it).
+Follow the argument: each step the piece takes to get to its point is a part of its own, in the piece's order; each separate
+account, route or proof of the same thing is a part of its own, and holds everything about it (its overview and its body).
 
 Return JSON only:
 {"groups": [{"name": "2 to 6 plain words", "says": "at most 16 plain words: what this part is", "members": ["u1", ...], "around": false}]}
-- 5 to 9 groups for the paper's own argument, plus groups with "around": true for what sits beside it (related work,
-  acknowledgments, how it was made).
+- 5 to 9 groups for the piece's own argument, plus groups with "around": true for what sits beside it (related work,
+  acknowledgments, how it was made, links and notes).
 - Every unit in exactly one group.`,
     },
-    { role: "user", content: `Paper: ${TITLE}\n\n${lines.join("\n")}` },
+    { role: "user", content: `Title: ${TITLE}\n\n${lines.join("\n")}` },
   ]);
   const seen = new Set<string>();
   const groups: Group[] = (r.groups ?? []).map((g, i) => ({
@@ -226,7 +226,7 @@ const groupChecks = await pass<Record<string, Verdict>>("4-group-checks.json", a
     const step = Math.max(1, Math.floor(g.members.length / K));
     const sample = Array.from({ length: Math.min(5, g.members.length) }, (_, i) => g.members[(k * step + i * Math.max(1, Math.floor(g.members.length / 5))) % g.members.length]);
     const r = await chatJson<{ part?: string; quote?: string }>(llm, [
-      { role: "system", content: `Below are the parts of a paper, then some passages from it. Which one part are the passages about? Return JSON only: {"part": "g1", "quote": "the deciding words, at most 25, copied exactly"}` },
+      { role: "system", content: `Below are the parts of a piece of writing, then some passages from it. Which one part are the passages about? Return JSON only: {"part": "g1", "quote": "the deciding words, at most 25, copied exactly"}` },
       { role: "user", content: `Parts:\n${listing}\n\nPassages:\n${[...new Set(sample)].map((m) => brief(unitById.get(m)!, 600)).join("\n\n")}` },
     ]).catch(() => ({ part: "", quote: "" }));
     return { g: g.id, part: str(r.part, 8), quote: str(r.quote, 300) };
@@ -268,7 +268,7 @@ const grouping = await pass<Merged>("5-merged.json", async () => {
     const members = parts.flatMap((g) => g.members).sort((a, b) => order.get(a)! - order.get(b)!);
     if (parts.length === 1) return { ...parts[0], members, was: [parts[0].id] };
     const r = await chatJson<{ name?: string; says?: string }>(llm, [
-      { role: "system", content: `These parts of a paper are one idea. Name it as a newcomer would. Return JSON only: {"name": "2 to 6 plain words", "says": "at most 16 plain words: what this part is"}` },
+      { role: "system", content: `These parts of a piece of writing are one idea. Name it as a newcomer would. Return JSON only: {"name": "2 to 6 plain words", "says": "at most 16 plain words: what this part is"}` },
       { role: "user", content: parts.map((g) => `${g.name}: ${g.says}`).join("\n") },
     ]).catch(() => ({ name: "", says: "" }));
     return { id: "", name: str(r.name, 60) || parts[0].name, says: str(r.says, 160) || parts[0].says, members, was: parts.map((g) => g.id) };
@@ -289,8 +289,9 @@ log("embedding agreement", `${grouping.audit.agree}/${grouping.audit.of}`);
 interface Sentence { id: string; unit: string; group: string; text: string }
 interface Relation { from: string; to: string; type: string; ways?: string[]; evidence: string[] }
 interface Relating { sentences: Sentence[]; what: string; why: string[]; lands: string; relations: Relation[] }
-const CUE = /\b(reduc|equivalen|amounts to|so the|thus|therefore|hence|implies|follows from|because|based on|builds? on|we use|using|by (Lemma|Theorem|Corollary|Claim)|two (proofs|ways|approaches|constructions)|second proof|first proof|alternative|instead|in contrast|unlike|special case|generaliz|key|main result|our main)/i;
+const CUE = /\b(reduc|equivalen|amounts to|so the|thus|therefore|hence|implies|follows from|because|based on|builds? on|we use|using|by (Lemma|Theorem|Corollary|Claim)|two (proofs|ways|approaches|constructions)|second proof|first proof|alternative|instead|in contrast|unlike|special case|generaliz|key|main result|our main|however|but in fact|actually|contrary|the reason|led to|result(ed)? in|came from|origin|myth|true story|the real)/i;
 const relating = await pass<Relating>("6-relations.json", async () => {
+  const numbered = units.some((u) => u.statement);
   const sentences: Sentence[] = [];
   const home = new Map<string, string>();
   for (const u of units) if (u.statement && !home.has(u.statement)) home.set(u.statement, groupOf.get(u.id) ?? "");
@@ -301,7 +302,7 @@ const relating = await pass<Relating>("6-relations.json", async () => {
     parts.forEach((t, k) => {
       const crosses = namedIn(t).some((n) => home.get(n.label) && home.get(n.label) !== g);
       const overview = ["overview", "motivation", "claim"].includes(roleOf.get(u.id)!.role);
-      if ((crosses || (overview && CUE.test(t)) || CUE.test(t) && /\b(Theorem|Lemma|proof|construction)/.test(t)) && t.length > 30)
+      if ((crosses || (overview && CUE.test(t)) || CUE.test(t) && (!numbered || /\b(Theorem|Lemma|proof|construction)/.test(t))) && t.length > 30)
         sentences.push({ id: `${u.id}.${k + 1}`, unit: u.id, group: g, text: t.slice(0, 400) });
     });
   }
@@ -309,23 +310,23 @@ const relating = await pass<Relating>("6-relations.json", async () => {
   const r = await chatJson<Record<string, unknown>>(llm, [
     {
       role: "system",
-      content: `Below are the parts of a paper (groups of its units), and sentences from the paper, each with an id and the part it sits in.
+      content: `Below are the parts of a piece of writing (groups of its units), and sentences from it, each with an id and the part it sits in.
 Say how the parts connect, citing the sentences that say so. Use only what the sentences state.
 
 Return JSON only:
-{"what": "the part that is the paper's main claim", "why": ["parts that hold the question the paper answers"], "lands": "the part whose result the argument finishes on, or \\"\\"",
+{"what": "the part that is the piece's main claim", "why": ["parts that hold the question the piece answers"], "lands": "the part whose result the argument finishes on, or \\"\\"",
  "relations": [{"from": "g1", "to": "g2", "type": "leads to" | "built from" | "two ways" | "case of" | "contrasts", "ways": ["g3", "g4"], "evidence": ["u12.2", ...]}]}
-- "leads to": the paper's argument goes from one part to the next ("this reduces to", "so the question becomes", "is equivalent to").
+- "leads to": the piece's argument goes from one part to the next ("this reduces to", "so the question becomes", "is equivalent to").
 - "built from": "from" is used to build or prove "to" ("by Lemma 3", "using the construction").
-- "two ways": "ways" are separate routes the paper takes to the same "to" ("we give two proofs"); set "from" to the part they start from.
+- "two ways": "ways" are separate routes the piece takes to the same "to" ("we give two proofs", "there are two stories"); set "from" to the part they start from.
 - "case of", "contrasts": as said.
-- "why" is the question or gap the paper takes up, not a step of its argument. When the argument finishes by proving the
+- "why" is the question or gap the piece takes up, not a step of its argument. When the argument finishes by proving the
   main claim, "lands" is the main claim's part.
 - Every relation cites at least one sentence id that states it. No sentence, no relation.`,
     },
     {
       role: "user",
-      content: `Paper: ${TITLE}\n\nParts:\n${grouping.groups.map((g) => `${g.id} ${g.name}: ${g.says}${g.around ? " (beside the argument)" : ""}`).join("\n")}\n\nSentences:\n${keep.map((s) => `${s.id} [${s.group}] ${s.text}`).join("\n")}`,
+      content: `Title: ${TITLE}\n\nParts:\n${grouping.groups.map((g) => `${g.id} ${g.name}: ${g.says}${g.around ? " (beside the argument)" : ""}`).join("\n")}\n\nSentences:\n${keep.map((s) => `${s.id} [${s.group}] ${s.text}`).join("\n")}`,
     },
   ]);
   const gid = (v: unknown) => (gById.has(str(v, 8)) ? str(v, 8) : "");
@@ -361,7 +362,7 @@ const checked = await pass<Checked>("7-checked.json", async () => {
     const r = await chatJson<{ answer?: string; quote?: string }>(llm, [
       {
         role: "system",
-        content: `Below are some parts of a paper (each with what it is) and sentences from the paper. Which of these do the sentences state, read together?
+        content: `Below are some parts of a piece of writing (each with what it is) and sentences from it. Which of these do the sentences state, read together?
 A: ${a}
 B: they connect these parts some other way
 C: they don't connect these parts

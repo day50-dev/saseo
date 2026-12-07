@@ -1,0 +1,64 @@
+{
+ "relations": [
+  {
+   "ok": false,
+   "answer": "B",
+   "votes": [
+    "C",
+    "B",
+    "B",
+    "B",
+    "C"
+   ],
+   "quote": "virgins, mothers, and whores—as in real life—coexist, thrive and react to each other"
+  },
+  {
+   "ok": false,
+   "answer": "B",
+   "votes": [
+    "B",
+    "C",
+    "B",
+    "B",
+    "B"
+   ],
+   "quote": "virgins, mothers, and whores—as in real life—coexist, thrive and react to each other"
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "A",
+    "A",
+    "A",
+    "A",
+    "C"
+   ],
+   "quote": "Allende subverts these literary archetypes"
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "A",
+    "B",
+    "A",
+    "B",
+    "A"
+   ],
+   "quote": "Allende subverts these literary archetypes"
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "A",
+    "A",
+    "B",
+    "B",
+    "A"
+   ],
+   "quote": "Allende subverts these literary archetypes"
+  }
+ ]
+}

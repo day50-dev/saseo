@@ -1,0 +1,110 @@
+{
+ "g1": {
+  "ok": true,
+  "answer": "g1",
+  "votes": [
+   "g1",
+   "g1",
+   "g1",
+   "g1",
+   "g1"
+  ],
+  "quote": "You've probably heard the story of how the Internet was designed to withstand a nuclear attack."
+ },
+ "g2": {
+  "ok": false,
+  "answer": "g6",
+  "votes": [
+   "g1",
+   "g6",
+   "g6",
+   "g6",
+   "g6"
+  ],
+  "quote": "It was a myth that had gone unchallenged long enough to become widely accepted as fact."
+ },
+ "g3": {
+  "ok": true,
+  "answer": "g3",
+  "votes": [
+   "g3",
+   "g3",
+   "g3",
+   "g3",
+   "g3"
+  ],
+  "quote": "To find out where this story comes from we're going back to when hard drives were measured in megabytes"
+ },
+ "g4": {
+  "ok": true,
+  "answer": "g4",
+  "votes": [
+   "g4",
+   "g4",
+   "g4",
+   "g4",
+   "g4"
+  ],
+  "quote": "Source table and winner's circle: A source table and winner's circle explanation."
+ },
+ "g5": {
+  "ok": true,
+  "answer": "g5",
+  "votes": [
+   "g5",
+   "g5",
+   "g5",
+   "g4",
+   "g5"
+  ],
+  "quote": "I believe this is what has direct evidence"
+ },
+ "g6": {
+  "ok": true,
+  "answer": "g6",
+  "votes": [
+   "g6",
+   "g6",
+   "g6",
+   "g6",
+   "g6"
+  ],
+  "quote": "How common the myth is and why it sticks."
+ },
+ "g7": {
+  "ok": true,
+  "answer": "g7",
+  "votes": [
+   "g7",
+   "g7",
+   "g7",
+   "g7",
+   "g7"
+  ],
+  "quote": "heavily involved with, and affected” by, Paul Baran’s work"
+ },
+ "g8": {
+  "ok": true,
+  "answer": "g8",
+  "votes": [
+   "g8",
+   "g8",
+   "g8",
+   "g8",
+   "g8"
+  ],
+  "quote": "earlier notable history"
+ },
+ "g9": {
+  "ok": true,
+  "answer": "g9",
+  "votes": [
+   "g9",
+   "g9",
+   "g9",
+   "g9",
+   "g9"
+  ],
+  "quote": "Terms searched were \"arpanet\", \"arpa network\", \"darpanet\", \"internet 1969\", \"internet history\", \"internet started\", \"internet atomic\", \"internet bomb\", \"internet nuclear\", and \"internet war\""
+ }
+}

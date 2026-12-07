@@ -1,0 +1,391 @@
+{
+ "sentences": [
+  {
+   "id": "u1.2",
+   "unit": "u1",
+   "group": "g1",
+   "text": "It usually goes \"DARPA was doing cold war planning and was eager for a distributed resilient command-and-contro\"… actually let's hear Professor Rob Larson, author of Bit Tyrants: The Political Economy of Silicon Valley, give it on Oct 18, 2022:"
+  },
+  {
+   "id": "u5.1",
+   "unit": "u5",
+   "group": "g1",
+   "text": "This is the story of the various histories of the Internet, where they came from and which ones are real."
+  },
+  {
+   "id": "u6.2",
+   "unit": "u6",
+   "group": "g2",
+   "text": "Instead it was computers sitting in normal offices in university buildings without any backup power, fortification, security (network or physical) and no connections to military communication."
+  },
+  {
+   "id": "u8.1",
+   "unit": "u8",
+   "group": "g2",
+   "text": "In texts giving Internet history a serious treatment, such as the 1996 “Where Wizards Stay Up Late - The Origin of the Internet” you can search the word “nuclear” and come up with passages like:"
+  },
+  {
+   "id": "u9.3",
+   "unit": "u9",
+   "group": "g2",
+   "text": "It was a myth that had gone unchallenged long enough to become widely accepted as fact."
+  },
+  {
+   "id": "u11.1",
+   "unit": "u11",
+   "group": "g2",
+   "text": "Lately, the mainstream press had picked up the grim myth of a nuclear survival scenario and had presented it as an established truth."
+  },
+  {
+   "id": "u12.1",
+   "unit": "u12",
+   "group": "g2",
+   "text": "Here’s Vint Cerf, one of the key architects of the Internet, in July 2022 still trying to correct things."
+  },
+  {
+   "id": "u17.1",
+   "unit": "u17",
+   "group": "g3",
+   "text": "Prior to 1991 there is no history narrative which has the nuclear origin story so let's look at what came before.\\(^{3}\\)"
+  },
+  {
+   "id": "u19.1",
+   "unit": "u19",
+   "group": "g3",
+   "text": "The network was originally set up for universities and research organizations to exchange information efficiently."
+  },
+  {
+   "id": "u24.4",
+   "unit": "u24",
+   "group": "g3",
+   "text": "It's not general knowledge because you also presume the foreigner doesn't know it."
+  },
+  {
+   "id": "u29.1",
+   "unit": "u29",
+   "group": "g3",
+   "text": "… questions were being asked regarding the U.S.’s ability to survive a pre-emptive nuclear attack with enough of its military capability intact … Baran and his RAND colleagues decided to keep the packet-switching research unclassified… After delays caused by political issues, the government commissioned a public net based on Baran’s research (my note: false)."
+  },
+  {
+   "id": "u33.6",
+   "unit": "u33",
+   "group": "g3",
+   "text": "However, instead of “nuclear” it’s an unspecified “bomb attack”:"
+  },
+  {
+   "id": "u39.1",
+   "unit": "u39",
+   "group": "g3",
+   "text": "The original goal of the ARPANET was to allow government contractors to share expensive or scarce computing resources."
+  },
+  {
+   "id": "u39.2",
+   "unit": "u39",
+   "group": "g3",
+   "text": "(my note: time-sharing) From the beginning, however, users of the ARPANET also used the network for collaboration."
+  },
+  {
+   "id": "u39.3",
+   "unit": "u39",
+   "group": "g3",
+   "text": "This collaboration ranged from sharing files and software and exchanging electronic mail - to joint development and research using shared remote computers."
+  },
+  {
+   "id": "u51.3",
+   "unit": "u51",
+   "group": "g3",
+   "text": "A nuclear attack would reduce any conceivable network to tatters. …"
+  },
+  {
+   "id": "u65.1",
+   "unit": "u65",
+   "group": "g3",
+   "text": "…says University of Pennsylvania Telecommunications Professor David Farber, “that the Internet is actually a cold war relic, designed in the 1960s as a decentralized military communications system capable of surviving a nuclear attack."
+  },
+  {
+   "id": "u70.2",
+   "unit": "u70",
+   "group": "g3",
+   "text": "In \"Network World\" from Aug 22, 1994 there's “Myth vs."
+  },
+  {
+   "id": "u71.1",
+   "unit": "u71",
+   "group": "g3",
+   "text": "![The text of the image reads: Myth: ARPANET was conceived as a way to maintain government data communications after a nuclear war."
+  },
+  {
+   "id": "u71.3",
+   "unit": "u71",
+   "group": "g3",
+   "text": "Source: Leonard Kleinrock, UCLA](https://siliconfolklore.com/internet-history/myth-v-reality.jpg)"
+  },
+  {
+   "id": "u76.2",
+   "unit": "u76",
+   "group": "g3",
+   "text": "Let's log on to AOL and use the keyword MovieLink to find the screentimes for The Net with Sandra Bullock."
+  },
+  {
+   "id": "u78.2",
+   "unit": "u78",
+   "group": "g3",
+   "text": "The ARPANET therefore had no central control."
+  },
+  {
+   "id": "u84.1",
+   "unit": "u84",
+   "group": "g3",
+   "text": "This story has serious sticking power and other than for the people who actually built the Internet, nobody seems to have any desire to correct it."
+  },
+  {
+   "id": "u88.4",
+   "unit": "u88",
+   "group": "g4",
+   "text": "Outsiders Nobody (N\\(_{o}\\)) is possibly equivalent to \"common knowledge\"."
+  },
+  {
+   "id": "u90.2",
+   "unit": "u90",
+   "group": "g4",
+   "text": "For instance, \"Paul Baran invented packet-switching at RAND which led to ARPAnet\"."
+  },
+  {
+   "id": "u133.1",
+   "unit": "u133",
+   "group": "g4",
+   "text": "Because the Peer group had more moving pieces, a wider diversity of narratives could be constructed from it."
+  },
+  {
+   "id": "u138.1",
+   "unit": "u138",
+   "group": "g5",
+   "text": "• (same reference) It was not intended to use the phone system but instead, be an independent network built parallel to the electric grid."
+  },
+  {
+   "id": "u146.1",
+   "unit": "u146",
+   "group": "g5",
+   "text": "BBN did its routing work independent of Davies (my note: Paul Baran believes it was based on Davies work in a 2001 Wired article) Roberts learned of the NPL work while at a 1967 ACM conference in Gatlinburg, TN."
+  },
+  {
+   "id": "u146.3",
+   "unit": "u146",
+   "group": "g5",
+   "text": "The NPL network was a single node so there was no real routing in the system."
+  },
+  {
+   "id": "u151.1",
+   "unit": "u151",
+   "group": "g5",
+   "text": "Regarding unreliability - yes, alternative, adaptive routing was part of the ARPANET design to deal with link and/or node (packet switch) failures but the protocols internal to the ARPANET were designed to include end-to-end retransmission WITHIN THE NETWORK."
+  },
+  {
+   "id": "u155.1",
+   "unit": "u155",
+   "group": "g5",
+   "text": "The first time-sharing network using incompatible computers has come a big step closer to reality."
+  },
+  {
+   "id": "u160.1",
+   "unit": "u160",
+   "group": "g2",
+   "text": "Barry Gerber, who was contacted for this story and did some early social science research about the ARPAnet at UCLA presented an interesting question: \"I have to wonder how widespread the belief in this particular myth is today\"."
+  },
+  {
+   "id": "u161.2",
+   "unit": "u161",
+   "group": "g2",
+   "text": "Then a second pass was done using a naive Regex classifier with another naive way to see if the user is negating (as in saying \"arpanet was not about ww3\")."
+  },
+  {
+   "id": "u161.5",
+   "unit": "u161",
+   "group": "g2",
+   "text": "(BERT Transformers are the most likely next approach along with also using the HackerNews corpus.)"
+  },
+  {
+   "id": "u164.3",
+   "unit": "u164",
+   "group": "g2",
+   "text": "Ignoring that possibility, it's of unique interest simply because of Reddit's growth and demographic change over time."
+  },
+  {
+   "id": "u170.1",
+   "unit": "u170",
+   "group": "g2",
+   "text": "In 1971 the command and control WWMCCS had an ARPANET like system using BBN IMPs."
+  },
+  {
+   "id": "u171.2",
+   "unit": "u171",
+   "group": "g2",
+   "text": "The generalized statement that DARPA money funded Silicon Valley is true and it’s understandable how fuzzy memories and a bit less rigor can fuse connections."
+  },
+  {
+   "id": "u173.1",
+   "unit": "u173",
+   "group": "g2",
+   "text": "However, the documentation is voluminous and the people who were in the room have all given a consistent story about how it was to build a network for time-sharing of expensive computers and better collaboration."
+  },
+  {
+   "id": "u178.2",
+   "unit": "u178",
+   "group": "g6",
+   "text": "Not just because it’s more polite to do so but also because these statements are small buried passages in much larger, often dry technical works."
+  },
+  {
+   "id": "u181.4",
+   "unit": "u181",
+   "group": "g6",
+   "text": "Baran’s group also ran a simplified computer simulation of such a network, using six nodes, which demonstrated its workability and survivability and indicated that the nodes did not need to store many message segments in order to be effective… A 1962 thesis by L."
+  },
+  {
+   "id": "u183.1",
+   "unit": "u183",
+   "group": "g6",
+   "text": "The Air Force did not follow up Baran’s work, apparently because of skepticism from the communications community, which felt that data hang-ups would be common and buffer storage requirements large."
+  },
+  {
+   "id": "u195.1",
+   "unit": "u195",
+   "group": "g6",
+   "text": "Wired: The myth of the Arpanet - which still persists - is that it was developed to withstand nuclear strikes."
+  },
+  {
+   "id": "u196.3",
+   "unit": "u196",
+   "group": "g6",
+   "text": "That’s really the origin of the Arpanet."
+  },
+  {
+   "id": "u197.2",
+   "unit": "u197",
+   "group": "g6",
+   "text": "First, as a 2016 article in The Conversation points out, RAND in Santa Monica and the original ARPANET node at UCLA were a short bus ride away from each other."
+  },
+  {
+   "id": "u199.1",
+   "unit": "u199",
+   "group": "g6",
+   "text": "Wired: Taylor heard about not through you, but through Donald Davies originally?"
+  },
+  {
+   "id": "u202.1",
+   "unit": "u202",
+   "group": "g6",
+   "text": "Roberts likely knew about Paul's report and had done a point-to-point experiment in 1966 (?) linking the TX-2 machine at Lincoln Labs to the ANS/Q-32 at System Development Corporation (Santa Monica spinout from RAND) using a packet-switching format."
+  },
+  {
+   "id": "u203.2",
+   "unit": "u203",
+   "group": "g6",
+   "text": "Don't worry though, it actually falls within the scope of a planned article so I should get to it eventually."
+  },
+  {
+   "id": "u205.3",
+   "unit": "u205",
+   "group": "g7",
+   "text": "However, I went to the archives at UCLA and painfully montaged some photocopies."
+  },
+  {
+   "id": "u206.1",
+   "unit": "u206",
+   "group": "g8",
+   "text": "Also any scholar reading this will be yelling at their computer screen right now because I seemed to have forgotten the French CYCLADES network."
+  },
+  {
+   "id": "u206.2",
+   "unit": "u206",
+   "group": "g8",
+   "text": "Disarm your keyboards, comrades, we're good."
+  },
+  {
+   "id": "u208.4",
+   "unit": "u208",
+   "group": "g7",
+   "text": "Arpanet’s technology became obsolete, however, and it was retired in 1990."
+  },
+  {
+   "id": "u212.2",
+   "unit": "u212",
+   "group": "g7",
+   "text": "You aren’t actually touching the computer."
+  },
+  {
+   "id": "u224.2",
+   "unit": "u224",
+   "group": "g8",
+   "text": "However, every subsequent claim needs to be subject to the same rigor and scrutiny and as of now, the phrasing similarity is just too close for me to claim they are disconnected."
+  },
+  {
+   "id": "u225.1",
+   "unit": "u225",
+   "group": "g8",
+   "text": "The origin of the backhoe seems to be a now obscure December 12, 1986 White Plains ARPAnet Northeast disconnect incident when 7 fiber optic cables going through the same conduit were cut."
+  },
+  {
+   "id": "u226.4",
+   "unit": "u226",
+   "group": "g8",
+   "text": "Alternatively, it's possible that AT&T, which restored the line, could have a report somewhere."
+  },
+  {
+   "id": "u233.1",
+   "unit": "u233",
+   "group": "g8",
+   "text": "• Kehoe, Brendan P. \"Zen and The Art of The Internet: A Beginner's Guide\", 1994: Frequently referenced, no origin story."
+  }
+ ],
+ "what": "g1",
+ "why": [
+  "g2",
+  "g3"
+ ],
+ "lands": "g5",
+ "relations": [
+  {
+   "from": "g1",
+   "to": "g2",
+   "type": "leads to",
+   "ways": [],
+   "evidence": [
+    "u5.1",
+    "u9.3"
+   ]
+  },
+  {
+   "from": "g2",
+   "to": "g3",
+   "type": "leads to",
+   "ways": [],
+   "evidence": [
+    "u17.1",
+    "u84.1"
+   ]
+  },
+  {
+   "from": "g3",
+   "to": "g5",
+   "type": "contrasts",
+   "ways": [
+    "g6"
+   ],
+   "evidence": [
+    "u39.1",
+    "u173.1",
+    "u195.1"
+   ]
+  },
+  {
+   "from": "g6",
+   "to": "g5",
+   "type": "built from",
+   "ways": [],
+   "evidence": [
+    "u183.1",
+    "u196.3"
+   ]
+  }
+ ]
+}

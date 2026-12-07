@@ -1,0 +1,74 @@
+{
+ "g1": {
+  "ok": true,
+  "answer": "g1",
+  "votes": [
+   "g1",
+   "g1",
+   "g1",
+   "g1",
+   "g1"
+  ],
+  "quote": "Title Virgins, Mothers, and Whores: Female Archetypes"
+ },
+ "g2": {
+  "ok": true,
+  "answer": "g2",
+  "votes": [
+   "g2",
+   "g2",
+   "g2",
+   "g2",
+   "g2"
+  ],
+  "quote": "The Virgin archetype"
+ },
+ "g3": {
+  "ok": true,
+  "answer": "g3",
+  "votes": [
+   "g3",
+   "g3",
+   "",
+   "g3",
+   "g3"
+  ],
+  "quote": "archetype of the Mother"
+ },
+ "g4": {
+  "ok": true,
+  "answer": "g4",
+  "votes": [
+   "g4",
+   "g4",
+   "g4",
+   "g4",
+   "g4"
+  ],
+  "quote": "are inevitably classified as whores"
+ },
+ "g5": {
+  "ok": true,
+  "answer": "g5",
+  "votes": [
+   "g5",
+   "g5",
+   "g5",
+   "g5",
+   "g5"
+  ],
+  "quote": "Allende's novel is an empowering corrective contribution to the education about these traditional, overused female archetypes in Latin American literature and culture."
+ },
+ "g6": {
+  "ok": true,
+  "answer": "g6",
+  "votes": [
+   "g6",
+   "g6",
+   "g6",
+   "g6",
+   "g6"
+  ],
+  "quote": "Notes 1. One Hundred Years of Solitude"
+ }
+}

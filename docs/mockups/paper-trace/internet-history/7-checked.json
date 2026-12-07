@@ -1,0 +1,52 @@
+{
+ "relations": [
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "B",
+    "A",
+    "C",
+    "A",
+    "A"
+   ],
+   "quote": "where they came from and which ones are real"
+  },
+  {
+   "ok": false,
+   "answer": "C",
+   "votes": [
+    "C",
+    "C",
+    "B",
+    "A",
+    "C"
+   ],
+   "quote": "Prior to 1991 there is no history narrative"
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "A",
+    "B",
+    "A",
+    "A",
+    "C"
+   ],
+   "quote": "The myth of the Arpanet... is that it was developed to withstand nuclear strikes."
+  },
+  {
+   "ok": true,
+   "answer": "A",
+   "votes": [
+    "A",
+    "A",
+    "A",
+    "A",
+    "A"
+   ],
+   "quote": "That’s really the origin of the Arpanet."
+  }
+ ]
+}

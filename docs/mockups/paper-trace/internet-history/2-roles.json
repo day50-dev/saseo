@@ -1,0 +1,1172 @@
+[
+ {
+  "id": "u1",
+  "role": "story",
+  "about": "Popular myth about nuclear proof internet"
+ },
+ {
+  "id": "u2",
+  "role": "claim",
+  "about": "Questioning if the story is true"
+ },
+ {
+  "id": "u3",
+  "role": "background",
+  "about": "Summary of the common false belief"
+ },
+ {
+  "id": "u4",
+  "role": "overview",
+  "about": "Promise to investigate the truth"
+ },
+ {
+  "id": "u5",
+  "role": "overview",
+  "about": "Explaining the article scope and focus"
+ },
+ {
+  "id": "u6",
+  "role": "evidence",
+  "about": "Reality of early internet infrastructure"
+ },
+ {
+  "id": "u7",
+  "role": "claim",
+  "about": "Designers dispute the nuclear origin story"
+ },
+ {
+  "id": "u8",
+  "role": "evidence",
+  "about": "Citing a historical text on origins"
+ },
+ {
+  "id": "u9",
+  "role": "evidence",
+  "about": "Quote confirming the nuclear myth"
+ },
+ {
+  "id": "u10",
+  "role": "step",
+  "about": "Transition to another supporting quote"
+ },
+ {
+  "id": "u11",
+  "role": "evidence",
+  "about": "Press spreading the false narrative"
+ },
+ {
+  "id": "u12",
+  "role": "evidence",
+  "about": "Vint Cerf correcting the record"
+ },
+ {
+  "id": "u13",
+  "role": "motivation",
+  "about": "Real reason for building the network"
+ },
+ {
+  "id": "u14",
+  "role": "remark",
+  "about": "Comment on the boring real history"
+ },
+ {
+  "id": "u15",
+  "role": "overview",
+  "about": "Setting the time period for research"
+ },
+ {
+  "id": "u16",
+  "role": "overview",
+  "about": "Goal of finding the myth start"
+ },
+ {
+  "id": "u17",
+  "role": "claim",
+  "about": "No nuclear story before 1991"
+ },
+ {
+  "id": "u18",
+  "role": "evidence",
+  "about": "Early article describing the network purpose"
+ },
+ {
+  "id": "u19",
+  "role": "evidence",
+  "about": "Quote about research information exchange"
+ },
+ {
+  "id": "u20",
+  "role": "evidence",
+  "about": "DARPA report on information processing"
+ },
+ {
+  "id": "u21",
+  "role": "background",
+  "about": "early computer network sharing motivations"
+ },
+ {
+  "id": "u22",
+  "role": "overview",
+  "about": "plan to examine early sources"
+ },
+ {
+  "id": "u23",
+  "role": "definition",
+  "about": "defining common knowledge versus general knowledge"
+ },
+ {
+  "id": "u24",
+  "role": "example",
+  "about": "explaining common knowledge with customs"
+ },
+ {
+  "id": "u25",
+  "role": "definition",
+  "about": "defining uncited facts in history"
+ },
+ {
+  "id": "u26",
+  "role": "claim",
+  "about": "citation habits reveal assumed knowledge"
+ },
+ {
+  "id": "u27",
+  "role": "remark",
+  "about": "ending homework and continuing"
+ },
+ {
+  "id": "u28",
+  "role": "evidence",
+  "about": "first wrong story example"
+ },
+ {
+  "id": "u29",
+  "role": "evidence",
+  "about": "article linking Baran to network"
+ },
+ {
+  "id": "u30",
+  "role": "claim",
+  "about": "timeline right but causal story wrong"
+ },
+ {
+  "id": "u31",
+  "role": "remark",
+  "about": "internet seemed obscure in early days"
+ },
+ {
+  "id": "u32",
+  "role": "step",
+  "about": "moving to later sources"
+ },
+ {
+  "id": "u33",
+  "role": "evidence",
+  "about": "book linking internet to bombs"
+ },
+ {
+  "id": "u34",
+  "role": "evidence",
+  "about": "image showing bomb attack wording"
+ },
+ {
+  "id": "u35",
+  "role": "remark",
+  "about": "asking if this is beginning"
+ },
+ {
+  "id": "u36",
+  "role": "claim",
+  "about": "error mixing two network projects"
+ },
+ {
+  "id": "u37",
+  "role": "claim",
+  "about": "explaining why projects seem connected"
+ },
+ {
+  "id": "u38",
+  "role": "evidence",
+  "about": "source repeating network origin story"
+ },
+ {
+  "id": "u39",
+  "role": "evidence",
+  "about": "book describing network goals"
+ },
+ {
+  "id": "u40",
+  "role": "claim",
+  "about": "two conflicting origin stories emerging"
+ },
+ {
+  "id": "u41",
+  "role": "example",
+  "about": "books spread origin stories in the early nineties"
+ },
+ {
+  "id": "u42",
+  "role": "evidence",
+  "about": "screenshot shows similar book passages"
+ },
+ {
+  "id": "u43",
+  "role": "evidence",
+  "about": "figure compares two guide books"
+ },
+ {
+  "id": "u44",
+  "role": "remark",
+  "about": "author notes Levine disputed this"
+ },
+ {
+  "id": "u45",
+  "role": "evidence",
+  "about": "bestseller repeats nuclear origin claim"
+ },
+ {
+  "id": "u46",
+  "role": "evidence",
+  "about": "book claims nuclear attack motive"
+ },
+ {
+  "id": "u47",
+  "role": "remark",
+  "about": "author notes nuclear theme appears"
+ },
+ {
+  "id": "u48",
+  "role": "evidence",
+  "about": "Sterling story spreads on USENET"
+ },
+ {
+  "id": "u49",
+  "role": "overview",
+  "about": "passage links Baran to ARPANET"
+ },
+ {
+  "id": "u50",
+  "role": "story",
+  "about": "RAND faced postwar communication problem"
+ },
+ {
+  "id": "u51",
+  "role": "story",
+  "about": "network would fail after bombs"
+ },
+ {
+  "id": "u52",
+  "role": "story",
+  "about": "Baran proposed decentralized network"
+ },
+ {
+  "id": "u53",
+  "role": "story",
+  "about": "early networks led to ARPA project"
+ },
+ {
+  "id": "u54",
+  "role": "remark",
+  "about": "wording suggests but not proves link"
+ },
+ {
+  "id": "u55",
+  "role": "evidence",
+  "about": "other books repeat similar claim"
+ },
+ {
+  "id": "u56",
+  "role": "evidence",
+  "about": "image shows similar book passages"
+ },
+ {
+  "id": "u57",
+  "role": "evidence",
+  "about": "figure shows similar passages"
+ },
+ {
+  "id": "u58",
+  "role": "evidence",
+  "about": "earlier book cited different history"
+ },
+ {
+  "id": "u59",
+  "role": "evidence",
+  "about": "early book cites resource sharing"
+ },
+ {
+  "id": "u60",
+  "role": "remark",
+  "about": "author asks why he changed"
+ },
+ {
+  "id": "u61",
+  "role": "step",
+  "about": "Quarterman wrote popular and rigorous versions"
+ },
+ {
+  "id": "u62",
+  "role": "evidence",
+  "about": "ARPANET was a research network project"
+ },
+ {
+  "id": "u63",
+  "role": "remark",
+  "about": "The common story keeps changing"
+ },
+ {
+  "id": "u64",
+  "role": "step",
+  "about": "A source links Internet to military"
+ },
+ {
+  "id": "u65",
+  "role": "evidence",
+  "about": "Internet described as nuclear survivable military relic"
+ },
+ {
+  "id": "u66",
+  "role": "remark",
+  "about": "Farber is credible and RAND matters"
+ },
+ {
+  "id": "u67",
+  "role": "step",
+  "about": "Older nuclear story becomes common knowledge"
+ },
+ {
+  "id": "u68",
+  "role": "evidence",
+  "about": "Internet spawned by Pentagon nuclear plan"
+ },
+ {
+  "id": "u69",
+  "role": "claim",
+  "about": "ARPA sought resilient network for cold war"
+ },
+ {
+  "id": "u70",
+  "role": "step",
+  "about": "ARPA people tried to correct myth"
+ },
+ {
+  "id": "u71",
+  "role": "evidence",
+  "about": "Myth and reality about ARPANET origin"
+ },
+ {
+  "id": "u72",
+  "role": "remark",
+  "about": "Correcting the myth remains difficult"
+ },
+ {
+  "id": "u73",
+  "role": "remark",
+  "about": "Network World spread the myth first"
+ },
+ {
+  "id": "u74",
+  "role": "step",
+  "about": "Time magazine told the common story"
+ },
+ {
+  "id": "u75",
+  "role": "evidence",
+  "about": "Internet built to survive nuclear attack"
+ },
+ {
+  "id": "u76",
+  "role": "story",
+  "about": "A playful internet culture moment"
+ },
+ {
+  "id": "u77",
+  "role": "step",
+  "about": "Official documents inferred nuclear origin story"
+ },
+ {
+  "id": "u78",
+  "role": "evidence",
+  "about": "Network wanted to survive nuclear explosion"
+ },
+ {
+  "id": "u79",
+  "role": "step",
+  "about": "Hybrid narratives combine multiple origin stories"
+ },
+ {
+  "id": "u80",
+  "role": "evidence",
+  "about": "War planners created ARPANET for survivability"
+ },
+ {
+  "id": "u81",
+  "role": "example",
+  "about": "1995 text about virtual reality"
+ },
+ {
+  "id": "u82",
+  "role": "evidence",
+  "about": "Image showing a humorous quote"
+ },
+ {
+  "id": "u83",
+  "role": "remark",
+  "about": "Caption expressing shock at the image"
+ },
+ {
+  "id": "u84",
+  "role": "claim",
+  "about": "Myth persists despite expert corrections"
+ },
+ {
+  "id": "u85",
+  "role": "overview",
+  "about": "Three groups tell the history"
+ },
+ {
+  "id": "u86",
+  "role": "definition",
+  "about": "ARPA insiders and project staff"
+ },
+ {
+  "id": "u87",
+  "role": "definition",
+  "about": "Scholars and other network workers"
+ },
+ {
+  "id": "u88",
+  "role": "definition",
+  "about": "Reporters and general public sources"
+ },
+ {
+  "id": "u89",
+  "role": "remark",
+  "about": "Chronological arrangement of story points"
+ },
+ {
+  "id": "u90",
+  "role": "definition",
+  "about": "Blue cells indicate causal claims"
+ },
+ {
+  "id": "u91",
+  "role": "definition",
+  "about": "Grey cells show non causal mentions"
+ },
+ {
+  "id": "u92",
+  "role": "definition",
+  "about": "Red cells indicate refuted claims"
+ },
+ {
+  "id": "u93",
+  "role": "definition",
+  "about": "Empty cells mean no statement"
+ },
+ {
+  "id": "u94",
+  "role": "definition",
+  "about": "Word count measures narrative length"
+ },
+ {
+  "id": "u95",
+  "role": "definition",
+  "about": "Faction column shows narrative split"
+ },
+ {
+  "id": "u96",
+  "role": "remark",
+  "about": "Thick borders highlight ARPA narratives"
+ },
+ {
+  "id": "u97",
+  "role": "example",
+  "about": "April 1988 Infoworld article"
+ },
+ {
+  "id": "u98",
+  "role": "example",
+  "about": "January 1990 Matrix article"
+ },
+ {
+  "id": "u99",
+  "role": "example",
+  "about": "February 1990 DARPA document"
+ },
+ {
+  "id": "u100",
+  "role": "example",
+  "about": "September 1990 New York Times"
+ },
+ {
+  "id": "u101",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u102",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u103",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u104",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u105",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u106",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u107",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u108",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u109",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u110",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u111",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u112",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u113",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u114",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u115",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u116",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u117",
+  "role": "evidence",
+  "about": "lists a media source and date"
+ },
+ {
+  "id": "u118",
+  "role": "overview",
+  "about": "table title for narrative survey"
+ },
+ {
+  "id": "u119",
+  "role": "overview",
+  "about": "column numbers for survey table"
+ },
+ {
+  "id": "u120",
+  "role": "evidence",
+  "about": "row rates Baran source mentions"
+ },
+ {
+  "id": "u121",
+  "role": "evidence",
+  "about": "checks show bomb mentions"
+ },
+ {
+  "id": "u122",
+  "role": "evidence",
+  "about": "checks show nuclear war mentions"
+ },
+ {
+  "id": "u123",
+  "role": "evidence",
+  "about": "checks show war centrality"
+ },
+ {
+  "id": "u124",
+  "role": "definition",
+  "about": "labels for faction columns"
+ },
+ {
+  "id": "u125",
+  "role": "evidence",
+  "about": "checks show cost cutting"
+ },
+ {
+  "id": "u126",
+  "role": "evidence",
+  "about": "checks show scientific research"
+ },
+ {
+  "id": "u127",
+  "role": "evidence",
+  "about": "checks show planned collaboration"
+ },
+ {
+  "id": "u128",
+  "role": "evidence",
+  "about": "checks show accidental collaboration"
+ },
+ {
+  "id": "u129",
+  "role": "evidence",
+  "about": "word counts for each source"
+ },
+ {
+  "id": "u130",
+  "role": "evidence",
+  "about": "years for each source"
+ },
+ {
+  "id": "u131",
+  "role": "evidence",
+  "about": "events or eras listed"
+ },
+ {
+  "id": "u132",
+  "role": "claim",
+  "about": "two narrative groups differ"
+ },
+ {
+  "id": "u133",
+  "role": "claim",
+  "about": "peer group allows varied stories"
+ },
+ {
+  "id": "u134",
+  "role": "definition",
+  "about": "winners narrow the narrative"
+ },
+ {
+  "id": "u135",
+  "role": "claim",
+  "about": "outsiders and winners document together"
+ },
+ {
+  "id": "u136",
+  "role": "overview",
+  "about": "introduces evidence based narrative"
+ },
+ {
+  "id": "u137",
+  "role": "evidence",
+  "about": "Baran proposed network to air force"
+ },
+ {
+  "id": "u138",
+  "role": "evidence",
+  "about": "network independent of phone system"
+ },
+ {
+  "id": "u139",
+  "role": "evidence",
+  "about": "network redundant but not scalable"
+ },
+ {
+  "id": "u140",
+  "role": "evidence",
+  "about": "network for military command only"
+ },
+ {
+  "id": "u141",
+  "role": "evidence",
+  "about": "early proposal goals"
+ },
+ {
+  "id": "u142",
+  "role": "evidence",
+  "about": "early design assumptions"
+ },
+ {
+  "id": "u143",
+  "role": "claim",
+  "about": "Cerf emailed claims"
+ },
+ {
+  "id": "u144",
+  "role": "claim",
+  "about": "network design contributors"
+ },
+ {
+  "id": "u145",
+  "role": "evidence",
+  "about": "confirming Kleinrock work"
+ },
+ {
+  "id": "u146",
+  "role": "background",
+  "about": "packet network origins"
+ },
+ {
+  "id": "u147",
+  "role": "evidence",
+  "about": "conference paper listing"
+ },
+ {
+  "id": "u148",
+  "role": "evidence",
+  "about": "early paper title"
+ },
+ {
+  "id": "u149",
+  "role": "evidence",
+  "about": "Roberts paper title"
+ },
+ {
+  "id": "u150",
+  "role": "claim",
+  "about": "reliability versus scaling"
+ },
+ {
+  "id": "u151",
+  "role": "evidence",
+  "about": "network reliability design"
+ },
+ {
+  "id": "u152",
+  "role": "story",
+  "about": "documentary history source"
+ },
+ {
+  "id": "u153",
+  "role": "remark",
+  "about": "second video source"
+ },
+ {
+  "id": "u154",
+  "role": "evidence",
+  "about": "early magazine article"
+ },
+ {
+  "id": "u155",
+  "role": "evidence",
+  "about": "early project description"
+ },
+ {
+  "id": "u156",
+  "role": "evidence",
+  "about": "later magazine analysis"
+ },
+ {
+  "id": "u157",
+  "role": "evidence",
+  "about": "early denial concern"
+ },
+ {
+  "id": "u158",
+  "role": "evidence",
+  "about": "early societal concerns"
+ },
+ {
+  "id": "u159",
+  "role": "remark",
+  "about": "prescience comment"
+ },
+ {
+  "id": "u160",
+  "role": "remark",
+  "about": "myth prevalence question"
+ },
+ {
+  "id": "u161",
+  "role": "step",
+  "about": "large Reddit comment search method"
+ },
+ {
+  "id": "u162",
+  "role": "remark",
+  "about": "table columns and hover note"
+ },
+ {
+  "id": "u163",
+  "role": "claim",
+  "about": "Reddit comment share supports nuclear story"
+ },
+ {
+  "id": "u164",
+  "role": "remark",
+  "about": "Result robustness and possible flaws"
+ },
+ {
+  "id": "u165",
+  "role": "overview",
+  "about": "Graph shows monthly archived comment counts"
+ },
+ {
+  "id": "u166",
+  "role": "evidence",
+  "about": "Chart shows growing monthly comment volume"
+ },
+ {
+  "id": "u167",
+  "role": "remark",
+  "about": "Figure label for monthly comment counts"
+ },
+ {
+  "id": "u168",
+  "role": "claim",
+  "about": "Sources partly spread the nuclear narrative"
+ },
+ {
+  "id": "u169",
+  "role": "evidence",
+  "about": "Military links make nuclear story plausible"
+ },
+ {
+  "id": "u170",
+  "role": "background",
+  "about": "Old defense networks support the story"
+ },
+ {
+  "id": "u171",
+  "role": "claim",
+  "about": "Real funding links blur historical memory"
+ },
+ {
+  "id": "u172",
+  "role": "remark",
+  "about": "Conspiracy thinking defends the false story"
+ },
+ {
+  "id": "u173",
+  "role": "evidence",
+  "about": "Primary sources support shared computer purpose"
+ },
+ {
+  "id": "u174",
+  "role": "remark",
+  "about": "Chronology errors create false connections"
+ },
+ {
+  "id": "u175",
+  "role": "example",
+  "about": "Recent health crisis election analogy"
+ },
+ {
+  "id": "u176",
+  "role": "claim",
+  "about": "Adjacent events get linked into story"
+ },
+ {
+  "id": "u177",
+  "role": "remark",
+  "about": "Old technical works may have errors"
+ },
+ {
+  "id": "u178",
+  "role": "remark",
+  "about": "Assume innocent mistakes not deliberate lies"
+ },
+ {
+  "id": "u179",
+  "role": "step",
+  "about": "Next source is old agency report"
+ },
+ {
+  "id": "u180",
+  "role": "overview",
+  "about": "Introduces quoted agency technical report"
+ },
+ {
+  "id": "u181",
+  "role": "background",
+  "about": "Baran early distributed survivable network design"
+ },
+ {
+  "id": "u182",
+  "role": "remark",
+  "about": "Important part coming after"
+ },
+ {
+  "id": "u183",
+  "role": "background",
+  "about": "Air Force rejected Baran work"
+ },
+ {
+  "id": "u184",
+  "role": "evidence",
+  "about": "Cerf confirms Baran unknown to Darpa"
+ },
+ {
+  "id": "u185",
+  "role": "evidence",
+  "about": "Identifies the August 1965 RAND document"
+ },
+ {
+  "id": "u186",
+  "role": "evidence",
+  "about": "RAND document claims survivable network possible"
+ },
+ {
+  "id": "u187",
+  "role": "remark",
+  "about": "More detail on next page"
+ },
+ {
+  "id": "u188",
+  "role": "evidence",
+  "about": "RAND document discusses nuclear war planning"
+ },
+ {
+  "id": "u189",
+  "role": "claim",
+  "about": "Failed proposal matches Farber claim"
+ },
+ {
+  "id": "u190",
+  "role": "evidence",
+  "about": "Farber quotes friendship with Baran"
+ },
+ {
+  "id": "u191",
+  "role": "remark",
+  "about": "Consistent with earlier statement"
+ },
+ {
+  "id": "u192",
+  "role": "evidence",
+  "about": "Farber affected by Baran work"
+ },
+ {
+  "id": "u193",
+  "role": "claim",
+  "about": "Two strains connect Baran to Arpanet"
+ },
+ {
+  "id": "u194",
+  "role": "story",
+  "about": "Baran moved on after rejection"
+ },
+ {
+  "id": "u195",
+  "role": "evidence",
+  "about": "Wired asks about Arpanet myth"
+ },
+ {
+  "id": "u196",
+  "role": "evidence",
+  "about": "Baran says Arpanet origin was terminals"
+ },
+ {
+  "id": "u197",
+  "role": "evidence",
+  "about": "RAND and UCLA were close"
+ },
+ {
+  "id": "u198",
+  "role": "remark",
+  "about": "Baran skeptical of coincidence"
+ },
+ {
+  "id": "u199",
+  "role": "evidence",
+  "about": "Wired asks about Donald Davies"
+ },
+ {
+  "id": "u200",
+  "role": "evidence",
+  "about": "Baran says packet switching not new"
+ },
+ {
+  "id": "u201",
+  "role": "claim",
+  "about": "Baran disputes ARPA ignoring his work"
+ },
+ {
+  "id": "u202",
+  "role": "evidence",
+  "about": "Roberts ran a packet switching test"
+ },
+ {
+  "id": "u203",
+  "role": "remark",
+  "about": "Detailed comparison saved for a future article"
+ },
+ {
+  "id": "u204",
+  "role": "background",
+  "about": "Earlier ideas like Memex and Licklider network"
+ },
+ {
+  "id": "u205",
+  "role": "background",
+  "about": "Forgotten networks documented in a 1972 magazine"
+ },
+ {
+  "id": "u206",
+  "role": "acknowledgment",
+  "about": "Author admits forgetting the French Cyclades network"
+ },
+ {
+  "id": "u207",
+  "role": "claim",
+  "about": "Internet is not the same as Arpanet"
+ },
+ {
+  "id": "u208",
+  "role": "evidence",
+  "about": "Arpanet was one part of the Internet"
+ },
+ {
+  "id": "u209",
+  "role": "evidence",
+  "about": "A 1990 directory listing 133 networks"
+ },
+ {
+  "id": "u210",
+  "role": "overview",
+  "about": "Internet as part of shift to time sharing"
+ },
+ {
+  "id": "u211",
+  "role": "background",
+  "about": "How batch processing worked with cubby holes"
+ },
+ {
+  "id": "u212",
+  "role": "background",
+  "about": "Problems with batch processing like long waits"
+ },
+ {
+  "id": "u213",
+  "role": "background",
+  "about": "Time sharing lets many users use one computer"
+ },
+ {
+  "id": "u214",
+  "role": "step",
+  "about": "People wanted to call in from home"
+ },
+ {
+  "id": "u215",
+  "role": "step",
+  "about": "Remote terminals became possible"
+ },
+ {
+  "id": "u216",
+  "role": "step",
+  "about": "Agreed protocols let people call any computer"
+ },
+ {
+  "id": "u217",
+  "role": "step",
+  "about": "Computers talking to computers was the next step"
+ },
+ {
+  "id": "u218",
+  "role": "background",
+  "about": "ARPA project MAC built a time sharing system"
+ },
+ {
+  "id": "u219",
+  "role": "claim",
+  "about": "Baran did not invent the idea alone"
+ },
+ {
+  "id": "u220",
+  "role": "remark",
+  "about": "There is probably more to the story"
+ },
+ {
+  "id": "u221",
+  "role": "remark",
+  "about": "John Levine responds to source claim"
+ },
+ {
+  "id": "u222",
+  "role": "claim",
+  "about": "Research impressive but some guesses wrong"
+ },
+ {
+  "id": "u223",
+  "role": "example",
+  "about": "Backhoe reference was independent telecom cliche"
+ },
+ {
+  "id": "u224",
+  "role": "claim",
+  "about": "Source claims need scrutiny and similarity"
+ },
+ {
+  "id": "u225",
+  "role": "background",
+  "about": "Backhoe origin from 1986 cable cutting"
+ },
+ {
+  "id": "u226",
+  "role": "evidence",
+  "about": "No direct evidence found for cutting"
+ },
+ {
+  "id": "u227",
+  "role": "remark",
+  "about": "Will annotate false if more evidence"
+ },
+ {
+  "id": "u228",
+  "role": "step",
+  "about": "Searches used library card and databases"
+ },
+ {
+  "id": "u229",
+  "role": "step",
+  "about": "Listed search terms for internet history"
+ },
+ {
+  "id": "u230",
+  "role": "evidence",
+  "about": "Feit book description too short"
+ },
+ {
+  "id": "u231",
+  "role": "evidence",
+  "about": "Newsweek item description too short"
+ },
+ {
+  "id": "u232",
+  "role": "evidence",
+  "about": "Boston Globe article description too short"
+ },
+ {
+  "id": "u233",
+  "role": "evidence",
+  "about": "Kehoe guide lacks origin story"
+ },
+ {
+  "id": "u234",
+  "role": "evidence",
+  "about": "Washington Post article description too short"
+ }
+]
