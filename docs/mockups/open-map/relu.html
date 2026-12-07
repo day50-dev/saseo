@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReLU depth map</title>
+<style>
+body{margin:0;background:#f6f4ef;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1d1b}
+main{max-width:1400px;margin:0 auto;padding:16px}svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+</style></head><body><main><svg id="m" role="img" aria-label="Two ReLU layers: the depth hierarchy collapses; one reduction, then two proofs that meet at the theorem"></svg></main>
+<script src="shapes.js"></script>
+<script>
+// As the open-ended answer described it: vertical. The depth hierarchy at the top, collapsing at level two;
+// one trunk (the reduction both proofs share); a fork into two proof lanes, each its own steps in order;
+// a Y where they meet at the theorem. Supporting material in the margin.
+const MID = 560, LW = 340, LG = 80;
+const laneX = [MID - LG / 2 - LW, MID + LG / 2];
+
+// The hierarchy: networks of each depth, each class inside the next, up to every piecewise-linear function.
+tag(80, 20, 'The question', C.why);
+const chips = ['0 layers', '1 layer', '2 layers', '3 layers', '…', 'Any piecewise-linear function'];
+const cw = [96, 96, 96, 96, 50, 230];
+let x = 80;
+const at = [];
+chips.forEach((c, i) => {
+  at.push(x);
+  const two = i === 2;
+  S += `<rect x="${x}" y="58" width="${cw[i]}" height="38" rx="3" fill="#fff" stroke="${two ? LINE : '#bdb9ad'}" stroke-width="${two ? 2.4 : 1.3}"/>` + T(x + cw[i] / 2, 82, c, { a: 'middle', w: two ? 700 : 400, size: 13.5 });
+  x += cw[i];
+  if (i < chips.length - 1) (S += T(x + 14, 83, '⊂', { a: 'middle', size: 17, c: '#6b6a64' })), (x += 28);
+});
+// Everything from two layers on is one class: a brace under them, gathered into the two-layer box.
+const b0 = at[2], b1 = x;
+thick(`M${b0} 106 Q${b0} 118 ${b0 + 12} 118 H${b1 - 12} Q${b1} 118 ${b1} 106`, LINE, 2);
+thin(`M${(b0 + b1) / 2} 118 V166`); head((b0 + b1) / 2, 170);
+S += T(240, 38, 'Each class holds the last: does depth keep adding power?', { size: 12.5, c: '#55544e', i: true });
+tag(MID - 200, 136, 'What it is', C.what);
+const h0 = box(MID - 200, 170, 400, 'Two hidden layers are enough', 'The whole chain collapses at level two: every ReLU network can be computed exactly by one with two hidden layers. One layer isn’t enough, so two is the least.', { sw: 2.2, stroke: LINE });
+
+// Before it, beside the question.
+const fx = MID + 260;
+[['A logarithmic ceiling', 'Older work: depth about log n always suffices, and it was conjectured to be needed.'],
+ ['The conjecture falls', 'Recent work fit the max of 5, then of 12, numbers into two layers.']].forEach(([n, s], i) => {
+  factArrow(fx, 192 + i * 86);
+  box(fx + 24, 168 + i * 86, 300, n, s, { h: 76 });
+});
+
+// The trunk: the reduction both proofs stand on.
+let y = 170 + h0;
+storyD(MID, y + 8, y + 44);
+y += 52;
+tag(MID - 200, y, 'Both proofs stand on', C.parts);
+y += 34;
+y += box(MID - 200, y, 400, 'It’s enough to do the max', 'Every such function is built from the max of n numbers, so showing the max fits in two layers shows everything does.');
+storyD(MID, y + 8, y + 44);
+y += 52;
+y += box(MID - 200, y, 400, 'Build a simplex out of paramids', 'Computing a max is building a simplex out of shapes. Two layers build paramids, a box joined to a point. So: the simplex as a signed sum of paramids, give or take lower-dimensional pieces, which induction handles.');
+
+// The fork: two separate proofs of that.
+const wy = y + 80;
+fork(MID, y, laneX.map((lx) => lx + LW / 2), wy);
+const lanes = [
+  ['Part I · homological algebra', [
+    ['Polytopes as a chain complex', 'Formal differences of polytopes; paramids inside them; a simpler complex of boxes.'],
+    ['A polytope is fixed by its boundary', 'In top dimension, knowing the boundary is knowing the polytope.'],
+    ['Cone each box into a paramid', 'Each box goes to the paramid over it, and boundaries go along.'],
+    ['The simplex’s faces make a cycle', 'Filling that cycle is the induction step.'],
+    ['One thing blocks filling it', 'The augmentation condition; the doubling map clears it.'],
+  ]],
+  ['Part II · direct counting', [
+    ['Cut the simplex by sign', 'Split a dilated simplex into regions by which coordinates are positive.'],
+    ['Only one kind of piece survives', 'Up to lower dimensions, the pieces left are copies of the simplex itself.'],
+    ['A family of paramids', 'One for each vertex, ordering and set of marks.'],
+    ['Walks cancel, but not all', 'Read the coordinates as a walk: everything cancels except thermostat walks.'],
+    ['Indicators to support functions', 'The valuation property turns the count into the identity needed.'],
+  ]],
+];
+const ends = lanes.map(([head_, steps], k) => {
+  const lx = laneX[k];
+  S += T(lx + LW / 2, wy + 22, head_, { w: 700, size: 14, a: 'middle' });
+  thick(`M${lx} ${wy + 32} H${lx + LW}`);
+  let ly = wy + 44;
+  steps.forEach(([n, s], i) => {
+    if (i) (storyD(lx + LW / 2, ly + 6, ly + 34), (ly += 40));
+    ly += box(lx, ly, LW, n, s);
+  });
+  return ly;
+});
+
+// Together: a Y from both proofs into the theorem.
+const bottom = Math.max(...ends), jy = bottom + 50;
+Y(laneX.map((lx) => lx + LW / 2), 0, MID, jy, jy + 40);
+// (the Y's arms start at each lane's own end)
+S = S.replace(/<path d="M(\d+(?:\.\d+)?) 0 L/g, (m, px) => `<path d="M${px} ${ends[laneX.findIndex((lx) => Math.abs(lx + LW / 2 - px) < 1)]} L`);
+tag(MID - 200, jy + 44, 'Where it lands', C.here);
+const hl = box(MID - 200, jy + 78, 400, 'Theorem 1: depth adds nothing past two', 'Every ReLU network is exactly simulated by one with two hidden layers. Both proofs get there by induction on the number of inputs.', { sw: 2.2, stroke: LINE });
+
+// The margin: what supports it, and what sits beside it.
+const mx = laneX[1] + LW + 50, my = wy + 44;
+tag(mx + 24, my - 34, 'In the margin', C.here);
+[['Paramids are all two layers can do', 'Up to lower-dimensional pieces, every two-layer computation is a sum of paramids.'],
+ ['The box complex is a Koszul complex', 'And the doubling map acts on its homology as multiplying by powers of 2.'],
+ ['Two other proofs, at the same time', 'By other teams, built much like Part II.'],
+ ['Where AI tools helped', 'In both proofs and in the Lean formalization.']].forEach(([n, s], i) => {
+  factArrow(mx, my + 24 + i * 96);
+  box(mx + 24, my + i * 96, 300, n, s, { h: 84 });
+});
+
+draw('m', mx + 340, jy + 78 + hl + 30);
+</script></body></html>

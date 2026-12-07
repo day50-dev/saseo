@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Internet history board</title>
+<style>
+body{margin:0;background:#f6f4ef;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1d1b}
+main{padding:16px}svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+</style></head><body><main><svg id="m" role="img" aria-label="Was the Internet designed to survive a nuclear attack: the myth's spread against the documented history, as a case board"></svg></main>
+<script src="shapes.js"></script>
+<script>
+// As the open-ended answer described it: a case board read left to right along time. The myth is a band that
+// thickens as it spreads; the documented history runs under it, set against it; what keeps the myth alive
+// feeds down into it; the two real origins sit apart, the link between them broken.
+const W = 196, H = 168;
+// Time runs left to right; the two gaps on the axis are the years nothing happens.
+const slots = [1965, 1967, '1968–70', 1991, 1992, 1993, 1994, 1995, 2001, 2022];
+const sx = (i) => 330 + i * 214 + (i >= 1 ? 60 : 0) + (i >= 3 ? 50 : 0) + (i >= 8 ? 50 : 0);
+const yKeep = 70, yMyth = 300, yDoc = 540, yAxis = 720;
+
+// The case, and how to read it: down the left.
+tag(20, 30, 'The question', C.what);
+box(20, 64, 270, 'Was the Internet designed to survive a nuclear attack?', 'The popular story: Cold War planners built it to survive nuclear war. The early network was ordinary computers in university offices, no bunkers, little backup power.', { h: 150 });
+tag(20, 236, 'How to read a source', C.here);
+box(20, 270, 270, 'Uncited means common knowledge', 'A history repeated without citing anything has become folklore inside a community, not documented fact.', { h: 110 });
+tag(20, 402, 'Who tells it', C.here);
+const hs = box(20, 436, 270, 'Twenty texts, 1988–1995, in three circles', 'The ARPA circle tells a narrow story of its own project; peers tell a broader one with other networks; outsiders repeat what they hear.', { h: 185 });
+[['ARPA', '#4a7fc1'], ['Peers', '#2f7d78'], ['Outsiders', '#b5452f']].forEach(([t, c], i) => {
+  S += `<rect x="${32 + i * 86}" y="${436 + hs - 30}" width="78" height="20" fill="${c}"/>` + T(40 + i * 86, 436 + hs - 15, t, { c: '#fff', w: 700, size: 11.5 });
+});
+
+// What keeps it alive: feeding down into the myth.
+tag(sx(3), 30, 'Why it sticks', C.keep);
+const keep = [
+  ['The Pentagon’s agency', 'DARPA sits in the Defense Department, founded after Sputnik.'],
+  ['Real military networks', 'MILNET, WWMCCS, and radio and satellite nets: ALOHAnet, PRNET, SATNET.'],
+  ['Baran next door', 'Baran, RAND and Farber sit right beside the ARPANET story.'],
+  ['Decades fused', 'Events from the 1960s and 70s set side by side, then told as one.'],
+  ['A conspiracy’s pull', 'A secret military origin is a better story than cost cutting.'],
+];
+keep.forEach(([n, s], i) => {
+  const x = sx(3 + i);
+  box(x, yKeep, W, n, s, { h: H - 14, edge: C.keep });
+  storyD(x + W / 2, yKeep + H - 8, yMyth - 40, '#d9a441');
+});
+
+// The myth: a band that thickens left to right as the story spreads.
+const m0 = sx(3) - 30, m1 = sx(9) + W + 10, my = yMyth + H / 2;
+S += `<polygon points="${m0},${my - 4} ${m1},${my - 34} ${m1},${my + 34} ${m0},${my + 4}" fill="${C.myth}" opacity=".22"/>`;
+tag(sx(3), yMyth - 34, 'The nuclear story', C.myth);
+const myth = [
+  [3, '1991', 'Network World', 'A Paul Baran biography first ties him to the ARPANET’s origin.'],
+  [4, '1992', 'Ed Krol’s book', 'The ARPANET is linked to surviving “bomb attacks.”'],
+  [5, '1993', 'Sterling, Gilster, Quarterman', 'It turns nuclear; Baran and RAND are tied straight to the ARPANET.'],
+  [6, '1994', 'INSCOM, TIME, Kleinrock', 'Direct causal claims go mainstream; Kleinrock answers with “Myth vs. Reality.”'],
+  [7, '1995', 'Official papers, popular books', 'It’s common knowledge now, sometimes in hybrid forms.'],
+  [9, '2022', 'Reddit, thirteen years of it', 'About one comment in six still affirms it, a steady share.'],
+];
+myth.forEach(([i, when, n, s]) => box(sx(i), yMyth, W, n, s, { h: H, edge: C.myth, when }));
+
+// Set against it: the documented history, a steady band under the myth.
+vs(sx(3) - 50, (my + yDoc + H / 2) / 2);
+const dy = yDoc + H / 2;
+S += `<rect x="${sx(1) - 20}" y="${dy - 10}" width="${sx(9) + W + 30 - sx(1)}" height="20" fill="${C.fact}" opacity=".2"/>`;
+tag(sx(1), yDoc - 34, 'What the record shows', C.fact);
+const doc = [
+  [1, '1967', 'The ARPA Network proposal', 'Research and sharing costly computers, to cut costs; ordinary phone lines; no nuclear-grade redundancy.'],
+  [2, '1968–70', 'Electronics; ARPA and BBN', 'Described as a time-sharing network; BBN and others build its routing.'],
+  [8, '2001', 'Baran, in Wired', 'Baran himself denies the nuclear story.'],
+  [9, '2022', 'Vint Cerf', 'Roberts likely knew Baran’s report; the ARPANET assumed a fairly reliable network.'],
+];
+doc.forEach(([i, when, n, s]) => box(sx(i), yDoc, W, n, s, { h: H, edge: C.fact, when }));
+// The other origin, apart from it: the link between them isn't there.
+box(sx(0), yDoc, W, 'Baran’s RAND proposal', 'A survivable network for the Air Force: redundant, not scalable, for command and control. Not followed up.', { h: H, edge: '#8a877d', when: '1965' });
+broken(sx(0) + W + 4, dy, sx(1) - 4);
+
+// Where it lands: from the record.
+const vx = sx(9) + W + 90;
+tag(vx, yDoc - 34, 'Where it lands', C.here);
+box(vx, yDoc, 260, 'Folklore, not design', 'The nuclear story is persistent folklore. The ARPANET was built to share computers, for research and collaboration.', { h: H, sw: 2.2, stroke: LINE });
+storyR(sx(9) + W + 14, dy, vx - 8);
+
+// The time axis, with its breaks where years pass with nothing on the board.
+thin(`M${sx(0)} ${yAxis} H${sx(9) + W}`, '#8a877d');
+slots.forEach((t, i) => {
+  thin(`M${sx(i) + W / 2} ${yAxis - 5} V${yAxis + 5}`, '#8a877d');
+  S += T(sx(i) + W / 2, yAxis + 22, t, { size: 12.5, a: 'middle', c: '#6b6a64', w: 600 });
+});
+[[sx(2) + W + 25], [sx(7) + W + 25]].forEach(([x]) => {
+  S += `<rect x="${x - 6}" y="${yAxis - 8}" width="12" height="16" fill="#f6f4ef"/>`;
+  thin(`M${x - 8} ${yAxis + 8} L${x - 2} ${yAxis - 8}`, '#8a877d');
+  thin(`M${x + 2} ${yAxis + 8} L${x + 8} ${yAxis - 8}`, '#8a877d');
+});
+
+// Around it: the wider frame, as facts.
+const ay = yAxis + 60;
+tag(20, ay, 'Around it', C.here);
+const around = [
+  ['Batch to time-sharing', 'The ARPANET was part of the shift to shared, remote computing.'],
+  ['Earlier roots', 'Bush’s Memex, Licklider’s intergalactic network.'],
+  ['Not the same thing', 'The ARPANET was one network in the Internet, retired in 1990.'],
+  ['The backhoe detail', 'Possibly a telecom cliché, maybe a 1986 cable cut.'],
+];
+around.forEach(([n, s], i) => {
+  const x = 20 + i * 330;
+  factArrow(x, ay + 60);
+  box(x + 24, ay + 36, 290, n, s, { h: 78 });
+});
+draw('m', vx + 290, ay + 140);
+</script></body></html>

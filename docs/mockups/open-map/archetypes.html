@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Archetypes grid</title>
+<style>
+body{margin:0;background:#f6f4ef;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1d1b}
+main{max-width:1400px;margin:0 auto;padding:16px}svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+</style></head><body><main><svg id="m" role="img" aria-label="Virgin, Mother, Whore: each archetype in García Márquez and in Allende, bent in one and broken in the other"></svg></main>
+<script src="shapes.js"></script>
+<script>
+// As the open-ended answer described it: a grid. The three archetypes down the left, the two novels across;
+// each row reads left to right, the archetype as the tradition has it, then bent, then broken.
+// The three rows add up to the paper's point, a Y from the right column into it.
+const X0 = 20, LW = 270, CW = 330, GAP = 66, RH = 100, RG = 28;
+const cx = (c) => X0 + LW + GAP + c * (CW + GAP);
+const ry = (r) => 120 + r * (RH + RG);
+
+S += T(X0, 40, 'Virgins, Mothers, and Whores', { w: 700, size: 20 });
+S += T(X0, 64, 'Each type of woman in two novels: Cien Años de Soledad, then La Casa de los Espíritus', { size: 13.5, c: '#55544e' });
+tag(cx(0), 84, 'García Márquez · Cien Años de Soledad', C.parts);
+tag(cx(1), 84, 'Allende · La Casa de los Espíritus', C.what);
+
+const rows = [
+  ['The Virgin', 'Perpetual virginity: holiness and moral perfection.',
+    ['Amaranta Buendía', 'Wears her virginity as a badge of respect; under it, narcissistic bitterness, revenge, and a pull toward her nephew Aureliano José.'],
+    ['Férula Trueba', 'Saintly self-denial covers resentment at the life women are shut into, and her desire for Clara.']],
+  ['The Mother', 'Marian: self-sacrificing, spiritually above the rest.',
+    ['Úrsula Iguarán', 'Not obedient: strong, logical, earns her own money, runs her husband and holds Macondo together.'],
+    ['Clara del Valle', 'Detached and spiritual; she doesn’t sacrifice herself or control her family, she lets them live.']],
+  ['The Whore', 'Biblical sin: sexual excess and temptation.',
+    ['Pilar Ternera', 'A fixed, fertile “pillar” of the Buendía line; she accepts the role and dies a madam.'],
+    ['Tránsito Soto', 'Ambitious and self-made, owes no man; becomes a businesswoman and rescues Esteban’s granddaughter.']],
+];
+rows.forEach(([type, rule, a, b], r) => {
+  const y = ry(r);
+  box(X0, y, LW, type, rule, { h: RH, edge: '#8a877d', nameSize: 17 });
+  storyR(X0 + LW + 8, y + RH / 2, cx(0) - 8, '#bdb9ad');
+  box(cx(0), y, CW, a[0], a[1], { h: RH, edge: C.parts });
+  storyR(cx(0) + CW + 8, y + RH / 2, cx(1) - 8);
+  box(cx(1), y, CW, b[0], b[1], { h: RH, edge: C.what, sw: 2, stroke: C.what });
+});
+
+// The three, side by side in the right column, add up to the point: a Y from each row into it.
+const ex = cx(1) + CW + 70, jy = ry(1) + RH / 2;
+rows.forEach((_, r) => thin(`M${cx(1) + CW} ${ry(r) + RH / 2} L${ex - 30} ${jy}`));
+thin(`M${ex - 30} ${jy} H${ex - 9}`);
+head(ex, jy, LINE, -90);
+tag(ex, jy - 94, 'Where it lands', C.here);
+box(ex, jy - 60, 280, 'Allende breaks all three', 'García Márquez stretches the types; Allende’s women step out of them. The three live in the same houses and act on each other, so they’re read together.', { h: 120, sw: 2.2, stroke: LINE });
+
+draw('m', ex + 300, ry(3) + 10);
+</script></body></html>
