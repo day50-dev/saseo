@@ -380,7 +380,7 @@ function Shape({
 
 // ---- The shapes' arrows, drawn small ----
 
-function AsideArrow() {
+export function AsideArrow() {
   return (
     <svg className="grown-arrow aside" viewBox="0 0 24 20" aria-hidden>
       <path d="M2 0 Q2 12 14 12 H18" />
@@ -398,7 +398,7 @@ function BendArrow() {
   );
 }
 
-function StoryArrow() {
+export function StoryArrow() {
   return (
     <svg className="grown-story" viewBox="0 0 20 14" aria-hidden>
       <path d="M6 0 H14 V6 H19 L10 14 L1 6 H6 z" />
@@ -406,7 +406,7 @@ function StoryArrow() {
   );
 }
 
-function ForkArrow() {
+export function ForkArrow() {
   return (
     <svg className="grown-fork" viewBox="0 0 60 22" aria-hidden>
       <path d="M30 0 V6 Q30 14 18 16" />

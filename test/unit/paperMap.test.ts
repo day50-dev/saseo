@@ -1,41 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ChunkMap } from "../../shared/canvas.ts";
-import { edgeOf, layersOf } from "../../shared/paperMap.ts";
+import { restsOn, shapeTree } from "../../shared/paperMap.ts";
 import { cleanRelations, joinSmall, splitLong } from "../../server/chunks.ts";
 
 const chunk = (id: string) => ({ id, title: id, gist: "", kind: "idea", paras: [Number(id.slice(1))], section: "" });
 const paper = (links: ChunkMap["links"]): ChunkMap => ({ what: { name: "A paper", words: "" }, chunks: ["c1", "c2", "c3", "c4", "c5", "c6"].map(chunk), links, threads: [], paper: true });
 
-test("a paper's links point from what is needed to what it's needed for, each saying what it is", () => {
-  assert.deepEqual(edgeOf({ from: "p", to: "t", kind: "proves", why: "" }), { up: "p", down: "t", word: "proves", why: "", contrast: false });
-  assert.deepEqual(edgeOf({ from: "t", to: "l", kind: "depends on", why: "by Lemma 3" }), { up: "l", down: "t", word: "used by", why: "by Lemma 3", contrast: false });
-  assert.equal(edgeOf({ from: "case", to: "general", kind: "example of", why: "" }).up, "general");
-});
-
-test("what a result rests on sits above it; two proofs of one theorem sit side by side; what the paper ties to nothing is listed apart", () => {
-  const { layers, alone } = layersOf(
+test("each link becomes what a result is built from, or a case of it: a proof and a cause build what they lead to", () => {
+  const { parts, cases } = restsOn(
     paper([
-      { from: "c6", to: "c2", kind: "proves", why: "" },
-      { from: "c5", to: "c2", kind: "proves", why: "" },
-      { from: "c6", to: "c3", kind: "depends on", why: "" },
-      { from: "c5", to: "c4", kind: "depends on", why: "" },
+      { from: "c2", to: "c3", kind: "depends on", why: "" },
+      { from: "c4", to: "c2", kind: "proves", why: "" },
+      { from: "c5", to: "c2", kind: "example of", why: "" },
+      { from: "c1", to: "c6", kind: "contrasts with", why: "" },
     ]),
   );
-  assert.deepEqual(layers, [["c3", "c4"], ["c6", "c5"], ["c2"]]);
-  assert.deepEqual(alone, ["c1"]);
-});
-
-test("a paper's links in a loop still lay out, and a contrast doesn't stack one above the other", () => {
-  const { layers } = layersOf(
-    paper([
-      { from: "c2", to: "c3", kind: "example of", why: "" },
-      { from: "c3", to: "c2", kind: "example of", why: "" },
-      { from: "c4", to: "c5", kind: "contrasts with", why: "" },
-    ]),
-  );
-  assert.deepEqual(layers.flat().sort(), ["c2", "c3", "c4", "c5"]);
-  assert.ok(layers[0].includes("c4") && layers[0].includes("c5"), "a contrast is two at one level");
+  assert.deepEqual(parts.get("c2"), ["c3", "c4"]);
+  assert.deepEqual(cases.get("c2"), ["c5"]);
+  assert.equal(parts.has("c1") || parts.has("c6"), false, "a contrast builds nothing");
 });
 
 test("a paper's small subsections are read together, up to a size; a long one stays alone", () => {
@@ -68,8 +51,7 @@ test("a paper's long section is cut at its subheadings, and between paragraphs w
   ]);
 });
 
-test("a paper's spine: its main result, the routes to it, and what each rests on only once opened", async () => {
-  const { spineView } = await import("../../shared/paperMap.ts");
+test("a paper's map as shapes: a fork into the ways to its main result; each way's parts only once opened", () => {
   const ids = ["T1", "T14", "T22", "L3", "L10", "L21", "L9", "x1"];
   const map: ChunkMap = {
     what: { name: "", words: "" },
@@ -86,16 +68,23 @@ test("a paper's spine: its main result, the routes to it, and what each rests on
     main: "T1",
     routes: [{ name: "Homological proof", via: "T14" }, { name: "Direct proof", via: "T22" }],
   };
-  const closed = spineView(map, new Set());
-  assert.deepEqual(closed.layers, [["T1"], ["T14", "T22"]]);
-  assert.deepEqual(closed.edges.map((e) => `${e.used}>${e.by} ${e.word}`), ["T14>T1 Homological proof", "T22>T1 Direct proof"]);
+  const closed = shapeTree(map, new Set());
+  assert.deepEqual(closed.fork, { main: "T1", ways: map.routes });
+  assert.deepEqual(closed.roots, ["T14", "T22"]);
+  assert.equal(closed.parts.size, 0);
   assert.equal(closed.folded.get("T14"), 2);
   assert.deepEqual(closed.off, ["L9"]);
   assert.deepEqual(closed.around, ["x1"]);
-  const open = spineView(map, new Set(["T14"]));
-  assert.deepEqual(open.layers, [["T1"], ["T14", "T22"], ["L3", "L10"]]);
+  const open = shapeTree(map, new Set(["T14", "T22"]));
+  assert.deepEqual(open.parts.get("T14"), ["L3", "L10"], "two parts: side by side over a Y");
+  assert.deepEqual(open.parts.get("T22"), ["L21"], "one part: a story arrow");
   assert.equal(open.folded.get("T14"), 0);
-  assert.ok(open.edges.some((e) => e.used === "L3" && e.by === "T14" && e.word === ""), "a plain use needs no word: the arrow says it");
-  assert.deepEqual(open.kids.get("T1"), ["T14", "T22"]);
-  assert.deepEqual(open.kids.get("T14"), ["L3", "L10"]);
+});
+
+test("a paper with no main result: each linked chunk nothing is built from is a root; what isn't linked is off the map", () => {
+  const t = shapeTree(paper([{ from: "c6", to: "c2", kind: "proves", why: "" }, { from: "c5", to: "c2", kind: "example of", why: "" }]), new Set(["c2"]));
+  assert.deepEqual(t.roots, ["c2"]);
+  assert.deepEqual(t.parts.get("c2"), ["c6"]);
+  assert.deepEqual(t.cases.get("c2"), ["c5"]);
+  assert.deepEqual(t.off, ["c1", "c3", "c4"]);
 });

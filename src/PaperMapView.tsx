@@ -1,13 +1,26 @@
-// A paper's map: what rests on what. Only what the paper itself ties together is drawn, in layers:
-// what a result uses sits above it, a proof above what it proves, a special case under its general
-// statement, and every line says what it is. Whatever the paper doesn't tie to anything is listed
-// plainly underneath, with no lines, because a line there would claim a connection that isn't made.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+// A paper's map, drawn in the card's own shapes: no line says what it means, the shape does.
+// - Two ways to the main result: a fork from it into a column per way, each way named as a branch is.
+// - What a result is built from: its parts side by side, a Y joining them into it; one alone, a
+//   story arrow into it. Opened a result at a time, so the map starts as the paper's spine.
+// - A special case: on an aside bend off its general statement.
+// - The prose around it, and what the paper doesn't tie into the map: under a category tag, as facts.
+import { useMemo, useState } from "react";
 import type { Chunk, ChunkMap } from "../shared/canvas.ts";
-import { layersOf, spineView } from "../shared/paperMap.ts";
+import { shapeTree } from "../shared/paperMap.ts";
+import { AsideArrow, ForkArrow, StoryArrow } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
-type Line = { d: string; head: string; x: number; y: number; word: string; why: string; contrast: boolean };
+/** A Y from each of n columns into the middle: the shape for parts adding up to one thing. */
+function Y({ n }: { n: number }) {
+  return (
+    <svg className="grown-y pm-y" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden>
+      {Array.from({ length: n }, (_, i) => (
+        <line key={i} x1={((i + 0.5) / n) * 100} y1="0" x2="50" y2="14" />
+      ))}
+      <line x1="50" y1="14" x2="50" y2="20" />
+    </svg>
+  );
+}
 
 export function PaperMapView(props: {
   map: ChunkMap;
@@ -18,75 +31,15 @@ export function PaperMapView(props: {
   const { map, lit } = props;
   const byId = useMemo(() => new Map(map.chunks.map((c) => [c.id, c])), [map]);
   const [opened, setOpened] = useState<Set<string>>(new Set());
-  // A paper that numbers its statements: its spine, opened a result at a time. Else what rests on what, all at once.
-  const spine = useMemo(() => (map.main ? spineView(map, opened) : null), [map, opened]);
-  const flat = useMemo(() => (map.main ? null : layersOf(map)), [map]);
-  const layers = spine ? spine.layers : flat!.layers;
-  const edges = useMemo(
-    () => (spine ? spine.edges.map((e) => ({ up: e.used, down: e.by, word: e.word, why: e.why, contrast: false })) : flat!.edges),
-    [spine, flat],
-  );
-  const alone = flat?.alone ?? [];
   const [reading, setReading] = useState<Set<string>>(new Set());
-  const [lines, setLines] = useState<Line[]>([]);
-  const graph = useRef<HTMLDivElement>(null);
+  const t = useMemo(() => shapeTree(map, opened), [map, opened]);
 
-  useLayoutEffect(() => {
-    const el = graph.current;
-    if (!el) return;
-    const draw = () => {
-      const base = el.getBoundingClientRect();
-      const k = el.offsetWidth / (base.width || 1);
-      const box = (id: string) => {
-        const e = el.querySelector(`[data-chunk="${id}"]`);
-        if (!e) return null;
-        const r = e.getBoundingClientRect();
-        return { x: (r.left - base.left) * k, y: (r.top - base.top) * k, w: r.width * k, h: r.height * k };
-      };
-      const out: Line[] = [];
-      for (const e of edges) {
-        const a = box(e.up);
-        const b = box(e.down);
-        if (!a || !b) continue;
-        if (Math.abs(a.y - b.y) < 4) {
-          // Side by side: straight across, from the nearer edges.
-          const [l, r] = a.x < b.x ? [a, b] : [b, a];
-          const y = (Math.max(l.y, r.y) + Math.min(l.y + l.h, r.y + r.h)) / 2;
-          const x0 = l.x + l.w;
-          const x1 = r.x;
-          out.push({ d: `M${x0} ${y} H${x1 - (e.contrast ? 0 : 8)}`, head: e.contrast ? "" : `${x1 - 8},${y - 5} ${x1 - 8},${y + 5} ${x1},${y}`, x: (x0 + x1) / 2, y, word: e.word, why: e.why, contrast: e.contrast });
-          continue;
-        }
-        if (a.y > b.y) {
-          // What's used sits under what uses it (a spine): up from its top into the other's bottom.
-          const x0 = a.x + a.w / 2;
-          const y0 = a.y;
-          const x1 = b.x + b.w / 2;
-          const y1 = b.y + b.h;
-          const m = (y0 + y1) / 2;
-          out.push({ d: `M${x0} ${y0} C${x0} ${m}, ${x1} ${m}, ${x1} ${y1 + 8}`, head: `${x1 - 5},${y1 + 8} ${x1 + 5},${y1 + 8} ${x1},${y1}`, x: (x0 + x1) / 2, y: m, word: e.word, why: e.why, contrast: false });
-          continue;
-        }
-        const x0 = a.x + a.w / 2;
-        const y0 = a.y + a.h;
-        const x1 = b.x + b.w / 2;
-        const y1 = b.y;
-        const m = (y0 + y1) / 2;
-        out.push({ d: `M${x0} ${y0} C${x0} ${m}, ${x1} ${m}, ${x1} ${y1 - (e.contrast ? 0 : 8)}`, head: e.contrast ? "" : `${x1 - 5},${y1 - 8} ${x1 + 5},${y1 - 8} ${x1},${y1}`, x: (x0 + x1) / 2, y: m, word: e.word, why: e.why, contrast: e.contrast });
-      }
-      setLines(out);
-    };
-    draw();
-    const ro = new ResizeObserver(draw);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [edges, reading, lit, layers, opened]);
-
-  const chunk = (c: Chunk, plain = false) => {
+  const box = (c: Chunk, plain = false) => {
     const cards = lit[c.id] ?? [];
     const open = reading.has(c.id);
+    const folded = plain ? 0 : (t.folded.get(c.id) ?? 0);
     return (
-      <div key={c.id} className={`cm-chunk pm-chunk${plain ? " plain" : ""}${cards.length ? " lit" : ""}${open ? " reading" : ""}`} data-chunk={plain ? undefined : c.id}>
+      <div key={c.id} className={`cm-chunk pm-chunk${cards.length ? " lit" : ""}${open ? " reading" : ""}`} data-chunk={c.id}>
         <button
           type="button"
           className="cm-title"
@@ -106,17 +59,16 @@ export function PaperMapView(props: {
         <div className="cm-from">
           {c.page !== undefined && <span>p. {c.page}</span>}
           {(c.proofs?.length ?? 0) > 1 && <span>proved {c.proofs!.length} ways</span>}
-          {!plain && (spine?.folded.get(c.id) ?? 0) > 0 && (
-            <button type="button" className="link pm-open" title="Show what the paper says this rests on" onClick={() => setOpened((o) => new Set([...o, c.id]))}>
-              Rests on {spine!.folded.get(c.id)} ▾
+          {folded > 0 && (
+            <button type="button" className="link pm-open" title="Open what the paper builds this from" onClick={() => setOpened((o) => new Set([...o, c.id]))}>
+              Built from {folded} ▴
             </button>
           )}
-          {!plain && opened.has(c.id) && (
-            <button type="button" className="link pm-open" title="Fold what this rests on" onClick={() => setOpened((o) => new Set([...o].filter((x) => x !== c.id)))}>
-              Fold ▴
+          {!plain && t.folded.get(c.id) === 0 && (
+            <button type="button" className="link pm-open" title="Fold what this is built from" onClick={() => setOpened((o) => new Set([...o].filter((x) => x !== c.id)))}>
+              Fold ▾
             </button>
           )}
-          {c.section && <span>{withMath(c.section)}</span>}
           {cards.length > 0 && (
             <button type="button" className="link ol-cards" title="Go to the card you have from this part" onClick={() => props.onFocusCard(cards[0])}>
               {cards.length === 1 ? "Your card" : `${cards.length} of your cards`}
@@ -127,18 +79,51 @@ export function PaperMapView(props: {
     );
   };
 
-  // A result, and under it, side by side, what it rests on: each in a column of its own, so lines stay short.
-  const tree = (id: string): React.ReactNode => {
+  // A result with what it's built from over it: parts side by side and a Y into it, or one part and a story arrow.
+  const node = (id: string): React.ReactNode => {
     const c = byId.get(id);
     if (!c) return null;
-    const under = spine?.kids.get(id) ?? [];
+    const parts = t.parts.get(id) ?? [];
+    const cases = t.cases.get(id) ?? [];
     return (
-      <div key={id} className="pm-tree">
-        {chunk(c)}
-        {under.length > 0 && <div className="pm-kids">{under.map(tree)}</div>}
+      <div key={id} className="pm-node" data-node={id}>
+        {parts.length > 1 && (
+          <>
+            <div className="pm-parts">{parts.map(node)}</div>
+            <Y n={parts.length} />
+          </>
+        )}
+        {parts.length === 1 && (
+          <>
+            {node(parts[0])}
+            <StoryArrow />
+          </>
+        )}
+        {box(c)}
+        {cases.length > 0 && (
+          <div className="grown-aside-col pm-cases">
+            {cases.map((x) => (
+              <div key={x} className="grown-aside-row">
+                <AsideArrow />
+                {node(x)}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   };
+
+  const facts = (ids: string[]) => (
+    <div className="grown-facts-col pm-facts">
+      {ids.map((id) => (
+        <div key={id} className="grown-fact">
+          <span className="grown-fact-arrow" aria-hidden />
+          {byId.get(id) && box(byId.get(id)!, true)}
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <div className="cm-body pm-body">
@@ -149,57 +134,39 @@ export function PaperMapView(props: {
           {map.what.words && <div className="ol-words">{withMath(map.what.words)}</div>}
         </div>
       </div>
-      {layers.length > 0 ? (
+      {t.fork ? (
         <div className="pm-section facet-parts">
-          <div className="sem-cat">{spine ? "Its main result, and what it rests on" : "What rests on what"}</div>
-          <div className={`pm-graph${spine ? " pm-spine" : ""}`} ref={graph}>
-            {spine
-              ? tree(map.main!)
-              : layers.map((row, r) => (
-                  <div key={r} className="pm-layer">
-                    {row.map((id) => byId.get(id) && chunk(byId.get(id)!))}
-                  </div>
-                ))}
-            <svg className="ol-lines">
-              {lines.map((l, i) => (
-                <g key={i}>
-                  <path d={l.d} className={l.contrast ? "cm-cross" : "pm-line"} />
-                  {l.head && <polygon points={l.head} className="ol-headp" />}
-                </g>
+          <div className="pm-fork">
+            {byId.get(t.fork.main) && box(byId.get(t.fork.main)!, true)}
+            <ForkArrow />
+            <div className="pm-ways" style={{ gridTemplateColumns: `repeat(${t.fork.ways.length}, max-content)` }}>
+              {t.fork.ways.map((w) => (
+                <div key={w.via} className="grown-branch pm-way">
+                  <div className="grown-branch-head">{withMath(w.name)}</div>
+                  {node(w.via)}
+                </div>
               ))}
-            </svg>
-            {lines.map(
-              (l, i) =>
-                l.word && (
-                  <span key={i} className={`pm-word${l.contrast ? " vs" : ""}`} style={{ left: l.x, top: l.y }} title={l.why}>
-                    {l.word}
-                  </span>
-                ),
-            )}
+            </div>
           </div>
         </div>
+      ) : t.roots.length > 0 ? (
+        <div className="pm-section facet-parts">
+          <div className="pm-roots">{t.roots.map(node)}</div>
+        </div>
       ) : (
-        <p className="muted small pm-none">The paper doesn’t say how its parts rest on each other, so nothing is drawn between them.</p>
+        <p className="muted small pm-none">The paper doesn’t say how its parts are built from each other.</p>
       )}
-      {spine && spine.around.length > 0 && (
+      {t.around.length > 0 && (
         <div className="pm-section facet-why">
           <div className="sem-cat">Around it</div>
-          <div className="pm-alone">{spine.around.map((id) => byId.get(id) && chunk(byId.get(id)!, true))}</div>
+          {facts(t.around)}
         </div>
       )}
-      {spine && spine.off.length > 0 && (
+      {t.off.length > 0 && (
         <details className="pm-section pm-off facet-here">
-          <summary className="sem-cat">
-            {spine.off.length} more {spine.off.length === 1 ? "statement" : "statements"} the paper doesn’t tie to its main result
-          </summary>
-          <div className="pm-alone">{spine.off.map((id) => byId.get(id) && chunk(byId.get(id)!, true))}</div>
+          <summary className="sem-cat">Also in the paper: {t.off.length}</summary>
+          {facts(t.off)}
         </details>
-      )}
-      {alone.length > 0 && (
-        <div className="pm-section facet-here">
-          <div className="sem-cat">Not tied to the rest by the paper</div>
-          <div className="pm-alone">{alone.map((id) => byId.get(id) && chunk(byId.get(id)!, true))}</div>
-        </div>
       )}
     </div>
   );

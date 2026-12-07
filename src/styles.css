@@ -1943,26 +1943,25 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .cm-vs { font: 700 13px system-ui, sans-serif; fill: var(--sem-line); }
 .cm-cross { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 6 4; }
 .cm-cross-why { font: 11.5px system-ui, sans-serif; fill: var(--accent); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
-/* A paper's map: what rests on what, in layers, every line saying what it is; the rest listed without lines. */
-.pm-section { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 26px; }
-.pm-graph { position: relative; width: 100%; }
-.pm-layer { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px 36px; }
-.pm-layer + .pm-layer { margin-top: 70px; }
-.pm-chunk { width: 280px; }
-.pm-line { fill: none; stroke: var(--sem-line); stroke-width: 1.6; }
-.pm-word {
-  position: absolute; z-index: 2; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: auto; cursor: help;
-  font-size: 11.5px; font-weight: 600; color: var(--sem-line); background: var(--bg); padding: 0 6px; border-radius: 8px;
-}
-.pm-word.vs { color: var(--accent); font-style: italic; }
-.pm-alone { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; width: 100%; }
-.pm-alone .pm-chunk { width: auto; }
-.pm-none { margin: 18px 0 0; }
+/* A paper's map in the card's shapes: a fork into the ways to its main result; parts side by side over a
+   Y into what they make (one part: a story arrow); special cases on an aside bend; the rest as facts. */
+.pm-section { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 26px; position: relative; z-index: 1; }
+.pm-fork { display: flex; flex-direction: column; align-items: safe center; width: 100%; }
+.pm-fork > .grown-fork { margin: 4px auto; }
+.pm-ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; justify-content: safe center; }
+.pm-way { align-items: center; }
+.pm-way > .grown-branch-head { align-self: stretch; text-align: center; margin-bottom: 10px; }
+.pm-roots { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-end; }
+.pm-node { display: flex; flex-direction: column; align-items: center; }
+/* Equal columns, so the Y's arms meet each part's middle. */
+.pm-parts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; align-items: end; justify-items: center; }
+.pm-y { width: 100%; height: 26px; margin: 2px 0 4px; }
+.pm-node > .grown-story { display: block; margin: 4px auto; }
+.pm-cases { align-self: flex-start; margin-top: 6px; }
+.pm-chunk { width: 230px; }
+.pm-facts { margin-left: 6px; }
+.pm-facts .pm-chunk { width: 420px; }
 .pm-open { font-size: 11.5px; padding: 0; font-weight: 600; }
-/* A paper's spine as a tree: each result over its supports, each support a column of its own. */
-.pm-spine { display: flex; justify-content: safe center; }
-.pm-tree { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
-.pm-kids { display: flex; align-items: flex-start; justify-content: safe center; gap: 14px; margin-top: 56px; }
-.pm-spine .pm-chunk { width: 230px; }
 .pm-off > summary { cursor: pointer; list-style: none; }
+.pm-none { margin: 18px 0 0; }
 .pm-off[open] > summary { margin-bottom: 14px; }
