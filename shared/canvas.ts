@@ -991,6 +991,12 @@ export interface Chunk {
   page?: number;
   /** A PDF's: its own words, kept with it (a PDF's text isn't on the canvas to open). */
   words?: string[];
+  /** A paper's numbered statement, as the paper names it: "Lemma 4". */
+  label?: string;
+  /** Its part in the paper's logic: the main result, a route to it, a step, or the prose around it. */
+  role?: "main" | "route" | "step" | "context";
+  /** The pages its proofs start on; more than one when the paper proves it more than one way. */
+  proofs?: number[];
 }
 
 /** What the page itself says joins two chunks. */
@@ -1017,6 +1023,9 @@ export interface ChunkMap {
   threads: ChunkThread[];
   /** A paper (a PDF): drawn as what rests on what, not as threads. */
   paper?: boolean;
+  /** A paper with numbered statements: its main result, and the results that each get to it. */
+  main?: string;
+  routes?: { name: string; via: string }[];
 }
 
 /** The chunk a paragraph of the page is in, or the nearest one before it. */

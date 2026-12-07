@@ -10,11 +10,12 @@ import { CHUNK_LINKS, type Chunk, type ChunkLink, type ChunkMap, type ChunkThrea
 import { type CanvasStore, DATA_DIR } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson } from "./llm.ts";
+import { paperLogic } from "./paperLogic.ts";
 import { readPdf } from "./pdftext.ts";
 
 const DIR = path.join(DATA_DIR, "chunks");
 /** Bumped when chunking changes enough that kept maps should be made again. */
-const FORMAT = 1;
+const FORMAT = 2;
 
 /** A page's top-level sections, as paragraph ranges; what comes before the first is its lead. */
 export function pageSections(paras: string[]): { title: string; from: number; to: number }[] {
@@ -201,11 +202,24 @@ export async function chunkPage(store: CanvasStore, id: string): Promise<void> {
     const already = await kept(key);
     if (already) return void (await store.update(id, { chunked: already, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
     const paras = paragraphs(text);
+    const llm = (await loadConfig()).llm;
+    const title = source?.kind === "image" ? (source.doc?.title ?? source.name) : source?.kind === "card" ? (source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "")) : "";
+    const pageOf = (p: number) => {
+      for (let i = p; i >= 0; i--) if (pdf?.pageOf[i]) return pdf.pageOf[i];
+      return 1;
+    };
+    // A paper that numbers its statements is read for its logic, from what it writes down.
+    if (pdf) {
+      await store.update(id, { mapProgress: { done: 0, of: 2, at: new Date().toISOString() } });
+      const logic = await paperLogic(llm, title, paras, pageOf);
+      if (logic) {
+        await keep(key, logic);
+        return void (await store.update(id, { chunked: logic, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
+      }
+    }
     const all = pageSections(paras).filter((s) => paras.slice(s.from, s.to).some((p) => !headingOf(p) && !isPicture(p)));
     const sections = paper ? joinSmall(splitLong(all, paras, PAPER_SECTION), paras, PAPER_SECTION) : all;
     if (!sections.length) return void (await fail("There's no text here to map."));
-    const llm = (await loadConfig()).llm;
-    const title = source?.kind === "image" ? (source.doc?.title ?? source.name) : source?.kind === "card" ? (source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "")) : "";
     const found: Chunk[][] = new Array(sections.length);
     let done = 0;
     await store.update(id, { mapProgress: { done, of: sections.length + 1, at: new Date().toISOString() } });
@@ -232,10 +246,6 @@ export async function chunkPage(store: CanvasStore, id: string): Promise<void> {
     await Promise.all(Array.from({ length: AT_ONCE }, work));
     // Numbered in the page's order, once every section is in.
     // A PDF's chunk keeps its page and its words: its text isn't on the canvas to open.
-    const pageOf = (p: number) => {
-      for (let i = p; i >= 0; i--) if (pdf?.pageOf[i]) return pdf.pageOf[i];
-      return 1;
-    };
     const chunks = found.flat().map((c, i) => ({
       ...c,
       id: `c${i + 1}`,

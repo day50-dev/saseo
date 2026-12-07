@@ -4,7 +4,7 @@
 // plainly underneath, with no lines, because a line there would claim a connection that isn't made.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Chunk, ChunkMap } from "../shared/canvas.ts";
-import { layersOf } from "../shared/paperMap.ts";
+import { layersOf, spineView } from "../shared/paperMap.ts";
 import { withMath } from "./MathText.tsx";
 
 type Line = { d: string; head: string; x: number; y: number; word: string; why: string; contrast: boolean };
@@ -17,7 +17,16 @@ export function PaperMapView(props: {
 }) {
   const { map, lit } = props;
   const byId = useMemo(() => new Map(map.chunks.map((c) => [c.id, c])), [map]);
-  const { layers, edges, alone } = useMemo(() => layersOf(map), [map]);
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  // A paper that numbers its statements: its spine, opened a result at a time. Else what rests on what, all at once.
+  const spine = useMemo(() => (map.main ? spineView(map, opened) : null), [map, opened]);
+  const flat = useMemo(() => (map.main ? null : layersOf(map)), [map]);
+  const layers = spine ? spine.layers : flat!.layers;
+  const edges = useMemo(
+    () => (spine ? spine.edges.map((e) => ({ up: e.used, down: e.by, word: e.word, why: e.why, contrast: false })) : flat!.edges),
+    [spine, flat],
+  );
+  const alone = flat?.alone ?? [];
   const [reading, setReading] = useState<Set<string>>(new Set());
   const [lines, setLines] = useState<Line[]>([]);
   const graph = useRef<HTMLDivElement>(null);
@@ -48,6 +57,16 @@ export function PaperMapView(props: {
           out.push({ d: `M${x0} ${y} H${x1 - (e.contrast ? 0 : 8)}`, head: e.contrast ? "" : `${x1 - 8},${y - 5} ${x1 - 8},${y + 5} ${x1},${y}`, x: (x0 + x1) / 2, y, word: e.word, why: e.why, contrast: e.contrast });
           continue;
         }
+        if (a.y > b.y) {
+          // What's used sits under what uses it (a spine): up from its top into the other's bottom.
+          const x0 = a.x + a.w / 2;
+          const y0 = a.y;
+          const x1 = b.x + b.w / 2;
+          const y1 = b.y + b.h;
+          const m = (y0 + y1) / 2;
+          out.push({ d: `M${x0} ${y0} C${x0} ${m}, ${x1} ${m}, ${x1} ${y1 + 8}`, head: `${x1 - 5},${y1 + 8} ${x1 + 5},${y1 + 8} ${x1},${y1}`, x: (x0 + x1) / 2, y: m, word: e.word, why: e.why, contrast: false });
+          continue;
+        }
         const x0 = a.x + a.w / 2;
         const y0 = a.y + a.h;
         const x1 = b.x + b.w / 2;
@@ -61,7 +80,7 @@ export function PaperMapView(props: {
     const ro = new ResizeObserver(draw);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [edges, reading, lit, layers]);
+  }, [edges, reading, lit, layers, opened]);
 
   const chunk = (c: Chunk, plain = false) => {
     const cards = lit[c.id] ?? [];
@@ -86,6 +105,17 @@ export function PaperMapView(props: {
         )}
         <div className="cm-from">
           {c.page !== undefined && <span>p. {c.page}</span>}
+          {(c.proofs?.length ?? 0) > 1 && <span>proved {c.proofs!.length} ways</span>}
+          {!plain && (spine?.folded.get(c.id) ?? 0) > 0 && (
+            <button type="button" className="link pm-open" title="Show what the paper says this rests on" onClick={() => setOpened((o) => new Set([...o, c.id]))}>
+              Rests on {spine!.folded.get(c.id)} ▾
+            </button>
+          )}
+          {!plain && opened.has(c.id) && (
+            <button type="button" className="link pm-open" title="Fold what this rests on" onClick={() => setOpened((o) => new Set([...o].filter((x) => x !== c.id)))}>
+              Fold ▴
+            </button>
+          )}
           {c.section && <span>{withMath(c.section)}</span>}
           {cards.length > 0 && (
             <button type="button" className="link ol-cards" title="Go to the card you have from this part" onClick={() => props.onFocusCard(cards[0])}>
@@ -108,7 +138,7 @@ export function PaperMapView(props: {
       </div>
       {layers.length > 0 ? (
         <div className="pm-section facet-parts">
-          <div className="sem-cat">What rests on what</div>
+          <div className="sem-cat">{spine ? "Its main result, and what it rests on" : "What rests on what"}</div>
           <div className="pm-graph" ref={graph}>
             {layers.map((row, r) => (
               <div key={r} className="pm-layer">
@@ -132,6 +162,20 @@ export function PaperMapView(props: {
         </div>
       ) : (
         <p className="muted small pm-none">The paper doesn’t say how its parts rest on each other, so nothing is drawn between them.</p>
+      )}
+      {spine && spine.around.length > 0 && (
+        <div className="pm-section facet-why">
+          <div className="sem-cat">Around it</div>
+          <div className="pm-alone">{spine.around.map((id) => byId.get(id) && chunk(byId.get(id)!, true))}</div>
+        </div>
+      )}
+      {spine && spine.off.length > 0 && (
+        <details className="pm-section pm-off facet-here">
+          <summary className="sem-cat">
+            {spine.off.length} more {spine.off.length === 1 ? "statement" : "statements"} the paper doesn’t tie to its main result
+          </summary>
+          <div className="pm-alone">{spine.off.map((id) => byId.get(id) && chunk(byId.get(id)!, true))}</div>
+        </details>
       )}
       {alone.length > 0 && (
         <div className="pm-section facet-here">

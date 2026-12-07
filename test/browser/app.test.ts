@@ -100,6 +100,46 @@ before(async () => {
     { id: "pick0002", name: "Pick all", items: [explained("a1", "One", 0, 0), explained("a2", "Two", 900, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
     {
+      id: "spne0001",
+      name: "A paper's spine",
+      items: [
+        { kind: "image", id: "sdoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Two layers", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/two.pdf", title: "Two layers" } } as ImageItem,
+        {
+          kind: "outline",
+          id: "smap",
+          sourceId: "sdoc",
+          unit: "para",
+          span: { from: 0, to: 6, atFrom: 1 },
+          title: "Two layers",
+          x: 700,
+          y: 0,
+          w: 1500,
+          outlineState: "done",
+          at: "2026-12-06T00:00:00.000Z",
+          chunked: {
+            what: { name: "Two layers suffice", words: "Every network is simulated by two layers" },
+            paper: true,
+            main: "Theorem 1",
+            routes: [{ name: "homological proof", via: "Theorem 14" }, { name: "direct proof", via: "Theorem 22" }],
+            threads: [],
+            chunks: [
+              { id: "Theorem 1", label: "Theorem 1", title: "Theorem 1", gist: "Two layers are enough", kind: "theorem", role: "main", paras: [0], section: "", page: 1, proofs: [] },
+              { id: "Theorem 14", label: "Theorem 14", title: "Theorem 14", gist: "The simplex is in the group", kind: "theorem", role: "route", paras: [1], section: "", page: 1, proofs: [1] },
+              { id: "Theorem 22", label: "Theorem 22", title: "Theorem 22", gist: "A support function identity", kind: "theorem", role: "route", paras: [2], section: "", page: 2, proofs: [2] },
+              { id: "Lemma 3", label: "Lemma 3", title: "Lemma 3", gist: "The top map is one-to-one", kind: "lemma", role: "step", paras: [3], section: "", page: 2, proofs: [2, 3] },
+              { id: "Lemma 9", label: "Lemma 9", title: "Lemma 9", gist: "A map is well defined", kind: "lemma", role: "step", paras: [4], section: "", page: 3, proofs: [3] },
+              { id: "x1", title: "Statement of AI use", gist: "How AI helped", kind: "context", role: "context", paras: [5], section: "", page: 3 },
+            ],
+            links: [
+              { from: "Theorem 1", to: "Theorem 14", kind: "depends on", why: "homological proof" },
+              { from: "Theorem 1", to: "Theorem 22", kind: "depends on", why: "direct proof" },
+              { from: "Theorem 14", to: "Lemma 3", kind: "depends on", why: "By Lemma 3, this means" },
+            ],
+          },
+        } as OutlineItem,
+      ],
+    },
+    {
       id: "blks0001",
       name: "Page blocks",
       items: [
@@ -1091,6 +1131,43 @@ describe("F-MAP: a paper mapped as what rests on what", () => {
       await p.goto(`${s.url}/c/omap0001`);
       await p.locator(".pm-layer").first().waitFor();
       await p.waitForTimeout(600);
+      await p.screenshot({ path: process.env.SHOT });
+    }
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-MAP-SPINE: a paper's main result, the routes to it, opened a result at a time", () => {
+  test("shows the main result over its routes, each line named; a route opens onto what it rests on; the rest is apart", async () => {
+    const p = await open("/c/spne0001", 1600, 1000);
+    const map = p.locator('[data-outline-id="smap"]');
+    await map.locator(".pm-layer").nth(1).waitFor();
+    const layer = (i: number) => map.locator(".pm-layer").nth(i).locator(".cm-title").allTextContents();
+    assert.deepEqual(await layer(0), ["Theorem 1"]);
+    assert.deepEqual(await layer(1), ["Theorem 14", "Theorem 22"]);
+    assert.equal(await map.locator(".pm-layer").count(), 2, "what the routes rest on starts folded");
+    assert.deepEqual((await map.locator(".pm-word").allTextContents()).sort(), ["direct proof", "homological proof"]);
+    // The lines go up from each route into the main result.
+    const t1 = (await map.locator('[data-chunk="Theorem 1"]').boundingBox())!;
+    const t14 = (await map.locator('[data-chunk="Theorem 14"]').boundingBox())!;
+    assert.ok(t14.y > t1.y + t1.height, "the route sits under the main result");
+    await map.locator('[data-chunk="Theorem 14"] .pm-open', { hasText: "Rests on 1" }).click();
+    await map.locator(".pm-layer").nth(2).waitFor();
+    assert.deepEqual(await layer(2), ["Lemma 3"]);
+    assert.ok((await map.locator(".pm-word").allTextContents()).includes("used by"));
+    assert.match((await map.locator('[data-chunk="Lemma 3"] .cm-from').textContent())!, /proved 2 ways/);
+    await map.locator('[data-chunk="Theorem 14"] .pm-open', { hasText: "Fold" }).click();
+    await until(async () => (await map.locator(".pm-layer").count()) === 2, 3000, "folded again");
+    // The prose around it, and what the paper doesn't tie to the main result, apart and without lines.
+    assert.deepEqual(await map.locator(".facet-why .pm-alone .cm-title").allTextContents(), ["Statement of AI use"]);
+    assert.match((await map.locator(".pm-off > summary").textContent())!, /1 more statement/);
+    if (process.env.SHOT) {
+      await map.locator('[data-chunk="Theorem 14"] .pm-open').click();
+      await p.evaluate(() => localStorage.setItem("librarian.view.spne0001", JSON.stringify({ x: -380, y: 0, scale: 0.7 })));
+      await p.reload();
+      await p.locator(".pm-layer").first().waitFor();
+      await p.waitForTimeout(500);
       await p.screenshot({ path: process.env.SHOT });
     }
     assert.deepEqual(errorsOf(p), []);

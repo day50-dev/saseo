@@ -67,3 +67,33 @@ test("a paper's long section is cut at its subheadings, and between paragraphs w
     { title: "2.2 Flow", from: 6, to: 7 },
   ]);
 });
+
+test("a paper's spine: its main result, the routes to it, and what each rests on only once opened", async () => {
+  const { spineView } = await import("../../shared/paperMap.ts");
+  const ids = ["T1", "T14", "T22", "L3", "L10", "L21", "L9", "x1"];
+  const map: ChunkMap = {
+    what: { name: "", words: "" },
+    chunks: ids.map((id) => ({ ...chunk("c0"), id, role: id === "T1" ? "main" : id.startsWith("x") ? "context" : "step" })),
+    links: [
+      { from: "T1", to: "T14", kind: "depends on", why: "homological" },
+      { from: "T1", to: "T22", kind: "depends on", why: "direct" },
+      { from: "T14", to: "L3", kind: "depends on", why: "" },
+      { from: "T14", to: "L10", kind: "depends on", why: "" },
+      { from: "T22", to: "L21", kind: "depends on", why: "" },
+    ],
+    threads: [],
+    paper: true,
+    main: "T1",
+    routes: [{ name: "Homological proof", via: "T14" }, { name: "Direct proof", via: "T22" }],
+  };
+  const closed = spineView(map, new Set());
+  assert.deepEqual(closed.layers, [["T1"], ["T14", "T22"]]);
+  assert.deepEqual(closed.edges.map((e) => `${e.used}>${e.by} ${e.word}`), ["T14>T1 Homological proof", "T22>T1 Direct proof"]);
+  assert.equal(closed.folded.get("T14"), 2);
+  assert.deepEqual(closed.off, ["L9"]);
+  assert.deepEqual(closed.around, ["x1"]);
+  const open = spineView(map, new Set(["T14"]));
+  assert.deepEqual(open.layers, [["T1"], ["T14", "T22"], ["L3", "L10"]]);
+  assert.equal(open.folded.get("T14"), 0);
+  assert.ok(open.edges.some((e) => e.used === "L3" && e.by === "T14" && e.word === "used by"));
+});

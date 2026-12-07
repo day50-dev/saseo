@@ -70,3 +70,58 @@ export function layersOf(map: ChunkMap): { layers: string[][]; edges: Edge[]; al
   const alone = map.chunks.filter((c) => !linked.has(c.id)).map((c) => c.id);
   return { layers: layers.filter(Boolean), edges, alone };
 }
+
+/**
+ * A paper's spine as far as the reader has opened it: its main result on top, what it rests on under
+ * it (the routes to it first), and under each opened result what that rests on. A result the paper
+ * says two others use is shown once, at its first place. Also: how many of each result's supports are
+ * still folded, the statements nothing leads to the main result from, and the prose around it.
+ */
+export function spineView(
+  map: ChunkMap,
+  opened: Set<string>,
+): { layers: string[][]; edges: { used: string; by: string; word: string; why: string }[]; folded: Map<string, number>; off: string[]; around: string[] } {
+  const order = new Map(map.chunks.map((c, i) => [c.id, i]));
+  const uses = new Map<string, string[]>();
+  for (const l of map.links) if (l.kind === "depends on") uses.set(l.from, [...(uses.get(l.from) ?? []), l.to]);
+  for (const [k, v] of uses) uses.set(k, v.sort((a, b) => order.get(a)! - order.get(b)!));
+  const main = map.main!;
+  const depth = new Map<string, number>([[main, 0]]);
+  const queue = [main];
+  while (queue.length) {
+    const x = queue.shift()!;
+    if (x !== main && !opened.has(x)) continue;
+    for (const u of uses.get(x) ?? []) if (!depth.has(u)) (depth.set(u, depth.get(x)! + 1), queue.push(u));
+  }
+  const layers: string[][] = [];
+  for (const [id, d] of depth) (layers[d] ??= []).push(id);
+  // Under what leads to them: by where the result that uses them sits, then the paper's order.
+  const at = new Map<string, number>();
+  layers.forEach((row, r) => {
+    if (r > 0) {
+      const pull = (id: string) => {
+        const by = [...depth.keys()].filter((x) => at.has(x) && (uses.get(x) ?? []).includes(id));
+        return by.length ? Math.min(...by.map((x) => at.get(x)!)) : Infinity;
+      };
+      row.sort((a, b) => pull(a) - pull(b) || order.get(a)! - order.get(b)!);
+    }
+    row.forEach((id, i) => at.set(id, r * 1000 + i));
+  });
+  const routes = new Map((map.routes ?? []).map((r) => [r.via, r.name]));
+  const edges = map.links
+    .filter((l) => l.kind === "depends on" && depth.has(l.from) && depth.has(l.to))
+    .map((l) => ({ used: l.to, by: l.from, word: l.from === main && routes.has(l.to) ? routes.get(l.to)! : "used by", why: l.why }));
+  const folded = new Map<string, number>();
+  for (const id of depth.keys()) {
+    const hidden = (uses.get(id) ?? []).filter((u) => !depth.has(u)).length;
+    const all = (uses.get(id) ?? []).length;
+    if (id !== main && all) folded.set(id, opened.has(id) ? 0 : hidden || all);
+  }
+  // Everything the main result rests on, however deep: the rest of the paper's statements are "off" the spine.
+  const reach = new Set([main]);
+  const walk = [main];
+  while (walk.length) for (const u of uses.get(walk.pop()!) ?? []) if (!reach.has(u)) (reach.add(u), walk.push(u));
+  const off = map.chunks.filter((c) => c.role !== "context" && !reach.has(c.id)).map((c) => c.id);
+  const around = map.chunks.filter((c) => c.role === "context").map((c) => c.id);
+  return { layers: layers.filter(Boolean), edges, folded, off, around };
+}
