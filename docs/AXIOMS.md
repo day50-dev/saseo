@@ -17,6 +17,18 @@ user settles something new of this weight, add it here, in their terms, with the
    only "related", with all the meaning in the words. In Saseo the mapping itself says what kind of thing each
    piece is and how it relates. Working the canvas (growing, descending, zooming out, checking against sources,
    keeping the record) is how someone comes to know a thing. (2026-12-07)
+2b. **Ontology, epistemology, pedagogy.** The grammar works at three levels:
+   - **Ontology**, a type system: what kind of thing each piece is and how it relates. A wrong type is a
+     grammatical error. Slobodan Milošević given "Why it exists" and "What it is" is an ontological error: a
+     person is a role in the dynamics of Yugoslavia's breakup, not a concept with a reason to exist.
+     (2026-11-25)
+   - **Epistemology**: working the canvas is how someone comes to know something. (2026-12-07)
+   - **Pedagogy**: the shapes on a canvas show which teaching task it's doing (a procedure, a structure, an
+     argument, a comparison), readable at a glance. (2026-12-07)
+
+   The semantics are separate from the look, WYSIWYM as in LyX, notebooks, or early HTML: `<div class=important>`,
+   never `<div class=bright-red>`. A theme may restyle; the meaning stays. (2026-11-21)
+
 3. **The canvas is a record.** Never rewrite what's on it; new context shapes only what comes next.
 
 ## The shape language
