@@ -13,7 +13,10 @@ import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
 import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
-import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, type User } from "./auth.ts";
+import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, userByEmail, type User } from "./auth.ts";
+import { chooseCanvas, fileKind, inboundToken, parseInbound, replies } from "./inbound.ts";
+import { sendMail } from "./mail.ts";
+import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
@@ -73,9 +76,9 @@ app.get("/api/handoff", async (c) => {
 });
 
 // Everything else under /api needs someone signed in, except images, which are named by their
-// content hash and carry nothing private.
+// content hash and carry nothing private, and mail from the mail server, which carries its own token.
 app.use("/api/*", async (c, next) => {
-  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path.startsWith("/api/assets/") || c.req.path.startsWith("/api/videos/")) return next();
+  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path.startsWith("/api/videos/")) return next();
   const user = await currentUser(c.req.raw);
   if (!user) return c.json({ error: "sign in first" }, 401);
   c.set("user", user);
@@ -1248,6 +1251,83 @@ app.post("/api/canvases/:cid/z", async (c) => {
 });
 
 // Start from a link (the page is read) or a statement (explained straight away).
+// Email the librarian: the mail server pipes each message for Saseo's address here (with the shared
+// token), and it's handled after the answer, so the mail server never waits on a PDF being read.
+app.post("/api/mail/inbound", async (c) => {
+  const token = await inboundToken(DATA_DIR);
+  if (!token || c.req.header("x-inbound-token") !== token) return c.json({ error: "not allowed" }, 403);
+  const raw = new Uint8Array(await c.req.arrayBuffer());
+  void handleInbound(raw).catch((err) => console.error(`inbound mail failed: ${(err as Error).message}`));
+  return c.json({ ok: true });
+});
+
+const LIBRARIAN_FROM = process.env.INBOUND_FROM ?? "Saseo <saseo@9ol.es>";
+
+async function handleInbound(raw: Uint8Array): Promise<void> {
+  const mail = await parseInbound(raw);
+  // Only someone with an account here gets anything (or any answer: no replies to strangers or forgeries).
+  const user = mail.from ? userByEmail(mail.from) : null;
+  if (!user || mail.from === (/<([^>]+)>/.exec(LIBRARIAN_FROM)?.[1] ?? "")) return void console.log(`inbound mail from ${mail.from || "nobody"}: no account, ignored`);
+  const reply = (text: string) =>
+    sendMail({ to: mail.from, from: LIBRARIAN_FROM, subject: /^re:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject || "your email"}`, text, inReplyTo: mail.messageId || undefined }).catch((err) =>
+      console.error(`reply to ${user.id} failed: ${(err as Error).message}`),
+    );
+  const files = mail.files.filter((f) => fileKind(f) !== "other");
+  if (!files.length && !mail.links.length) return void (await reply(replies.nothing()));
+
+  const mine = (await listCanvases()).filter((i) => i.owner === user.id && !i.trashedAt);
+  const dated = (await Promise.all(mine.map(async (i) => ({ id: i.id, name: i.name, updatedAt: (await listSummary(i)).updatedAt ?? i.createdAt })))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const choice = await chooseCanvas((await loadConfig()).llm, mail, dated);
+  const info = choice === "new" ? await createCanvas(mail.subject.slice(0, 80), user.id) : await getCanvasInfo(choice.id);
+  const store = info ? await canvasStore(info.id) : undefined;
+  if (!info || !store) return void (await reply(replies.done([], ["it"], "your canvas", "")));
+  const named = `"${info.name || "Untitled"}"`;
+  await reply(replies.received([...files.map((f) => f.name), ...mail.links], named));
+
+  // To the right of what's already there, one below another.
+  const { items } = await store.getState();
+  const shown = items.flatMap((i) => {
+    const b = i as { hidden?: boolean; x?: number; y?: number; w?: number };
+    return !b.hidden && Number.isFinite(b.x) && Number.isFinite(b.y) ? [{ x: b.x!, y: b.y!, w: b.w ?? 0 }] : [];
+  });
+  const x = shown.length ? Math.max(...shown.map((i) => i.x + i.w)) + 200 : 0;
+  let y = shown.length ? Math.min(...shown.map((i) => i.y)) : 0;
+  const placed: string[] = [];
+  const failed: string[] = [];
+  for (const f of files) {
+    try {
+      if (fileKind(f) === "pdf") {
+        const opened = await openPdf({ url: f.name }, f.bytes);
+        const { image } = await placePdf(store, opened, f.name, { x, y });
+        y += image.h + 160;
+      } else {
+        const buf = Buffer.from(f.bytes);
+        const size = imageSize(buf);
+        if (!size) throw new Error("not a picture");
+        const w = Math.min(size.w, 800);
+        const h = Math.round((size.h * w) / size.w);
+        await store.add({ kind: "image", id: newId(), asset: await saveAsset(buf, f.type), name: f.name, x, y, w, h, naturalW: size.w, naturalH: size.h });
+        y += h + 160;
+      }
+      placed.push(f.name);
+    } catch (err) {
+      console.error(`inbound ${f.name} for ${user.id}: ${(err as Error).message}`);
+      failed.push(f.name);
+    }
+  }
+  for (const link of mail.links) {
+    try {
+      await addSource(store, link, { x, y });
+      y += 900;
+      placed.push(link);
+    } catch (err) {
+      console.error(`inbound link for ${user.id}: ${(err as Error).message}`);
+      failed.push(link);
+    }
+  }
+  await reply(replies.done(placed, failed, named, `${HOME}/c/${info.id}`));
+}
+
 app.post("/api/canvases/:cid/sources", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
@@ -1301,6 +1381,41 @@ app.post("/api/canvases/:cid/tutorials", async (c) => {
   return c.json({ image: video });
 });
 
+/** A PDF, opened, put on the canvas: the document, and beside it the PDF read whole, like a linked page. */
+async function placePdf(store: CanvasStore, opened: Awaited<ReturnType<typeof openPdf>>, url: string, at: { x: number; y: number }): Promise<{ image: ImageItem; card: CardItem }> {
+  const w = DOC_WIDTH;
+  const image: ImageItem = {
+    kind: "image",
+    id: newId(),
+    asset: opened.cover.png,
+    name: opened.title,
+    ...at,
+    w,
+    h: Math.round((opened.cover.h * w) / opened.cover.w),
+    naturalW: opened.cover.w,
+    naturalH: opened.cover.h,
+    topic: opened.title,
+    doc: { file: opened.asset, pages: opened.pages, url, title: opened.title },
+  };
+  await store.add(image);
+  // Beside it, the PDF read whole, like a linked page: its shape, its sections, and a
+  // conversation that can find things anywhere in it.
+  const reading: CardItem = {
+    kind: "card",
+    id: newId(),
+    parentId: "",
+    origin: { kind: "page", url: image.doc!.url, title: opened.title, site: `PDF, ${opened.pages} pages`, doc: image.id },
+    x: at.x + w + 64,
+    y: at.y,
+    w: SOURCE_WIDTH,
+    stage: "reading",
+    subject: opened.title,
+  };
+  await store.add(reading);
+  void readSource(store, reading.id);
+  return { image, card: reading };
+}
+
 /**
  * Starts something new on the canvas from what was typed or pasted: a YouTube link (the video), a
  * PDF (its pages), any other link (the page, read), or a statement or question (explained).
@@ -1332,37 +1447,7 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
   const pdf = pdfLink(input) ?? (looksLikeLink(input) && (await servesPdf(input)) ? { url: input } : null);
   if (pdf) {
     const opened = await openPdf(pdf);
-    const w = DOC_WIDTH;
-    const image: ImageItem = {
-      kind: "image",
-      id: newId(),
-      asset: opened.cover.png,
-      name: opened.title,
-      ...at,
-      w,
-      h: Math.round((opened.cover.h * w) / opened.cover.w),
-      naturalW: opened.cover.w,
-      naturalH: opened.cover.h,
-      topic: opened.title,
-      doc: { file: opened.asset, pages: opened.pages, url: pdf.arxiv ? `https://arxiv.org/pdf/${pdf.arxiv}` : pdf.url, title: opened.title },
-    };
-    await store.add(image);
-    // Beside it, the PDF read whole, like a linked page: its shape, its sections, and a
-    // conversation that can find things anywhere in it.
-    const reading: CardItem = {
-      kind: "card",
-      id: newId(),
-      parentId: "",
-      origin: { kind: "page", url: image.doc!.url, title: opened.title, site: `PDF, ${opened.pages} pages`, doc: image.id },
-      x: at.x + w + 64,
-      y: at.y,
-      w: SOURCE_WIDTH,
-      stage: "reading",
-      subject: opened.title,
-    };
-    await store.add(reading);
-    void readSource(store, reading.id);
-    return { image, card: reading };
+    return placePdf(store, opened, pdf.arxiv ? `https://arxiv.org/pdf/${pdf.arxiv}` : pdf.url, at);
   }
   // A Google Doc is read through Saseo's own Google account, and followed as others edit it.
   const gid = gdocId(input);

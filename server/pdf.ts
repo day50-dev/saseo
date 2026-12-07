@@ -140,8 +140,9 @@ async function titleFor(link: { arxiv?: string; url: string }, info: string): Pr
  * Opens a linked PDF to read on the canvas: the whole file kept as an asset, its page count and
  * title, and its first page drawn, for a picture of it before the reader has drawn anything.
  */
-export async function openPdf(link: { arxiv?: string; url: string }): Promise<{ title: string; pages: number; asset: string; cover: { png: string; w: number; h: number } }> {
-  const bytes = link.arxiv ? await arxivPdf(link.arxiv) : await download(link.url);
+export async function openPdf(link: { arxiv?: string; url: string }, given?: Uint8Array): Promise<{ title: string; pages: number; asset: string; cover: { png: string; w: number; h: number } }> {
+  // A PDF that came as a file (an email's attachment) is opened as it is; its "url" is its file name.
+  const bytes = given ?? (link.arxiv ? await arxivPdf(link.arxiv) : await download(link.url));
   const dir = await mkdtemp(path.join(tmpdir(), "librarian-pdf-"));
   try {
     const file = path.join(dir, "in.pdf");

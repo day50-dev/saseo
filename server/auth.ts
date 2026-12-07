@@ -72,11 +72,27 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
 /** Sign-in methods the page should offer. */
 export const PROVIDERS = ["email", ...Object.keys(social)];
 
+let db: Database.Database | null = null;
+/** The accounts database, opened once. */
+function authDb(): Database.Database {
+  mkdirSync(DATA_DIR, { recursive: true });
+  return (db ??= new Database(path.join(DATA_DIR, "auth.db")));
+}
+
+/** The account with this email address (not an anonymous one), or null; accounts off, nobody. */
+export function userByEmail(email: string): { id: string; name: string; email: string } | null {
+  if (!AUTH_ON) return null;
+  const row = authDb()
+    .prepare(`select id, name, email from "user" where lower(email) = lower(?) and coalesce("isAnonymous", 0) = 0 limit 1`)
+    .get(email.trim()) as { id: string; name: string; email: string } | undefined;
+  return row ?? null;
+}
+
 function options(): BetterAuthOptions {
   mkdirSync(DATA_DIR, { recursive: true });
   const baseURL = process.env.BETTER_AUTH_URL ?? `http://localhost:${process.env.PORT ?? 8787}`;
   return {
-    database: new Database(path.join(DATA_DIR, "auth.db")),
+    database: authDb(),
     baseURL,
     secret: secret(),
     // The dev server (5173) proxies to the API, so both origins are ours.

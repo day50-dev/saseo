@@ -10,13 +10,19 @@ const envelope = (from: string) => /<([^>]+)>/.exec(from)?.[1] ?? from;
 /** One header line's worth: nothing that could start another header. */
 const line = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 
-export async function sendMail(m: { to: string; subject: string; text: string }): Promise<void> {
+/**
+ * `from` replaces the usual sender (a reply from the librarian's own address); `inReplyTo` threads it
+ * onto the message it answers.
+ */
+export async function sendMail(m: { to: string; subject: string; text: string; from?: string; inReplyTo?: string }): Promise<void> {
   const to = line(m.to);
+  const from = line(m.from ?? FROM);
   if (!/^[^\s@<>]+@[^\s@<>]+$/.test(to)) throw new Error("not an email address");
   const message = [
-    `From: ${line(FROM)}`,
+    `From: ${from}`,
     `To: ${to}`,
     `Subject: ${line(m.subject)}`,
+    ...(m.inReplyTo ? [`In-Reply-To: ${line(m.inReplyTo)}`, `References: ${line(m.inReplyTo)}`] : []),
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=utf-8",
     "Content-Transfer-Encoding: 8bit",
@@ -26,7 +32,7 @@ export async function sendMail(m: { to: string; subject: string; text: string })
   ].join("\r\n");
   if (process.env.MAIL_LOG) return appendFile(process.env.MAIL_LOG, `${message}\n----\n`);
   await new Promise<void>((resolve, reject) => {
-    const p = spawn(process.env.MAIL_CMD ?? "msmtp", ["-f", envelope(FROM), "--", to], { stdio: ["pipe", "ignore", "pipe"] });
+    const p = spawn(process.env.MAIL_CMD ?? "msmtp", ["-f", envelope(from), "--", to], { stdio: ["pipe", "ignore", "pipe"] });
     let err = "";
     p.stderr.on("data", (d) => (err += d));
     p.on("error", reject);
