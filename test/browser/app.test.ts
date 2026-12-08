@@ -1408,6 +1408,17 @@ describe("F-PDF-WHEEL: scrolling past a PDF moves the canvas; clicked into, the 
       await p.mouse.wheel(0, 200);
       await until(async () => ((await page()) === "2" ? true : undefined), 3000, "page 2");
       assert.ok(Math.abs((await at()) - still) < 2, "the canvas stayed put");
+      // A click on the canvas lets go of it: the wheel is the canvas's again.
+      await p.mouse.click(1300, 900);
+      assert.equal(await p.evaluate(() => Boolean(document.activeElement?.closest(".doc-item"))), false, "the PDF let go");
+      const h = (await frame.boundingBox())!;
+      await p.mouse.move(h.x + h.width / 2, Math.max(h.y, 150) + 40);
+      const turned = await page();
+      const there = await at();
+      await p.mouse.wheel(0, 200);
+      await p.waitForTimeout(500);
+      assert.equal(await page(), turned, "its page stays");
+      assert.ok((await at()) < there - 50, "the canvas moves");
     } finally {
       await p.context().close();
     }
