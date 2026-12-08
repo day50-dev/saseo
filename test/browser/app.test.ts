@@ -438,8 +438,11 @@ explained("op2", "Another paper", 1200, 0, {
             nodes: [
               { id: "n1", name: "Piston noise", says: "Atmospheric fluctuations add random phases" },
               { id: "n2", name: "Closure phase", says: "Summing three baseline phases removes them" },
+              { id: "n3", name: "Bispectrum", says: "The product of three visibilities" },
+              { id: "n4", name: "Three photons", says: "The fewest a joint measurement needs" },
+              { id: "n5", name: "Pareto frontier", says: "Cost against accuracy" },
             ],
-            letters: [{ letter: "story", from: "n1", to: "n2" }],
+            letters: [{ letter: "fork", from: "n1", to: ["n2", "n3", "n4", "n5"] }],
             glance: "",
             carry: [],
           },
@@ -1234,6 +1237,7 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
     // A card the machine placed where the map is drawn moves down past it, and again as the map grows.
     const clear = async () => {
       const m = (await map.boundingBox())!;
+      assert.ok(m.width > 900, `wide enough to show it (${Math.round(m.width)})`);
       const c = (await p.locator(cardSel("under")).boundingBox())!;
       return c.y >= m.y + m.height;
     };
@@ -1304,6 +1308,10 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
       await map.waitFor({ timeout: 8000 });
       // A card's look: a solid surface, not the canvas showing through.
       assert.notEqual(await map.evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)");
+      // Its Ask box spans it, as a card's does, not stopping partway across.
+      const m = (await map.boundingBox())!;
+      const ask = (await map.locator(".sp-chat .chat-input").boundingBox())!;
+      assert.ok(m.x + m.width - (ask.x + ask.width) < 60, `the Ask box reaches across the map (${Math.round(ask.width)} of ${Math.round(m.width)})`);
       await map.hover();
       const port = map.locator(":scope > .port");
       const a = (await port.boundingBox())!;
