@@ -1813,7 +1813,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .profile-picture { border-radius: 50%; flex: none; background: var(--line); }
 .profile-who p { margin: 6px 0; }
 .profile-name { display: flex; gap: 10px; align-items: flex-end; }
-.profile-name label { display: flex; flex-direction: column; gap: 4px; }
+.profile-name label { display: flex; flex-direction: column; gap: 4px; margin-top: 0; } /* level with the picture beside it */
 .profile-name input { min-width: 220px; }
 .profile-note { color: var(--ok, inherit); }
 .profile-connections, .profile-deleting { list-style: none; padding: 0; margin: 0; }
