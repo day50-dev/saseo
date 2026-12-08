@@ -1538,8 +1538,20 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
       assert.match((await rows.first().locator(".paper-meta").textContent()) ?? "", /A Lab · 2 authors · ▲ 12 · 2 comments/);
       assert.equal(await rows.first().locator(".paper-summary").textContent(), "Phases that cancel the noise.");
       assert.equal(await rows.first().locator(".paper-open .bi-diagram-3").count(), 1);
+      // What the new canvas shows first, in order: never the empty canvas's prompt while the paper is on its way.
+      await p.evaluate(() => {
+        const seen: string[] = ((window as unknown as { __seen: string[] }).__seen = []);
+        new MutationObserver(() => {
+          const now = document.querySelector(".empty") ? (document.body.innerText.includes("Fetching") ? "both" : "empty") : document.body.innerText.includes("Fetching") ? "fetching" : "";
+          if (now && seen.at(-1) !== now) seen.push(now);
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      });
       await rows.first().locator(".paper-open").click();
       await p.waitForURL(/\/c\/[a-z0-9]+/, { timeout: 10000 });
+      await until(async () => ((await p.evaluate(() => (window as unknown as { __seen: string[] }).__seen)) ?? []).length > 0 || undefined, 8000, "something shown");
+      const seen = await p.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
+      assert.equal(seen[0], "fetching", `the paper is shown arriving first: ${seen.join(", ")}`);
+      assert.ok(!seen.includes("both"), `no prompt beside it: ${seen.join(", ")}`);
       const id = /\/c\/([a-z0-9]+)/.exec(p.url())![1];
       const name = await until(async () => ((await s.api("GET", `/api/canvases/${id}`)).body as { name?: string }).name || undefined, 8000, "the canvas named");
       assert.equal(name, "A Paper About Closure Phases");

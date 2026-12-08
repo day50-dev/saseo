@@ -826,7 +826,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const y = at?.y ?? Math.round(toWorld(r.left, r.top + 60).y);
     // A PDF takes a while: it's fetched and sliced into its pages.
     const pdf = /\.pdf($|[?#])|arxiv\.org\/(abs|pdf)\//i.test(input);
-    const done = pdf ? expect({ x, y, label: "", text: "Fetching the PDF…" }) : () => {};
+    const link = /^\s*https?:\/\//i.test(input);
+    const done = pdf ? expect({ x, y, label: "", text: "Fetching the PDF…" }) : link ? expect({ x, y, label: "", text: "Fetching it…" }) : () => {};
     try {
       const res = await api.addSource(input, x, y, from);
       // A PDF comes with its reading beside it: one step adds (and undoes) both.
@@ -900,6 +901,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // A canvas made from an example on the home page (/c/<id>?example=<key>) starts it once, when empty.
   const exampleStarted = useRef(false);
+  // Until what was handed over has started arriving, the canvas isn't empty: it's about to have that.
+  const [handedOver, setHandedOver] = useState(() => hasTypedStart(canvasId) || Boolean(new URLSearchParams(location.search).get("example")));
   useEffect(() => {
     if (!loaded || exampleStarted.current) return;
     exampleStarted.current = true;
@@ -907,13 +910,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const typed = takeTypedStart(canvasId);
     if (typed) {
       // From the Papers page: the paper, then its map once it's read.
-      if (shown.length === 0) void startFrom(typed.input).then((id) => typed.map && id && setMapWhenRead(id));
+      if (shown.length === 0) void startFrom(typed.input).then((id) => typed.map && id && setMapWhenRead(id)).finally(() => setHandedOver(false));
+      else setHandedOver(false);
       return;
     }
     const ex = exampleByKey(new URLSearchParams(location.search).get("example"));
-    if (!ex) return;
+    if (!ex) return setHandedOver(false);
     history.replaceState(null, "", location.pathname);
-    if (shown.length === 0) void tryExample(ex);
+    if (shown.length === 0) void tryExample(ex).finally(() => setHandedOver(false));
+    else setHandedOver(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 
@@ -3092,7 +3097,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             )}
           </button>
         ))}
-        {loaded && shown.length === 0 && phoneStart && !viewOnly && (
+        {loaded && shown.length === 0 && !expected.length && !handedOver && phoneStart && !viewOnly && (
           <div className="phone-start" onPointerDown={(e) => e.stopPropagation()}>
             {canCall && (
               <button type="button" className="phone-call" onClick={() => (leavePhoneStart(), setCalling(true))}>
@@ -3114,7 +3119,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             </button>
           </div>
         )}
-        {loaded && shown.length === 0 && !(phoneStart && !viewOnly) && (
+        {loaded && shown.length === 0 && !expected.length && !handedOver && !(phoneStart && !viewOnly) && (
           // An empty canvas asks where to start, in the middle of the screen where the eye is.
           <div className="empty" data-pan="1">
             <h2 data-pan="1">What's confusing you?</h2>
@@ -4136,6 +4141,14 @@ export function giveTypedStart(canvasId: string, input: string, map = false) {
     sessionStorage.setItem(typedKey(canvasId), input);
     if (map) sessionStorage.setItem(`${typedKey(canvasId)}.map`, "1");
   } catch {}
+}
+/** Whether something typed elsewhere is waiting to start this canvas. */
+function hasTypedStart(canvasId: string): boolean {
+  try {
+    return sessionStorage.getItem(typedKey(canvasId)) !== null;
+  } catch {
+    return false;
+  }
 }
 function takeTypedStart(canvasId: string): { input: string; map: boolean } | null {
   try {
