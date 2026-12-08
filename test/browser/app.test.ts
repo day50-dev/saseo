@@ -161,6 +161,7 @@ before(async () => {
               blocks: [
                 { id: "b1", at: "page", shape: "steps", status: "done", label: "Boundary map \\(d\\) for \\(k\\geq 1\\)", items: ["Assume they fail.", "Show it breaks."], from: [0] },
                 { id: "b2", at: "page", shape: "steps", status: "done", items: ["Assume they hold.", "Show it works."], from: [1] },
+                { id: "b9", at: "page", shape: "then", status: "done", label: "Early history", items: ["The method was proposed.", "Ebbinghaus drew the forgetting curve.", "It was tested on students.", "It is also called expanding rehearsal.", "Repetition was shown to widen.", "It helped people with memory disorders."], from: [0] },
                 { id: "b3", at: "page", shape: "parts", status: "done", label: "Seven parts", parts: ["a", "b", "c", "d", "e", "f", "g"].map((n) => ({ name: n, note: `part ${n}` })), together: "all of them", from: [1] },
                 {
                   id: "b4",
@@ -1419,6 +1420,32 @@ describe("F-PDF-WHEEL: scrolling past a PDF moves the canvas; clicked into, the 
       await p.waitForTimeout(500);
       assert.equal(await page(), turned, "its page stays");
       assert.ok((await at()) < there - 50, "the canvas moves");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PATH-HOOKS: a path's hooks start under the step before, at every depth", () => {
+  test("each hook's stem is just inside the first letter of the step above, and every arrowhead is as far from its words", async () => {
+    const p = await open("/c/blks0001", 1600, 1000);
+    try {
+      const steps = p.locator(".grown-path-step");
+      await steps.nth(5).waitFor({ timeout: 10000 });
+      const rows = await steps.evaluateAll((els) =>
+        els.map((el) => {
+          const words = el.querySelector(".grown-piece")!.getBoundingClientRect();
+          const hook = el.querySelector("svg.bend")?.getBoundingClientRect();
+          return { words: words.left, stem: hook ? hook.left + (hook.width * 3) / 22 : null, tip: hook ? hook.left + (hook.width * 20) / 22 : null };
+        }),
+      );
+      const scale = await p.evaluate(() => Number(getComputedStyle(document.querySelector(".stage > div") ?? document.body).getPropertyValue("--zoom")) || 1);
+      for (let i = 1; i < rows.length; i++) {
+        const off = (rows[i].stem! - rows[i - 1].words) / scale;
+        assert.ok(off > 0 && off < 6, `step ${i + 1}'s hook starts just inside step ${i}'s words (${off.toFixed(1)}px)`);
+        assert.ok(Math.abs((rows[i].words - rows[i].tip!) / scale - 5.8) < 1.5, `step ${i + 1}'s arrowhead sits the same distance from its words`);
+      }
+      assert.ok(rows[5].words > rows[3].words, "the staircase keeps going: deeper steps sit further in");
     } finally {
       await p.context().close();
     }

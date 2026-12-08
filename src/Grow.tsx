@@ -333,7 +333,9 @@ function Shape({
           <div className="grown-label">{e.label ? render(e.label) : e.shape === "why" ? "Why" : "Then"}</div>
           <StoryArrow />
           {(e.items ?? []).map((t, i) => (
-            <div key={i} className="grown-path-step" style={{ marginLeft: Math.min(i, 3) * 18 }}>
+            // Each step's hook starts just inside the first letter of the step before it: its stem is 3px into
+            // its 20px icon, and the words follow 4px after, so each level sits 27px in from the last.
+            <div key={i} className="grown-path-step" style={{ marginLeft: i ? 27 * i - 24 : 0 }}>
               {i > 0 && <BendArrow />}
               {piece(k(String(i)), t)}
             </div>
