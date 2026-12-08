@@ -979,7 +979,23 @@ export interface OutlineItem extends ItemState {
   chat?: ChatMessage[];
   chatPending?: boolean;
   /** While a page is chunked: how many of its sections are done, and when the last one finished. */
-  mapProgress?: { done: number; of: number; at: string };
+  /**
+   * While it's made: steps done of how many, when it last moved and when it began, what each reading is
+   * finding (its main things, and why it has its shape, in words), what the readings agreed on, and the
+   * boxes as they're drawn.
+   */
+  mapProgress?: {
+    done: number;
+    of: number;
+    at: string;
+    started?: string;
+    /** How long the piece is, in words. */
+    words?: number;
+    found?: { main: string[]; why: string[] }[];
+    agreed?: string[];
+    /** The boxes' names, as they're drawn. */
+    drawing?: string[];
+  };
   outlineError?: string;
   author?: Actor;
   at: string;

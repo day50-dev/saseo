@@ -272,9 +272,9 @@ export function parseLenient<T>(text: string): T {
  * `onTokens`, when given, streams the first try and reports the tokens received as they come. So
  * does a call inside a card's job (`metered`), which the card shows.
  */
-export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: (tokens: number) => void): Promise<T> {
+export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: (tokens: number, soFar: string) => void): Promise<T> {
   let text =
-    onTokens || meter.getStore() ? await chatStream(ep, messages, (_t, n) => onTokens?.(n), true) : await chat(ep, messages, undefined, true);
+    onTokens || meter.getStore() ? await chatStream(ep, messages, (t, n) => onTokens?.(n, t), true) : await chat(ep, messages, undefined, true);
   // A reply that won't parse gets one more try, told why (a long reply sometimes slips).
   for (let attempt = 0; ; attempt++) {
     const start = text.indexOf("{");

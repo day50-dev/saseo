@@ -4334,7 +4334,7 @@ function MailIn({ address, canvasId, onClose }: { address: string; canvasId: str
           </button>
         </p>
         <a className="mail-in-write" href={`mailto:${address}?subject=${encodeURIComponent(subject)}`}>
-          Write the email
+          Attach something by email
         </a>
       </div>
     </div>

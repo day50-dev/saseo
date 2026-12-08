@@ -86,27 +86,74 @@ async function keep(text: string, s: Spelling): Promise<void> {
 type Carry = { carry?: { letter?: string; over?: string[]; why?: string }[]; main?: unknown[] };
 
 /** Spells one text: three votes on what carries it, then the spelling on that skeleton. */
-export async function spell(llm: Endpoint, title: string, text: string, onStep: (done: number) => Promise<void> = async () => {}): Promise<Spelling | null> {
+/** What a reading has found so far, for the map's progress: its main things, and why it has its shape, in words. */
+export interface Found {
+  main: string[];
+  why: string[];
+}
+
+/** How far it's got, as it goes: each reading's finds (as they're written), and then the boxes being drawn. */
+export interface SpellProgress {
+  done: number;
+  found: Found[];
+  agreed?: string[];
+  drawing?: string[];
+}
+
+/** The values of one key in JSON still being written: what's been finished of it so far. */
+export const valuesOf = (soFar: string, key: string) => [...soFar.matchAll(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`, "g"))].map((m) => m[1].replace(/\\(.)/g, "$1").trim()).filter(Boolean);
+
+/** Spells one text: three readings for what carries it, then the spelling on that skeleton. */
+export async function spell(llm: Endpoint, title: string, text: string, onProgress: (p: SpellProgress) => Promise<void> = async () => {}): Promise<Spelling | null> {
   const body = `${title}\n\n${text.slice(0, MAX_TEXT)}`;
-  let done = 0;
-  const askCarry = () =>
-    chatJson<Carry>(llm, [
-      { role: "system", content: CARRY },
-      { role: "user", content: body },
-    ])
+  const p: SpellProgress = { done: 0, found: [{ main: [], why: [] }, { main: [], why: [] }, { main: [], why: [] }] };
+  // Reported as it's written, a few seconds apart, and at every step.
+  let last = 0;
+  const report = (now = false) => {
+    if (!now && Date.now() - last < 2000) return;
+    last = Date.now();
+    void onProgress({ ...p, found: p.found.map((f) => ({ main: [...f.main], why: [...f.why] })), ...(p.drawing ? { drawing: [...p.drawing] } : {}) }).catch(() => {});
+  };
+  const askCarry = (k: number) =>
+    chatJson<Carry>(
+      llm,
+      [
+        { role: "system", content: CARRY },
+        { role: "user", content: body },
+      ],
+      (_n, soFar) => {
+        p.found[k] = { main: valuesOf(soFar, "name").slice(0, 8), why: valuesOf(soFar, "why").slice(0, 3) };
+        report();
+      },
+    )
       .catch(() => ({}) as Carry)
-      .finally(() => onStep(++done));
-  const tries = await Promise.all([askCarry(), askCarry(), askCarry()]);
+      .then((t) => {
+        p.done++;
+        report(true);
+        return t;
+      });
+  const tries = await Promise.all([askCarry(0), askCarry(1), askCarry(2)]);
   const count = new Map<string, number>();
   for (const t of tries) for (const l of new Set((t.carry ?? []).map((x) => String(x.letter ?? "")).filter(Boolean))) count.set(l, (count.get(l) ?? 0) + 1);
   const won = [...count.entries()].filter(([, n]) => n >= 2).map(([l]) => l);
   const carried = won.map((l) => tries.flatMap((t) => t.carry ?? []).find((x) => x.letter === l)!);
+  p.agreed = carried.map((c) => String(c.why ?? "").trim()).filter(Boolean);
+  p.drawing = [];
+  report(true);
   const carry = `${JSON.stringify({ carry: carried, main: tries.find((t) => t.main)?.main ?? [] }, null, 1)}${won.length ? `\nEvery one of these carrying letters must appear in the spelling: ${won.join(", ")}.` : ""}`;
-  const raw = await chatJson<unknown>(llm, [
-    { role: "system", content: SPELL(carry) },
-    { role: "user", content: body },
-  ]);
-  await onStep(++done);
+  const raw = await chatJson<unknown>(
+    llm,
+    [
+      { role: "system", content: SPELL(carry) },
+      { role: "user", content: body },
+    ],
+    (_n, soFar) => {
+      p.drawing = valuesOf(soFar, "name").slice(0, 20);
+      report();
+    },
+  );
+  p.done++;
+  report(true);
   return cleanSpelling(raw, won);
 }
 
@@ -127,8 +174,15 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     const already = await kept(text);
     if (already) return void (await store.update(id, { spelled: already, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
     const llm = (await loadConfig()).llm;
-    await store.update(id, { mapProgress: { done: 0, of: 4, at: new Date().toISOString() } });
-    const s = await spell(llm, title, text, async (done) => void (await store.update(id, { mapProgress: { done, of: 4, at: new Date().toISOString() } })));
+    // As it goes: how many readings are done, what each is finding as it's written, what they agreed on,
+    // and the boxes as they're drawn, so a wait of minutes shows what's being learned about the piece.
+    const started = new Date().toISOString();
+    await store.update(id, { mapProgress: { done: 0, of: 4, at: started, started, words: text.split(/\s+/).length } });
+    const s = await spell(llm, title, text, async (p) => {
+      const now = await store.findItem(id);
+      if (now?.kind !== "outline" || now.outlineState !== "mapping") return;
+      await store.update(id, { mapProgress: { ...now.mapProgress, done: p.done, of: 4, at: new Date().toISOString(), started, found: p.found, agreed: p.agreed, drawing: p.drawing } });
+    });
     if (!s) return void (await fail("Couldn't find its shape. Try again?"));
     await keep(text, s);
     await store.update(id, { spelled: s, outlineState: "done", outlineError: undefined, mapProgress: undefined });

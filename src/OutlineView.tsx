@@ -1,7 +1,7 @@
 // A map of a source on the canvas: its shape among plain labels, drawn with the same shapes as a
 // card's (category tags, a bus into the steps, story arrows for their order, a Y into where it
 // lands). The reader's cards light the labels they came from; a step opens onto its own map.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { OutlineItem, OutlineLabel } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
@@ -158,7 +158,7 @@ export function OutlineView(props: {
 
   // A page's chunks come section by section: it's stuck only when no section has finished for a while.
   const since = item.mapProgress?.at ?? item.at;
-  const stale = item.outlineState === "mapping" && Date.now() - Date.parse(since) > (item.unit === "para" ? 8 : 4) * 60_000;
+  const stale = item.outlineState === "mapping" && Date.now() - Date.parse(since) > (item.under ? 4 : 8) * 60_000;
   const range =
     item.span.to <= 0 || !item.under
       ? ""
@@ -185,15 +185,7 @@ export function OutlineView(props: {
           ×
         </button>
       </div>
-      {item.outlineState === "mapping" && !stale && (
-        <p className="muted small ol-status">
-          {item.unit !== "para"
-            ? "Mapping it from the source’s own text…"
-            : item.mapProgress && item.mapProgress.done >= 3
-              ? "Drawing it in shapes…"
-              : `Reading it three times for its shape${item.mapProgress ? `: ${item.mapProgress.done} of 3` : ""}…`}
-        </p>
-      )}
+      {item.outlineState === "mapping" && !stale && (item.under ? <p className="muted small ol-status">Mapping it from the source’s own text…</p> : <MapProgress item={item} />)}
       {(item.outlineState === "failed" || stale) && (
         <p className="fail small ol-status">
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
@@ -252,6 +244,85 @@ export function OutlineView(props: {
             <polygon key={`s${i}`} points={p} className="sem-story" />
           ))}
         </svg>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A map being made takes minutes, so it shows what's being learned as it goes: the three readings, what
+ * they find (the piece's main things, and why it has its shape), what they agreed on, and then the boxes
+ * as they're drawn, with a clock.
+ */
+function MapProgress({ item }: { item: OutlineItem }) {
+  const p = item.mapProgress;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.round((Date.now() - Date.parse(p?.started ?? item.at)) / 1000));
+  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const readings = Math.min(p?.done ?? 0, 3);
+  const drawing = p?.drawing !== undefined;
+  // The reading that's found the most, for its main things; every reading's sense of the shape, once.
+  const found = p?.found ?? [];
+  const main = found.reduce<string[]>((a, f) => (f.main.length > a.length ? f.main : a), []);
+  const why = [...new Set(found.flatMap((f) => f.why))].slice(0, 3);
+  return (
+    <div className="map-progress ol-status" role="status">
+      <div className="mp-head">
+        <span className="spinner" />
+        <span className="mp-step">
+          {!p
+            ? "Starting…"
+            : drawing
+              ? "Drawing it in shapes"
+              : `Reading it three times at once, for its shape: ${readings} of 3 done`}
+        </span>
+        <span className="mp-clock">{clock}</span>
+      </div>
+      {p?.words && !drawing ? <div className="mp-note">{p.words.toLocaleString()} words. This takes a few minutes.</div> : null}
+      {drawing ? (
+        <>
+          {p?.agreed?.length ? (
+            <div className="mp-block">
+              <div className="mp-label">The readings agree on its shape</div>
+              {p.agreed.map((w, i) => (
+                <p key={i} className="mp-why">{withMath(w)}</p>
+              ))}
+            </div>
+          ) : null}
+          <div className="mp-block">
+            <div className="mp-label">{p?.drawing?.length ? "Its boxes so far" : "Laying out its boxes…"}</div>
+            <div className="mp-chips">
+              {p?.drawing?.map((n, i) => (
+                <span key={i} className="mp-chip">{withMath(n)}</span>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          {main.length > 0 && (
+            <div className="mp-block">
+              <div className="mp-label">Its main things, so far</div>
+              <div className="mp-chips">
+                {main.map((n, i) => (
+                  <span key={i} className="mp-chip">{withMath(n)}</span>
+                ))}
+              </div>
+            </div>
+          )}
+          {why.length > 0 && (
+            <div className="mp-block">
+              <div className="mp-label">Its shape, as the readings see it</div>
+              {why.map((w, i) => (
+                <p key={i} className="mp-why">{withMath(w)}</p>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

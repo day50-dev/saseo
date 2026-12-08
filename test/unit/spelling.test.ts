@@ -80,3 +80,35 @@ describe("F-MAP-SHAPES: spellings", () => {
     assert.ok(d.paths.some((p) => p.grey), "the timeline");
   });
 });
+
+describe("F-MAP-PROGRESS: a map being made says what it's learning as it goes", async () => {
+  const { fakeLlm } = await import("../helpers/fakeLlm.ts");
+  const { spell } = await import("../../server/spelling.ts");
+  test("each reading's main things and its sense of the shape, what they agreed on, then the boxes", async () => {
+    const llm = await fakeLlm();
+    try {
+      llm.on(/Which one or two of these letters carry this piece/, {
+        carry: [{ letter: "fork", over: ["Wind", "Water"], why: "One cause splits into two currents." }],
+        main: [{ name: "Wind stress", says: "drives it" }, { name: "Ekman pumping", says: "piles water" }],
+      });
+      llm.on(/You'll spell a piece of writing in a small visual language/, {
+        nodes: [n("a", "Wind stress"), n("b", "Ekman pumping"), n("c", "Sverdrup flow")],
+        letters: [{ letter: "fork", from: "a", to: ["b", "c"] }],
+        glance: "",
+      });
+      const seen: { done: number; main: string[]; why: string[]; agreed?: string[]; drawing?: string[] }[] = [];
+      const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Gyres", "Wind drives the water.", async (p) => {
+        const f = p.found.reduce((a, x) => (x.main.length > a.main.length ? x : a), { main: [] as string[], why: [] as string[] });
+        seen.push({ done: p.done, main: f.main, why: f.why, agreed: p.agreed, drawing: p.drawing });
+      });
+      assert.ok(s);
+      assert.deepEqual(seen.find((x) => x.done === 1)?.main, ["Wind stress", "Ekman pumping"], "a reading's main things, once it has them");
+      assert.deepEqual(seen.find((x) => x.done === 1)?.why, ["One cause splits into two currents."]);
+      assert.deepEqual(seen.find((x) => x.agreed)?.agreed, ["One cause splits into two currents."], "what all three agreed on, before drawing");
+      assert.deepEqual(seen.at(-1)?.drawing, ["Wind stress", "Ekman pumping", "Sverdrup flow"], "the boxes as they're drawn");
+      assert.equal(seen.at(-1)?.done, 4);
+    } finally {
+      await llm.close();
+    }
+  });
+});

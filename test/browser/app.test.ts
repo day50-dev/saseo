@@ -417,6 +417,38 @@ explained("op2", "Another paper", 1200, 0, {
       items: [{ kind: "image", id: "ov1", asset: "poster.jpg", name: "Understanding a term", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "saseo-tst01", title: "Understanding a term", channel: "Saseo", duration: 60, embeddable: false, hosted: "ready" } }],
     },
     {
+      // A map halfway made: two readings in, with what they've found (F-MAP-PROGRESS).
+      id: "mprg0001",
+      name: "Map in progress",
+      items: [
+        {
+          kind: "outline",
+          id: "mp1",
+          sourceId: "gone",
+          unit: "para",
+          span: { from: 0, to: -1, atFrom: 0 },
+          title: "Ocean gyres",
+          x: 0,
+          y: 0,
+          w: 640,
+          outlineState: "mapping",
+          at: new Date().toISOString(),
+          mapProgress: {
+            done: 2,
+            of: 4,
+            at: new Date().toISOString(),
+            started: new Date(Date.now() - 95_000).toISOString(),
+            words: 12400,
+            found: [
+              { main: ["Wind stress", "Ekman pumping"], why: ["One cause splits into two currents."] },
+              { main: ["Wind stress", "Ekman pumping", "Sverdrup flow"], why: ["One cause splits into two currents."] },
+              { main: [], why: [] },
+            ],
+          },
+        },
+      ],
+    },
+    {
       id: "vcal0001",
       name: "Flashlights",
       items: [{ kind: "image", id: "fv1", asset: "", name: "Flashlight review", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "Flashlight1", title: "Flashlight review", channel: "Lumen Lab", duration: 60, embeddable: false, hosted: "ready" } }],
@@ -1170,6 +1202,28 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
     }
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-MAP-PROGRESS: a map being made says what it's learning, big, with a clock", () => {
+  test("the step, readings done, a running clock, the main things found so far, and its shape in words", async () => {
+    const p = await open("/c/mprg0001", 1400, 900);
+    try {
+      const mp = p.locator(".map-progress");
+      await mp.waitFor({ timeout: 8000 });
+      assert.match((await mp.locator(".mp-step").innerText()).trim(), /Reading it three times at once, for its shape: 2 of 3 done/);
+      const [m, sec] = (await mp.locator(".mp-clock").innerText()).split(":").map(Number);
+      assert.ok(m * 60 + sec >= 95, "how long it's been, from when it started");
+      const first = await mp.locator(".mp-clock").innerText();
+      await p.waitForTimeout(1300);
+      assert.notEqual(await mp.locator(".mp-clock").innerText(), first, "the clock runs");
+      assert.deepEqual(await mp.locator(".mp-chip").allInnerTexts(), ["Wind stress", "Ekman pumping", "Sverdrup flow"], "the reading that's found the most");
+      assert.deepEqual(await mp.locator(".mp-why").allInnerTexts(), ["One cause splits into two currents."], "said once, not per reading");
+      assert.match(await mp.locator(".mp-note").innerText(), /12,400 words/);
+      assert.ok(parseFloat(await mp.locator(".mp-head").evaluate((e) => getComputedStyle(e).fontSize)) >= 16, "big enough to read while waiting");
+    } finally {
+      await p.context().close();
+    }
   });
 });
 
