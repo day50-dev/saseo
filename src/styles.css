@@ -2090,5 +2090,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Light, dark, or the system's: on the profile page. */
 .theme-picker { display: flex; gap: 6px; flex-wrap: wrap; }
 .theme-picker button { display: inline-flex; align-items: center; gap: 6px; }
-.own-model + .own-model { margin-top: 22px; }
-.own-model h4 { margin: 0 0 4px; font-size: 15px; }
+.own-model-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0 14px; border-bottom: 1px solid var(--line); }
+.own-model-tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 8px 12px; margin-bottom: -1px; font-weight: 600; }
+.own-model-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+.own-model-tabs button:hover { color: var(--accent); }
+.own-model-yours { color: #1f8a4c; font-size: 11px; }

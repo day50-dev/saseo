@@ -7,7 +7,7 @@ import { HomeFooter, HomeHeader } from "./Home.tsx";
 import { linkTo } from "./router.ts";
 import { authClient, fetchMe, type Me, signOut, useIsAnonymous, useMe } from "./session.ts";
 import { connectZotero } from "./Zotero.tsx";
-import { OwnModel } from "./OwnModel.tsx";
+import { OwnModels } from "./OwnModel.tsx";
 
 const PROVIDER: Record<string, string> = { credential: "email and password", google: "Google", github: "GitHub" };
 
@@ -196,9 +196,7 @@ export function Profile() {
           Use your own servers and keys in place of Saseo's, each on its own. Keys stay on Saseo's server and are never shown again; a server
           that needs no key works without one.
         </p>
-        <OwnModel kind="llm" />
-        <OwnModel kind="embed" />
-        <OwnModel kind="decision" />
+        <OwnModels />
 
         <h3>Deleting</h3>
         <ul className="profile-deleting">

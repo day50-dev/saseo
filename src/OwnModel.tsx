@@ -48,7 +48,7 @@ async function call(method: string, url: string, body?: unknown) {
   return data;
 }
 
-export function OwnModel({ kind = "llm" }: { kind?: Kind }) {
+export function OwnModel({ kind = "llm", onSet }: { kind?: Kind; onSet?: (own: Own | null) => void }) {
   const about = ABOUT[kind];
   const q = `?for=${kind}`;
   const [allowed, setAllowed] = useState(false);
@@ -64,6 +64,7 @@ export function OwnModel({ kind = "llm" }: { kind?: Kind }) {
 
   const show = (o: Own | null) => {
     setOwn(o);
+    onSet?.(o);
     setProtocol(o?.protocol ?? "openai");
     setBaseUrl(o?.baseUrl ?? "");
     setModel(o?.model ?? "");
@@ -93,11 +94,10 @@ export function OwnModel({ kind = "llm" }: { kind?: Kind }) {
     }
   };
 
-  if (!allowed) return kind === "llm" ? <p className="muted small">Sign in to use your own models.</p> : null;
+  if (!allowed) return <p className="muted small">Sign in to use your own models.</p>;
   const list = `own-model-list-${kind}`;
   return (
     <div className="own-model" data-kind={kind}>
-      <h4>{about.title}</h4>
       <p className="muted small">{about.what}</p>
       <p className="own-model-now">{own ? <>Using yours: <strong>{own.model}</strong></> : `Using Saseo's default ${about.noun}.`}</p>
       <form
@@ -187,6 +187,44 @@ export function OwnModel({ kind = "llm" }: { kind?: Kind }) {
         </div>
       </form>
       {said && <p className={said.ok ? "profile-note" : "fail"}>{said.text}</p>}
+    </div>
+  );
+}
+
+/** The three, as tabs: one form at a time, each tab marked when yours is in use. */
+export function OwnModels() {
+  const [tab, setTab] = useState<Kind>("llm");
+  const [yours, setYours] = useState<Partial<Record<Kind, boolean>>>({});
+  const kinds: Kind[] = ["llm", "embed", "decision"];
+  useEffect(() => {
+    for (const k of kinds.filter((k) => k !== "llm"))
+      call("GET", `/api/me/model?for=${k}`).then(
+        (d) => setYours((y) => ({ ...y, [k]: Boolean(d.own) })),
+        () => {},
+      );
+  }, []);
+  return (
+    <div className="own-models">
+      <div className="own-model-tabs" role="tablist" aria-label="Your own models">
+        {kinds.map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            id={`own-tab-${k}`}
+            aria-selected={tab === k}
+            aria-controls="own-model-panel"
+            className={tab === k ? "on" : "secondary"}
+            onClick={() => setTab(k)}
+          >
+            {ABOUT[k].title}
+            {yours[k] && <span className="own-model-yours" title="Yours is in use"> ●</span>}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id="own-model-panel" aria-labelledby={`own-tab-${tab}`}>
+        <OwnModel key={tab} kind={tab} onSet={(o) => setYours((y) => ({ ...y, [tab]: Boolean(o) }))} />
+      </div>
     </div>
   );
 }

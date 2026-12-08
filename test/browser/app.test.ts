@@ -720,14 +720,18 @@ describe("F-OWN-MODEL: your own model, on the profile page", () => {
   test("is offered, says the default is in use, and refuses an address inside the server's own network", async () => {
     const p = await open("/profile");
     await p.locator(".own-model").first().waitFor();
-    // Three, each its own: the language model, embeddings, decisions.
-    assert.deepEqual(await p.locator(".own-model h4").allTextContents(), ["Language model", "Embeddings", "Decisions"]);
+    // Three, each its own tab: the language model, embeddings, decisions; one form shown at a time.
+    assert.deepEqual(await p.getByRole("tab").allTextContents(), ["Language model", "Embeddings", "Decisions"]);
+    assert.equal(await p.locator(".own-model").count(), 1);
+    await p.getByRole("tab", { name: "Embeddings" }).click();
+    await p.locator('.own-model[data-kind="embed"]').waitFor();
     assert.equal(await p.locator('.own-model[data-kind="embed"] select').count(), 0, "only the language model has a choice of API");
+    await p.getByRole("tab", { name: "Language model" }).click();
     const llm = p.locator('.own-model[data-kind="llm"]');
     assert.match((await llm.locator(".own-model-now").textContent())!, /Saseo's default/);
     await llm.locator("input").nth(0).fill("https://localhost:4000/v1");
     await llm.getByPlaceholder("Any name the server knows").fill("some-model");
-    if (process.env.OWNMODEL_SHOT) await p.locator(".own-model").first().screenshot({ path: process.env.OWNMODEL_SHOT });
+    if (process.env.OWNMODEL_SHOT) await p.locator(".own-models").screenshot({ path: process.env.OWNMODEL_SHOT });
     await llm.locator("button[type=submit]").click();
     await until(async () => /private/.test((await llm.locator(".fail").textContent().catch(() => "")) ?? ""), 5000, "refused");
     assert.deepEqual(errorsOf(p).filter((e) => !/400/.test(e)), []);
