@@ -658,6 +658,9 @@ describe("the home page", () => {
     await p.waitForURL(/\/pricing$/);
     await p.getByText("Free. Unlimited. No signup needed.").waitFor();
     assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "the header, as on the home page");
+    // Your own Claude or OpenAI key, per account, is said, with the way to it.
+    await p.getByText(/sign in and add your own API key/).waitFor();
+    assert.equal(await p.locator(".pricing-more").getByRole("link", { name: "account page" }).getAttribute("href"), "/profile");
     await p.getByRole("link", { name: "Saseo", exact: true }).click();
     await p.waitForURL(/\/$/);
     assert.deepEqual(errorsOf(p), []);
