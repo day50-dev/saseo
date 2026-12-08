@@ -1,6 +1,6 @@
 // F-EMAIL-IN: emailing the librarian. A message to Saseo's address with a PDF attached lands on the sender's
 // most recent canvas (or the one they name), with a reply when it arrives and another, with a link, when
-// it's there. Only accounts get anything; the mail server must give the shared token.
+// it's there. Everyone who writes hears back; the mail server must give the shared token.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -15,7 +15,7 @@ const TOKEN = "inbound-token-for-tests";
 const env = testEnv(llm.url, {
   LIBRARIAN_AUTH: "on",
   BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-0000",
-  SIGNUP_EMAILS: "reader@example.test",
+  SIGNUP_EMAILS: "reader@example.test,other@example.test",
   INBOUND_TOKEN: TOKEN,
 });
 const MAIL = path.join(env.LIBRARIAN_DATA, "..", "mail.log");
@@ -42,13 +42,14 @@ async function send(method: string, p: string, json?: unknown) {
 }
 
 /** One email as a mail server delivers it: a note and, optionally, a PDF attached. */
-function email(from: string, subject: string, note: string, pdf?: { name: string; bytes: Buffer }) {
+function email(from: string, subject: string, note: string, pdf?: { name: string; bytes: Buffer }, thread?: { id: string; answers: string }) {
   const b = "XXboundaryXX";
   return [
     `From: Reader <${from}>`,
     "To: saseo@9ol.es",
     `Subject: ${subject}`,
-    "Message-ID: <abc123@example.test>",
+    `Message-ID: <${thread?.id ?? "abc123"}@example.test>`,
+    ...(thread ? [`In-Reply-To: <${thread.answers}@example.test>`, `References: <${thread.answers}@example.test>`] : []),
     "MIME-Version: 1.0",
     `Content-Type: multipart/mixed; boundary="${b}"`,
     "",
@@ -101,7 +102,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     assert.equal(placed[0].doc.title, "notes.pdf");
     assert.equal((await docs(chemistry)).length, 0);
     const log = await until(() => (/is on "Algebra"/.test(mailLog()) ? mailLog() : undefined));
-    assert.match(log, /Got it: notes\.pdf\. I'm putting it on "Algebra" now/);
+    assert.match(log, /Got it: notes\.pdf\. I'm reading your email/);
     assert.match(log, new RegExp(`/c/${algebra}`));
     assert.match(log, /From: Saseo <saseo@9ol\.es>/);
     assert.match(log, /In-Reply-To: <abc123@example\.test>/);
@@ -115,11 +116,9 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     assert.equal(placed[0].doc.title, "lab.pdf");
   });
 
-  test("a stranger gets nothing, not even a reply", async () => {
-    const before = mailLog();
-    assert.equal((await deliver(email("stranger@example.test", "hi", "", pdf))).status, 200);
-    await new Promise((r) => setTimeout(r, 800));
-    assert.equal(mailLog(), before);
+  test("a stranger naming no canvas is told how to name one, and nothing is added", async () => {
+    await deliver(email("stranger@example.test", "hi", "", pdf));
+    await until(() => (/To: stranger@example\.test[\s\S]*no Saseo account for stranger@example\.test[\s\S]*By email/.test(mailLog()) ? true : undefined));
   });
 
   test("anyone can mail to a visitor's canvas by naming it; the model reads the name, and the reply goes to them", async () => {
@@ -138,14 +137,23 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     await until(() => (/To: someone@example\.test[\s\S]*is on "Visiting"/.test(mailLog()) ? true : undefined));
   });
 
-  test("a stranger naming an account's canvas gets nothing on it, and no reply", async () => {
-    const before = mailLog();
+  test("a stranger naming an account's canvas gets nothing on it, and is told why", async () => {
     llm.on(/say which canvas they mean/, JSON.stringify({ canvas: chemistry }), 1);
     const had = (await docs(chemistry)).length;
+    const before = mailLog().length;
     await deliver(email("stranger@example.test", `Add to canvas ${chemistry}`, "", { ...pdf, name: "junk.pdf" }));
-    await new Promise((r) => setTimeout(r, 1000));
+    await until(() => (/belongs to another account/.test(mailLog().slice(before)) ? true : undefined));
     assert.equal((await docs(chemistry)).length, had);
-    assert.equal(mailLog(), before);
+  });
+
+  test("someone with an account, naming a canvas that isn't theirs, is told why and nothing is added", async () => {
+    // The reader's own canvas, named from a second account of theirs.
+    assert.equal((await fetch(`${s.url}/api/auth/sign-up/email`, { method: "POST", headers: { origin: s.url, "content-type": "application/json" }, body: JSON.stringify({ email: "other@example.test", password: "test-password-123", name: "Other" }) })).status, 200);
+    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: chemistry }), 1);
+    const had = (await docs(chemistry)).length;
+    await deliver(email("other@example.test", `Add to canvas ${chemistry}`, "", { ...pdf, name: "elsewhere.pdf" }));
+    await until(() => (/To: other@example\.test[\s\S]*belongs to another account/.test(mailLog()) ? true : undefined));
+    assert.equal((await docs(chemistry)).length, had);
   });
 
   test("where it goes and what they said about it are read from the email: left of the notes, their words as a note", async () => {
@@ -162,6 +170,37 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     const note = all.find((i: any) => i.kind === "note" && /Page 2 is the part/.test(i.text));
     assert.ok(note, "their words kept beside it");
     assert.equal(note.context.via, "email");
+  });
+
+  test("each email is a job: a reply in its thread is read by the model, and a question is answered from the job's status", async () => {
+    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: algebra }), 1);
+    await deliver(email("reader@example.test", "slides", "", { ...pdf, name: "slides.pdf" }, { id: "job1", answers: "nothing-earlier" }));
+    await until(async () => (await docs(algebra)).find((d: any) => d.doc.title === "slides.pdf"));
+    await until(() => (/slides\.pdf is on "Algebra"/i.test(mailLog()) ? true : undefined));
+    const jobs = JSON.parse(readFileSync(path.join(env.LIBRARIAN_DATA, "mail-jobs.json"), "utf8"));
+    const job = jobs.find((j: any) => j.messageId.includes("job1"));
+    assert.equal(job.state, "done");
+    assert.match(job.url, new RegExp(`/c/${algebra}`));
+    // "What's up?" in the same thread: the model is given the job's real status, and decides it's a question.
+    let shown = "";
+    llm.on(/They've written back in the same thread/, (a) => {
+      shown = a.user;
+      return JSON.stringify({ add: false, reply: "It's already on Algebra, at the link I sent." });
+    }, 1);
+    const before = mailLog().length;
+    const had = (await docs(algebra)).length;
+    await deliver(email("reader@example.test", "Re: slides", "what's up with that? it's been like 30 seconds", undefined, { id: "job1-q", answers: "job1" }));
+    await until(() => (/It's already on Algebra, at the link I sent\./.test(mailLog().slice(before)) ? true : undefined));
+    assert.match(shown, /Finished .* ago\. slides\.pdf is on "Algebra"/, "answered from where the job really is");
+    assert.match(shown, /what's up with that/);
+    assert.equal((await docs(algebra)).length, had, "a question adds nothing");
+  });
+
+  test("more sent in a job's thread, read by the model as more to add, is a new job", async () => {
+    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: algebra }), 1);
+    llm.on(/They've written back in the same thread/, JSON.stringify({ add: true, reply: "" }), 1);
+    await deliver(email("reader@example.test", "Re: slides", "and this one too", { ...pdf, name: "more.pdf" }, { id: "job2", answers: "job1" }));
+    await until(async () => (await docs(algebra)).find((d: any) => d.doc.title === "more.pdf"));
   });
 
   test("an email with nothing to put down gets told what it can send", async () => {

@@ -22,6 +22,8 @@ export interface InboundMail {
   /** What they wrote, as text (the plain part, or the HTML part's words). */
   text: string;
   messageId: string;
+  /** The emails this one answers (In-Reply-To, then References), for finding the job it's about. */
+  thread: string[];
   files: InboundFile[];
   /** Links in what they wrote, in order, at most five. */
   links: string[];
@@ -42,6 +44,7 @@ export async function parseInbound(raw: Uint8Array | string): Promise<InboundMai
     subject: (m.subject ?? "").trim(),
     text: own.trim().slice(0, 4000),
     messageId: m.messageId ?? "",
+    thread: [m.inReplyTo ?? "", ...(m.references ?? "").split(/\s+/)].map((x) => x.trim()).filter(Boolean),
     files: (m.attachments ?? [])
       .filter((a) => a.disposition !== "inline" || /^application\/pdf$/i.test(a.mimeType))
       .map((a) => ({ name: a.filename || "attachment", type: (a.mimeType || "").toLowerCase(), bytes: typeof a.content === "string" ? new TextEncoder().encode(a.content) : new Uint8Array(a.content) })),
@@ -173,10 +176,18 @@ function bounds(ls: Landmark[]) {
   return { x, y, w: Math.max(...ls.map((l) => l.x + l.w)) - x, h: Math.max(...ls.map((l) => l.y + l.h)) - y };
 }
 
-/** The two replies: received, then done (or what went wrong). Plain text, signed by Saseo. */
+/**
+ * The replies, so a sender is never left wondering: received, at once; then one of done, why not, or that
+ * something went wrong. Plain text, signed by Saseo.
+ */
 export const replies = {
-  received: (what: string[], canvas: string) =>
-    `Got it: ${list(what)}. I'm putting ${what.length > 1 ? "them" : "it"} on ${canvas} now, and I'll write again when ${what.length > 1 ? "they're" : "it's"} there.\n\nSaseo`,
+  received: (what: string[]) =>
+    `Got it: ${list(what)}. I'm reading your email to see where ${what.length > 1 ? "they go" : "it goes"}, and I'll write again in a few minutes when ${what.length > 1 ? "they're" : "it's"} on your canvas, or if I can't add ${what.length > 1 ? "them" : "it"}.\n\nSaseo`,
+  failed: (what: string[]) => `Something went wrong on my end, and ${list(what)} didn't make it onto a canvas. Sending it again may work.\n\nSaseo`,
+  notYours: (from: string) =>
+    `I didn't add anything: that canvas belongs to another account, and it isn't shared with ${from} to change. Send it from the address of the account that owns it, or have its owner share it with ${from} (Share, on the canvas).\n\nSaseo`,
+  noCanvas: (from: string) =>
+    `I didn't add anything: there's no Saseo account for ${from}, and I couldn't tell which canvas this is for. On the canvas you want it on, open + Add, then By email: it shows the canvas's id. Put that in the subject.\n\nSaseo`,
   nothing: () => "I got your email, but there was nothing in it I could put on a canvas. Attach a PDF or a picture, or include a link, and I'll add it.\n\nSaseo",
   done: (placed: string[], failed: string[], canvas: string, url: string) =>
     [

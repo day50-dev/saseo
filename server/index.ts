@@ -14,7 +14,8 @@ import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
 import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, currentUser, initAuth, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
-import { fileKind, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
+import { jobInThread, readThreadReply, type MailJob, startJob, unfinishedJobs, updateJob } from "./mailjobs.ts";
+import { fileKind, type InboundMail, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
 import { sendMail } from "./mail.ts";
 import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
@@ -1272,12 +1273,47 @@ const LIBRARIAN_FROM = process.env.INBOUND_FROM ?? "Saseo <saseo@9ol.es>";
 async function handleInbound(raw: Uint8Array): Promise<void> {
   const mail = await parseInbound(raw);
   if (!mail.from || mail.from === (/<([^>]+)>/.exec(LIBRARIAN_FROM)?.[1] ?? "")) return;
-  const user = userByEmail(mail.from);
-  const llm = (await loadConfig()).llm;
   const reply = (text: string) =>
     sendMail({ to: mail.from, from: LIBRARIAN_FROM, subject: /^re:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject || "your email"}`, text, inReplyTo: mail.messageId || undefined }).catch((err) =>
       console.error(`reply to ${mail.from} failed: ${(err as Error).message}`),
     );
+  const files = mail.files.filter((f) => fileKind(f) !== "other");
+  const sent = [...files.map((f) => f.name), ...mail.links];
+  // Each email that sends something is a job. Writing back in a job's thread is read by the model: more
+  // to add (a new job), or something about that job ("what's up? it's been 30 seconds"), answered from
+  // where it's really got to.
+  const earlier = await jobInThread(mail.thread);
+  if (earlier) {
+    const t = await readThreadReply((await loadConfig()).llm, earlier, mail.text, sent);
+    if (!t.add) return void (await reply(t.reply));
+  }
+  if (!sent.length) return void (await reply(replies.nothing()));
+  // Never silence: what it got, at once; then one more reply saying how it went, whatever happens.
+  const job = await startJob({ messageId: mail.messageId, from: mail.from, subject: mail.subject, sent });
+  await reply(replies.received(sent));
+  try {
+    await placeInbound(mail, files, sent, reply, job);
+  } catch (err) {
+    console.error(`inbound mail from ${mail.from} failed: ${(err as Error).message}`);
+    await updateJob(job, { state: "failed", step: "stopped", why: "something went wrong on our end" });
+    await reply(replies.failed(sent));
+  }
+}
+
+/** Jobs a restart cut off are told so, never left waiting. */
+async function recoverMailJobs(): Promise<void> {
+  for (const job of await unfinishedJobs()) {
+    await updateJob(job, { state: "failed", step: "stopped", why: "the server restarted while working on it" });
+    await sendMail({ to: job.from, from: LIBRARIAN_FROM, subject: /^re:/i.test(job.subject) ? job.subject : `Re: ${job.subject || "your email"}`, text: replies.failed(job.sent), inReplyTo: job.messageId || undefined }).catch((err) =>
+      console.error(`reply to ${job.from} failed: ${(err as Error).message}`),
+    );
+  }
+}
+
+async function placeInbound(mail: InboundMail, files: InboundMail["files"], sent: string[], reply: (text: string) => Promise<unknown>, job: MailJob): Promise<void> {
+  const user = userByEmail(mail.from);
+  const llm = (await loadConfig()).llm;
+  await updateJob(job, { step: "working out which canvas it's for" });
 
   // Which canvas: one they name by its id, else one of theirs. The model reads what they wrote.
   const mine = user ? (await listCanvases()).filter((i) => i.owner === user.id && !i.trashedAt) : [];
@@ -1287,22 +1323,33 @@ async function handleInbound(raw: Uint8Array): Promise<void> {
   let info = theirs ? await getCanvasInfo(dated[Number(theirs[1]) - 1]?.id ?? "") : ask.canvas === "new" ? undefined : await getCanvasInfo(ask.canvas);
   if (info?.trashedAt) info = undefined;
   // A named canvas takes mail from anyone if it's a visitor's (no account: anyone with its address can
-  // change it anyway), else from its owner and the people it's shared with to edit. Nobody else hears back.
+  // change it anyway), else from its owner and the people it's shared with to edit. Everyone hears back.
   const allowed = info && ((info.owner && isAnonymousUser(info.owner)) || (user && roleOf(info, { id: user.id, admin: false }, AUTH_ON) !== null && roleOf(info, { id: user.id, admin: false }, AUTH_ON) !== "viewer"));
-  if (info && !allowed) return void console.log(`inbound mail from ${mail.from} for canvas ${info.id}: not theirs, ignored`);
-  if (!info && !user) return void console.log(`inbound mail from ${mail.from}: no account and no canvas named, ignored`);
+  if (info && !allowed) {
+    console.log(`inbound mail from ${mail.from} for canvas ${info.id}: not theirs, ignored`);
+    // Whoever sent it hears why.
+    await updateJob(job, { state: "refused", step: "stopped", why: "that canvas belongs to another account and isn't shared with them to change" });
+    await reply(replies.notYours(mail.from));
+    return;
+  }
+  if (!info && !user) {
+    console.log(`inbound mail from ${mail.from}: no account and no canvas named, ignored`);
+    await updateJob(job, { state: "refused", step: "stopped", why: "there's no account for their address, and no canvas was named" });
+    await reply(replies.noCanvas(mail.from));
+    return;
+  }
 
-  const files = mail.files.filter((f) => fileKind(f) !== "other");
-  if (!files.length && !mail.links.length) return void (await reply(replies.nothing()));
   if (!info && user) {
     if (ask.canvas !== "new" && dated.length) info = await getCanvasInfo(dated[0].id);
     else info = await createCanvas(mail.subject.slice(0, 80), user.id);
   }
   const store = info ? await canvasStore(info.id) : undefined;
-  if (!info || !store) return void (await reply(replies.done([], ["it"], "your canvas", "")));
+  if (!info || !store) {
+    await updateJob(job, { state: "failed", step: "stopped", why: "the canvas couldn't be opened" });
+    return void (await reply(replies.done([], ["it"], "your canvas", "")));
+  }
   const named = `"${info.name || "Untitled"}"`;
-  const sent = [...files.map((f) => f.name), ...mail.links];
-  await reply(replies.received(sent, named));
+  await updateJob(job, { canvas: { id: info.id, name: info.name || "Untitled" }, step: `working out where on ${named} it goes` });
 
   // Where: what they said about it ("to the right", "under the lecture"), read by the model; else to the
   // right of everything. One below another from there, and their own words about it as a note beside them.
@@ -1314,6 +1361,7 @@ async function handleInbound(raw: Uint8Array): Promise<void> {
     return label ? [{ ref: `t${k + 1}`, label, x: b.x!, y: b.y!, w: b.w ?? 600, h: b.h ?? 600 }] : [];
   });
   const where = await readPlacement(llm, mail, sent, landmarks);
+  await updateJob(job, { step: `putting it on ${named}${files.some((f) => fileKind(f) === "pdf") ? " (a PDF is read page by page, which takes a little while)" : ""}` });
   const at = placeAt(where, landmarks);
   const x = at.x;
   let y = at.y;
@@ -1355,6 +1403,7 @@ async function handleInbound(raw: Uint8Array): Promise<void> {
       failed.push(link);
     }
   }
+  await updateJob(job, { state: "done", step: "finished", placed, failed, url: `${HOME}/c/${info.id}` });
   await reply(replies.done(placed, failed, named, `${HOME}/c/${info.id}`));
 }
 
@@ -1991,6 +2040,7 @@ app.get("*", async (c) => {
 
 await initAuth();
 const port = Number(process.env.PORT ?? 8787);
+void recoverMailJobs().catch((err) => console.error(`mail jobs: ${(err as Error).message}`));
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
   console.log(`librarian API on http://127.0.0.1:${port} (config: ${CONFIG_PATH}; accounts ${AUTH_ON ? "on" : "off"})`);
 });
