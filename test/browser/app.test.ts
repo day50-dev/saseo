@@ -147,6 +147,17 @@ before(async () => {
     },
     { id: "ntfy0001", name: "Slow work", items: [] },
     {
+      id: "rtry0001",
+      name: "A failed section",
+      items: [
+        explained("rpg", "A paper", 0, 0, {
+          origin: { kind: "page", url: "https://example.org/rtry", title: "A paper" },
+          pageText: "## Introduction\n\nThe introduction says a thing.",
+          sections: [{ title: "Introduction", start: 1, end: 1, level: 2, status: "failed", error: "The operation was aborted due to timeout", blocks: [{ id: "kw", at: "sec-0", shape: "facts", status: "done", label: "As written", from: [1], items: ["The introduction says a thing."] }] }],
+        } as Partial<CardItem>),
+      ],
+    },
+    {
       id: "fndl0001",
       name: "Found",
       items: [explained("fa", "Closure phases", 0, 0), explained("fb", "Van Cittert–Zernike theorem", 1000, 0, { foundBy: "fa" })],
@@ -1603,6 +1614,24 @@ describe("F-THEME: light or dark, picked on the profile page", () => {
       await p.locator(".theme-picker button", { hasText: "System" }).click();
       assert.equal(await bg(), "rgb(22, 22, 21)", "the system's again");
     } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-SECTIONS-RETRY: a section kept as written can be drawn again", () => {
+  test("Try again beside it draws it", async () => {
+    llm.on(/restructuring one section of a page/, { blocks: [{ shape: "facts", label: "Drawn now", from: ["P1"], items: ["It says a thing."] }] });
+    const p = await open("/c/rtry0001", 1400, 900);
+    try {
+      const again = p.locator(".page-section button", { hasText: "Try again" });
+      await again.waitFor({ timeout: 10000 });
+      await again.click();
+      await until(async () => ((await state("rtry0001")).find((i) => i.id === "rpg") as CardItem).sections?.[0]?.status === "done" || undefined, 15000, "drawn");
+      await p.locator(".page-section", { hasText: "Drawn now" }).waitFor({ timeout: 10000 });
+      assert.equal(await p.locator(".page-section button", { hasText: "Try again" }).count(), 0);
+    } finally {
+      llm.reset();
       await p.context().close();
     }
   });

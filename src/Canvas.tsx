@@ -3733,6 +3733,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onPeek={setPeek}
               onGrow={(r) => api.extend(c.id, r).then(({ ext }) => (grewStep(c.id, ext.id), refresh()), (e) => setError(`Couldn't grow that: ${e}`))}
               onUngrow={(extId) => api.unextend(c.id, extId).then(({ taken }) => (ungrewStep(c.id, extId, taken), refresh()), (e) => setError(`Couldn't take that away: ${e}`))}
+              onRetrySections={viewOnly ? undefined : () => void api.sections(c.id).then(refresh, (e) => setError(`Couldn't draw those sections again: ${e}`))}
               explained={explainedIn.get(c.id) ?? NONE}
               explaining={explainingIn.get(c.id) ?? NONE}
               childStages={childStages.get(c.id) ?? NO_STAGES}

@@ -4,7 +4,7 @@ import { GdocBar } from "./Gdoc.tsx";
 import { cardMarkdown } from "./cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
-import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
 import { PlaygroundView } from "./Playground.tsx";
@@ -222,6 +222,8 @@ export function Card(props: {
   onGrow: (r: GrowRequest) => void;
   /** Take a grown shape away. */
   onUngrow: (extId: string) => void;
+  /** Draws again the sections of a read page that were kept as written (the model failed them). */
+  onRetrySections?: () => void;
   /** The image this card's explanation points into, for `card.looks`. */
   lookImage?: ImageItem;
   /** Hovering a piece's picture: show where it is on the image itself. */
@@ -633,7 +635,9 @@ export function Card(props: {
         />
       )}
       {showShapes && hasSections && (
+        <RetrySections.Provider value={props.onRetrySections ?? null}>
         <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} />
+        </RetrySections.Provider>
       )}
 
       {!card.sem &&
@@ -1338,9 +1342,37 @@ function Fold({ className, open: startOpen = false, summary, children }: { class
   );
 }
 
+/** Drawing a read page's failed sections again, from inside its outline. */
+const RetrySections = createContext<(() => void) | null>(null);
+
 function SectionStatus({ sec }: { sec?: PageSection }) {
+  const retry = useContext(RetrySections);
   if (sec?.status === "working") return <span className="spinner" />;
-  if (sec?.status === "failed") return <span className="muted small"> (kept as written)</span>;
+  if (sec?.status === "failed")
+    return (
+      <span className="muted small">
+        {" "}
+        (kept as written
+        {retry && (
+          <>
+            {" · "}
+            <button
+              type="button"
+              className="link small"
+              title="The model didn't finish this section; draw it again"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                retry();
+              }}
+            >
+              Try again
+            </button>
+          </>
+        )}
+        )
+      </span>
+    );
   return null;
 }
 

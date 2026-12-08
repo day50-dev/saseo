@@ -3139,7 +3139,10 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
   const save = (i: number, patch: Partial<PageSection>) =>
     store.edit(cardId, (now) => (now?.kind === "card" && now.sections ? { sections: now.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) } : null));
   // A few at a time: a long paper has well over a hundred, and all at once they'd wait in line past their time.
-  await inTurn(secs.map((sec, i) => [sec, i] as const), SECTIONS_AT_ONCE, async ([sec, i]) => {
+  // One that fails (the model timed out while others waited in line) is tried again once the rest are done, on
+  // its own; only then is it kept as written.
+  const again: (readonly [(typeof secs)[number], number])[] = [];
+  const attempt = async ([sec, i]: readonly [(typeof secs)[number], number], last: boolean) => {
       if (kept(sec, i) || empty(sec)) return;
       try {
         // The same section of the same text being drawn for another canvas right now: share it.
@@ -3154,6 +3157,7 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
         await save(i, { status: "done", blocks });
         if (url && read) await editVersion(url, read, (v) => ({ ...v, sections: { ...v.sections, [String(i)]: { ...sec, status: "done", blocks } } })).catch(() => {});
       } catch (err) {
+        if (!last) return void again.push([sec, i]);
         // Even a failed section keeps its content, as written.
         const nums = [...Array(sec.end - sec.start + 1).keys()].map((k) => sec.start + k).filter((n) => !/^!\[/.test(paras[n]));
         await save(i, {
@@ -3162,7 +3166,9 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
           blocks: nums.length ? [{ id: newId(), at: `sec-${i}`, shape: "facts", status: "done", label: "As written", from: nums, items: nums.flatMap((n) => sentences(paras[n])).slice(0, 60) }] : [],
         });
       }
-    });
+  };
+  await inTurn(secs.map((sec, i) => [sec, i] as const), SECTIONS_AT_ONCE, (x) => attempt(x, false));
+  await inTurn(again, 1, (x) => attempt(x, true));
   await nameStatements(store, cardId).catch(() => {});
 }
 
