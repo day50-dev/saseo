@@ -2040,3 +2040,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .mp-chip { font-size: 15px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); animation: mp-in 0.4s ease-out; }
 .mp-why { margin: 0 0 6px; font-size: 15px; line-height: 1.45; }
 @keyframes mp-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Share is its icon (and how many are on the canvas). */
+.share-btn { display: inline-flex; align-items: center; gap: 5px; }
+.share-btn .bi { font-size: 15px; line-height: 1; }
+.share-count { font-size: 12px; }

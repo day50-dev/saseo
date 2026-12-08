@@ -2904,8 +2904,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {lensGoal ? `Goal: ${lensGoal.text.length > 32 ? `${lensGoal.text.slice(0, 31)}…` : lensGoal.text}` : "Goals"}
           </button>
           {role === "owner" && me.accounts && (
-            <button type="button" className={shareOpen ? "on share-btn" : "secondary share-btn"} title="Share this canvas with someone" onClick={() => setShareOpen(!shareOpen)}>
-              Share{members.length ? ` · ${members.length}` : ""}
+            <button
+              type="button"
+              className={shareOpen ? "on share-btn" : "secondary share-btn"}
+              title={members.length ? `Share this canvas with someone (${members.length} on it)` : "Share this canvas with someone"}
+              aria-label={`Share${members.length ? ` · ${members.length}` : ""}`}
+              onClick={() => setShareOpen(!shareOpen)}
+            >
+              <i className="bi bi-share" aria-hidden />
+              {members.length ? <span className="share-count">{members.length}</span> : null}
             </button>
           )}
           <ToolMenu label="?" className="help-menu" title="How to use Saseo" align="right">

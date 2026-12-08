@@ -43,7 +43,11 @@ describe("F-SHARE: sharing in the page", () => {
     await op.locator(".note-item").waitFor();
 
     // Share opens straight on a QR code, of a link made on the spot that lets them edit.
-    await op.getByRole("button", { name: /^Share/ }).click();
+    // Share is its icon, not the word.
+    const share = op.getByRole("button", { name: /^Share/ });
+    assert.equal(await share.locator("i.bi-share").count(), 1);
+    assert.equal((await share.innerText()).trim(), "");
+    await share.click();
     const qr = op.getByRole("img", { name: "QR code of the link" });
     await qr.locator("svg").waitFor();
     assert.equal(await op.getByLabel("Anyone with the link can").inputValue(), "editor", "adding and changing things, unless you pick otherwise");
