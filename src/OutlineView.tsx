@@ -58,6 +58,8 @@ export function OutlineView(props: {
   onAsk?: (text: string) => void;
   /** A map is a card: its circle, dragged to a card or picture, asks how they're related. */
   onPortDown?: (e: React.PointerEvent) => void;
+  /** Each of its boxes has the circle too. */
+  onNodePortDown?: (node: string, e: React.PointerEvent) => void;
   /** For a linked page's map: the page's paragraphs, which its chunks are made of. */
   paras?: string[];
 }) {
@@ -194,7 +196,7 @@ export function OutlineView(props: {
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
         </p>
       )}
-      {item.spelled && <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} />}
+      {item.spelled && <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} onPortDown={props.onNodePortDown} />}
       {item.spelled && props.onPortDown && (
         <div className="port port-right" title="Drag to a card, a picture or another map to ask how they are related" onPointerDown={props.onPortDown} />
       )}

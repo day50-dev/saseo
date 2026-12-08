@@ -3,7 +3,7 @@
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
@@ -1557,6 +1557,15 @@ ${passageText(hits)}`,
 }
 
 async function describe(store: CanvasStore, id: string, query = ""): Promise<{ name: string; text: string }> {
+  // A box inside a map: itself, in the map it's part of.
+  const end = relEnd(id);
+  if (end.node) {
+    const map = await store.findItem(end.id);
+    const box = mapBox(map, end.node);
+    if (!box) return { name: "?", text: "" };
+    const whole = await describe(store, end.id, query);
+    return { name: box.name, text: `The box "${box.name}" (${box.says}) in a map of "${whole.name}".\n\nThe whole map, for context:\n${whole.text}` };
+  }
   const item = await store.findItem(id);
   if (item?.kind === "image") {
     // A whole slide: read it (once) and describe it by what it says.
@@ -1634,25 +1643,30 @@ export function explainRelation(store: CanvasStore, cardId: string) {
  * Either may be a card or a whole image. Without a place, it goes below the two, between them.
  */
 export async function relate(store: CanvasStore, aId: string, bId: string, at?: { x: number; y: number }, kind: RelationKind = "relates"): Promise<CardItem | null> {
-  const [a, b] = await Promise.all([store.findItem(aId), store.findItem(bId)]);
+  // Either end may be a box inside a map ("<map>~<box>"): a map is a card, and so are its boxes.
+  const ea = relEnd(aId);
+  const eb = relEnd(bId);
+  const [a, b] = await Promise.all([store.findItem(ea.id), store.findItem(eb.id)]);
   // Cards, pictures, and maps in the shape letters (a map is a card).
   type Relatable = CardItem | ImageItem | OutlineItem;
-  const relatable = (i: typeof a): i is Relatable => i?.kind === "card" || i?.kind === "image" || (i?.kind === "outline" && Boolean(i.spelled));
-  if (!relatable(a) || !relatable(b) || a.id === b.id) return null;
-  const label = (i: Relatable) => (i.kind === "card" ? (i.subject ?? "this") : i.kind === "outline" ? `the map of ${i.title}` : (i.topic ?? i.name));
+  const relatable = (i: typeof a, node?: string): i is Relatable =>
+    node ? Boolean(mapBox(i, node)) : i?.kind === "card" || i?.kind === "image" || (i?.kind === "outline" && Boolean(i.spelled));
+  if (!relatable(a, ea.node) || !relatable(b, eb.node) || aId === bId) return null;
+  const label = (i: Relatable, node?: string) =>
+    node ? (mapBox(i, node)?.name ?? "this") : i.kind === "card" ? (i.subject ?? "this") : i.kind === "outline" ? `the map of ${i.title}` : (i.topic ?? i.name);
   const bottom = (i: Relatable) => i.y + (i.kind === "card" ? (i.h ?? (i.sem ? 900 : 300)) : i.kind === "outline" ? 900 : i.h);
   const place = at ?? { x: Math.round((a.x + a.w / 2 + b.x + b.w / 2) / 2 - CARD_WIDTH / 2), y: Math.round(Math.max(bottom(a), bottom(b)) + 80) };
   const card: CardItem = {
     kind: "card",
     id: newId(),
     parentId: a.id,
-    relates: [a.id, b.id],
+    relates: [aId, bId],
     ...(kind !== "relates" ? { relKind: kind } : {}),
     x: Math.round(place.x),
     y: Math.round(place.y),
     w: CARD_WIDTH,
     stage: "reading",
-    subject: `${label(a)} ${RELATION_MARK[kind]} ${label(b)}`,
+    subject: `${label(a, ea.node)} ${RELATION_MARK[kind]} ${label(b, eb.node)}`,
   };
   await store.add(card);
   void explainRelation(store, card.id);

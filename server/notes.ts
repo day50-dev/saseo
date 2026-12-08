@@ -1,7 +1,7 @@
 // Notes: free-form words left on the canvas by the reader or the librarian. A note is read as it
 // is, never explained; what it keeps is its context (who, when, about what, after what), so it can
 // just sit there, or be looked into: its history is the canvas's own log up to the moment it was left.
-import { type CardItem, type Item, type LoggedEvent, NOTE_WIDTH, type NoteHistory, type NoteItem, type NoteVia } from "../shared/canvas.ts";
+import { type CardItem, type Item, type LoggedEvent, mapBox, relEnd, NOTE_WIDTH, type NoteHistory, type NoteItem, type NoteVia } from "../shared/canvas.ts";
 import { actor, type CanvasStore, newId } from "./canvas.ts";
 
 const clean = (t: unknown, max = 4000) => (typeof t === "string" ? t.replace(/\r/g, "").trim().slice(0, max) : "");
@@ -106,7 +106,11 @@ export function describeEvent(e: LoggedEvent, byId: Map<string, Item>): { what: 
       if (i.objectKind) return { what: `Asked for ${i.objectKind === "links" ? "reading" : i.objectKind}: ${short(i.request ?? "", 100)}`, id: i.id };
       if (i.origin) return { what: `Started from ${itemName(i)}`, id: i.id };
       if (i.relates) {
-        const [x, y] = i.relates.map((r) => itemName(byId.get(r)));
+        const [x, y] = i.relates.map((r) => {
+          const e = relEnd(r);
+          const box = mapBox(byId.get(e.id), e.node);
+          return box ? `“${box.name}” in ${itemName(byId.get(e.id))}` : itemName(byId.get(e.id));
+        });
         const asked = { relates: `how ${x} and ${y} relate`, differs: `how ${x} and ${y} differ`, disputes: `where ${x} and ${y} disagree`, leads: `whether ${x} or ${y} leads to the other`, within: `whether ${x} or ${y} is part of the other` }[i.relKind ?? "relates"];
         return { what: `Asked ${asked}`, id: i.id };
       }

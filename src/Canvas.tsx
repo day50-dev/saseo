@@ -6,7 +6,7 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -1587,6 +1587,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** The drawn box of something a relation can join: a card, or a whole image (a collapsed one is its grip). */
   const relBox = (id: string): { x: number; y: number; w: number; h: number } | null => {
+    // A box inside a map: where it's drawn.
+    const end = relEnd(id);
+    if (end.node) {
+      if (!mapBox(byId.get(end.id), end.node)) return null;
+      const el = document.querySelector(`[data-outline-id="${end.id}"] [data-node="${end.node}"]`);
+      if (!el || !stageRef.current) return null;
+      const r = el.getBoundingClientRect();
+      const a = toWorld(r.left, r.top);
+      const b = toWorld(r.right, r.bottom);
+      return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+    }
     const i = byId.get(id);
     if (i?.kind === "card") return { x: i.x, y: i.y, w: i.w, h: drawnHeight(i) };
     if (i?.kind === "image") return i.collapsed ? { x: i.x, y: i.y - 26, w: i.w, h: 22 } : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video || i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) / view.scale };
@@ -1616,8 +1627,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const finishLink = async (l: NonNullable<typeof link>, clientX: number, clientY: number) => {
     setLink(null);
     // Drop on a card, or on a slide (the image itself or its grip).
-    const target = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-card-id], [data-image-id], [data-outline-id]");
-    const toId = target?.dataset.cardId ?? target?.dataset.imageId ?? target?.dataset.outlineId;
+    const under = document.elementFromPoint(clientX, clientY);
+    // A box inside a map first, then a card, a picture or a map.
+    const box = under?.closest<HTMLElement>("[data-outline-id] [data-node]");
+    const boxMap = box?.closest<HTMLElement>("[data-outline-id]")?.dataset.outlineId;
+    const target = under?.closest<HTMLElement>("[data-card-id], [data-image-id], [data-outline-id]");
+    const toId = box && boxMap ? `${boxMap}~${box.dataset.node}` : (target?.dataset.cardId ?? target?.dataset.imageId ?? target?.dataset.outlineId);
     const a = relBox(l.from);
     const b = toId ? relBox(toId) : null;
     if (!a || !b || !toId || toId === l.from) return;
@@ -2423,7 +2438,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // the card for "leads to", a category line from the whole for "part of". Colours are the theme.
     if (c.relates) {
       const kind = c.relKind ?? "relates";
-      const boxes = c.relates.map((id) => (folded.has(id) ? null : relBox(id)));
+      const boxes = c.relates.map((id) => (folded.has(relEnd(id).id) ? null : relBox(id)));
       const card = { x: c.x, y: c.y, w: c.w, h: drawnHeight(c) };
       const lit = hover === c.id || c.relates.some((id) => hover === id);
       const cls = (extra = "") => `connector relation rel-${kind}${extra}${lit ? " lit" : ""}`;
@@ -3152,6 +3167,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               key={m.id}
               item={m}
               onPortDown={viewOnly || m.under ? undefined : (e) => startLink(m.id, "right", e)}
+              onNodePortDown={viewOnly || m.under ? undefined : (node, e) => startLink(`${m.id}~${node}`, "right", e)}
               lit={outlineLit.get(m.id) ?? NO_LIT}
               opened={new Set(openedSteps.get(m.id)?.keys() ?? [])}
               z={rank.get(m.id)}
@@ -3626,6 +3642,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 : {})}
               linking={!!link && link.from !== c.id}
               relatesNames={c.relates?.map((id) => {
+                const end = relEnd(id);
+                const box = mapBox(byId.get(end.id), end.node);
+                if (box) return box.name;
                 const s = byId.get(id);
                 return s?.kind === "card" ? (s.subject ?? "this") : s?.kind === "image" ? (s.topic ?? s.name) : "a removed card";
               })}

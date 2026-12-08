@@ -27,6 +27,7 @@ import {
   type Role,
   type ShareLink,
   turnsOf,
+  relEnd,
 } from "../shared/canvas.ts";
 
 export const DATA_DIR = process.env.LIBRARIAN_DATA ?? path.resolve("data");
@@ -737,7 +738,7 @@ export class CanvasStore {
         if (out.has(i.id)) continue;
         // A note goes with what it's about, and ink with what it's drawn on.
         const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" || i.kind === "ink" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : undefined;
-        const viaRelation = i.kind === "card" && i.relates?.some((r) => out.has(r));
+        const viaRelation = i.kind === "card" && i.relates?.some((r) => out.has(relEnd(r).id));
         if ((parent && out.has(parent)) || viaRelation) {
           out.add(i.id);
           grew = true;

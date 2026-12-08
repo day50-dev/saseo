@@ -489,7 +489,9 @@ kbd {
 .port-right { left: 100%; top: 28px; }
 .port-top { left: 50%; top: 0; }
 .port-bottom { left: 50%; top: 100%; }
-.card-item:hover .port, .outline-item:hover > .port { opacity: 1; }
+.card-item:hover .port, .outline-item:hover > .port, .sp-node:hover > .sp-port { opacity: 1; }
+/* A box's circle: on its right edge, halfway down (its + is at the top). */
+.sp-port { left: 100%; top: 50%; }
 /* Width: the right edge drags, and a grip at the corner shows it can (same size at any zoom). */
 .card-resize {
   position: absolute; top: 0; bottom: 0; right: calc(-5px / var(--zoom, 1)); width: calc(10px / var(--zoom, 1));

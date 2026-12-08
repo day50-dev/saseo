@@ -23,6 +23,7 @@ export function SpellingView({
   onGrow,
   onUngrow,
   onShow,
+  onPortDown,
 }: {
   spelling: Spelling;
   /** Shapes grown from its boxes, as on a card. */
@@ -35,6 +36,8 @@ export function SpellingView({
   onGrow?: (r: GrowRequest) => void;
   onUngrow?: (extId: string) => void;
   onShow?: (cardId: string) => void;
+  /** A box is a card too: its circle, dragged to another box, a card or a picture, asks how they're related. */
+  onPortDown?: (node: string, e: React.PointerEvent) => void;
 }) {
   const [picked, setPicked] = useState<{ text: string; context: string; node?: string; x: number; y: number; clientY: number } | null>(null);
   const byId = useMemo(() => new Map(spelling.nodes.map((n) => [n.id, n])), [spelling]);
@@ -138,6 +141,7 @@ export function SpellingView({
           return (
             <div key={n.id} className={`sp-node${lit?.[n.id]?.length ? " lit" : ""}`} data-node={n.id} style={{ left: n.x, top: n.y, width: BOX_W }}>
               {onGrow && <span className="sp-grow"><GrowButton at={n.id} onGrow={onGrow} /></span>}
+              {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(n.id, e)} />}
               {n.when && <div className="sp-when">{n.when}</div>}
               <div className="sp-name">{withMath(node.name)}</div>
               {node.says && <div className="sp-says">{withMath(node.says)}</div>}

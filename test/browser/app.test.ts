@@ -1301,7 +1301,7 @@ describe("F-TOUCH-EXPLAIN: on a touch screen, words selected by a long press are
 });
 
 describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
-  test("its circle, dragged to a card, asks how the two are related", async () => {
+  test("its circle, dragged to a card, asks how the two are related; so does a box's, to another box", async () => {
     const p = await open("/c/tmap0001", 1800, 1000);
     try {
       const map = p.locator('[data-outline-id="tm1"]');
@@ -1325,6 +1325,20 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
       const rel = await until(async () => (await state("tmap0001")).find((i) => i.kind === "card" && (i as CardItem).relates) as CardItem | undefined, 8000, "the card asking how they relate");
       assert.deepEqual(rel.relates, ["tm1", "tmc"]);
       assert.match(rel.subject ?? "", /Closure phase/);
+      // Each box in it has the circle too: box to box asks how those two relate.
+      const n2 = map.locator('.sp-node[data-node="n2"]');
+      await n2.hover();
+      const a2 = (await n2.locator(".sp-port").boundingBox())!;
+      const b3 = (await map.locator('.sp-node[data-node="n3"]').boundingBox())!;
+      await p.mouse.move(a2.x + a2.width / 2, a2.y + a2.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(b3.x + b3.width / 2, b3.y + b3.height / 2, { steps: 8 });
+      await p.mouse.up();
+      await p.locator(".relation-menu button").first().click();
+      const boxes = await until(async () => (await state("tmap0001")).find((i) => i.kind === "card" && (i as CardItem).relates?.[0] === "tm1~n2") as CardItem | undefined, 8000, "the card asking how the two boxes relate");
+      assert.deepEqual(boxes.relates, ["tm1~n2", "tm1~n3"]);
+      // Its lines run to the two boxes themselves.
+      await until(async () => ((await p.locator(`path.relation[data-card="${boxes.id}"]`).count()) >= 2 ? true : undefined), 5000, "a line from each box");
     } finally {
       await p.context().close();
     }

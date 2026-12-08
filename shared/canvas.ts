@@ -1441,6 +1441,22 @@ export const RELATION_MARK: Record<RelationKind, string> = { relates: "⟷", dif
 /** Kinds where one of the two comes first: it leads to the other, or is a part of it. */
 export const DIRECTED: RelationKind[] = ["leads", "within"];
 
+/**
+ * One end of a relation: an item on the canvas, or a box inside a map, written "<map id>~<box id>" (a map is
+ * a card, and its boxes can be connected as cards are).
+ */
+export function relEnd(ref: string): { id: string; node?: string } {
+  const k = ref.indexOf("~");
+  return k < 0 ? { id: ref } : { id: ref.slice(0, k), node: ref.slice(k + 1) };
+}
+
+/** A box in a map, by its end: its name and what it says, if the map still has it. */
+export function mapBox(item: Item | undefined, node: string | undefined): { name: string; says: string } | undefined {
+  if (!node || item?.kind !== "outline" || !item.spelled) return undefined;
+  const n = item.spelled.nodes.find((x) => x.id === node);
+  return n ? { name: n.name, says: n.says } : undefined;
+}
+
 /** A PDF being read on the canvas, and a page taken out of it (world pixels wide). */
 export const DOC_WIDTH = 620;
 export const PAGE_WIDTH = 480;
