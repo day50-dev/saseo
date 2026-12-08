@@ -51,7 +51,7 @@ for g, grp in enumerate(groups):
     hold = total - pic / s
     fades = (f",fade=in:st=0:d={FADE}:color={BG}" if first else "") + (f",fade=out:st={total - FADE:.3f}:d={FADE}:color={BG}" if last else "")
     # Footage slowed a lot (a still moment under a long line) gets a slow push-in, so something moves.
-    push = f",zoompan=z='min(1+0.0009*on,1.12)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1920x1080:fps=30" if s < 0.75 else ""
+    push = f",fps=30,zoompan=z='min(1+0.0009*on,1.12)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1920x1080:fps=30" if s < 0.75 else ""
     vf.append("".join(f"[v{i}]" for i in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=0,setpts=PTS/{s},tpad=stop_mode=clone:stop_duration={hold + 0.1:.3f},trim=duration={total:.3f}{push}{fades}[v]")
     part = f"{W}/{name}_{g}.mp4"
     ff(*vin, "-i", words, "-filter_complex", ";".join(vf) + f";[{len(shots)}:a]adelay={int(lead * 1000)},apad,atrim=duration={total:.3f}[a]",
