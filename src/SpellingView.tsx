@@ -8,6 +8,7 @@ import type { Extension } from "../shared/canvas.ts";
 import { GrowButton, Grown, type GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
+const GROWN_W = 380;
 const estimate = (text: string, perLine: number, lineH: number) => Math.ceil(Math.max(1, text.length) / perLine) * lineH;
 
 /**
@@ -49,8 +50,10 @@ export function SpellingView({
         spelling,
         (id) => heights[id] ?? 24 + estimate(byId.get(id)?.name ?? "", 26, 19) + estimate(byId.get(id)?.says ?? "", 34, 17),
         (id) => lineHeights[id] ?? estimate(`${byId.get(id)?.name ?? ""}: ${byId.get(id)?.says ?? ""}`, 30, 17) + 6,
+        // A box with something grown in it gets room for it, rather than squeezing it into a narrow column.
+        (id) => (ext.some((e) => e.at === id) ? GROWN_W : BOX_W),
       ),
-    [spelling, heights, lineHeights, byId],
+    [spelling, heights, lineHeights, byId, ext],
   );
   const root = useRef<HTMLDivElement>(null);
   // Real heights, once drawn: the boxes' don't depend on where they are, so one pass settles it.
@@ -139,7 +142,7 @@ export function SpellingView({
         {drawing.nodes.map((n) => {
           const node = byId.get(n.id)!;
           return (
-            <div key={n.id} className={`sp-node${lit?.[n.id]?.length ? " lit" : ""}`} data-node={n.id} style={{ left: n.x, top: n.y, width: BOX_W }}>
+            <div key={n.id} className={`sp-node${lit?.[n.id]?.length ? " lit" : ""}`} data-node={n.id} style={{ left: n.x, top: n.y, width: n.w }}>
               {onGrow && <span className="sp-grow"><GrowButton at={n.id} onGrow={onGrow} /></span>}
               {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(n.id, e)} />}
               {n.when && <div className="sp-when">{n.when}</div>}

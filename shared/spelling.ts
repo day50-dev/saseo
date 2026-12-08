@@ -148,7 +148,8 @@ export const LINE_W = 200;
  * Lays a spelling out. `height` gives a node box's height and `lineHeight` a said line's, measured where
  * the words are drawn; both may be estimates on a first pass.
  */
-export function layoutSpelling(sp: Spelling, height: (id: string) => number, lineHeight: (id: string) => number): Drawing {
+/** `width`: a box's width (wider once something has grown in it); BOX_W otherwise. */
+export function layoutSpelling(sp: Spelling, height: (id: string) => number, lineHeight: (id: string) => number, width: (id: string) => number = () => BOX_W): Drawing {
   const byId = new Map(sp.nodes.map((n) => [n.id, n]));
   const nm = (id: string) => byId.get(id)?.name ?? id;
   const order = new Map(sp.nodes.map((n, i) => [n.id, i]));
@@ -207,7 +208,7 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
 
   const underH = (id: string) => ((under.get(id) ?? []).length ? 14 + (under.get(id) ?? []).reduce((s, b) => s + lineHeight(b), 0) : 0);
   const asideH = (id: string) => (beside.get(id) ?? []).reduce((s, b) => s + lineHeight(b) + 6, 0);
-  const colW = (id: string) => BOX_W + ((beside.get(id) ?? []).length ? ASIDE_W + 30 : 0);
+  const colW = (id: string) => width(id) + ((beside.get(id) ?? []).length ? ASIDE_W + 30 : 0);
   const pos = new Map<string, { x: number; y: number; h: number }>();
   const rowY: number[] = [];
   // A row is centred; or, given where each box would like to be (under what it hangs from), each goes
@@ -250,33 +251,66 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       const want = new Map<string, number>();
       if (r && !row.some((id) => inAxis.has(id))) {
         const bary = (id: string) => {
-          const ps = edges.filter((e) => e.to === id && pos.has(e.from) && rank.get(e.from)! < r).map((e) => pos.get(e.from)!.x + BOX_W / 2);
+          const ps = edges.filter((e) => e.to === id && pos.has(e.from) && rank.get(e.from)! < r).map((e) => pos.get(e.from)!.x + width(e.from) / 2);
           return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null;
         };
         for (const id of row) {
           const b = bary(id);
-          if (b !== null) want.set(id, b - BOX_W / 2);
+          if (b !== null) want.set(id, b - width(id) / 2);
         }
         row.sort((a, b) => (want.get(a) ?? pos.get(a)!.x) - (want.get(b) ?? pos.get(b)!.x));
       }
       keepVersusTogether(row);
       layoutRow(row, rowY[r], want);
     });
+  // Down the page, each box goes just under what is above it in its own column and what it hangs from, not
+  // under the tallest box of the row before: a box grown long pushes down only what is under it. A versus
+  // pair and the timeline still share a line.
+  const foot = (id: string) => pos.get(id)!.y + Math.max(pos.get(id)!.h + underH(id), asideH(id));
+  const done: string[] = [];
+  let lastTop = -Infinity;
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row.length) continue;
+    for (const id of row) {
+      const p = pos.get(id)!;
+      let y = 0;
+      for (const o of done) {
+        const q = pos.get(o)!;
+        if (p.x < q.x + colW(o) + 10 && q.x < p.x + colW(id) + 10) y = Math.max(y, foot(o) + ROWGAP);
+      }
+      for (const e of edges) if (e.to === id && done.includes(e.from)) y = Math.max(y, foot(e.from) + ROWGAP);
+      p.y = Math.max(y, lastTop + 1);
+    }
+    for (const [a, b] of versus)
+      if (row.includes(a) && row.includes(b)) {
+        const y = Math.max(pos.get(a)!.y, pos.get(b)!.y);
+        pos.get(a)!.y = pos.get(b)!.y = y;
+      }
+    const ax = row.filter((id) => inAxis.has(id));
+    if (ax.length) {
+      const y = Math.max(...ax.map((id) => pos.get(id)!.y));
+      for (const id of ax) pos.get(id)!.y = y;
+    }
+    lastTop = Math.min(...row.map((id) => pos.get(id)!.y));
+    done.push(...row);
+  }
 
   // Strokes, letter by letter.
   const out: Drawing = { nodes: [], lines: [], paths: [], shapes: [], marks: [], notDrawn: [], width: 0, height: 0 };
-  const top = (id: string) => ({ x: pos.get(id)!.x + BOX_W / 2, y: pos.get(id)!.y });
-  const bottom = (id: string) => ({ x: pos.get(id)!.x + BOX_W / 2, y: pos.get(id)!.y + pos.get(id)!.h + underH(id) });
+  const top = (id: string) => ({ x: pos.get(id)!.x + width(id) / 2, y: pos.get(id)!.y });
+  const bottom = (id: string) => ({ x: pos.get(id)!.x + width(id) / 2, y: pos.get(id)!.y + pos.get(id)!.h + underH(id) });
   const head = (x: number, y: number) => out.shapes.push({ points: `${x - 5},${y - 9} ${x + 5},${y - 9} ${x},${y}` });
   const headRight = (x: number, y: number) => out.shapes.push({ points: `${x - 9},${y - 5} ${x - 9},${y + 5} ${x},${y}` });
+  // The story arrow: its head is always the same size; only the shaft gets longer.
   const storyDown = (x: number, y0: number, y1: number) => {
-    const k = (y1 - y0) / 40;
-    out.shapes.push({ story: true, points: [[0, 7], [26, 7], [26, 0], [40, 12], [26, 24], [26, 17], [0, 17]].map(([a, b]) => `${x - 12 + b},${y0 + a * k}`).join(" ") });
+    const n = Math.max(y0 + 4, y1 - 22);
+    out.shapes.push({ story: true, points: [[y0, 7], [n, 7], [n, 0], [y1, 12], [n, 24], [n, 17], [y0, 17]].map(([a, b]) => `${x - 12 + b},${a}`).join(" ") });
   };
   if (axis.length > 1) {
     const a = pos.get(axis[0])!;
     const b = pos.get(axis.at(-1)!)!;
-    out.paths.push({ d: `M${a.x - 20} ${a.y + 30} H${b.x + BOX_W + 20}`, w: 5, grey: true });
+    out.paths.push({ d: `M${a.x - 20} ${a.y + 30} H${b.x + width(axis.at(-1)!) + 20}`, w: 5, grey: true });
   }
   for (const l of sp.letters) {
     if (l.letter === "story") {
@@ -323,7 +357,7 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       const a = pos.get(l.of)!;
       for (const b of l.by.filter((b) => pos.has(b))) {
         const t = top(b);
-        const sx = a.x + BOX_W;
+        const sx = a.x + width(l.of);
         const sy = a.y + 24;
         out.paths.push({ d: `M${sx} ${sy} H${sx + 12} Q${sx + 26} ${sy} ${sx + 26} ${sy + 16} V${t.y - 26} Q${sx + 26} ${t.y - 18} ${t.x} ${t.y - 18} V${t.y - 9}`, w: 1.4 });
         head(t.x, t.y);
@@ -345,7 +379,7 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
 
   // Boxes, and the lines said under (the description bend) and beside (the aside bend) them.
   for (const [id, p] of pos) {
-    out.nodes.push({ id, x: p.x, y: p.y, w: BOX_W, h: p.h, ...(axisAt.has(id) ? { when: axisAt.get(id) } : {}) });
+    out.nodes.push({ id, x: p.x, y: p.y, w: width(id), h: p.h, ...(axisAt.has(id) ? { when: axisAt.get(id) } : {}) });
     const us = under.get(id) ?? [];
     if (us.length) {
       const bx = p.x + 18;
@@ -363,7 +397,7 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
     }
     const as = beside.get(id) ?? [];
     if (as.length) {
-      const sx = p.x + BOX_W;
+      const sx = p.x + width(id);
       const sy = p.y + 24;
       const ax = sx + 26;
       let ly = p.y + 10;
