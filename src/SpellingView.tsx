@@ -132,7 +132,10 @@ export function SpellingView({
       <div className="sp-drawing" style={{ width: drawing.width, height: drawing.height }}>
         <svg className="sp-strokes" width={drawing.width} height={drawing.height} aria-hidden>
           {drawing.paths.map((p, i) => (
-            <path key={`p${i}`} d={p.d} className={p.grey ? "sp-timeline" : "sp-line-stroke"} style={{ strokeWidth: p.w }} />
+            <path key={`p${i}`} d={p.d} className={p.grey ? "sp-timeline" : p.dot ? "sp-rung" : "sp-line-stroke"} style={{ strokeWidth: p.w }} />
+          ))}
+          {drawing.rings.map((r, i) => (
+            <circle key={`r${i}`} cx={r.x} cy={r.y} r={4.5} className="sp-ring" />
           ))}
           {drawing.shapes.map((s, i) => (
             <polygon key={`s${i}`} points={s.points} className={s.story ? "sem-story" : "sp-head"} />

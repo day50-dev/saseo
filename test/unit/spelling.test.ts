@@ -188,6 +188,25 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
 });
 
 describe("F-MAP-SHAPES: layout, continued", () => {
+  test("a correspondence is drawn: a dotted rung between each pair, a ring at each end; a box only in it sits beside its partner", () => {
+    const s: Spelling = {
+      nodes: [n("m"), n("a"), n("b"), n("ta"), n("tb")],
+      letters: [
+        { letter: "y", from: ["a", "b"], to: "m" },
+        { letter: "correspond", pairs: [["a", "ta"], ["b", "tb"]] },
+      ],
+      glance: "",
+      carry: [],
+    };
+    const d = layoutSpelling(s, () => 80, () => 20);
+    assert.equal(d.notDrawn.length, 0, "drawn, not said in words");
+    assert.equal(d.paths.filter((p) => p.dot).length, 2);
+    assert.equal(d.rings.length, 4);
+    const at = new Map(d.nodes.map((x) => [x.id, x]));
+    assert.equal(at.get("ta")!.y, at.get("a")!.y, "in its partner's row");
+    assert.equal(at.get("tb")!.y, at.get("b")!.y);
+    assert.ok(at.get("ta")!.x > at.get("a")!.x && at.get("ta")!.x - at.get("a")!.x < 400, "just beside it");
+  });
   test("a bus branch with a box in its way (a story put it lower) runs down beside the column, not under the story arrow", () => {
     const s: Spelling = {
       nodes: ["n2", "n3", "n4"].map((id) => ({ id, name: id, says: "" })),

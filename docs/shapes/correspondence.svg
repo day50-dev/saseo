@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 440" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <rect width="450" height="440" fill="#edeae0"/>
+  <defs>
+    <g id="box"><rect width="150" height="44" fill="#fff" stroke="#bdb9ad"/></g>
+  </defs>
+
+  <!-- ============ A: Rungs between two columns ============ -->
+  <text x="20" y="30" font-size="17" font-weight="700" fill="#1d1d1b">Correspondence (provisional)</text>
+  <text x="20" y="50" font-size="12" fill="#55544e">The two structures side by side; each pair joined by a dotted rung with a small ring at each end.</text>
+  <!-- left column: the original, with its own story arrows -->
+  <g transform="translate(30 75)">
+    <use href="#box"/><text x="10" y="27" font-size="13" font-weight="700" fill="#1d1d1b">Fairy godmother</text>
+    <path d="M75 46 V70" stroke="#1f3b63" stroke-width="2.5"/><path d="M69 66 L81 66 L75 76 Z" fill="#1f3b63"/>
+    <g transform="translate(0 80)"><use href="#box"/><text x="10" y="27" font-size="13" font-weight="700" fill="#1d1d1b">Glass slipper</text></g>
+    <path d="M75 126 V150" stroke="#1f3b63" stroke-width="2.5"/><path d="M69 146 L81 146 L75 156 Z" fill="#1f3b63"/>
+    <g transform="translate(0 160)"><use href="#box"/><text x="10" y="27" font-size="13" font-weight="700" fill="#1d1d1b">The wedding</text></g>
+  </g>
+  <!-- right column: the retelling -->
+  <g transform="translate(260 75)">
+    <use href="#box"/><text x="10" y="27" font-size="13" font-weight="700" fill="#1d1d1b">The telescope</text>
+    <path d="M75 46 V70" stroke="#1f3b63" stroke-width="2.5"/><path d="M69 66 L81 66 L75 76 Z" fill="#1f3b63"/>
+    <g transform="translate(0 80)"><use href="#box"/><text x="10" y="27" font-size="13" font-weight="700" fill="#1d1d1b">The vellum</text></g>
+    <path d="M75 126 V150" stroke="#1f3b63" stroke-width="2.5"/><path d="M69 146 L81 146 L75 156 Z" fill="#1f3b63"/>
+    <g transform="translate(0 160)"><use href="#box"/><text x="10" y="27" font-size="13" font-weight="700" fill="#1d1d1b">A sack of gold</text></g>
+  </g>
+  <g stroke="#1f3b63" stroke-width="2" fill="#edeae0">
+    <path d="M186 97 H254" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="185" cy="97" r="4.5"/><circle cx="255" cy="97" r="4.5"/>
+    <path d="M186 177 H254" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="185" cy="177" r="4.5"/><circle cx="255" cy="177" r="4.5"/>
+    <path d="M186 257 H254" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="185" cy="257" r="4.5"/><circle cx="255" cy="257" r="4.5"/>
+  </g>
+  <text x="20" y="370" font-size="12" fill="#55544e">Reads as a ladder from far back.</text>
+  <text x="20" y="386" font-size="12" fill="#55544e">Rings, not heads: neither side leads to the other.</text>
+  <text x="20" y="402" font-size="12" fill="#55544e">Dotted, so it never reads as a bus or a story.</text>
+
+  <text x="20" y="425" font-size="11" fill="#6b6a64">Provisional, 2026-12-08: "A is close, just do that for now".</text>
+</svg>

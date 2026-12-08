@@ -2010,6 +2010,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-drawing { position: relative; }
 .sp-strokes { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .sp-line-stroke { fill: none; stroke: var(--sem-line); }
+/* Correspondence (provisional): a dotted rung between a pair, a ring at each end. */
+.sp-rung { fill: none; stroke: var(--sem-line); stroke-dasharray: 2 5; stroke-linecap: round; }
+.sp-ring { fill: var(--card); stroke: var(--sem-line); stroke-width: 2; }
 .sp-timeline { fill: none; stroke: var(--muted); opacity: 0.55; }
 .sp-head { fill: var(--sem-line); }
 .sp-mark { font-family: system-ui, sans-serif; font-weight: 700; fill: var(--sem-line); }

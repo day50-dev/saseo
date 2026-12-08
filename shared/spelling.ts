@@ -1,7 +1,8 @@
 // A source spelled in the letters of docs/SHAPES.md, and laid out with those letters only. The model chooses
 // which letters the content needs and where (server/spelling.ts); this cleans what it returns and places it,
 // mechanically, so the same spelling always draws the same way. Letters not yet designed (return,
-// correspond, hole) are kept but not drawn: the view lists them under the drawing.
+// hole) are kept but not drawn: the view lists them under the drawing. Correspondence is drawn provisionally, as
+// dotted rungs with a ring at each end (docs/SHAPES.md).
 
 export interface SpellNode {
   id: string;
@@ -128,8 +129,10 @@ export interface Drawing {
   nodes: PlacedNode[];
   /** Lines said under or beside a node, each a node's words. */
   lines: PlacedLine[];
-  /** Strokes: d, stroke width, and whether it's the timeline's grey. */
-  paths: { d: string; w: number; grey?: boolean }[];
+  /** Strokes: d, stroke width, whether it's the timeline's grey, and whether it's a correspondence's dotted rung. */
+  paths: { d: string; w: number; grey?: boolean; dot?: boolean }[];
+  /** The small rings at each end of a correspondence's rung. */
+  rings: { x: number; y: number }[];
   /** Filled shapes: arrowheads, and story arrows (fat). */
   shapes: { points: string; story?: boolean }[];
   /** Marks drawn as text: step numerals. */
@@ -181,6 +184,14 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       else edges.push({ from: l.of, to: b, letter: "below" });
     }
   }
+  // A box that's only in a correspondence sits in its partner's row, beside it, so the rung between them is short.
+  const ties: [string, string][] = [];
+  for (const l of sp.letters)
+    if (l.letter === "correspond")
+      for (const [a, b] of l.pairs) {
+        if (placed.has(a) && !placed.has(b) && !satellite.has(b) && !ties.some((t) => t[1] === b)) ties.push([a, b]);
+        else if (placed.has(b) && !placed.has(a) && !satellite.has(a) && !ties.some((t) => t[1] === a)) ties.push([b, a]);
+      }
   for (const n of sp.nodes) if (!placed.has(n.id) && !satellite.has(n.id)) placed.add(n.id);
   const inAxis = new Set(axis);
 
@@ -201,6 +212,7 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       const r = Math.max(rank.get(a)!, rank.get(b)!);
       if (rank.get(a) !== r || rank.get(b) !== r) (rank.set(a, r), rank.set(b, r), (moved = true));
     }
+    for (const [a, b] of ties) if (rank.get(b) !== rank.get(a)) (rank.set(b, rank.get(a)!), (moved = true));
     if (!moved || pass > 60) break; // a cycle the model drew (a loop belongs to return) stops here
   }
   const rows: string[][] = [];
@@ -245,6 +257,11 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       const ia = row.indexOf(a);
       const ib = row.indexOf(b);
       if (ia >= 0 && ib >= 0 && Math.abs(ia - ib) !== 1) (row.splice(ib, 1), row.splice(row.indexOf(a) + 1, 0, b));
+    }
+    for (const [a, b] of ties) {
+      const ia = row.indexOf(a);
+      const ib = row.indexOf(b);
+      if (ia >= 0 && ib >= 0 && ib !== ia + 1) (row.splice(ib, 1), row.splice(row.indexOf(a) + 1, 0, b));
     }
   };
   for (let sweep = 0; sweep < 4; sweep++)
@@ -299,7 +316,7 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
   }
 
   // Strokes, letter by letter.
-  const out: Drawing = { nodes: [], lines: [], paths: [], shapes: [], marks: [], notDrawn: [], width: 0, height: 0 };
+  const out: Drawing = { nodes: [], lines: [], paths: [], shapes: [], marks: [], rings: [], notDrawn: [], width: 0, height: 0 };
   const top = (id: string) => ({ x: pos.get(id)!.x + width(id) / 2, y: pos.get(id)!.y });
   const bottom = (id: string) => ({ x: pos.get(id)!.x + width(id) / 2, y: pos.get(id)!.y + pos.get(id)!.h + underH(id) });
   const head = (x: number, y: number) => out.shapes.push({ points: `${x - 5},${y - 9} ${x + 5},${y - 9} ${x},${y}` });
@@ -395,7 +412,28 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       out.paths.push({ d: `M${x0} ${y} H${x - 6} M${x - 6} ${y - 18} V${y + 18}`, w: 3 }, { d: `M${x1} ${y} H${x + 6} M${x + 6} ${y - 18} V${y + 18}`, w: 3 });
     }
     if (l.letter === "return") out.notDrawn.push(`comes back round: “${nm(l.from)}” to “${nm(l.to)}”`);
-    if (l.letter === "correspond") out.notDrawn.push(`stand for each other: ${l.pairs.map((p) => `“${nm(p[0])}” and “${nm(p[1])}”`).join("; ")}`);
+    if (l.letter === "correspond")
+      // Rungs: a dotted line between each pair's nearer sides, a ring at each end; neither leads to the other.
+      for (const [a, b] of l.pairs) {
+        if (!pos.has(a) || !pos.has(b)) continue;
+        const [p, q] = pos.get(a)!.x <= pos.get(b)!.x ? [a, b] : [b, a];
+        const P = pos.get(p)!;
+        const Q = pos.get(q)!;
+        let from: { x: number; y: number };
+        let to: { x: number; y: number };
+        if (Q.x >= P.x + width(p) + 12) {
+          from = { x: P.x + width(p) + 5, y: P.y + 24 };
+          to = { x: Q.x - 5, y: Q.y + 24 };
+        } else {
+          const [u, v] = P.y <= Q.y ? [p, q] : [q, p];
+          const U = pos.get(u)!;
+          const V = pos.get(v)!;
+          from = { x: U.x + width(u) / 2 + 30, y: U.y + U.h + underH(u) + 5 };
+          to = { x: V.x + width(v) / 2 + 30, y: V.y - 5 };
+        }
+        out.paths.push({ d: `M${from.x} ${from.y} L${to.x} ${to.y}`, w: 2, dot: true });
+        out.rings.push(from, to);
+      }
     if (l.letter === "hole") out.notDrawn.push(l.says);
   }
 
@@ -440,6 +478,7 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
   for (const n of out.nodes) (n.x -= minX), (n.y += 10);
   for (const l of out.lines) (l.x -= minX), (l.y += 10);
   for (const m of out.marks) (m.x -= minX), (m.y += 10);
+  for (const r of out.rings) (r.x -= minX), (r.y += 10);
   out.paths = out.paths.map((p) => ({ ...p, d: shiftPath(p.d, -minX, 10) }));
   out.shapes = out.shapes.map((s) => ({ ...s, points: s.points.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, a, b) => `${Number(a) - minX},${Number(b) + 10}`) }));
   out.width = all.length ? Math.max(...all.map((a) => a.x1)) - minX + 30 : 0;

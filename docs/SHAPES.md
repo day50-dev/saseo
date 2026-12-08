@@ -36,7 +36,7 @@ padding, a bend), the deck wins over the code.
 | 10 | Versus | set against: ⊣⊢, each into its own wall | the user, 2026-12-08; built ([drawing](#proposal-1-versus)) |
 | 11 | Axis | when: placed in time | deck p. 10; not built |
 | 12 | Return | comes back round to | a hole: placeholder until designed |
-| 13 | Correspondence | stands in place of: one structure mapped onto another, pair by pair | a hole: placeholder until designed |
+| 13 | Correspondence | stands in place of: one structure mapped onto another, pair by pair | provisional, 2026-12-08: dotted rungs with a ring at each end; built ([drawing](#proposal-5-correspondence-provisional)) |
 | (14) | Cross-link | connects across separate lines | [on trial](#proposal-3-cross-link): it may just be a Story arrow at a distance |
 
 Rules for every letter (deck p. 2, 10, 17):
@@ -279,6 +279,19 @@ to accept or reject. Until one is accepted, it stays as it is in the code and is
 - **To list it:**
   - Write the node into Category's entry, including the four section colors as the default theme.
   - Changing the maps' names is a separate product change, decided on its own.
+
+### Proposal 5: Correspondence (provisional)
+- **Means:** one structure mapped onto another, pair by pair: a retelling and its original, an analogy and its
+  source, each part of a system and the test that checks it. Neither leads to the other, and they aren't set
+  against each other (that's Versus).
+- **Status:** provisional. Three designs were drawn (rungs, a mirror, twin marks); the user, 2026-12-08: "all wrong
+  ... A is close just do that for now". So it's drawn as A until a better design comes.
+- **Drawing:** ![Correspondence, provisional](shapes/correspondence.svg)
+  - Each pair is joined by a dotted rung, a ring at each end: no arrowheads, since neither side leads.
+  - The rung joins the pair's nearer sides (side by side) or bottom to top (one above the other).
+  - A box that's only in the correspondence sits in its partner's row, just beside it, so rungs stay short.
+- **Code today:** the `correspond` letter in `shared/spelling.ts` (`rings`, dotted paths), drawn by
+  `src/SpellingView.tsx` (`.sp-rung`, `.sp-ring`).
 
 ## Never in the alphabet
 
