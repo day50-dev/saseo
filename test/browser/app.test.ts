@@ -1385,6 +1385,35 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
   });
 });
 
+describe("F-PDF-WHEEL: scrolling past a PDF moves the canvas; clicked into, the wheel turns its pages", () => {
+  test("the wheel over a PDF not clicked into pans the canvas and leaves its page alone; after a click, it pages", async () => {
+    const p = await open("/c/pexp0001", 1400, 1000);
+    try {
+      const frame = p.locator('.doc-item[data-image-id="edoc"] .doc-frame');
+      await frame.waitFor();
+      const page = () => p.locator('.doc-item[data-image-id="edoc"] .doc-pageno input').inputValue();
+      const at = async () => (await frame.boundingBox())!.y;
+      const f = (await frame.boundingBox())!;
+      await p.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
+      const before = await at();
+      await p.mouse.wheel(0, 200);
+      await p.waitForTimeout(500);
+      assert.equal(await page(), "1", "still on page 1");
+      assert.ok((await at()) < before - 50, "the canvas moved under the wheel");
+      // Clicked into: now it's the PDF's.
+      const g = (await frame.boundingBox())!;
+      await p.mouse.click(g.x + g.width / 2, Math.max(g.y, 150) + 40);
+      await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+      const still = await at();
+      await p.mouse.wheel(0, 200);
+      await until(async () => ((await page()) === "2" ? true : undefined), 3000, "page 2");
+      assert.ok(Math.abs((await at()) - still) < 2, "the canvas stayed put");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-OFFSCREEN-ASK: a card waiting on your answer says so, off screen", () => {
   test("its marker says a question is waiting, with no spinner: it isn't being worked on", async () => {
     const p = await open("/c/askq0001", 1200, 800);

@@ -194,6 +194,8 @@ export function PdfReader({
       // Kept from the canvas, except on the page's words and links: pdf.js follows a selection from the
       // document, so it has to hear the press (the canvas only pans from its empty background anyway).
       onPointerDown={(e) => {
+        // Clicked into: it has the keys and the wheel from now on (the canvas wouldn't move focus here itself).
+        if (!(e.target as HTMLElement).closest("input, button, a")) e.currentTarget.focus({ preventScroll: true });
         if (!(e.target as HTMLElement).closest(".textLayer, .annotationLayer")) e.stopPropagation();
       }}
       onKeyDown={(e) => {
@@ -206,8 +208,10 @@ export function PdfReader({
       <div
         className="doc-frame"
         style={{ height: item.h }}
-        // The wheel turns pages: one notch, one page.
+        // Once it's been clicked into, the wheel turns pages: one notch, one page. Until then the wheel is the
+        // canvas's, so scrolling past a PDF doesn't page through it.
         onWheel={(e) => {
+          if (!e.currentTarget.closest(".doc-item")?.contains(document.activeElement)) return;
           if (e.ctrlKey || Math.abs(e.deltaY) < 4) return;
           e.stopPropagation();
           // A trackpad sends a stream of small scrolls: one page for each burst, not one per event.
