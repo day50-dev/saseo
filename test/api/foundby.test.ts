@@ -37,3 +37,19 @@ describe("F-FOUND-BY: added from a card, it keeps the card it came from", () => 
     assert.equal(b.card.foundBy, undefined);
   });
 });
+
+describe("F-MATH-PASS: a card whose math fails the check is shown, then mended", () => {
+  test("done at once with the mend under way, then mended and the line gone", async () => {
+    llm.on(/.*/, { ask: false, why: ["The condition is s_2 \\to 0 here."], what: { gist: "A limit.", details: [] }, here: [], name: "" });
+    llm.on(/check the math markup/, { fixed: ["The condition is \\(s_2 \\to 0\\) here."] });
+    const r = (await s.api("POST", "/api/canvases/fnd00001/sources", { input: "What is the weak-fringe limit?", x: 0, y: 3000 })).body as { answer: CardItem };
+    const card = async () => (await items()).find((i) => i.id === r.answer.id) as CardItem;
+    const { until } = await import("../helpers/env.ts");
+    const done = await until(async () => { const c = await card(); return c?.stage === "done" && !c.mathFixing ? c : undefined; }, 20000, "mended");
+    assert.equal(done.sem?.why?.[0], "The condition is \\(s_2 \\to 0\\) here.");
+    // Each card's pass sends only its strings that failed: here, the one.
+    const prompts = llm.asked.filter((a) => /check the math markup/.test(a.system));
+    assert.ok(prompts.length >= 1);
+    for (const p of prompts) assert.equal((JSON.parse(p.user) as unknown[]).length, 1);
+  });
+});

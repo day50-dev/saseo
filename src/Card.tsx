@@ -539,6 +539,11 @@ export function Card(props: {
           You told the librarian: {card.clarify.answer}
         </p>
       )}
+      {card.mathFixing && card.stage === "done" && (
+        <p className="muted card-stage">
+          <span className="spinner" /> Fixing any math syntax issues…
+        </p>
+      )}
       {busy && card.stage !== "asking" && (
         <p className="muted card-stage">
           <span className="spinner" /> {card.origin?.kind === "page" ? (card.origin.doc ? "Reading the PDF…" : card.gdoc ? "Reading the Google Doc…" : "Reading the page…") : stageText(card)}

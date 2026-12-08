@@ -1,5 +1,6 @@
 // The librarian's loop for one card: read the region, go fish, write a descending
 // explanation from what was found, then check that it doesn't climb.
+import { hasMathFault, mathPass } from "./mathpass.ts";
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
@@ -425,8 +426,14 @@ async function write(
       // The check is advisory; a failure leaves the draft as written.
     }
   }
-  await store.update(card.id, { stage: "done", sem, sources, climb, rewritten, ...(flow ? { flow: true } : {}) });
+  // Shown at once; then, if its math fails the formal check, mended where the reader can see it happening.
+  const fixing = hasMathFault(sem);
+  await store.update(card.id, { stage: "done", sem, sources, climb, rewritten, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
   void mapCourses(store, card.id, subject, sources);
+  if (fixing) {
+    const mended = await mathPass(config.llm, sem);
+    await store.update(card.id, { ...(mended !== sem ? { sem: mended } : {}), mathFixing: false });
+  }
 }
 
 /**

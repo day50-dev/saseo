@@ -594,6 +594,8 @@ export class CanvasStore {
         ...(tries < RETRY_TRIES ? { retries: tries + 1, retryAt: new Date(Date.now() + 1000).toISOString() } : { retryAt: "" }),
       });
     }
+    // A math mend a restart cut off: the card stands as it was written.
+    for (const card of s.items) if (card.kind === "card" && card.mathFixing) await this.update(card.id, { mathFixing: false });
     // Same for a copy of a video being fetched; it can be asked for again.
     for (const img of s.items) {
       if (img.kind === "image" && img.video?.hosted === "downloading") await this.update(img.id, { video: { ...img.video, hosted: "failed" } });

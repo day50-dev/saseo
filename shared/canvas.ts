@@ -885,6 +885,8 @@ export interface CardItem extends ItemState {
   /** Probability from the System One check that the explanation climbs (0 = clearly descends). */
   climb?: number;
   rewritten?: boolean;
+  /** Done and shown, and its math being mended: a formula didn't parse, or LaTeX was loose in the words. */
+  mathFixing?: boolean;
   /** This card looks at the work in its box (what it's doing, what that's called) rather than explaining it. */
   look?: boolean;
   work?: WorkLook;
