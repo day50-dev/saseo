@@ -1431,12 +1431,20 @@ function mailLabel(i: Item): string {
 app.post("/api/canvases/:cid/sources", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
-  const body = (await c.req.json()) as { input?: string; x?: number; y?: number };
+  const body = (await c.req.json()) as { input?: string; x?: number; y?: number; from?: string };
   const input = typeof body.input === "string" ? body.input.trim().slice(0, 2000) : "";
   if (!input) return c.json({ error: "a link or a statement is required" }, 400);
   if (!Number.isFinite(body.x) || !Number.isFinite(body.y)) return c.json({ error: "x and y are required" }, 400);
   try {
-    return c.json(await addSource(store, input, { x: Math.round(body.x!), y: Math.round(body.y!) }));
+    const r = await addSource(store, input, { x: Math.round(body.x!), y: Math.round(body.y!) });
+    // Added from a card (a page or a video it found): kept, so a line leads back to it.
+    const finder = typeof body.from === "string" ? (await store.getState()).items.find((i) => i.id === body.from && i.kind === "card") : undefined;
+    const made = r.image ?? r.card;
+    if (finder && made) {
+      await store.update(made.id, { foundBy: finder.id });
+      made.foundBy = finder.id;
+    }
+    return c.json(r);
   } catch (err) {
     return c.json({ error: (err as Error).message }, 502);
   }

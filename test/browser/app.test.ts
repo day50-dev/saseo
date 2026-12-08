@@ -146,6 +146,11 @@ before(async () => {
       ],
     },
     {
+      id: "fndl0001",
+      name: "Found",
+      items: [explained("fa", "Closure phases", 0, 0), explained("fb", "Van Cittert–Zernike theorem", 1000, 0, { foundBy: "fa" })],
+    },
+    {
       id: "blks0001",
       name: "Page blocks",
       items: [
@@ -1439,6 +1444,23 @@ describe("F-PDF-BOX: shift-drag on a PDF's page boxes part of it, explained on t
       await p.keyboard.up("Shift");
       await until(async () => ((await pages()) > before ? true : undefined), 15000, "the page taken out");
       await until(async () => ((await p.locator(".region").count()) > 0 ? true : undefined), 15000, "a box on it");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-FOUND-BY: a page added from a card has a line back to it", () => {
+  test("the line runs from the finding card's right side to the added card", async () => {
+    const p = await open("/c/fndl0001", 1600, 1000);
+    try {
+      const line = p.locator('path[data-found="fb"]');
+      await line.waitFor({ state: "attached", timeout: 10000 });
+      const b = (await line.boundingBox())!;
+      const fa = (await p.locator('[data-card-id="fa"]').boundingBox())!;
+      const fb = (await p.locator('[data-card-id="fb"]').boundingBox())!;
+      assert.ok(Math.abs(b.x - (fa.x + fa.width)) < 4, "starts at the finder's right side");
+      assert.ok(Math.abs(b.x + b.width - fb.x) < 4, "ends at the added card");
     } finally {
       await p.context().close();
     }

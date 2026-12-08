@@ -11,6 +11,8 @@ export interface Rect {
 
 /** State every item can carry, set by events. */
 interface ItemState {
+  /** Added from a card (a page or video it found): that card, which a line leads back to. */
+  foundBy?: string;
   /** The learner moved it: it stays where they put it, and the machine doesn't move it again. */
   held?: boolean;
   /** Set by a hide event. Hidden items stay in the log and can be shown again. */
@@ -114,7 +116,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "ext" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "ext" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and

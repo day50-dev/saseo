@@ -821,7 +821,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** Puts a source card in clear space to the right of everything and brings it into view. */
   /** Starts from a link or words: to the right of everything, or at `at` (beside the card it came from). */
-  const startFrom = async (input: string, at?: { x: number; y: number }): Promise<string | undefined> => {
+  const startFrom = async (input: string, at?: { x: number; y: number }, from?: string): Promise<string | undefined> => {
     const r = stageRef.current!.getBoundingClientRect();
     const right = Math.max(0, ...shown.filter((i) => i.kind !== "region").map((i) => i.x + i.w));
     const x = at?.x ?? (shown.length ? right + 120 : 40);
@@ -830,7 +830,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const pdf = /\.pdf($|[?#])|arxiv\.org\/(abs|pdf)\//i.test(input);
     const done = pdf ? expect({ x, y, label: "", text: "Fetching the PDF…" }) : () => {};
     try {
-      const res = await api.addSource(input, x, y);
+      const res = await api.addSource(input, x, y, from);
       // A PDF comes with its reading beside it: one step adds (and undoes) both.
       const id = (res.image?.doc ? res.image : (res.card ?? res.image))!.id;
       added(res.image?.doc ? "add a PDF" : "start from", [res.image?.id, res.card?.id].filter((x): x is string => Boolean(x)));
@@ -868,7 +868,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const h = Math.round((VIDEO_WIDTH * 9) / 16) + 120;
     const spot: (typeof promised.current)[number] = { key: videoId, x, y: slotY(x, from.y, h), w: VIDEO_WIDTH, h };
     promised.current.push(spot);
-    const id = await startFrom(url, { x, y: spot.y }).catch(() => undefined);
+    const id = await startFrom(url, { x, y: spot.y }, from.id).catch(() => undefined);
     if (id) {
       spot.id = id;
       setAutoPlayId(id);
@@ -2696,6 +2696,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return [<path key={`ol-${m.id}`} d={`M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`} className={`connector outline-line${lit ? " lit" : ""}`} />];
   });
 
+  // A page or a video added from a card that found it: a line back to that card, from its nearer side.
+  const foundLines = shown.flatMap((i) => {
+    if (!i.foundBy || i.hidden || (i.kind !== "card" && i.kind !== "image") || folded.has(i.id)) return [];
+    const by = byId.get(i.foundBy);
+    if (by?.kind !== "card" || by.hidden || folded.has(by.id)) return [];
+    const a = relBox(by.id);
+    const b = relBox(i.id);
+    if (!a || !b) return [];
+    const right = b.x >= a.x + a.w / 2;
+    const from = { x: right ? a.x + a.w : a.x, y: a.y + 40 };
+    const to = { x: right ? b.x : b.x + b.w, y: b.y + 22 };
+    const mx = (from.x + to.x) / 2;
+    return [<path key={`fb-${i.id}`} data-found={i.id} d={`M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`} className={`connector outline-line${hover === i.id || hover === by.id ? " lit" : ""}`} />];
+  });
+
   // A note hangs from what it's about by a dotted line, from that thing's nearer side.
   const noteLines = notes.flatMap((n) => {
     if (!n.on || folded.has(n.on.id)) return [];
@@ -3169,6 +3184,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {connectors}
             {noteLines}
             {outlineLines}
+            {foundLines}
           </svg>
           {busGrabs}
           {notes.map((n) => (
@@ -3639,7 +3655,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onObjectBack={() => api.objectBack(c.id).then(refresh, (e) => setError(`Couldn't bring that back: ${e}`))}
               onRepairPicture={role === "viewer" ? undefined : (view, error, knobs) => api.repairPicture(c.id, view, error, knobs).then((r) => !r.already, () => false)}
               onAddPaper={(paper) => addPaperPages(paper, "1-2", { x: c.x + c.w + GAP, y: c.y })}
-              onAddLink={(url) => startFrom(url, { x: c.x + c.w + GAP, y: slotY(c.x + c.w + GAP, c.y) }).then(() => {})}
+              onAddLink={(url) => startFrom(url, { x: c.x + c.w + GAP, y: slotY(c.x + c.w + GAP, c.y) }, c.id).then(() => {})}
               onPlayVideo={(videoId, url) => playOnCanvas(c, videoId, url)}
               onPlaceImage={async (asset, name) => {
                 const blob = await fetch(assetUrl(asset)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))));

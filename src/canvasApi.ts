@@ -100,8 +100,8 @@ export function canvasApi(cid: string) {
       post(`${base}/regions`, body).then((r) => json<{ region: RegionItem; card: CardItem }>(r)),
 
     /** Starts from a link (the page is read) or a statement (explained beside it). */
-    addSource: (input: string, x: number, y: number) =>
-      post(`${base}/sources`, { input, x, y }).then((r) => json<{ card?: CardItem; answer?: CardItem; image?: ImageItem; images?: ImageItem[]; total?: number }>(r)),
+    addSource: (input: string, x: number, y: number, from?: string) =>
+      post(`${base}/sources`, { input, x, y, from }).then((r) => json<{ card?: CardItem; answer?: CardItem; image?: ImageItem; images?: ImageItem[]; total?: number }>(r)),
 
     /** Puts one of Saseo's own tutorials on the canvas, a video like any other. */
     addTutorial: (videoId: string, x: number, y: number) => post(`${base}/tutorials`, { videoId, x, y }).then((r) => json<{ image: ImageItem }>(r)),
