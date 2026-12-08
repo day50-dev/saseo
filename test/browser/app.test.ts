@@ -1180,7 +1180,8 @@ describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () =
 });
 
 describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
-  test("three readings name what carries it; the spelling is drawn with the letters, math as math; what has no shape yet is said", async () => {
+  test("notes part by part, then what carries it; the spelling is drawn with the letters, math as math; what has no shape yet is said", async () => {
+    llm.on(/taking notes on one part/, { notes: [{ name: "A thing it says", says: "what it says", quote: "", para: 0 }], relations: [] });
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "fork", over: ["by hand", "by axioms"], why: "two ways to one shape" }], main: [{ name: "Crease patterns decide shapes", says: "Any flat shape has one" }] });
     llm.on(/You'll spell a piece of writing in a small visual language/, {
       nodes: [
@@ -1666,6 +1667,7 @@ describe("F-MAP-PROGRESS: a map being made says what it's learning, big, with a 
 
 describe("F-MAP-SHAPES-VIDEO: a video is mapped in the same shape letters", () => {
   test("its map icon spells it from what was said, with the times, not the old fixed slots", async () => {
+    llm.on(/taking notes on one part/, { notes: [{ name: "A thing it says", says: "what it says", quote: "", para: 0 }], relations: [] });
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["lights"], why: "one after another" }], main: [] });
     llm.on(/You'll spell a piece of writing in a small visual language/, {
       nodes: [
@@ -1683,7 +1685,8 @@ describe("F-MAP-SHAPES-VIDEO: a video is mapped in the same shape letters", () =
       assert.equal(await map.locator(".sem-story").count(), 1);
       const spelled = llm.asked.findLast((a) => /You'll spell a piece of writing/.test(a.system));
       assert.ok(spelled, "spelled, not mapped the old way");
-      assert.match(spelled!.user, /\(0:00\) Today we look at three lights/, "read from what was said, each stretch with its time");
+      const noted = llm.asked.find((a) => /taking notes on one part/.test(a.system));
+      assert.match(noted!.user, /\(0:00\) Today we look at three lights/, "read from what was said, each stretch with its time");
     } finally {
       await p.context().close();
     }
@@ -1692,6 +1695,7 @@ describe("F-MAP-SHAPES-VIDEO: a video is mapped in the same shape letters", () =
 
 describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", () => {
   test("a page set against itself reads as two side by side with ⊣⊢ between; asked again, it's the same map", async () => {
+    llm.on(/taking notes on one part/, { notes: [{ name: "A thing it says", says: "what it says", quote: "", para: 0 }], relations: [] });
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "versus", over: ["theory", "plastic"], why: "two sides" }], main: [] });
     llm.on(/You'll spell a piece of writing in a small visual language/, {
       nodes: [

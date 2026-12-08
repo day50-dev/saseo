@@ -277,6 +277,67 @@ function MapProgress({ item }: { item: OutlineItem }) {
   const found = p?.found ?? [];
   const main = found.reduce<string[]>((a, f) => (f.main.length > a.length ? f.main : a), []);
   const why = [...new Set(found.flatMap((f) => f.why))].slice(0, 3);
+  // Made from a notes sheet: each part's notes as they're written, then its shape, its boxes, the check.
+  if (p?.parts) {
+    const parts = p.parts;
+    const read = parts.filter((x) => x.done).length;
+    const step =
+      p.phase === "checking"
+        ? "Checking the drawing"
+        : p.phase === "drawing"
+          ? "Drawing it in shapes, from the notes"
+          : p.phase === "shape"
+            ? "Finding its shape in the notes"
+            : `Reading it part by part, taking notes: ${read} of ${parts.length} parts`;
+    return (
+      <div className="map-progress ol-status" role="status">
+        <div className="mp-head">
+          <span className="spinner" />
+          <span className="mp-step">{step}</span>
+          <span className="mp-clock">{clock}</span>
+        </div>
+        {p.words && p.phase === "notes" ? <div className="mp-note">{p.words.toLocaleString()} words, in {parts.length} parts.</div> : null}
+        {p.phase === "drawing" || p.phase === "checking" ? (
+          <>
+            {p.agreed?.length ? (
+              <div className="mp-block">
+                <div className="mp-label">Its shape</div>
+                {p.agreed.map((w, i) => (
+                  <p key={i} className="mp-why">{withMath(w)}</p>
+                ))}
+              </div>
+            ) : null}
+            <div className="mp-block">
+              <div className="mp-label">{p.drawing?.length ? "Its boxes so far" : "Laying out its boxes…"}</div>
+              <div className="mp-chips">
+                {p.drawing?.map((n, i) => (
+                  <span key={i} className="mp-chip">{withMath(n)}</span>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="mp-block mp-sheet">
+            <div className="mp-label">Notes</div>
+            {parts.map((x, i) => (
+              <div key={i} className="mp-part">
+                <div className="mp-part-title">
+                  {x.done ? <i className="bi bi-check2" aria-hidden /> : <span className="spinner" />} {withMath(x.title)}
+                </div>
+                {x.notes.length > 0 && (
+                  <div className="mp-chips">
+                    {x.notes.map((n, k) => (
+                      <span key={k} className="mp-chip">{withMath(n)}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="map-progress ol-status" role="status">
       <div className="mp-head">

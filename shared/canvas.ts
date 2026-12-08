@@ -999,7 +999,12 @@ export interface OutlineItem extends ItemState {
     started?: string;
     /** How long the piece is, in words. */
     words?: number;
+    /** From maps made before the notes sheet: what each whole-text reading found. */
     found?: { main: string[]; why: string[] }[];
+    /** What step it's on: taking notes part by part, finding its shape, drawing, checking. */
+    phase?: "notes" | "shape" | "drawing" | "checking";
+    /** Each part of the piece, and the names of the notes taken on it so far. */
+    parts?: { title: string; done: boolean; notes: string[] }[];
     agreed?: string[];
     /** The boxes' names, as they're drawn. */
     drawing?: string[];

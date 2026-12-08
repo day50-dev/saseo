@@ -87,36 +87,98 @@ describe("F-MAP-SHAPES: spellings", () => {
   });
 });
 
-describe("F-MAP-PROGRESS: a map being made says what it's learning as it goes", async () => {
+describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says what it's learning as it goes", async () => {
   const { fakeLlm } = await import("../helpers/fakeLlm.ts");
-  const { spell } = await import("../../server/spelling.ts");
-  test("each reading's main things and its sense of the shape, what they agreed on, then the boxes", async () => {
+  const { spell, partsOf, drawingFaults } = await import("../../server/spelling.ts");
+  const { paragraphs } = await import("../../shared/canvas.ts");
+  const long = (s: string) => Array.from({ length: 100 }, () => s).join(" ");
+  const text = [
+    "## 1 Wind",
+    long("Wind drives the water across the ocean surface."),
+    "## 2 Currents",
+    long("The water piles up and turns into a slow current."),
+  ].join("\n\n");
+  test("the piece is read in parts: its sections, small ones joined", () => {
+    const parts = partsOf(paragraphs(text), "Gyres");
+    assert.deepEqual(parts.map((x) => x.title), ["1 Wind", "2 Currents"]);
+    assert.deepEqual(partsOf(paragraphs("## A\n\nShort.\n\n## B\n\nAlso short."), "T").map((x) => x.title), ["A; B"], "small sections read together");
+  });
+  test("each part's notes as they're written, then the shape, the boxes, the check", async () => {
     const llm = await fakeLlm();
     try {
+      llm.on(/taking notes on one part/, {
+        notes: [{ name: "Wind stress", says: "drives it", quote: "Wind drives the water", para: 1 }],
+        relations: [{ from: "Wind stress", kind: "leads to", to: "Current", quote: "turns into a slow current" }],
+      });
       llm.on(/Which one or two of these letters carry this piece/, {
-        carry: [{ letter: "fork", over: ["Wind", "Water"], why: "One cause splits into two currents." }],
-        main: [{ name: "Wind stress", says: "drives it" }, { name: "Ekman pumping", says: "piles water" }],
+        carry: [{ letter: "story", over: ["Wind", "Current"], why: "Wind leads to the current." }],
+        main: [{ name: "Wind stress", says: "drives it" }],
       });
       llm.on(/You'll spell a piece of writing in a small visual language/, {
-        nodes: [n("a", "Wind stress"), n("b", "Ekman pumping"), n("c", "Sverdrup flow")],
-        letters: [{ letter: "fork", from: "a", to: ["b", "c"] }],
-        glance: "",
+        nodes: [n("a", "Wind stress"), n("b", "Slow current")],
+        letters: [{ letter: "story", from: "a", to: "b", because: "turns into a slow current" }],
+        glance: "Wind makes a current.",
       });
-      const seen: { done: number; main: string[]; why: string[]; agreed?: string[]; drawing?: string[] }[] = [];
-      const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Gyres", "Wind drives the water.", async (p) => {
-        const f = p.found.reduce((a, x) => (x.main.length > a.main.length ? x : a), { main: [] as string[], why: [] as string[] });
-        seen.push({ done: p.done, main: f.main, why: f.why, agreed: p.agreed, drawing: p.drawing });
+      const seen: { phase: string; done: number; of: number; notes: string[][]; agreed?: string[]; drawing?: string[] }[] = [];
+      const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Gyres", text, async (p) => {
+        seen.push({ phase: p.phase, done: p.done, of: p.of, notes: p.parts.map((x) => x.notes), agreed: p.agreed, drawing: p.drawing });
       });
       assert.ok(s);
-      assert.deepEqual(seen.find((x) => x.done === 1)?.main, ["Wind stress", "Ekman pumping"], "a reading's main things, once it has them");
-      assert.deepEqual(seen.find((x) => x.done === 1)?.why, ["One cause splits into two currents."]);
-      assert.deepEqual(seen.find((x) => x.agreed)?.agreed, ["One cause splits into two currents."], "what all three agreed on, before drawing");
-      assert.deepEqual(seen.at(-1)?.drawing, ["Wind stress", "Ekman pumping", "Sverdrup flow"], "the boxes as they're drawn");
-      assert.equal(seen.at(-1)?.done, 4);
+      assert.equal(seen[0].of, 5, "two parts, then shape, drawing and check");
+      assert.deepEqual(seen.find((x) => x.done === 2)?.notes, [["Wind stress"], ["Wind stress"]], "each part's notes");
+      assert.deepEqual(seen.find((x) => x.phase === "drawing")?.agreed, ["Wind leads to the current."]);
+      assert.equal(seen.at(-1)?.done, 5);
+      // The later steps read the notes sheet, not the whole text again.
+      const spellAsked = llm.asked.find((a) => /You'll spell a piece of writing/.test(a.system))!;
+      assert.match(spellAsked.user, /Part 1: 1 Wind/);
+      assert.ok(spellAsked.user.length < text.length, "the sheet is shorter than the text");
+      assert.equal(llm.asked.filter((a) => /taking notes on one part/.test(a.system)).length, 2);
+      assert.equal(llm.asked.filter((a) => /A check of this drawing found/.test(a.user)).length, 0, "nothing to mend");
     } finally {
       await llm.close();
     }
   });
+  test("the check: a box joined to nothing, a pair joined twice, a quote that isn't in the text", () => {
+    const f = drawingFaults(
+      {
+        nodes: [n("a", "A"), n("b", "B"), n("c", "C"), n("d", "Loose")],
+        letters: [
+          { letter: "bus", from: "a", to: ["b", "c"], because: "Wind drives the water" },
+          { letter: "story", from: "a", to: "b", because: "made up words here" },
+        ],
+      },
+      text,
+    );
+    assert.equal(f.length, 3, JSON.stringify(f));
+    assert.ok(f.some((x) => /Loose.*joined to nothing/.test(x)));
+    assert.ok(f.some((x) => /joined twice/.test(x)));
+    assert.ok(f.some((x) => /isn't in the text/.test(x)));
+    assert.deepEqual(drawingFaults({ nodes: [n("a", "A"), n("b", "B")], letters: [{ letter: "versus", a: "a", b: "b", because: "Wind drives / slow current" }] }, text), [], "a quote from each side");
+  });
+  test("what fails the check is mended once, and the mend kept only if it's better", async () => {
+    const llm = await fakeLlm();
+    try {
+      llm.on(/taking notes on one part/, { notes: [{ name: "Wind", says: "drives it", quote: "Wind drives the water", para: 1 }], relations: [] });
+      llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["a", "b"], why: "w" }], main: [] });
+      llm.on(/You'll spell a piece of writing in a small visual language/, {
+        nodes: [n("a", "Wind"), n("b", "Current"), n("c", "Loose")],
+        letters: [{ letter: "story", from: "a", to: "b", because: "turns into a slow current" }],
+        glance: "",
+      });
+      llm.on(/A check of this drawing found/, {
+        nodes: [n("a", "Wind"), n("b", "Current")],
+        letters: [{ letter: "story", from: "a", to: "b", because: "turns into a slow current" }],
+        glance: "",
+      });
+      const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Gyres", text);
+      assert.deepEqual(s?.nodes.map((x) => x.id), ["a", "b"], "the loose box mended away");
+    } finally {
+      await llm.close();
+    }
+  });
+});
+
+describe("F-MAP-SHAPES: layout, continued", () => {
   test("a bus branch with a box in its way (a story put it lower) runs down beside the column, not under the story arrow", () => {
     const s: Spelling = {
       nodes: ["n2", "n3", "n4"].map((id) => ({ id, name: id, says: "" })),

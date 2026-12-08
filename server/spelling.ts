@@ -1,11 +1,16 @@
-// Map it: a page or a PDF spelled in the letters of docs/SHAPES.md (version 6 of docs/mockups/spelling).
-// First, three independent readings name the one or two letters that carry the piece, its shape; a letter
-// named by at least two of them carries it. Then the piece is spelled on that skeleton, its own content in
-// its own structure, with no slots to fill. The same text is spelled once for everyone (data/spellings/).
+// Map it: a page or a PDF spelled in the letters of docs/SHAPES.md. Read the way reliable long-document systems
+// read (section by section, writing grounded notes as it goes, then working from the notes): each part of the
+// piece is read on its own, side by side, into a notes sheet (the things it's about, each with a short exact
+// quote, and the relations it states). The shape and the drawing come from that sheet, not from the whole text
+// at once: two readings of the sheet name the letters that carry it, then it's spelled on that skeleton. Code
+// checks the drawing (every box joined, no pair joined twice, each letter's quote really in the text), and the
+// model mends what fails, once. The same text is spelled once for everyone (data/spellings/).
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { cleanSpelling, type Spelling } from "../shared/spelling.ts";
+import { paragraphs } from "../shared/canvas.ts";
+import { sectionsOf } from "../shared/outline.ts";
 import { type CanvasStore, DATA_DIR } from "./canvas.ts";
 import type { Endpoint } from "./config.ts";
 import { loadConfig } from "./config.ts";
@@ -32,19 +37,21 @@ const LETTERS = `The letters (the only ways two things may be joined):
 - correspond: one structure mapped onto another, pair by pair. {"letter":"correspond","pairs":[["n1","n7"],["n2","n8"]]}
 - hole: a relation the writing really has that none of these letters says. {"letter":"hole","between":["n1","n2"],"says":"what the relation is"}`;
 
-const CARRY = `Read this piece of writing in full. Someone lost in it needs to see its shape at a glance.
+const CARRY = `Below are notes on a piece of writing, taken part by part: the things each part is about, each with a short
+quote, and the relations each part states. Someone lost in the piece needs to see its shape at a glance.
 
 ${LETTERS}
 
 Which one or two of these letters carry this piece, its overall shape, the way a radical carries a Chinese character?
 Over which of its main things? Name its main things too (3 to 8), each by what it actually says, not by section.
-A shape can be stated outright, or only seen across the whole (two passages that mirror each other, a list of things each
-read two ways); both count.
+A shape can be stated outright, or only seen across the whole (parts that mirror each other, several things that
+together make one); both count. Read across the parts: the carrying shape usually spans them.
 Return JSON only:
-{"carry":[{"letter":"fork","over":["main thing","main thing"],"why":"one sentence"}],"main":[{"name":"2 to 8 words","says":"at most 20 words"}]}`;
+{"carry":[{"letter":"y","over":["main thing","main thing"],"why":"one sentence"}],"main":[{"name":"2 to 8 words","says":"at most 20 words"}]}`;
 
 const SPELL = (carry: string) => `You'll spell a piece of writing in a small visual language, so that someone lost in it sees what it says and how
-it is put together, at a glance.
+it is put together, at a glance. You work from notes taken on it part by part (below): the things each part is about,
+with quotes, and the relations each part states.
 
 Its shape has already been found; build on it:
 ${carry}
@@ -57,8 +64,15 @@ ${LETTERS}
 
 Rules:
 - Start from the carrying letters above, over the main things; then add only the detail a lost reader needs.
-- Each letter gets "because": the writing's own words that state it (at most 20, copied exactly), or for a shape seen
-  across the whole (correspond, versus, y, bus), a few words from each side it joins.
+- The same thing named in several parts is one node.
+- Each letter gets "because": words copied exactly from the notes' quotes that state it (at most 20), or for a shape
+  seen across the whole (correspond, versus, y, bus), a few quoted words from each side it joins, separated by " / ".
+- Type each relation by what it is. versus only for things truly opposed or contrasted, one against the other; two
+  things that each supply what the other lacks, and together make something, are a y into what they make, never a
+  versus. bus is parts or kinds of one thing; fork is alternative ways to one end.
+- Every node is joined to the drawing by some letter; a node nothing joins doesn't belong in it.
+- A pair of nodes is joined by one letter only. If two things are parts of one thing and one also leads to the other,
+  choose the one that matters to a lost reader.
 - story means something happens, follows or causes something in what the writing is about. The order of the text is
   never a story arrow. A chain of more than 5 story arrows means you're retelling, not showing the shape: group it.
 - Use only the kinds of letter this piece needs, and never two letters that say the same thing about the same nodes.
@@ -69,7 +83,8 @@ Return JSON only:
 
 /** About 150,000 characters (a long paper) is read whole; past that, the opening part. */
 const MAX_TEXT = 150_000;
-const FORMAT = 1;
+/** Bumped when the way a map is made changes enough that kept maps should be made again. */
+const FORMAT = 2;
 const DIR = path.join(DATA_DIR, "spellings");
 const keyOf = (text: string) => createHash("sha1").update(`${FORMAT}\n${text}`).digest("hex");
 
@@ -85,73 +100,211 @@ async function keep(text: string, s: Spelling): Promise<void> {
 
 type Carry = { carry?: { letter?: string; over?: string[]; why?: string }[]; main?: unknown[] };
 
-/** Spells one text: three votes on what carries it, then the spelling on that skeleton. */
-/** What a reading has found so far, for the map's progress: its main things, and why it has its shape, in words. */
-export interface Found {
-  main: string[];
-  why: string[];
+/** The values of one key in JSON still being written: what's been finished of it so far. */
+export const valuesOf = (soFar: string, key: string) => [...soFar.matchAll(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`, "g"))].map((m) => m[1].replace(/\\(.)/g, "$1").trim()).filter(Boolean);
+
+const NOTES = (whole: string, part: string) => `You're taking notes on one part of a longer piece of writing, so that its overall shape can be drawn
+later from the notes alone, without reading it again. The whole is "${whole}"; this part is "${part}".
+
+Note the things this part is about, at the size a reader would name them: a claim, a method, a component, a step, a
+finding, an event, a person's role, a definition. Not every sentence; for a long part, the 4 to 10 that matter.
+For each: "name" (2 to 8 words), "says" (what it says here, at most 25 plain words), "quote" (at most 15 words copied
+exactly from the text) and "para" (its paragraph number, from the [P] marks).
+Then the relations this part itself states between things, including things from elsewhere in the piece that it
+names. Each with "kind": "leads to" (causes, then, therefore) | "part of" (a part or kind of the other) |
+"together make" | "alternatives" (separate ways to one end) | "set against" (opposed or contrasted, one versus the
+other: not just different, and never two things that work together) | "is" (a definition) | "example of" |
+"in order" (steps of a procedure); and "quote": the words that state it, at most 15, copied exactly.
+Math is written in LaTeX between \\( and \\).
+Return JSON only:
+{"notes":[{"name":"...","says":"...","quote":"...","para":3}],"relations":[{"from":"name","kind":"leads to","to":"name","quote":"..."}]}`;
+
+/** One part of the piece, as read: its title, and its notes. */
+export interface PartNotes {
+  title: string;
+  from: number;
+  to: number;
+  notes: { name: string; says: string; quote: string; para: number }[];
+  relations: { from: string; kind: string; to: string; quote: string }[];
 }
 
-/** How far it's got, as it goes: each reading's finds (as they're written), and then the boxes being drawn. */
+/** How far it's got, as it goes: each part's notes as they're written, then the shape, the boxes, the check. */
 export interface SpellProgress {
   done: number;
-  found: Found[];
+  of: number;
+  phase: "notes" | "shape" | "drawing" | "checking";
+  parts: { title: string; done: boolean; notes: string[] }[];
   agreed?: string[];
   drawing?: string[];
 }
 
-/** The values of one key in JSON still being written: what's been finished of it so far. */
-export const valuesOf = (soFar: string, key: string) => [...soFar.matchAll(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`, "g"))].map((m) => m[1].replace(/\\(.)/g, "$1").trim()).filter(Boolean);
+/** The piece cut into parts to read one at a time: its sections, small ones joined, each a size read whole. */
+export function partsOf(paras: string[], title: string): { title: string; from: number; to: number }[] {
+  const secs = sectionsOf(paras, title).filter((s) => s.end >= s.start);
+  const out: { title: string; from: number; to: number; size: number }[] = [];
+  for (const s of secs) {
+    const size = paras.slice(s.start, s.end + 1).reduce((n, p) => n + p.length, 0);
+    const last = out.at(-1);
+    if (last && (last.size < 4000 || size < 1200) && last.size + size <= 9000) {
+      last.to = s.end;
+      last.size += size;
+      if (s.title && !last.title.includes(s.title)) last.title = last.title ? `${last.title}; ${s.title}` : s.title;
+    } else out.push({ title: s.title, from: s.start, to: s.end, size });
+  }
+  return out.length ? out.map(({ title: t, from, to }) => ({ title: t || title, from, to })) : [{ title, from: 0, to: paras.length - 1 }];
+}
 
-/** Spells one text: three readings for what carries it, then the spelling on that skeleton. */
+/** The notes sheet, as the later steps read it. */
+export function sheetText(parts: PartNotes[]): string {
+  return parts
+    .map((p, k) =>
+      [
+        `Part ${k + 1}: ${p.title}`,
+        ...p.notes.map((n) => `- ${n.name}: ${n.says}${n.quote ? ` "${n.quote}"` : ""} [P${n.para}]`),
+        ...(p.relations.length ? ["Relations it states:", ...p.relations.map((r) => `  ${r.from} --${r.kind}--> ${r.to}${r.quote ? ` "${r.quote}"` : ""}`)] : []),
+      ].join("\n"),
+    )
+    .join("\n\n");
+}
+
+const flat = (t: string) => t.toLowerCase().replace(/\\[()[\]]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+type RawLetter = Record<string, unknown> & { letter?: string; because?: string };
+
+/**
+ * What's wrong with a drawing, by rule: a box nothing joins, a pair joined by two letters, a letter whose quote
+ * isn't in the text. Mechanics only: what the drawing means is the model's.
+ */
+export function drawingFaults(raw: unknown, text: string): string[] {
+  const r = (raw && typeof raw === "object" ? raw : {}) as { nodes?: { id?: string; name?: string }[]; letters?: RawLetter[] };
+  const nodes = (r.nodes ?? []).filter((n) => typeof n?.id === "string");
+  const letters = (r.letters ?? []).filter((l) => l && typeof l.letter === "string");
+  const ids = (v: unknown) => (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === "string");
+  const pairsOf = (l: RawLetter): [string, string][] => {
+    const one = (a: unknown, b: unknown) => ids(a).flatMap((x) => ids(b).map((y) => [x, y] as [string, string]));
+    if (l.letter === "story" || l.letter === "return") return one(l.from, l.to);
+    if (l.letter === "bus" || l.letter === "fork" || l.letter === "y") return one(l.from, l.to);
+    if (l.letter === "describe" || l.letter === "aside") return one(l.of, l.by);
+    if (l.letter === "steps") return one(l.of, l.steps);
+    if (l.letter === "versus") return one(l.a, l.b);
+    return [];
+  };
+  const faults: string[] = [];
+  const joined = new Set<string>();
+  for (const l of letters) {
+    for (const [a, b] of pairsOf(l)) (joined.add(a), joined.add(b));
+    if (l.letter === "axis") for (const a of (Array.isArray(l.at) ? l.at : []) as { node?: string }[]) if (a?.node) joined.add(a.node);
+    if (l.letter === "correspond") for (const p of (Array.isArray(l.pairs) ? l.pairs : []) as unknown[]) for (const x of ids(p)) joined.add(x);
+    if (l.letter === "hole") for (const x of ids(l.between)) joined.add(x);
+  }
+  for (const n of nodes) if (!joined.has(n.id!)) faults.push(`"${n.name ?? n.id}" (${n.id}) is joined to nothing`);
+  const seen = new Map<string, string>();
+  letters.forEach((l) => {
+    for (const [a, b] of new Set(pairsOf(l).map(([a, b]) => [a, b].sort().join("~")))) {
+      const was = seen.get(a);
+      if (was && was !== l.letter) faults.push(`${a.replace("~", " and ")} are joined twice, by ${was} and ${l.letter}`);
+      else seen.set(a, l.letter!);
+    }
+  });
+  const body = flat(text);
+  for (const l of letters) {
+    if (l.letter === "hole" || l.letter === "axis") continue;
+    const bits = String(l.because ?? "").split(/\s+\/\s+|…|\.\.\./).map(flat).filter((b) => b.split(" ").length >= 2);
+    if (!bits.length) faults.push(`the ${l.letter} letter has no quote from the text`);
+    else if (!bits.every((b) => body.includes(b))) faults.push(`the ${l.letter} letter's quote isn't in the text: "${String(l.because).slice(0, 80)}"`);
+  }
+  return faults;
+}
+
+/** Spells one text: read in parts into a notes sheet, its shape and drawing from the sheet, then checked and mended. */
 export async function spell(llm: Endpoint, title: string, text: string, onProgress: (p: SpellProgress) => Promise<void> = async () => {}): Promise<Spelling | null> {
-  const body = `${title}\n\n${text.slice(0, MAX_TEXT)}`;
-  const p: SpellProgress = { done: 0, found: [{ main: [], why: [] }, { main: [], why: [] }, { main: [], why: [] }] };
-  // Reported as it's written, a few seconds apart, and at every step.
+  const paras = paragraphs(text.slice(0, MAX_TEXT));
+  const cut = partsOf(paras, title);
+  const p: SpellProgress = { done: 0, of: cut.length + 3, phase: "notes", parts: cut.map((c) => ({ title: c.title, done: false, notes: [] })) };
+  // Reported as it's written, a couple of seconds apart, and at every step.
   let last = 0;
   const report = (now = false) => {
     if (!now && Date.now() - last < 2000) return;
     last = Date.now();
-    void onProgress({ ...p, found: p.found.map((f) => ({ main: [...f.main], why: [...f.why] })), ...(p.drawing ? { drawing: [...p.drawing] } : {}) }).catch(() => {});
+    void onProgress(structuredClone(p)).catch(() => {});
   };
-  const askCarry = (k: number) =>
-    chatJson<Carry>(
-      llm,
-      [
-        { role: "system", content: CARRY },
-        { role: "user", content: body },
-      ],
-      (_n, soFar) => {
-        p.found[k] = { main: valuesOf(soFar, "name").slice(0, 8), why: valuesOf(soFar, "why").slice(0, 3) };
-        report();
-      },
-    )
-      .catch(() => ({}) as Carry)
-      .then((t) => {
-        p.done++;
-        report(true);
-        return t;
-      });
-  const tries = await Promise.all([askCarry(0), askCarry(1), askCarry(2)]);
+  report(true);
+
+  // 1. Notes, a part at a time, side by side.
+  const parts: PartNotes[] = await Promise.all(
+    cut.map(async (c, k) => {
+      const lines = paras.slice(c.from, c.to + 1).map((x, i) => `[P${c.from + i}] ${x}`).join("\n\n");
+      const r = await chatJson<{ notes?: unknown; relations?: unknown }>(
+        llm,
+        [
+          { role: "system", content: NOTES(title, c.title) },
+          { role: "user", content: lines },
+        ],
+        (_n, soFar) => {
+          p.parts[k].notes = valuesOf(soFar, "name").slice(0, 12);
+          report();
+        },
+      ).catch(() => ({}) as { notes?: unknown; relations?: unknown });
+      const str = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
+      const notes = (Array.isArray(r.notes) ? r.notes : [])
+        .map((x: Record<string, unknown>) => ({ name: str(x?.name, 80), says: str(x?.says, 240), quote: str(x?.quote, 160), para: Number(x?.para) || c.from }))
+        .filter((x) => x.name);
+      const relations = (Array.isArray(r.relations) ? r.relations : [])
+        .map((x: Record<string, unknown>) => ({ from: str(x?.from, 80), kind: str(x?.kind, 20), to: str(x?.to, 80), quote: str(x?.quote, 160) }))
+        .filter((x) => x.from && x.to && x.kind);
+      p.parts[k] = { title: c.title, done: true, notes: notes.map((x) => x.name) };
+      p.done++;
+      report(true);
+      return { title: c.title, from: c.from, to: c.to, notes, relations };
+    }),
+  );
+  if (!parts.some((x) => x.notes.length)) return null;
+  const sheet = `${title}\n\n${sheetText(parts)}`;
+
+  // 2. Its shape, from the sheet: two readings; a letter both name carries it (one, if only one reading answered).
+  p.phase = "shape";
+  report(true);
+  const askCarry = () =>
+    chatJson<Carry>(llm, [
+      { role: "system", content: CARRY },
+      { role: "user", content: sheet },
+    ]).catch(() => ({}) as Carry);
+  const tries = (await Promise.all([askCarry(), askCarry()])).filter((t) => t.carry?.length);
   const count = new Map<string, number>();
   for (const t of tries) for (const l of new Set((t.carry ?? []).map((x) => String(x.letter ?? "")).filter(Boolean))) count.set(l, (count.get(l) ?? 0) + 1);
-  const won = [...count.entries()].filter(([, n]) => n >= 2).map(([l]) => l);
+  const need = Math.min(2, tries.length);
+  const won = need ? [...count.entries()].filter(([, n]) => n >= need).map(([l]) => l) : [];
   const carried = won.map((l) => tries.flatMap((t) => t.carry ?? []).find((x) => x.letter === l)!);
   p.agreed = carried.map((c) => String(c.why ?? "").trim()).filter(Boolean);
+  p.done++;
+
+  // 3. The drawing, from the sheet, on that skeleton.
+  p.phase = "drawing";
   p.drawing = [];
   report(true);
   const carry = `${JSON.stringify({ carry: carried, main: tries.find((t) => t.main)?.main ?? [] }, null, 1)}${won.length ? `\nEvery one of these carrying letters must appear in the spelling: ${won.join(", ")}.` : ""}`;
-  const raw = await chatJson<unknown>(
-    llm,
-    [
-      { role: "system", content: SPELL(carry) },
-      { role: "user", content: body },
-    ],
-    (_n, soFar) => {
-      p.drawing = valuesOf(soFar, "name").slice(0, 20);
-      report();
-    },
-  );
+  const messages = [
+    { role: "system" as const, content: SPELL(carry) },
+    { role: "user" as const, content: sheet },
+  ];
+  let raw = await chatJson<unknown>(llm, messages, (_n, soFar) => {
+    p.drawing = valuesOf(soFar, "name").slice(0, 20);
+    report();
+  });
+  p.done++;
+
+  // 4. Checked by rule; what fails is mended once, and the mend kept only if it's better.
+  p.phase = "checking";
+  report(true);
+  const faults = drawingFaults(raw, text);
+  if (faults.length) {
+    const mended = await chatJson<unknown>(llm, [
+      ...messages,
+      { role: "assistant", content: JSON.stringify(raw) },
+      { role: "user", content: `A check of this drawing found:\n${faults.map((f) => `- ${f}`).join("\n")}\nFix exactly these, changing nothing else, and return the whole drawing as JSON in the same shape.` },
+    ]).catch(() => null);
+    if (mended && drawingFaults(mended, text).length < faults.length) raw = mended;
+  }
   p.done++;
   report(true);
   return cleanSpelling(raw, won);
@@ -174,14 +327,14 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     const already = await kept(text);
     if (already) return void (await store.update(id, { spelled: already, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
     const llm = (await loadConfig()).llm;
-    // As it goes: how many readings are done, what each is finding as it's written, what they agreed on,
-    // and the boxes as they're drawn, so a wait of minutes shows what's being learned about the piece.
+    // As it goes: each part's notes as they're written, the shape it was found to have, the boxes as they're
+    // drawn, and the check, so a wait of minutes shows what's being learned about the piece.
     const started = new Date().toISOString();
-    await store.update(id, { mapProgress: { done: 0, of: 4, at: started, started, words: text.split(/\s+/).length } });
+    await store.update(id, { mapProgress: { done: 0, of: 1, at: started, started, words: text.split(/\s+/).length } });
     const s = await spell(llm, title, text, async (p) => {
       const now = await store.findItem(id);
       if (now?.kind !== "outline" || now.outlineState !== "mapping") return;
-      await store.update(id, { mapProgress: { ...now.mapProgress, done: p.done, of: 4, at: new Date().toISOString(), started, found: p.found, agreed: p.agreed, drawing: p.drawing } });
+      await store.update(id, { mapProgress: { ...now.mapProgress, done: p.done, of: p.of, at: new Date().toISOString(), started, phase: p.phase, parts: p.parts, agreed: p.agreed, drawing: p.drawing } });
     });
     if (!s) return void (await fail("Couldn't find its shape. Try again?"));
     await keep(text, s);

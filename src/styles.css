@@ -2072,3 +2072,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 /* Offered once slow work has run past 90 seconds: notifications when it's done. */
 .notify-offer { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); font-size: 14px; max-width: calc(100vw - 32px); flex-wrap: wrap; }
+
+/* The notes sheet, as a map is made: each part, and the notes taken on it so far. */
+.mp-sheet { max-height: 420px; overflow-y: auto; }
+.mp-part { margin: 6px 0 8px; }
+.mp-part-title { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.mp-part .mp-chips { margin-top: 4px; }
