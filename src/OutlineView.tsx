@@ -56,6 +56,8 @@ export function OutlineView(props: {
   onUngrow?: (extId: string) => void;
   /** Asking the map, as a card is asked. */
   onAsk?: (text: string) => void;
+  /** A map is a card: its circle, dragged to a card or picture, asks how they're related. */
+  onPortDown?: (e: React.PointerEvent) => void;
   /** For a linked page's map: the page's paragraphs, which its chunks are made of. */
   paras?: string[];
 }) {
@@ -172,7 +174,8 @@ export function OutlineView(props: {
   return (
     <div
       ref={root}
-      className={`outline-item${item.unit === "para" ? " chunk-map" : ""}${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}`}
+      // A map in the shape letters is a card, and looks like one: its boxes sit on it, not loose on the canvas.
+      className={`outline-item${item.unit === "para" ? " chunk-map" : ""}${item.spelled || (!item.under && !item.outline && !item.chunked) ? " spelled-map" : ""}${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}`}
       data-outline-id={item.id}
       // A paper's map is as wide as what's opened in it, never narrower than it was made.
       style={{ left: item.x, top: item.y, ...(item.spelled ? { minWidth: 420, width: "max-content" } : item.chunked?.paper ? { minWidth: item.w, width: "max-content" } : { width: item.w }), zIndex: props.z }}
@@ -192,6 +195,9 @@ export function OutlineView(props: {
         </p>
       )}
       {item.spelled && <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} />}
+      {item.spelled && props.onPortDown && (
+        <div className="port port-right" title="Drag to a card, a picture or another map to ask how they are related" onPointerDown={props.onPortDown} />
+      )}
       {item.spelled && props.onAsk && (
         <div className="sp-chat" onPointerDown={(e) => e.stopPropagation()}>
           <ChatBox card={item} sources={item.sources ?? []} onAsk={props.onAsk} onFocus={props.onFocusCard} />

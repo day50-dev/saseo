@@ -417,6 +417,36 @@ explained("op2", "Another paper", 1200, 0, {
       items: [{ kind: "image", id: "ov1", asset: "poster.jpg", name: "Understanding a term", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "saseo-tst01", title: "Understanding a term", channel: "Saseo", duration: 60, embeddable: false, hosted: "ready" } }],
     },
     {
+      // A finished map in the shape letters, to select words in by touch.
+      id: "tmap0001",
+      name: "Touch a map",
+      items: [
+        explained("tmc", "Interferometry", 1200, 0),
+        {
+          kind: "outline",
+          id: "tm1",
+          sourceId: "gone",
+          unit: "para",
+          span: { from: 0, to: -1, atFrom: 0 },
+          title: "Closure phase",
+          x: 0,
+          y: 0,
+          w: 640,
+          outlineState: "done",
+          at: "2026-12-07T10:00:00Z",
+          spelled: {
+            nodes: [
+              { id: "n1", name: "Piston noise", says: "Atmospheric fluctuations add random phases" },
+              { id: "n2", name: "Closure phase", says: "Summing three baseline phases removes them" },
+            ],
+            letters: [{ letter: "story", from: "n1", to: "n2" }],
+            glance: "",
+            carry: [],
+          },
+        },
+      ],
+    },
+    {
       // A card waiting on the reader's answer to a question, far off screen.
       id: "askq0001",
       name: "A question waiting",
@@ -514,8 +544,9 @@ after(async () => {
   await llm.close();
 });
 
-async function open(path: string, width = 1600, height = 1000): Promise<Page> {
-  const ctx = await browser.newContext({ viewport: { width, height } });
+async function open(path: string, width = 1600, height = 1000, opts: { touch?: boolean } = {}): Promise<Page> {
+  // A phone, when asked: a touch screen, so the page sees a coarse pointer.
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(opts.touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write", "microphone"], { origin: s.url });
   // Headless Chrome has no speech service: the test speaks for the reader, and the voice is silent.
   await ctx.addInitScript(() => {
@@ -1225,6 +1256,73 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
   });
 });
 
+describe("F-TOUCH-EXPLAIN: on a touch screen, words selected by a long press are offered Explain", () => {
+  test("on a map's box and on a card, with no mouse-up: once the selection settles", async () => {
+    const p = await open("/c/omap0001", 420, 860, { touch: true });
+    try {
+      // The card in this canvas: select words the way a long press does, with no mouse involved.
+      const card = p.locator('.card-item[data-card-id="mcard"]');
+      await card.waitFor({ timeout: 8000 });
+      await card.locator(".sem-step, .sem-part, .sem-desc, p").first().evaluate((el) => {
+        const r = document.createRange();
+        const t = el.querySelector("*")?.firstChild ?? el.firstChild!;
+        r.setStart(t, 0);
+        r.setEnd(t, Math.min(6, (t.textContent ?? "").length));
+        const s = window.getSelection()!;
+        s.removeAllRanges();
+        s.addRange(r);
+      });
+      await card.locator(".descend").first().waitFor({ timeout: 3000 });
+    } finally {
+      await p.context().close();
+    }
+    const m = await open("/c/tmap0001", 420, 860, { touch: true });
+    try {
+      const says = m.locator('.sp-node[data-node="n2"] .sp-says');
+      await says.waitFor({ timeout: 8000 });
+      await says.evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const s = window.getSelection()!;
+        s.removeAllRanges();
+        s.addRange(r);
+      });
+      const btn = m.locator(".sp-explain");
+      await btn.waitFor({ timeout: 3000 });
+      assert.match(await btn.innerText(), /Explain “Summing three baseline phases/);
+    } finally {
+      await m.context().close();
+    }
+  });
+});
+
+describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
+  test("its circle, dragged to a card, asks how the two are related", async () => {
+    const p = await open("/c/tmap0001", 1800, 1000);
+    try {
+      const map = p.locator('[data-outline-id="tm1"]');
+      await map.waitFor({ timeout: 8000 });
+      // A card's look: a solid surface, not the canvas showing through.
+      assert.notEqual(await map.evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)");
+      await map.hover();
+      const port = map.locator(":scope > .port");
+      const a = (await port.boundingBox())!;
+      const b = (await p.locator('.card-item[data-card-id="tmc"]').boundingBox())!;
+      await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(b.x + 60, b.y + 60, { steps: 8 });
+      await p.mouse.up();
+      // What to ask about them, from the menu where it was dropped.
+      await p.locator(".relation-menu button").first().click();
+      const rel = await until(async () => (await state("tmap0001")).find((i) => i.kind === "card" && (i as CardItem).relates) as CardItem | undefined, 8000, "the card asking how they relate");
+      assert.deepEqual(rel.relates, ["tm1", "tmc"]);
+      assert.match(rel.subject ?? "", /Closure phase/);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-OFFSCREEN-ASK: a card waiting on your answer says so, off screen", () => {
   test("its marker says a question is waiting, with no spinner: it isn't being worked on", async () => {
     const p = await open("/c/askq0001", 1200, 800);
@@ -1340,6 +1438,8 @@ describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", 
     assert.ok(Math.abs((await box("n1")).y - (await box("n2")).y) < 2, "the two on one row");
     assert.equal(await map.locator(".sp-mark", { hasText: "vs" }).count(), 1);
     assert.equal(await map.locator(".sem-story").count(), 1, "one leads straight down to the next: a story arrow");
+    // A map is a card: a solid surface under its boxes, not the canvas showing through.
+    assert.notEqual(await map.evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)");
     // Asked again, it's the same map.
     await p.locator('.card-tools .card-map-btn.on[aria-label="Its map"]').evaluate((b: HTMLElement) => b.click());
     assert.equal((await state("chnk0001")).filter((i) => i.kind === "outline").length, 1);

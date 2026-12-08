@@ -313,6 +313,26 @@ export function Card(props: {
       selectedAll.current = false;
       return;
     }
+    offerSelection();
+  };
+  // On a touch screen a selection is a long press and its handles, with no mouse-up after: it's offered
+  // once the selection stops changing.
+  const offerRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const change = () => {
+      clearTimeout(t);
+      t = setTimeout(() => offerRef.current(), 350);
+    };
+    document.addEventListener("selectionchange", change);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("selectionchange", change);
+    };
+  }, []);
+  const offerSelection = () => {
+    if (selectedAll.current) return;
     const sel = window.getSelection();
     const text = sel ? selectedText(sel).replace(/\s+/g, " ").trim() : "";
     const el = ref.current;
@@ -323,6 +343,7 @@ export function Card(props: {
     const node = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement;
     pick(text, sel.getRangeAt(0).getBoundingClientRect(), node);
   };
+  offerRef.current = offerSelection;
 
   /** Offers to explain some words, with a button just under where they sit. */
   const pick = (text: string, r: DOMRect, node: Element | null | undefined, plain?: string) => {

@@ -1590,6 +1590,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const i = byId.get(id);
     if (i?.kind === "card") return { x: i.x, y: i.y, w: i.w, h: drawnHeight(i) };
     if (i?.kind === "image") return i.collapsed ? { x: i.x, y: i.y - 26, w: i.w, h: 22 } : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video || i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) };
+    // A map is as big as it's drawn.
+    if (i?.kind === "outline" && i.spelled) {
+      const el = document.querySelector<HTMLElement>(`[data-outline-id="${i.id}"]`);
+      return { x: i.x, y: i.y, w: el?.offsetWidth ?? i.w, h: el?.offsetHeight ?? 600 };
+    }
     return null;
   };
 
@@ -1611,8 +1616,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const finishLink = async (l: NonNullable<typeof link>, clientX: number, clientY: number) => {
     setLink(null);
     // Drop on a card, or on a slide (the image itself or its grip).
-    const target = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-card-id], [data-image-id]");
-    const toId = target?.dataset.cardId ?? target?.dataset.imageId;
+    const target = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-card-id], [data-image-id], [data-outline-id]");
+    const toId = target?.dataset.cardId ?? target?.dataset.imageId ?? target?.dataset.outlineId;
     const a = relBox(l.from);
     const b = toId ? relBox(toId) : null;
     if (!a || !b || !toId || toId === l.from) return;
@@ -3146,6 +3151,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             <OutlineView
               key={m.id}
               item={m}
+              onPortDown={viewOnly || m.under ? undefined : (e) => startLink(m.id, "right", e)}
               lit={outlineLit.get(m.id) ?? NO_LIT}
               opened={new Set(openedSteps.get(m.id)?.keys() ?? [])}
               z={rank.get(m.id)}

@@ -2,7 +2,7 @@
 // (shared/spelling.ts) and drawn with the letters and nothing else. The words are HTML, so math renders and
 // text wraps; the strokes are SVG under them. Each box is measured as drawn and the layout redone with
 // its real height. What has no letter yet (a return, a correspondence, a hole) is said in words below.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BOX_W, LINE_W, layoutSpelling, type Spelling } from "../shared/spelling.ts";
 import type { Extension } from "../shared/canvas.ts";
 import { GrowButton, Grown, type GrowRequest } from "./Grow.tsx";
@@ -82,6 +82,28 @@ export function SpellingView({
   // Words selected in a box: offer to explain them, just under where they sit.
   const onMouseUp = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest(".descend, .grow-btn")) return;
+    offer();
+  };
+  // On a touch screen a selection is a long press and its handles, with no mouse-up after: it's offered
+  // once the selection stops changing.
+  // One listener for as long as the map is here (it redraws often, which mustn't cancel the wait), calling
+  // the latest offer.
+  const offerRef = useRef<() => void>(() => {});
+  const explains = Boolean(onExplain);
+  useEffect(() => {
+    if (!explains || !window.matchMedia?.("(pointer: coarse)").matches) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const change = () => {
+      clearTimeout(t);
+      t = setTimeout(() => offerRef.current(), 350);
+    };
+    document.addEventListener("selectionchange", change);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("selectionchange", change);
+    };
+  }, [explains]);
+  const offer = () => {
     const sel = window.getSelection();
     const text = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
     const drawingEl = root.current?.querySelector<HTMLElement>(".sp-drawing");
@@ -92,6 +114,7 @@ export function SpellingView({
     const scale = box.width / drawingEl.offsetWidth || 1;
     setPicked({ text: text.slice(0, 300), context: contextOf(anchor), node: nodeOf(anchor), x: (r.left - box.left) / scale, y: (r.bottom - box.top) / scale + 6, clientY: r.top });
   };
+  offerRef.current = offer;
 
   return (
     <div className="sp-body" ref={root} onMouseUp={onExplain ? onMouseUp : undefined}>

@@ -3,7 +3,7 @@
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
@@ -1635,10 +1635,12 @@ export function explainRelation(store: CanvasStore, cardId: string) {
  */
 export async function relate(store: CanvasStore, aId: string, bId: string, at?: { x: number; y: number }, kind: RelationKind = "relates"): Promise<CardItem | null> {
   const [a, b] = await Promise.all([store.findItem(aId), store.findItem(bId)]);
-  const relatable = (i: typeof a): i is CardItem | ImageItem => i?.kind === "card" || i?.kind === "image";
+  // Cards, pictures, and maps in the shape letters (a map is a card).
+  type Relatable = CardItem | ImageItem | OutlineItem;
+  const relatable = (i: typeof a): i is Relatable => i?.kind === "card" || i?.kind === "image" || (i?.kind === "outline" && Boolean(i.spelled));
   if (!relatable(a) || !relatable(b) || a.id === b.id) return null;
-  const label = (i: CardItem | ImageItem) => (i.kind === "card" ? (i.subject ?? "this") : (i.topic ?? i.name));
-  const bottom = (i: CardItem | ImageItem) => i.y + (i.kind === "card" ? (i.h ?? (i.sem ? 900 : 300)) : i.h);
+  const label = (i: Relatable) => (i.kind === "card" ? (i.subject ?? "this") : i.kind === "outline" ? `the map of ${i.title}` : (i.topic ?? i.name));
+  const bottom = (i: Relatable) => i.y + (i.kind === "card" ? (i.h ?? (i.sem ? 900 : 300)) : i.kind === "outline" ? 900 : i.h);
   const place = at ?? { x: Math.round((a.x + a.w / 2 + b.x + b.w / 2) / 2 - CARD_WIDTH / 2), y: Math.round(Math.max(bottom(a), bottom(b)) + 80) };
   const card: CardItem = {
     kind: "card",
