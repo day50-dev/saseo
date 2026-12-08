@@ -2078,3 +2078,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .mp-part { margin: 6px 0 8px; }
 .mp-part-title { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
 .mp-part .mp-chips { margin-top: 4px; }
+
+/* A box's bookmark on a map: where it's said in the source. */
+.sp-at { font-size: 12px; margin: 1px 0 2px; display: inline-flex; align-items: center; gap: 3px; }

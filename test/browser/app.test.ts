@@ -1181,7 +1181,7 @@ describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () =
 
 describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
   test("notes part by part, then what carries it; the spelling is drawn with the letters, math as math; what has no shape yet is said", async () => {
-    llm.on(/taking notes on one part/, { notes: [{ name: "A thing it says", says: "what it says", quote: "", para: 0 }], relations: [] });
+    llm.on(/taking notes on one part/, { notes: [{ name: "What a crease pattern decides", says: "what it says", quote: "", para: 0 }], relations: [] });
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "fork", over: ["by hand", "by axioms"], why: "two ways to one shape" }], main: [{ name: "Crease patterns decide shapes", says: "Any flat shape has one" }] });
     llm.on(/You'll spell a piece of writing in a small visual language/, {
       nodes: [
@@ -1216,6 +1216,12 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     assert.ok(Math.abs(a.y - b.y) < 2 && a.y > q.y && t.y > a.y, "question, two ways side by side, then where they meet");
     assert.ok((await map.locator(".sp-strokes path").count()) >= 5, "the fork and the Y drawn");
     // Math drawn as math; the loop back, which has no shape yet, is said in words.
+    // A box from the notes has a bookmark to where it's said; it goes to the PDF.
+    const at = map.locator('.sp-node[data-node="n1"] .sp-at');
+    assert.match((await at.textContent()) ?? "", /p\. \d+/);
+    assert.equal(await map.locator('.sp-node[data-node="n2"] .sp-at').count(), 0, "no bookmark where none was found");
+    await at.click();
+    await p.locator(".doc-item.selected").waitFor({ timeout: 5000 });
     assert.equal(await map.locator('.sp-node[data-node="n1"] .katex').count(), 1);
     assert.match((await map.locator(".sp-notdrawn").textContent())!, /comes back round/);
     assert.match((await map.locator(".sp-glance").textContent())!, /forks into two ways/);

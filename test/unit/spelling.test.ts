@@ -91,7 +91,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
   const { fakeLlm } = await import("../helpers/fakeLlm.ts");
   const { spell, partsOf, drawingFaults } = await import("../../server/spelling.ts");
   const { paragraphs } = await import("../../shared/canvas.ts");
-  const long = (s: string) => Array.from({ length: 100 }, () => s).join(" ");
+  const long = (s: string) => Array.from({ length: 190 }, () => s).join(" ");
   const text = [
     "## 1 Wind",
     long("Wind drives the water across the ocean surface."),
@@ -102,6 +102,8 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
     const parts = partsOf(paragraphs(text), "Gyres");
     assert.deepEqual(parts.map((x) => x.title), ["1 Wind", "2 Currents"]);
     assert.deepEqual(partsOf(paragraphs("## A\n\nShort.\n\n## B\n\nAlso short."), "T").map((x) => x.title), ["A; B"], "small sections read together");
+    const withBack = `${text}\n\n## Appendix A Implementation details\n\n${long("Batch size and learning rate.")}\n\n## B.1 More\n\nMore.\n\n## References\n\n[1] A paper.`;
+    assert.deepEqual(partsOf(paragraphs(withBack), "Gyres").map((x) => x.title), ["1 Wind", "2 Currents"], "not the appendices or references");
   });
   test("each part's notes as they're written, then the shape, the boxes, the check", async () => {
     const llm = await fakeLlm();
@@ -137,6 +139,13 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
     } finally {
       await llm.close();
     }
+  });
+  test("each box is placed in the source: by its quote's paragraph, else by the note it came from", async () => {
+    const { placeNodes } = await import("../../server/spelling.ts");
+    const paras = ["Intro words here.", "Wind drives the water across the ocean.", "The water turns into a slow current."];
+    const sp = { nodes: [n("a", "Wind stress"), n("b", "Slow current"), n("c", "Nowhere")], letters: [], glance: "", carry: [] };
+    placeNodes(sp, { nodes: [{ id: "a", quote: "drives the water across" }, { id: "b", quote: "not in the text at all" }] }, [{ title: "", from: 0, to: 2, notes: [{ name: "Slow current", says: "", quote: "", para: 2 }], relations: [] }], paras);
+    assert.deepEqual(sp.nodes.map((x) => x.at?.para), [1, 2, undefined]);
   });
   test("the check: a box joined to nothing, a pair joined twice, a quote that isn't in the text", () => {
     const f = drawingFaults(

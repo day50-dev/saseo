@@ -3246,6 +3246,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onRemove={() => remove(m.id, "remove map")}
               onFocusCard={follow}
               onExplain={(text, context, clientY, node) => void explainOnMap(m, text, context, clientY, node)}
+              onSourceAt={(at) => {
+                // A box's bookmark: the PDF turned to its page, or the video playing from its moment.
+                const src = byId.get(m.sourceId);
+                if (src?.kind !== "image") return;
+                if (src.doc && at.page) return void (turnTo(src.id, at.page), follow(src.id));
+                if (src.video && at.t !== undefined) resume({ videoImageId: src.id, t: at.t } as NonNullable<ImageItem["moment"]>);
+              }}
               mapLit={mapLit.get(m.id)}
               onGrow={(r) => api.extend(m.id, r).then(({ ext }) => (grewStep(m.id, ext.id), refresh()), (e) => setError(`Couldn't grow that: ${e}`))}
               onUngrow={(extId) => api.unextend(m.id, extId).then(({ taken }) => (ungrewStep(m.id, extId, taken), refresh()), (e) => setError(`Couldn't take that away: ${e}`))}

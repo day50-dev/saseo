@@ -2,8 +2,8 @@
 // read (section by section, writing grounded notes as it goes, then working from the notes): each part of the
 // piece is read on its own, side by side, into a notes sheet (the things it's about, each with a short exact
 // quote, and the relations it states). The shape and the drawing come from that sheet, not from the whole text
-// at once: two readings of the sheet name the letters that carry it, then it's spelled on that skeleton. Code
-// checks the drawing (every box joined, no pair joined twice, each letter's quote really in the text), and the
+// at once: a reading of the sheet names the letters that carry it, then it's spelled on that skeleton, each box
+// with a quote that places it in the source (a bookmark: its page, or its moment in a video). Code checks the drawing (every box joined, no pair joined twice, each letter's quote really in the text), and the
 // model mends what fails, once. The same text is spelled once for everyone (data/spellings/).
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -79,12 +79,12 @@ Rules:
 - A relation no letter says is a hole: say what it is.
 
 Return JSON only:
-{"nodes":[{"id":"n1","name":"2 to 8 words","says":"at most 20 words"}], "letters":[{"letter":"...","because":"..."}], "glance":"one sentence: its shape from far back"}`;
+{"nodes":[{"id":"n1","name":"2 to 8 words","says":"at most 20 words","quote":"at most 10 words copied exactly from the notes' quotes for it"}], "letters":[{"letter":"...","because":"..."}], "glance":"one sentence: its shape from far back"}`;
 
 /** About 150,000 characters (a long paper) is read whole; past that, the opening part. */
 const MAX_TEXT = 150_000;
 /** Bumped when the way a map is made changes enough that kept maps should be made again. */
-const FORMAT = 2;
+const FORMAT = 3;
 const DIR = path.join(DATA_DIR, "spellings");
 const keyOf = (text: string) => createHash("sha1").update(`${FORMAT}\n${text}`).digest("hex");
 
@@ -107,14 +107,14 @@ const NOTES = (whole: string, part: string) => `You're taking notes on one part 
 later from the notes alone, without reading it again. The whole is "${whole}"; this part is "${part}".
 
 Note the things this part is about, at the size a reader would name them: a claim, a method, a component, a step, a
-finding, an event, a person's role, a definition. Not every sentence; for a long part, the 4 to 10 that matter.
-For each: "name" (2 to 8 words), "says" (what it says here, at most 25 plain words), "quote" (at most 15 words copied
+finding, an event, a person's role, a definition. Only the 3 to 6 that matter most; be brief.
+For each: "name" (2 to 6 words), "says" (what it says here, at most 15 plain words), "quote" (at most 10 words copied
 exactly from the text) and "para" (its paragraph number, from the [P] marks).
-Then the relations this part itself states between things, including things from elsewhere in the piece that it
-names. Each with "kind": "leads to" (causes, then, therefore) | "part of" (a part or kind of the other) |
+Then at most 4 relations this part itself states between things, including things from elsewhere in the piece that
+it names. Each with "kind": "leads to" (causes, then, therefore) | "part of" (a part or kind of the other) |
 "together make" | "alternatives" (separate ways to one end) | "set against" (opposed or contrasted, one versus the
 other: not just different, and never two things that work together) | "is" (a definition) | "example of" |
-"in order" (steps of a procedure); and "quote": the words that state it, at most 15, copied exactly.
+"in order" (steps of a procedure); and "quote": the words that state it, at most 10, copied exactly.
 Math is written in LaTeX between \\( and \\).
 Return JSON only:
 {"notes":[{"name":"...","says":"...","quote":"...","para":3}],"relations":[{"from":"name","kind":"leads to","to":"name","quote":"..."}]}`;
@@ -138,14 +138,22 @@ export interface SpellProgress {
   drawing?: string[];
 }
 
-/** The piece cut into parts to read one at a time: its sections, small ones joined, each a size read whole. */
+/** The piece cut into parts to read one at a time: its sections (not its back matter), small ones joined. */
 export function partsOf(paras: string[], title: string): { title: string; from: number; to: number }[] {
-  const secs = sectionsOf(paras, title).filter((s) => s.end >= s.start);
+  let secs = sectionsOf(paras, title).filter((s) => s.end >= s.start);
+  // The piece itself, not its back matter: from the appendices or references on, what's left is supporting
+  // detail, read for a box's explanation, not for the map. (Unless that's most of it, as in a short body.)
+  const sizeOf = (x: { start: number; end: number }) => paras.slice(x.start, x.end + 1).reduce((n, p) => n + p.length, 0);
+  const back = secs.findIndex((x) => /^(appendix|appendices|references|bibliography|acknowledg|supplementary)/i.test(x.title.trim()));
+  if (back > 0) {
+    const body = secs.slice(0, back).reduce((n, x) => n + sizeOf(x), 0);
+    if (body >= 0.4 * secs.reduce((n, x) => n + sizeOf(x), 0)) secs = secs.slice(0, back);
+  }
   const out: { title: string; from: number; to: number; size: number }[] = [];
   for (const s of secs) {
     const size = paras.slice(s.start, s.end + 1).reduce((n, p) => n + p.length, 0);
     const last = out.at(-1);
-    if (last && (last.size < 4000 || size < 1200) && last.size + size <= 9000) {
+    if (last && (last.size < 8000 || size < 1500) && last.size + size <= 12000) {
       last.to = s.end;
       last.size += size;
       if (s.title && !last.title.includes(s.title)) last.title = last.title ? `${last.title}; ${s.title}` : s.title;
@@ -261,7 +269,7 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
   if (!parts.some((x) => x.notes.length)) return null;
   const sheet = `${title}\n\n${sheetText(parts)}`;
 
-  // 2. Its shape, from the sheet: two readings; a letter both name carries it (one, if only one reading answered).
+  // 2. Its shape, from the sheet: the one or two letters that carry it.
   p.phase = "shape";
   report(true);
   const askCarry = () =>
@@ -269,12 +277,10 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
       { role: "system", content: CARRY },
       { role: "user", content: sheet },
     ]).catch(() => ({}) as Carry);
-  const tries = (await Promise.all([askCarry(), askCarry()])).filter((t) => t.carry?.length);
-  const count = new Map<string, number>();
-  for (const t of tries) for (const l of new Set((t.carry ?? []).map((x) => String(x.letter ?? "")).filter(Boolean))) count.set(l, (count.get(l) ?? 0) + 1);
-  const need = Math.min(2, tries.length);
-  const won = need ? [...count.entries()].filter(([, n]) => n >= need).map(([l]) => l) : [];
-  const carried = won.map((l) => tries.flatMap((t) => t.carry ?? []).find((x) => x.letter === l)!);
+  // One reading of the sheet: the model answers one request at a time, so a second costs minutes.
+  const tries = [await askCarry()].filter((t) => t.carry?.length);
+  const carried = (tries[0]?.carry ?? []).filter((c) => typeof c?.letter === "string").slice(0, 2);
+  const won = [...new Set(carried.map((c) => String(c.letter)))];
   p.agreed = carried.map((c) => String(c.why ?? "").trim()).filter(Boolean);
   p.done++;
 
@@ -307,7 +313,30 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
   }
   p.done++;
   report(true);
-  return cleanSpelling(raw, won);
+  const out = cleanSpelling(raw, won);
+  if (out) placeNodes(out, raw, parts, paras);
+  return out;
+}
+
+/**
+ * Where each box is said in the source: the paragraph holding its quote, or else the paragraph of the note it
+ * came from (by name). Mechanics: finding words in the text.
+ */
+export function placeNodes(s: Spelling, raw: unknown, parts: PartNotes[], paras: string[]): void {
+  const quotes = new Map<string, string>();
+  for (const n of ((raw as { nodes?: { id?: unknown; quote?: unknown }[] })?.nodes ?? [])) if (typeof n?.id === "string" && typeof n.quote === "string") quotes.set(n.id, n.quote);
+  const flatParas = paras.map(flat);
+  const notes = parts.flatMap((x) => x.notes);
+  for (const n of s.nodes) {
+    const q = flat(quotes.get(n.id) ?? "");
+    let para = q.split(" ").length >= 3 ? flatParas.findIndex((x) => x.includes(q)) : -1;
+    if (para < 0) {
+      const name = flat(n.name);
+      const note = notes.find((x) => flat(x.name) === name) ?? notes.find((x) => name.length > 3 && (flat(x.name).includes(name) || name.includes(flat(x.name))));
+      if (note && note.para >= 0 && note.para < paras.length) para = note.para;
+    }
+    if (para >= 0) n.at = { para };
+  }
 }
 
 /** Map it, for a linked page or a PDF: spelled, and kept on the map item as it goes. */
@@ -337,6 +366,12 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
       await store.update(id, { mapProgress: { ...now.mapProgress, done: p.done, of: p.of, at: new Date().toISOString(), started, phase: p.phase, parts: p.parts, agreed: p.agreed, drawing: p.drawing } });
     });
     if (!s) return void (await fail("Couldn't find its shape. Try again?"));
+    // Bookmarks: a box's paragraph to its page in a PDF, or its moment in what was said.
+    for (const n of s.nodes) {
+      if (!n.at) continue;
+      if (pdf) n.at.page = pdf.pageOf[n.at.para] || pdf.pageOf.slice(0, n.at.para).filter(Boolean).at(-1) || 1;
+      if (said) n.at.t = said[n.at.para]?.at;
+    }
     await keep(text, s);
     await store.update(id, { spelled: s, outlineState: "done", outlineError: undefined, mapProgress: undefined });
   } catch (err) {

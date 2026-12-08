@@ -9,6 +9,7 @@ import { GrowButton, Grown, type GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
 const GROWN_W = 380;
+const clockOf = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const estimate = (text: string, perLine: number, lineH: number) => Math.ceil(Math.max(1, text.length) / perLine) * lineH;
 
 /**
@@ -25,6 +26,7 @@ export function SpellingView({
   onUngrow,
   onShow,
   onPortDown,
+  onSourceAt,
 }: {
   spelling: Spelling;
   /** Shapes grown from its boxes, as on a card. */
@@ -39,6 +41,8 @@ export function SpellingView({
   onShow?: (cardId: string) => void;
   /** A box is a card too: its circle, dragged to another box, a card or a picture, asks how they're related. */
   onPortDown?: (node: string, e: React.PointerEvent) => void;
+  /** A box's bookmark: where it's said in the source (its page, or its moment), to go and look. */
+  onSourceAt?: (at: { para: number; page?: number; t?: number }) => void;
 }) {
   const [picked, setPicked] = useState<{ text: string; context: string; node?: string; x: number; y: number; clientY: number } | null>(null);
   const byId = useMemo(() => new Map(spelling.nodes.map((n) => [n.id, n])), [spelling]);
@@ -147,6 +151,17 @@ export function SpellingView({
               {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(n.id, e)} />}
               {n.when && <div className="sp-when">{n.when}</div>}
               <div className="sp-name">{withMath(node.name)}</div>
+              {onSourceAt && node.at && (node.at.page !== undefined || node.at.t !== undefined) && (
+                <button
+                  type="button"
+                  className="link sp-at"
+                  title={node.at.page !== undefined ? `Where it's said: page ${node.at.page} of the PDF` : "Where it's said in the video: play from here"}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => onSourceAt(node.at!)}
+                >
+                  <i className="bi bi-bookmark" aria-hidden /> {node.at.page !== undefined ? `p. ${node.at.page}` : clockOf(node.at.t!)}
+                </button>
+              )}
               {node.says && <div className="sp-says">{withMath(node.says)}</div>}
               {lit?.[n.id]?.length && onFocusCard ? (
                 <button type="button" className="link sp-cards" title="Go to the card you have from this box" onClick={() => onFocusCard(lit[n.id][0])}>

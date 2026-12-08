@@ -49,6 +49,8 @@ export function OutlineView(props: {
   onFocusCard: (id: string) => void;
   /** A card explaining words on the map (selected, or a whole box from its +), with their box as context. */
   onExplain?: (text: string, context: string, clientY: number, node?: string) => void;
+  /** Goes to where a box is said in the source: the PDF at its page, or the video at its moment. */
+  onSourceAt?: (at: { para: number; page?: number; t?: number }) => void;
   /** A map's boxes your cards came from: box, the cards. */
   mapLit?: Record<string, string[]>;
   /** A map is a card: its boxes grow shapes as a card's pieces do. */
@@ -196,7 +198,7 @@ export function OutlineView(props: {
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
         </p>
       )}
-      {item.spelled && <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} onPortDown={props.onNodePortDown} />}
+      {item.spelled && <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} onPortDown={props.onNodePortDown} onSourceAt={props.onSourceAt} />}
       {item.spelled && props.onPortDown && (
         <div className="port port-right" title="Drag to a card, a picture or another map to ask how they are related" onPointerDown={props.onPortDown} />
       )}

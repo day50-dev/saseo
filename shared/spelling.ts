@@ -7,6 +7,8 @@ export interface SpellNode {
   id: string;
   name: string;
   says: string;
+  /** Where in the source it's said, to go and look: its paragraph, and the page (a PDF) or the moment (a video). */
+  at?: { para: number; page?: number; t?: number };
 }
 
 export type Letter =
