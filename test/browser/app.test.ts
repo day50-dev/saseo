@@ -2762,7 +2762,7 @@ describe("F-VIDEO-BAR: a video's map is an icon in its own bar", () => {
       assert.equal(await map.getAttribute("aria-label"), "Map it");
       assert.equal(await map.locator("i.bi-diagram-3").count(), 1, "the same icon as the PDF's");
       assert.equal(await p.locator(".map-it-btn").count(), 0, "no button under the video");
-      assert.equal(await p.locator(".video-stop i.bi-pause-fill").count(), 1, "the stop button's pause is an icon, not an emoji");
+      assert.equal(await p.locator(".video-stop i.bi-chat-left-text").count(), 1, "Stop here and ask shows a speech bubble: what it does, not a pause");
     } finally {
       await p.context().close();
     }

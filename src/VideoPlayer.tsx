@@ -93,7 +93,7 @@ export function VideoPlayer({
             </>
           ) : (
             <>
-              <i className="bi bi-pause-fill" aria-hidden /> Stop here and ask
+              <i className="bi bi-chat-left-text" aria-hidden /> Stop here and ask
             </>
           )}
         </button>
