@@ -1918,9 +1918,9 @@ describe("F-CAMERA: the live camera on the canvas", () => {
     await cam.waitFor();
     await p.waitForFunction(() => (document.querySelector(".camera-item video.camera-live") as HTMLVideoElement | null)?.videoWidth! > 0);
     // The same bar as a YouTube video's.
-    assert.equal(await cam.locator(".video-bar .video-stop").innerText(), "⏸ Stop here and ask");
+    assert.equal(await cam.locator(".video-bar .video-stop i.bi-chat-left-text").count(), 1, "the same speech-bubble icon as a video's");
     // Snap: a photo beside it, selected, ready to box.
-    await cam.getByRole("button", { name: "⏸ Stop here and ask" }).click();
+    await cam.getByRole("button", { name: "Stop here and ask" }).click();
     await until(async () => (await state("camr0001")).some((i) => i.kind === "image" && !i.camera), 10000, "the snapped photo");
     const items = await state("camr0001");
     const camera = items.find((i) => i.kind === "image" && i.camera)!;
@@ -2763,6 +2763,8 @@ describe("F-VIDEO-BAR: a video's map is an icon in its own bar", () => {
       assert.equal(await map.locator("i.bi-diagram-3").count(), 1, "the same icon as the PDF's");
       assert.equal(await p.locator(".map-it-btn").count(), 0, "no button under the video");
       assert.equal(await p.locator(".video-stop i.bi-chat-left-text").count(), 1, "Stop here and ask shows a speech bubble: what it does, not a pause");
+      assert.equal((await p.locator(".video-stop").innerText()).trim(), "", "an icon like the map's beside it, no words");
+      assert.equal(await p.locator(".video-stop").getAttribute("aria-label"), "Stop here and ask");
     } finally {
       await p.context().close();
     }

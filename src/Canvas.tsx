@@ -4309,8 +4309,8 @@ const MENU_ICONS: Record<string, ReactNode> = {
   grid: <path d="M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z" />,
 };
 /**
- * Adding by email: the address, the subject that names this canvas, and a way to start the email. The
- * librarian reads what they write, so they can say where it goes ("to the right of the lecture").
+ * Adding by email: the address, this canvas's id, and a way to start the email (its subject names the
+ * canvas). The librarian reads what they write, so they can say where it goes ("to the right of the lecture").
  */
 function MailIn({ address, canvasId, onClose }: { address: string; canvasId: string; onClose: () => void }) {
   const subject = `Add to canvas ${canvasId}`;
@@ -4325,19 +4325,14 @@ function MailIn({ address, canvasId, onClose }: { address: string; canvasId: str
           </button>
         </div>
         <p>
-          Email a PDF, a picture or a link to <b className="mail-in-address">{address}</b> with this subject, and it lands on this canvas:
+          Share anything with <b className="mail-in-address">{address}</b> to get it on the canvas. This canvas's id is
         </p>
         <p className="mail-in-subject">
-          <code>{subject}</code>
-          <button
-            type="button"
-            className="link small"
-            onClick={() => void navigator.clipboard?.writeText(subject).then(() => setCopied(true))}
-          >
+          <code>{canvasId}</code>
+          <button type="button" className="link small" onClick={() => void navigator.clipboard?.writeText(canvasId).then(() => setCopied(true))}>
             {copied ? "Copied" : "Copy"}
           </button>
         </p>
-        <p className="muted small">Say where you want it, like "to the right of the lecture", and anything you write about it is kept as a note beside it.</p>
         <a className="mail-in-write" href={`mailto:${address}?subject=${encodeURIComponent(subject)}`}>
           Write the email
         </a>

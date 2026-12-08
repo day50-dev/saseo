@@ -1,5 +1,5 @@
 // A live camera on the canvas, built like the YouTube player so there's one thing to learn: the
-// picture, and under it the same "Stop here and ask" bar. Stopping snaps the frame into a photo
+// picture, and under it the same Stop here and ask bar (its speech-bubble icon). Stopping snaps the frame into a photo
 // beside it, to box what you want explained. It resizes like a video, and Flip switches cameras
 // (front and back on a phone). Whoever opens the canvas sees their own camera here.
 import { useEffect, useRef, useState } from "react";
@@ -169,14 +169,8 @@ export function CameraView({
         )}
       </div>
       <div className="video-bar" style={{ height: STOP_BAR }}>
-        <button type="button" className="video-stop" disabled={(!on && !remote) || busy} onClick={snap} title="Snap this frame onto the canvas, to box what you want explained">
-          {busy ? (
-            <>
-              <span className="spinner" /> Snapping the frame…
-            </>
-          ) : (
-            "⏸ Stop here and ask"
-          )}
+        <button type="button" className="video-stop doc-icon" disabled={(!on && !remote) || busy} onClick={snap} title="Stop here and ask: snap this frame onto the canvas, to box what you want explained" aria-label="Stop here and ask">
+          {busy ? <span className="spinner" /> : <i className="bi bi-chat-left-text" aria-hidden />}
         </button>
         <button type="button" className="secondary camera-flip" disabled={!on} onClick={flip} title={cameras > 1 ? "Switch to the other camera" : "Switch cameras (this device may have only one)"}>
           ⟲ Flip
@@ -186,7 +180,7 @@ export function CameraView({
             Turn off
           </button>
         )}
-        <span className="muted small">Then box anything in the frame.</span>
+        <span className="muted small">{busy ? "Snapping the frame…" : "Stop, then box anything in the frame."}</span>
       </div>
       <div className="video-resize" title="Drag to make this bigger or smaller" onPointerDown={onResize} />
       <div className="video-resize-grip" title="Drag to make this bigger or smaller" onPointerDown={onResize} />
