@@ -2359,7 +2359,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     ? []
     : [
         ...expected.map((p) => ({ key: p.key, id: null as string | null, x: p.x, y: p.y, label: p.label || (p.text ? "a moment" : "the box you drew") })),
-        ...visibleCards.filter(isPending).map((c) => ({ key: c.id, id: c.id as string | null, x: c.x, y: c.y, label: c.selection ?? c.subject ?? "a new card" })),
+        // A card waiting on the reader's answer isn't being worked on: it says so, without a spinner.
+        ...visibleCards.filter(isPending).map((c) => ({ key: c.id, id: c.id as string | null, x: c.x, y: c.y, label: c.selection ?? c.subject ?? "a new card", asking: c.stage === "asking" })),
         // A card still being written has its own marker above; it gets this one when it's done.
         ...arrived.flatMap((id) => {
           const i = byId.get(id);
@@ -2367,7 +2368,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           if (!i || !b || (i.kind === "card" && isPending(i)) || seenArrivals.includes(id)) return [];
           return [{ key: `new-${id}`, id: id as string | null, x: b.x, y: b.y, w: b.w, h: b.h, label: arrivalLabel(i), arrival: true }];
         }),
-      ].flatMap((w: { key: string; id: string | null; x: number; y: number; w?: number; h?: number; label: string; arrival?: boolean }) => {
+      ].flatMap((w: { key: string; id: string | null; x: number; y: number; w?: number; h?: number; label: string; arrival?: boolean; asking?: boolean }) => {
         const sx = w.x * view.scale + view.x;
         const sy = w.y * view.scale + view.y;
         const ex = sx + (w.w ?? CARD_WIDTH) * view.scale;
@@ -2965,7 +2966,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <button
             key={w.key}
             type="button"
-            className={w.arrival ? "offscreen arrival" : "offscreen"}
+            className={w.arrival ? "offscreen arrival" : w.asking ? "offscreen asking" : "offscreen"}
             style={w.style}
             title="Show it"
             onPointerDown={(e) => e.stopPropagation()}
@@ -2983,6 +2984,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {w.arrival ? (
               <span className="offscreen-words">
                 {w.dir} {withMath(w.label)}
+              </span>
+            ) : w.asking ? (
+              <span className="offscreen-words">
+                {w.dir} A question for you about “{withMath(w.label)}”
               </span>
             ) : (
               <>
@@ -3347,7 +3352,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   >
                     ↩ p.{img.pdf.page}
                   </button>{" "}
-                  {withMath(img.pdf.title)}
+                  <span className="image-name" title={img.pdf.title}>
+                    {withMath(img.pdf.title)}
+                  </span>
                 </>
               ) : img.pdf ? (
                 <a href={`${img.pdf.url}#page=${img.pdf.page}`} target="_blank" rel="noreferrer" title={img.pdf.title} onPointerDown={(e) => e.stopPropagation()}>
@@ -3363,11 +3370,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <button type="button" className="resume-btn" title="Back to the video, playing from this moment" onClick={() => resume(img.moment!)}>
                     ▶ {clock(img.moment.t)}
                   </button>{" "}
-                  {withMath(img.moment.title)}
+                  <span className="image-name" title={img.moment.title}>
+                    {withMath(img.moment.title)}
+                  </span>
                 </>
               ) : img.video && img.video.videoId.startsWith("saseo-") ? (
                 // Saseo's own: there's no YouTube page to go to.
-                <span>▶ {img.video.title}</span>
+                <span className="image-name" title={img.video.title}>▶ {img.video.title}</span>
               ) : img.video ? (
                 <a href={`https://www.youtube.com/watch?v=${img.video.videoId}`} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()}>
                   ▶ {img.video.title}

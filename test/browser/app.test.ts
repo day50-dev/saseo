@@ -417,10 +417,24 @@ explained("op2", "Another paper", 1200, 0, {
       items: [{ kind: "image", id: "ov1", asset: "poster.jpg", name: "Understanding a term", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "saseo-tst01", title: "Understanding a term", channel: "Saseo", duration: 60, embeddable: false, hosted: "ready" } }],
     },
     {
+      // A card waiting on the reader's answer to a question, far off screen.
+      id: "askq0001",
+      name: "A question waiting",
+      items: [
+        explained("aq0", "Closure phase", 0, 0),
+        explained("aq1", "complex visibility", 0, 6000, { stage: "asking", selection: "complex visibility", parentId: "aq0", clarify: { question: "Have you met complex numbers before?", options: ["Yes", "No"] } }),
+      ],
+    },
+    {
       // A photo with a phone's long file name, narrow on the canvas.
       id: "lnam0001",
       name: "Long name",
-      items: [{ kind: "image", id: "ln1", asset: "poster.jpg", name: "f65cd634-b67c-4d78-9bb0-7d8128cf2964-1_all_35252.jpg", x: 0, y: 40, w: 300, h: 400, naturalW: 300, naturalH: 400 }],
+      items: [
+        { kind: "image", id: "ln1", asset: "poster.jpg", name: "f65cd634-b67c-4d78-9bb0-7d8128cf2964-1_all_35252.jpg", x: 0, y: 40, w: 300, h: 400, naturalW: 300, naturalH: 400 },
+        // A page taken out of a PDF with a long title: its header is "↩ p.1" and the title.
+        { kind: "image", id: "lndoc", x: 1000, y: 40, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Paper", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/q.pdf", title: "arXiv 2610.06786: Quantum-optimized phase closure for robust interferometric imaging" } },
+        { kind: "image", id: "ln2", x: 400, y: 40, w: 300, h: 388, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "page 1", pdf: { asset: "0123456789abcde0.pdf", page: 1, pages: 3, url: "https://example.org/q.pdf", title: "arXiv 2610.06786: Quantum-optimized phase closure for robust interferometric imaging", doc: "lndoc" } },
+      ],
     },
     {
       // A map halfway made: two readings in, with what they've found (F-MAP-PROGRESS).
@@ -1211,17 +1225,36 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
   });
 });
 
+describe("F-OFFSCREEN-ASK: a card waiting on your answer says so, off screen", () => {
+  test("its marker says a question is waiting, with no spinner: it isn't being worked on", async () => {
+    const p = await open("/c/askq0001", 1200, 800);
+    try {
+      const m = p.locator(".offscreen.asking");
+      await m.waitFor({ timeout: 8000 });
+      assert.match(await m.innerText(), /↓ A question for you about “complex visibility”/);
+      assert.equal(await m.locator(".spinner").count(), 0);
+      assert.equal(await p.locator(".offscreen", { hasText: "Explaining" }).count(), 0);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-IMAGE-HEAD: a picture's header keeps its buttons in reach", () => {
-  test("a long file name shortens with an ellipsis; turn and remove stay inside the header", async () => {
+  test("a long file name, or a taken-out page's long title, shortens with an ellipsis; turn and remove stay inside the header", async () => {
     const p = await open("/c/lnam0001", 1200, 800);
     try {
-      const grip = p.locator('.image-grip[data-image-id="ln1"]');
-      await grip.waitFor();
-      const g = (await grip.boundingBox())!;
-      for (const sel of [".image-close", ".image-turn"]) {
-        const b = (await grip.locator(sel).boundingBox())!;
-        assert.ok(b.x >= g.x && b.x + b.width <= g.x + g.width + 1, `${sel} is inside the header, not pushed past it`);
+      for (const id of ["ln1", "ln2"]) {
+        const grip = p.locator(`.image-grip[data-image-id="${id}"]`);
+        await grip.waitFor();
+        const g = (await grip.boundingBox())!;
+        for (const sel of [".image-close", ".image-turn"]) {
+          const b = (await grip.locator(sel).boundingBox())!;
+          assert.ok(b.x >= g.x && b.x + b.width <= g.x + g.width + 1, `${id}: ${sel} is inside the header, not pushed past it`);
+        }
       }
+      assert.ok(await p.locator('.image-grip[data-image-id="ln2"] .image-name').evaluate((e) => e.scrollWidth > e.clientWidth), "a taken-out page's title is cut short too");
+      const grip = p.locator('.image-grip[data-image-id="ln1"]');
       const name = grip.locator(".image-name");
       assert.ok(await name.evaluate((e) => e.scrollWidth > e.clientWidth), "the name is cut short");
       assert.equal(await name.getAttribute("title"), "f65cd634-b67c-4d78-9bb0-7d8128cf2964-1_all_35252.jpg", "the whole name on hover");
