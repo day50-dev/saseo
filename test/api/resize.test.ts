@@ -58,13 +58,14 @@ describe("F-VIDEO-SIZE: videos, PDFs and pages taken out of them can be resized"
     await s.api("POST", `${C}/move`, { moves: [{ id: "pdf", x: 0, y: 2000, w: 100 }] });
     assert.equal((await item("pdf")).w, 480, "wide enough for its pager");
   });
-  test("a page taken out of a PDF can be resized, and the boxes on it are scaled with it", async () => {
+  test("a page taken out of a PDF can be resized, and the boxes on it keep their place on the page", async () => {
     assert.equal((await s.api("POST", `${C}/move`, { moves: [{ id: "pg", x: 0, y: 4000, w: 900 }] })).status, 200);
     const p = await item("pg");
     assert.equal(p.w, 900);
     assert.equal(p.h, 1164);
     const r = ((await s.api("GET", C)).body as CanvasState).items.find((i) => i.id === "rg") as unknown as { rect: { x: number; y: number; w: number; h: number } };
-    assert.deepEqual(r.rect, { x: 90, y: 150, w: 450, h: 120 });
+    // In the page's natural pixels: the same numbers, drawn larger with the page.
+    assert.deepEqual(r.rect, { x: 60, y: 100, w: 300, h: 80 });
   });
   test("a picture's width can't be set", async () => {
     const r = await s.api("POST", `${C}/move`, { moves: [{ id: "pic", x: 0, y: 1000, w: 800 }] });

@@ -93,7 +93,7 @@ export function resizeBounds(item: { kind: string; video?: unknown; doc?: unknow
   if (item.kind !== "image") return null;
   if (item.video || item.camera) return { min: VIDEO_MIN_WIDTH, max: VIDEO_MAX_WIDTH };
   if (item.doc) return { min: DOC_MIN_WIDTH, max: DOC_MAX_WIDTH };
-  // A page taken out of a PDF: its boxes are scaled with it.
+  // A page taken out of a PDF (its boxes are in its natural pixels, so they follow it).
   if (item.pdf) return { min: PAGE_MIN_WIDTH, max: DOC_MAX_WIDTH };
   return null;
 }

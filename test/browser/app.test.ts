@@ -1428,7 +1428,7 @@ describe("F-PDF-WHEEL: the wheel over a PDF always moves the canvas, never its p
 });
 
 describe("F-PDF-BOX: shift-drag on a PDF's page boxes part of it, explained on the page taken out", () => {
-  test("the box takes the page out and puts the box on it", async () => {
+  test("the box takes the page out and puts the box on it, and it stays on the same part of the page when the page is resized", async () => {
     const p = await open("/c/pexp0001", 1400, 1000);
     try {
       const sheet = p.locator('.doc-item[data-image-id="edoc"] .doc-sheet');
@@ -1444,6 +1444,40 @@ describe("F-PDF-BOX: shift-drag on a PDF's page boxes part of it, explained on t
       await p.keyboard.up("Shift");
       await until(async () => ((await pages()) > before ? true : undefined), 15000, "the page taken out");
       await until(async () => ((await p.locator(".region").count()) > 0 ? true : undefined), 15000, "a box on it");
+      // The page found room of its own: it overlaps no card, map, note or other picture.
+      const clash = await p.evaluate(() => {
+        const page = [...document.querySelectorAll<HTMLElement>("img.source-image")].at(-1)!.getBoundingClientRect();
+        return [...document.querySelectorAll<HTMLElement>(".card-item, .outline-item, .note-item, .doc-item, img.source-image")]
+          .filter((el) => el.getBoundingClientRect() !== page)
+          .map((el) => ({ el, b: el.getBoundingClientRect() }))
+          .filter(({ b }) => !(b.left === page.left && b.top === page.top) && b.left < page.right && page.left < b.right && b.top < page.bottom && page.top < b.bottom)
+          .map(({ el }) => el.className);
+      });
+      assert.deepEqual(clash, [], "the page sits in empty space");
+      // Resized from its corner grip, the box stays on the same part of the page.
+      // Zoomed out so the whole page, and its grip, is on screen.
+      await p.mouse.move(700, 500);
+      await p.keyboard.down("Control");
+      for (let i = 0; i < 4; i++) await p.mouse.wheel(0, 200);
+      await p.keyboard.up("Control");
+      await p.waitForTimeout(400);
+      const pageImg = p.locator("img.source-image").last();
+      const where = async () => {
+        const i = (await pageImg.boundingBox())!;
+        const r = (await p.locator(".region").first().boundingBox())!;
+        return { x: (r.x - i.x) / i.width, y: (r.y - i.y) / i.height, w: r.width / i.width, i };
+      };
+      const was = await where();
+      const grip = p.locator(".page-resize .video-resize-grip").last();
+      const gb = (await grip.boundingBox())!;
+      await p.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(gb.x + 200, gb.y + 100, { steps: 8 });
+      await p.mouse.up();
+      await until(async () => ((await where()).i.width > was.i.width + 50 ? true : undefined), 8000, "the page wider");
+      await p.waitForTimeout(800);
+      const now = await where();
+      assert.ok(Math.abs(now.x - was.x) < 0.01 && Math.abs(now.y - was.y) < 0.01 && Math.abs(now.w - was.w) < 0.01, `the box stays put on the page: ${JSON.stringify({ was, now })}`);
     } finally {
       await p.context().close();
     }

@@ -6,7 +6,7 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -1895,10 +1895,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     await explainArea(out, { x0: out.x + at.x0 * out.w - 4, y0: out.y + at.y0 * out.h - 4, x1: out.x + at.x1 * out.w + 4, y1: out.y + at.y1 * out.h + 4 }, text);
   };
   const takePage = async (doc: ImageItem, n: number): Promise<ImageItem | undefined> => {
-    const x = doc.x + doc.w + GAP;
+    // Beside the PDF, below the pages already taken from it, wherever there's room for a whole page:
+    // never on top of a card or anything else.
     let below = doc.y;
     for (const m of images) if (m.pdf?.doc === doc.id) below = Math.max(below, m.y + m.h + STACK_GAP * 2);
-    const y = slotY(x, below);
+    const tall = Math.round((PAGE_WIDTH * (doc.naturalH || 1584)) / (doc.naturalW || 1224)) + 40;
+    const { x, y } = freeSpot([...taken, ...promised.current], { x: doc.x + doc.w + GAP, y: below, w: PAGE_WIDTH, h: tall });
     const done = expect({ x, y, label: "", text: `Taking out page ${n}…` });
     try {
       const res = await api.takePage(doc.id, n, x, y);
