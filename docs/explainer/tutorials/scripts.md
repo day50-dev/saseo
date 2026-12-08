@@ -144,7 +144,7 @@ Zotero" on a source]
 
 **Said:** Understanding a moment in a lecture.
 In a recorded lecture, the slide that loses you is gone a second later.
-Put the lecture on the canvas and play it. When something loses you, press Stop here and ask. The
+Put the lecture on the canvas and play it. When something loses you, press the speech bubble under the video: Stop here and ask. The
 frame stays on the canvas, with what was being said at that moment. Draw a box around the part of
 the slide you don't follow, and it's explained in the context of that lecture.
 Try it: this tutorial is a video like any other. Play it again, press Stop here and ask, and draw a box on the frame.
@@ -154,16 +154,19 @@ formula; the card]
 
 ---
 
-### Spare: Finding your way around a paper (about 45 s)
+### Spare: Finding your way around a paper (about 38 s)
 
 **Said:** Finding your way around a paper.
-A long paper is a wall of headings: you can't see where the main result is or what proves what.
-Give Saseo the PDF and it reads all of it. It lays the paper out as an outline: sections, the
-theorems and lemmas in each with a few plain words about what each says, and each proof beside what
-it proves. Open any part to read it, reshaped into steps, parts and facts.
-Try it: press Add, and give it a PDF of a paper you're reading.
+A long paper is a wall of headings: you can't see where the main result is, or what leads to what.
+Give Sahso the PDF, and press the map icon under it.
+It reads the whole paper and draws its shape: what leads to what, what's set against what, and what each part is made of.
+The map works like a card. Select words in a box to have them explained, or press a box's plus to go further.
+Try it: press Add, give it a PDF of a paper you're reading, and press the map icon.
 
-**On screen:** [a PDF dropped on the canvas; the outline; opening a section; a theorem with its proof]
+**On screen:** [paging the PDF; its map icon pressed; the paper's map in shapes; the cursor on an arrow and on vs;
+words in a box selected and explained; a box's plus opening its palette]
+
+Rewritten 2026-12-07: Map it now draws the paper in the shape letters; the old outline is gone.
 
 ---
 

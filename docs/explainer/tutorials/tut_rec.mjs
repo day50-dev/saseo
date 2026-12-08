@@ -737,56 +737,89 @@ scenes["t10-lecture"] = async (page, mark) => {
 };
 
 
-// 11. Finding your way around a paper: the PDF, its reading as an outline, a section and a theorem opened.
+// 11. Finding your way around a paper: the PDF, its map icon, the paper drawn in shapes, a box's words explained.
+// CID: a canvas with just the PDF and its reading (its old map hidden: the map is made again on camera, from the cache).
 scenes["t11-paper"] = async (page, mark) => {
-  await open(page, 60);
+  const its0 = await items();
+  const oldMaps = its0.filter((i) => i.kind === "outline" && !i.hidden).map((i) => i.id);
+  if (oldMaps.length) await call("post", `/api/canvases/${CID}/hide`, { ids: oldMaps });
+  await open(page, 70);
   const its = await items();
   const pdf = its.find((i) => i.kind === "image" && i.doc && !i.hidden);
-  const rd = its.find((i) => i.kind === "card" && !i.hidden && i.origin?.doc);
-  log("pdf", pdf?.id, "reading", rd?.id);
-  const rsel = card(rd.id);
-  // The PDF on the left, its reading beside it.
-  await bring(page, `[data-image-id="${pdf.id}"], [data-doc-id="${pdf.id}"], .doc-item`, 60, 90, 10, 0, 0).catch(async () => bring(page, rsel, 900, 90, 10, 0, 0));
-  await sleep(2000);
+  const doc = `[data-image-id="${pdf.id}"]`;
+  await bring(page, doc, 140, 100, 10, 0, 0);
+  await sleep(2500);
   mark("start");
-  await sleep(3500);
-  await bring(page, rsel, 260, 90, 1800, 0, 0);
+  // The wall of headings: paging the PDF.
+  await sleep(1500);
+  await clickOn(page, `${doc} .doc-turn >> nth=1`, 1000);
+  await sleep(1300);
+  await page.mouse.click(cur.x, cur.y);
+  await sleep(1300);
+  await clickOn(page, `${doc} .doc-turn >> nth=0`, 700);
+  await sleep(500);
+  await page.mouse.click(cur.x, cur.y);
+  await sleep(800);
+  mark("paged");
+  // The map icon under it.
+  await over(page, `${doc} .doc-map`, 900);
+  await sleep(900);
+  await page.mouse.click(cur.x, cur.y);
+  mark("map");
+  await page.locator(".outline-item .sp-node").first().waitFor({ timeout: 300000 });
+  await sleep(600);
+  await cursor(page, 1800, 1000, 600);
+  await bring(page, ".outline-item.spelled-map", 120, 90, 1800, 0, 0);
   await sleep(1200);
-  mark("reading");
-  const shapes = page.locator(`${rsel} button:text-is("Shapes")`);
-  if (await shapes.count()) await clickOn(page, `${rsel} button:text-is("Shapes")`, 800);
-  const ol = `${rsel} .ol`;
-  await page.locator(ol).first().waitFor({ timeout: 30000 });
-  await sleep(1500);
-  await zoomTo(page, { x: 260, y: 90 }, 85, 900);
-  await sleep(1500);
-  mark("outline");
-  await sleep(3000);
-  // The first section starts open: closed, the whole outline shows.
-  await clickOn(page, `${ol} >> :scope > .ol-sec >> nth=0 >> :scope > summary`, 900, 0.15, 0.5);
-  mark("closed");
+  mark("drawn");
+  // Its shape: an arrow, the two set against each other, a box.
+  const nodes = page.locator(".outline-item.spelled-map .sp-node");
+  const n0 = await nodes.nth(0).boundingBox();
+  await cursor(page, n0.x + n0.width / 2, n0.y + n0.height + 30, 1100);
+  await sleep(1800);
+  const vs = page.locator(".outline-item.spelled-map .sp-mark", { hasText: "vs" }).first();
+  if (await vs.count()) { const v = await vs.boundingBox(); await cursor(page, v.x + v.width / 2, v.y + v.height + 14, 1100); await sleep(1800); }
+  mark("shape");
+  // A box's words, explained.
+  const target = await page.evaluate(() => {
+    const el = [...document.querySelectorAll(".outline-item.spelled-map .sp-node .sp-says")].find((e) => /\w{6,}/.test(e.textContent ?? ""));
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let t;
+    while ((t = walk.nextNode())) {
+      const m = /[A-Za-z][A-Za-z-]{5,} [a-z]{3,}/.exec(t.textContent);
+      if (m) {
+        const r = document.createRange();
+        r.setStart(t, m.index); r.setEnd(t, m.index + 1);
+        const a = r.getBoundingClientRect();
+        r.setStart(t, m.index + m[0].length - 1); r.setEnd(t, m.index + m[0].length);
+        const b = r.getBoundingClientRect();
+        return { x0: a.left + 1, y: a.top + a.height / 2, x1: b.right - 1, words: m[0] };
+      }
+    }
+  });
+  log("selecting", target.words);
+  await cursor(page, target.x0, target.y, 1000);
+  await sleep(300);
+  await drag(page, { x: target.x1, y: target.y }, 800);
+  await sleep(700);
+  mark("selected");
+  await clickOn(page, ".sp-explain", 900);
+  mark("explain");
+  await cursor(page, 1800, 1000, 700);
+  await sleep(2500);
+  // A box's plus.
+  const n2 = nodes.nth(2);
+  const b2 = await n2.boundingBox();
+  await cursor(page, b2.x + b2.width / 2, b2.y + b2.height / 2, 900);
+  await sleep(600);
+  const plus = await n2.locator(".grow-btn").boundingBox();
+  await cursor(page, plus.x + plus.width / 2, plus.y + plus.height / 2, 700);
+  await sleep(300);
+  await page.mouse.click(plus.x + plus.width / 2, plus.y + plus.height / 2);
+  mark("plus");
   await sleep(3500);
-  // A section with theorems in it, opened, then its first theorem, with its proof.
-  const n = await page.locator(`${ol} > .ol-sec`).count();
-  let k = 1;
-  // Closed sections aren't built yet: their summary's count says what's inside.
-  for (; k < n; k++) if (/statement/.test((await page.locator(`${ol} > .ol-sec >> nth=${k}`).locator(":scope > summary").innerText()) ?? "")) break;
-  if (k >= n) k = 1;
-  log("section", k, "of", n);
-  const sec = `${ol} > .ol-sec >> nth=${k}`;
-  const sb = await box(page, `${sec} >> :scope > summary`);
-  if (sb.y > 700) await glide(page, { x: 960, y: sb.y }, { x: 960, y: 260 }, 1500);
-  await sleep(600);
-  await clickOn(page, `${sec} >> :scope > summary`, 900, 0.15, 0.5);
-  mark("section");
-  await sleep(3000);
-  const st = `${sec} >> .ol-stmt >> nth=0`;
-  const stb = await box(page, `${st} >> :scope > summary`);
-  if (stb.y > 800) await glide(page, { x: 960, y: stb.y }, { x: 960, y: 320 }, 1500);
-  await sleep(600);
-  await clickOn(page, `${st} >> :scope > summary`, 900, 0.15, 0.5);
-  mark("statement");
-  await sleep(5000);
+  await page.keyboard.press("Escape");
+  await sleep(1500);
   mark("end");
 };
 

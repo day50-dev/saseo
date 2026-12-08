@@ -369,7 +369,7 @@
  {
   "id": "t10_04",
   "voice": "oxford",
-  "text": "When something loses you, press Stop here and ask.",
+  "text": "When something loses you, press the speech bubble under the video: Stop here and ask.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -387,13 +387,13 @@
  {
   "id": "t10_07",
   "voice": "oxford",
-  "text": "Try it: this tutorial is a video like any other. Play it again, press Stop here and ask, and draw a box on the frame.",
+  "text": "Try it: this tutorial is a video like any other. Play it again, press the speech bubble, and draw a box on the frame.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
   "id": "t10_08",
   "voice": "oxford",
-  "text": "Press Stop here and ask, right now, and draw a box around something in the frame.",
+  "text": "Press the speech bubble, Stop here and ask, right now, and draw a box around something in the frame.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -405,31 +405,31 @@
  {
   "id": "t11_02",
   "voice": "oxford",
-  "text": "A long paper is a wall of headings: you can't see where the main result is or what proves what.",
+  "text": "A long paper is a wall of headings: you can't see where the main result is, or what leads to what.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
   "id": "t11_03",
   "voice": "oxford",
-  "text": "Give Sahso the PDF and it reads all of it.",
+  "text": "Give Sahso the PDF, and press the map icon under it.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
   "id": "t11_04",
   "voice": "oxford",
-  "text": "It lays the paper out as an outline: sections, the theorems and lemmas in each with a few plain words about what each says, and each proof beside what it proves.",
+  "text": "It reads the whole paper and draws its shape: what leads to what, what's set against what, and what each part is made of.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
   "id": "t11_05",
   "voice": "oxford",
-  "text": "Open any part to read it, reshaped into steps, parts and facts.",
+  "text": "The map works like a card. Select words in a box to have them explained, or press a box's plus to go further.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
   "id": "t11_06",
   "voice": "oxford",
-  "text": "Try it: press Add, and give it a PDF of a paper you're reading.",
+  "text": "Try it: press Add, give it a PDF of a paper you're reading, and press the map icon.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {

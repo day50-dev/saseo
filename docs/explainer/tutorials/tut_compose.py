@@ -55,7 +55,7 @@ for g, grp in enumerate(groups):
     vf.append("".join(f"[v{i}]" for i in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=0,setpts=PTS/{s},tpad=stop_mode=clone:stop_duration={hold + 0.1:.3f},trim=duration={total:.3f}{push}{fades}[v]")
     part = f"{W}/{name}_{g}.mp4"
     ff(*vin, "-i", words, "-filter_complex", ";".join(vf) + f";[{len(shots)}:a]adelay={int(lead * 1000)},apad,atrim=duration={total:.3f}[a]",
-       "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", part)
+       "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", part)
     parts.append(part)
     clock += total
     report.append(f"group {g}: words {dur(words):5.2f}  picture {pic:5.2f}  speed {s:4.2f}  hold {hold:4.2f}  -> {total:5.2f}")
