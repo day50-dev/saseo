@@ -206,6 +206,12 @@ describe("F-MAP-SHAPES: layout, continued", () => {
     assert.equal(at.get("ta")!.y, at.get("a")!.y, "in its partner's row");
     assert.equal(at.get("tb")!.y, at.get("b")!.y);
     assert.ok(at.get("ta")!.x > at.get("a")!.x && at.get("ta")!.x - at.get("a")!.x < 400, "just beside it");
+    for (const r of d.rings) {
+      const box = d.nodes.find((x) => Math.abs(x.x + x.w + 5 - r.x) < 1 || Math.abs(x.x - 5 - r.x) < 1)!;
+      assert.ok(box, "on a box's side");
+      assert.equal(r.y, box.y + box.h / 2, "at the side's middle");
+    }
+    for (const [i, r] of d.rings.entries()) for (const o of d.rings.slice(i + 1)) assert.ok(Math.hypot(r.x - o.x, r.y - o.y) > 12, "rings don't overlap");
   });
   test("a bus branch with a box in its way (a story put it lower) runs down beside the column, not under the story arrow", () => {
     const s: Spelling = {

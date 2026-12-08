@@ -412,28 +412,41 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       out.paths.push({ d: `M${x0} ${y} H${x - 6} M${x - 6} ${y - 18} V${y + 18}`, w: 3 }, { d: `M${x1} ${y} H${x + 6} M${x + 6} ${y - 18} V${y + 18}`, w: 3 });
     }
     if (l.letter === "return") out.notDrawn.push(`comes back round: “${nm(l.from)}” to “${nm(l.to)}”`);
-    if (l.letter === "correspond")
+    if (l.letter === "correspond") {
       // Rungs: a dotted line between each pair's nearer sides, a ring at each end; neither leads to the other.
+      // Each ring sits at the middle of its box's side; when several rungs leave one side, they share it evenly.
+      type End = { id: string; side: "right" | "left" | "bottom" | "top" };
+      const rungs: [End, End][] = [];
       for (const [a, b] of l.pairs) {
         if (!pos.has(a) || !pos.has(b)) continue;
         const [p, q] = pos.get(a)!.x <= pos.get(b)!.x ? [a, b] : [b, a];
-        const P = pos.get(p)!;
-        const Q = pos.get(q)!;
-        let from: { x: number; y: number };
-        let to: { x: number; y: number };
-        if (Q.x >= P.x + width(p) + 12) {
-          from = { x: P.x + width(p) + 5, y: P.y + 24 };
-          to = { x: Q.x - 5, y: Q.y + 24 };
-        } else {
-          const [u, v] = P.y <= Q.y ? [p, q] : [q, p];
-          const U = pos.get(u)!;
-          const V = pos.get(v)!;
-          from = { x: U.x + width(u) / 2 + 30, y: U.y + U.h + underH(u) + 5 };
-          to = { x: V.x + width(v) / 2 + 30, y: V.y - 5 };
+        if (pos.get(q)!.x >= pos.get(p)!.x + width(p) + 12) rungs.push([{ id: p, side: "right" }, { id: q, side: "left" }]);
+        else {
+          const [u, v] = pos.get(p)!.y <= pos.get(q)!.y ? [p, q] : [q, p];
+          rungs.push([{ id: u, side: "bottom" }, { id: v, side: "top" }]);
         }
+      }
+      const key = (e: End) => `${e.id} ${e.side}`;
+      const share = new Map<string, number>();
+      for (const r of rungs) for (const e of r) share.set(key(e), (share.get(key(e)) ?? 0) + 1);
+      const taken = new Map<string, number>();
+      const at = (e: End) => {
+        const i = taken.get(key(e)) ?? 0;
+        taken.set(key(e), i + 1);
+        const f = (i + 1) / (share.get(key(e))! + 1);
+        const P = pos.get(e.id)!;
+        if (e.side === "right") return { x: P.x + width(e.id) + 5, y: P.y + P.h * f };
+        if (e.side === "left") return { x: P.x - 5, y: P.y + P.h * f };
+        if (e.side === "bottom") return { x: P.x + width(e.id) * f, y: P.y + P.h + underH(e.id) + 5 };
+        return { x: P.x + width(e.id) * f, y: P.y - 5 };
+      };
+      for (const [f, t] of rungs) {
+        const from = at(f);
+        const to = at(t);
         out.paths.push({ d: `M${from.x} ${from.y} L${to.x} ${to.y}`, w: 2, dot: true });
         out.rings.push(from, to);
       }
+    }
     if (l.letter === "hole") out.notDrawn.push(l.says);
   }
 
