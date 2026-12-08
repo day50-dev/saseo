@@ -243,7 +243,7 @@ export function HomeFooter() {
   );
 }
 
-/** The home page's header, on its other pages too: the name (back home), then Pricing, Settings, and your profile (or signing up). */
+/** The home page's header, on its other pages too: the name (back home), then Papers, Pricing, Settings, and your profile (or signing up). */
 export function HomeHeader() {
   const me = useMe();
   const admin = useIsAdmin();
@@ -257,6 +257,7 @@ export function HomeHeader() {
         </a>
       </h1>
       <span className="home-links">
+        <a {...linkTo("/papers")}>Papers</a>
         <a {...linkTo("/pricing")}>Pricing</a>
         {(admin || !me.accounts) && <a {...linkTo("/settings")}>Settings</a>}
         {anonymous && (

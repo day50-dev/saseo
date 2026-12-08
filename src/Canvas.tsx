@@ -908,7 +908,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // Or what was typed on the home page, handed over in this tab's storage (not the address).
     const typed = takeTypedStart(canvasId);
     if (typed) {
-      if (shown.length === 0) void startFrom(typed);
+      // From the Papers page: the paper, then its map once it's read.
+      if (shown.length === 0) void startFrom(typed.input).then((id) => typed.map && id && setMapWhenRead(id));
       return;
     }
     const ex = exampleByKey(new URLSearchParams(location.search).get("example"));
@@ -2191,6 +2192,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   useEffect(() => {
     if (!mapWhenRead) return;
     const c = byId.get(mapWhenRead);
+    // A PDF is mapped once its reading is in.
+    if (c?.kind === "image" && c.doc && !c.hidden) {
+      if (!cards.some((r) => r.origin?.kind === "page" && r.origin.doc === c.id && r.pageText)) return;
+      setMapWhenRead(null);
+      return void mapIt(c);
+    }
     if (c?.kind !== "card" || c.hidden) return void setMapWhenRead(null);
     if (!c.pageText) return;
     setMapWhenRead(null);
@@ -4094,16 +4101,19 @@ function CanvasSwitcher({ currentId }: { currentId: string }) {
 
 const typedKey = (canvasId: string) => `librarian.start.${canvasId}`;
 /** Hands what was typed on the home page to the canvas made for it. */
-export function giveTypedStart(canvasId: string, input: string) {
+export function giveTypedStart(canvasId: string, input: string, map = false) {
   try {
     sessionStorage.setItem(typedKey(canvasId), input);
+    if (map) sessionStorage.setItem(`${typedKey(canvasId)}.map`, "1");
   } catch {}
 }
-function takeTypedStart(canvasId: string): string | null {
+function takeTypedStart(canvasId: string): { input: string; map: boolean } | null {
   try {
     const v = sessionStorage.getItem(typedKey(canvasId));
+    const map = sessionStorage.getItem(`${typedKey(canvasId)}.map`) === "1";
     sessionStorage.removeItem(typedKey(canvasId));
-    return v;
+    sessionStorage.removeItem(`${typedKey(canvasId)}.map`);
+    return v ? { input: v, map } : null;
   } catch {
     return null;
   }

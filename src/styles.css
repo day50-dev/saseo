@@ -2054,3 +2054,18 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .share-btn { display: inline-flex; align-items: center; gap: 5px; }
 .share-btn .bi { font-size: 15px; line-height: 1; }
 .share-count { font-size: 12px; }
+
+/* The Papers page: today's papers, a plain list, each with the map icon that opens it in Saseo. */
+.papers-page { max-width: 900px; }
+.papers-title { margin: 18px 0 2px; }
+.papers-from { margin: 0 0 14px; }
+.papers-list { list-style: none; margin: 0; padding: 0; }
+.paper-row { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
+.paper-thumb { flex: none; width: 120px; aspect-ratio: 1200 / 648; object-fit: cover; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+.paper-body { flex: 1 1 auto; min-width: 0; }
+.paper-name { font-weight: 700; font-size: 16px; color: var(--text); text-decoration: none; }
+.paper-name:hover { text-decoration: underline; }
+.paper-meta { margin-top: 3px; }
+.paper-summary { margin: 6px 0 0; color: color-mix(in srgb, var(--text) 82%, var(--card)); }
+.paper-open { flex: none; font-size: 22px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 560px) { .paper-thumb { display: none; } }

@@ -18,7 +18,7 @@ import type { CanvasState, CardItem, ImageItem, InkItem, OutlineItem, RegionItem
 
 const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
 const llm = await fakeLlm();
-const env = testEnv(llm.url);
+const env = testEnv(llm.url, { LIBRARIAN_HF_BASE: llm.url });
 let s: TestServer;
 let browser: Browser;
 
@@ -1495,6 +1495,27 @@ describe("F-FOUND-BY: a page added from a card has a line back to it", () => {
       const fb = (await p.locator('[data-card-id="fb"]').boundingBox())!;
       assert.ok(Math.abs(b.x - (fa.x + fa.width)) < 4, "starts at the finder's right side");
       assert.ok(Math.abs(b.x + b.width - fb.x) < 4, "ends at the added card");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo", () => {
+  test("most upvoted first, only arXiv papers, and the map icon opens one in a new canvas", async () => {
+    const p = await open("/papers", 1200, 900);
+    try {
+      const rows = p.locator(".paper-row");
+      await rows.first().waitFor({ timeout: 10000 });
+      assert.deepEqual(await p.locator(".paper-name").allTextContents(), ["A Paper About Closure Phases", "A Smaller Paper"]);
+      assert.match((await rows.first().locator(".paper-meta").textContent()) ?? "", /A Lab · 2 authors · ▲ 12 · 2 comments/);
+      assert.equal(await rows.first().locator(".paper-summary").textContent(), "Phases that cancel the noise.");
+      assert.equal(await rows.first().locator(".paper-open .bi-diagram-3").count(), 1);
+      await rows.first().locator(".paper-open").click();
+      await p.waitForURL(/\/c\/[a-z0-9]+/, { timeout: 10000 });
+      const id = /\/c\/([a-z0-9]+)/.exec(p.url())![1];
+      const name = await until(async () => ((await s.api("GET", `/api/canvases/${id}`)).body as { name?: string }).name || undefined, 8000, "the canvas named");
+      assert.equal(name, "A Paper About Closure Phases");
     } finally {
       await p.context().close();
     }

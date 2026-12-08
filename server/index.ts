@@ -1,4 +1,5 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
+import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { type Context, Hono, type Next } from "hono";
@@ -201,6 +202,17 @@ app.post("/api/search", async (c) => {
 });
 
 // ---- arXiv ----
+
+// Today's papers from Hugging Face's Daily Papers, for the Papers page.
+app.get("/api/papers/daily", async (c) => {
+  const date = c.req.query("date");
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return c.json({ error: "date is YYYY-MM-DD" }, 400);
+  try {
+    return c.json({ papers: await dailyPapers(date, process.env.LIBRARIAN_HF_BASE || undefined) });
+  } catch (err) {
+    return c.json({ error: `Couldn't get today's papers: ${(err as Error).message}` }, 502);
+  }
+});
 
 app.get("/api/arxiv/search", async (c) => {
   const q = c.req.query("q")?.trim();

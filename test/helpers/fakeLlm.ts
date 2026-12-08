@@ -121,6 +121,14 @@ export async function fakeLlm() {
       );
       return json(200, { query: { pages } });
     }
+    // Hugging Face's Daily Papers feed, for the Papers page.
+    if (req.url?.startsWith("/api/daily_papers")) {
+      return json(200, [
+        { title: "A Paper About Closure Phases", summary: "Abstract.", numComments: 2, thumbnail: "", organization: { fullname: "A Lab" }, paper: { id: "2612.00001", title: "A Paper About Closure Phases", ai_summary: "Phases that cancel the noise.", upvotes: 12, authors: [{ name: "A" }, { name: "B" }] } },
+        { title: "Not On arXiv", paper: { id: "not-an-id", title: "Not On arXiv", upvotes: 99 } },
+        { title: "A Smaller Paper", paper: { id: "2612.00002", title: "A Smaller Paper", summary: "Abstract two.", upvotes: 3, authors: [] } },
+      ]);
+    }
     if (req.url?.startsWith("/w/api.php")) {
       const q = new URL(req.url, "http://x").searchParams.get("srsearch") ?? "";
       const hit = [...wikiSearch].find(([k]) => q.toLowerCase().includes(k.toLowerCase()))?.[1];
