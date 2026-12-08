@@ -25,6 +25,7 @@ import { CanvasPicker } from "./CanvasPicker.tsx";
 import { addPaperMacros, withMath } from "./MathText.tsx";
 import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts";
 import { ago } from "./Home.tsx";
+import { lostConnection } from "./api.ts";
 import { linkTo, navigate } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 import { CallBar, canCallWith } from "./Call.tsx";
@@ -166,7 +167,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [notFound, setNotFound] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorRaw] = useState<string | null>(null);
+  // A dropped connection reads as that, not as the browser's "TypeError: Failed to fetch".
+  const setError = useCallback((m: string | null) => setErrorRaw(m && m.replace(/TypeError: (Failed to fetch|NetworkError[^.]*\.?|Load failed)/, "the connection to Saseo dropped. Try again in a moment.")), []);
+  // The canvas couldn't be reached on its last look: said, and looked at again until it answers.
+  const [offline, setOffline] = useState(false);
   const [view, setView] = useState<View>(() => loadView(canvasId));
   const [draft, setDraft] = useState<{ imageId: string; start: { x: number; y: number }; end: { x: number; y: number } } | null>(null);
   // A container being dragged, with everything that hangs off it.
@@ -298,11 +303,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       setGoals(s.goals ?? []);
       setLens(s.lens);
       setLoaded(true);
+      setOffline(false);
     } catch (e) {
       if (e instanceof CanvasNotFound) setNotFound(true);
+      else if (lostConnection(e)) setOffline(true);
       else setError(String(e));
     }
   }, [api]);
+  useEffect(() => {
+    if (!offline) return;
+    const t = setInterval(refresh, 3000);
+    return () => clearInterval(t);
+  }, [offline, refresh]);
 
   useEffect(() => {
     refresh();
@@ -3035,13 +3047,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       )}
       {notices.offer && (
         <div className="notify-offer" role="dialog" aria-label="Notifications">
-          <i className="bi bi-bell" aria-hidden /> This is taking a while. Get a notification when it's done?
-          <button type="button" onClick={() => void notices.allow()}>
+          <i className="bi bi-bell-fill" aria-hidden /> This is taking a while. Get a notification when it's done?
+          <button type="button" className="notify-yes" onClick={() => void notices.allow()}>
             Notify me
           </button>
-          <button type="button" className="secondary" onClick={notices.decline}>
+          <button type="button" className="notify-no" onClick={notices.decline}>
             No thanks
           </button>
+        </div>
+      )}
+      {offline && (
+        <div className="banner offline-banner" role="status">
+          <span className="spinner" /> Lost the connection to Saseo. Trying again…
         </div>
       )}
       {error && (

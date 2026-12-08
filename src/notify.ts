@@ -27,7 +27,16 @@ function sayDone(i: Item): string {
   return `“${n}” is ready`;
 }
 
-const supported = () => typeof window !== "undefined" && "Notification" in window;
+/**
+ * Whether a notification can be shown from this page while it's in the background. Not on a phone:
+ * a phone's browser shows them only through a service worker and freezes background tabs, so the
+ * promise couldn't be kept; it isn't made.
+ */
+const supported = () => {
+  if (typeof window === "undefined" || !("Notification" in window)) return false;
+  const mobile = (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile ?? /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  return !mobile;
+};
 const declined = () => {
   try {
     return localStorage.getItem(DECLINED) === "1";
@@ -59,12 +68,16 @@ export function useLongWorkNotices(items: Item[], title: string, goTo: (id: stri
       if (!i || i.hidden || now - t < LONG_MS || !document.hidden) continue;
       setUnseen((n) => n + 1);
       if (supported() && Notification.permission === "granted") {
-        const note = new Notification(sayDone(i), { body: title ? `On “${title}” in Saseo` : "In Saseo", tag: `saseo-${id}` });
-        note.onclick = () => {
-          window.focus();
-          goRef.current(id);
-          note.close();
-        };
+        try {
+          const note = new Notification(sayDone(i), { body: title ? `On “${title}” in Saseo` : "In Saseo", tag: `saseo-${id}` });
+          note.onclick = () => {
+            window.focus();
+            goRef.current(id);
+            note.close();
+          };
+        } catch {
+          // This browser shows them only another way; the title's count still says it.
+        }
       }
     }
     if (!started.current.size) setSlow(false);

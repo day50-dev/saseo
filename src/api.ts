@@ -7,9 +7,13 @@ import type {
 } from "../shared/providers.ts";
 
 /** The dev proxy answers 502-504 when the API server is down or restarting after an edit. */
+/** Whether an error is the connection failing (no answer at all, or the server down), not the server saying no. */
+export const lostConnection = (e: unknown) =>
+  (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) || (e instanceof Error && e.message === unreachable(502));
+
 export const unreachable = (status: number) =>
   status >= 502 && status <= 504
-    ? "Can't reach the local server; it may be restarting. Try again in a moment."
+    ? "Can't reach Saseo's server; it may be restarting. Try again in a moment."
     : undefined;
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {

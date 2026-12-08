@@ -1561,6 +1561,26 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
   });
 });
 
+describe("F-OFFLINE: a dropped connection is said plainly and recovered from", () => {
+  test("the canvas can't be reached: a banner says so, not the browser's TypeError; it goes once it answers", async () => {
+    const p = await open("/c/ntfy0001", 1200, 900);
+    try {
+      await p.locator(".stage").waitFor();
+      let down = true;
+      await p.route(/\/api\/canvases\/ntfy0001$/, (r) => (down ? r.abort("internetdisconnected") : r.continue()));
+      await p.reload();
+      await p.locator(".offline-banner").waitFor({ timeout: 8000 });
+      assert.match((await p.locator(".offline-banner").textContent())!, /Lost the connection to Saseo/);
+      assert.equal(await p.getByText(/TypeError/).count(), 0);
+      if (process.env.OFFLINE_SHOT) await p.screenshot({ path: process.env.OFFLINE_SHOT });
+      down = false;
+      await p.locator(".offline-banner").waitFor({ state: "detached", timeout: 8000 });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-NOTIFY: slow work done in another tab is announced; quick work isn't", () => {
   test("past 90 s it offers notifications; done while you're away, a notification and a count in the title", async () => {
     const p = await open("/c/ntfy0001", 1200, 900);
@@ -1594,6 +1614,7 @@ describe("F-NOTIFY: slow work done in another tab is announced; quick work isn't
       await p.clock.fastForward(95_000);
       await p.clock.runFor(6000);
       await p.locator(".notify-offer").waitFor({ timeout: 8000 });
+      if (process.env.NOTIFY_SHOT) await p.screenshot({ path: process.env.NOTIFY_SHOT });
       await p.locator(".notify-offer button", { hasText: "Notify me" }).click();
       await p.evaluate(() => ((window as unknown as Record<string, unknown>).__hidden = true));
       release();

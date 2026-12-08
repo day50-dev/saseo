@@ -2076,7 +2076,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 @media (max-width: 560px) { .paper-thumb { display: none; } }
 
 /* Offered once slow work has run past 90 seconds: notifications when it's done. */
-.notify-offer { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); font-size: 14px; max-width: calc(100vw - 32px); flex-wrap: wrap; }
+.notify-offer { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--accent); color: var(--accent-text); border-radius: 10px; padding: 10px 14px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35); font-size: 14px; font-weight: 600; width: max-content; max-width: calc(100vw - 32px); flex-wrap: wrap; }
+.notify-offer .bi { font-size: 16px; }
+.notify-offer .notify-yes { background: var(--accent-text); color: var(--accent); border-color: var(--accent-text); }
+.notify-offer .notify-no { background: transparent; color: var(--accent-text); border-color: var(--accent-text); }
+.offline-banner { background: #8a5a00; color: #fff; display: flex; align-items: center; gap: 8px; }
 
 /* The notes sheet, as a map is made: each part, and the notes taken on it so far. */
 .mp-sheet { max-height: 420px; overflow-y: auto; }
