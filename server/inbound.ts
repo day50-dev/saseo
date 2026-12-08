@@ -5,6 +5,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import PostalMime from "postal-mime";
+import { imageSize } from "./gallery.ts";
 import type { Endpoint } from "./config.ts";
 import { chatJson } from "./llm.ts";
 
@@ -45,11 +46,21 @@ export async function parseInbound(raw: Uint8Array | string): Promise<InboundMai
     text: own.trim().slice(0, 4000),
     messageId: m.messageId ?? "",
     thread: [m.inReplyTo ?? "", ...(m.references ?? "").split(/\s+/)].map((x) => x.trim()).filter(Boolean),
+    // Attached, or in the body: a phone's mail app puts a picture inline. Only the little inline ones
+    // (a signature's logo, an icon, a tracking pixel) are left out.
     files: (m.attachments ?? [])
-      .filter((a) => a.disposition !== "inline" || /^application\/pdf$/i.test(a.mimeType))
-      .map((a) => ({ name: a.filename || "attachment", type: (a.mimeType || "").toLowerCase(), bytes: typeof a.content === "string" ? new TextEncoder().encode(a.content) : new Uint8Array(a.content) })),
+      .map((a) => ({ name: a.filename || "attachment", type: (a.mimeType || "").toLowerCase(), bytes: typeof a.content === "string" ? new TextEncoder().encode(a.content) : new Uint8Array(a.content), inline: a.disposition === "inline" }))
+      .filter((f) => !f.inline || !tiny(f))
+      .map(({ inline: _, ...f }) => f),
     links,
   };
+}
+
+/** An inline picture too small to be what they meant to send: under 120 pixels both ways. */
+function tiny(f: InboundFile): boolean {
+  if (!/^image\//.test(f.type)) return false;
+  const size = imageSize(Buffer.from(f.bytes));
+  return Boolean(size && size.w < 120 && size.h < 120);
 }
 
 /** What a file is to the canvas: a PDF to read, a picture to put down, or something it can't use. */
@@ -188,7 +199,8 @@ export const replies = {
     `I didn't add anything: that canvas belongs to another account, and it isn't shared with ${from} to change. Send it from the address of the account that owns it, or have its owner share it with ${from} (Share, on the canvas).\n\nSaseo`,
   noCanvas: (from: string) =>
     `I didn't add anything: there's no Saseo account for ${from}, and I couldn't tell which canvas this is for. On the canvas you want it on, open + Add, then By email: it shows the canvas's id. Put that in the subject.\n\nSaseo`,
-  nothing: () => "I got your email, but there was nothing in it I could put on a canvas. Attach a PDF or a picture, or include a link, and I'll add it.\n\nSaseo",
+  nothing: (unusable: string[]) =>
+    `I got your email, but there was nothing in it I could put on a canvas${unusable.length ? `: I can't use ${list(unusable)}` : ""}. I take PDFs, pictures (PNG, JPEG, GIF or WebP) and links. Send one of those and I'll add it.\n\nSaseo`,
   done: (placed: string[], failed: string[], canvas: string, url: string) =>
     [
       placed.length ? `${capital(list(placed))} ${placed.length > 1 ? "are" : "is"} on ${canvas}:` : `I couldn't add anything to ${canvas}.`,

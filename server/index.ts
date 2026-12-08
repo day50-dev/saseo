@@ -1287,7 +1287,7 @@ async function handleInbound(raw: Uint8Array): Promise<void> {
     const t = await readThreadReply((await loadConfig()).llm, earlier, mail.text, sent);
     if (!t.add) return void (await reply(t.reply));
   }
-  if (!sent.length) return void (await reply(replies.nothing()));
+  if (!sent.length) return void (await reply(replies.nothing(mail.files.filter((f) => fileKind(f) === "other").map((f) => f.name))));
   // Never silence: what it got, at once; then one more reply saying how it went, whatever happens.
   const job = await startJob({ messageId: mail.messageId, from: mail.from, subject: mail.subject, sent });
   await reply(replies.received(sent));

@@ -2,7 +2,9 @@
 // most recent canvas (or the one they name), with a reply when it arrives and another, with a link, when
 // it's there. Everyone who writes hears back; the mail server must give the shared token.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
@@ -201,6 +203,62 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     llm.on(/They've written back in the same thread/, JSON.stringify({ add: true, reply: "" }), 1);
     await deliver(email("reader@example.test", "Re: slides", "and this one too", { ...pdf, name: "more.pdf" }, { id: "job2", answers: "job1" }));
     await until(async () => (await docs(algebra)).find((d: any) => d.doc.title === "more.pdf"));
+  });
+
+  test("a picture in the body, as a phone's mail app sends it, is added; a little inline logo isn't", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "inline-"));
+    const png = (w: number, h: number) => {
+      const f = path.join(dir, `${w}x${h}.png`);
+      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", `color=c=teal:s=${w}x${h}`, "-frames:v", "1", f]);
+      return readFileSync(f).toString("base64");
+    };
+    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: algebra }), 1);
+    const b = "related1";
+    const raw = [
+      "From: Reader <reader@example.test>",
+      "To: saseo@9ol.es",
+      `Subject: Add to canvas ${algebra}`,
+      "Message-ID: <inline1@example.test>",
+      "MIME-Version: 1.0",
+      `Content-Type: multipart/related; boundary="${b}"`,
+      "",
+      `--${b}`,
+      "Content-Type: text/html; charset=UTF-8",
+      "",
+      '<div><img src="cid:shot"><img src="cid:logo"></div>',
+      `--${b}`,
+      'Content-Type: image/png; name="73083.png"',
+      'Content-Disposition: inline; filename="73083.png"',
+      "Content-ID: <shot>",
+      "Content-Transfer-Encoding: base64",
+      "",
+      png(400, 800),
+      `--${b}`,
+      'Content-Type: image/png; name="logo.png"',
+      'Content-Disposition: inline; filename="logo.png"',
+      "Content-ID: <logo>",
+      "Content-Transfer-Encoding: base64",
+      "",
+      png(32, 32),
+      `--${b}--`,
+      "",
+    ].join("\r\n");
+    await deliver(raw);
+    const all = await until(async () => {
+      const items = (await send("GET", `/api/canvases/${algebra}`)).body.items;
+      return items.some((i: any) => i.kind === "image" && i.name === "73083.png") ? items : undefined;
+    });
+    assert.equal(all.filter((i: any) => i.kind === "image" && i.name === "logo.png").length, 0, "the logo isn't what they sent");
+    await until(() => (/73083\.png is on "Algebra"/.test(mailLog()) ? true : undefined));
+  });
+
+  test("an email with something it can't use says what, and what it takes", async () => {
+    const before = mailLog().length;
+    const b = "mixedX";
+    await deliver(
+      ["From: Reader <reader@example.test>", "To: saseo@9ol.es", "Subject: notes", "Message-ID: <docx1@example.test>", "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${b}"`, "", `--${b}`, "Content-Type: text/plain", "", "here", `--${b}`, 'Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document; name="notes.docx"', 'Content-Disposition: attachment; filename="notes.docx"', "Content-Transfer-Encoding: base64", "", "UEsDBA==", `--${b}--`, ""].join("\r\n"),
+    );
+    await until(() => (/I can't use notes\.docx\. I take PDFs, pictures/.test(mailLog().slice(before)) ? true : undefined));
   });
 
   test("an email with nothing to put down gets told what it can send", async () => {
