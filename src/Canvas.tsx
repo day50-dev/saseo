@@ -5,6 +5,7 @@ import { Logo } from "./Logo.tsx";
 import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
+import { useLongWorkNotices } from "./notify.ts";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
@@ -400,9 +401,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   useEffect(() => saveView(canvasId, view), [canvasId, view]);
 
-  useEffect(() => {
-    document.title = name ? `${name} · Saseo` : "Saseo";
-  }, [name]);
 
   const rename = async (next: string) => {
     const clean = next.trim();
@@ -2170,6 +2168,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
   const focusRef = useRef(focusOn);
   focusRef.current = focusOn;
+  // Slow work done while you were in another tab: a notification and a count in the tab's title.
+  const notices = useLongWorkNotices(items, name, (id) => follow(id));
   // Something just made (a map): gone to once it's on the canvas.
   useEffect(() => {
     if (wantFocus && byId.has(wantFocus)) {
@@ -3014,6 +3014,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           )}{" "}
           <button type="button" className="secondary" onClick={() => setPast(null)}>
             Back to now
+          </button>
+        </div>
+      )}
+      {notices.offer && (
+        <div className="notify-offer" role="dialog" aria-label="Notifications">
+          <i className="bi bi-bell" aria-hidden /> This is taking a while. Get a notification when it's done?
+          <button type="button" onClick={() => void notices.allow()}>
+            Notify me
+          </button>
+          <button type="button" className="secondary" onClick={notices.decline}>
+            No thanks
           </button>
         </div>
       )}

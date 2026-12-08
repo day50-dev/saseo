@@ -2069,3 +2069,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .paper-summary { margin: 6px 0 0; color: color-mix(in srgb, var(--text) 82%, var(--card)); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .paper-open { flex: none; font-size: 22px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 560px) { .paper-thumb { display: none; } }
+
+/* Offered once slow work has run past 90 seconds: notifications when it's done. */
+.notify-offer { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); font-size: 14px; max-width: calc(100vw - 32px); flex-wrap: wrap; }

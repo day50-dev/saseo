@@ -145,6 +145,7 @@ before(async () => {
         explained("under", "Under the map", 900, 40),
       ],
     },
+    { id: "ntfy0001", name: "Slow work", items: [] },
     {
       id: "fndl0001",
       name: "Found",
@@ -1517,6 +1518,60 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
       const name = await until(async () => ((await s.api("GET", `/api/canvases/${id}`)).body as { name?: string }).name || undefined, 8000, "the canvas named");
       assert.equal(name, "A Paper About Closure Phases");
     } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-NOTIFY: slow work done in another tab is announced; quick work isn't", () => {
+  test("past 90 s it offers notifications; done while you're away, a notification and a count in the title", async () => {
+    const p = await open("/c/ntfy0001", 1200, 900);
+    try {
+      // As text, so the test's compiler adds nothing to it: a stand-in for notifications, and a tab that can be hidden.
+      await p.context().addInitScript({
+        content: `
+          window.__notes = []; window.__hidden = false;
+          function FakeNote(title) { window.__notes.push(title); this.onclick = null; this.close = function () {}; }
+          FakeNote.permission = "default";
+          FakeNote.requestPermission = function () { FakeNote.permission = "granted"; return Promise.resolve("granted"); };
+          Object.defineProperty(window, "Notification", { value: FakeNote, configurable: true, writable: true });
+          Object.defineProperty(document, "hidden", { get: function () { return Boolean(window.__hidden); } });
+        `,
+      });
+      await p.clock.install();
+      await p.reload();
+      await p.locator(".stage").waitFor();
+      let release = () => {};
+      const held = new Promise<void>((r) => (release = r));
+      llm.on(/.*/, async () => {
+        await held;
+        return { ask: false, why: ["Because it is slow."], what: { gist: "Slow work.", details: [] }, here: [], name: "" };
+      });
+      void s.api("POST", "/api/canvases/ntfy0001/sources", { input: "Why is this slow?", x: 0, y: 0 });
+      await until(async () => ((await state("ntfy0001")).some((i) => i.kind === "card" && i.stage !== "done") ? true : undefined), 8000, "work under way");
+      // The page polls on timers, which the fake clock runs: a few seconds, and it sees the work.
+      await p.clock.runFor(4000);
+      await p.locator(".card-item").first().waitFor({ timeout: 8000 });
+      assert.equal(await p.locator(".notify-offer").count(), 0, "not offered for quick work");
+      await p.clock.fastForward(95_000);
+      await p.clock.runFor(6000);
+      await p.locator(".notify-offer").waitFor({ timeout: 8000 });
+      await p.locator(".notify-offer button", { hasText: "Notify me" }).click();
+      await p.evaluate(() => ((window as unknown as Record<string, unknown>).__hidden = true));
+      release();
+      await until(async () => {
+        await p.clock.runFor(1500);
+        return (await p.evaluate(() => (window as unknown as { __notes: string[] }).__notes.length)) > 0 ? true : undefined;
+      }, 20000, "a notification");
+      assert.match((await p.evaluate(() => (window as unknown as { __notes: string[] }).__notes))[0], /is ready|has a question/);
+      assert.match(await p.title(), /^\(\d\) /, "a count in the title");
+      await p.evaluate(() => {
+        (window as unknown as Record<string, unknown>).__hidden = false;
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await until(async () => (!/^\(/.test(await p.title()) ? true : undefined), 5000, "the count cleared");
+    } finally {
+      llm.reset();
       await p.context().close();
     }
   });

@@ -117,4 +117,26 @@ describe("F-MAP-PROGRESS: a map being made says what it's learning as it goes", 
       await llm.close();
     }
   });
+  test("a bus branch with a box in its way (a story put it lower) runs down beside the column, not under the story arrow", () => {
+    const s: Spelling = {
+      nodes: ["n2", "n3", "n4"].map((id) => ({ id, name: id, says: "" })),
+      letters: [
+        { letter: "bus", from: "n2", to: ["n3", "n4"] },
+        { letter: "story", from: "n3", to: "n4" },
+      ],
+      glance: "",
+      carry: [],
+    };
+    const d = layoutSpelling(s, () => 80, () => 20);
+    const at = new Map(d.nodes.map((x) => [x.id, x]));
+    const n3 = at.get("n3")!;
+    const n4 = at.get("n4")!;
+    assert.ok(n4.y > n3.y + n3.h, "the story puts n4 under n3");
+    const mid = n3.x + n3.w / 2;
+    // No line runs straight down the middle from above n3 to n4's top (that was the double arrow).
+    const through = d.paths.filter((p) => { const m = /^M\s*(-?[\d.]+)\s+(-?[\d.]+)\s*V\s*(-?[\d.]+)$/.exec(p.d.trim()); return m && Math.abs(+m[1] - mid) < 2 && +m[2] < n3.y && +m[3] > n3.y + n3.h; });
+    assert.equal(through.length, 0);
+    // The branch comes in at n4's left side.
+    assert.ok(d.paths.some((p) => new RegExp(`H\\s*${n4.x - 9}$`).test(p.d.trim())), "in at the side");
+  });
 });

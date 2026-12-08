@@ -2954,9 +2954,27 @@ Return JSON only:
 
 const SECTION_SHAPES = ["then", "steps", "parts", "split", "facts"] as const;
 
-/** Splits a paragraph into sentences, for keeping it verbatim when nothing else carried it. */
-function sentences(p: string): string[] {
-  return (p.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g) ?? [p]).map((s) => s.trim()).filter(Boolean);
+/** Abbreviations a paper's sentences run through: "(Fig. 2)", "Sec. 3", "Eq. 4", "et al.", "e.g.". */
+const ABBREV = /(?:^|[\s(\[])(?:figs?|secs?|eqs?|refs?|tabs?|thms?|defs?|lems?|props?|cors?|chaps?|ch|apps?|algs?|no|nos|vol|pp|cf|vs|al|e\.g|i\.e|etc|approx|resp|dr|mr|ms|st)\.$/i;
+
+/**
+ * Splits a paragraph into sentences, for keeping it verbatim when nothing else carried it. A sentence ends at
+ * . ! or ? followed by a space and what can start one (a capital, a quote, a bracket, math), and not after an
+ * abbreviation: "(Fig. 2)" and "(Sec. 1);" stay inside their sentence.
+ */
+export function sentences(p: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (const m of p.matchAll(/[.!?]+(?=\s)/g)) {
+    const end = m.index + m[0].length;
+    const next = p.slice(end).trimStart();
+    if (!next || !/^["'“‘([]?[A-Z\\$]/.test(next)) continue;
+    if (m[0] === "." && ABBREV.test(p.slice(Math.max(start, end - 12), end))) continue;
+    out.push(p.slice(start, end).trim());
+    start = end;
+  }
+  out.push(p.slice(start).trim());
+  return out.filter(Boolean);
 }
 
 /** Restructures one section of a page into blocks of shapes, keeping verbatim whatever they don't carry. */

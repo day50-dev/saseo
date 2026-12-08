@@ -335,11 +335,26 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       if (!ts.length) continue;
       const a = bottom(f);
       const busY = Math.min(...ts.map((t) => top(t).y)) - 30;
-      const xs = ts.map((t) => top(t).x);
       const w = l.letter === "bus" ? 3.5 : 2.2;
+      // A branch can't drop straight down through a box in its way (one of the others, put above it by
+      // something else, like a story arrow between them): it runs down beside the column and in at the side.
+      const blocked = (t: string) => {
+        const p = pos.get(t)!;
+        return [...pos].some(([o, q]) => o !== t && o !== f && q.y > busY && q.y < p.y && q.x < p.x + width(t) / 2 && p.x + width(t) / 2 < q.x + colW(o));
+      };
+      const side = (t: string) => Math.min(pos.get(t)!.x, ...[...pos].filter(([o, q]) => o !== t && q.y > busY && q.y < pos.get(t)!.y && q.x < pos.get(t)!.x + width(t) && pos.get(t)!.x < q.x + colW(o)).map(([, q]) => q.x)) - 26;
+      const xs = ts.map((t) => (blocked(t) ? side(t) : top(t).x));
       out.paths.push({ d: `M${a.x} ${a.y} V${busY}`, w }, { d: `M${Math.min(a.x, ...xs)} ${busY} H${Math.max(a.x, ...xs)}`, w });
       ts.forEach((t, i) => {
         const b = top(t);
+        if (blocked(t)) {
+          const sx = xs[i];
+          const p = pos.get(t)!;
+          out.paths.push({ d: `M${sx} ${busY} V${p.y + 24} H${p.x - 9}`, w });
+          headRight(p.x, p.y + 24);
+          if (l.letter === "steps") out.marks.push({ x: sx - 14, y: p.y + 20, text: String(i + 1), size: 20 });
+          return;
+        }
         out.paths.push({ d: `M${b.x} ${busY} V${b.y - 9}`, w });
         head(b.x, b.y);
         if (l.letter === "steps") out.marks.push({ x: pos.get(t)!.x - 18, y: b.y + 20, text: String(i + 1), size: 20 });
