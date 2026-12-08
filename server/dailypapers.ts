@@ -14,7 +14,8 @@ export interface DailyPaper {
   thumbnail?: string;
 }
 
-const KEEP_MS = 20 * 60 * 1000;
+/** The list changes about once a day, so a copy is kept for two hours. */
+const KEEP_MS = 2 * 60 * 60 * 1000;
 const cache = new Map<string, { at: number; papers: DailyPaper[] }>();
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
