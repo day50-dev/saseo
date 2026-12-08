@@ -113,7 +113,6 @@ export function PdfReader({
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState(String(page));
   const [failed, setFailed] = useState<string | null>(null);
-  const lastTurn = useRef(0);
   useEffect(() => setTyped(String(page)), [page]);
   // Finding: the words looked for, the pages that have them, and which of those is showing.
   const [find, setFind] = useState("");
@@ -194,7 +193,7 @@ export function PdfReader({
       // Kept from the canvas, except on the page's words and links: pdf.js follows a selection from the
       // document, so it has to hear the press (the canvas only pans from its empty background anyway).
       onPointerDown={(e) => {
-        // Clicked into: it has the keys and the wheel from now on (the canvas wouldn't move focus here itself).
+        // Clicked into: it has the arrow keys from now on (the canvas wouldn't move focus here itself).
         if (!(e.target as HTMLElement).closest("input, button, a")) e.currentTarget.focus({ preventScroll: true });
         if (!(e.target as HTMLElement).closest(".textLayer, .annotationLayer")) e.stopPropagation();
       }}
@@ -208,18 +207,7 @@ export function PdfReader({
       <div
         className="doc-frame"
         style={{ height: item.h }}
-        // Once it's been clicked into, the wheel turns pages: one notch, one page. Until then the wheel is the
-        // canvas's, so scrolling past a PDF doesn't page through it.
-        onWheel={(e) => {
-          if (!e.currentTarget.closest(".doc-item")?.contains(document.activeElement)) return;
-          if (e.ctrlKey || Math.abs(e.deltaY) < 4) return;
-          e.stopPropagation();
-          // A trackpad sends a stream of small scrolls: one page for each burst, not one per event.
-          const now = Date.now();
-          if (now - lastTurn.current < 350) return;
-          lastTurn.current = now;
-          go(page + (e.deltaY > 0 ? 1 : -1));
-        }}
+        // The wheel is always the canvas's: pages turn with the arrows under it, or the arrow keys once clicked into.
       >
         {/* The first page as the server drew it, until pdf.js has drawn the one asked for. */}
         {!drawn && <img className="doc-cover" src={assetUrl(item.asset)} alt="" draggable={false} />}

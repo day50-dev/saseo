@@ -1389,8 +1389,8 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
   });
 });
 
-describe("F-PDF-WHEEL: scrolling past a PDF moves the canvas; clicked into, the wheel turns its pages", () => {
-  test("the wheel over a PDF not clicked into pans the canvas and leaves its page alone; after a click, it pages", async () => {
+describe("F-PDF-WHEEL: the wheel over a PDF always moves the canvas, never its pages", () => {
+  test("before and after a click into it, the wheel pans the canvas and the page stays; the arrow keys still turn it", async () => {
     const p = await open("/c/pexp0001", 1400, 1000);
     try {
       const frame = p.locator('.doc-item[data-image-id="edoc"] .doc-frame');
@@ -1404,25 +1404,18 @@ describe("F-PDF-WHEEL: scrolling past a PDF moves the canvas; clicked into, the 
       await p.waitForTimeout(500);
       assert.equal(await page(), "1", "still on page 1");
       assert.ok((await at()) < before - 50, "the canvas moved under the wheel");
-      // Clicked into: now it's the PDF's.
+      // Clicked into: the wheel is still the canvas's.
       const g = (await frame.boundingBox())!;
       await p.mouse.click(g.x + g.width / 2, Math.max(g.y, 150) + 40);
-      await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-      const still = await at();
-      await p.mouse.wheel(0, 200);
-      await until(async () => ((await page()) === "2" ? true : undefined), 3000, "page 2");
-      assert.ok(Math.abs((await at()) - still) < 2, "the canvas stayed put");
-      // A click on the canvas lets go of it: the wheel is the canvas's again.
-      await p.mouse.click(1300, 900);
-      assert.equal(await p.evaluate(() => Boolean(document.activeElement?.closest(".doc-item"))), false, "the PDF let go");
-      const h = (await frame.boundingBox())!;
-      await p.mouse.move(h.x + h.width / 2, Math.max(h.y, 150) + 40);
-      const turned = await page();
+      await p.mouse.move(g.x + g.width / 2, Math.max(g.y, 150) + 40);
       const there = await at();
       await p.mouse.wheel(0, 200);
       await p.waitForTimeout(500);
-      assert.equal(await page(), turned, "its page stays");
+      assert.equal(await page(), "1", "its page stays");
       assert.ok((await at()) < there - 50, "the canvas moves");
+      // The keys still turn it.
+      await p.keyboard.press("ArrowRight");
+      await until(async () => ((await page()) === "2" ? true : undefined), 3000, "page 2 by the arrow key");
     } finally {
       await p.context().close();
     }
