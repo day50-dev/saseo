@@ -1296,6 +1296,37 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
   });
 });
 
+describe("F-READER: on a phone, a tap on text opens it to read at a comfortable size", () => {
+  test("the passage tapped, laid out to the screen; the canvas stays as it was; closing puts it away", async () => {
+    const p = await open("/c/diag0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("eig"));
+      await card.waitFor({ timeout: 8000 });
+      const view = await p.locator(".stage").evaluate((el) => el.innerHTML.length);
+      const line = card.getByText("A detail about Eigenvectors").first();
+      await line.tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      assert.match((await reader.textContent())!, /A detail about Eigenvectors/);
+      const box = (await reader.boundingBox())!;
+      assert.ok(box.width <= 390 && box.x >= 0, "within the screen's width");
+      const size = await reader.getByText("A detail about Eigenvectors").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      assert.ok(size >= 17, `a comfortable size: ${size}px`);
+      if (process.env.READER_SHOT) await p.screenshot({ path: process.env.READER_SHOT });
+      await reader.getByRole("button", { name: "Close" }).tap();
+      await reader.waitFor({ state: "detached", timeout: 3000 });
+      assert.ok(Math.abs((await p.locator(".stage").evaluate((el) => el.innerHTML.length)) - view) < 50, "the canvas as it was");
+      // A button is a button, not a tap to read.
+      await card.locator("button").first().tap();
+      await p.waitForTimeout(300);
+      assert.equal(await reader.count(), 0);
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-TOUCH-EXPLAIN: on a touch screen, words selected by a long press are offered Explain", () => {
   test("on a map's box and on a card, with no mouse-up: once the selection settles", async () => {
     const p = await open("/c/omap0001", 420, 860, { touch: true });

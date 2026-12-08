@@ -26,6 +26,7 @@ import { addPaperMacros, withMath } from "./MathText.tsx";
 import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts";
 import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
+import { useTapToRead } from "./Reader.tsx";
 import { linkTo, navigate } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 import { CallBar, canCallWith } from "./Call.tsx";
@@ -247,6 +248,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // Something to bring into view once it has loaded (opened on a call).
   const [focusNext, setFocusNext] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  // On a phone, a tap on text opens it to read at a comfortable size (Reader.tsx).
+  const reader = useTapToRead(stageRef, () => !inkOnRef.current);
   const imgRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -3056,6 +3059,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           </button>
         </div>
       )}
+      {reader}
       {offline && (
         <div className="banner offline-banner" role="status">
           <span className="spinner" /> Lost the connection to Saseo. Trying again…

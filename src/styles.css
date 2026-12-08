@@ -2099,3 +2099,18 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .own-model-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
 .own-model-tabs button:hover { color: var(--accent); }
 .own-model-yours { color: #1f8a4c; font-size: 11px; }
+
+/* Reading on a phone: a tapped passage at a comfortable size, laid out to the screen (Reader.tsx). */
+.reader-backdrop { position: fixed; inset: 0; z-index: 1000001; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; }
+.reader { position: relative; width: 100%; max-height: 88vh; overflow-y: auto; background: var(--card); color: var(--text); border-radius: 14px 14px 0 0; padding: 44px 18px 28px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.3); overscroll-behavior: contain; }
+.reader-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--muted); font-size: 20px; padding: 6px 10px; }
+.reader-body { font-size: 18px; line-height: 1.55; overflow-wrap: anywhere; }
+/* Laid out to the screen: the canvas's columns and fixed widths give way to one column of reading. */
+.reader-body * { max-width: 100% !important; }
+.reader-body div, .reader-body section, .reader-body ul, .reader-body ol { display: block !important; position: static !important; width: auto !important; height: auto !important; transform: none !important; }
+.reader-body li { position: static !important; width: auto !important; }
+.reader-body > * > svg, .reader-body svg:not(.katex svg) { display: none; }
+.reader-body .katex-display { overflow-x: auto; }
+.reader-body p, .reader-body li, .reader-body div { font-size: inherit; }
+.reader-body h1, .reader-body h2, .reader-body h3, .reader-body h4 { font-size: 20px; margin: 0 0 10px; }
+.reader-body button, .reader-body .descend { font-size: 15px; }
