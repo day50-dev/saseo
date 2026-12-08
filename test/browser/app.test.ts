@@ -1329,6 +1329,11 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
       const n2 = map.locator('.sp-node[data-node="n2"]');
       await n2.hover();
       const a2 = (await n2.locator(".sp-port").boundingBox())!;
+      // Placed as on a card: the circle near the top of the right edge, the + at the bottom.
+      const nb = (await n2.boundingBox())!;
+      const plus = (await n2.locator(".sp-grow").boundingBox())!;
+      assert.ok(a2.y + a2.height / 2 < nb.y + nb.height / 2, "the circle in the top half");
+      assert.ok(plus.y + plus.height / 2 > nb.y + nb.height / 2, "the + in the bottom half");
       const b3 = (await map.locator('.sp-node[data-node="n3"]').boundingBox())!;
       await p.mouse.move(a2.x + a2.width / 2, a2.y + a2.height / 2);
       await p.mouse.down();

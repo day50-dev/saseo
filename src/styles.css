@@ -490,8 +490,8 @@ kbd {
 .port-top { left: 50%; top: 0; }
 .port-bottom { left: 50%; top: 100%; }
 .card-item:hover .port, .outline-item:hover > .port, .sp-node:hover > .sp-port { opacity: 1; }
-/* A box's circle: on its right edge, halfway down (its + is at the top). */
-.sp-port { left: 100%; top: 50%; }
+/* A box's circle and +, placed as a card's are: the circle near the top of its right edge, the + at the bottom. */
+.sp-port { left: 100%; top: 16px; }
 /* Width: the right edge drags, and a grip at the corner shows it can (same size at any zoom). */
 .card-resize {
   position: absolute; top: 0; bottom: 0; right: calc(-5px / var(--zoom, 1)); width: calc(10px / var(--zoom, 1));
@@ -2009,7 +2009,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-line { position: absolute; font-size: 12.5px; line-height: 1.35; }
 .sp-notdrawn { margin-top: 10px; }
 .sp-notdrawn ul { margin: 4px 0 0; padding-left: 18px; }
-.sp-node .sp-grow { position: absolute; top: 4px; right: 4px; }
+.sp-node .sp-grow { position: absolute; bottom: 4px; right: 4px; }
 .sp-node { padding-right: 30px; }
 .sp-explain { position: absolute; z-index: 3; white-space: nowrap; }
 .sp-node:has(.grow.open) { z-index: 5; }
