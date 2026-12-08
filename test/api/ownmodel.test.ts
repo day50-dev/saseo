@@ -59,6 +59,33 @@ describe("F-OWN-MODEL: your own model", () => {
     assert.equal((await s.api("GET", "/api/me/model")).body.own, null);
   });
 
+  test("embeddings and decisions are each overridden on their own, beside the language model", async () => {
+    await s.api("PUT", "/api/me/model", { protocol: "openai", baseUrl: `${mine.url}/v1`, model: "my-fast-model" });
+    assert.equal((await s.api("GET", "/api/me/model?for=embed")).body.own, null, "setting the language model sets nothing else");
+    const e = await s.api("PUT", "/api/me/model?for=embed", { baseUrl: mine.url, model: "my-embedder", apiKey: KEY });
+    assert.equal(e.status, 200, JSON.stringify(e.body));
+    const d = await s.api("PUT", "/api/me/model?for=decision", { baseUrl: `${mine.url}/v1`, model: "my-decider" });
+    assert.equal(d.status, 200, JSON.stringify(d.body));
+    assert.equal((await s.api("GET", "/api/me/model?for=embed")).body.own.model, "my-embedder");
+    assert.equal((await s.api("GET", "/api/me/model?for=decision")).body.own.model, "my-decider");
+    assert.equal((await s.api("GET", "/api/me/model")).body.own.model, "my-fast-model");
+    assert.ok(!JSON.stringify((await s.api("GET", "/api/me/model?for=embed")).body).includes(KEY));
+    // Trying each asks their server, in its own way.
+    const n = mine.embedded.length;
+    const t = await s.api("POST", "/api/me/model/test?for=embed", { baseUrl: mine.url, model: "my-embedder" });
+    assert.equal(t.body.ok, true, JSON.stringify(t.body));
+    assert.equal(mine.embedded.length, n + 1);
+    const m = mine.decided.length;
+    await s.api("POST", "/api/me/model/test?for=decision", { baseUrl: `${mine.url}/v1`, model: "my-decider" });
+    assert.equal(mine.decided.length, m + 1, "their decision server was asked");
+    // Each goes back to the default alone.
+    await s.api("DELETE", "/api/me/model?for=embed");
+    assert.equal((await s.api("GET", "/api/me/model?for=embed")).body.own, null);
+    assert.equal((await s.api("GET", "/api/me/model?for=decision")).body.own.model, "my-decider");
+    await s.api("DELETE", "/api/me/model?for=decision");
+    await s.api("DELETE", "/api/me/model");
+  });
+
   test("the admin's settings still show the system's model, not anyone's own", async () => {
     await s.api("PUT", "/api/me/model", { protocol: "openai", baseUrl: `${mine.url}/v1`, model: "my-fast-model", apiKey: KEY });
     const cfg = await s.api("GET", "/api/config");

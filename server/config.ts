@@ -39,6 +39,8 @@ export interface Tts {
 export interface Embed {
   baseUrl: string;
   model: string;
+  /** Only a person's own embeddings server may need one (Profile); sent as a bearer token. */
+  apiKey?: string;
 }
 
 export interface Searcher {
@@ -100,17 +102,27 @@ function defaults(): Config {
 }
 
 /**
- * The configuration for the work being done now: the system's, with the language model (and the
- * diagram model, which falls back to it) swapped for the person's own when whoever asked for this
- * work has set one in their profile. Settings and admin pages use loadSystemConfig.
+ * The configuration for the work being done now: the system's, with each model swapped for the
+ * person's own where whoever asked for this work has set one in their profile: the language model
+ * (and the diagram model, which falls back to it), the embeddings, and the decisions. Settings and
+ * admin pages use loadSystemConfig.
  */
 export async function loadConfig(): Promise<Config> {
   const config = await loadSystemConfig();
-  const own = await userModel(actor.getStore()?.id);
-  if (!own) return config;
-  await stillPublic(own.baseUrl);
-  const llm: Endpoint = { ...own, timeoutSeconds: config.llm.timeoutSeconds };
-  return { ...config, llm, diagram: { ...config.diagram, baseUrl: "", apiKey: "", model: "", protocol: own.protocol } };
+  const id = actor.getStore()?.id;
+  if (!id) return config;
+  const [llm, embed, decision] = await Promise.all([userModel(id, "llm"), userModel(id, "embed"), userModel(id, "decision")]);
+  for (const own of [llm, embed, decision]) if (own) await stillPublic(own.baseUrl);
+  let out = config;
+  if (llm)
+    out = {
+      ...out,
+      llm: { ...llm, timeoutSeconds: config.llm.timeoutSeconds },
+      diagram: { ...config.diagram, baseUrl: "", apiKey: "", model: "", protocol: llm.protocol },
+    };
+  if (embed) out = { ...out, embed: { baseUrl: embed.baseUrl, model: embed.model, apiKey: embed.apiKey } };
+  if (decision) out = { ...out, systemOne: { ...decision, protocol: "openai", timeoutSeconds: config.systemOne.timeoutSeconds || 30 } };
+  return out;
 }
 
 /** A person's base URL is checked again now and then, in case its name now points somewhere private. */
@@ -122,7 +134,7 @@ async function stillPublic(baseUrl: string): Promise<void> {
   try {
     await checkUrl(new URL(baseUrl), true);
   } catch (e) {
-    throw new Error(`Your own model's base URL can't be used now: ${(e as Error).message} (Profile)`);
+    throw new Error(`Your own model's base URL (${baseUrl}) can't be used now: ${(e as Error).message} (Profile)`);
   }
   checkedAt.set(baseUrl, Date.now());
 }

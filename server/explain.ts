@@ -2906,7 +2906,7 @@ async function readPdfSource(store: CanvasStore, card: CardItem) {
     }
   }
   await store.update(card.id, { stage: "done", subject: title, topic: title, pageText: read.text, paraPages: read.pageOf, ...(card.origin ? { origin: { ...card.origin, title } } : {}) });
-  void embedPassages(passagesOf(read.text, read.pageOf));
+  embedPassages(passagesOf(read.text, read.pageOf)).catch((err) => console.warn("embedding passages:", err instanceof Error ? err.message : err));
   void shapePage(store, card.id);
   void shapeSections(store, card.id);
 }

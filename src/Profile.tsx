@@ -191,8 +191,14 @@ export function Profile() {
         <h3>Appearance</h3>
         <ThemePicker />
 
-        <h3>Your own API key</h3>
-        <OwnModel />
+        <h3>Your own models</h3>
+        <p className="muted small">
+          Use your own servers and keys in place of Saseo's, each on its own. Keys stay on Saseo's server and are never shown again; a server
+          that needs no key works without one.
+        </p>
+        <OwnModel kind="llm" />
+        <OwnModel kind="embed" />
+        <OwnModel kind="decision" />
 
         <h3>Deleting</h3>
         <ul className="profile-deleting">

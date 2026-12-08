@@ -23,7 +23,7 @@ import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
-import { proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
+import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
 import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, nameStatements, webSearch } from "./explain.ts";
@@ -39,7 +39,7 @@ import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
 import { metered, stoppable } from "./llm.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
-import { listModels, runSearch, testLlm, testSystemOne, testTts } from "./providers.ts";
+import { listEmbedModels, listModels, runSearch, testEmbed, testLlm, testSystemOne, testTts } from "./providers.ts";
 import { addToLibrary, beginLink, finishLink, getLink, linkWithKey, listLibrary, safeBack, signInAvailable, unlink } from "./zotero.ts";
 
 
@@ -1976,22 +1976,24 @@ app.post("/api/zotero/key", async (c) => {
   }
 });
 
-// ---- Your own model ----
-// Someone signed in can use their own OpenAI- or Anthropic-compatible server and key in place of the
-// system default, for the work they ask for (usermodel.ts). Never for an anonymous visitor.
+// ---- Your own models ----
+// Someone signed in can use their own servers in place of the system's, for the work they ask for
+// (usermodel.ts): the language model, embeddings and decisions, each on its own (?for=llm|embed|decision,
+// llm when not said). Never for an anonymous visitor.
 const ownModelAllowed = (u: User) => !u.anonymous;
 
 app.get("/api/me/model", async (c) => {
-  const own = await userModel(c.get("user").id);
+  const own = await userModel(c.get("user").id, kindOf(c.req.query("for")));
   return c.json({ allowed: ownModelAllowed(c.get("user")), own: own ? toPublicModel(own) : null });
 });
 
 app.put("/api/me/model", async (c) => {
   const user = c.get("user");
   if (!ownModelAllowed(user)) return c.json({ error: "Sign in to use your own model." }, 403);
+  const kind = kindOf(c.req.query("for"));
   try {
-    const m = await proposed(user.id, await c.req.json());
-    await setUserModel(user.id, m);
+    const m = await proposed(user.id, await c.req.json(), true, kind);
+    await setUserModel(user.id, m, kind);
     return c.json({ own: toPublicModel(m) });
   } catch (err) {
     return c.json({ error: (err as Error).message }, 400);
@@ -1999,7 +2001,7 @@ app.put("/api/me/model", async (c) => {
 });
 
 app.delete("/api/me/model", async (c) => {
-  await setUserModel(c.get("user").id, null);
+  await setUserModel(c.get("user").id, null, kindOf(c.req.query("for")));
   return c.json({ own: null });
 });
 
@@ -2007,20 +2009,24 @@ app.delete("/api/me/model", async (c) => {
 app.post("/api/me/model/models", async (c) => {
   const user = c.get("user");
   if (!ownModelAllowed(user)) return c.json({ error: "Sign in to use your own model." }, 403);
+  const kind = kindOf(c.req.query("for"));
   try {
-    const m = await proposed(user.id, await c.req.json(), false);
-    return c.json({ models: await listModels({ ...m, timeoutSeconds: 15 }) });
+    const m = await proposed(user.id, await c.req.json(), false, kind);
+    return c.json({ models: kind === "embed" ? await listEmbedModels(m) : await listModels({ ...m, timeoutSeconds: 15 }) });
   } catch (err) {
     return c.json({ models: [], error: (err as Error).message });
   }
 });
 
-// Tries the model as filled in (saved or not) with a one-word request.
+// Tries the model as filled in (saved or not): a one-word request, one vector, or one yes-or-no question.
 app.post("/api/me/model/test", async (c) => {
   const user = c.get("user");
   if (!ownModelAllowed(user)) return c.json({ error: "Sign in to use your own model." }, 403);
+  const kind = kindOf(c.req.query("for"));
   try {
-    const m = await proposed(user.id, await c.req.json());
+    const m = await proposed(user.id, await c.req.json(), true, kind);
+    if (kind === "embed") return c.json(await testEmbed(m));
+    if (kind === "decision") return c.json(await testSystemOne({ ...m, timeoutSeconds: 30 }));
     return c.json(await testLlm({ ...m, timeoutSeconds: 60 }));
   } catch (err) {
     return c.json({ ok: false, message: (err as Error).message });

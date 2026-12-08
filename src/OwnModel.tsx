@@ -1,6 +1,7 @@
-// Your own model, on the profile page: an OpenAI- or Anthropic-compatible server, a model and a key,
-// used in place of Saseo's default for what you ask for. The key is never shown again once saved,
-// only its last four characters.
+// Your own models, on the profile page, each used in place of Saseo's for what you ask for: the
+// language model (an OpenAI- or Anthropic-compatible server), the embeddings (an Ollama-style server)
+// and the decisions (a System One server). Each has its own server, model and key. A key is never
+// shown again once saved, only its last four characters.
 import { useEffect, useState } from "react";
 import type { Protocol } from "../shared/providers.ts";
 
@@ -14,6 +15,32 @@ interface Own {
 
 const EXAMPLE: Record<Protocol, string> = { openai: "https://openrouter.ai/api/v1", anthropic: "https://api.anthropic.com/v1" };
 
+export type Kind = "llm" | "embed" | "decision";
+
+const ABOUT: Record<Kind, { title: string; what: string; example: string; list: boolean; noun: string }> = {
+  llm: {
+    title: "Language model",
+    what: "Writes everything you ask for, on any canvas: explanations, maps, answers. Any provider that speaks OpenAI's or Anthropic's API, such as OpenRouter, or a server of your own.",
+    example: "",
+    list: true,
+    noun: "model",
+  },
+  embed: {
+    title: "Embeddings",
+    what: "Finds the passages of a long paper that answer a question, by meaning. A server that speaks Ollama's embeddings API (POST /api/embeddings), such as Ollama itself.",
+    example: "http://your-server:11434",
+    list: true,
+    noun: "embeddings model",
+  },
+  decision: {
+    title: "Decisions",
+    what: "Makes the quick calls along the way, such as what a message asks for, or whether an explanation is pitched right. A System One server (POST /systemone).",
+    example: "https://your-server/v1",
+    list: false,
+    noun: "decision model",
+  },
+};
+
 async function call(method: string, url: string, body?: unknown) {
   const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = await r.json().catch(() => ({}));
@@ -21,7 +48,9 @@ async function call(method: string, url: string, body?: unknown) {
   return data;
 }
 
-export function OwnModel() {
+export function OwnModel({ kind = "llm" }: { kind?: Kind }) {
+  const about = ABOUT[kind];
+  const q = `?for=${kind}`;
   const [allowed, setAllowed] = useState(false);
   const [own, setOwn] = useState<Own | null>(null);
   const [protocol, setProtocol] = useState<Protocol>("openai");
@@ -41,7 +70,7 @@ export function OwnModel() {
     setApiKey("");
   };
   useEffect(() => {
-    call("GET", "/api/me/model").then(
+    call("GET", `/api/me/model${q}`).then(
       (d) => {
         setAllowed(d.allowed);
         show(d.own);
@@ -64,35 +93,33 @@ export function OwnModel() {
     }
   };
 
-  if (!allowed) return <p className="muted small">Sign in to use your own API key.</p>;
+  if (!allowed) return kind === "llm" ? <p className="muted small">Sign in to use your own models.</p> : null;
+  const list = `own-model-list-${kind}`;
   return (
-    <div className="own-model">
-      <p className="muted small">
-        Use your own API key with the model of your choice: any provider that speaks OpenAI's or Anthropic's API, such as OpenRouter, or a
-        server of your own. It writes everything you ask for, on any canvas. Your key stays on Saseo's server and is never shown again; a
-        server that needs no key works without one.
-      </p>
-      <p className="own-model-now">{own ? <>Using your model: <strong>{own.model}</strong></> : "Using Saseo's default model."}</p>
+    <div className="own-model" data-kind={kind}>
+      <h4>{about.title}</h4>
+      <p className="muted small">{about.what}</p>
+      <p className="own-model-now">{own ? <>Using yours: <strong>{own.model}</strong></> : `Using Saseo's default ${about.noun}.`}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void run("save", async () => {
-            const d = await call("PUT", "/api/me/model", fields());
+            const d = await call("PUT", `/api/me/model${q}`, fields());
             show(d.own);
             setSaid({ ok: true, text: "Saved. What you ask for from now on uses it." });
           });
         }}
       >
-        <label>
+        {kind === "llm" && <label>
           <span>Speaks</span>
           <select value={protocol} onChange={(e) => setProtocol(e.target.value as Protocol)}>
             <option value="openai">OpenAI's API (OpenRouter, Groq, Together, OpenAI…)</option>
             <option value="anthropic">Anthropic's API</option>
           </select>
-        </label>
+        </label>}
         <label>
           <span>Base URL</span>
-          <input value={baseUrl} placeholder={EXAMPLE[protocol]} spellCheck={false} autoComplete="off" onChange={(e) => setBaseUrl(e.target.value)} />
+          <input value={baseUrl} placeholder={about.example || EXAMPLE[protocol]} spellCheck={false} autoComplete="off" onChange={(e) => setBaseUrl(e.target.value)} />
         </label>
         <label>
           <span>API key (optional)</span>
@@ -110,28 +137,28 @@ export function OwnModel() {
           <span className="own-model-row">
             <input
               value={model}
-              list="own-model-list"
+              list={list}
               placeholder="Any name the server knows"
               spellCheck={false}
               autoComplete="off"
               onChange={(e) => setModel(e.target.value)}
             />
-            <button
+            {about.list && <button
               type="button"
               className="secondary"
               disabled={!!busy || !baseUrl}
               onClick={() =>
                 void run("list", async () => {
-                  const r = await call("POST", "/api/me/model/models", fields());
+                  const r = await call("POST", `/api/me/model/models${q}`, fields());
                   setListed(r.models ?? []);
                   setListing(r.error ? `Couldn't list its models: ${r.error}. Type the name instead.` : r.models?.length ? `${r.models.length} models listed: pick one or type any name.` : "It listed no models. Type the name instead.");
                 })
               }
             >
               {busy === "list" ? "Listing…" : "List its models"}
-            </button>
+            </button>}
           </span>
-          <datalist id="own-model-list">
+          <datalist id={list}>
             {listed.map((m) => (
               <option key={m} value={m} />
             ))}
@@ -140,7 +167,7 @@ export function OwnModel() {
         </label>
         <div className="own-model-actions">
           <button type="button" className="secondary" disabled={!!busy || !baseUrl || !model} onClick={() => void run("test", async () => {
-            const r = await call("POST", "/api/me/model/test", fields());
+            const r = await call("POST", `/api/me/model/test${q}`, fields());
             setSaid({ ok: r.ok, text: r.ok ? `It works. ${r.message}` : `${r.message}${r.detail ? `: ${JSON.stringify(r.detail).slice(0, 200)}` : ""}` });
           })}>
             {busy === "test" ? "Trying…" : "Try it"}
@@ -150,9 +177,9 @@ export function OwnModel() {
           </button>
           {own && (
             <button type="button" className="link" disabled={!!busy} onClick={() => void run("reset", async () => {
-              await call("DELETE", "/api/me/model");
+              await call("DELETE", `/api/me/model${q}`);
               show(null);
-              setSaid({ ok: true, text: "Back to Saseo's default. Your key is forgotten." });
+              setSaid({ ok: true, text: `Back to Saseo's default ${about.noun}. Your key is forgotten.` });
             })}>
               Use Saseo's default
             </button>

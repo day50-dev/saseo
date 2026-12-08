@@ -134,6 +134,35 @@ export function testTts(tts: Tts): Promise<TestResult> {
   });
 }
 
+/** The models an Ollama-style server has (GET {base}/api/tags), for picking an embeddings model. */
+export async function listEmbedModels(e: { baseUrl: string; apiKey?: string }): Promise<string[]> {
+  const res = await fetch(`${e.baseUrl}/api/tags`, {
+    redirect: "error",
+    headers: e.apiKey ? { Authorization: `Bearer ${e.apiKey}` } : {},
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = (await res.json()) as { models?: { name?: string }[] };
+  return (data.models ?? []).map((m) => m.name ?? "").filter(Boolean).sort();
+}
+
+/** Checks an embeddings endpoint (Ollama-style POST {base}/api/embeddings) with one short text. */
+export function testEmbed(e: { baseUrl: string; model: string; apiKey?: string }): Promise<TestResult> {
+  return timed(async () => {
+    const res = await fetch(`${e.baseUrl}/api/embeddings`, {
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json", ...(e.apiKey ? { Authorization: `Bearer ${e.apiKey}` } : {}) },
+      signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({ model: e.model, prompt: "Ampère's law relates the magnetic field around a loop to the current through it." }),
+    });
+    if (!res.ok) return failure(res);
+    const v = ((await res.json()) as { embedding?: unknown }).embedding;
+    if (!Array.isArray(v) || !v.length) return { ok: false, message: "The answer had no embedding" };
+    return { ok: true, message: `Got a vector of ${v.length} numbers` };
+  });
+}
+
 /** Checks a System One endpoint (POST {base}/systemone) with one yes/no question. */
 export function testSystemOne(ep: Endpoint): Promise<TestResult> {
   return timed(async () => {

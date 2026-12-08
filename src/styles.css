@@ -2088,3 +2088,5 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Light, dark, or the system's: on the profile page. */
 .theme-picker { display: flex; gap: 6px; flex-wrap: wrap; }
 .theme-picker button { display: inline-flex; align-items: center; gap: 6px; }
+.own-model + .own-model { margin-top: 22px; }
+.own-model h4 { margin: 0 0 4px; font-size: 15px; }

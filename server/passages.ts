@@ -8,7 +8,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { headingOf, paragraphs } from "../shared/canvas.ts";
 import { DATA_DIR } from "./canvas.ts";
-import { loadConfig } from "./config.ts";
+import { type Embed, loadConfig, loadSystemConfig } from "./config.ts";
 
 const DIR = path.join(DATA_DIR, "passages");
 /** About a few hundred tokens: long enough to carry an argument, short enough to be specific. */
@@ -101,7 +101,7 @@ export async function embed(text: string, query = false): Promise<number[] | nul
   if (!e.baseUrl || !e.model) return null;
   const res = await fetch(`${e.baseUrl.replace(/\/+$/, "")}/api/embeddings`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(e.apiKey ? { Authorization: `Bearer ${e.apiKey}` } : {}) },
     body: JSON.stringify({ model: e.model, prompt: query ? `Instruct: ${QUERY_TASK}\nQuery: ${text}` : text }),
     signal: AbortSignal.timeout(60_000),
   });
@@ -131,6 +131,13 @@ function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
 
 const keyOf = (passages: Passage[]) => createHash("sha256").update(passages.map((p) => p.text).join("\u0000")).digest("hex").slice(0, 24);
 
+/** Where a text's vectors are kept: the system's embeddings by the text alone; a person's own beside them, by their server and model too. */
+async function fileKey(passages: Passage[], e: Embed): Promise<string> {
+  const sys = (await loadSystemConfig()).embed;
+  const own = e.baseUrl !== sys.baseUrl || e.model !== sys.model;
+  return own ? `${keyOf(passages)}-${createHash("sha256").update(`${e.baseUrl} ${e.model}`).digest("hex").slice(0, 12)}` : keyOf(passages);
+}
+
 async function load(key: string, model: string, n: number): Promise<Kept> {
   try {
     const k = JSON.parse(await readFile(path.join(DIR, `${key}.json`), "utf8")) as Kept;
@@ -152,13 +159,13 @@ const embedding = new Map<string, Promise<void>>();
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Embeds a text's passages in the background (once; kept on disk). Resolves when they're all done. */
-export function embedPassages(passages: Passage[]): Promise<void> {
-  const key = keyOf(passages);
+export async function embedPassages(passages: Passage[]): Promise<void> {
+  const { embed: e } = await loadConfig();
+  if (!e.baseUrl || !e.model) return;
+  const key = await fileKey(passages, e);
   let run = embedding.get(key);
   if (run) return run;
   run = (async () => {
-    const { embed: e } = await loadConfig();
-    if (!e.baseUrl || !e.model) return;
     const kept = await load(key, e.model, passages.length);
     let since = 0;
     for (let i = 0; i < passages.length; i++) {
@@ -191,7 +198,7 @@ export async function searchPassages(passages: Passage[], query: string, k = 8):
   const lists = [rank(keywordScores(passages, query))];
   try {
     const { embed: e } = await loadConfig();
-    const kept = e.baseUrl ? await load(keyOf(passages), e.model, passages.length) : null;
+    const kept = e.baseUrl ? await load(await fileKey(passages, e), e.model, passages.length) : null;
     if (kept?.vectors.some(Boolean)) {
       const q = await embed(query, true);
       if (q) lists.push(rank(kept.vectors.map((s) => (s ? cosine(q, fromB64(s)) : 0))));
