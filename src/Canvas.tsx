@@ -880,6 +880,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // The arXiv search, opened from Add (with what was typed there), or closed.
   const [arxivOpen, setArxivOpen] = useState<string | false>(false);
   const [pickingCanvas, setPickingCanvas] = useState(false);
+  const [mailingIn, setMailingIn] = useState(false);
 
   /**
    * Renders the chosen pages of a paper and lays them side by side, starting at `at` (or near the
@@ -2790,6 +2791,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <MenuIcon name="canvas" />
                   <span>Another canvas</span>
                 </button>
+                {me?.mailIn && (
+                  <button type="button" role="menuitem" className="tb-item mail-add-btn" title="Email a PDF, a picture or a link, and it lands on this canvas" onClick={() => (setMailingIn(true), close())}>
+                    <MenuIcon name="mail" />
+                    <span>By email</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"
@@ -3773,6 +3780,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           }}
         />
       )}
+      {mailingIn && me?.mailIn && <MailIn address={me.mailIn} canvasId={canvasId} onClose={() => setMailingIn(false)} />}
       {pickingCanvas && <CanvasPicker here={canvasId} onPick={(c) => addCanvasCard(c)} onClose={() => setPickingCanvas(false)} />}
       {arxivOpen !== false && <ArxivPanel initial={arxivOpen} onAdd={(paper, pages) => addPaperPages(paper, pages)} onClose={() => setArxivOpen(false)} />}
     </div>
@@ -4292,8 +4300,52 @@ const MENU_ICONS: Record<string, ReactNode> = {
     </>
   ),
   play: <path d="M5 3.5v9l7.5-4.5z" />,
+  mail: (
+    <>
+      <rect x="1.8" y="3.4" width="12.4" height="9.2" rx="1.2" />
+      <path d="M2.2 4.2 8 8.8l5.8-4.6" />
+    </>
+  ),
   grid: <path d="M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z" />,
 };
+/**
+ * Adding by email: the address, the subject that names this canvas, and a way to start the email. The
+ * librarian reads what they write, so they can say where it goes ("to the right of the lecture").
+ */
+function MailIn({ address, canvasId, onClose }: { address: string; canvasId: string; onClose: () => void }) {
+  const subject = `Add to canvas ${canvasId}`;
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="panel-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="panel mail-in" role="dialog" aria-label="Add by email">
+        <div className="panel-head">
+          <h2>Add by email</h2>
+          <button type="button" className="remove-btn" title="Close" onClick={onClose}>
+            ×
+          </button>
+        </div>
+        <p>
+          Email a PDF, a picture or a link to <b className="mail-in-address">{address}</b> with this subject, and it lands on this canvas:
+        </p>
+        <p className="mail-in-subject">
+          <code>{subject}</code>
+          <button
+            type="button"
+            className="link small"
+            onClick={() => void navigator.clipboard?.writeText(subject).then(() => setCopied(true))}
+          >
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </p>
+        <p className="muted small">Say where you want it, like "to the right of the lecture", and anything you write about it is kept as a note beside it.</p>
+        <a className="mail-in-write" href={`mailto:${address}?subject=${encodeURIComponent(subject)}`}>
+          Write the email
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function MenuIcon({ name }: { name: keyof typeof MENU_ICONS }) {
   return (
     <svg className="tb-icon" viewBox="0 0 16 16" aria-hidden>

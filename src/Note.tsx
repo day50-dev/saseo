@@ -6,7 +6,7 @@ import type { NoteItem } from "../shared/canvas.ts";
 import type { NoteHistory } from "./canvasApi.ts";
 import { useMe } from "./session.ts";
 
-const VIA = { canvas: "on the canvas", call: "on a call", chat: "in a card's conversation" } as const;
+const VIA = { canvas: "on the canvas", call: "on a call", chat: "in a card's conversation", email: "by email" } as const;
 
 /** "3:12 pm", or "Nov 21, 3:12 pm" on another day. */
 export function when(iso: string): string {

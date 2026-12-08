@@ -141,7 +141,7 @@ export interface NoteItem extends ItemState {
   edited?: { at: string; by: "you" | "librarian" };
 }
 
-export type NoteVia = "canvas" | "call" | "chat";
+export type NoteVia = "canvas" | "call" | "chat" | "email";
 
 /** A note's story, for looking into it. */
 export interface NoteHistory {

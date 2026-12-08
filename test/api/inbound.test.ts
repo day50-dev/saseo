@@ -91,6 +91,10 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     assert.equal((await deliver(email("reader@example.test", "hi", "notes", pdf), "wrong")).status, 403);
   });
 
+  test("the app is told the address mail is read at, for + Add's By email", async () => {
+    assert.equal((await send("GET", "/api/me")).body.mailIn, "saseo@9ol.es");
+  });
+
   test("a PDF with no instructions lands on the canvas worked on last, with both replies", async () => {
     assert.equal((await deliver(email("reader@example.test", "notes", "", pdf))).status, 200);
     const placed = await until(async () => ((await docs(algebra)).length ? docs(algebra) : undefined));
@@ -105,7 +109,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
   });
 
   test("a note that names another canvas puts it there", async () => {
-    llm.on(/Which of their canvases/, JSON.stringify({ canvas: "c2" }));
+    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: "c2" }), 1);
     await deliver(email("reader@example.test", "for chem", "please put this on my chemistry canvas", { ...pdf, name: "lab.pdf" }));
     const placed = await until(async () => ((await docs(chemistry)).length ? docs(chemistry) : undefined));
     assert.equal(placed[0].doc.title, "lab.pdf");
@@ -116,6 +120,48 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     assert.equal((await deliver(email("stranger@example.test", "hi", "", pdf))).status, 200);
     await new Promise((r) => setTimeout(r, 800));
     assert.equal(mailLog(), before);
+  });
+
+  test("anyone can mail to a visitor's canvas by naming it; the model reads the name, and the reply goes to them", async () => {
+    // A visitor, never signed up: their canvas is open to anyone with its address anyway.
+    const r = await fetch(`${s.url}/api/auth/sign-in/anonymous`, { method: "POST", headers: { origin: s.url, "content-type": "application/json" }, body: "{}" });
+    const cookie = r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const made = await fetch(`${s.url}/api/canvases`, { method: "POST", headers: { origin: s.url, cookie, "content-type": "application/json" }, body: JSON.stringify({ name: "Visiting" }) });
+    const visiting = ((await made.json()) as { id: string }).id;
+    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: visiting }), 1);
+    await deliver(email("someone@example.test", `Add to canvas ${visiting}`, "", { ...pdf, name: "handout.pdf" }));
+    const items = await until(async () => {
+      const got = await fetch(`${s.url}/api/canvases/${visiting}`, { headers: { cookie } }).then((x) => x.json() as Promise<{ items: any[] }>);
+      return got.items.some((i) => i.kind === "image" && i.doc) ? got.items : undefined;
+    });
+    assert.equal(items.find((i) => i.kind === "image" && i.doc).doc.title, "handout.pdf");
+    await until(() => (/To: someone@example\.test[\s\S]*is on "Visiting"/.test(mailLog()) ? true : undefined));
+  });
+
+  test("a stranger naming an account's canvas gets nothing on it, and no reply", async () => {
+    const before = mailLog();
+    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: chemistry }), 1);
+    const had = (await docs(chemistry)).length;
+    await deliver(email("stranger@example.test", `Add to canvas ${chemistry}`, "", { ...pdf, name: "junk.pdf" }));
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.equal((await docs(chemistry)).length, had);
+    assert.equal(mailLog(), before);
+  });
+
+  test("where it goes and what they said about it are read from the email: left of the notes, their words as a note", async () => {
+    const notes = (await docs(algebra))[0];
+    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: algebra }), 1);
+    llm.on(/say where they want them/, (asked) => {
+      const ref = /(t\d+): PDF: notes\.pdf/.exec(asked.user)?.[1] ?? "";
+      return JSON.stringify({ near: ref, side: "left", note: "Page 2 is the part I don't get." });
+    }, 1);
+    await deliver(email("reader@example.test", "worked problems", "Put these to the left of my notes. Page 2 is the part I don't get.", { ...pdf, name: "problems.pdf" }));
+    const placed = await until(async () => (await docs(algebra)).find((d: any) => d.doc.title === "problems.pdf"));
+    assert.ok(placed.x + placed.w <= notes.x, "to the left of the notes");
+    const all = (await send("GET", `/api/canvases/${algebra}`)).body.items;
+    const note = all.find((i: any) => i.kind === "note" && /Page 2 is the part/.test(i.text));
+    assert.ok(note, "their words kept beside it");
+    assert.equal(note.context.via, "email");
   });
 
   test("an email with nothing to put down gets told what it can send", async () => {

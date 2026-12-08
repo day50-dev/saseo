@@ -2001,3 +2001,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-cards { display: block; margin-top: 4px; font-size: 12px; }
 /* Beside Stop, on the left: the right end is the corner's resize grip. */
 .video-map { flex: none; margin-left: -4px; }
+
+/* Add by email. */
+.mail-in { max-width: 440px; }
+.mail-in p { line-height: 1.45; }
+.mail-in-address { overflow-wrap: anywhere; }
+.mail-in-subject { display: flex; align-items: center; gap: 10px; }
+.mail-in-subject code { padding: 4px 8px; border-radius: 6px; background: rgba(127, 127, 127, 0.12); font-size: 14px; user-select: all; }
+.mail-in-write { display: inline-block; margin-top: 4px; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 500; }

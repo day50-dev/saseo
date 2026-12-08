@@ -88,6 +88,13 @@ export function userByEmail(email: string): { id: string; name: string; email: s
   return row ?? null;
 }
 
+/** Whether this account is a visitor's, never signed up: their canvases are open to anyone who has the address. */
+export function isAnonymousUser(id: string): boolean {
+  if (!AUTH_ON) return false;
+  const row = authDb().prepare(`select coalesce("isAnonymous", 0) as anon from "user" where id = ? limit 1`).get(id) as { anon: number } | undefined;
+  return Boolean(row?.anon);
+}
+
 function options(): BetterAuthOptions {
   mkdirSync(DATA_DIR, { recursive: true });
   const baseURL = process.env.BETTER_AUTH_URL ?? `http://localhost:${process.env.PORT ?? 8787}`;

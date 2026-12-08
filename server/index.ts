@@ -13,8 +13,8 @@ import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
 import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
-import { AUTH_ON, auth, currentUser, initAuth, PROVIDERS, userByEmail, type User } from "./auth.ts";
-import { chooseCanvas, fileKind, inboundToken, parseInbound, replies } from "./inbound.ts";
+import { AUTH_ON, auth, currentUser, initAuth, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
+import { fileKind, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
 import { sendMail } from "./mail.ts";
 import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
@@ -51,10 +51,12 @@ if (authHandler) app.on(["GET", "POST"], "/api/auth/*", (c) => authHandler.handl
 
 app.get("/api/me", async (c) => {
   const user = await currentUser(c.req.raw);
+  // Email the librarian: the address mail is read at, when this server reads mail.
+  const mailIn = (await inboundToken(DATA_DIR)) ? (/<([^>]+)>/.exec(LIBRARIAN_FROM)?.[1] ?? null) : null;
   // Zotero is always on offer: by its own sign-in where this server is registered with it, else by pasting a key.
   const link = user ? await getLink(user.id) : null;
   const zotero = { linked: link ? link.username || `Zotero user ${link.userID}` : null, signIn: await signInAvailable(), ...(link?.write === false ? { readOnly: true } : {}) };
-  return c.json({ accounts: AUTH_ON, providers: PROVIDERS, user, speech: { tts: await canSpeak(), stt: Boolean(SPEECH.stt) }, zotero });
+  return c.json({ accounts: AUTH_ON, providers: PROVIDERS, user, speech: { tts: await canSpeak(), stt: Boolean(SPEECH.stt) }, zotero, mailIn });
 });
 
 // ---- Moving to a new address ----
@@ -1269,33 +1271,57 @@ const LIBRARIAN_FROM = process.env.INBOUND_FROM ?? "Saseo <saseo@9ol.es>";
 
 async function handleInbound(raw: Uint8Array): Promise<void> {
   const mail = await parseInbound(raw);
-  // Only someone with an account here gets anything (or any answer: no replies to strangers or forgeries).
-  const user = mail.from ? userByEmail(mail.from) : null;
-  if (!user || mail.from === (/<([^>]+)>/.exec(LIBRARIAN_FROM)?.[1] ?? "")) return void console.log(`inbound mail from ${mail.from || "nobody"}: no account, ignored`);
+  if (!mail.from || mail.from === (/<([^>]+)>/.exec(LIBRARIAN_FROM)?.[1] ?? "")) return;
+  const user = userByEmail(mail.from);
+  const llm = (await loadConfig()).llm;
   const reply = (text: string) =>
     sendMail({ to: mail.from, from: LIBRARIAN_FROM, subject: /^re:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject || "your email"}`, text, inReplyTo: mail.messageId || undefined }).catch((err) =>
-      console.error(`reply to ${user.id} failed: ${(err as Error).message}`),
+      console.error(`reply to ${mail.from} failed: ${(err as Error).message}`),
     );
+
+  // Which canvas: one they name by its id, else one of theirs. The model reads what they wrote.
+  const mine = user ? (await listCanvases()).filter((i) => i.owner === user.id && !i.trashedAt) : [];
+  const dated = (await Promise.all(mine.map(async (i) => ({ id: i.id, name: i.name, updatedAt: (await listSummary(i)).updatedAt ?? i.createdAt })))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const ask = await readAsk(llm, mail, dated);
+  const theirs = /^c(\d+)$/.exec(ask.canvas);
+  let info = theirs ? await getCanvasInfo(dated[Number(theirs[1]) - 1]?.id ?? "") : ask.canvas === "new" ? undefined : await getCanvasInfo(ask.canvas);
+  if (info?.trashedAt) info = undefined;
+  // A named canvas takes mail from anyone if it's a visitor's (no account: anyone with its address can
+  // change it anyway), else from its owner and the people it's shared with to edit. Nobody else hears back.
+  const allowed = info && ((info.owner && isAnonymousUser(info.owner)) || (user && roleOf(info, { id: user.id, admin: false }, AUTH_ON) !== null && roleOf(info, { id: user.id, admin: false }, AUTH_ON) !== "viewer"));
+  if (info && !allowed) return void console.log(`inbound mail from ${mail.from} for canvas ${info.id}: not theirs, ignored`);
+  if (!info && !user) return void console.log(`inbound mail from ${mail.from}: no account and no canvas named, ignored`);
+
   const files = mail.files.filter((f) => fileKind(f) !== "other");
   if (!files.length && !mail.links.length) return void (await reply(replies.nothing()));
-
-  const mine = (await listCanvases()).filter((i) => i.owner === user.id && !i.trashedAt);
-  const dated = (await Promise.all(mine.map(async (i) => ({ id: i.id, name: i.name, updatedAt: (await listSummary(i)).updatedAt ?? i.createdAt })))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const choice = await chooseCanvas((await loadConfig()).llm, mail, dated);
-  const info = choice === "new" ? await createCanvas(mail.subject.slice(0, 80), user.id) : await getCanvasInfo(choice.id);
+  if (!info && user) {
+    if (ask.canvas !== "new" && dated.length) info = await getCanvasInfo(dated[0].id);
+    else info = await createCanvas(mail.subject.slice(0, 80), user.id);
+  }
   const store = info ? await canvasStore(info.id) : undefined;
   if (!info || !store) return void (await reply(replies.done([], ["it"], "your canvas", "")));
   const named = `"${info.name || "Untitled"}"`;
-  await reply(replies.received([...files.map((f) => f.name), ...mail.links], named));
+  const sent = [...files.map((f) => f.name), ...mail.links];
+  await reply(replies.received(sent, named));
 
-  // To the right of what's already there, one below another.
+  // Where: what they said about it ("to the right", "under the lecture"), read by the model; else to the
+  // right of everything. One below another from there, and their own words about it as a note beside them.
   const { items } = await store.getState();
-  const shown = items.flatMap((i) => {
-    const b = i as { hidden?: boolean; x?: number; y?: number; w?: number };
-    return !b.hidden && Number.isFinite(b.x) && Number.isFinite(b.y) ? [{ x: b.x!, y: b.y!, w: b.w ?? 0 }] : [];
+  const landmarks: Landmark[] = items.flatMap((i, k) => {
+    const b = i as { hidden?: boolean; under?: string; x?: number; y?: number; w?: number; h?: number };
+    if (b.hidden || b.under || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return [];
+    const label = mailLabel(i);
+    return label ? [{ ref: `t${k + 1}`, label, x: b.x!, y: b.y!, w: b.w ?? 600, h: b.h ?? 600 }] : [];
   });
-  const x = shown.length ? Math.max(...shown.map((i) => i.x + i.w)) + 200 : 0;
-  let y = shown.length ? Math.min(...shown.map((i) => i.y)) : 0;
+  const where = await readPlacement(llm, mail, sent, landmarks);
+  const at = placeAt(where, landmarks);
+  const x = at.x;
+  let y = at.y;
+  const actorOf = user ? { id: user.id, name: user.name || mail.fromName || mail.from } : undefined;
+  if (where.note) {
+    await store.add({ kind: "note", id: newId(), text: where.note, by: "you", at: new Date().toISOString(), x, y, w: 340, context: { via: "email", seq: (await store.getState()).seq }, ...(actorOf ? { author: actorOf } : {}) });
+    y += 200;
+  }
   const placed: string[] = [];
   const failed: string[] = [];
   for (const f of files) {
@@ -1315,7 +1341,7 @@ async function handleInbound(raw: Uint8Array): Promise<void> {
       }
       placed.push(f.name);
     } catch (err) {
-      console.error(`inbound ${f.name} for ${user.id}: ${(err as Error).message}`);
+      console.error(`inbound ${f.name} from ${mail.from}: ${(err as Error).message}`);
       failed.push(f.name);
     }
   }
@@ -1325,11 +1351,21 @@ async function handleInbound(raw: Uint8Array): Promise<void> {
       y += 900;
       placed.push(link);
     } catch (err) {
-      console.error(`inbound link for ${user.id}: ${(err as Error).message}`);
+      console.error(`inbound link from ${mail.from}: ${(err as Error).message}`);
       failed.push(link);
     }
   }
   await reply(replies.done(placed, failed, named, `${HOME}/c/${info.id}`));
+}
+
+/** What a thing on the canvas is called, for the model placing mail by it. */
+function mailLabel(i: Item): string {
+  const cut = (t: string) => t.replace(/\s+/g, " ").trim().slice(0, 100);
+  if (i.kind === "card") return cut(`card: ${i.subject ?? i.origin?.title ?? i.selection ?? ""}`);
+  if (i.kind === "note") return cut(`note: ${i.text}`);
+  if (i.kind === "image") return cut(i.video ? `video: ${i.video.title}` : i.doc ? `PDF: ${i.doc.title ?? i.name}` : `picture: ${i.name}`);
+  if (i.kind === "outline") return cut(`map: ${i.title}`);
+  return "";
 }
 
 app.post("/api/canvases/:cid/sources", async (c) => {

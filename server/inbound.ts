@@ -68,30 +68,109 @@ export interface CanvasChoice {
   name: string;
 }
 
+/** What an email asks for, as the model read it. */
+export interface MailAsk {
+  /** A canvas's id as they wrote it (any canvas, theirs or not), else one of theirs ("c2"), else "new". */
+  canvas: string;
+}
+
 /**
- * Which of their canvases they mean: the one they name, else the one they worked on last. Asked of the
- * model only when they wrote something that could name one; "new" when they ask for a new one, or have none.
+ * Which canvas they mean, read by the model from what they wrote: a canvas they name by its id (the
+ * + Add menu tells them to put "Add to canvas <id>" in the subject, but they may say it any way), else
+ * one of theirs by name, else the one they worked on last; "new" when they ask for one. Without the
+ * model, their most recent canvas.
  */
-export async function chooseCanvas(llm: Endpoint | null, mail: Pick<InboundMail, "subject" | "text">, canvases: (CanvasChoice & { updatedAt: string })[]): Promise<CanvasChoice | "new"> {
-  if (!canvases.length) return "new";
-  const recent = canvases[0];
-  const note = `${mail.subject}\n${mail.text}`.trim();
-  if (!llm || note.replace(/https?:\/\/\S+/g, "").trim().length < 3) return recent;
+export async function readAsk(llm: Endpoint | null, mail: Pick<InboundMail, "subject" | "text">, canvases: CanvasChoice[]): Promise<MailAsk> {
+  const fallback = { canvas: canvases.length ? "c1" : "new" };
+  if (!llm) return fallback;
   try {
-    const r = await chatJson<{ canvas?: string }>(llm, [
+    const r = await chatJson<{ canvas?: unknown }>(llm, [
       {
         role: "system",
-        content: `Someone emailed a document to their study app. Which of their canvases do they want it on? They usually mean the one they worked on last (c1), unless they name another or ask for a new one.
-Return JSON only: {"canvas": "c1"} (a canvas id below) or {"canvas": "new"}.`,
+        content: `Someone emailed a document, a picture or a link to their study app, Saseo, to put on one of their canvases. Read what they wrote and say which canvas they mean.
+A canvas id is 8 letters and digits, like 3fa2b91c. If they name one ("add to canvas 3fa2b91c", "for 3fa2b91c", a saseo.app/c/3fa2b91c link), answer with that id exactly as written, whether or not it's in their list.
+Otherwise pick from their canvases below by what they say (c1 is the one they worked on last, and what they usually mean), or "new" if they ask for a new canvas${canvases.length ? "" : " (they have none, so without an id it's \"new\")"}.
+Return JSON only: {"canvas": "3fa2b91c"} or {"canvas": "c1"} or {"canvas": "new"}.`,
       },
-      { role: "user", content: `Their canvases, most recent first:\n${canvases.slice(0, 30).map((c, i) => `c${i + 1}: ${c.name || "Untitled"}`).join("\n")}\n\nTheir email:\n${note.slice(0, 1500)}` },
+      {
+        role: "user",
+        content: `${canvases.length ? `Their canvases, most recent first:\n${canvases.slice(0, 30).map((c, i) => `c${i + 1}: ${c.name || "Untitled"}`).join("\n")}` : "They have no canvases of their own."}\n\nSubject: ${mail.subject.slice(0, 300)}\n\n${mail.text.slice(0, 1500)}`,
+      },
     ]);
-    if (r.canvas === "new") return "new";
-    const n = Number(/^c(\d+)$/.exec(String(r.canvas ?? ""))?.[1]);
-    return canvases[n - 1] ?? recent;
+    const canvas = String(r.canvas ?? "").trim();
+    return canvas ? { canvas } : fallback;
   } catch {
-    return recent;
+    return fallback;
   }
+}
+
+/** Something already on the canvas, as the model is shown it. */
+export interface Landmark {
+  ref: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type Side = "right" | "left" | "below" | "above";
+
+/** Where it goes, and anything they said that belongs beside it. */
+export interface Placement {
+  near?: Landmark;
+  side: Side;
+  /** Their own words about what they sent, worth keeping on the canvas as a note; empty when there are none. */
+  note: string;
+}
+
+/**
+ * Where on the canvas they want it ("put it to the right", "next to the lecture", "under my notes on
+ * pass@k"), and any words of theirs that belong beside it, read by the model. Without instructions, to
+ * the right of everything.
+ */
+export async function readPlacement(llm: Endpoint | null, mail: Pick<InboundMail, "subject" | "text">, sent: string[], landmarks: Landmark[]): Promise<Placement> {
+  const plain: Placement = { side: "right", note: "" };
+  if (!llm || !`${mail.subject}\n${mail.text}`.replace(/https?:\/\/\S+/g, "").trim()) return plain;
+  try {
+    const r = await chatJson<{ near?: unknown; side?: unknown; note?: unknown }>(llm, [
+      {
+        role: "system",
+        content: `Someone emailed things to put on their study canvas. Read what they wrote and say where they want them, and whether they wrote anything that belongs on the canvas beside them.
+"near": the ref of the thing on the canvas they want it next to (from the list), or "" for the canvas as a whole.
+"side": "right", "left", "below" or "above" that thing (or the whole canvas). Without instructions: "right" of the whole canvas.
+"note": their own words about what they sent that are worth keeping beside it (why they sent it, what to look at, a question they have), kept as they wrote them. Not instructions to the app (where to put it, which canvas), not greetings or signatures. "" when there are none.
+Return JSON only: {"near": "", "side": "right", "note": ""}.`,
+      },
+      {
+        role: "user",
+        content: `On the canvas:\n${landmarks.length ? landmarks.slice(0, 60).map((l) => `${l.ref}: ${l.label}`).join("\n") : "(nothing yet)"}\n\nWhat they sent: ${sent.join(", ")}\n\nSubject: ${mail.subject.slice(0, 300)}\n\n${mail.text.slice(0, 1500)}`,
+      },
+    ]);
+    const side = (["right", "left", "below", "above"] as const).find((x) => x === r.side) ?? "right";
+    const near = landmarks.find((l) => l.ref === String(r.near ?? ""));
+    const note = typeof r.note === "string" ? r.note.trim().slice(0, 1000) : "";
+    return { near, side, note };
+  } catch {
+    return plain;
+  }
+}
+
+/** The top-left corner for what's being added, given where it should go and what's there. */
+export function placeAt(p: Placement, landmarks: Landmark[], gap = 200, width = 900, height = 900): { x: number; y: number } {
+  const box = p.near ?? bounds(landmarks);
+  if (!box) return { x: 0, y: 0 };
+  if (p.side === "left") return { x: box.x - gap - width, y: box.y };
+  if (p.side === "below") return { x: box.x, y: box.y + box.h + gap };
+  if (p.side === "above") return { x: box.x, y: box.y - gap - height };
+  return { x: box.x + box.w + gap, y: box.y };
+}
+
+function bounds(ls: Landmark[]) {
+  if (!ls.length) return null;
+  const x = Math.min(...ls.map((l) => l.x));
+  const y = Math.min(...ls.map((l) => l.y));
+  return { x, y, w: Math.max(...ls.map((l) => l.x + l.w)) - x, h: Math.max(...ls.map((l) => l.y + l.h)) - y };
 }
 
 /** The two replies: received, then done (or what went wrong). Plain text, signed by Saseo. */

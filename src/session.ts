@@ -14,6 +14,8 @@ export interface Me {
   /** This server offers Zotero; `linked` is the reader's Zotero name once they've connected their library. */
   /** Zotero: who is linked (null: nobody yet), whether its own sign-in is offered (else a pasted key), and a key that can only read. */
   zotero?: { linked: string | null; signIn?: boolean; readOnly?: boolean };
+  /** Email the librarian: the address this server reads mail at (null: it doesn't). */
+  mailIn?: string | null;
 }
 
 export const authClient = createAuthClient({ baseURL: location.origin, plugins: [anonymousClient()] });
