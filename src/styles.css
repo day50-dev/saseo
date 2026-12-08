@@ -930,7 +930,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Shown on the piece being pointed at, on a section heading, and whenever its palette is open. */
 .sem-step:hover > .grow .grow-btn, .sem-desc:hover > .grow .grow-btn, .sem-part:hover > .grow .grow-btn,
 .sem-together:hover > .grow .grow-btn, .sem-aside:hover > .grow .grow-btn, .grown-piece:hover > .grow .grow-btn,
-.sem-cat-row:hover .grow-btn, .grow.open .grow-btn, .grow-btn:focus-visible { opacity: 1; }
+.sem-cat-row:hover .grow-btn, .sp-node:hover .grow-btn, .grow.open .grow-btn, .grow-btn:focus-visible { opacity: 1; }
 @media (hover: none) { .grow-btn { opacity: 0.6; } }
 .grow-btn:hover { background: var(--sem-line); color: var(--card); }
 .grow-menu {

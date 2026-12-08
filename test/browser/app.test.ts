@@ -1332,6 +1332,10 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
       // Placed as on a card: the circle near the top of the right edge, the + at the bottom.
       const nb = (await n2.boundingBox())!;
       const plus = (await n2.locator(".sp-grow").boundingBox())!;
+      // Pointed at, the box shows its + (and its circle), as a card's piece does.
+      await p.waitForTimeout(400);
+      assert.equal(await n2.locator(".grow-btn").evaluate((e) => getComputedStyle(e).opacity), "1", "its + shows");
+      assert.equal(await n2.locator(".sp-port").evaluate((e) => getComputedStyle(e).opacity), "1", "its circle shows");
       assert.ok(a2.y + a2.height / 2 < nb.y + nb.height / 2, "the circle in the top half");
       assert.ok(plus.y + plus.height / 2 > nb.y + nb.height / 2, "the + in the bottom half");
       const b3 = (await map.locator('.sp-node[data-node="n3"]').boundingBox())!;
