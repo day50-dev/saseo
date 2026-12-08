@@ -417,6 +417,12 @@ explained("op2", "Another paper", 1200, 0, {
       items: [{ kind: "image", id: "ov1", asset: "poster.jpg", name: "Understanding a term", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "saseo-tst01", title: "Understanding a term", channel: "Saseo", duration: 60, embeddable: false, hosted: "ready" } }],
     },
     {
+      // A photo with a phone's long file name, narrow on the canvas.
+      id: "lnam0001",
+      name: "Long name",
+      items: [{ kind: "image", id: "ln1", asset: "poster.jpg", name: "f65cd634-b67c-4d78-9bb0-7d8128cf2964-1_all_35252.jpg", x: 0, y: 40, w: 300, h: 400, naturalW: 300, naturalH: 400 }],
+    },
+    {
       // A map halfway made: two readings in, with what they've found (F-MAP-PROGRESS).
       id: "mprg0001",
       name: "Map in progress",
@@ -1202,6 +1208,26 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
     }
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-IMAGE-HEAD: a picture's header keeps its buttons in reach", () => {
+  test("a long file name shortens with an ellipsis; turn and remove stay inside the header", async () => {
+    const p = await open("/c/lnam0001", 1200, 800);
+    try {
+      const grip = p.locator('.image-grip[data-image-id="ln1"]');
+      await grip.waitFor();
+      const g = (await grip.boundingBox())!;
+      for (const sel of [".image-close", ".image-turn"]) {
+        const b = (await grip.locator(sel).boundingBox())!;
+        assert.ok(b.x >= g.x && b.x + b.width <= g.x + g.width + 1, `${sel} is inside the header, not pushed past it`);
+      }
+      const name = grip.locator(".image-name");
+      assert.ok(await name.evaluate((e) => e.scrollWidth > e.clientWidth), "the name is cut short");
+      assert.equal(await name.getAttribute("title"), "f65cd634-b67c-4d78-9bb0-7d8128cf2964-1_all_35252.jpg", "the whole name on hover");
+    } finally {
+      await p.context().close();
+    }
   });
 });
 

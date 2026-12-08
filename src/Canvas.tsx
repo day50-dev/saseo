@@ -3374,7 +3374,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   {img.video.channel ? ` · ${img.video.channel}` : ""}
                 </a>
               ) : (
-                (img.topic ?? img.name)
+                // A long name (a phone's file name) shortens with "…", so the buttons after it stay in reach.
+                <span className="image-name" title={img.topic ?? img.name}>
+                  {img.topic ?? img.name}
+                </span>
               )}
               {img.collapsed && <span className="folded-count">{cardsBelow(img.id)} cards folded</span>}
               {/* A photo taken sideways: turn it, and its boxes turn with it. */}
