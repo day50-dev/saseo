@@ -2066,6 +2066,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .paper-name { font-weight: 700; font-size: 16px; color: var(--text); text-decoration: none; }
 .paper-name:hover { text-decoration: underline; }
 .paper-meta { margin-top: 3px; }
-.paper-summary { margin: 6px 0 0; color: color-mix(in srgb, var(--text) 82%, var(--card)); }
+.paper-summary { margin: 6px 0 0; color: color-mix(in srgb, var(--text) 82%, var(--card)); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .paper-open { flex: none; font-size: 22px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 560px) { .paper-thumb { display: none; } }
