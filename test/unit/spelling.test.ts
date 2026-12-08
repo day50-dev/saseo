@@ -1,5 +1,5 @@
 // F-MAP-SHAPES: a spelling (a source in the shape letters) is kept only where well formed, and laid out
-// by its letters alone: a fork's ways side by side under it, a versus on one row with "vs" between, a
+// by its letters alone: a fork's ways side by side under it, a versus on one row with ⊣⊢ between, a
 // step straight down as a story arrow; letters without a shape yet are said, not drawn.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -47,7 +47,7 @@ describe("F-MAP-SHAPES: spellings", () => {
     assert.equal(d.notDrawn.length, 0);
   });
 
-  test("versus sits on one row with vs between; a step straight down is a story arrow; return is said, not drawn", () => {
+  test("versus sits on one row with ⊣⊢ between; a step straight down is a story arrow; return is said, not drawn", () => {
     const s: Spelling = {
       nodes: [n("myth"), n("record"), n("verdict")],
       letters: [
@@ -61,7 +61,13 @@ describe("F-MAP-SHAPES: spellings", () => {
     const d = layoutSpelling(s, h, h);
     const at = new Map(d.nodes.map((x) => [x.id, x]));
     assert.equal(at.get("myth")!.y, at.get("record")!.y);
-    assert.ok(d.marks.some((m) => m.text === "vs"));
+    // No word between them.
+    assert.equal(d.marks.filter((m) => m.text === "vs").length, 0);
+    const myth = at.get("myth")!, record = at.get("record")!;
+    const [l, r] = myth.x < record.x ? [myth, record] : [record, myth];
+    // ⊣⊢: one from each side, each ending in its own wall.
+    const between = d.paths.filter((p) => /^M\s*(-?[\d.]+) /.test(p.d) && [l.x + l.w, r.x].includes(+/^M\s*(-?[\d.]+) /.exec(p.d)![1]));
+    assert.equal(between.length, 2);
     assert.equal(d.notDrawn.length, 1);
     assert.match(d.notDrawn[0], /comes back round/);
     assert.ok(d.nodes.every((x) => x.x >= 0 && x.y >= 0), "drawn from (0, 0)");

@@ -1,12 +1,17 @@
 // A linked page's map: what it is, then the threads a reader can follow through it, each a row of
 // chunks in the page's order. A chunk is the page's own paragraphs; open it to read them. The kind
-// of relation picks the shape: a case of a pattern hangs under it, a contrast reads "vs", one step
+// of relation picks the shape: a case of a pattern hangs under it, a contrast is ⊣⊢ between them, one step
 // after another is a story arrow, and what the page says joins two threads is a dashed line.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Chunk, ChunkMap } from "../shared/canvas.ts";
 import { withMath } from "./MathText.tsx";
 
-type Lines = { thick: string[]; thin: string[]; heads: string[]; story: string[]; cross: { d: string; x: number; y: number; why: string }[]; vs: { x: number; y: number }[] };
+type Lines = { thick: string[]; thin: string[]; heads: string[]; story: string[]; cross: { d: string; x: number; y: number; why: string }[]; vs: { x0: number; x1: number; y: number }[] };
+/** ⊣⊢ between two side by side: each runs into its own wall, the walls face each other. */
+const versusPath = (x0: number, x1: number, y: number) => {
+  const x = (x0 + x1) / 2;
+  return `M${x0} ${y} H${x - 6} M${x - 6} ${y - 18} V${y + 18} M${x1} ${y} H${x + 6} M${x + 6} ${y - 18} V${y + 18}`;
+};
 const NONE: Lines = { thick: [], thin: [], heads: [], story: [], cross: [], vs: [] };
 const storyArrow = (x0: number, y: number, x1: number) => {
   const k = (x1 - x0) / 40;
@@ -106,7 +111,7 @@ export function ChunkMapView(props: {
           const b = heads[i + 1];
           if (Math.abs(a.y - b.y) > 4) continue;
           const contrast = map.links.some((l) => l.kind === "contrasts with" && ((l.from === ids[i] && l.to === ids[i + 1]) || (l.to === ids[i] && l.from === ids[i + 1])));
-          if (contrast) d.vs.push({ x: (a.x + a.w + b.x) / 2, y: a.y + 34 });
+          if (contrast) d.vs.push({ x0: a.x + a.w, x1: b.x, y: a.y + 30 });
           else d.story.push(storyArrow(a.x + a.w + 4, a.y + 30, b.x - 4));
         }
         // A pattern's cases hang from it.
@@ -259,9 +264,7 @@ export function ChunkMapView(props: {
           <polygon key={`s${i}`} points={p} className="sem-story" />
         ))}
         {lines.vs.map((v, i) => (
-          <text key={`v${i}`} x={v.x} y={v.y} className="cm-vs" textAnchor="middle">
-            vs
-          </text>
+          <path key={`v${i}`} d={versusPath(v.x0, v.x1, v.y)} className="cm-vs" />
         ))}
         {lines.cross.map((c, i) => (
           <g key={`c${i}`}>

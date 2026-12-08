@@ -33,7 +33,7 @@ padding, a bend), the deck wins over the code.
 | 7 | Aside bend | beside it: in passing, an example, a case | deck p. 11; built |
 | 8 | Numeral | do in order: one step of a procedure | deck p. 16; built |
 | 9 | Circle | about these words exactly | deck p. 12; built |
-| 10 | Versus | set against | in the code; [proposed](#proposal-1-versus) |
+| 10 | Versus | set against: ⊣⊢, each into its own wall | the user, 2026-12-08; built ([drawing](#proposal-1-versus)) |
 | 11 | Axis | when: placed in time | deck p. 10; not built |
 | 12 | Return | comes back round to | a hole: placeholder until designed |
 | 13 | Correspondence | stands in place of: one structure mapped onto another, pair by pair | a hole: placeholder until designed |
@@ -210,12 +210,14 @@ to accept or reject. Until one is accepted, it stays as it is in the code and is
   - They're a point-by-point comparison. That's the relation card's two columns, a Bifurcation.
 - **Drawing:** ![Versus, reference diagram](shapes/versus.svg)
   - The two sit side by side, tops aligned, at the same depth and the same height.
-  - Between them, centered in the gap and on their first lines, is the mark *vs*, set as a Label: one line,
-    the content's size, bold, the line's color.
-  - No line joins them: the mark and the side-by-side position carry it.
+  - Between them is ⊣⊢ (decided 2026-12-08, replacing the word *vs*): from each box a line runs into its own
+    wall, and the two walls stand face to face in the middle of the gap, never touching. As a 10×10 glyph:
+    lines (0,5)–(4.5,5) and (4.5,0)–(4.5,10), then (5.5,5)–(10,5) and (5.5,0)–(5.5,10).
+  - No line joins them: the walls keep them apart, and the side-by-side position carries the rest.
   - The gap is the same as between categories at that depth.
-- **Code today:** `src/ChunkMapView.tsx`, between adjacent chunks of one thread with a "contrasts with" link
-  (text "vs" at the gap's middle, 34 px down; no story arrow).
+- **Code today:** the shape map (`shared/spelling.ts`, the `versus` letter) and `src/ChunkMapView.tsx`, between
+  adjacent chunks of one thread with a "contrasts with" link: ⊣⊢ 30 px down, walls 12 px apart and 36 px tall,
+  line weight 3; no story arrow.
 - **To list it:**
   - Make one `Versus` component, used by the page map and by the relation card for differs and disputes.
   - Add a FEATURES row, plus a browser test checking that a contrast draws *vs* and no story arrow.

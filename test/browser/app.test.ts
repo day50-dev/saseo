@@ -1543,7 +1543,7 @@ describe("F-MAP-SHAPES-VIDEO: a video is mapped in the same shape letters", () =
 });
 
 describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", () => {
-  test("a page set against itself reads as two side by side with vs between; asked again, it's the same map", async () => {
+  test("a page set against itself reads as two side by side with ⊣⊢ between; asked again, it's the same map", async () => {
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "versus", over: ["theory", "plastic"], why: "two sides" }], main: [] });
     llm.on(/You'll spell a piece of writing in a small visual language/, {
       nodes: [
@@ -1568,7 +1568,12 @@ describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", 
     await map.locator(".sp-node").nth(2).waitFor({ timeout: 20000 });
     const box = async (id: string) => (await map.locator(`.sp-node[data-node="${id}"]`).boundingBox())!;
     assert.ok(Math.abs((await box("n1")).y - (await box("n2")).y) < 2, "the two on one row");
-    assert.equal(await map.locator(".sp-mark", { hasText: "vs" }).count(), 1);
+    assert.equal(await map.locator(".sp-mark", { hasText: "vs" }).count(), 0, "no word: ⊣⊢");
+    const gap = { l: (await box("n1")).x + (await box("n1")).width, r: (await box("n2")).x };
+    const strokes = await map.locator(".sp-line-stroke").evaluateAll((ps) => ps.map((p) => { const b = p.getBoundingClientRect(); return { x0: b.x, x1: b.x + b.width, h: b.height }; }));
+    // One from each box into its own wall: each touches one box's edge and stops in the gap.
+    const meets = (b: { x0: number; x1: number; h: number }) => b.h > 20 && ((Math.abs(b.x0 - gap.l) < 3 && b.x1 < gap.r - 3) || (Math.abs(b.x1 - gap.r) < 3 && b.x0 > gap.l + 3));
+    assert.equal(strokes.filter(meets).length, 2, "⊣⊢ between them");
     assert.equal(await map.locator(".sem-story").count(), 1, "one leads straight down to the next: a story arrow");
     // A map is a card: a solid surface under its boxes, not the canvas showing through.
     assert.notEqual(await map.evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)");

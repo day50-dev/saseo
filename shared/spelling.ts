@@ -130,7 +130,7 @@ export interface Drawing {
   paths: { d: string; w: number; grey?: boolean }[];
   /** Filled shapes: arrowheads, and story arrows (fat). */
   shapes: { points: string; story?: boolean }[];
-  /** Marks drawn as text: "vs", step numerals. */
+  /** Marks drawn as text: step numerals. */
   marks: { x: number; y: number; text: string; size: number }[];
   /** Holes and letters this drawing couldn't place, said in words under it. */
   notDrawn: string[];
@@ -370,7 +370,12 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
         continue;
       }
       const [p, q] = pos.get(l.a)!.x < pos.get(l.b)!.x ? [l.a, l.b] : [l.b, l.a];
-      out.marks.push({ x: (pos.get(p)!.x + colW(p) + pos.get(q)!.x) / 2, y: pos.get(p)!.y + 24, text: "vs", size: 15 });
+      // ⊣⊢: each runs a line into its own wall, and the two walls face each other in the gap, never touching.
+      const x0 = pos.get(p)!.x + width(p);
+      const x1 = pos.get(q)!.x;
+      const x = (pos.get(p)!.x + colW(p) + x1) / 2;
+      const y = Math.max(pos.get(p)!.y, pos.get(q)!.y) + 30;
+      out.paths.push({ d: `M${x0} ${y} H${x - 6} M${x - 6} ${y - 18} V${y + 18}`, w: 3 }, { d: `M${x1} ${y} H${x + 6} M${x + 6} ${y - 18} V${y + 18}`, w: 3 });
     }
     if (l.letter === "return") out.notDrawn.push(`comes back round: “${nm(l.from)}” to “${nm(l.to)}”`);
     if (l.letter === "correspond") out.notDrawn.push(`stand for each other: ${l.pairs.map((p) => `“${nm(p[0])}” and “${nm(p[1])}”`).join("; ")}`);
