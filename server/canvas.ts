@@ -507,7 +507,13 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
       if (!item || item.kind === "region") continue;
       // Put somewhere by the learner (not just resized in place): theirs from now on.
       if (!e.auto && (item.x !== m.x || item.y !== m.y)) item.held = true;
+      const w0 = item.kind === "image" ? item.w : 0;
       Object.assign(item, { x: m.x, y: m.y }, (item.kind !== "image" || resizeBounds(item)) && m.h ? { h: m.h } : {}, (item.kind !== "image" || resizeBounds(item)) && m.w ? { w: m.w } : {});
+      // A picture's boxes are placed on it: resized, they're scaled with it.
+      if (item.kind === "image" && w0 && item.w !== w0) {
+        const k = item.w / w0;
+        for (const r of s.items) if (r.kind === "region" && r.imageId === item.id) r.rect = { x: r.rect.x * k, y: r.rect.y * k, w: r.rect.w * k, h: r.rect.h * k };
+      }
     }
   } else {
     const ids = new Set(e.ids);

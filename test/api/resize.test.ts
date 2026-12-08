@@ -15,10 +15,12 @@ const C = "/api/canvases/size0001";
 
 const video: ImageItem = { kind: "image", id: "vid", x: 0, y: 0, w: 720, h: 405, naturalW: 1280, naturalH: 720, asset: "v.jpg", name: "A lecture", video: { videoId: "abc123", title: "A lecture", channel: "A channel", duration: 600 } };
 const pdf: ImageItem = { kind: "image", id: "pdf", x: 0, y: 2000, w: 600, h: 776, naturalW: 1224, naturalH: 1584, asset: "d.png", name: "A paper", doc: { file: "d.pdf", pages: 12, url: "https://example.org/d.pdf", title: "A paper" } };
+const page: ImageItem = { kind: "image", id: "pg", x: 0, y: 4000, w: 600, h: 776, naturalW: 1224, naturalH: 1584, asset: "pg.png", name: "p.3", pdf: { url: "https://example.org/d.pdf", title: "A paper", page: 3, pages: 12, doc: "pdf" } } as ImageItem;
+const box = { kind: "region", id: "rg", imageId: "pg", rect: { x: 60, y: 100, w: 300, h: 80 } };
 const picture: ImageItem = { kind: "image", id: "pic", x: 0, y: 1000, w: 400, h: 300, naturalW: 400, naturalH: 300, asset: "p.png", name: "A picture" };
 
 before(async () => {
-  seed(env.LIBRARIAN_DATA, [{ id: "size0001", name: "Sizes", items: [video, pdf, picture] }]);
+  seed(env.LIBRARIAN_DATA, [{ id: "size0001", name: "Sizes", items: [video, pdf, page, box as never, picture] }]);
   s = await startServer(env);
 });
 after(async () => {
@@ -28,7 +30,7 @@ after(async () => {
 
 const item = async (id: string) => ((await s.api("GET", C)).body as CanvasState).items.find((i) => i.id === id) as ImageItem;
 
-describe("F-VIDEO-SIZE: videos and PDFs can be resized", () => {
+describe("F-VIDEO-SIZE: videos, PDFs and pages taken out of them can be resized", () => {
   test("a wider video keeps its shape", async () => {
     const r = await s.api("POST", `${C}/move`, { moves: [{ id: "vid", x: 0, y: 0, w: 1080 }] });
     assert.equal(r.status, 200);
@@ -55,6 +57,14 @@ describe("F-VIDEO-SIZE: videos and PDFs can be resized", () => {
     assert.equal(d.h, 1164);
     await s.api("POST", `${C}/move`, { moves: [{ id: "pdf", x: 0, y: 2000, w: 100 }] });
     assert.equal((await item("pdf")).w, 480, "wide enough for its pager");
+  });
+  test("a page taken out of a PDF can be resized, and the boxes on it are scaled with it", async () => {
+    assert.equal((await s.api("POST", `${C}/move`, { moves: [{ id: "pg", x: 0, y: 4000, w: 900 }] })).status, 200);
+    const p = await item("pg");
+    assert.equal(p.w, 900);
+    assert.equal(p.h, 1164);
+    const r = ((await s.api("GET", C)).body as CanvasState).items.find((i) => i.id === "rg") as unknown as { rect: { x: number; y: number; w: number; h: number } };
+    assert.deepEqual(r.rect, { x: 90, y: 150, w: 450, h: 120 });
   });
   test("a picture's width can't be set", async () => {
     const r = await s.api("POST", `${C}/move`, { moves: [{ id: "pic", x: 0, y: 1000, w: 800 }] });

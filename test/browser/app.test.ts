@@ -1422,6 +1422,29 @@ describe("F-PDF-WHEEL: the wheel over a PDF always moves the canvas, never its p
   });
 });
 
+describe("F-PDF-BOX: shift-drag on a PDF's page boxes part of it, explained on the page taken out", () => {
+  test("the box takes the page out and puts the box on it", async () => {
+    const p = await open("/c/pexp0001", 1400, 1000);
+    try {
+      const sheet = p.locator('.doc-item[data-image-id="edoc"] .doc-sheet');
+      await sheet.waitFor({ timeout: 15000 });
+      const pages = () => p.locator("img.source-image").count();
+      const before = await pages();
+      const b = (await sheet.boundingBox())!;
+      await p.keyboard.down("Shift");
+      await p.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.2);
+      await p.mouse.down();
+      await p.mouse.move(b.x + b.width * 0.6, b.y + b.height * 0.4, { steps: 6 });
+      await p.mouse.up();
+      await p.keyboard.up("Shift");
+      await until(async () => ((await pages()) > before ? true : undefined), 15000, "the page taken out");
+      await until(async () => ((await p.locator(".region").count()) > 0 ? true : undefined), 15000, "a box on it");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PATH-HOOKS: a path's hooks start under the step before, at every depth", () => {
   test("each hook's stem is just inside the first letter of the step above, and every arrowhead is as far from its words", async () => {
     const p = await open("/c/blks0001", 1600, 1000);

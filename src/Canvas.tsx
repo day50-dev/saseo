@@ -1207,6 +1207,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
     if (!e.shiftKey || e.button !== 0 || panning) return;
     const t = e.target as HTMLElement;
+    // Shift-drag on a PDF's page boxes part of it, to be explained, as on a picture.
+    const sheetDoc = t.closest?.(".doc-sheet")?.closest<HTMLElement>(".doc-item")?.dataset.imageId;
+    if (sheetDoc) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.getSelection()?.removeAllRanges();
+      const p = toWorld(e.clientX, e.clientY);
+      setDraft({ imageId: sheetDoc, start: p, end: p });
+      stageRef.current?.setPointerCapture(e.pointerId);
+      return;
+    }
     if (t.closest("button, a, input, textarea, select, .relation-menu, .picked-bar")) return;
     if (!farOut && t.closest("[data-card-id]")) return;
     e.preventDefault();
@@ -1736,6 +1747,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const area = { x0: Math.min(d.start.x, d.end.x), y0: Math.min(d.start.y, d.end.y), x1: Math.max(d.start.x, d.end.x), y1: Math.max(d.start.y, d.end.y) };
     if (img?.kind === "card") return explainDiagramArea(img, area);
     if (img?.kind !== "image") return;
+    if (img.doc) {
+      // Boxed on a PDF's page: as fractions of the page showing, then explained on that page taken out.
+      const sheet = document.querySelector(`.doc-item[data-image-id="${img.id}"] .doc-sheet`)?.getBoundingClientRect();
+      if (!sheet || area.x1 - area.x0 < 8 || area.y1 - area.y0 < 8) return;
+      const a = toWorld(sheet.left, sheet.top);
+      const b = toWorld(sheet.right, sheet.bottom);
+      const f = (v: number, lo: number, hi: number) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+      return explainInDoc(img, { page: docPage(img.id), x0: f(area.x0, a.x, b.x), y0: f(area.y0, a.y, b.y), x1: f(area.x1, a.x, b.x), y1: f(area.y1, a.y, b.y) }, "");
+    }
     if (area.x1 - area.x0 < 8 || area.y1 - area.y0 < 8) return;
     // A photo (of someone's own work, often): explain what's boxed, or look at the work in it.
     // Slides, papers, PDF pages and video frames are other people's: those are explained.
@@ -3296,8 +3316,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               />
             ))}
           {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => (
+            <Fragment key={img.id}>
             <img
-              key={img.id}
               ref={(el) => {
                 imgRefs.current[img.id] = el;
               }}
@@ -3318,6 +3338,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 stageRef.current?.setPointerCapture(e.pointerId);
               }}
             />
+            {img.pdf && !img.collapsed && (
+              // A page taken out resizes like a PDF or a video: its right edge, or the grip at its corner.
+              <div className="page-resize" style={{ left: img.x, top: img.y, width: img.w, height: img.h, zIndex: (rank.get(img.id) ?? 0) + 1 }}>
+                <div className="video-resize" title="Drag to make this page bigger or smaller" onPointerDown={(e) => startVideoResize(img.id, e)} />
+                <div className="video-resize-grip" title="Drag to make this page bigger or smaller" onPointerDown={(e) => startVideoResize(img.id, e)} />
+              </div>
+            )}
+            </Fragment>
           ))}
           {images.filter((img) => img.pdf).map((img) => (
             <PdfPage
