@@ -1584,6 +1584,30 @@ describe("F-NOTIFY: slow work done in another tab is announced; quick work isn't
   });
 });
 
+describe("F-THEME: light or dark, picked on the profile page", () => {
+  test("Dark and Light override the system, kept in this browser; System gives it back", async () => {
+    const p = await open("/profile", 1200, 900);
+    try {
+      const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      await p.locator(".theme-picker").waitFor();
+      await p.locator(".theme-picker button", { hasText: "Dark" }).click();
+      assert.equal(await bg(), "rgb(22, 22, 21)", "dark");
+      await p.reload();
+      await p.locator(".theme-picker").waitFor();
+      await until(async () => ((await bg()) === "rgb(22, 22, 21)" ? true : undefined), 5000, "still dark after a reload");
+      assert.equal(await p.locator('.theme-picker button[aria-checked="true"]').textContent(), " Dark");
+      await p.locator(".theme-picker button", { hasText: "Light" }).click();
+      assert.equal(await bg(), "rgb(246, 245, 241)", "light");
+      await p.emulateMedia({ colorScheme: "dark" });
+      assert.equal(await bg(), "rgb(246, 245, 241)", "light, though the system is dark");
+      await p.locator(".theme-picker button", { hasText: "System" }).click();
+      assert.equal(await bg(), "rgb(22, 22, 21)", "the system's again");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PATH-HOOKS: a path's hooks start under the step before, at every depth", () => {
   test("each hook's stem is just inside the first letter of the step above, and every arrowhead is as far from its words", async () => {
     const p = await open("/c/blks0001", 1600, 1000);

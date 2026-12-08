@@ -1,5 +1,6 @@
 // Your profile: who you are on Saseo (name, email, picture), what you've connected it to, and the
 // places to delete things: a connection, all your canvases, or your account.
+import { setTheme, type Theme, useTheme } from "./theme.ts";
 import { useEffect, useState } from "react";
 import { canvasesApi } from "./canvasApi.ts";
 import { HomeFooter, HomeHeader } from "./Home.tsx";
@@ -187,6 +188,9 @@ export function Profile() {
           </li>
         </ul>
 
+        <h3>Appearance</h3>
+        <ThemePicker />
+
         <h3>Your own API key</h3>
         <OwnModel />
 
@@ -229,5 +233,24 @@ export function Profile() {
       </article>
       <HomeFooter />
     </main>
+  );
+}
+
+/** Light, dark, or as the system has it: kept in this browser. */
+function ThemePicker() {
+  const theme = useTheme();
+  const options: { t: Theme; label: string; icon: string }[] = [
+    { t: "system", label: "System", icon: "bi-circle-half" },
+    { t: "light", label: "Light", icon: "bi-sun" },
+    { t: "dark", label: "Dark", icon: "bi-moon" },
+  ];
+  return (
+    <div className="theme-picker" role="radiogroup" aria-label="Theme">
+      {options.map((o) => (
+        <button key={o.t} type="button" role="radio" aria-checked={theme === o.t} className={theme === o.t ? "on" : "secondary"} onClick={() => setTheme(o.t)}>
+          <i className={`bi ${o.icon}`} aria-hidden /> {o.label}
+        </button>
+      ))}
+    </div>
   );
 }

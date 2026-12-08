@@ -1,6 +1,7 @@
 // A playground on a card (docs/PLAYGROUND.md): the formula and what each symbol does, the knobs,
 // the pictures (each drawn by the model's script in a locked box), and numbers that follow the
 // knobs. Turning a knob is yours alone: nothing is saved to the canvas, and Reset puts it back.
+import { isDark } from "./theme.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PLAY_REPAIRS, type PlayKnob, type PlayView, type PlayWhen, type Playground, repairsOf } from "../shared/canvas.ts";
 import { compile } from "../shared/expr.ts";
@@ -48,7 +49,7 @@ function fmt(n: number, digits = 3): string {
 function colors() {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = isDark();
   return {
     text: v("--text", "#1d1d1b"),
     muted: v("--muted", "#6b6a64"),

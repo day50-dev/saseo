@@ -143,7 +143,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
   test("each box is placed in the source: by its quote's paragraph, else by the note it came from", async () => {
     const { placeNodes } = await import("../../server/spelling.ts");
     const paras = ["Intro words here.", "Wind drives the water across the ocean.", "The water turns into a slow current."];
-    const sp = { nodes: [n("a", "Wind stress"), n("b", "Slow current"), n("c", "Nowhere")], letters: [], glance: "", carry: [] };
+    const sp: Spelling = { nodes: [n("a", "Wind stress"), n("b", "Slow current"), n("c", "Nowhere")], letters: [], glance: "", carry: [] };
     placeNodes(sp, { nodes: [{ id: "a", quote: "drives the water across" }, { id: "b", quote: "not in the text at all" }] }, [{ title: "", from: 0, to: 2, notes: [{ name: "Slow current", says: "", quote: "", para: 2 }], relations: [] }], paras);
     assert.deepEqual(sp.nodes.map((x) => x.at?.para), [1, 2, undefined]);
   });

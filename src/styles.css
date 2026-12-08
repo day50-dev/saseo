@@ -2081,3 +2081,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 /* A box's bookmark on a map: where it's said in the source. */
 .sp-at { font-size: 12px; margin: 1px 0 2px; display: inline-flex; align-items: center; gap: 3px; }
+
+/* Light, dark, or the system's: on the profile page. */
+.theme-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+.theme-picker button { display: inline-flex; align-items: center; gap: 6px; }
