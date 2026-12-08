@@ -255,6 +255,28 @@ export function PdfReader({
         <button type="button" className="secondary doc-turn" disabled={page >= d.pages} onClick={() => go(page + 1)} title="Next page (→)">
           ›
         </button>
+        {/* Two icon buttons, after the page turns (the right end is the resize corner): this page out onto the canvas, and the whole PDF's map. */}
+        <button
+          type="button"
+          className="doc-icon doc-take"
+          disabled={busy}
+          onClick={take}
+          title={taken.has(page) ? "Take this page out again: put it on the canvas, to box anything on it or select its words" : "Take this page out: put it on the canvas, to box anything on it or select its words"}
+          aria-label={taken.has(page) ? "Take this page out again" : "Take this page out"}
+        >
+          {busy ? <span className="spinner" /> : <i className="bi bi-box-arrow-up-right" aria-hidden />}
+        </button>
+        {onMap && (
+          <button
+            type="button"
+            className={`doc-icon doc-map${mapped ? " on" : ""}`}
+            onClick={onMap}
+            title={mapped ? "Go to its map" : "Map it: its shape, drawn beside it"}
+            aria-label={mapped ? "Its map" : "Map it"}
+          >
+            <i className="bi bi-diagram-3" aria-hidden />
+          </button>
+        )}
         <form
           className="doc-find"
           onSubmit={(e) => {
@@ -284,28 +306,6 @@ export function PdfReader({
             </span>
           ) : null}
         </form>
-        {/* Two icon buttons: this page out onto the canvas, and the whole PDF's map. */}
-        <button
-          type="button"
-          className="doc-icon doc-take"
-          disabled={busy}
-          onClick={take}
-          title={taken.has(page) ? "Take this page out again: put it on the canvas, to box anything on it or select its words" : "Take this page out: put it on the canvas, to box anything on it or select its words"}
-          aria-label={taken.has(page) ? "Take this page out again" : "Take this page out"}
-        >
-          {busy ? <span className="spinner" /> : <i className="bi bi-box-arrow-up-right" aria-hidden />}
-        </button>
-        {onMap && (
-          <button
-            type="button"
-            className={`doc-icon doc-map${mapped ? " on" : ""}`}
-            onClick={onMap}
-            title={mapped ? "Go to its map" : "Map it: its shape, drawn beside it"}
-            aria-label={mapped ? "Its map" : "Map it"}
-          >
-            <i className="bi bi-diagram-3" aria-hidden />
-          </button>
-        )}
       </div>
       <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />
       <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />
