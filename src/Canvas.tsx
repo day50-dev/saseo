@@ -1589,7 +1589,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const relBox = (id: string): { x: number; y: number; w: number; h: number } | null => {
     const i = byId.get(id);
     if (i?.kind === "card") return { x: i.x, y: i.y, w: i.w, h: drawnHeight(i) };
-    if (i?.kind === "image") return i.collapsed ? { x: i.x, y: i.y - 26, w: i.w, h: 22 } : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video || i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) };
+    if (i?.kind === "image") return i.collapsed ? { x: i.x, y: i.y - 26, w: i.w, h: 22 } : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video || i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) / view.scale };
     // A map is as big as it's drawn.
     if (i?.kind === "outline" && i.spelled) {
       const el = document.querySelector<HTMLElement>(`[data-outline-id="${i.id}"]`);

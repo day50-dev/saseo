@@ -1323,6 +1323,29 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
   });
 });
 
+describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a header", () => {
+  test("zoomed out, its bar is as tall on screen as at full size, and still spans the PDF", async () => {
+    const heights: number[] = [];
+    for (const scale of [1, 0.4]) {
+      const p = await open("/c/omap0001", 1400, 1000);
+      try {
+        await p.evaluate((sc) => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 40, y: 80, scale: sc })), scale);
+        await p.reload();
+        const bar = p.locator('.doc-item .doc-bar').first();
+        await bar.waitFor();
+        const b = (await bar.boundingBox())!;
+        const d = (await p.locator(".doc-item").first().boundingBox())!;
+        heights.push(b.height);
+        assert.ok(Math.abs(b.width - d.width) < 3, `at ${scale}, the bar spans the PDF (${b.width} vs ${d.width})`);
+        assert.ok(Math.abs(b.x - d.x) < 3);
+      } finally {
+        await p.context().close();
+      }
+    }
+    assert.ok(Math.abs(heights[0] - heights[1]) < 2, `the same height on screen: ${heights.join(" vs ")}`);
+  });
+});
+
 describe("F-OFFSCREEN-ASK: a card waiting on your answer says so, off screen", () => {
   test("its marker says a question is waiting, with no spinner: it isn't being worked on", async () => {
     const p = await open("/c/askq0001", 1200, 800);

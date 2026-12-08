@@ -877,6 +877,9 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--card);
   border-top: 1px solid var(--line);
 }
+/* A video's, a camera's and a PDF's bar keep one size on screen at any zoom, like a picture's header:
+   drawn at 1/zoom (a percentage width isn't zoomed, so it still spans what it's under). */
+.video-bar, .doc-bar { zoom: calc(1 / var(--zoom, 1)); width: 100%; box-sizing: border-box; }
 /* Dragged at its right edge or corner: bigger or smaller, the same shape. */
 .video-resize { position: absolute; top: 0; bottom: 0; right: 0; width: calc(10px / var(--zoom, 1)); cursor: ew-resize; z-index: 2; }
 .video-resize:hover { background: color-mix(in srgb, var(--accent) 35%, transparent); }
