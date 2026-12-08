@@ -2878,8 +2878,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           </ToolMenu>
 
           {canCall && (
-            <button type="button" className={calling ? "on call-btn" : "secondary call-btn"} title="Talk with the librarian while you point at things" onClick={() => setCalling(!calling)}>
-              {calling ? "On a call" : "Call"}
+            <button
+              type="button"
+              className={calling ? "on call-btn" : "secondary call-btn"}
+              title={calling ? "On a call: click to hang up" : "Call: talk with the librarian while you point at things"}
+              aria-label={calling ? "On a call" : "Call"}
+              onClick={() => setCalling(!calling)}
+            >
+              <i className={calling ? "bi bi-telephone-fill" : "bi bi-telephone"} aria-hidden />
             </button>
           )}
           <div className="history">
@@ -2976,6 +2982,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               </>
             )}
           </ToolMenu>
+          {me.accounts && me.user && !anonymous && (
+            <button type="button" className="secondary profile-btn" title={`Your profile (${me.user.email}): your models, Zotero, appearance, signing out`} aria-label="Your profile" onClick={() => navigate("/profile")}>
+              <i className="bi bi-person-circle" aria-hidden />
+            </button>
+          )}
         </div>
       </div>
       {changes && changes.length > 0 && !reviewing && (

@@ -2056,6 +2056,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Share is its icon (and how many are on the canvas). */
 .share-btn { display: inline-flex; align-items: center; gap: 5px; }
 .share-btn .bi { font-size: 15px; line-height: 1; }
+.profile-btn .bi { font-size: 16px; line-height: 1; }
+.call-btn .bi { font-size: 15px; line-height: 1; }
 .share-count { font-size: 12px; }
 
 /* The Papers page: today's papers, a plain list, each with the map icon that opens it in Saseo. */

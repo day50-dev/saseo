@@ -42,6 +42,15 @@ describe("F-SHARE: sharing in the page", () => {
     await op.goto(`${s.url}/c/${cid}`);
     await op.locator(".note-item").waitFor();
 
+    // F-PROFILE-BTN: the profile is a click away from a canvas, the person icon at the toolbar's end.
+    const pp = await owner.newPage();
+    await pp.goto(`${s.url}/c/${cid}`);
+    const prof = pp.getByRole("button", { name: "Your profile" });
+    assert.equal(await prof.locator("i.bi-person-circle").count(), 1);
+    await prof.click();
+    await pp.waitForURL(/\/profile$/);
+    await pp.close();
+
     // Share opens straight on a QR code, of a link made on the spot that lets them edit.
     // Share is its icon, not the word.
     const share = op.getByRole("button", { name: /^Share/ });
