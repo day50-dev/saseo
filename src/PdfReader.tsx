@@ -10,7 +10,7 @@ import { assetUrl } from "./canvasApi.ts";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
-export const PAGER_BAR = 52; // world pixels under the page taken by its pager
+export const PAGER_BAR = 40; // world pixels under the page taken by its pager
 
 const docs = new Map<string, Promise<PDFDocumentProxy>>();
 /** A kept PDF, loaded once however many times it's drawn. */

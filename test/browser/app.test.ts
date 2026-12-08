@@ -1323,7 +1323,7 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
   });
 });
 
-describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a header", () => {
+describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a header, and narrows to what fits", () => {
   test("zoomed out, its bar is as tall on screen as at full size, and still spans the PDF", async () => {
     const heights: number[] = [];
     for (const scale of [1, 0.4]) {
@@ -1338,6 +1338,14 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
         heights.push(b.height);
         assert.ok(Math.abs(b.width - d.width) < 3, `at ${scale}, the bar spans the PDF (${b.width} vs ${d.width})`);
         assert.ok(Math.abs(b.x - d.x) < 3);
+        // Whatever's shown fits inside it: back, forward and the two icons always.
+        for (const sel of [".doc-turn >> nth=0", ".doc-turn >> nth=1", ".doc-take", ".doc-map"]) {
+          const e = (await bar.locator(sel).boundingBox())!;
+          assert.ok(e && e.x >= b.x - 1 && e.x + e.width <= b.x + b.width + 1, `at ${scale}, ${sel} is inside the bar`);
+        }
+        const shown = async (sel: string) => bar.locator(sel).isVisible();
+        if (scale === 1) assert.ok((await shown(".doc-find")) && (await shown(".doc-pageno")), "at full size, Find and the page number too");
+        else assert.ok(!(await shown(".doc-find")) && !(await shown(".doc-pageno")), "zoomed out, just back, forward and the icons");
       } finally {
         await p.context().close();
       }

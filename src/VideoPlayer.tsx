@@ -5,7 +5,7 @@ import type { CopyProgress, ImageItem } from "../shared/canvas.ts";
 import { assetUrl } from "./canvasApi.ts";
 import { players, type YTPlayer, youtubeApi } from "./youtube.ts";
 
-export const STOP_BAR = 52; // world pixels under the video taken by its Stop bar
+export const STOP_BAR = 40; // world pixels under the video taken by its Stop bar
 
 // The IFrame API's errors for "the owner doesn't allow playing this on other sites".
 const NOT_EMBEDDABLE = new Set([101, 150, 152, 153]);

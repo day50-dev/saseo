@@ -874,9 +874,11 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .video-item.selected { outline: 3px solid var(--accent); outline-offset: 3px; }
 .video-frame iframe, .video-frame > div { width: 100%; height: 100%; display: block; border: 0; }
 .video-bar {
-  display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--card);
-  border-top: 1px solid var(--line);
+  display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--card);
+  border-top: 1px solid var(--line); container-type: inline-size; overflow: hidden;
 }
+.video-bar > .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 260px) { .video-bar > .muted { display: none; } }
 /* A video's, a camera's and a PDF's bar keep one size on screen at any zoom, like a picture's header:
    drawn at 1/zoom (a percentage width isn't zoomed, so it still spans what it's under). */
 .video-bar, .doc-bar { zoom: calc(1 / var(--zoom, 1)); width: 100%; box-sizing: border-box; }
@@ -1546,15 +1548,19 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .found-broken > a { text-decoration: line-through; opacity: 0.6; }
 .doc-sheet { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); background: #fff; }
 .doc-failed { position: absolute; left: 12px; right: 12px; bottom: 8px; }
-.doc-bar { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-top: 1px solid var(--line); }
-.doc-turn { font-size: 20px; line-height: 1; padding: 4px 12px; }
-.doc-pageno { display: flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
-.doc-pageno input { width: 52px; text-align: center; padding: 4px; }
-.doc-find { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; margin-left: 6px; }
-.doc-find input { flex: 1 1 120px; min-width: 60px; padding: 4px 8px; }
+.doc-bar { display: flex; align-items: center; gap: 6px; padding: 0 8px; border-top: 1px solid var(--line); container-type: inline-size; overflow: hidden; }
+.doc-turn { font-size: 16px; line-height: 1; padding: 3px 9px; flex: none; }
+.doc-pageno { display: flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.doc-pageno input { width: 40px; text-align: center; padding: 3px; font-size: 13px; }
+.doc-find { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; margin-left: 4px; }
+.doc-find input { flex: 1 1 100px; min-width: 50px; padding: 3px 8px; font-size: 13px; }
+/* Narrow on screen (a PDF zoomed out, a phone): Find goes first, then the page number, leaving back,
+   forward and the two icons. */
+@container (max-width: 330px) { .doc-find { display: none; } }
+@container (max-width: 260px) { .doc-pageno { display: none; } }
 .doc-found { white-space: nowrap; }
 /* The reader's two icon buttons: take the page out, and its map. */
-.doc-icon { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; flex: none; }
+.doc-icon { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; flex: none; border-radius: 6px; }
 .doc-map.on { box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* Shift-drag: the box being drawn, and the bar for what it picked. */
