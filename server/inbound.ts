@@ -13,6 +13,8 @@ export interface InboundFile {
   name: string;
   type: string;
   bytes: Uint8Array;
+  /** In the body (a phone's mail app puts a picture there), not attached. */
+  inline?: boolean;
 }
 
 export interface InboundMail {
@@ -20,50 +22,59 @@ export interface InboundMail {
   from: string;
   fromName: string;
   subject: string;
-  /** What they wrote, as text (the plain part, or the HTML part's words). */
+  /** What's written in it, whole: their words, a signature, earlier messages quoted under a reply. */
   text: string;
   messageId: string;
   /** The emails this one answers (In-Reply-To, then References), for finding the job it's about. */
   thread: string[];
+  /** Everything attached or in the body. */
   files: InboundFile[];
-  /** Links in what they wrote, in order, at most five. */
+  /** Every link in it, in order. Which of these, and of the files, they meant is the model's to say. */
   links: string[];
 }
 
-const MAX_LINKS = 5;
-
-/** Reads one message as the mail server delivered it. */
+/** Reads one message as the mail server delivered it: what's in it, all of it, for the model to read. */
 export async function parseInbound(raw: Uint8Array | string): Promise<InboundMail> {
   const m = await PostalMime.parse(raw);
   const text = (m.text ?? (m.html ?? "").replace(/<[^>]+>/g, " ")).replace(/\r/g, "");
-  // The words they wrote, not the earlier messages quoted under a reply.
-  const own = text.split(/\n(?:On .{0,200} wrote:|-{2,} ?Original Message ?-{2,}|>)/)[0];
-  const links = [...new Set([...own.matchAll(/https?:\/\/[^\s<>"')\]]+/g)].map((x) => x[0].replace(/[.,;:!?]+$/, "")))].slice(0, MAX_LINKS);
   return {
     from: (m.from?.address ?? "").trim().toLowerCase(),
     fromName: m.from?.name ?? "",
     subject: (m.subject ?? "").trim(),
-    text: own.trim().slice(0, 4000),
+    text: text.trim().slice(0, 12000),
     messageId: m.messageId ?? "",
     thread: [m.inReplyTo ?? "", ...(m.references ?? "").split(/\s+/)].map((x) => x.trim()).filter(Boolean),
-    // Attached, or in the body: a phone's mail app puts a picture inline. Only the little inline ones
-    // (a signature's logo, an icon, a tracking pixel) are left out.
-    files: (m.attachments ?? [])
-      .map((a) => ({ name: a.filename || "attachment", type: (a.mimeType || "").toLowerCase(), bytes: typeof a.content === "string" ? new TextEncoder().encode(a.content) : new Uint8Array(a.content), inline: a.disposition === "inline" }))
-      .filter((f) => !f.inline || !tiny(f))
-      .map(({ inline: _, ...f }) => f),
-    links,
+    files: (m.attachments ?? []).map((a) => ({
+      name: a.filename || "attachment",
+      type: (a.mimeType || "").toLowerCase(),
+      bytes: typeof a.content === "string" ? new TextEncoder().encode(a.content) : new Uint8Array(a.content),
+      inline: a.disposition === "inline",
+    })),
+    links: [...new Set([...text.matchAll(/https?:\/\/[^\s<>"')\]]+/g)].map((x) => x[0].replace(/[.,;:!?]+$/, "")))].slice(0, 40),
   };
 }
 
-/** An inline picture too small to be what they meant to send: under 120 pixels both ways. */
-function tiny(f: InboundFile): boolean {
-  if (!/^image\//.test(f.type)) return false;
-  const size = imageSize(Buffer.from(f.bytes));
-  return Boolean(size && size.w < 120 && size.h < 120);
+/** One thing in an email, as the model is shown it: a ref, and what it is. */
+export interface Candidate {
+  ref: string;
+  label: string;
+  file?: InboundFile;
+  link?: string;
 }
 
-/** What a file is to the canvas: a PDF to read, a picture to put down, or something it can't use. */
+/** Everything in an email that could go on a canvas, described for the model (size, where it sits). */
+export function candidates(mail: Pick<InboundMail, "files" | "links">): Candidate[] {
+  const kb = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
+  return [
+    ...mail.files.map((f, i) => {
+      const size = /^image\//.test(f.type) ? imageSize(Buffer.from(f.bytes)) : null;
+      return { ref: `a${i + 1}`, file: f, label: `${f.name} (${f.type || "unknown type"}, ${kb(f.bytes.length)}${size ? `, ${size.w}×${size.h} pixels` : ""}, ${f.inline ? "in the body of the email" : "attached"})` };
+    }),
+    ...mail.links.map((l, i) => ({ ref: `l${i + 1}`, link: l, label: l })),
+  ];
+}
+
+/** What the canvas can open: a PDF to read, a picture to put down, or neither. What they meant is the model's call; this is only what's possible. */
 export function fileKind(f: InboundFile): "pdf" | "image" | "other" {
   if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) return "pdf";
   if (/^image\/(png|jpe?g|gif|webp)$/.test(f.type)) return "image";
@@ -86,33 +97,37 @@ export interface CanvasChoice {
 export interface MailAsk {
   /** A canvas's id as they wrote it (any canvas, theirs or not), else one of theirs ("c2"), else "new". */
   canvas: string;
+  /** The refs of what they meant to put on it. */
+  take: string[];
 }
 
 /**
- * Which canvas they mean, read by the model from what they wrote: a canvas they name by its id (the
- * + Add menu tells them to put "Add to canvas <id>" in the subject, but they may say it any way), else
- * one of theirs by name, else the one they worked on last; "new" when they ask for one. Without the
- * model, their most recent canvas.
+ * What they want, read by the model from the whole email: which of what's in it they meant to put on a
+ * canvas (not a signature's logo, a footer's links, or what's only in an earlier message quoted under a
+ * reply), and which canvas: one they name by its id, else one of theirs by name, else the one they worked
+ * on last, or "new" when they ask for one. Without the model: everything, on their most recent canvas.
  */
-export async function readAsk(llm: Endpoint | null, mail: Pick<InboundMail, "subject" | "text">, canvases: CanvasChoice[]): Promise<MailAsk> {
-  const fallback = { canvas: canvases.length ? "c1" : "new" };
+export async function readAsk(llm: Endpoint | null, mail: Pick<InboundMail, "subject" | "text">, things: Candidate[], canvases: CanvasChoice[]): Promise<MailAsk> {
+  const fallback = { canvas: canvases.length ? "c1" : "new", take: things.map((t) => t.ref) };
   if (!llm) return fallback;
   try {
-    const r = await chatJson<{ canvas?: unknown }>(llm, [
+    const r = await chatJson<{ canvas?: unknown; take?: unknown }>(llm, [
       {
         role: "system",
-        content: `Someone emailed a document, a picture or a link to their study app, Saseo, to put on one of their canvases. Read what they wrote and say which canvas they mean.
-A canvas id is 8 letters and digits, like 3fa2b91c. If they name one ("add to canvas 3fa2b91c", "for 3fa2b91c", a saseo.app/c/3fa2b91c link), answer with that id exactly as written, whether or not it's in their list.
-Otherwise pick from their canvases below by what they say (c1 is the one they worked on last, and what they usually mean), or "new" if they ask for a new canvas${canvases.length ? "" : " (they have none, so without an id it's \"new\")"}.
-Return JSON only: {"canvas": "3fa2b91c"} or {"canvas": "c1"} or {"canvas": "new"}.`,
+        content: `Someone emailed their study app, Saseo, to put things on one of their canvases: documents, pictures, links (a YouTube video, a web page, a paper). Read the whole email and say what they want.
+"take": the refs of the things in it they meant to put on the canvas. Leave out what came along without being meant: a signature's logo or social links, icons, tracking images, an unsubscribe or footer link, and anything that's only in an earlier message quoted under a reply. When it's clear they meant it, take it, whatever it is.
+"canvas": a canvas id is 8 letters and digits, like 3fa2b91c. If they name one ("add to canvas 3fa2b91c", "for 3fa2b91c", a saseo.app/c/3fa2b91c link), answer with that id exactly as written, whether or not it's in their list. Otherwise pick from their canvases below by what they say (c1 is the one they worked on last, and what they usually mean), or "new" if they ask for a new canvas${canvases.length ? "" : " (they have none, so without an id it's \"new\")"}. A link to a Saseo canvas names the canvas; it isn't a thing to take.
+Return JSON only: {"take": ["a1", "l2"], "canvas": "3fa2b91c"}.`,
       },
       {
         role: "user",
-        content: `${canvases.length ? `Their canvases, most recent first:\n${canvases.slice(0, 30).map((c, i) => `c${i + 1}: ${c.name || "Untitled"}`).join("\n")}` : "They have no canvases of their own."}\n\nSubject: ${mail.subject.slice(0, 300)}\n\n${mail.text.slice(0, 1500)}`,
+        content: `${canvases.length ? `Their canvases, most recent first:\n${canvases.slice(0, 30).map((c, i) => `c${i + 1}: ${c.name || "Untitled"}`).join("\n")}` : "They have no canvases of their own."}\n\nIn the email:\n${things.map((t) => `${t.ref}: ${t.label}`).join("\n")}\n\nSubject: ${mail.subject.slice(0, 300)}\n\n${mail.text.slice(0, 8000)}`,
       },
     ]);
-    const canvas = String(r.canvas ?? "").trim();
-    return canvas ? { canvas } : fallback;
+    const canvas = String(r.canvas ?? "").trim() || fallback.canvas;
+    const refs = new Set(things.map((t) => t.ref));
+    const take = Array.isArray(r.take) ? r.take.map(String).filter((x) => refs.has(x)) : fallback.take;
+    return { canvas, take };
   } catch {
     return fallback;
   }
@@ -192,20 +207,21 @@ function bounds(ls: Landmark[]) {
  * something went wrong. Plain text, signed by Saseo.
  */
 export const replies = {
-  received: (what: string[]) =>
-    `Got it: ${list(what)}. I'm reading your email to see where ${what.length > 1 ? "they go" : "it goes"}, and I'll write again in a few minutes when ${what.length > 1 ? "they're" : "it's"} on your canvas, or if I can't add ${what.length > 1 ? "them" : "it"}.\n\nSaseo`,
+  received: () => "Got your email. I'm reading it to see what goes where, and I'll write again in a few minutes when it's on your canvas, or if I can't add it.\n\nSaseo",
   failed: (what: string[]) => `Something went wrong on my end, and ${list(what)} didn't make it onto a canvas. Sending it again may work.\n\nSaseo`,
   notYours: (from: string) =>
     `I didn't add anything: that canvas belongs to another account, and it isn't shared with ${from} to change. Send it from the address of the account that owns it, or have its owner share it with ${from} (Share, on the canvas).\n\nSaseo`,
   noCanvas: (from: string) =>
     `I didn't add anything: there's no Saseo account for ${from}, and I couldn't tell which canvas this is for. On the canvas you want it on, open + Add, then By email: it shows the canvas's id. Put that in the subject.\n\nSaseo`,
-  nothing: (unusable: string[]) =>
-    `I got your email, but there was nothing in it I could put on a canvas${unusable.length ? `: I can't use ${list(unusable)}` : ""}. I take PDFs, pictures (PNG, JPEG, GIF or WebP) and links. Send one of those and I'll add it.\n\nSaseo`,
-  done: (placed: string[], failed: string[], canvas: string, url: string) =>
+  nothing: () => "I got your email, but there's nothing in it to put on a canvas: no attachment, picture or link. Send a PDF, a picture or a link and I'll add it.\n\nSaseo",
+  noneMeant: (seen: string[]) => `I read your email, but nothing in it looked like something you meant to add${seen.length ? ` (I saw ${list(seen)})` : ""}. If I got that wrong, say which, or send it again on its own.\n\nSaseo`,
+  /** `unopenable`: what they meant but the canvas can't open (a Word file), said with what it can. */
+  done: (placed: string[], failed: string[], canvas: string, url: string, unopenable: string[] = []) =>
     [
       placed.length ? `${capital(list(placed))} ${placed.length > 1 ? "are" : "is"} on ${canvas}:` : `I couldn't add anything to ${canvas}.`,
       placed.length ? url : "",
       failed.length ? `\nI couldn't add ${list(failed)}.` : "",
+      unopenable.length ? `\nI can't open ${list(unopenable)}: I take PDFs, pictures (PNG, JPEG, GIF or WebP) and links.` : "",
       "\nSaseo",
     ]
       .filter((l) => l !== "")

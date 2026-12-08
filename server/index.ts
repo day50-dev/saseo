@@ -15,7 +15,7 @@ import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, 
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, currentUser, initAuth, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
 import { jobInThread, readThreadReply, type MailJob, startJob, unfinishedJobs, updateJob } from "./mailjobs.ts";
-import { fileKind, type InboundMail, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
+import { type Candidate, candidates, fileKind, type InboundMail, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
 import { sendMail } from "./mail.ts";
 import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
@@ -1277,26 +1277,26 @@ async function handleInbound(raw: Uint8Array): Promise<void> {
     sendMail({ to: mail.from, from: LIBRARIAN_FROM, subject: /^re:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject || "your email"}`, text, inReplyTo: mail.messageId || undefined }).catch((err) =>
       console.error(`reply to ${mail.from} failed: ${(err as Error).message}`),
     );
-  const files = mail.files.filter((f) => fileKind(f) !== "other");
-  const sent = [...files.map((f) => f.name), ...mail.links];
+  // Everything in it that could go on a canvas; which of it they meant is the model's to say.
+  const things = candidates(mail);
   // Each email that sends something is a job. Writing back in a job's thread is read by the model: more
   // to add (a new job), or something about that job ("what's up? it's been 30 seconds"), answered from
   // where it's really got to.
   const earlier = await jobInThread(mail.thread);
   if (earlier) {
-    const t = await readThreadReply((await loadConfig()).llm, earlier, mail.text, sent);
+    const t = await readThreadReply((await loadConfig()).llm, earlier, mail.text, things.map((x) => x.label));
     if (!t.add) return void (await reply(t.reply));
   }
-  if (!sent.length) return void (await reply(replies.nothing(mail.files.filter((f) => fileKind(f) === "other").map((f) => f.name))));
-  // Never silence: what it got, at once; then one more reply saying how it went, whatever happens.
-  const job = await startJob({ messageId: mail.messageId, from: mail.from, subject: mail.subject, sent });
-  await reply(replies.received(sent));
+  if (!things.length) return void (await reply(replies.nothing()));
+  // Never silence: that it's here, at once; then one more reply saying how it went, whatever happens.
+  const job = await startJob({ messageId: mail.messageId, from: mail.from, subject: mail.subject, sent: things.map((t) => t.file?.name ?? t.link!) });
+  await reply(replies.received());
   try {
-    await placeInbound(mail, files, sent, reply, job);
+    await placeInbound(mail, things, reply, job);
   } catch (err) {
     console.error(`inbound mail from ${mail.from} failed: ${(err as Error).message}`);
     await updateJob(job, { state: "failed", step: "stopped", why: "something went wrong on our end" });
-    await reply(replies.failed(sent));
+    await reply(replies.failed(job.sent));
   }
 }
 
@@ -1310,7 +1310,7 @@ async function recoverMailJobs(): Promise<void> {
   }
 }
 
-async function placeInbound(mail: InboundMail, files: InboundMail["files"], sent: string[], reply: (text: string) => Promise<unknown>, job: MailJob): Promise<void> {
+async function placeInbound(mail: InboundMail, things: Candidate[], reply: (text: string) => Promise<unknown>, job: MailJob): Promise<void> {
   const user = userByEmail(mail.from);
   const llm = (await loadConfig()).llm;
   await updateJob(job, { step: "working out which canvas it's for" });
@@ -1318,7 +1318,18 @@ async function placeInbound(mail: InboundMail, files: InboundMail["files"], sent
   // Which canvas: one they name by its id, else one of theirs. The model reads what they wrote.
   const mine = user ? (await listCanvases()).filter((i) => i.owner === user.id && !i.trashedAt) : [];
   const dated = (await Promise.all(mine.map(async (i) => ({ id: i.id, name: i.name, updatedAt: (await listSummary(i)).updatedAt ?? i.createdAt })))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const ask = await readAsk(llm, mail, dated);
+  const ask = await readAsk(llm, mail, things, dated);
+  // What they meant, as the model read it; and of that, what the canvas can open.
+  const meant = things.filter((t) => ask.take.includes(t.ref));
+  const files = meant.flatMap((t) => (t.file && fileKind(t.file) !== "other" ? [t.file] : []));
+  const links = meant.flatMap((t) => (t.link ? [t.link] : []));
+  const unopenable = meant.flatMap((t) => (t.file && fileKind(t.file) === "other" ? [t.file.name] : []));
+  const sent = [...files.map((f) => f.name), ...links];
+  await updateJob(job, { sent: meant.map((t) => t.file?.name ?? t.link!) });
+  if (!meant.length) {
+    await updateJob(job, { state: "refused", step: "stopped", why: "nothing in it looked meant to be added" });
+    return void (await reply(replies.noneMeant(things.map((t) => t.file?.name ?? t.link!))));
+  }
   const theirs = /^c(\d+)$/.exec(ask.canvas);
   let info = theirs ? await getCanvasInfo(dated[Number(theirs[1]) - 1]?.id ?? "") : ask.canvas === "new" ? undefined : await getCanvasInfo(ask.canvas);
   if (info?.trashedAt) info = undefined;
@@ -1393,7 +1404,7 @@ async function placeInbound(mail: InboundMail, files: InboundMail["files"], sent
       failed.push(f.name);
     }
   }
-  for (const link of mail.links) {
+  for (const link of links) {
     try {
       await addSource(store, link, { x, y });
       y += 900;
@@ -1403,8 +1414,8 @@ async function placeInbound(mail: InboundMail, files: InboundMail["files"], sent
       failed.push(link);
     }
   }
-  await updateJob(job, { state: "done", step: "finished", placed, failed, url: `${HOME}/c/${info.id}` });
-  await reply(replies.done(placed, failed, named, `${HOME}/c/${info.id}`));
+  await updateJob(job, { state: "done", step: "finished", placed, failed: [...failed, ...unopenable], url: `${HOME}/c/${info.id}` });
+  await reply(replies.done(placed, failed, named, `${HOME}/c/${info.id}`, unopenable));
 }
 
 /** What a thing on the canvas is called, for the model placing mail by it. */

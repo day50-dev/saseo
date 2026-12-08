@@ -104,7 +104,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     assert.equal(placed[0].doc.title, "notes.pdf");
     assert.equal((await docs(chemistry)).length, 0);
     const log = await until(() => (/is on "Algebra"/.test(mailLog()) ? mailLog() : undefined));
-    assert.match(log, /Got it: notes\.pdf\. I'm reading your email/);
+    assert.match(log, /Got your email\. I'm reading it/);
     assert.match(log, new RegExp(`/c/${algebra}`));
     assert.match(log, /From: Saseo <saseo@9ol\.es>/);
     assert.match(log, /In-Reply-To: <abc123@example\.test>/);
@@ -112,7 +112,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
   });
 
   test("a note that names another canvas puts it there", async () => {
-    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: "c2" }), 1);
+    llm.on(/Read the whole email and say what they want/, JSON.stringify({ canvas: "c2" }), 1);
     await deliver(email("reader@example.test", "for chem", "please put this on my chemistry canvas", { ...pdf, name: "lab.pdf" }));
     const placed = await until(async () => ((await docs(chemistry)).length ? docs(chemistry) : undefined));
     assert.equal(placed[0].doc.title, "lab.pdf");
@@ -129,7 +129,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     const cookie = r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
     const made = await fetch(`${s.url}/api/canvases`, { method: "POST", headers: { origin: s.url, cookie, "content-type": "application/json" }, body: JSON.stringify({ name: "Visiting" }) });
     const visiting = ((await made.json()) as { id: string }).id;
-    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: visiting }), 1);
+    llm.on(/Read the whole email and say what they want/, JSON.stringify({ canvas: visiting }), 1);
     await deliver(email("someone@example.test", `Add to canvas ${visiting}`, "", { ...pdf, name: "handout.pdf" }));
     const items = await until(async () => {
       const got = await fetch(`${s.url}/api/canvases/${visiting}`, { headers: { cookie } }).then((x) => x.json() as Promise<{ items: any[] }>);
@@ -140,7 +140,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
   });
 
   test("a stranger naming an account's canvas gets nothing on it, and is told why", async () => {
-    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: chemistry }), 1);
+    llm.on(/Read the whole email and say what they want/, JSON.stringify({ canvas: chemistry }), 1);
     const had = (await docs(chemistry)).length;
     const before = mailLog().length;
     await deliver(email("stranger@example.test", `Add to canvas ${chemistry}`, "", { ...pdf, name: "junk.pdf" }));
@@ -151,7 +151,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
   test("someone with an account, naming a canvas that isn't theirs, is told why and nothing is added", async () => {
     // The reader's own canvas, named from a second account of theirs.
     assert.equal((await fetch(`${s.url}/api/auth/sign-up/email`, { method: "POST", headers: { origin: s.url, "content-type": "application/json" }, body: JSON.stringify({ email: "other@example.test", password: "test-password-123", name: "Other" }) })).status, 200);
-    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: chemistry }), 1);
+    llm.on(/Read the whole email and say what they want/, JSON.stringify({ canvas: chemistry }), 1);
     const had = (await docs(chemistry)).length;
     await deliver(email("other@example.test", `Add to canvas ${chemistry}`, "", { ...pdf, name: "elsewhere.pdf" }));
     await until(() => (/To: other@example\.test[\s\S]*belongs to another account/.test(mailLog()) ? true : undefined));
@@ -160,7 +160,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
 
   test("where it goes and what they said about it are read from the email: left of the notes, their words as a note", async () => {
     const notes = (await docs(algebra))[0];
-    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: algebra }), 1);
+    llm.on(/Read the whole email and say what they want/, JSON.stringify({ canvas: algebra }), 1);
     llm.on(/say where they want them/, (asked) => {
       const ref = /(t\d+): PDF: notes\.pdf/.exec(asked.user)?.[1] ?? "";
       return JSON.stringify({ near: ref, side: "left", note: "Page 2 is the part I don't get." });
@@ -175,7 +175,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
   });
 
   test("each email is a job: a reply in its thread is read by the model, and a question is answered from the job's status", async () => {
-    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: algebra }), 1);
+    llm.on(/Read the whole email and say what they want/, JSON.stringify({ canvas: algebra }), 1);
     await deliver(email("reader@example.test", "slides", "", { ...pdf, name: "slides.pdf" }, { id: "job1", answers: "nothing-earlier" }));
     await until(async () => (await docs(algebra)).find((d: any) => d.doc.title === "slides.pdf"));
     await until(() => (/slides\.pdf is on "Algebra"/i.test(mailLog()) ? true : undefined));
@@ -199,20 +199,25 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
   });
 
   test("more sent in a job's thread, read by the model as more to add, is a new job", async () => {
-    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: algebra }), 1);
+    llm.on(/Read the whole email and say what they want/, JSON.stringify({ canvas: algebra }), 1);
     llm.on(/They've written back in the same thread/, JSON.stringify({ add: true, reply: "" }), 1);
     await deliver(email("reader@example.test", "Re: slides", "and this one too", { ...pdf, name: "more.pdf" }, { id: "job2", answers: "job1" }));
     await until(async () => (await docs(algebra)).find((d: any) => d.doc.title === "more.pdf"));
   });
 
-  test("a picture in the body, as a phone's mail app sends it, is added; a little inline logo isn't", async () => {
+  test("a picture in the body, as a phone's mail app sends it, is added; the model leaves out the logo", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "inline-"));
     const png = (w: number, h: number) => {
       const f = path.join(dir, `${w}x${h}.png`);
       execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", `color=c=teal:s=${w}x${h}`, "-frames:v", "1", f]);
       return readFileSync(f).toString("base64");
     };
-    llm.on(/say which canvas they mean/, JSON.stringify({ canvas: algebra }), 1);
+    // The model is shown everything in it, with what each is, and says what was meant: the screenshot.
+    let shown = "";
+    llm.on(/Read the whole email and say what they want/, (a) => {
+      shown = a.user;
+      return JSON.stringify({ canvas: algebra, take: ["a1"] });
+    }, 1);
     const b = "related1";
     const raw = [
       "From: Reader <reader@example.test>",
@@ -248,21 +253,36 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
       const items = (await send("GET", `/api/canvases/${algebra}`)).body.items;
       return items.some((i: any) => i.kind === "image" && i.name === "73083.png") ? items : undefined;
     });
-    assert.equal(all.filter((i: any) => i.kind === "image" && i.name === "logo.png").length, 0, "the logo isn't what they sent");
+    assert.match(shown, /a1: 73083\.png \(image\/png, \d+ KB, 400×800 pixels, in the body of the email\)/);
+    assert.match(shown, /a2: logo\.png \(image\/png, \d+ KB, 32×32 pixels, in the body of the email\)/);
+    assert.equal(all.filter((i: any) => i.kind === "image" && i.name === "logo.png").length, 0, "what the model didn't take isn't added");
     await until(() => (/73083\.png is on "Algebra"/.test(mailLog()) ? true : undefined));
   });
 
-  test("an email with something it can't use says what, and what it takes", async () => {
+  test("something meant that the canvas can't open is said, with what it takes", async () => {
     const before = mailLog().length;
     const b = "mixedX";
     await deliver(
       ["From: Reader <reader@example.test>", "To: saseo@9ol.es", "Subject: notes", "Message-ID: <docx1@example.test>", "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${b}"`, "", `--${b}`, "Content-Type: text/plain", "", "here", `--${b}`, 'Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document; name="notes.docx"', 'Content-Disposition: attachment; filename="notes.docx"', "Content-Transfer-Encoding: base64", "", "UEsDBA==", `--${b}--`, ""].join("\r\n"),
     );
-    await until(() => (/I can't use notes\.docx\. I take PDFs, pictures/.test(mailLog().slice(before)) ? true : undefined));
+    await until(() => (/I can't open notes\.docx: I take PDFs, pictures/.test(mailLog().slice(before)) ? true : undefined));
+  });
+
+  test("a YouTube link in a shared email is taken when the model says it's meant; the signature's link isn't", async () => {
+    llm.on(/Read the whole email and say what they want/, (a) => {
+      const ref = /(l\d+): https:\/\/youtu\.be\/abc/.exec(a.user)?.[1];
+      return JSON.stringify({ canvas: algebra, take: ref ? [ref] : [] });
+    }, 1);
+    await deliver(email("reader@example.test", "watch this", "for the lecture: https://youtu.be/abc\n\n--\nReader | https://linkedin.example/reader"));
+    await until(() => (/Got your email/.test(mailLog()) ? true : undefined));
+    await new Promise((r) => setTimeout(r, 1500));
+    const shown = llm.asked.findLast((a) => /In the email:/.test(a.user) && /youtu\.be/.test(a.user))?.user ?? "";
+    assert.match(shown, /l1: https:\/\/youtu\.be\/abc/);
+    assert.match(shown, /l2: https:\/\/linkedin\.example\/reader/, "the model sees everything, the signature's link too");
   });
 
   test("an email with nothing to put down gets told what it can send", async () => {
     await deliver(email("reader@example.test", "hello", "just saying hi"));
-    await until(() => (/nothing in it I could put on a canvas/.test(mailLog()) ? true : undefined));
+    await until(() => (/nothing in it to put on a canvas: no attachment, picture or link/.test(mailLog()) ? true : undefined));
   });
 });
