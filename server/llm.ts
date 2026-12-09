@@ -276,7 +276,9 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
     const call = message?.tool_calls?.[0]?.function?.arguments;
     const raw = call !== undefined ? (typeof call === "string" ? call : JSON.stringify(call)) : String(message?.content ?? "");
     const text = call !== undefined ? raw.trim() : visible(raw).trim();
-    onText(text, data?.usage?.completion_tokens ?? Math.round(raw.length / 4));
+    const n = data?.usage?.completion_tokens ?? Math.round(raw.length / 4);
+    countRate(n);
+    onText(text, n);
     return text;
   }
   const reader = res.body.getReader();
@@ -288,6 +290,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
   let thinking = 0;
   let thoughtChars = 0;
   let called = "";
+  let metered = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -326,11 +329,26 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       } catch {
         // A keep-alive or a partial line; the next read completes it.
       }
+      if (tokens > metered) (countRate(tokens - metered), (metered = tokens));
     }
   }
   // Answered through the call: that's the answer, whatever else was said.
   if (called.trim()) return called.trim();
   return visible(text).trim();
+}
+
+/** Every streamed token, as it comes, across all model work: for the running rate the desktop shows. */
+const METER_MS = 15_000;
+const heard: { at: number; n: number }[] = [];
+function countRate(n: number) {
+  const now = Date.now();
+  heard.push({ at: now, n });
+  while (heard.length && heard[0].at < now - METER_MS) heard.shift();
+}
+/** Tokens a second the model has streamed, over the last fifteen seconds (all requests together). */
+export function tokensPerSecond(): number {
+  const since = Date.now() - METER_MS;
+  return Math.round(heard.filter((h) => h.at >= since).reduce((a, h) => a + h.n, 0) / (METER_MS / 1000));
 }
 
 // LaTeX commands that start with a letter JSON reads as an escape: "\\frac" would become a form feed

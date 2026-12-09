@@ -2204,3 +2204,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .textLayer a.pdf-pointer { color: transparent; cursor: pointer; border-bottom: 2px solid color-mix(in srgb, var(--accent, #3b6fd8) 70%, transparent); background: color-mix(in srgb, var(--accent, #3b6fd8) 10%, transparent); }
 .textLayer a.pdf-pointer:hover { background: color-mix(in srgb, var(--accent, #3b6fd8) 22%, transparent); }
 .pdf-ref-pop { position: absolute; margin-top: 4px; }
+/* The model's running rate: a quiet diagnostic in the bottom-left corner, desktop only. */
+.llm-rate { position: fixed; left: 8px; bottom: 6px; z-index: 50; font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted, #888); opacity: 0.75; pointer-events: none; }
+@media (max-width: 760px), (pointer: coarse) { .llm-rate { display: none; } }

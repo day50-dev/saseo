@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
-import { chat, chatJson, chatStream, metered } from "../../server/llm.ts";
+import { chat, chatJson, chatStream, metered, tokensPerSecond } from "../../server/llm.ts";
 
 const llm = await fakeLlm();
 const ep = { baseUrl: `${llm.url}/v1`, model: "fake-model", apiKey: "k", timeoutSeconds: 10, protocol: "openai" as const };
@@ -113,6 +113,13 @@ describe("talking to the model", () => {
   test("a list or object the model wrote as JSON in a string is the list itself; plain text is left alone", async () => {
     llm.on(/stringified please/, JSON.stringify({ blocks: JSON.stringify([{ shape: "facts", items: ["a"] }]), label: "[Draft] notes" }), 1);
     assert.deepEqual(await chatJson(ep, [{ role: "user", content: "stringified please" }]), { blocks: [{ shape: "facts", items: ["a"] }], label: "[Draft] notes" });
+  });
+
+  test("what streams is counted toward the running rate, over the last fifteen seconds", async () => {
+    const before = tokensPerSecond();
+    llm.on(/rate please/, { words: "x".repeat(600) }, 1);
+    await chatJson(ep, [{ role: "user", content: "rate please" }]);
+    assert.ok(tokensPerSecond() > before, "the answer's tokens raised the rate");
   });
 
   test("an empty answer() is asked again, then asked for plainly", async () => {
