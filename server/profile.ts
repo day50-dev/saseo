@@ -86,6 +86,9 @@ You get the questions the reader was asked and what they answered. Make the prof
 - Keep what they said about themselves: the kind of explanation they want, why they're reading, and how familiar they are
   with a topic, named with that topic ("Beginner in category theory", "Very familiar with diffusion models"). Leave out an
   answer that only fits that one explanation ("just the equation this time").
+- Familiarity is as narrow as the answer, and stays that narrow: everyone is a beginner at something, a specialist most of
+  all outside their specialty. "Very familiar with diffusion models" never becomes "expert in machine learning", and says
+  nothing about the topic next door. Name the topic as specifically as their answer allows.
 - Word each close to the reader's own answer, as a plain statement ("Wants the intuition before the formulas",
   "Knows linear algebra well"). Don't infer anything they didn't say; nothing from what they happened to read.
 - If later answers say otherwise, the later one stands.
@@ -188,7 +191,7 @@ export async function profileNotes(user: string | undefined): Promise<string> {
     guessed.length
       ? `About the reader, gathered from what they've explored before (likely, not certain; lean on it lightly):\n${guessed.map((a) => `- ${a.text}`).join("\n")}`
       : "",
-    "Let this decide where you start and what you can take as known. Don't say it back to them. The goal, where there is one, comes first.",
+    "Let this decide where you start and what you can take as known. Familiarity counts only for the topic it names: someone at home in one field is a beginner in the one next to it. Don't say it back to them. The goal, where there is one, comes first.",
   ]
     .filter(Boolean)
     .join("\n");
