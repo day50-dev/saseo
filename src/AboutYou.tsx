@@ -1,0 +1,85 @@
+// What Saseo assumes about the reader, gathered from what they explore (server/profile.ts): on their
+// profile page, each with what it rests on, theirs to say is right or not.
+import { useEffect, useState } from "react";
+import type { ProfileAssumption } from "../shared/canvas.ts";
+
+export function AboutYou() {
+  const [list, setList] = useState<ProfileAssumption[] | null>(null);
+  const [gathered, setGathered] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/me/profile")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Couldn't load what Saseo assumes about you."))))
+      .then((p: { assumptions: ProfileAssumption[]; gathered: number }) => {
+        setList(p.assumptions);
+        setGathered(p.gathered);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  const judge = async (a: ProfileAssumption, right: boolean) => {
+    setError(null);
+    const r = await fetch(`/api/me/profile/${encodeURIComponent(a.id)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ right }),
+    });
+    if (!r.ok) return setError("Couldn't save that. Try again.");
+    setList(((await r.json()) as { assumptions: ProfileAssumption[] }).assumptions);
+  };
+
+  const forget = async () => {
+    if (!window.confirm("Forget everything Saseo has gathered about you? This can't be undone.")) return;
+    const r = await fetch("/api/me/profile", { method: "DELETE" });
+    if (!r.ok) return setError("Couldn't forget it. Try again.");
+    setList([]);
+    setGathered(0);
+  };
+
+  return (
+    <section className="about-you">
+      <p className="muted small">
+        Gathered from what you explore, so explanations start where you are. Say whether each one is right. Anything you say isn't right is
+        never assumed again.
+      </p>
+      {error && <p className="fail">{error}</p>}
+      {list === null ? (
+        !error && <p className="muted">Loading…</p>
+      ) : list.length === 0 ? (
+        <p className="muted">{gathered ? "Nothing yet. Saseo is still gathering." : "Nothing yet. As you explore, what Saseo gathers about you shows here."}</p>
+      ) : (
+        <ul className="about-you-list">
+          {list.map((a) => (
+            <li key={a.id}>
+              <div>
+                <span>{a.text}</span>
+                {a.basis && <span className="muted small about-you-basis">{a.basis}</span>}
+              </div>
+              <span className="profile-actions">
+                {a.status === "confirmed" ? (
+                  <span className="muted small">You said this is right</span>
+                ) : (
+                  <button type="button" className="link" onClick={() => void judge(a, true)}>
+                    Right
+                  </button>
+                )}
+                <button type="button" className="link danger" onClick={() => void judge(a, false)}>
+                  Not right
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(gathered > 0 || (list?.length ?? 0) > 0) && (
+        <p className="profile-actions">
+          <a href="/api/me/profile/download">Download it</a>
+          <button type="button" className="link danger" onClick={() => void forget()}>
+            Forget all of it
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}

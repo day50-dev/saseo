@@ -15,6 +15,7 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { forgetUser, transferCanvases } from "./canvas.ts";
+import { forgetProfile, moveProfile } from "./profile.ts";
 import { moveLink, unlink } from "./zotero.ts";
 import { setUserModel } from "./usermodel.ts";
 import { sendMail } from "./mail.ts";
@@ -136,6 +137,7 @@ function options(): BetterAuthOptions {
           await forgetUser(user.id);
           await unlink(user.id).catch(() => {});
           await setUserModel(user.id, null).catch(() => {});
+          await forgetProfile(user.id).catch(() => {});
         },
       },
     },
@@ -146,6 +148,7 @@ function options(): BetterAuthOptions {
         onLinkAccount: async ({ anonymousUser, newUser }) => {
           await transferCanvases(anonymousUser.user.id, newUser.user.id);
           await moveLink(anonymousUser.user.id, newUser.user.id);
+          await moveProfile(anonymousUser.user.id, newUser.user.id).catch(() => {});
         },
       }),
     ],

@@ -361,7 +361,10 @@ factor: both take about 0.4 s a call once warm. The default stays 0.6b until com
 
 ## Knowing the reader: a profile built over time
 
-A brainstorm (2026-12-09); nothing is built.
+*Status: a first version is built (2026-12-09): `server/profile.ts`, the profile page's "What Saseo
+assumes about you" (`src/AboutYou.tsx`). Evidence so far: words explained, clarifying answers, goals
+written, what a canvas started from; not yet "read past", questions asked, or collapsing. Cards don't
+show the assumption they leaned on. To iterate.*
 
 Explorations should be guided by who's exploring. What Saseo assumes about someone belongs on their
 profile page, where they can see it; the open part is how to understand them better.

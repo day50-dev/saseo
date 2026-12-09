@@ -1,5 +1,6 @@
 // The librarian's loop for one card: read the region, go fish, write a descending
 // explanation from what was found, then check that it doesn't climb.
+import { profileNotes, readerOf } from "./profile.ts";
 import { hasMathFault, mathPass } from "./mathpass.ts";
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
@@ -1395,8 +1396,9 @@ Return JSON only, no prose:
  "options": ["if asking: 2 to 4 likely answers, a few words each, that the reader can click"]}`;
 
 /**
- * What's known of the reader on this canvas, for a prompt: the goal they set (the lens it's written
- * through, see goals.ts) and what they've said about themselves.
+ * What's known of the reader, for a prompt: the goal they set on this canvas (the lens it's written
+ * through, see goals.ts), what they've said about themselves here, and what's been gathered about them
+ * across their canvases (profile.ts).
  */
 export async function readerNotes(store: CanvasStore, card?: CardItem): Promise<string> {
   const notes = (await getCanvasInfo(store.id))?.reader ?? [];
@@ -1405,7 +1407,8 @@ export async function readerNotes(store: CanvasStore, card?: CardItem): Promise<
   const told = notes.length
     ? `What the reader has told you about themselves:\n${notes.map((n) => `- Asked "${n.q}": ${n.a || "they preferred not to say; just explain"}`).join("\n")}`
     : "";
-  return [lens, told].filter(Boolean).join("\n\n");
+  const known = await profileNotes(await readerOf(store));
+  return [lens, told, known].filter(Boolean).join("\n\n");
 }
 
 /** Just the goal, for a short prompt (a search query, a pick of videos): "" if they've set none. */

@@ -693,7 +693,7 @@ export class CanvasStore {
   add = (item: Item) => this.record({ type: "add", item });
   update = async (id: string, patch: ItemPatch) => {
     const logged = await this.record({ type: "update", id, patch });
-    if ((patch.stage === "done" || patch.stage === "asking") && cardDone) cardDone(this, id);
+    if (patch.stage === "done" || patch.stage === "asking") for (const fn of cardDone) fn(this, id);
     return logged;
   };
 
@@ -800,10 +800,10 @@ export class CanvasStore {
 const stores = new Map<string, CanvasStore>();
 
 let resumeWork: ((store: CanvasStore, items: Item[]) => void) | null = null;
-let cardDone: ((store: CanvasStore, id: string) => void) | null = null;
+const cardDone: ((store: CanvasStore, id: string) => void)[] = [];
 /** Called each time a card is ready to read, or stops to ask something first (goals.ts places it under a goal). */
 export function onCardDone(fn: (store: CanvasStore, id: string) => void) {
-  cardDone = fn;
+  cardDone.push(fn);
 }
 
 /** Registers what to do with interrupted background work when a canvas is first loaded. */

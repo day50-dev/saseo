@@ -12,6 +12,7 @@ import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, E
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
+import { forgetProfile, getProfile, judge, noteEvidence } from "./profile.ts";
 import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, currentUser, initAuth, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
@@ -607,6 +608,7 @@ app.post("/api/canvases/:cid/descend", async (c) => {
   const card: CardItem = { kind: "card", id: newId(), parentId: parent.id, selection, context, mark, ...(mapAt ? { mapAt } : {}), x: body.x, y: body.y, w: CARD_WIDTH, stage: "reading", subject: selection };
   await store.add(card);
   void explainSelection(store, card.id);
+  void noteEvidence(c.get("user").id, { kind: "asked", text: `"${selection}", reading about ${parent.subject ?? "a card"}`, canvas: store.id });
   return c.json({ card });
 });
 
@@ -889,6 +891,7 @@ app.post("/api/canvases/:cid/goals", async (c) => {
   const parentId = goals.find((g) => g.id === body.parentId)?.id;
   const goal: Goal = { id: newId(), text, ...(parentId ? { parentId } : {}), kind: parentId ? "subgoal" : "goal", status: "open", cards: [], by: "you", at: new Date().toISOString() };
   await saveGoal(store, goal);
+  void noteEvidence(c.get("user").id, { kind: "goal", text, canvas: store.id });
   // A goal they just wrote is the one they mean to look through.
   if (body.pick !== false) await store.record({ type: "lens", goal: goal.id });
   return c.json({ goal });
@@ -1103,6 +1106,7 @@ app.post("/api/canvases/:cid/cards/:id/answer", async (c) => {
   const answer = typeof body.answer === "string" ? body.answer.trim().slice(0, 500) : "";
   await store.update(card.id, { stage: "searching", clarify: { ...card.clarify, answer } });
   await addReaderNote(store.id, { q: card.clarify.question, a: answer });
+  if (answer) void noteEvidence(c.get("user").id, { kind: "told", text: `Asked "${card.clarify.question}": ${answer}`, canvas: store.id });
   void continueAfterAnswer(store, card.id);
   return c.json({ ok: true });
 });
@@ -1995,6 +1999,31 @@ app.post("/api/zotero/key", async (c) => {
 // (usermodel.ts): the language model, embeddings and decisions, each on its own (?for=llm|embed|decision,
 // llm when not said). Never for an anonymous visitor.
 const ownModelAllowed = (u: User) => !u.anonymous;
+
+// ---- What Saseo assumes about the reader (profile.ts) ----
+
+app.get("/api/me/profile", async (c) => {
+  const p = await getProfile(c.get("user").id);
+  return c.json({ assumptions: p.assumptions, gathered: p.evidence.length, updated: p.updated ?? null });
+});
+
+app.post("/api/me/profile/:id", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { right?: unknown };
+  if (typeof body.right !== "boolean") return c.json({ error: "say whether it's right" }, 400);
+  const p = await judge(c.get("user").id, c.req.param("id"), body.right);
+  return c.json({ assumptions: p.assumptions });
+});
+
+// Everything gathered, to take away: the assumptions, what was said to be wrong, and the evidence.
+app.get("/api/me/profile/download", async (c) => {
+  c.header("content-disposition", 'attachment; filename="saseo-profile.json"');
+  return c.json(await getProfile(c.get("user").id));
+});
+
+app.delete("/api/me/profile", async (c) => {
+  await forgetProfile(c.get("user").id);
+  return c.json({ ok: true });
+});
 
 app.get("/api/me/model", async (c) => {
   const own = await userModel(c.get("user").id, kindOf(c.req.query("for")));

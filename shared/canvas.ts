@@ -694,6 +694,18 @@ export interface Clarify {
 }
 
 /** Something the reader told the librarian about themselves or their goal, kept for the canvas. */
+/** Something Saseo assumes about a reader, from what they've explored: shown on their profile, theirs to correct. */
+export interface ProfileAssumption {
+  id: string;
+  /** In plain words: "Comfortable with calculus". */
+  text: string;
+  /** What it rests on: "Read past derivative on 9 cards". */
+  basis: string;
+  /** A guess, or confirmed by the reader. */
+  status: "guess" | "confirmed";
+  at: string;
+}
+
 export interface ReaderNote {
   q: string;
   a: string;

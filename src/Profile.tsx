@@ -8,6 +8,7 @@ import { linkTo } from "./router.ts";
 import { authClient, fetchMe, type Me, signOut, useIsAnonymous, useMe } from "./session.ts";
 import { connectZotero } from "./Zotero.tsx";
 import { OwnModels } from "./OwnModel.tsx";
+import { AboutYou } from "./AboutYou.tsx";
 
 const PROVIDER: Record<string, string> = { credential: "email and password", google: "Google", github: "GitHub" };
 
@@ -149,6 +150,9 @@ export function Profile() {
 
         {note && <p className="profile-note">{note}</p>}
         {error && <p className="fail">{error}</p>}
+
+        <h3>What Saseo assumes about you</h3>
+        <AboutYou />
 
         <h3>Connections</h3>
         <ul className="profile-connections">
