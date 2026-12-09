@@ -101,6 +101,8 @@ before(async () => {
         explained("mo1", "Squeezed light", 0, 0),
         explained("mo2", "Homodyne detection", 900, 0, { parentId: "mo1", selection: "homodyne" }),
         explained("mo3", "Something else entirely", 0, 1600),
+        // Found by mo1 (a page it found), not hanging off it: it belongs to it, so it moves too.
+        explained("mo4", "A page it found", 900, 700, { foundBy: "mo1" }),
       ],
     },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
@@ -3837,7 +3839,7 @@ describe("F-CANVAS-LINK: moved to a new canvas, linked both ways", () => {
       await p.getByRole("menuitem", { name: "Move to a new canvas" }).click();
       const link = p.locator(".canvas-link");
       await link.waitFor({ timeout: 8000 });
-      await until(async () => (await p.locator(cardSel("mo1")).count()) === 0 && (await p.locator(cardSel("mo2")).count()) === 0, 5000, "the card and its child gone from here");
+      await until(async () => (await p.locator(cardSel("mo1")).count()) === 0 && (await p.locator(cardSel("mo2")).count()) === 0 && (await p.locator(cardSel("mo4")).count()) === 0, 5000, "the card, its child and what it found gone from here");
       assert.equal(await p.locator(cardSel("mo3")).count(), 1, "what didn't hang off it stays");
       assert.match(await link.innerText(), /Moved to[\s\S]*Squeezed light/i);
       // Undo brings them back and takes the link away; redo moves them again.
@@ -3855,6 +3857,7 @@ describe("F-CANVAS-LINK: moved to a new canvas, linked both ways", () => {
       await p.waitForURL(new RegExp(`${href}$`));
       await p.locator(cardSel("mo1")).waitFor({ timeout: 8000 });
       assert.equal(await p.locator(cardSel("mo2")).count(), 1);
+      assert.equal(await p.locator(cardSel("mo4")).count(), 1, "what it found came along");
       const back = p.locator(".canvas-link.back");
       await back.waitFor();
       assert.match(await back.innerText(), /Came from[\s\S]*Many papers/i);

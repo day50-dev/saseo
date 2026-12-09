@@ -2067,7 +2067,7 @@ app.post("/api/canvases/:cid/move-out", async (c) => {
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const body = (await c.req.json().catch(() => ({}))) as { ids?: unknown };
   const asked = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string") : [];
-  const ids = await store.withDependents(asked);
+  const ids = await store.withDependents(asked, true);
   const state = await store.getState();
   const moving = state.items.filter((i) => ids.includes(i.id) && !i.hidden);
   if (!moving.length) return c.json({ error: "nothing to move" }, 400);
