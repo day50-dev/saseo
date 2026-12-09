@@ -162,7 +162,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!pdfSel) return setPdfRef(null);
     const { imageId, text, at } = pdfSel;
     // A reference is never short: a few words are only explained.
-    if (text.trim().split(/\s+/).length <= 10) return setPdfRef(null);
+    if (text.trim().split(/\s+/).length <= 8) return setPdfRef(null);
     let live = true;
     const t = setTimeout(() => {
       api.selectedInDoc(imageId, text, at?.page).then(

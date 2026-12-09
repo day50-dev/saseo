@@ -106,7 +106,7 @@ export async function findReference(entry: string): Promise<FoundRef> {
 }
 
 /** More words than this before a selection might be a reference. */
-export const REFERENCE_MIN_WORDS = 10;
+export const REFERENCE_MIN_WORDS = 8;
 export const wordsIn = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 const IS_REFERENCE =

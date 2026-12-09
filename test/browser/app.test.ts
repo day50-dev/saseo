@@ -3861,7 +3861,7 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
     const p = await open("/c/pexp0001");
     try {
       await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
-      // More than ten words: a reference is never short, so a few words aren't asked about.
+      // More than eight words: a reference is never short, so a few words aren't asked about.
       await p.evaluate(() => {
         const spans = [...document.querySelectorAll(".doc-sheet .textLayer span")];
         const a = spans.find((x) => /crease by crease/.test(x.textContent ?? ""))!;

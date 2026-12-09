@@ -55,9 +55,9 @@ describe("F-PDF-REF: a reference boxed on a page brings its paper", () => {
     assert.equal(llm.askedFor(/A reader selected|Here is the page and the part I selected/).length, 0, "nothing explained");
   });
 
-  test("a few words aren't asked about: they're explained", async () => {
+  test("eight words or fewer aren't asked about: they're explained", async () => {
     const before = llm.askedFor(IS_REF).length;
-    await box("Gaussian splatting for surface reconstruction");
+    await box("Gaussian splatting for efficient and high-fidelity surface reconstruction"); // eight words
     await until(async () => llm.askedFor(/Here is the page and the part I selected/).length > 0, 10000, "explained");
     assert.equal(llm.askedFor(IS_REF).length, before, "not asked whether it's a reference");
   });
