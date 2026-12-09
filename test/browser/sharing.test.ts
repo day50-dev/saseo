@@ -46,6 +46,8 @@ describe("F-SHARE: sharing in the page", () => {
     const pp = await owner.newPage();
     await pp.goto(`${s.url}/c/${cid}`);
     const prof = pp.getByRole("button", { name: "Your profile" });
+    // The toolbar draws once the canvas has loaded: wait for it rather than count too soon.
+    await prof.locator("i.bi-person-circle").waitFor({ timeout: 10000 });
     assert.equal(await prof.locator("i.bi-person-circle").count(), 1);
     await prof.click();
     await pp.waitForURL(/\/profile$/);
