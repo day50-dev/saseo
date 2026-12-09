@@ -3793,6 +3793,10 @@ describe("F-PDF-READING-LINE: a PDF and its reading are joined", () => {
       await p.locator('path[data-reading="rcard"]').waitFor({ state: "attached", timeout: 8000 });
       const d = (await p.locator('path[data-reading="rcard"]').getAttribute("d"))!;
       assert.match(d, /^M600 40 /, "from the PDF's right side");
+      // It's the PDF's child: collapsing the PDF folds the reading into its icon.
+      await p.locator('.image-grip[data-image-id="rdoc"] .fold-btn').click();
+      await until(async () => (await p.locator(cardSel("rcard")).count()) === 0, 6000, "the reading folded into the PDF's icon");
+      assert.ok((await p.locator(".image-mini .mini .card-item").count()) >= 1, "drawn in the icon");
     } finally {
       await p.context().close();
     }

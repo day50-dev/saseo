@@ -1432,8 +1432,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       grew = false;
       for (const i of items) {
         if (out.has(i.id)) continue;
-        // A note moves with what it's about.
-        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : undefined;
+        // A note moves with what it's about; a PDF's reading is its child.
+        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId || (i.origin?.kind === "page" ? i.origin.doc : undefined) : i.kind === "note" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : undefined;
         if (parent && out.has(parent)) {
           out.add(i.id);
           grew = true;

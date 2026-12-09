@@ -742,8 +742,8 @@ export class CanvasStore {
    * box also removes the box, which would be meaningless on its own.
    */
   /**
-   * What goes with these, and, with `whole`, also what belongs to them without hanging off them: a PDF's
-   * reading, and pages or papers a card (or a box) found. Moving to a new canvas takes all of it.
+   * What goes with these (a PDF's reading is its child), and, with `whole`, also what belongs to them
+   * without hanging off them: pages or papers a card (or a box) found. Moving to a new canvas takes all of it.
    */
   async withDependents(ids: string[], whole = false): Promise<string[]> {
     const { items } = await this.getState();
@@ -763,9 +763,10 @@ export class CanvasStore {
       for (const i of visible) {
         if (out.has(i.id)) continue;
         // A note goes with what it's about, and ink with what it's drawn on.
-        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId : i.kind === "note" || i.kind === "ink" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : undefined;
+        // A PDF's reading is its child.
+        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId || (i.origin?.kind === "page" ? i.origin.doc : undefined) : i.kind === "note" || i.kind === "ink" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : undefined;
         const viaRelation = i.kind === "card" && i.relates?.some((r) => out.has(relEnd(r).id));
-        const belongs = whole && ((i.foundBy && out.has(i.foundBy)) || (i.kind === "card" && i.origin?.kind === "page" && i.origin.doc && out.has(i.origin.doc)));
+        const belongs = whole && i.foundBy && out.has(i.foundBy);
         if ((parent && out.has(parent)) || viaRelation || belongs) {
           out.add(i.id);
           grew = true;
