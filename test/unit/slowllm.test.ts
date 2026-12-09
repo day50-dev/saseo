@@ -1,5 +1,5 @@
 // A request the load balancer sends somewhere slow is cancelled and asked again: past the time limit,
-// or streaming under ten tokens a second; three tries in all. Limits shortened for the test.
+// or streaming under twenty tokens a second; three tries in all. Limits shortened for the test.
 import assert from "node:assert/strict";
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -24,7 +24,7 @@ const sse = (res: ServerResponse) => res.writeHead(200, { "content-type": "text/
 const piece = (res: ServerResponse, t: string) => res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`);
 
 describe("slow model requests are cancelled and asked again", () => {
-  test("a stream under ten tokens a second is dropped; the next, quick one is the answer", async () => {
+  test("a stream under twenty tokens a second is dropped; the next, quick one is the answer", async () => {
     const s = await server((n, res) => {
       sse(res);
       if (n === 1) {

@@ -79,12 +79,12 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 
 /**
  * A request the load balancer sent somewhere slow is cancelled and asked again (it's routed afresh):
- * once streaming, under ten tokens a second, or past fifteen minutes in all; one cut off partway is
+ * once streaming, under twenty tokens a second, or past fifteen minutes in all; one cut off partway is
  * asked again too. Tried three times in all. (Two minutes in all was too short: a heavy thinking task
  * runs several thousand tokens of reasoning at 70 a second before it writes anything.)
  */
 export const SLOW_MS = Number(process.env.LIBRARIAN_LLM_SLOW_MS) || 15 * 60_000;
-export const MIN_TPS = 10;
+export const MIN_TPS = 20;
 /** How long a stream runs, from its first token, before its rate is judged. */
 const TPS_GRACE_MS = Number(process.env.LIBRARIAN_LLM_TPS_GRACE_MS) || 5_000;
 const ATTEMPTS = 3;
@@ -189,7 +189,7 @@ export async function chatStream(ep: Endpoint, messages: Message[], onText: (soF
 async function streamOnce(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number) => void, json: boolean): Promise<string> {
   if (!ep.baseUrl || !ep.model) throw new Error("The language model isn't configured (Settings)");
   if (ep.protocol === "anthropic") return anthropicStream(ep, messages, onText);
-  // Watched: too slow (under ten tokens a second, or fifteen minutes) is cancelled and asked again.
+  // Watched: too slow (under twenty tokens a second, or fifteen minutes) is cancelled and asked again.
   return watched((signal, seen) => streamAttempt(ep, messages, (soFar, tokens, thinking) => (seen(tokens, thinking), onText(soFar, tokens)), json, signal));
 }
 
