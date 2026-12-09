@@ -16,7 +16,10 @@ const pageText = ["## One", "The first section says a thing.", "## Two", "The se
 const page: CardItem = { kind: "card", id: "pg", parentId: "", origin: { kind: "page", url: "https://example.org/secs", title: "Sections" }, x: 0, y: 0, w: 900, stage: "done", subject: "Sections", pageText };
 
 before(async () => {
-  seed(env.LIBRARIAN_DATA, [{ id: "secs0001", name: "Sections", items: [page] }]);
+  seed(env.LIBRARIAN_DATA, [
+    { id: "secs0001", name: "Sections", items: [page] },
+    { id: "secs0002", name: "Sections again", items: [{ ...page, id: "pg2", origin: { kind: "page", url: "https://example.org/secs2", title: "Sections" } }] },
+  ]);
   s = await startServer(env);
 });
 after(async () => {
@@ -46,5 +49,26 @@ describe("F-SECTIONS-RETRY: a section the model fails is tried again before it's
     const two = done.find((x) => x.title === "Two")!;
     assert.equal(two.status, "done", "drawn on its second try");
     assert.equal(two.blocks?.[0]?.label, "Drawn");
+  });
+
+  test("an answer that draws nothing is a failure, tried again, not a section done as written", async () => {
+    let empties = 0;
+    llm.on(/restructuring one section of a page/, (a) => {
+      if (/Section: Three/.test(a.user) && empties < 1) {
+        empties++;
+        return { blocks: "not a list" };
+      }
+      const p = /\[P(\d+)\]/.exec(a.user)?.[1] ?? "0";
+      return { blocks: [{ shape: "facts", label: "Drawn again", from: [`P${p}`], items: ["It says a thing."] }] };
+    });
+    assert.equal((await s.api("POST", `/api/canvases/secs0002/cards/pg2/sections`, {})).status, 200);
+    const three = await until(async () => {
+      const items = ((await s.api("GET", "/api/canvases/secs0002")).body as CanvasState).items;
+      const t = (items.find((i) => i.id === "pg2") as CardItem).sections?.find((x) => x.title === "Three");
+      return t && t.status !== "working" ? t : undefined;
+    }, 15000, "Three drawn");
+    assert.equal(empties, 1, "the empty answer was tried again");
+    assert.equal(three.status, "done");
+    assert.equal(three.blocks?.[0]?.label, "Drawn again");
   });
 });

@@ -732,7 +732,7 @@ onResume((store, items) => {
     // sections this one lacks, drawn on another canvas, come from it.
     if (c.origin?.kind === "page") void remember(c).then(() => refillSections(store, c.id), () => {});
     if (c.shaping === "working") void shapePage(store, c.id);
-    if (c.sections?.some((sec) => sec.status === "working")) void shapeSections(store, c.id);
+    if (c.sections?.some((sec) => sec.status === "working" || drewNothing(sec))) void shapeSections(store, c.id);
     if (c.looking === "working") void pointAt(store, c.id);
     for (const e of c.ext ?? []) if (e.status === "working") void extendPiece(store, c.id, e.id);
   }
@@ -2985,6 +2985,10 @@ export function sentences(p: string): string[] {
   return out.filter(Boolean);
 }
 
+/** A section saved as done with only its words as written: an answer that drew nothing, from before that
+ * counted as failing (a model sending its list as a string). It's drawn again. */
+export const drewNothing = (s: PageSection | undefined) => s?.status === "done" && s.blocks?.length === 1 && s.blocks[0].label === "As written";
+
 /** Restructures one section of a page into blocks of shapes, keeping verbatim whatever they don't carry. */
 async function shapeSection(paras: string[], sec: { title: string; start: number; end: number }): Promise<Extension[]> {
   const nums: number[] = [];
@@ -3024,6 +3028,9 @@ async function shapeSection(paras: string[], sec: { title: string; start: number
     }
     blocks.push(block);
   }
+  // An answer with nothing drawn in it is a failed one (tried again, then kept as written and shown as failed),
+  // never a section done "as written".
+  if (!blocks.length) throw new Error("the answer drew nothing for this section");
   // Whatever no block says it carries is kept as it was written: nothing on the page is dropped.
   const carried = new Set(blocks.flatMap((b) => b.from ?? []));
   const left = nums.filter((n) => !carried.has(n));
@@ -3140,7 +3147,7 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
   const read = readOf(card);
   const kept = (sec: (typeof secs)[number], i: number) => {
     const k = doc?.sections?.[String(i)];
-    return k && k.status === "done" && k.start === sec.start && k.end === sec.end && k.title === sec.title ? k : undefined;
+    return k && k.status === "done" && !drewNothing(k) && k.start === sec.start && k.end === sec.end && k.title === sec.title ? k : undefined;
   };
   // A heading with nothing of its own (only subsections under it) has nothing to draw.
   const empty = (sec: (typeof secs)[number]) => sec.end < sec.start;
