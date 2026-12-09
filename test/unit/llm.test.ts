@@ -110,6 +110,13 @@ describe("talking to the model", () => {
     assert.deepEqual(await chatJson(ep, [{ role: "user", content: "one field please" }]), { sections: { a: 1 } });
   });
 
+  test("an empty answer() is asked again, then asked for plainly", async () => {
+    const n = llm.asked.length;
+    llm.on(/empty please/, (a) => (a.tool ? "{}" : '{"ok": 1}'), 3);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "empty please" }]), { ok: 1 });
+    assert.deepEqual(llm.asked.slice(n).map((a) => Boolean(a.tool)), [true, true, false], "twice through answer(), then plain JSON");
+  });
+
   test("an answer given through answer() is the answer: talk beside it is left out", async () => {
     const sse = createServer((_req, res) => {
       res.writeHead(200, { "content-type": "text/event-stream" });

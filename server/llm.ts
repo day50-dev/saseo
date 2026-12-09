@@ -145,7 +145,7 @@ const noJsonMode = new Set<string>();
  * answering in prose (it may, given an image of math); an endpoint that refuses it is asked again
  * without, and remembered.
  */
-export async function chat(ep: Endpoint, messages: Message[], timeoutMs = ep.timeoutSeconds * 1000, json = false): Promise<string> {
+export async function chat(ep: Endpoint, messages: Message[], timeoutMs = ep.timeoutSeconds * 1000, json: Json = false): Promise<string> {
   if (!ep.baseUrl || !ep.model) throw new Error("The language model isn't configured (Settings)");
   if (ep.protocol === "anthropic") {
     const text = await anthropicChat(ep, messages, timeoutMs);
@@ -169,7 +169,7 @@ const visible = (text: string) => text.replace(/<think>[\s\S]*?(<\/think>|$)/g, 
  * Falls back to a plain request if the endpoint doesn't stream. Resolves with the whole visible
  * reply. `json` asks for JSON mode, as `chat` does.
  */
-export async function chatStream(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number) => void, json = false): Promise<string> {
+export async function chatStream(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number) => void, json: Json = false): Promise<string> {
   const m = meter.getStore();
   if (!m) return streamOnce(ep, messages, onText, json);
   const mine = { n: 0 };
@@ -186,7 +186,7 @@ export async function chatStream(ep: Endpoint, messages: Message[], onText: (soF
   }
 }
 
-async function streamOnce(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number) => void, json: boolean): Promise<string> {
+async function streamOnce(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number) => void, json: Json): Promise<string> {
   if (!ep.baseUrl || !ep.model) throw new Error("The language model isn't configured (Settings)");
   if (ep.protocol === "anthropic") return anthropicStream(ep, messages, onText);
   // Watched: too slow (under twenty tokens a second, or fifteen minutes) is cancelled and asked again.
@@ -207,6 +207,8 @@ const ANSWER_TOOL = {
     parameters: { type: "object", additionalProperties: true },
   },
 };
+/** JSON asked for: true through answer() (else JSON mode), "plain" in JSON mode without the tool. */
+type Json = boolean | "plain";
 const noToolMode = new Set<string>();
 
 /**
@@ -221,9 +223,9 @@ function unwrapped<T>(v: T): T {
   return keys.length === 1 && WRAPPERS.has(keys[0].toLowerCase()) && only && typeof only === "object" && !Array.isArray(only) ? (only as T) : v;
 }
 
-async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number, thinking?: number) => void, json: boolean, watch: AbortSignal): Promise<string> {
-  const toolMode = json && !noToolMode.has(ep.baseUrl);
-  const jsonMode = json && !toolMode && !noJsonMode.has(ep.baseUrl);
+async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number, thinking?: number) => void, json: Json, watch: AbortSignal): Promise<string> {
+  const toolMode = json === true && !noToolMode.has(ep.baseUrl);
+  const jsonMode = Boolean(json) && !toolMode && !noJsonMode.has(ep.baseUrl);
   const res = await send(`${ep.baseUrl}/chat/completions`, {
     method: "POST",
     headers: headers(ep),
@@ -384,8 +386,20 @@ export function parseLenient<T>(text: string): T {
  * does a call inside a card's job (`metered`), which the card shows.
  */
 export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: (tokens: number, soFar: string) => void): Promise<T> {
-  let text =
-    onTokens || meter.getStore() ? await chatStream(ep, messages, (t, n) => onTokens?.(n, t), true) : await chat(ep, messages, undefined, true);
+  const ask = (json: Json) =>
+    onTokens || meter.getStore() ? chatStream(ep, messages, (t, n) => onTokens?.(n, t), json) : chat(ep, messages, undefined, json);
+  // A model sometimes calls answer() with nothing in it ({}, or several), after a long think: never a real
+  // answer. Asked again; empty again, asked for plain JSON instead.
+  const empty = (t: string) => /^\s*(\{\s*\}\s*)+$/.test(t);
+  let text = await ask(true);
+  if (empty(text)) {
+    console.warn("LLM: an empty answer(); asking again");
+    text = await ask(true);
+    if (empty(text)) {
+      console.warn("LLM: an empty answer() twice; asking for plain JSON");
+      text = await ask("plain");
+    }
+  }
   // A reply that won't parse gets one more try, told why (a long reply sometimes slips).
   for (let attempt = 0; ; attempt++) {
     const start = text.indexOf("{");
