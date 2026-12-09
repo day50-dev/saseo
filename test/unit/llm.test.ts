@@ -110,6 +110,11 @@ describe("talking to the model", () => {
     assert.deepEqual(await chatJson(ep, [{ role: "user", content: "one field please" }]), { sections: { a: 1 } });
   });
 
+  test("a list or object the model wrote as JSON in a string is the list itself; plain text is left alone", async () => {
+    llm.on(/stringified please/, JSON.stringify({ blocks: JSON.stringify([{ shape: "facts", items: ["a"] }]), label: "[Draft] notes" }), 1);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "stringified please" }]), { blocks: [{ shape: "facts", items: ["a"] }], label: "[Draft] notes" });
+  });
+
   test("an empty answer() is asked again, then asked for plainly", async () => {
     const n = llm.asked.length;
     llm.on(/empty please/, (a) => (a.tool ? "{}" : '{"ok": 1}'), 3);

@@ -220,7 +220,23 @@ function unwrapped<T>(v: T): T {
   if (!v || typeof v !== "object" || Array.isArray(v)) return v;
   const keys = Object.keys(v);
   const only = keys.length === 1 ? (v as Record<string, unknown>)[keys[0]] : undefined;
-  return keys.length === 1 && WRAPPERS.has(keys[0].toLowerCase()) && only && typeof only === "object" && !Array.isArray(only) ? (only as T) : v;
+  return destringified(keys.length === 1 && WRAPPERS.has(keys[0].toLowerCase()) && only && typeof only === "object" && !Array.isArray(only) ? (only as T) : v);
+}
+
+/** A field the model wrote as JSON in a string ({"blocks": "[{...}]"}, common in tool-call arguments) is the list or object it spells. */
+function destringified<T>(v: T): T {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return v;
+  const out: Record<string, unknown> = { ...(v as Record<string, unknown>) };
+  for (const [k, x] of Object.entries(out)) {
+    if (typeof x !== "string" || !/^\s*[[{]/.test(x)) continue;
+    try {
+      const parsed = JSON.parse(x) as unknown;
+      if (parsed && typeof parsed === "object") out[k] = parsed;
+    } catch {
+      // Not JSON after all: text that starts with a bracket.
+    }
+  }
+  return out as T;
 }
 
 async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number, thinking?: number) => void, json: Json, watch: AbortSignal): Promise<string> {
