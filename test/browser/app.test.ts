@@ -67,6 +67,15 @@ before(async () => {
       ],
     },
     {
+      id: "mimg0001",
+      name: "A page collapsed as an icon",
+      items: [
+        { kind: "image", id: "mip", x: 0, y: 40, w: 400, h: 517, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "page 2", pdf: { asset: "0123456789abcde0.pdf", page: 2, pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem,
+        { kind: "region", id: "mir", imageId: "mip", rect: { x: 0.1, y: 0.1, w: 0.5, h: 0.1 } } as RegionItem,
+        explained("mic", "Huzita axioms", 500, 40, { parentId: "mir" }),
+      ],
+    },
+    {
       id: "mini0001",
       name: "Collapsed as an icon",
       items: [
@@ -1475,6 +1484,34 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       await card.locator(":scope > .card-head .fold-btn").click();
       await child.waitFor({ state: "visible", timeout: 3000 });
       assert.equal(await card.locator(".mini").count(), 0);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-COLLAPSE-MINI: a collapsed PDF page is an icon too", () => {
+  test("collapsed, the page, its box and its card are drawn small under its bar; expanded, they're back", async () => {
+    const p = await open("/c/mimg0001", 1400, 900, { view: { x: 40, y: 40, scale: 1 } });
+    try {
+      const grip = p.locator('.image-grip[data-image-id="mip"]');
+      await grip.waitFor({ timeout: 8000 });
+      await p.locator(cardSel("mic")).waitFor({ timeout: 8000 });
+      await p.waitForTimeout(800); // the page drawn
+      await grip.locator(".fold-btn").click();
+      const mini = p.locator(".image-mini .mini");
+      await mini.waitFor({ timeout: 3000 });
+      await until(async () => (await mini.locator(".card-item").count()) === 1 && (await mini.locator(".region").count()) === 1, 5000, "the box and its card, small");
+      const size = await mini.evaluate((e) => ({ w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight }));
+      assert.ok(size.w > 80 && size.w < 160 && size.h > 50 && size.h < 120, `an eighth of the page and its card: ${JSON.stringify(size)}`);
+      // The page itself is in it, as a picture (a canvas copies blank).
+      assert.equal(await mini.locator("canvas").count(), 0);
+      if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/page-mini.png` });
+      // Zoomed out, once its picture is taken, the folded card leaves the page.
+      await until(async () => (await p.locator(cardSel("mic")).count()) === 0, 5000, "the folded card left the page");
+      await grip.locator(".fold-btn").click();
+      await p.locator(cardSel("mic")).waitFor({ state: "visible", timeout: 3000 });
+      assert.equal(await p.locator(".image-mini").count(), 0);
     } finally {
       await p.context().close();
     }

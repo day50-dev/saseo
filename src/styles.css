@@ -1830,7 +1830,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 /* Toolbar menus (Add, Arrange, ?): a button with a short list under it. */
 .tb-menu { position: relative; flex-shrink: 0; }
-.tb-caret { font-size: 0.75em; opacity: 0.7; }
 .tb-menu-list {
   position: fixed; z-index: 1000001; min-width: 240px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow-y: auto;
   background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px;
@@ -2149,3 +2148,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .mini.wordless .mini-world text, .mini.wordless .mini-world tspan { fill: transparent !important; stroke: none !important; }
 .mini.wordless .mini-world ::placeholder { color: transparent; }
 .resume-btn.icon-only { padding-left: 6px; padding-right: 6px; }
+/* A collapsed image's miniature sits where the image was, under its bar. */
+.image-mini { position: absolute; cursor: grab; }
+.image-mini .mini { border: 1px solid var(--line); }
+.mini-media { position: absolute; background: #000; overflow: hidden; }
+.mini-media img { width: 100%; height: 100%; object-fit: cover; opacity: 0.75; display: block; }

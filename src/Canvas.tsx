@@ -252,7 +252,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const miniLines = useRef(false);
   const copyHeights = useRef<Record<string, number>>({});
   /** Each collapsed card's miniature's width, for the card to fit around it. */
-  const [miniSize, setMiniSize] = useState<Record<string, number>>({});
+  const [miniSize, setMiniSize] = useState<Record<string, { w: number; h: number }>>({});
   // A note being written, not yet saved: where it goes and what it's about.
   const [noteDraft, setNoteDraft] = useState<{ x: number; y: number; on?: { id: string } } | null>(null);
   const startNoteRef = useRef<() => void>(() => {});
@@ -706,7 +706,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** How wide a card is drawn: a collapsed one is as wide as its miniature (and its controls), not as it was. */
-  const roomW = (c: CardItem) => (c.collapsed && !folded.has(c.id) ? Math.max(MINI_MIN_W, (miniSize[c.id] ?? 0) + 34) : c.w);
+  const roomW = (c: CardItem) => (c.collapsed && !folded.has(c.id) ? Math.max(MINI_MIN_W, (miniSize[c.id]?.w ?? 0) + 34) : c.w);
+
+  /** The room an image takes: collapsed, its bar and its miniature; else itself. */
+  const imageRoom = (i: ImageItem) =>
+    i.collapsed ? { x: i.x, y: i.y - GRIP / view.scale, w: Math.max(miniSize[i.id]?.w ?? 0, MINI_MIN_W / view.scale), h: (miniSize[i.id]?.h ?? 0) + GRIP / view.scale } : { x: i.x, y: i.y, w: i.w, h: i.h };
 
   /** How tall a card is drawn right now: for lines that meet it, not the room kept for it to grow. */
   const drawnHeight = (c: CardItem) => (miniLines.current && c.collapsed && copyHeights.current[c.id]) || heights[c.id] || cardHeight(c);
@@ -727,7 +731,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const column = [
       // What a collapsed card encloses takes no room: only its miniature does.
       ...cards.filter((c) => !folded.has(c.id)).map((c) => ({ x: c.x, w: roomW(c), y: c.y, h: cardHeight(c) })),
-      ...images.map((i) => ({ x: i.x, w: i.w, y: i.y, h: i.h })),
+      ...images.filter((i) => !folded.has(i.id)).map((i) => imageRoom(i)),
       ...notes.filter((n) => !folded.has(n.id)).map((n) => ({ x: n.x, w: n.w, y: n.y, h: n.h ?? 200 })),
       ...promised.current,
     ]
@@ -2099,8 +2103,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const visibleCards = cards.filter((c) => !folded.has(c.id));
 
   // A collapsed card is an icon of what it folds (Miniature): the cards, maps and notes below it, at an
-  // eighth of their size. Each folded item belongs to the outermost collapsed card over it; a collapsed
-  // image folds as before, out of view.
+  // eighth of their size. Each folded item belongs to the outermost collapsed card over it. A collapsed
+  // image (a picture, a PDF, a page, a video) folds the same way: itself and what's on it, small.
   //
   // It's also what lets dozens of cards be on screen: at 100% and below, the miniature is a still
   // picture of the shapes, taken once, and what it folds isn't on the page at all. It's drawn live, out
@@ -2110,7 +2114,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const of = new Map<string, string>();
     const roots = new Map<string, string>();
     for (const i of items) {
-      if (i.kind !== "card" || !i.collapsed || i.hidden || folded.has(i.id)) continue;
+      if ((i.kind !== "card" && i.kind !== "image") || !i.collapsed || i.hidden || folded.has(i.id)) continue;
       const below = subtree(i.id).filter((id) => id !== i.id);
       for (const id of below) of.set(id, i.id);
       // What it folds, all of it: the picture is taken again when any of it changes, moves, comes or goes.
@@ -2128,6 +2132,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     ...cards.filter((c) => liveMini.has(c.id)).map((c) => ({ c, copy: true })),
     ...cards.filter((c) => liveMini.has(miniOf.get(c.id) ?? "")).map((c) => ({ c, copy: false })),
   ];
+  const sizeMini = (id: string, w: number, h: number) => setMiniSize((all) => (all[id]?.w === w && all[id]?.h === h ? all : { ...all, [id]: { w, h } }));
+  /** A collapsed image is drawn, out of sight, while its miniature is live: the miniature copies it too. */
+  const asMiniRoot = (id: string, key: string, el: ReactNode) =>
+    liveMini.has(id) ? <div key={key} className="mini-source" {...{ [MINI_OF]: id }}>{el}</div> : el;
+  const unfolded = <T extends ImageItem>(img: T): T => (liveMini.has(img.id) ? { ...img, collapsed: false } : img);
   /** An item folded into a collapsed card is drawn out of sight while its miniature is live, else not at all; anything else as itself. */
   const inMini = (id: string, el: ReactNode) => {
     const root = miniOf.get(id) ?? (id.endsWith("~copy") ? id.slice(0, -5) : undefined);
@@ -2273,7 +2282,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   /** Everything on the canvas as boxes, measured where it can be: the minimap's, and where new things find room. */
   const taken = [
     ...cards.filter((c) => !folded.has(c.id)).map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: roomW(c), h: cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
-    ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h, title: i.pdf?.title ?? i.doc?.title ?? i.name })),
+    ...images.filter((i) => !folded.has(i.id)).map((i) => ({ id: i.id, kind: "image" as const, ...imageRoom(i), title: i.pdf?.title ?? i.doc?.title ?? i.name })),
     ...notes.filter((n) => !folded.has(n.id)).map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
     ...outlines.filter((m) => !folded.has(m.id)).map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: widths[m.id] ?? m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
   ];
@@ -3430,8 +3439,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             />
           )}
 
+          {/* A collapsed video or camera is drawn in its miniature as a dark frame (its picture, if it has one), never as a player. */}
           {images
-            .filter((img) => img.video)
+            .filter((img) => (img.video || img.camera) && liveMini.has(img.id))
+            .map((img) =>
+              asMiniRoot(img.id, `mini-media-${img.id}`, (
+                <div className="mini-media" style={{ left: img.x, top: img.y, width: img.w, height: img.h }}>
+                  {img.asset && !img.camera ? <img src={assetUrl(img.asset)} alt="" draggable={false} /> : null}
+                </div>
+              )),
+            )}
+          {images
+            .filter((img) => img.video && !img.collapsed)
             .map((img) => (
               <VideoPlayer
                 key={img.id}
@@ -3447,7 +3466,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               />
             ))}
           {images
-            .filter((img) => img.camera)
+            .filter((img) => img.camera && !img.collapsed)
             .map((img) => (
               <CameraView
                 key={img.id}
@@ -3465,10 +3484,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             ))}
           {images
             .filter((img) => img.doc)
-            .map((img) => (
+            .map((img) => asMiniRoot(img.id, `mini-doc-${img.id}`,
               <PdfReader
                 key={img.id}
-                item={img}
+                item={unfolded(img)}
                 page={docPage(img.id)}
                 zoom={view.scale}
                 z={rank.get(img.id)}
@@ -3480,9 +3499,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
                 onMap={() => void mapIt(img)}
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
-              />
+              />,
             ))}
-          {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => (
+          {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => asMiniRoot(img.id, `mini-img-${img.id}`, (
             <Fragment key={img.id}>
             <img
               ref={(el) => {
@@ -3495,7 +3514,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               className={`source-image ${selected === img.id || picked.has(img.id) ? "selected" : ""} ${link && link.from !== img.id ? "link-target" : ""}`}
               // A collapsed image stays loaded (retry reads its pixels) but out of view. A turned one is
               // drawn at its own proportions and turned about its middle, filling its footprint.
-              style={{ ...turnedStyle(img), display: img.collapsed ? "none" : undefined, zIndex: rank.get(img.id) }}
+              style={{ ...turnedStyle(img), display: img.collapsed && !liveMini.has(img.id) ? "none" : undefined, zIndex: rank.get(img.id) }}
               onPointerDown={(e) => {
                 // Holding Space, the event bubbles to the stage, which pans.
                 if (e.button !== 0 || panning) return;
@@ -3513,11 +3532,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               </div>
             )}
             </Fragment>
-          ))}
-          {images.filter((img) => img.pdf).map((img) => (
+          )))}
+          {images.filter((img) => img.pdf).map((img) => asMiniRoot(img.id, `mini-pdf-${img.id}`,
             <PdfPage
               key={`pdf-${img.id}`}
-              img={img}
+              img={unfolded(img)}
               zoom={view.scale}
               z={rank.get(img.id)}
               onSelectText={(text, rect) => setPdfSel(text && rect ? { imageId: img.id, text, rect } : null)}
@@ -3526,7 +3545,33 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 return d?.kind === "image" && d.doc && !d.hidden ? d.doc.file : undefined;
               })()}
               onDocPage={img.pdf!.doc ? (n) => (turnTo(img.pdf!.doc!, n), follow(img.pdf!.doc!)) : undefined}
-            />
+            />,
+          ))}
+          {/* A collapsed image's miniature: itself and what's on it, small, under its bar. */}
+          {images.filter((img) => miniRoots.has(img.id)).map((img) => (
+            <div
+              key={`image-mini-${img.id}`}
+              className="image-mini"
+              style={{ left: img.x, top: img.y, zIndex: rank.get(img.id) }}
+              title={`${cardsBelow(img.id)} ${cardsBelow(img.id) === 1 ? "card" : "cards"} folded; zoom in to see them`}
+              onPointerDown={(e) => startMove(img.id, e)}
+            >
+              <Miniature
+                of={img.id}
+                stage={stageRef}
+                version={miniRoots.get(img.id)!}
+                live={liveMini.has(img.id)}
+                shot={miniShots.current.get(img.id)}
+                onShot={(shot) => {
+                  const sig = miniRoots.get(img.id);
+                  if (!sig) return;
+                  miniShots.current.set(img.id, { ...shot, sig });
+                  setShotTaken((n) => n + 1);
+                }}
+                onSize={(w, h) => sizeMini(img.id, w, h)}
+                wordless={view.scale <= 1}
+              />
+            </div>
           ))}
           {images.map((img) => (
             <div
@@ -3537,7 +3582,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               style={{
                 left: img.x,
                 top: img.y - GRIP / view.scale,
-                width: img.w * view.scale,
+                // Collapsed, as wide as its miniature (never too narrow for its controls).
+                width: img.collapsed ? Math.max((miniSize[img.id]?.w ?? 0) * view.scale, MINI_MIN_W) : img.w * view.scale,
                 transform: `scale(${1 / view.scale})`,
                 transformOrigin: "0 0",
                 zIndex: rank.get(img.id),
@@ -3633,7 +3679,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   {img.topic ?? img.name}
                 </span>
               )}
-              {img.collapsed && <span className="folded-count">{cardsBelow(img.id)} cards folded</span>}
               {/* A photo taken sideways: turn it, and its boxes turn with it. */}
               {!img.camera && !img.video && !img.doc && !viewOnly && (
                 <span className="image-turn">
@@ -3678,7 +3723,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           ))}
 
 
-          {visibleRegions.map((r) => {
+          {[...visibleRegions, ...regions.filter((r) => liveMini.has(miniOf.get(r.id) ?? ""))].map((r) => inMini(r.id, (() => {
             const w = regionWorld(r);
             if (!w) return null;
             const card = cards.find((c) => c.parentId === r.id);
@@ -3714,7 +3759,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 )}
               </div>
             );
-          })}
+          })()))}
 
           {marquee && (
             <div
@@ -3828,7 +3873,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                     miniShots.current.set(c.id, { ...shot, sig });
                     setShotTaken((n) => n + 1);
                   }}
-                  wordless={view.scale <= 1} onSize={(w) => setMiniSize((all) => (all[c.id] === w ? all : { ...all, [c.id]: w }))} /> : undefined}
+                  wordless={view.scale <= 1} onSize={(w, h) => sizeMini(c.id, w, h)} /> : undefined}
               foldedCount={c.collapsed ? cardsBelow(c.id) : 0}
               onToggleCollapse={() => toggleCollapse(c.id)}
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id)}
@@ -4757,7 +4802,7 @@ function ToolMenu({ label, title, className = "", align = "left", children }: { 
   return (
     <div className={`tb-menu ${className}`} ref={ref}>
       <button type="button" className={open ? "on tb-menu-toggle" : "secondary tb-menu-toggle"} title={title} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
-        {label} <span className="tb-caret">▾</span>
+        {label}
       </button>
       {open && (
         <div className={`tb-menu-list ${align}`} role="menu" style={at} ref={keepOnScreen}>

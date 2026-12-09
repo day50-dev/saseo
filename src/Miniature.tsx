@@ -33,6 +33,46 @@ export function hashOf(s: string): string {
   return `${s.length}:${(h >>> 0).toString(36)}`;
 }
 
+/**
+ * What a copy can't carry: a drawn canvas (a PDF's page) copies blank, so it becomes a picture of itself,
+ * at about the size it's shown; a player (a video, a camera) would load again, so it becomes a dark frame.
+ */
+function stillMedia(from: HTMLElement, to: HTMLElement) {
+  const drawn = Array.from(from.querySelectorAll("canvas"));
+  Array.from(to.querySelectorAll("canvas")).forEach((c, i) => {
+    const src = drawn[i];
+    const img = document.createElement("img");
+    img.style.cssText = c.style.cssText;
+    img.className = c.className;
+    img.alt = "";
+    if (src?.width && src.height) {
+      try {
+        // A small picture: it's shown at an eighth of the page's size (twice that, for sharpness).
+        const k = Math.min(1, ((src.clientWidth || src.width) * MINI_SCALE * 2) / src.width);
+        const small = document.createElement("canvas");
+        small.width = Math.max(1, Math.round(src.width * k));
+        small.height = Math.max(1, Math.round(src.height * k));
+        small.getContext("2d")?.drawImage(src, 0, 0, small.width, small.height);
+        img.src = small.toDataURL("image/png");
+        img.style.width ||= `${src.clientWidth}px`;
+        img.style.height ||= `${src.clientHeight}px`;
+      } catch {
+        // A canvas that can't be read: left as an empty frame.
+      }
+    }
+    c.replaceWith(img);
+  });
+  for (const m of Array.from(to.querySelectorAll("iframe, video"))) {
+    const frame = document.createElement("div");
+    frame.className = "mini-media";
+    frame.style.cssText = (m as HTMLElement).style.cssText;
+    frame.style.position = "relative";
+    frame.style.width ||= "100%";
+    frame.style.height ||= "100%";
+    m.replaceWith(frame);
+  }
+}
+
 export function Miniature({ of, stage, version, live, shot, onShot, onSize, wordless }: {
   of: string;
   stage: RefObject<HTMLElement | null>;
@@ -93,6 +133,7 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
       for (const e of els) {
         const c = e.cloneNode(true) as HTMLElement;
         for (const n of [c, ...Array.from(c.querySelectorAll<HTMLElement>(LOOKUPS.map((a) => `[${a}]`).join(",")))]) for (const a of LOOKUPS) n.removeAttribute(a);
+        stillMedia(e, c);
         world.appendChild(c);
       }
       b.replaceChildren(world);
