@@ -12,7 +12,7 @@ import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv, until } from "../helpers/env.ts";
 import { explained, objectCard, seed } from "../helpers/seed.ts";
 import { konigsberg, logistic, quadratic } from "../helpers/playgrounds.ts";
-import { makeParagraphPdf } from "../helpers/pdf.ts";
+import { makeParagraphPdf, makePdf } from "../helpers/pdf.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
 import type { CanvasState, CardItem, ImageItem, InkItem, NoteItem, OutlineItem, RegionItem } from "../../shared/canvas.ts";
 
@@ -3793,6 +3793,37 @@ describe("F-PDF-READING-LINE: a PDF and its reading are joined", () => {
       await p.locator('path[data-reading="rcard"]').waitFor({ state: "attached", timeout: 8000 });
       const d = (await p.locator('path[data-reading="rcard"]').getAttribute("d"))!;
       assert.match(d, /^M600 40 /, "from the PDF's right side");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PDF-FIND: find it, don't explain it", () => {
+  test("beside Explain, a button finds the paper the words cite and adds it beside the PDF", async () => {
+    llm.on(/give the cited work's title/, { title: "Origami crease patterns" });
+    llm.arxivFinds([{ id: "2402.00077", title: "Origami crease patterns", authors: ["A. Folder"], published: "2024-02-01" }]);
+    llm.on(/Which one is the very work cited/, { pick: 1 });
+    // The paper, already kept: adding it needs no network.
+    mkdirSync(path.join(env.LIBRARIAN_DATA, "arxiv"), { recursive: true });
+    for (const id of ["2402.00077", "2402.00077v1"]) writeFileSync(path.join(env.LIBRARIAN_DATA, "arxiv", `${id}.pdf`), makePdf(["Origami crease patterns"]));
+    const p = await open("/c/pexp0001");
+    try {
+      await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
+      await p.evaluate(() => {
+        const span = [...document.querySelectorAll(".doc-sheet .textLayer span")].find((x) => /crease by crease/.test(x.textContent ?? ""))!;
+        const r = document.createRange();
+        r.selectNodeContents(span);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(r);
+        document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      });
+      const find = p.getByRole("button", { name: "Find the paper this cites and add it" });
+      await find.waitFor({ timeout: 5000 });
+      assert.equal(await find.locator("i.bi-globe2").count(), 1);
+      await find.click();
+      const added = await until(async () => (await state("pexp0001")).find((i) => i.kind === "image" && i.doc && /2402\.00077/.test(i.doc.url)) as ImageItem | undefined, 20000, "the paper added");
+      assert.ok(added.x > 600, "beside the PDF");
     } finally {
       await p.context().close();
     }

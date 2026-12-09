@@ -1188,7 +1188,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .textLayer span.doc-hit { background: rgba(255, 196, 0, 0.38); }
 /* What's offered for words selected in a PDF: explaining them, and for a reference the work it points to. */
 .pdf-sel { position: fixed; z-index: 3000000; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(520px, calc(100vw - 32px)); }
-.pdf-sel .pdf-explain { position: static; max-width: 100%; }
+.pdf-sel { flex-direction: row; flex-wrap: wrap; }
+.pdf-sel .pdf-ref { flex-basis: 100%; }
+.pdf-sel .pdf-explain, .pdf-sel .pdf-find { position: static; max-width: 100%; }
+.pdf-sel .pdf-explain { max-width: min(400px, 100%); }
 .pdf-ref { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 8px; background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); font-size: 13px; }
 .pdf-ref-entry { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
 /* The way to a reference's work: read here, open, or (not found) look up; what was found, by its title. */

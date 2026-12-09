@@ -532,6 +532,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     pushStep({ label: "take away", undo: () => api.restoreExt(cardId, taken), redo: () => api.unextend(cardId, extId) });
   };
 
+  /** Words in a PDF taken as a reference: the paper they cite, found and added beside the PDF. */
+  const findAndAdd = async (img: ImageItem, text: string) => {
+    const x = img.x + img.w + GAP;
+    const y = slotY(x, img.y);
+    const done = expect({ x, y, label: "", text: "Finding the paper it cites…" });
+    try {
+      const r = await fetch("/api/references/find", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entry: text }) });
+      const found = (r.ok ? await r.json() : {}) as { href?: string; title?: string };
+      done();
+      if (!found.href) return setError("Couldn't find that paper on arXiv or Crossref.");
+      await startFrom(found.href, { x, y }).catch(() => {});
+    } catch (e) {
+      done();
+      setError(`Couldn't look for that paper: ${e}`);
+    }
+  };
+
   /** What's selected (and what hangs off it) to a canvas of its own: a link left here, and one back there. */
   const moveOut = async () => {
     const ids = picked.size > 0 ? [...picked] : selected ? [selected] : [];
@@ -4096,6 +4113,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             }}
           >
             Explain “{pdfSel.text.length > 60 ? `${pdfSel.text.slice(0, 60)}…` : pdfSel.text}”
+          </button>
+          {/* Not explained: the paper these words cite, found and added. For when they weren't taken for a reference. */}
+          <button
+            type="button"
+            className="descend pdf-find"
+            title="Don't explain: find the paper this cites and add it"
+            aria-label="Find the paper this cites and add it"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const img = byId.get(pdfSel.imageId);
+              const text = pdfSel.text;
+              setPdfSel(null);
+              window.getSelection()?.removeAllRanges();
+              if (img?.kind === "image") void findAndAdd(img, text);
+            }}
+          >
+            <i className="bi bi-globe2" aria-hidden /> Find it
           </button>
         </div>
       )}
