@@ -55,7 +55,38 @@ export function figuresOf(paras: string[], paraPages: number[] = []): Map<number
   return out;
 }
 
-export type Pointer = { kind: "ref"; n: number } | { kind: "fig"; n: number };
+export type Pointer = { kind: "ref"; n: number } | { kind: "fig"; n: number } | { kind: "cite"; name: string; year: string };
+
+const YEAR = String.raw`(?:1[89]|20)\d{2}[a-z]?`;
+const NAME = String.raw`\p{Lu}[\p{L}'’-]+`;
+/** One author-year citation: "Cui et al. 2025", "Kang, Jie, and Feng 2018", "Kim and Rush 2016". */
+const ONE_CITE = new RegExp(String.raw`^(?:(?:e\.g\.|i\.e\.|see|cf\.)[,]?\s+)?(${NAME})(?:(?!;).)*?,?\s(${YEAR})$`, "u");
+
+/** Author-year citations in a piece of text, as [start, end, what] spans: each in "(Hao et al. 2025; Xu et al. 2026)" is its own, as is "Cui et al. (2025)". */
+export function citationsIn(text: string): [number, number, Pointer][] {
+  const out: [number, number, Pointer][] = [];
+  for (const m of text.matchAll(new RegExp(String.raw`\(([^()]*?${YEAR})\)`, "gu"))) {
+    let at = m.index! + 1;
+    for (const part of m[1].split(";")) {
+      const lead = part.length - part.trimStart().length;
+      const piece = part.trim();
+      const c = ONE_CITE.exec(piece);
+      if (c) out.push([at + lead, at + lead + piece.length, { kind: "cite", name: c[1], year: c[2] }]);
+      at += part.length + 1;
+    }
+  }
+  for (const m of text.matchAll(new RegExp(String.raw`(${NAME})(?: et al\.| and ${NAME})? \((${YEAR})\)`, "gu")))
+    out.push([m.index!, m.index! + m[0].length, { kind: "cite", name: m[1], year: m[2] }]);
+  return out.sort((a, b) => a[0] - b[0]);
+}
+
+/** The reference list's entry an author-year citation is to: its first author's surname, then the year (with its letter, "2026b"). */
+export function citedEntry(refs: Map<number, string>, name: string, year: string): string | undefined {
+  const who = bare(name);
+  const mine = [...refs.values()].filter((e) => bare(e).startsWith(`${who} `));
+  const exact = new RegExp(String.raw`\b${year}(?![a-z])`);
+  return mine.find((e) => exact.test(e)) ?? (/[a-z]$/.test(year) ? undefined : mine.find((e) => new RegExp(String.raw`\b${year}[a-z]?\b`).test(e)));
+}
 
 /** The pointers in a piece of text, as [start, end, what] spans: each number in "[3, 7]" is its own. */
 export function pointersIn(text: string): [number, number, Pointer][] {
@@ -68,6 +99,7 @@ export function pointersIn(text: string): [number, number, Pointer][] {
     }
   }
   for (const m of text.matchAll(/\b(?:Figure|Figs?\.)\s*(\d{1,3})\b/g)) out.push([m.index!, m.index! + m[0].length, { kind: "fig", n: Number(m[1]) }]);
+  for (const c of citationsIn(text)) if (!out.some(([a, b]) => c[0] < b && a < c[1])) out.push(c);
   return out.sort((a, b) => a[0] - b[0]);
 }
 

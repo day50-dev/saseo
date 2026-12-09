@@ -7,7 +7,7 @@ import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
 import { EXPLAIN_EVENT } from "./Reader.tsx";
 import { RefWay } from "./RefWay.tsx";
-import { figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
+import { citedEntry, figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
 import { PlaygroundView } from "./Playground.tsx";
@@ -1305,6 +1305,11 @@ function PageSections({
       if (!entry) return text;
       return <RefLink key={key} text={text} entry={entry} onAddLink={onAddLink} />;
     }
+    if (p.kind === "cite") {
+      const entry = citedEntry(refs, p.name, p.year);
+      if (!entry) return text;
+      return <RefLink key={key} text={text} entry={entry} onAddLink={onAddLink} named />;
+    }
     const f = figures.get(p.n);
     if (!f) return text;
     if (f.src)
@@ -1445,11 +1450,11 @@ function Fold({ className, open: startOpen = false, summary, children }: { class
 }
 
 /**
- * "[74]" in a paper's reading: a link to the reference (its DOI or arXiv page, else a search for it).
+ * "[74]" or "(Kang et al. 2018)" in a paper's reading: a link to the reference (its DOI or arXiv page, else a search for it).
  * Clicked on the canvas, it first says what 74 is, with the way to it and, where it can be read, the
  * way to read it here, beside the card. The link itself works wherever it's copied (the phone's reader).
  */
-function RefLink({ text, entry, onAddLink }: { text: string; entry: string; onAddLink?: (url: string) => Promise<void> }) {
+function RefLink({ text, entry, onAddLink, named }: { text: string; entry: string; onAddLink?: (url: string) => Promise<void>; named?: boolean }) {
   const [open, setOpen] = useState(false);
   const href = referenceHref(entry);
   return (
@@ -1471,7 +1476,7 @@ function RefLink({ text, entry, onAddLink }: { text: string; entry: string; onAd
       {open && (
         <span className="paper-ref-pop" role="dialog" aria-label={`Reference ${text}`} onPointerDown={(e) => e.stopPropagation()}>
           <span className="paper-ref-entry">
-            <strong>[{text}]</strong> {entry}
+            {!named && <strong>[{text}]</strong>} {entry}
           </span>
           <span className="paper-ref-actions">
             <RefWay entry={entry} href={href} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setOpen(false)) : undefined} />

@@ -257,12 +257,41 @@ export function referencesInText(text: string): Record<number, string> {
     if (n && line.trim() && !/^\s*\d{1,3}\s*$/.test(line)) cur.push(line);
   }
   close();
+  return Object.keys(out).length ? out : authorYearReferences(lines.slice(at + 1));
+}
+
+/** A line that starts an author-year entry ("Kang, B.; Jie, Z.; …", "Huang, W.-P.; …"). */
+const ENTRY_START = /^\s*\p{Lu}[\p{L}'’ -]{0,40}, \p{Lu}[.-]/u;
+
+/**
+ * An unnumbered (author-year) reference list, entries in order from 1: an entry starts at a line that opens
+ * with a surname and an initial, right after a line that ended the one before ("… PMLR."), and runs to the
+ * next. Without numbers, a citation finds its entry by its first author and year (shared/paperrefs.ts).
+ */
+export function authorYearReferences(lines: string[]): Record<number, string> {
+  const out: Record<number, string> = {};
+  let cur: string[] = [];
+  let n = 0;
+  let ended = true;
+  const close = () => {
+    const joined = cur.join("\n").replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2").replace(/\s*\n\s*/g, " ").trim().slice(0, 600);
+    if (joined && /\b(?:1[89]|20)\d{2}[a-z]?\./.test(joined)) out[++n] = joined;
+    cur = [];
+  };
+  for (const line of lines) {
+    if (/^\s*Appendix\b/.test(line) || /^[A-Z](?:\.\d+)?\s+[A-Z][a-z]+(?:\s+[a-z][\w-]*){0,5}\s*$/.test(line)) break;
+    if (!line.trim() || /^\s*\d{1,3}\s*$/.test(line)) continue;
+    if (ended && ENTRY_START.test(line)) close();
+    cur.push(line);
+    ended = /[.]\s*$/.test(line);
+  }
+  close();
   return out;
 }
 
 /** A PDF's reference list (its kept file's), read once and kept. */
 export async function pdfReferences(file: string): Promise<Record<number, string>> {
-  const kept = path.join(DIR, `${file}.refs.v1.json`);
+  const kept = path.join(DIR, `${file}.refs.v2.json`);
   try {
     return JSON.parse(await readFile(kept, "utf8")) as Record<number, string>;
   } catch {}

@@ -1,7 +1,7 @@
 // F-PAPER-LINKS: a paper's "[74]" and "Fig. 2" read off its own text, to be made links.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { figuresOf, pdfAtPage, pointersIn, referenceHref, referencesOf, referencesSelected } from "../../shared/paperrefs.ts";
+import { citationsIn, citedEntry, figuresOf, pdfAtPage, pointersIn, referenceHref, referencesOf, referencesSelected } from "../../shared/paperrefs.ts";
 import { referencesInText } from "../../server/pdftext.ts";
 
 describe("F-PAPER-LINKS: a paper's references and figures", () => {
@@ -63,5 +63,38 @@ A Implementation details
     assert.deepEqual(referencesSelected("masked voxel completion", refs), []);
     assert.deepEqual(referencesSelected("We thank everyone at NAVER AI Lab", refs), []);
     assert.deepEqual(referencesSelected("In", refs), []);
+  });
+
+  test("author-year citations, each in a group its own, and the entry each is to by first author and year", () => {
+    const pdf = [
+      "References",
+      "Achiam, J.; Held, D.; and Abbeel, P. 2017. Constrained Policy Optimization. In Proceedings of",
+      "Machine Learning Research, 22–31. PMLR.",
+      "Fu, Y.; Huang, H.; Jiang, K.; Liu, J.; Jiang, Z.; Zhu, Y.; and",
+      "Zhao, D. 2026. Revisiting On-Policy Distillation. arXiv:2603.25562.",
+      "Huang, C.; Zhang, H.; and Koniusz, P. 2026a. Concentrated Gradients Amplify Forgetting.",
+      "Huang, W.-P.; Yu, C.-E.; and Lee, H.-y. 2026b.",
+      "Rethinking Entropy Minimization in Test-Time Adaptation. arXiv:2605.08186.",
+      "",
+      "Kang, B.; Jie, Z.; and Feng, J. 2018. Policy Optimization with",
+      "Demonstrations. In Proceedings of the 35th International",
+      "Conference on Machine Learning, 2469–2478. PMLR.",
+      "Kang, Z.; Liao, C.; and Xu, H. 2025. Entropy Regularizing Activation. arXiv:2510.08549.",
+    ];
+    const r = referencesInText([...Array(40).fill("Body text."), ...pdf].join("\n"));
+    assert.equal(Object.keys(r).length, 6, "Zhao, D. 2026 runs on from Fu's entry, not one of its own");
+    assert.match(r[2], /^Fu, Y\..*Zhao, D\. 2026\. Revisiting/);
+    const refs = new Map(Object.entries(r).map(([k, v]) => [Number(k), v]));
+    const text = "autoregressive entropy decompositions (Kang, Jie, and Feng 2018; Huang et al. 2026b), as Kang et al. (2025) show; (e.g., Achiam et al. 2017).";
+    const cites = citationsIn(text);
+    assert.deepEqual(cites.map(([a, b]) => text.slice(a, b)), ["Kang, Jie, and Feng 2018", "Huang et al. 2026b", "Kang et al. (2025)", "e.g., Achiam et al. 2017"]);
+    const entries = cites.map(([, , p]) => (p.kind === "cite" ? citedEntry(refs, p.name, p.year) : undefined));
+    assert.match(entries[0]!, /^Kang, B\..*Policy Optimization with Demonstrations/);
+    assert.match(entries[1]!, /^Huang, W\.-P\./);
+    assert.match(entries[2]!, /^Kang, Z\./);
+    assert.match(entries[3]!, /^Achiam/);
+    assert.equal(citedEntry(refs, "Huang", "2026c"), undefined, "no such letter");
+    assert.deepEqual(citationsIn("an interval (0, 2018) and (see below)"), []);
+    assert.equal(pointersIn("Text [2] (Kang et al. 2025).").length, 2);
   });
 });
