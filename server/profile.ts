@@ -124,6 +124,11 @@ export async function reconsider(user: string): Promise<void> {
     console.warn("profile update failed:", (e as Error).message);
     return;
   }
+  // An answer in a shape that can't be read is said, not taken for "nothing to keep".
+  if (!Array.isArray(out.assumptions)) {
+    console.warn(`profile: the model's answer had no assumptions list: ${JSON.stringify(out).slice(0, 400)}`);
+    return;
+  }
   const seen = p.evidence.length;
   await change(user, (q) => {
     const byId = new Map(q.assumptions.map((a) => [a.id, a]));
