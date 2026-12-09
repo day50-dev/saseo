@@ -1382,6 +1382,33 @@ describe("F-PAPER-LINKS: a paper's [n] and Fig. n in its reading go to the refer
   });
 });
 
+describe("F-GRIP-LINK: an image's bar is its grip, words and all; the icon opens where it's from", () => {
+  test("a PDF: the icon links to the document; dragging its title moves it", async () => {
+    const p = await open("/c/omap0001", 1200, 900);
+    try {
+      const grip = p.locator('.image-grip[data-image-id="mdoc"]');
+      await grip.waitFor({ timeout: 8000 });
+      assert.equal(await grip.locator(".grip-link").getAttribute("href"), "https://example.org/folding.pdf");
+      assert.equal(await grip.locator("a").count(), 1, "the title isn't a link");
+      const name = (await grip.locator(".image-name").boundingBox())!;
+      const was = ((await s.api("GET", "/api/canvases/omap0001")).body.items as ImageItem[]).find((i) => i.id === "mdoc")!;
+      await p.mouse.move(name.x + 20, name.y + name.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(name.x + 120, name.y + name.height / 2 + 60, { steps: 8 });
+      await p.mouse.up();
+      const now = await until(async () => {
+        const i = ((await s.api("GET", "/api/canvases/omap0001")).body.items as ImageItem[]).find((x) => x.id === "mdoc")!;
+        return i.x !== was.x ? i : undefined;
+      }, 5000, "moved");
+      assert.ok(now.x > was.x && now.y > was.y);
+      // Put back, for the tests after.
+      await s.api("POST", "/api/canvases/omap0001/move", { moves: [{ id: "mdoc", x: was.x, y: was.y }] });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER: on a phone, a tap on text opens it to read at a comfortable size", () => {
   test("the passage tapped, laid out to the screen; the canvas stays as it was; closing puts it away", async () => {
     const p = await open("/c/diag0001", 390, 844, { touch: true });

@@ -3485,11 +3485,30 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               >
                 {img.collapsed ? "▸" : "▾"}
               </button>
-              <span aria-hidden>⠿</span>{" "}
+              {/* Where it's from: the icon goes there; the words are the grip, like the rest of the bar (a
+                  finger on the title moves the box, which is what a finger on it is most often for). */}
+              {(() => {
+                const href = img.doc
+                  ? img.doc.url
+                  : img.pdf && !(img.pdf.doc && byId.has(img.pdf.doc))
+                    ? `${img.pdf.url}#page=${img.pdf.page}`
+                    : img.source
+                      ? img.source.url
+                      : img.video && !img.moment && !img.video.videoId.startsWith("saseo-")
+                        ? `https://www.youtube.com/watch?v=${img.video.videoId}`
+                        : undefined;
+                return href ? (
+                  <a className="grip-link" href={href} target="_blank" rel="noreferrer" title="Open the original" aria-label="Open the original" onPointerDown={(e) => e.stopPropagation()}>
+                    <i className="bi bi-box-arrow-up-right" aria-hidden />
+                  </a>
+                ) : (
+                  <span aria-hidden>⠿</span>
+                );
+              })()}{" "}
               {img.doc ? (
-                <a href={img.doc.url} target="_blank" rel="noreferrer" title={img.doc.title} onPointerDown={(e) => e.stopPropagation()}>
+                <span className="image-name" title={img.doc.title}>
                   {withMath(img.doc.title)} · {img.doc.pages} pages
-                </a>
+                </span>
               ) : img.pdf?.doc && byId.has(img.pdf.doc) ? (
                 // A page taken out is also a bookmark: it takes the PDF back to this page.
                 <>
@@ -3509,13 +3528,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   </span>
                 </>
               ) : img.pdf ? (
-                <a href={`${img.pdf.url}#page=${img.pdf.page}`} target="_blank" rel="noreferrer" title={img.pdf.title} onPointerDown={(e) => e.stopPropagation()}>
+                <span className="image-name" title={img.pdf.title}>
                   p.{img.pdf.page} of {img.pdf.pages} · {withMath(img.pdf.title)}
-                </a>
+                </span>
               ) : img.source ? (
-                <a href={img.source.url} target="_blank" rel="noreferrer" title={img.source.title} onPointerDown={(e) => e.stopPropagation()}>
+                <span className="image-name" title={img.source.title}>
                   arXiv {img.source.id} · p.{img.source.page} · {withMath(img.source.title)}
-                </a>
+                </span>
               ) : img.moment ? (
                 // A moment is also a bookmark: ▶ takes the video back here.
                 <>
@@ -3530,10 +3549,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 // Saseo's own: there's no YouTube page to go to.
                 <span className="image-name" title={img.video.title}>▶ {img.video.title}</span>
               ) : img.video ? (
-                <a href={`https://www.youtube.com/watch?v=${img.video.videoId}`} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()}>
+                <span className="image-name" title={img.video.title}>
                   ▶ {img.video.title}
                   {img.video.channel ? ` · ${img.video.channel}` : ""}
-                </a>
+                </span>
               ) : (
                 // A long name (a phone's file name) shortens with "…", so the buttons after it stay in reach.
                 <span className="image-name" title={img.topic ?? img.name}>
