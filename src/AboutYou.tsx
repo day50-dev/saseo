@@ -40,14 +40,14 @@ export function AboutYou() {
   return (
     <section className="about-you">
       <p className="muted small">
-        Gathered from what you explore, so explanations start where you are. Say whether each one is right. Anything you say isn't right is
-        never assumed again.
+        What you've told Saseo when it asked before explaining, kept so every canvas explains things your way without asking again.
+        Say whether each one is right. Anything you say isn't right is never assumed again.
       </p>
       {error && <p className="fail">{error}</p>}
       {list === null ? (
         !error && <p className="muted">Loading…</p>
       ) : list.length === 0 ? (
-        <p className="muted">{gathered ? "Nothing yet. Saseo is still gathering." : "Nothing yet. As you explore, what Saseo gathers about you shows here."}</p>
+        <p className="muted">{gathered ? "Nothing yet. Your answers so far were about one card each." : "Nothing yet. When Saseo asks you something before explaining, your answer is kept here."}</p>
       ) : (
         <ul className="about-you-list">
           {list.map((a) => (

@@ -1216,7 +1216,8 @@ app.post("/api/canvases/:cid/cards/:id/answer", async (c) => {
   const answer = typeof body.answer === "string" ? body.answer.trim().slice(0, 500) : "";
   await store.update(card.id, { stage: "searching", clarify: { ...card.clarify, answer } });
   await addReaderNote(store.id, { q: card.clarify.question, a: answer });
-  if (answer) void noteEvidence(c.get("user").id, { kind: "told", text: `Asked "${card.clarify.question}": ${answer}`, canvas: store.id });
+  // With what it was asked about: "how familiar are you with this?" means nothing without the topic.
+  if (answer) void noteEvidence(c.get("user").id, { kind: "told", text: `About "${card.subject ?? card.selection ?? "a card"}", asked "${card.clarify.question}": ${answer}`, canvas: store.id });
   void continueAfterAnswer(store, card.id);
   return c.json({ ok: true });
 });
@@ -2156,7 +2157,7 @@ const ownModelAllowed = (u: User) => !u.anonymous;
 
 app.get("/api/me/profile", async (c) => {
   const p = await getProfile(c.get("user").id);
-  return c.json({ assumptions: p.assumptions, gathered: p.evidence.length, updated: p.updated ?? null });
+  return c.json({ assumptions: p.assumptions, gathered: p.evidence.filter((e) => e.kind === "told").length, updated: p.updated ?? null });
 });
 
 app.post("/api/me/profile/:id", async (c) => {

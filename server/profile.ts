@@ -1,7 +1,8 @@
-// What Saseo gathers about a reader across their canvases, to pitch what it writes to them (see
-// "Knowing the reader" in docs/BRAINSTORM.md). It's a short list of assumptions in plain words, each
-// with what it rests on, shown on their profile page where they can say it's right or not. A model
-// keeps it: code only notes what the reader did (the evidence) and hands it over now and then.
+// What a reader has told Saseo about themselves, kept across their canvases, to pitch what it writes to
+// them (see "Knowing the reader" in docs/BRAINSTORM.md). Before explaining, Saseo sometimes asks (what
+// kind of explanation, what they know); their answer guides that card. The profile keeps the answers
+// that hold beyond it, in plain words, each with the question it answers, on their profile page where they
+// can say it's right or not. A model words it from the answers alone; nothing is guessed from what they read.
 // Never a grade: what they know and why they're reading, not how well they're doing.
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -31,9 +32,6 @@ export interface Profile {
 
 const EVIDENCE_KEPT = 200;
 const MAX_ASSUMPTIONS = 12;
-/** How much new evidence, or how long after the last, before the assumptions are looked at again. */
-const UPDATE_AFTER = 4;
-const QUIET_MS = 90_000;
 
 const dir = () => path.join(DATA_DIR, "profiles");
 const fileOf = (user: string) => path.join(dir(), `${user.replace(/[^A-Za-z0-9_-]/g, "_")}.json`);
@@ -72,30 +70,28 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>();
 /** Notes something the reader did; the assumptions are looked at again once there's enough, or it's quiet. */
 export async function noteEvidence(user: string | undefined, e: Omit<Evidence, "at">): Promise<void> {
   if (!user || !e.text.trim()) return;
-  const fresh = await change(user, (p) => {
+  await change(user, (p) => {
     p.evidence = [...p.evidence, { ...e, text: e.text.trim().slice(0, 300), at: new Date().toISOString() }].slice(-EVIDENCE_KEPT);
-    return ++p.fresh;
+    if (e.kind === "told") p.fresh++;
   });
-  clearTimeout(timers.get(user));
-  if (fresh >= UPDATE_AFTER) void reconsider(user);
-  else timers.set(user, setTimeout(() => void reconsider(user), QUIET_MS));
+  // The profile is their answers: an answer is taken in at once; anything else is only kept.
+  if (e.kind === "told") void reconsider(user);
 }
 
 const RECONSIDER = `You keep a short profile of one reader of Saseo, a place where people who got lost in something
-(a lecture, a paper, a field) explore it on a canvas of explanation cards. The profile lets explanations be pitched to them.
-It's a list of assumptions about the reader, each a plain sentence, with what it rests on.
-What belongs: what they seem to know already, what seems new to them, their field, why they're reading (a course, research,
-work, curiosity), how they like things explained. Never a grade or a judgment of how well they're doing, nothing about
-their character, nothing sensitive (health, politics, religion, money, family).
-You get the current assumptions and what the reader has done. Revise the list:
-- Keep an assumption that still holds; reword it if the evidence sharpens it; drop it if new evidence contradicts it.
-- Add one only when the evidence supports it (one lone question is weak: asking about a word may be checking, not not knowing).
-- Assumptions marked confirmed were confirmed by the reader: keep them word for word.
-- Never assert anything the reader said is wrong (listed below), in those words or others.
-- At most ${MAX_ASSUMPTIONS}. Fewer, better-grounded ones beat many.
-Write each in plain American English, addressed to no one ("Comfortable with calculus", "New to linear algebra",
-"Reading quantum optics papers, likely for research"), and its basis briefly from the evidence
-("Asked what eigenvalue means on 3 canvases").
+(a lecture, a paper, a field) explore it on a canvas of explanation cards. Before explaining, Saseo sometimes asks the reader
+a question (what kind of explanation they want, what they already know, why they're reading), and their answer guides that
+explanation. The profile keeps those answers, so later explanations, on any canvas, are pitched the same way without asking again.
+You get the questions the reader was asked and what they answered. Make the profile from their answers alone:
+- Keep what they said about themselves: the kind of explanation they want, why they're reading, and how familiar they are
+  with a topic, named with that topic ("Beginner in category theory", "Very familiar with diffusion models"). Leave out an
+  answer that only fits that one explanation ("just the equation this time").
+- Word each close to the reader's own answer, as a plain statement ("Wants the intuition before the formulas",
+  "Knows linear algebra well"). Don't infer anything they didn't say; nothing from what they happened to read.
+- If later answers say otherwise, the later one stands.
+- Entries marked confirmed are the reader's: keep them word for word. Never assert anything they said is wrong (listed).
+- At most ${MAX_ASSUMPTIONS}. None at all if they've answered nothing about themselves in general.
+"basis" is the question and their answer, briefly ("Asked what kind of explanation: 'intuition first'").
 Return JSON only: {"assumptions": [{"id": "<existing id, or omit for a new one>", "text": "...", "basis": "..."}]}`;
 
 /** Has the model look at the assumptions again in the light of what the reader has done. */
@@ -109,9 +105,11 @@ export async function reconsider(user: string): Promise<void> {
       ? `Current assumptions:\n${p.assumptions.map((a) => `- [${a.id}]${a.status === "confirmed" ? " (confirmed)" : ""} ${a.text} (basis: ${a.basis})`).join("\n")}`
       : "No assumptions yet.",
     p.rejected.length ? `The reader said these are wrong:\n${p.rejected.map((r) => `- ${r}`).join("\n")}` : "",
-    `What the reader has done, oldest first (asked = had these words explained; told = answered a question about themselves; goal = wrote a goal; started = began a canvas from this):\n${p.evidence
-      .map((e) => `- ${e.at.slice(0, 10)} ${e.kind}: ${e.text}`)
-      .join("\n")}`,
+    // Only their answers: what they did (words explained, papers opened) is no answer about them.
+    `What the reader answered when asked, oldest first:\n${p.evidence
+      .filter((e) => e.kind === "told")
+      .map((e) => `- ${e.at.slice(0, 10)}: ${e.text}`)
+      .join("\n") || "(nothing yet)"}`,
   ].filter(Boolean);
   let out: { assumptions?: { id?: string; text?: string; basis?: string }[] };
   try {
