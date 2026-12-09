@@ -2114,3 +2114,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .reader-body p, .reader-body li, .reader-body div { font-size: inherit; }
 .reader-body h1, .reader-body h2, .reader-body h3, .reader-body h4 { font-size: 20px; margin: 0 0 10px; }
 .reader-body button, .reader-body .descend { font-size: 15px; }
+/* A paper's own pointers in its reading: "[74]" to the reference, "Fig. 2" to the figure. */
+.paper-ref, .paper-fig { color: var(--accent); text-decoration: none; border-bottom: 1px dotted currentColor; }
+.paper-ref:hover, .paper-fig:hover { border-bottom-style: solid; }
+.paper-ref-wrap { position: relative; }
+.paper-ref-pop { position: absolute; left: 0; top: 1.5em; z-index: 30; width: 340px; max-width: 80vw; display: flex; flex-direction: column; gap: 6px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); font-size: 13px; line-height: 1.45; font-weight: normal; white-space: normal; text-align: left; }
+.paper-ref-actions { display: flex; gap: 12px; align-items: center; }
+.paper-ref-actions a { color: var(--accent); }

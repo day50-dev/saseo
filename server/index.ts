@@ -23,6 +23,7 @@ import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
+import { pdfReferences } from "./pdftext.ts";
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
@@ -797,6 +798,19 @@ app.post("/api/canvases/:cid/cards/:id/sections", async (c) => {
   if (card?.kind !== "card" || card.origin?.kind !== "page" || !card.pageText) return c.json({ error: "not a read page" }, 409);
   if (!card.sections?.some((s) => s.status === "working")) void shapeSections(store, card.id);
   return c.json({ ok: true });
+});
+
+// A read PDF's reference list, so its "[74]" can say what 74 is (kept apart from the reading itself).
+app.get("/api/canvases/:cid/docs/:id/references", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const img = await store.findItem(c.req.param("id"));
+  if (img?.kind !== "image" || !img.doc) return c.json({ error: "not a PDF" }, 404);
+  try {
+    return c.json({ references: await pdfReferences(img.doc.file) });
+  } catch (err) {
+    return c.json({ references: {}, error: err instanceof Error ? err.message : String(err) });
+  }
 });
 
 // Names the theorems, lemmas and the like in a read page's outline that have no name yet.

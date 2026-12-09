@@ -1,0 +1,78 @@
+// A paper's own pointers: "[74]" to an entry in its reference list, "Fig. 2" to the figure. Read off the
+// paper's text, so a reading can make them links: a reference to its DOI or arXiv page (or a search for
+// it), a figure to the PDF's page it's on (or, on a web page, its picture).
+import { headingOf } from "./canvas.ts";
+
+const REFS_HEAD = /^(references|bibliography|works cited|literature cited)\b/i;
+
+/** The paper's reference list, by number: "[74] Author, Title…" or "74. Author…", or in order when unnumbered. */
+export function referencesOf(paras: string[]): Map<number, string> {
+  const out = new Map<number, string>();
+  const at = paras.findIndex((p) => REFS_HEAD.test(headingOf(p)?.text ?? ""));
+  if (at < 0) return out;
+  let next = 1;
+  for (let i = at + 1; i < paras.length; i++) {
+    if (headingOf(paras[i])) break;
+    // One paragraph may hold several entries, run together.
+    for (const raw of paras[i].split(/\s+(?=\[\d{1,4}\]\s)/)) {
+      const e = raw.trim();
+      if (!e) continue;
+      const m = /^\[(\d{1,4})\]\s*/.exec(e) ?? /^(\d{1,4})\.\s+(?=\S)/.exec(e);
+      const n = m ? Number(m[1]) : next;
+      out.set(n, (m ? e.slice(m[0].length) : e).trim());
+      next = n + 1;
+    }
+  }
+  return out;
+}
+
+/** Where a reference can be read: its DOI, its arXiv page, a link in it, or else a search for it. */
+export function referenceHref(entry: string): string {
+  const doi = /\b(10\.\d{4,9}\/[^\s,;"<>]+[^\s,;".<>)\]])/.exec(entry);
+  if (doi) return `https://doi.org/${doi[1]}`;
+  const arxiv = /arxiv(?:\.org\/(?:abs|pdf)\/|:\s*)(\d{4}\.\d{4,5}|[a-z-]+\/\d{7})/i.exec(entry);
+  if (arxiv) return `https://arxiv.org/abs/${arxiv[1]}`;
+  const url = /https?:\/\/[^\s<>"]+[^\s<>".,;)\]]/.exec(entry);
+  if (url) return url[0];
+  return `https://scholar.google.com/scholar?q=${encodeURIComponent(entry.slice(0, 300))}`;
+}
+
+const CAPTION = /^(?:\*\*|_)?(?:Figure|Fig\.?)\s*(\d{1,3})\s*[.:|)\-–—]/i;
+
+/** Each figure by number: the PDF page its caption is on, or (on a web page) its picture. */
+export function figuresOf(paras: string[], paraPages: number[] = []): Map<number, { page?: number; src?: string }> {
+  const out = new Map<number, { page?: number; src?: string }>();
+  paras.forEach((p, i) => {
+    const img = /^!\[([^\]]*)\]\(([^)\s]+)\)/.exec(p);
+    if (img) {
+      const m = CAPTION.exec(img[1]);
+      if (m && !out.has(Number(m[1]))) out.set(Number(m[1]), { src: img[2] });
+      return;
+    }
+    const m = CAPTION.exec(p);
+    if (m && paraPages[i] && !out.has(Number(m[1]))) out.set(Number(m[1]), { page: paraPages[i] });
+  });
+  return out;
+}
+
+export type Pointer = { kind: "ref"; n: number } | { kind: "fig"; n: number };
+
+/** The pointers in a piece of text, as [start, end, what] spans: each number in "[3, 7]" is its own. */
+export function pointersIn(text: string): [number, number, Pointer][] {
+  const out: [number, number, Pointer][] = [];
+  for (const m of text.matchAll(/\[(\d{1,4}(?:\s*[,–-]\s*\d{1,4})*)\]/g)) {
+    let at = m.index! + 1;
+    for (const part of m[1].split(/(\s*[,–-]\s*)/)) {
+      if (/^\d+$/.test(part)) out.push([at, at + part.length, { kind: "ref", n: Number(part) }]);
+      at += part.length;
+    }
+  }
+  for (const m of text.matchAll(/\b(?:Figure|Figs?\.)\s*(\d{1,3})\b/g)) out.push([m.index!, m.index! + m[0].length, { kind: "fig", n: Number(m[1]) }]);
+  return out.sort((a, b) => a[0] - b[0]);
+}
+
+/** A PDF's address turned to a page: an arXiv abstract becomes its PDF. */
+export function pdfAtPage(url: string, page: number): string {
+  const u = url.replace(/arxiv\.org\/abs\//i, "arxiv.org/pdf/").replace(/#.*$/, "");
+  return `${u}#page=${page}`;
+}

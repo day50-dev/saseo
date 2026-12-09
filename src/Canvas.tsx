@@ -371,6 +371,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const t = setInterval(refresh, drawing ? 350 : 1000);
     return () => clearInterval(t);
   }, [pending, drawing, refresh]);
+  // A read PDF's reference list, fetched once per PDF whose reading is on the canvas, so "[74]" says what 74 is.
+  const [docRefs, setDocRefs] = useState<Record<string, Record<number, string>>>({});
+  const askedRefs = useRef(new Set<string>());
+  useEffect(() => {
+    for (const i of items) {
+      if (i.kind !== "card" || i.origin?.kind !== "page" || !i.sections?.length) continue;
+      const doc = i.origin.doc;
+      if (!doc || askedRefs.current.has(doc)) continue;
+      askedRefs.current.add(doc);
+      api.docReferences(doc).then(
+        (r) => setDocRefs((all) => ({ ...all, [doc]: r.references })),
+        () => askedRefs.current.delete(doc),
+      );
+    }
+  }, [items, api]);
   // A shared canvas can change under you: look for others' changes every few seconds.
   const shared = role !== "owner" || members.length > 0;
   useEffect(() => {
@@ -3717,6 +3732,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onAnswer={(text) => answer(c, text)}
               onFocus={follow}
               onObjectBack={() => api.objectBack(c.id).then(refresh, (e) => setError(`Couldn't bring that back: ${e}`))}
+              references={c.origin?.kind === "page" && c.origin.doc ? docRefs[c.origin.doc] : undefined}
+              onDocPage={c.origin?.kind === "page" && c.origin.doc ? (page) => (turnTo((c.origin as { doc: string }).doc, page), follow((c.origin as { doc: string }).doc)) : undefined}
               onRepairPicture={role === "viewer" ? undefined : (view, error, knobs) => api.repairPicture(c.id, view, error, knobs).then((r) => !r.already, () => false)}
               onAddPaper={(paper) => addPaperPages(paper, "1-2", { x: c.x + c.w + GAP, y: c.y })}
               onAddLink={(url) => startFrom(url, { x: c.x + c.w + GAP, y: slotY(c.x + c.w + GAP, c.y) }, c.id).then(() => {})}

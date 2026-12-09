@@ -201,6 +201,26 @@ before(async () => {
         }),
       ],
     },
+    {
+      id: "plnk0001",
+      name: "Paper links",
+      items: [
+        explained("pl", "ManyUp", 0, 0, {
+          origin: { kind: "page", title: "ManyUp", url: "https://arxiv.org/abs/2512.01234" },
+          pageText: "## Introduction\n\nAnyUp [2] and NAF [1] upsample each view alone (Fig. 1).\n\nFigure 1: Independent upsampling.\n\n## References\n\n[1] A. Author. NAF. 2024. [2] B. Author. AnyUp. arXiv:2510.01234, 2025.",
+          paraPages: [1, 1, 2, 3, 3],
+          sections: [
+            {
+              title: "Introduction",
+              start: 0,
+              end: 2,
+              status: "done",
+              blocks: [{ id: "pl1", at: "page", shape: "facts", status: "done", items: ["AnyUp [2] and NAF [1] upsample each view alone (Fig. 1).", "On \\([0, 1]\\) it's an interval, not a reference."], from: [1] }],
+            },
+          ],
+        }),
+      ],
+    },
     { id: "arrv0001", name: "Arrivals", items: [explained("a1", "Here", 0, 0)] },
     {
       id: "outl0002",
@@ -1293,6 +1313,37 @@ describe("F-MAP-SPINE: a paper's main result, the ways to it, opened a result at
     }
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-PAPER-LINKS: a paper's [n] and Fig. n in its reading go to the reference and the figure", () => {
+  test("[2] to its arXiv page, [1] to a search for it, Fig. 1 to the PDF's page; never inside math", async () => {
+    const p = await open("/c/plnk0001", 1400, 900);
+    try {
+      const card = p.locator(cardSel("pl"));
+      await card.locator(".paper-ref").first().waitFor({ timeout: 8000 });
+      const refs = await card.locator(".paper-ref").evaluateAll((as) => as.map((a) => [a.textContent, (a as HTMLAnchorElement).href, (a as HTMLAnchorElement).title]));
+      assert.equal(refs.length, 2, JSON.stringify(refs));
+      assert.deepEqual(refs[0].slice(0, 2), ["2", "https://arxiv.org/abs/2510.01234"]);
+      assert.match(refs[0][2]!, /AnyUp/, "the entry on hover");
+      assert.match(refs[1][1]!, /^https:\/\/scholar\.google\.com\/scholar\?q=/);
+      // Clicked, it says what 2 is first, with the way to it.
+      await card.locator(".paper-ref").first().click();
+      const pop = p.getByRole("dialog", { name: "Reference 2" });
+      await pop.waitFor();
+      assert.match((await pop.textContent())!, /B\. Author\. AnyUp/);
+      assert.equal(await pop.getByRole("link", { name: /Open it/ }).getAttribute("href"), "https://arxiv.org/abs/2510.01234");
+      assert.equal(await pop.getByRole("button", { name: "Read it here" }).count(), 1);
+      await pop.getByRole("button", { name: "Close" }).click();
+      const fig = card.locator(".paper-fig");
+      assert.equal(await fig.count(), 1);
+      assert.equal(await fig.textContent(), "Fig. 1");
+      assert.equal(await fig.getAttribute("href"), "https://arxiv.org/pdf/2512.01234#page=2");
+      assert.ok((await card.textContent())!.includes("it's an interval"));
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
   });
 });
 

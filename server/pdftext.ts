@@ -203,3 +203,73 @@ export async function readPdf(doc: { file: string; url: string; title: string })
   await writeFile(kept, JSON.stringify(read));
   return read;
 }
+
+// ---- The reference list, kept apart ----
+// Left out of the reading (it isn't something to restructure), but a reader's "[74]" should say what
+// 74 is. Read off the PDF's own text, from its last "References" heading, entry by entry.
+
+/** The numbered entries of a reference list in a PDF's text: n to "Authors. Title. Venue, year." */
+export function referencesInText(text: string): Record<number, string> {
+  const lines = text.split("\n");
+  // The last heading: an earlier one is the table of contents' line for it; never in the first tenth.
+  const at = lines.findLastIndex((l) => /^\s*(?:\d+\.?\s+)?(References|Bibliography)\s*$/i.test(l));
+  if (at < lines.length / 10) return {};
+  const out: Record<number, string> = {};
+  let n = 0;
+  let cur: string[] = [];
+  const close = () => {
+    if (n && cur.length) {
+      const joined = cur
+        .join("\n")
+        .replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2")
+        .replace(/\s*\n\s*/g, " ")
+        // The pages it's cited on, which some styles add at the end ("… 2026. 2, 3, 6"), and whatever ran on after them.
+        .replace(/(\.)\s*\d{1,3}(?:,\s*\d{1,3})*,?(?:\s+\S[\s\S]*)?$/, "$1")
+        .trim()
+        .slice(0, 600);
+      if (joined) out[n] = joined;
+    }
+    n = 0;
+    cur = [];
+  };
+  // Two columns come out in their own order, so some entries land before the heading: entries are
+  // looked for from a little before it ("[12] Xiaoyi Dong, …"), each starting at a number not seen yet.
+  const from = Math.max(Math.floor(lines.length / 10), at - 200);
+  for (const [k, line] of lines.slice(from).entries()) {
+    const m = /^\s*\[(\d{1,4})\]\s+(\p{Lu}.*)$/u.exec(line);
+    if (m && !(Number(m[1]) in out)) {
+      close();
+      n = Number(m[1]);
+      cur = [m[2]];
+      continue;
+    }
+    // A heading ends an entry: "References", an appendix ("Appendix A …", "A Implementation details").
+    if (/^\s*(References|Bibliography)\s*$/i.test(line)) {
+      close();
+      continue;
+    }
+    // An appendix after the list ("Appendix A …", "A Implementation details") ends it.
+    if (/^\s*Appendix\b/.test(line) || /^[A-Z](?:\.\d+)?\s+[A-Z][a-z]+(?:\s+[a-z][\w-]*){0,5}\s*$/.test(line)) {
+      close();
+      if (from + k > at) break;
+      continue;
+    }
+    if (n && line.trim() && !/^\s*\d{1,3}\s*$/.test(line)) cur.push(line);
+  }
+  close();
+  return out;
+}
+
+/** A PDF's reference list (its kept file's), read once and kept. */
+export async function pdfReferences(file: string): Promise<Record<number, string>> {
+  const kept = path.join(DIR, `${file}.refs.v1.json`);
+  try {
+    return JSON.parse(await readFile(kept, "utf8")) as Record<number, string>;
+  } catch {}
+  const found = assetPath(file);
+  if (!found) throw new Permanent("That PDF's file is missing.");
+  const refs = referencesInText((await pagesOf(found.file)).join("\n"));
+  await mkdir(DIR, { recursive: true });
+  await writeFile(kept, JSON.stringify(refs));
+  return refs;
+}

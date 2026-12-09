@@ -150,6 +150,8 @@ export function canvasApi(cid: string) {
 
     /** Answers the librarian's question on a card; "" skips it. */
     /** Restructures the whole of a linked page, section by section. */
+    /** A read PDF's reference list, n to its entry (kept apart from the reading). */
+    docReferences: (imageId: string) => fetch(`${base}/docs/${imageId}/references`).then((r) => json<{ references: Record<number, string> }>(r)),
     sections: (cardId: string) => post(`${base}/cards/${cardId}/sections`, {}).then((r) => json<{ ok: true }>(r)),
     names: (cardId: string) => post(`${base}/cards/${cardId}/names`, {}).then((r) => json<{ ok: true }>(r)),
     /** Grows a shape from a piece of a card's diagram. */

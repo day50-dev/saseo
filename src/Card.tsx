@@ -5,6 +5,7 @@ import { cardMarkdown } from "./cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
+import { figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
 import { PlaygroundView } from "./Playground.tsx";
@@ -191,6 +192,10 @@ export function Card(props: {
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   /** Brings back what an object card held before a message redid it. */
   onObjectBack: () => void;
+  /** For a PDF's reading: turn the PDF on the canvas to a page (a figure's, from "Fig. 2" in the text). */
+  onDocPage?: (page: number) => void;
+  /** For a PDF's reading: its reference list, n to its entry, so "[74]" can say what 74 is. */
+  references?: Record<number, string>;
   /** A playground's picture failed in this browser. */
   onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => Promise<boolean>;
   /** Opens this card's notebook in the panel beside the canvas. */
@@ -636,7 +641,7 @@ export function Card(props: {
       )}
       {showShapes && hasSections && (
         <RetrySections.Provider value={props.onRetrySections ?? null}>
-        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} />
+        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} />
         </RetrySections.Provider>
       )}
 
@@ -1236,8 +1241,14 @@ function PageSections({
   onRemove,
   onShow,
   onOpenPage,
+  onDocPage,
+  references,
+  onAddLink,
 }: {
   card: CardItem;
+  onDocPage?: (page: number) => void;
+  references?: Record<number, string>;
+  onAddLink?: (url: string) => Promise<void>;
   render: (t: string) => ReactNode;
   onGrow: (r: GrowRequest) => void;
   onRemove: (id: string) => void;
@@ -1246,6 +1257,64 @@ function PageSections({
 }) {
   const sections = card.sections ?? [];
   const paras = paragraphs(card.pageText ?? "");
+  // The paper's own pointers, "[74]" and "Fig. 2", made links (shared/paperrefs.ts).
+  const refs = useMemo(() => {
+    const r = referencesOf(paras);
+    for (const [n, e] of Object.entries(references ?? {})) if (!r.has(Number(n))) r.set(Number(n), e);
+    return r;
+  }, [card.pageText, references]);
+  const figures = useMemo(() => figuresOf(paras, card.paraPages), [card.pageText, card.paraPages]);
+  const pageUrl = card.origin?.kind === "page" ? card.origin.url : "";
+  const pointer = (p: Pointer, text: string, key: string): ReactNode => {
+    const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+    if (p.kind === "ref") {
+      const entry = refs.get(p.n);
+      if (!entry) return text;
+      return <RefLink key={key} text={text} entry={entry} onAddLink={onAddLink} />;
+    }
+    const f = figures.get(p.n);
+    if (!f) return text;
+    if (f.src)
+      return (
+        <a key={key} className="paper-fig" href={f.src} target="_blank" rel="noreferrer" title={`Figure ${p.n}`} onPointerDown={stop}>
+          {text}
+        </a>
+      );
+    return (
+      <a
+        key={key}
+        className="paper-fig"
+        href={pageUrl ? pdfAtPage(pageUrl, f.page!) : undefined}
+        target="_blank"
+        rel="noreferrer"
+        title={`Figure ${p.n}, on page ${f.page}`}
+        onPointerDown={stop}
+        onClick={(e) => {
+          if (!onDocPage) return;
+          e.preventDefault();
+          onDocPage(f.page!);
+        }}
+      >
+        {text}
+      </a>
+    );
+  };
+  const linked = (t: string): ReactNode => {
+    if (!refs.size && !figures.size) return render(t);
+    // Never inside math: "[0, 1]" in a formula is an interval.
+    const math = [...t.matchAll(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g)].map((m) => [m.index!, m.index! + m[0].length]);
+    const spans = pointersIn(t).filter(([a]) => !math.some(([x, y]) => a >= x && a < y));
+    if (!spans.length) return render(t);
+    const out: ReactNode[] = [];
+    let at = 0;
+    spans.forEach(([a, b, p], i) => {
+      if (a > at) out.push(<Fragment key={`t${i}`}>{render(t.slice(at, a))}</Fragment>);
+      out.push(pointer(p, t.slice(a, b), `p${i}`));
+      at = b;
+    });
+    if (at < t.length) out.push(<Fragment key="end">{render(t.slice(at))}</Fragment>);
+    return out;
+  };
   const all = [...(card.ext ?? []), ...sections.flatMap((s) => s.blocks ?? [])];
   const done = sections.filter((s) => s.status !== "working").length;
   const outline = useMemo(
@@ -1280,7 +1349,7 @@ function PageSections({
             <ShapeBlock
               block={b}
               ext={all}
-              render={render}
+              render={linked}
               onGrow={onGrow}
               onRemove={onRemove}
               onShow={onShow}
@@ -1339,6 +1408,64 @@ function Fold({ className, open: startOpen = false, summary, children }: { class
       <summary>{summary}</summary>
       {(built || finding) && children}
     </details>
+  );
+}
+
+/**
+ * "[74]" in a paper's reading: a link to the reference (its DOI or arXiv page, else a search for it).
+ * Clicked on the canvas, it first says what 74 is, with the way to it and, where it can be read, the
+ * way to read it here, beside the card. The link itself works wherever it's copied (the phone's reader).
+ */
+function RefLink({ text, entry, onAddLink }: { text: string; entry: string; onAddLink?: (url: string) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const href = referenceHref(entry);
+  const readable = !/scholar\.google\./.test(href);
+  return (
+    <span className="paper-ref-wrap">
+      <a
+        className="paper-ref"
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        title={entry}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.preventDefault();
+          setOpen(!open);
+        }}
+      >
+        {text}
+      </a>
+      {open && (
+        <span className="paper-ref-pop" role="dialog" aria-label={`Reference ${text}`} onPointerDown={(e) => e.stopPropagation()}>
+          <span className="paper-ref-entry">
+            <strong>[{text}]</strong> {entry}
+          </span>
+          <span className="paper-ref-actions">
+            <a href={href} target="_blank" rel="noreferrer" className="small">
+              {readable ? "Open it" : "Look it up"} <i className="bi bi-box-arrow-up-right" aria-hidden />
+            </a>
+            {readable && onAddLink && (
+              <button
+                type="button"
+                className="link small"
+                disabled={adding}
+                onClick={() => {
+                  setAdding(true);
+                  void onAddLink(href).finally(() => (setAdding(false), setOpen(false)));
+                }}
+              >
+                {adding ? "Adding…" : "Read it here"}
+              </button>
+            )}
+            <button type="button" className="link small" aria-label="Close" onClick={() => setOpen(false)}>
+              <i className="bi bi-x" aria-hidden />
+            </button>
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 
