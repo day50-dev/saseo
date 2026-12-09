@@ -6,6 +6,7 @@ import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
 import { EXPLAIN_EVENT } from "./Reader.tsx";
+import { RefWay } from "./RefWay.tsx";
 import { figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
@@ -1450,9 +1451,7 @@ function Fold({ className, open: startOpen = false, summary, children }: { class
  */
 function RefLink({ text, entry, onAddLink }: { text: string; entry: string; onAddLink?: (url: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
-  const [adding, setAdding] = useState(false);
   const href = referenceHref(entry);
-  const readable = !/scholar\.google\./.test(href);
   return (
     <span className="paper-ref-wrap">
       <a
@@ -1475,22 +1474,7 @@ function RefLink({ text, entry, onAddLink }: { text: string; entry: string; onAd
             <strong>[{text}]</strong> {entry}
           </span>
           <span className="paper-ref-actions">
-            <a href={href} target="_blank" rel="noreferrer" className="small">
-              {readable ? "Open it" : "Look it up"} <i className="bi bi-box-arrow-up-right" aria-hidden />
-            </a>
-            {readable && onAddLink && (
-              <button
-                type="button"
-                className="link small"
-                disabled={adding}
-                onClick={() => {
-                  setAdding(true);
-                  void onAddLink(href).finally(() => (setAdding(false), setOpen(false)));
-                }}
-              >
-                {adding ? "Adding…" : "Read it here"}
-              </button>
-            )}
+            <RefWay entry={entry} href={href} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setOpen(false)) : undefined} />
             <button type="button" className="link small" aria-label="Close" onClick={() => setOpen(false)}>
               <i className="bi bi-x" aria-hidden />
             </button>

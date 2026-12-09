@@ -1,0 +1,106 @@
+// Finding the work a reference points to, when the entry itself carries no link (most don't: "In CVPR,
+// pages 605-613, 2017"). Someone engaging with a reference wants the paper, so it's looked up: on arXiv
+// by its title (readable here), else on Crossref by the whole citation (its DOI). The model reads the
+// citation and says which result, if any, is the work cited; code only searches. Found once, kept.
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { referenceHref } from "../shared/paperrefs.ts";
+import { searchArxiv } from "./arxiv.ts";
+import { DATA_DIR } from "./canvas.ts";
+import { loadConfig } from "./config.ts";
+import { chatJson } from "./llm.ts";
+
+export interface FoundRef {
+  /** Where the work is: its arXiv page, or its DOI; none if it wasn't found. */
+  href?: string;
+  title?: string;
+  /** arXiv (it can be read here) or a DOI (its publisher's page). */
+  via?: "arxiv" | "doi";
+}
+
+const USER_AGENT = "saseo (open-source study tool; https://github.com/day50-dev/saseo)";
+const file = () => path.join(DATA_DIR, "references-found.json");
+let cache: Record<string, FoundRef> | null = null;
+const key = (entry: string) => entry.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().slice(0, 300);
+
+async function kept(): Promise<Record<string, FoundRef>> {
+  if (cache) return cache;
+  try {
+    cache = JSON.parse(await readFile(file(), "utf8")) as Record<string, FoundRef>;
+  } catch {
+    cache = {};
+  }
+  return cache;
+}
+async function keep(entry: string, found: FoundRef) {
+  const all = await kept();
+  all[key(entry)] = found;
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(`${file()}.tmp`, JSON.stringify(all));
+  await rename(`${file()}.tmp`, file());
+}
+
+interface Candidate {
+  title: string;
+  authors: string;
+  year: string;
+  href: string;
+  via: "arxiv" | "doi";
+}
+
+async function crossref(entry: string): Promise<Candidate[]> {
+  const url = `${process.env.LIBRARIAN_CROSSREF_API ?? "https://api.crossref.org/works"}?${new URLSearchParams({ "query.bibliographic": entry, rows: "4", select: "DOI,title,author,issued" })}`;
+  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`Crossref: HTTP ${res.status}`);
+  const items = ((await res.json()) as { message?: { items?: Record<string, unknown>[] } }).message?.items ?? [];
+  return items.flatMap((it) => {
+    const title = (it.title as string[] | undefined)?.[0];
+    const doi = it.DOI as string | undefined;
+    if (!title || !doi) return [];
+    const authors = ((it.author as { family?: string; given?: string }[] | undefined) ?? []).map((a) => [a.given, a.family].filter(Boolean).join(" ")).slice(0, 6).join(", ");
+    const year = String((it.issued as { "date-parts"?: number[][] } | undefined)?.["date-parts"]?.[0]?.[0] ?? "");
+    // An arXiv DOI is an arXiv paper: readable here.
+    const ax = /^10\.48550\/arxiv\.(.+)$/i.exec(doi);
+    return [{ title, authors, year, href: ax ? `https://arxiv.org/abs/${ax[1]}` : `https://doi.org/${doi}`, via: ax ? ("arxiv" as const) : ("doi" as const) }];
+  });
+}
+
+const READ = `A reader engaged with a reference in a paper's bibliography. Read the citation and give the cited work's title, exactly as it would be published, without authors or venue.
+Return JSON only: {"title": "..."} (empty if there's no title in it).`;
+
+const PICK = `A reader engaged with a reference in a paper's bibliography; these were found searching for it.
+Which one is the very work cited (the same paper: its title, authors and year agree, allowing for a preprint and its published version)? If none is, say so.
+Return JSON only: {"pick": <number of the one that is>} or {"pick": null}.`;
+
+/** The model's choice among what was found: the cited work, or none. */
+async function pick(entry: string, found: Candidate[]): Promise<Candidate | undefined> {
+  if (!found.length) return undefined;
+  const r = await chatJson<{ pick?: unknown }>((await loadConfig()).llm, [
+    { role: "system", content: PICK },
+    { role: "user", content: `Citation: ${entry}\n\nFound:\n${found.map((c, i) => `${i + 1}. ${c.title}. ${c.authors}. ${c.year}`).join("\n")}` },
+  ]);
+  return typeof r.pick === "number" ? found[r.pick - 1] : undefined;
+}
+
+/** The work a reference points to: its own link if it has one, else looked up (and kept). */
+export async function findReference(entry: string): Promise<FoundRef> {
+  const own = referenceHref(entry);
+  if (!/scholar\.google\./.test(own)) return { href: own, via: /arxiv\.org/.test(own) ? "arxiv" : "doi" };
+  const before = (await kept())[key(entry)];
+  if (before) return before;
+  const config = await loadConfig();
+  const title = String((await chatJson<{ title?: unknown }>(config.llm, [{ role: "system", content: READ }, { role: "user", content: entry }])).title ?? "").trim();
+  let found: Candidate | undefined;
+  // arXiv first: a paper there can be read here.
+  if (title) {
+    const papers = (await searchArxiv(title, { max: 4 }).catch(() => ({ papers: [] }))).papers;
+    found = await pick(
+      entry,
+      papers.map((p) => ({ title: p.title, authors: p.authors.slice(0, 6).join(", "), year: p.published.slice(0, 4), href: `https://arxiv.org/abs/${p.id}`, via: "arxiv" as const })),
+    );
+  }
+  if (!found) found = await pick(entry, await crossref(entry).catch(() => []));
+  const out: FoundRef = found ? { href: found.href, title: found.title, via: found.via } : {};
+  await keep(entry, out);
+  return out;
+}

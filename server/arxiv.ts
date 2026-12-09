@@ -5,7 +5,8 @@ import path from "node:path";
 import { XMLParser } from "fast-xml-parser";
 import type { Paper } from "../shared/canvas.ts";
 
-const API = "https://export.arxiv.org/api/query";
+// Tests point it at their stand-in.
+const API = process.env.LIBRARIAN_ARXIV_API ?? "https://export.arxiv.org/api/query";
 const USER_AGENT = "saseo (open-source study tool; https://github.com/day50-dev/saseo)";
 const GAP_MS = 3100;
 const DATA_DIR = process.env.LIBRARIAN_DATA ?? path.resolve("data");

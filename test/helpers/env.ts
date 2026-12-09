@@ -18,7 +18,8 @@ export function testEnv(llmUrl: string, extra: Record<string, string> = {}): Rec
       searchers: { keenable: { enabled: false, baseUrl: "", apiKey: "" } },
     }),
   );
-  return { LIBRARIAN_DATA: path.join(dir, "data"), SEMSHAPES_CONFIG: config, ...extra };
+  // arXiv and Crossref searches go to the fake too.
+  return { LIBRARIAN_DATA: path.join(dir, "data"), SEMSHAPES_CONFIG: config, LIBRARIAN_ARXIV_API: `${llmUrl}/arxiv/query`, LIBRARIAN_CROSSREF_API: `${llmUrl}/crossref/works`, ...extra };
 }
 
 /** Sets the environment for in-process tests. */

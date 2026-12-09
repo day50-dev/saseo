@@ -46,6 +46,9 @@ export async function fakeLlm() {
   const wikiSearch = new Map<string, string>();
   // A stand-in Wikimedia Commons: what an image search finds, and the pictures themselves (PNG headers of a size).
   let commons: { file: string; description: string; date?: string; w: number; h: number }[] = [];
+  // A stand-in arXiv search and Crossref: what any search finds.
+  let arxivFound: { id: string; title: string; authors: string[]; published: string }[] = [];
+  let crossrefFound: { DOI: string; title: string; authors: string[]; year: number }[] = [];
   // Texts sent to the stand-in embeddings endpoint, in order.
   const embedded: string[] = [];
 
@@ -68,6 +71,16 @@ export async function fakeLlm() {
       }
       return json(200, { embedding: v });
     }
+    if (req.url?.startsWith("/arxiv/query")) {
+      res.writeHead(200, { "content-type": "application/atom+xml" });
+      const entry = (p: (typeof arxivFound)[number]) =>
+        `<entry><id>http://arxiv.org/abs/${p.id}v1</id><title>${p.title}</title><summary>-</summary><published>${p.published}</published>${p.authors.map((a) => `<author><name>${a}</name></author>`).join("")}<arxiv:primary_category term="cs.CV"/></entry>`;
+      return res.end(
+        `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom"><opensearch:totalResults>${arxivFound.length}</opensearch:totalResults>${arxivFound.map(entry).join("")}</feed>`,
+      );
+    }
+    if (req.url?.startsWith("/crossref/works"))
+      return json(200, { message: { items: crossrefFound.map((c) => ({ DOI: c.DOI, title: [c.title], author: c.authors.map((a) => ({ given: "", family: a })), issued: { "date-parts": [[c.year]] } })) } });
     if (req.url === "/transcribe") {
       heard.push(raw);
       return json(200, { text: transcript });
@@ -189,6 +202,14 @@ export async function fakeLlm() {
       decide = null;
       decided.length = 0;
       commons = [];
+    },
+    /** What the stand-in arXiv search finds, for any search. */
+    arxivFinds(list: typeof arxivFound) {
+      arxivFound = list;
+    },
+    /** What the stand-in Crossref finds, for any search. */
+    crossrefFinds(list: typeof crossrefFound) {
+      crossrefFound = list;
     },
     /** Adds an article to the stand-in Wikipedia; `found by` words that search finds it with. */
     wikiPage(title: string, page: object, foundBy?: string) {

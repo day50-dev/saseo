@@ -3800,6 +3800,10 @@ describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
 describe("F-PDF-REF: words selected in a PDF's references are the work they point to", () => {
   test("the decision says they're a reference: the way to the work is offered, and explaining still is", async () => {
     llm.on(/part of a bibliography or reference list/, (a) => (/crease by crease/.test(a.user) ? { reference: true } : { reference: false }));
+    // No link in it: found on arXiv, the model saying which result is the work.
+    llm.on(/give the cited work's title/, { title: "Folding by hand" });
+    llm.arxivFinds([{ id: "2401.00042", title: "Folding by hand, crease by crease", authors: ["A. Folder"], published: "2024-01-05" }]);
+    llm.on(/Which one is the very work cited/, { pick: 1 });
     const p = await open("/c/pexp0001");
     try {
       await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
@@ -3814,9 +3818,10 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
       const ref = p.locator(".pdf-sel .pdf-ref");
       await ref.waitFor({ timeout: 8000 });
       assert.match(await ref.locator(".pdf-ref-entry").innerText(), /crease by crease/);
-      // Not in a list it could read, and no DOI or arXiv number: it's looked up.
-      const look = ref.getByRole("link", { name: /Look it up/ });
-      assert.match((await look.getAttribute("href")) ?? "", /^https:\/\/scholar\.google\.com\/scholar\?q=/);
+      // No DOI or arXiv number in it: looked for, and found.
+      await ref.getByRole("button", { name: "Read it here" }).waitFor({ timeout: 10000 });
+      assert.equal(await ref.getByRole("link", { name: /Open it/ }).getAttribute("href"), "https://arxiv.org/abs/2401.00042v1");
+      assert.match(await ref.locator(".ref-found").innerText(), /Found: Folding by hand, crease by crease/);
       assert.equal(await p.locator(".pdf-sel .pdf-explain").count(), 1, "explaining is still there");
       if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/pdf-ref.png` });
     } finally {

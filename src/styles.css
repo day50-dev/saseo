@@ -1191,7 +1191,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .pdf-sel .pdf-explain { position: static; max-width: 100%; }
 .pdf-ref { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 8px; background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); font-size: 13px; }
 .pdf-ref-entry { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
-.pdf-ref-actions { display: flex; align-items: center; gap: 12px; }
+/* The way to a reference's work: read here, open, or (not found) look up; what was found, by its title. */
+.ref-way { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ref-found { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 
 .home-foot { margin-top: 48px; padding: 16px 0 24px; border-top: 1px solid var(--line); text-align: center; line-height: 1.6; }
 

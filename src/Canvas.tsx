@@ -28,6 +28,7 @@ import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
 import { useTapToRead } from "./Reader.tsx";
 import { hashOf, MINI_OF, Miniature, type MiniShot } from "./Miniature.tsx";
+import { RefWay } from "./RefWay.tsx";
 import { linkTo, navigate } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 import { CallBar, canCallWith } from "./Call.tsx";
@@ -4003,7 +4004,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {/* A reference: what the reader wants is the work it points to. */}
           {pdfRef?.text === pdfSel.text &&
             pdfRef.entries.map((r, i) => {
-              const readable = !/scholar\.google\./.test(r.href);
               const img = byId.get(pdfSel.imageId);
               return (
                 <div key={i} className="pdf-ref">
@@ -4011,25 +4011,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                     {r.n ? <strong>[{r.n}] </strong> : null}
                     {r.entry}
                   </span>
-                  <span className="pdf-ref-actions">
-                    {readable && img?.kind === "image" && (
-                      <button
-                        type="button"
-                        className="small"
-                        onClick={() => {
-                          setPdfSel(null);
-                          window.getSelection()?.removeAllRanges();
-                          const x = img.x + img.w + GAP;
-                          void startFrom(r.href, { x, y: slotY(x, img.y) }, img.id).catch(() => {});
-                        }}
-                      >
-                        Read it here
-                      </button>
-                    )}
-                    <a href={r.href} target="_blank" rel="noreferrer" className="small">
-                      {readable ? "Open it" : "Look it up"} <i className="bi bi-box-arrow-up-right" aria-hidden />
-                    </a>
-                  </span>
+                  <RefWay
+                    entry={r.entry}
+                    href={r.href}
+                    onRead={
+                      img?.kind === "image"
+                        ? (to) => {
+                            setPdfSel(null);
+                            window.getSelection()?.removeAllRanges();
+                            const x = img.x + img.w + GAP;
+                            return startFrom(to, { x, y: slotY(x, img.y) }, img.id).then(() => {}, () => {});
+                          }
+                        : undefined
+                    }
+                  />
                 </div>
               );
             })}

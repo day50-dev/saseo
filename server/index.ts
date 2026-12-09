@@ -25,6 +25,7 @@ import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, 
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
 import { pdfReferences } from "./pdftext.ts";
+import { findReference } from "./findref.ts";
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
@@ -838,6 +839,18 @@ app.post("/api/canvases/:cid/docs/:id/selected", async (c) => {
   const found = referencesSelected(text, refs).slice(0, 5);
   const entries = found.length ? found.map((n) => ({ n, entry: refs[n] })) : [{ entry: text.replace(/\s+/g, " ") }];
   return c.json({ reference: true, entries: entries.map((e) => ({ ...e, href: referenceHref(e.entry) })) });
+});
+
+// The work a reference points to, found when its entry has no link of its own (findref.ts).
+app.post("/api/references/find", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { entry?: unknown };
+  const entry = typeof body.entry === "string" ? body.entry.replace(/\s+/g, " ").trim().slice(0, 800) : "";
+  if (entry.length < 10) return c.json({ error: "entry is required" }, 400);
+  try {
+    return c.json(await findReference(entry));
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : String(err) }, 502);
+  }
 });
 
 // A read PDF's reference list, so its "[74]" can say what 74 is (kept apart from the reading itself).
