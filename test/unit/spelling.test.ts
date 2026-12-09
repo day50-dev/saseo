@@ -89,6 +89,10 @@ describe("F-MAP-SHAPES: spellings", () => {
 
 describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says what it's learning as it goes", async () => {
   const { fakeLlm } = await import("../helpers/fakeLlm.ts");
+  // Part notes are kept on disk: a throwaway folder, so no run reads another's.
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  process.env.LIBRARIAN_DATA ??= mkdtempSync(`${tmpdir()}/librarian-spell-`);
   const { spell, partsOf, drawingFaults } = await import("../../server/spelling.ts");
   const { paragraphs } = await import("../../shared/canvas.ts");
   const long = (s: string) => Array.from({ length: 190 }, () => s).join(" ");

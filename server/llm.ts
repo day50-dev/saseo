@@ -151,34 +151,12 @@ export async function chat(ep: Endpoint, messages: Message[], timeoutMs = ep.tim
     counted(Math.round(text.length / 4));
     return text;
   }
-  const jsonMode = json && !noJsonMode.has(ep.baseUrl);
-  // Not streamed, so only the two-minute limit applies: the whole reply counts as its tokens at the end.
-  const res = await watched(async (signal, seen) => {
-    void seen; // no rate to judge without a stream: only the two-minute limit
-    const r = await send(`${ep.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: headers(ep),
-      signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]),
-      body: JSON.stringify({ model: ep.model, messages, temperature: 0.3, ...(jsonMode ? { response_format: { type: "json_object" } } : {}) }),
-    });
-    // The body is read inside the watch, so a reply that trickles in is cut off too.
-    const body = await r.text();
-    return { ok: r.ok, status: r.status, body };
-  });
-  if (!res.ok) {
-    const body = res.body;
-    if (jsonMode && (res.status === 400 || res.status === 422 || /response_format|json/i.test(body))) {
-      noJsonMode.add(ep.baseUrl);
-      return chat(ep, messages, timeoutMs, false);
-    }
-    const hint = res.status === 404 && !/\/v\d+$/.test(ep.baseUrl) ? ` (try the base URL ${ep.baseUrl}/v1 in Settings)` : "";
-    throw new Error(`LLM: HTTP ${res.status}${hint} ${body.slice(0, 300)}`.trim());
-  }
-  const data = JSON.parse(res.body);
-  const text = data?.choices?.[0]?.message?.content;
-  if (typeof text !== "string") throw new Error("LLM: response had no message content");
-  counted(data?.usage?.completion_tokens ?? Math.round(text.length / 4));
-  return text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  // Asked as a stream even though the whole reply is wanted: tokens are seen as they come, so a
+  // request that's thinking is told from one that's dead, and both limits apply (watched).
+  let tokens = 0;
+  const text = await streamOnce({ ...ep, timeoutSeconds: timeoutMs / 1000 }, messages, (_t, k) => (tokens = k), json);
+  counted(tokens);
+  return text;
 }
 
 /** Text a reasoning model shows, without its <think> sections, including one still open. */
@@ -228,7 +206,8 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       noJsonMode.add(ep.baseUrl);
       return streamAttempt(ep, messages, onText, false, watch);
     }
-    throw new Error(`LLM: HTTP ${res.status} ${body.slice(0, 300)}`);
+    const hint = res.status === 404 && !/\/v\d+$/.test(ep.baseUrl) ? ` (try the base URL ${ep.baseUrl}/v1 in Settings)` : "";
+    throw new Error(`LLM: HTTP ${res.status}${hint} ${body.slice(0, 300)}`.trim());
   }
   if (!res.body || !(res.headers.get("content-type") ?? "").includes("event-stream")) {
     const data = await res.json();
