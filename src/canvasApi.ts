@@ -151,6 +151,9 @@ export function canvasApi(cid: string) {
     /** Answers the librarian's question on a card; "" skips it. */
     /** Restructures the whole of a linked page, section by section. */
     /** A read PDF's reference list, n to its entry (kept apart from the reading). */
+    /** Whether words selected in a PDF are a reference (the decision model's call), and if so the works they point to. */
+    selectedInDoc: (imageId: string, text: string, page?: number) =>
+      post(`${base}/docs/${imageId}/selected`, { text, page }).then((r) => json<{ reference: boolean; entries: { n?: number; entry: string; href: string }[] }>(r)),
     docReferences: (imageId: string) => fetch(`${base}/docs/${imageId}/references`).then((r) => json<{ references: Record<number, string> }>(r)),
     sections: (cardId: string) => post(`${base}/cards/${cardId}/sections`, {}).then((r) => json<{ ok: true }>(r)),
     names: (cardId: string) => post(`${base}/cards/${cardId}/names`, {}).then((r) => json<{ ok: true }>(r)),

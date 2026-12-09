@@ -76,3 +76,32 @@ export function pdfAtPage(url: string, page: number): string {
   const u = url.replace(/arxiv\.org\/abs\//i, "arxiv.org/pdf/").replace(/#.*$/, "");
   return `${u}#page=${page}`;
 }
+
+/** Words alone, lowercased: a PDF's selected text and its parsed reference list compared despite line breaks and hyphens. */
+const bare = (s: string) => s.toLowerCase().replace(/(\p{L})-\s+(\p{L})/gu, "$1$2").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * Which entries of a reference list some selected words are in, once they're known to be a reference (the
+ * decision model says so, server/index.ts), in the order they're selected: the words
+ * are a piece of an entry, or take in the start of one (or several), or start with its number ("[12]").
+ * None for words that aren't the list's.
+ */
+export function referencesSelected(selected: string, refs: Record<number, string>): number[] {
+  const s = bare(selected);
+  if (s.length < 4) return [];
+  const found: { n: number; at: number }[] = [];
+  for (const [k, entry] of Object.entries(refs)) {
+    const n = Number(k);
+    const e = bare(entry);
+    const head = e.slice(0, 40).trim();
+    let at = -1;
+    if (s.length >= 12 && e.includes(s)) at = 0;
+    else if (head.length >= 12 && s.includes(head)) at = s.indexOf(head);
+    else {
+      const num = new RegExp(`(?:^|\\s)${n}\\s+${head.slice(0, 12).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).exec(s);
+      if (num) at = num.index;
+    }
+    if (at >= 0) found.push({ n, at });
+  }
+  return found.sort((a, b) => a.at - b.at || a.n - b.n).map((f) => f.n);
+}

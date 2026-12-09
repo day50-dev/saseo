@@ -1,7 +1,7 @@
 // F-PAPER-LINKS: a paper's "[74]" and "Fig. 2" read off its own text, to be made links.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { figuresOf, pdfAtPage, pointersIn, referenceHref, referencesOf } from "../../shared/paperrefs.ts";
+import { figuresOf, pdfAtPage, pointersIn, referenceHref, referencesOf, referencesSelected } from "../../shared/paperrefs.ts";
 import { referencesInText } from "../../server/pdftext.ts";
 
 describe("F-PAPER-LINKS: a paper's references and figures", () => {
@@ -46,5 +46,22 @@ A Implementation details
     assert.equal(r[3], "Thomas Wimmer, Prune Truong, and Jan Eric Lenssen. Anyup: Universal feature upsampling. In ICLR, 2026.");
     assert.equal(r[2], "Honggyu An, Jaewoo Jung, and others. Learning compact 3d representations. In CVPR, 2026.");
     assert.equal(r[1], "Omar Alama and Sebastian Scherer. Radseg. In CVPR, 2026.");
+  });
+  test("words selected in a PDF's reference list are known for the entries they're in", () => {
+    const refs = {
+      12: "Alexey Dosovitskiy, German Ros, Felipe Codevilla, Antonio Lopez, and Vladlen Koltun. CARLA: An open urban driving simulator. In CoRL, 2017.",
+      13: "Haoqiang Fan, Hao Su, and Leonidas J. Guibas. A point set generation network for 3D object reconstruction from a single image. In CVPR, pages 605-613, 2017.",
+      23: "Tongyan Hua, Dongli Wu, Jinjing Zhu, Yinrui Ren, Zhongcheng Hong. Sat2City v2: Native 3D city asset generation from a single satellite image. arXiv preprint arXiv:2606.24138, 2026.",
+    };
+    // A piece of one, across a line break and a hyphen, as a PDF's text layer gives it.
+    assert.deepEqual(referencesSelected("CARLA: An open ur-\nban driving simulator", refs), [12]);
+    // Several whole entries, with their numbers and the pages they're cited on.
+    assert.deepEqual(referencesSelected("[12] Alexey Dosovitskiy, German Ros, Felipe Codevilla, Antonio\nLopez, and Vladlen Koltun. CARLA. 6, 35 [13] Haoqiang Fan, Hao Su, and Leonidas J. Guibas. A point", refs), [12, 13]);
+    // Just the number and the first words.
+    assert.deepEqual(referencesSelected("[23] Tongyan Hua", refs), [23]);
+    // Words from elsewhere in the paper, or too few to tell.
+    assert.deepEqual(referencesSelected("masked voxel completion", refs), []);
+    assert.deepEqual(referencesSelected("We thank everyone at NAVER AI Lab", refs), []);
+    assert.deepEqual(referencesSelected("In", refs), []);
   });
 });

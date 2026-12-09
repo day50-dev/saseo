@@ -3797,6 +3797,34 @@ describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
   });
 });
 
+describe("F-PDF-REF: words selected in a PDF's references are the work they point to", () => {
+  test("the decision says they're a reference: the way to the work is offered, and explaining still is", async () => {
+    llm.on(/part of a bibliography or reference list/, (a) => (/crease by crease/.test(a.user) ? { reference: true } : { reference: false }));
+    const p = await open("/c/pexp0001");
+    try {
+      await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
+      await p.evaluate(() => {
+        const span = [...document.querySelectorAll(".doc-sheet .textLayer span")].find((x) => /crease by crease/.test(x.textContent ?? ""))!;
+        const r = document.createRange();
+        r.selectNodeContents(span);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(r);
+        document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      });
+      const ref = p.locator(".pdf-sel .pdf-ref");
+      await ref.waitFor({ timeout: 8000 });
+      assert.match(await ref.locator(".pdf-ref-entry").innerText(), /crease by crease/);
+      // Not in a list it could read, and no DOI or arXiv number: it's looked up.
+      const look = ref.getByRole("link", { name: /Look it up/ });
+      assert.match((await look.getAttribute("href")) ?? "", /^https:\/\/scholar\.google\.com\/scholar\?q=/);
+      assert.equal(await p.locator(".pdf-sel .pdf-explain").count(), 1, "explaining is still there");
+      if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/pdf-ref.png` });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-VIDEO-BAR: a video's map is an icon in its own bar", () => {
   test("the same map icon as a PDF's, in the video's bar; nothing hangs under the video", async () => {
     const p = await open("/c/ownv0001");

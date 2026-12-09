@@ -145,6 +145,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const seenNotebooks = useRef<Set<string> | null>(null);
   // Words selected on a PDF page, waiting for "Explain".
   // From the PDF reader, also where on which page (fractions of it), to find them again on the page taken out.
+  // Words selected in a PDF that are a reference: the works they point to, once the decision model says so.
+  const [pdfRef, setPdfRef] = useState<{ text: string; entries: { n?: number; entry: string; href: string }[] } | null>(null);
   const [pdfSel, setPdfSel] = useState<{ imageId: string; text: string; rect: DOMRect; at?: { page: number; x0: number; y0: number; x1: number; y1: number } } | null>(null);
   useEffect(() => {
     // Gone when the selection is.
@@ -154,6 +156,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     document.addEventListener("selectionchange", change);
     return () => document.removeEventListener("selectionchange", change);
   }, []);
+  useEffect(() => {
+    if (!pdfSel) return setPdfRef(null);
+    const { imageId, text, at } = pdfSel;
+    let live = true;
+    const t = setTimeout(() => {
+      api.selectedInDoc(imageId, text, at?.page).then(
+        (r) => live && setPdfRef(r.reference && r.entries.length ? { text, entries: r.entries } : null),
+        () => {}, // not known: the words are explained, as ever
+      );
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [pdfSel?.imageId, pdfSel?.text]); // eslint-disable-line react-hooks/exhaustive-deps
   const api = useMemo(() => canvasApi(canvasId), [canvasId]);
   const [name, setName] = useState("");
   const [trashedAt, setTrashedAt] = useState<string | undefined>();
@@ -3982,26 +3999,60 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         </div>
       </div>
       {pdfSel && (
-        <button
-          type="button"
-          className="descend pdf-explain"
-          style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            const img = byId.get(pdfSel.imageId);
-            const s = pdfSel;
-            setPdfSel(null);
-            window.getSelection()?.removeAllRanges();
-            if (img?.kind !== "image") return;
-            // Selected in the whole PDF: explained on its page, taken out (or already out), as if selected there.
-            if (img.doc && s.at) return void explainInDoc(img, s.at, s.text);
-            const a = toWorld(s.rect.left, s.rect.top);
-            const b = toWorld(s.rect.right, s.rect.bottom);
-            void explainArea(img, { x0: a.x - 4, y0: a.y - 4, x1: b.x + 4, y1: b.y + 4 }, s.text);
-          }}
-        >
-          Explain “{pdfSel.text.length > 60 ? `${pdfSel.text.slice(0, 60)}…` : pdfSel.text}”
-        </button>
+        <div className="pdf-sel" style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
+          {/* A reference: what the reader wants is the work it points to. */}
+          {pdfRef?.text === pdfSel.text &&
+            pdfRef.entries.map((r, i) => {
+              const readable = !/scholar\.google\./.test(r.href);
+              const img = byId.get(pdfSel.imageId);
+              return (
+                <div key={i} className="pdf-ref">
+                  <span className="pdf-ref-entry" title={r.entry}>
+                    {r.n ? <strong>[{r.n}] </strong> : null}
+                    {r.entry}
+                  </span>
+                  <span className="pdf-ref-actions">
+                    {readable && img?.kind === "image" && (
+                      <button
+                        type="button"
+                        className="small"
+                        onClick={() => {
+                          setPdfSel(null);
+                          window.getSelection()?.removeAllRanges();
+                          const x = img.x + img.w + GAP;
+                          void startFrom(r.href, { x, y: slotY(x, img.y) }, img.id).catch(() => {});
+                        }}
+                      >
+                        Read it here
+                      </button>
+                    )}
+                    <a href={r.href} target="_blank" rel="noreferrer" className="small">
+                      {readable ? "Open it" : "Look it up"} <i className="bi bi-box-arrow-up-right" aria-hidden />
+                    </a>
+                  </span>
+                </div>
+              );
+            })}
+          <button
+            type="button"
+            className="descend pdf-explain"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const img = byId.get(pdfSel.imageId);
+              const s = pdfSel;
+              setPdfSel(null);
+              window.getSelection()?.removeAllRanges();
+              if (img?.kind !== "image") return;
+              // Selected in the whole PDF: explained on its page, taken out (or already out), as if selected there.
+              if (img.doc && s.at) return void explainInDoc(img, s.at, s.text);
+              const a = toWorld(s.rect.left, s.rect.top);
+              const b = toWorld(s.rect.right, s.rect.bottom);
+              void explainArea(img, { x0: a.x - 4, y0: a.y - 4, x1: b.x + 4, y1: b.y + 4 }, s.text);
+            }}
+          >
+            Explain “{pdfSel.text.length > 60 ? `${pdfSel.text.slice(0, 60)}…` : pdfSel.text}”
+          </button>
+        </div>
       )}
       {notebook && byId.get(notebook.id)?.kind === "card" && (
         <NotebookPanel

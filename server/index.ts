@@ -39,7 +39,8 @@ import { spellSource } from "./spelling.ts";
 import { mapOutline } from "./outline.ts";
 import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
-import { metered, stoppable } from "./llm.ts";
+import { chatJson, decideYesNo, metered, stoppable, systemOneConfigured } from "./llm.ts";
+import { referenceHref, referencesSelected } from "../shared/paperrefs.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listEmbedModels, listModels, runSearch, testEmbed, testLlm, testSystemOne, testTts } from "./providers.ts";
 import { addToLibrary, beginLink, finishLink, getLink, linkWithKey, listLibrary, safeBack, signInAvailable, unlink } from "./zotero.ts";
@@ -800,6 +801,43 @@ app.post("/api/canvases/:cid/cards/:id/sections", async (c) => {
   if (card?.kind !== "card" || card.origin?.kind !== "page" || !card.pageText) return c.json({ error: "not a read page" }, 409);
   if (!card.sections?.some((s) => s.status === "working")) void shapeSections(store, card.id);
   return c.json({ ok: true });
+});
+
+// Words selected in a PDF: are they a reference, a work it cites? The decision model says (else the
+// language model); if so, the entries of the PDF's reference list they're in, each with the way to it.
+// Someone engaging with a reference wants the work it points to, not an explanation of the citation.
+const IS_REFERENCE =
+  "Are these words, selected by a reader in a PDF, part of a bibliography or reference list: a citation of another work (its authors, title, venue or year), rather than the paper's own text?";
+app.post("/api/canvases/:cid/docs/:id/selected", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const img = await store.findItem(c.req.param("id"));
+  if (img?.kind !== "image") return c.json({ error: "not a PDF" }, 404);
+  const body = (await c.req.json().catch(() => ({}))) as { text?: unknown; page?: unknown };
+  const text = typeof body.text === "string" ? body.text.trim().slice(0, 1500) : "";
+  if (text.length < 4) return c.json({ reference: false, entries: [] });
+  const config = await loadConfig();
+  const state = { selected: text, page: Number(body.page) || img.pdf?.page || undefined, pages: img.doc?.pages };
+  let yes = false;
+  try {
+    yes = systemOneConfigured(config.systemOne)
+      ? (await decideYesNo(config.systemOne, state, IS_REFERENCE)) >= 0.5
+      : (
+          await chatJson<{ reference?: unknown }>(config.llm, [
+            { role: "system", content: `${IS_REFERENCE}\nReturn JSON only: {"reference": true or false}` },
+            { role: "user", content: JSON.stringify(state) },
+          ])
+        ).reference === true;
+  } catch {
+    return c.json({ reference: false, entries: [] }); // not known: it's explained as words, as before
+  }
+  if (!yes) return c.json({ reference: false, entries: [] });
+  // Its entries in the list, where the PDF's list could be read; else the words themselves are the entry.
+  const doc = img.doc ? img : img.pdf?.doc ? await store.findItem(img.pdf.doc) : undefined;
+  const refs = doc?.kind === "image" && doc.doc ? await pdfReferences(doc.doc.file).catch(() => ({}) as Record<number, string>) : ({} as Record<number, string>);
+  const found = referencesSelected(text, refs).slice(0, 5);
+  const entries = found.length ? found.map((n) => ({ n, entry: refs[n] })) : [{ entry: text.replace(/\s+/g, " ") }];
+  return c.json({ reference: true, entries: entries.map((e) => ({ ...e, href: referenceHref(e.entry) })) });
 });
 
 // A read PDF's reference list, so its "[74]" can say what 74 is (kept apart from the reading itself).
