@@ -13,6 +13,7 @@ Topics:
 - [Course level: noticing when an explanation reaches ahead](#course-level-noticing-when-an-explanation-reaches-ahead)
 - [Email the librarian](#email-the-librarian)
 - [Measuring comprehension, unattended](#measuring-comprehension-unattended)
+- [Knowing the reader: a profile built over time](#knowing-the-reader-a-profile-built-over-time)
 
 ---
 
@@ -355,3 +356,95 @@ factor: both take about 0.4 s a call once warm. The default stays 0.6b until com
   control shows.
 - How to pick the blanks so they test the idea, not the vocabulary.
 - Whether keyword weight should depend on the kind of search rather than the model.
+
+---
+
+## Knowing the reader: a profile built over time
+
+A brainstorm (2026-12-09); nothing is built.
+
+Explorations should be guided by who's exploring. What Saseo assumes about someone belongs on their
+profile page, where they can see it; the open part is how to understand them better.
+
+### What's known now
+
+Very little, and only per canvas:
+
+- **Goals** (`server/goals.ts`): why they're reading, in their words or the librarian's guess. They
+  are the lens every explanation is written through (`goalLens`), never said back to the reader.
+- **Clarifying answers** (`askFirst`, `readerNotes` in `server/explain.ts`): before explaining, the
+  model may ask one short question about their goal or background; up to four answers are kept in
+  the canvas's info and go into later prompts.
+
+Nothing carries to their next canvas, and the profile page shows only their name, how they sign in,
+and settings.
+
+### The profile: assumptions, each with its evidence
+
+A short list of plain sentences, each with what it rests on, for example:
+
+- "Comfortable with calculus. Read past *derivative* and *integral* on 9 cards without asking."
+- "Reading physics papers, likely for research. Brought 4 arXiv papers in quantum optics."
+- "New to linear algebra. Asked what *eigenvalue* means on 3 canvases."
+
+On the profile page each one has **that's right** and **not right**. Confirmed, it becomes something
+they've told us; rejected, it's gone and stays gone. The list is theirs to see, correct, delete and
+download (no lock-in).
+
+What it never holds: a grade. Assumptions describe what they know and why they're reading, never a
+score of how well they're doing (a research assistant, not a grader).
+
+### Where the evidence comes from
+
+Mostly from what they already do; no questionnaire.
+
+| Signal | What it suggests |
+|---|---|
+| Words they select to explain | Gaps |
+| Terms in their cards they read past | What they already know |
+| Goals they write, clarifying answers | Why they're here (stated, so strongest) |
+| What they bring: papers, slides, videos | Their field, how far along |
+| Questions they type or say | How they think about it, their words for it |
+| Collapsing a run of cards, reopening it later | "I have it", then "wait, I was wrong" |
+
+"Read past" is the weakest: not asking isn't knowing. It counts only as it accumulates, and stated
+evidence outweighs it.
+
+### How it's kept
+
+A model pass in the background, after cards finish: it gets the new evidence and the current
+assumptions, and adds, revises or retires assumptions, each pointing at its evidence (cards,
+canvases, answers). The model judges; code only gathers the evidence (trust the model). It runs on
+our own server, so nothing is metered. Signed-out readers have one too, tied to the browser like
+their canvases, and it moves with them when they sign up.
+
+### How it guides
+
+- Into prompts beside the goal, as background: goals say why they're reading this canvas, the
+  profile says who's reading. The goal wins where they disagree.
+- The clarifying question stops asking what the profile already answers, and asks what would most
+  change explanations for them.
+- Searching and picking material: the level of sources (a survey before the paper, or the paper
+  itself).
+
+### Understanding them better
+
+1. **A built-in measure of fit.** How many words a reader selects to explain from a card written
+   for them. A card that sends them down five times was pitched wrong for them; one they read and
+   move on from fit. It's unattended, so it can compare explanations written with and without the
+   profile, and it ties to [measuring comprehension](#measuring-comprehension-unattended).
+2. **Showing the assumption leaned on.** A card could carry one small line: *"Written assuming
+   you know calculus · not right?"*, and a click corrects the profile at the moment it matters.
+   This goes against how goals work now (never said back), so it's a decision to make.
+3. **Asking at the right time.** A question about them only when an assumption is uncertain and
+   would change what's written, never a survey.
+
+### Open questions
+
+- Whether a card shows the assumption it leaned on (2 above), or the profile page alone does.
+- How much "read past" can be trusted, and how fast an assumption fades without new evidence.
+- What's per person and what's per canvas: someone can be an expert on one canvas and lost on the
+  next; field-specific assumptions may belong to the field, not the person.
+- On a shared canvas, whose profile writes the explanation: the one who asked.
+- How it's shown on the profile page: a list, or drawn with the shape language (what they know as
+  a map).
