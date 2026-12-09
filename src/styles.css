@@ -331,7 +331,9 @@ kbd {
 /* The top row is the card's controls (with room for more); the title gets a row of its own under them. */
 .card-head { flex-wrap: wrap; align-items: center; row-gap: 6px; }
 .card-head-main { display: contents; }
-.card-tools { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; height: 22px; }
+/* The buttons keep their width: in a narrow card (a collapsed one), a badge that doesn't fit beside them
+   wraps under them rather than over them. */
+.card-tools { flex: 1 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 22px; }
 .card-head-main h3 { order: 1; flex: 0 0 100%; line-height: 22px; overflow-wrap: anywhere; }
 .card-head-main h3:empty { display: none; }
 

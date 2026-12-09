@@ -79,7 +79,7 @@ before(async () => {
       id: "mini0001",
       name: "Collapsed as an icon",
       items: [
-        explained("mi1", "Why the zeros of the Riemann zeta function matter for counting the primes", 0, 0),
+        explained("mi1", "Why the zeros of the Riemann zeta function matter for counting the primes", 0, 0, { climb: 0.14 }),
         explained("mi2", "Use", 1000, 500, { parentId: "mi1", selection: "Zeta is used", tint: "green" }),
         explained("mi3", "Need", 1000, -700, { parentId: "mi1", selection: "People needed" }),
       ],
@@ -1540,6 +1540,15 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       // It keeps the collapsed card's controls.
       assert.equal(await card.locator(":scope > .card-head .fold-btn").getAttribute("aria-expanded"), "false");
       assert.ok(await card.locator(":scope > .card-head .remove-btn").isVisible());
+      // Its badge doesn't sit on its buttons, narrow as it is.
+      const overlap = await card.locator(":scope > .card-head").evaluate((head) => {
+        const badge = head.querySelector(".badge")!.getBoundingClientRect();
+        return [...head.querySelectorAll(".card-tools > *")].some((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width > 0 && r.left < badge.right && badge.left < r.right && r.top < badge.bottom && badge.top < r.bottom;
+        });
+      });
+      assert.equal(overlap, false, "the badge clear of the buttons");
       const title = await card.locator(":scope > .card-head h3").evaluate((e) => (e as HTMLElement).offsetHeight);
       assert.ok(title <= 26, `the title is one row (${title}px)`);
       // At this size it's boxes only: nothing inside the cards is on the page.
