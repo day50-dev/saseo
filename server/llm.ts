@@ -229,7 +229,9 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
   const res = await send(`${ep.baseUrl}/chat/completions`, {
     method: "POST",
     headers: headers(ep),
-    signal: AbortSignal.any([AbortSignal.timeout(ep.timeoutSeconds * 1000), watch]),
+    // The watch (fifteen minutes, and the speed check) decides when a reply has taken too long; the
+    // endpoint's own timeout in Settings can only make that longer.
+    signal: AbortSignal.any([AbortSignal.timeout(Math.max(ep.timeoutSeconds * 1000, SLOW_MS + 5000)), watch]),
     body: JSON.stringify({
       model: ep.model,
       messages,
