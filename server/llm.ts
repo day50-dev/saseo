@@ -223,6 +223,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
   // Servers send about a token per piece; reasoning arrives in its own field on some.
   let tokens = 0;
   let thinking = 0;
+  let thoughtChars = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -236,16 +237,19 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
         const d = JSON.parse(data)?.choices?.[0]?.delta;
         const delta = d?.content;
         const thought = d?.reasoning_content ?? d?.reasoning;
+        // Tokens are counted from the text (about four characters each): a server may send several in one piece.
         if (typeof thought === "string" && thought) {
-          tokens++;
-          thinking++;
+          thoughtChars += thought.length;
+          thinking = Math.max(thinking + 1, Math.round(thoughtChars / 4));
+          tokens = Math.max(tokens + 1, Math.round((thoughtChars + text.length) / 4));
           onText(visible(text), tokens, thinking);
         }
         if (typeof delta === "string" && delta) {
           text += delta;
-          tokens++;
+          const before = tokens;
+          tokens = Math.max(tokens + 1, Math.round((thoughtChars + text.length) / 4));
           // Thinking inline (<think>…) counts as thinking too.
-          if (/<think>(?![\s\S]*<\/think>)/.test(text)) thinking++;
+          if (/<think>(?![\s\S]*<\/think>)/.test(text)) thinking += tokens - before;
           onText(visible(text), tokens, thinking);
         }
       } catch {
