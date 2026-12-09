@@ -2894,6 +2894,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return [<path key={`fb-${i.id}`} data-found={i.id} d={`M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`} className={`connector outline-line${hover === i.id || hover === by.id ? " lit" : ""}`} />];
   });
 
+  // A PDF and its reading, side by side: a line from the one to the other, so they read as one thing.
+  const readingLines = cards.flatMap((c) => {
+    if (c.origin?.kind !== "page" || !c.origin.doc || folded.has(c.id)) return [];
+    const doc = byId.get(c.origin.doc);
+    if (doc?.kind !== "image" || doc.hidden || folded.has(doc.id)) return [];
+    const a = relBox(doc.id);
+    const b = relBox(c.id);
+    if (!a || !b) return [];
+    const right = b.x >= a.x + a.w / 2;
+    const from = { x: right ? a.x + a.w : a.x, y: a.y + 40 };
+    const to = { x: right ? b.x : b.x + b.w, y: b.y + 40 };
+    const mx = (from.x + to.x) / 2;
+    return [<path key={`rd-${c.id}`} data-reading={c.id} d={`M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`} className={`connector outline-line${hover === c.id || hover === doc.id ? " lit" : ""}`} />];
+  });
+
   // A note hangs from what it's about by a dotted line, from that thing's nearer side.
   const noteLines = notes.flatMap((n) => {
     if (!n.on || folded.has(n.on.id)) return [];
@@ -3408,6 +3423,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {noteLines}
             {outlineLines}
             {foundLines}
+            {readingLines}
           </svg>
           {busGrabs}
           {notes.map((n) => inMini(n.id,

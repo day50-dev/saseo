@@ -87,6 +87,14 @@ before(async () => {
     { id: "grph0001", name: "Graph", items: [objectCard("g", { type: "graph", title: "A tree", directed: true, nodes: [{ id: "r", label: "root" }, { id: "a", label: "left" }, { id: "b", label: "right" }], edges: [{ from: "r", to: "a" }, { from: "r", to: "b" }] })] },
     { id: "map00001", name: "Map", items: [objectCard("m", { type: "map", title: "Lagrange", route: true, places: [{ name: "Turin", lat: 45.07, lon: 7.69, note: "born" }, { name: "Berlin", lat: 52.52, lon: 13.4 }, { name: "Paris", lat: 48.86, lon: 2.35, approximate: true }] })] },
     {
+      id: "read0001",
+      name: "A PDF and its reading",
+      items: [
+        { kind: "image", id: "rdoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem,
+        explained("rcard", "Folding by the numbers", 700, 0, { origin: { kind: "page", url: "https://example.org/folding.pdf", title: "Folding by the numbers", site: "PDF, 3 pages", doc: "rdoc" } }),
+      ],
+    },
+    {
       id: "mout0001",
       name: "Many papers",
       items: [
@@ -3773,6 +3781,19 @@ describe("F-MATH-EVERYWHERE: no TeX is ever shown as typed", () => {
       await p.context().close();
     }
     assert.deepEqual(raw, []);
+  });
+});
+
+describe("F-PDF-READING-LINE: a PDF and its reading are joined", () => {
+  test("a line from the PDF to the reading beside it", async () => {
+    const p = await open("/c/read0001", 1400, 900);
+    try {
+      await p.locator('path[data-reading="rcard"]').waitFor({ state: "attached", timeout: 8000 });
+      const d = (await p.locator('path[data-reading="rcard"]').getAttribute("d"))!;
+      assert.match(d, /^M600 40 /, "from the PDF's right side");
+    } finally {
+      await p.context().close();
+    }
   });
 });
 
