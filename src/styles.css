@@ -2177,8 +2177,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Zoomed out, an icon's boxes stand off its background in either theme: a touch of the text colour in
    each (lighter in dark, a shade darker in light), and a clear edge. Tinted ones keep their tint. */
 .mini-world > :not([data-tint]):not(svg):not(.mini-lines):not(.mini-media) {
-  background: color-mix(in srgb, var(--text) 14%, var(--card));
-  border-color: color-mix(in srgb, var(--text) 35%, var(--card));
+  background: color-mix(in srgb, var(--text) 14%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--text) 35%, var(--card)) !important;
 }
 /* A collapsed card's title stays on one row, cut short if it's long; the whole title is its tooltip. */
 .card-item.has-mini .card-head h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
