@@ -70,7 +70,7 @@ before(async () => {
       id: "mini0001",
       name: "Collapsed as an icon",
       items: [
-        explained("mi1", "Zeta", 0, 0),
+        explained("mi1", "Why the zeros of the Riemann zeta function matter for counting the primes", 0, 0),
         explained("mi2", "Use", 1000, 500, { parentId: "mi1", selection: "Zeta is used" }),
         explained("mi3", "Need", 1000, -700, { parentId: "mi1", selection: "People needed" }),
       ],
@@ -1451,6 +1451,11 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       // It keeps the collapsed card's controls.
       assert.equal(await card.locator(":scope > .card-head .fold-btn").getAttribute("aria-expanded"), "false");
       assert.ok(await card.locator(":scope > .card-head .remove-btn").isVisible());
+      const title = await card.locator(":scope > .card-head h3").evaluate((e) => (e as HTMLElement).offsetHeight);
+      assert.ok(title <= 26, `the title is one row (${title}px)`);
+      // At this size its words can't be read: it's drawn by its shapes alone.
+      assert.equal(await mini.evaluate((e) => e.classList.contains("wordless")), true);
+      assert.equal(await mini.locator(".card-item h3").first().evaluate((e) => getComputedStyle(e).color), "rgba(0, 0, 0, 0)");
       if (shots) await p.screenshot({ path: `${shots}/mini.png` });
       await card.locator(":scope > .card-head .fold-btn").click();
       await child.waitFor({ state: "visible", timeout: 3000 });

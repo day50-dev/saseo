@@ -6,14 +6,22 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 export const MINI_SCALE = 1 / 8;
 
+/**
+ * The size on screen, as a share of life size, at which its words can be read. Smaller than that it's
+ * drawn without them, by its shapes alone, like a map at a smaller scale (axioms 14, 14b).
+ */
+export const MINI_READABLE = 0.5;
+
 /** The attribute that marks what a collapsed card holds: on each out-of-sight wrapper, the card's id. */
 export const MINI_OF = "data-mini-of";
 
 /** Each item's own lookup attribute, taken off the copies so the page still finds only the real one. */
 const LOOKUPS = ["data-card-id", "data-note-id", "data-outline-id", "data-image-id", "data-card", "data-spot", "id"];
 
-export function Miniature({ of, stage, version, onSize }: {
+export function Miniature({ of, stage, version, onSize, wordless }: {
   of: string;
+  /** Too small on screen to read: the shapes only. */
+  wordless: boolean;
   stage: RefObject<HTMLElement | null>;
   /** Changes when what it folds changes (items added, moved, taken away): drawn again then. */
   version: string;
@@ -72,5 +80,5 @@ export function Miniature({ of, stage, version, onSize }: {
     };
   }, [of, stage, version]);
 
-  return <div ref={box} className="mini" style={{ width: size.w, height: size.h }} aria-hidden />;
+  return <div ref={box} className={`mini${wordless ? " wordless" : ""}`} style={{ width: size.w, height: size.h }} aria-hidden />;
 }

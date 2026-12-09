@@ -2141,3 +2141,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* At an eighth of the size, lines and edges are drawn thicker, so they still read as lines. */
 .mini-world .connector { stroke-width: 12; opacity: 0.8; }
 .mini-world .card-item { border-width: 6px; }
+/* A collapsed card's title stays on one row, cut short if it's long; the whole title is its tooltip. */
+.card-item.has-mini .card-head h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.card-item.has-mini .card-head-main { min-width: 0; }
+/* Too small to read: the words go, the shapes stay (boxes, lines, pictures, diagrams' strokes). */
+.mini.wordless .mini-world, .mini.wordless .mini-world * { color: transparent !important; text-shadow: none !important; }
+.mini.wordless .mini-world text, .mini.wordless .mini-world tspan { fill: transparent !important; stroke: none !important; }
+.mini.wordless .mini-world ::placeholder { color: transparent; }

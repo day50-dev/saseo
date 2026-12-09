@@ -27,7 +27,7 @@ import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts"
 import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
 import { useTapToRead } from "./Reader.tsx";
-import { MINI_OF, Miniature } from "./Miniature.tsx";
+import { MINI_OF, MINI_READABLE, MINI_SCALE, Miniature } from "./Miniature.tsx";
 import { linkTo, navigate } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 import { CallBar, canCallWith } from "./Call.tsx";
@@ -40,6 +40,9 @@ interface View {
   scale: number;
 }
 
+/** How far the canvas zooms: in to 1000%, far enough to read a collapsed card's miniature (an eighth); out to 10%. */
+const MAX_ZOOM = 10;
+const MIN_ZOOM = 0.1;
 /** A collapsed card is never narrower than its controls and title need. */
 const MINI_MIN_W = 220;
 const GAP = 64; // horizontal gap between a source and its explanations
@@ -1006,7 +1009,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const px = e.clientX - r.left;
       const py = e.clientY - r.top;
       setView((v) => {
-        const scale = Math.min(3, Math.max(0.1, v.scale * Math.exp(-e.deltaY * 0.0025)));
+        const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.scale * Math.exp(-e.deltaY * 0.0025)));
         return { scale, x: px - ((px - v.x) * scale) / v.scale, y: py - ((py - v.y) * scale) / v.scale };
       });
     } else if (e.shiftKey && !e.deltaX) {
@@ -1059,7 +1062,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const r = el.getBoundingClientRect();
       const now = two();
       const p = pinch;
-      const scale = Math.min(3, Math.max(0.1, (p.v.scale * now.d) / p.d));
+      const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (p.v.scale * now.d) / p.d));
       // The point under the fingers' midpoint stays under it, and moving both fingers pans.
       const wx = (p.cx - r.left - p.v.x) / p.v.scale;
       const wy = (p.cy - r.top - p.v.y) / p.v.scale;
@@ -3796,7 +3799,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               key={c.id}
               card={copy ? { ...c, collapsed: false } : miniOf.has(c.id) || !miniRoots.has(c.id) ? c : { ...c, w: Math.max(MINI_MIN_W, (miniSize[c.id] ?? 0) + 34) }}
               copy={copy}
-              miniature={!copy && miniRoots.has(c.id) ? <Miniature of={c.id} stage={stageRef} version={miniRoots.get(c.id)!} onSize={(w) => setMiniSize((all) => (all[c.id] === w ? all : { ...all, [c.id]: w }))} /> : undefined}
+              miniature={!copy && miniRoots.has(c.id) ? <Miniature of={c.id} stage={stageRef} version={miniRoots.get(c.id)!} wordless={view.scale * MINI_SCALE < MINI_READABLE} onSize={(w) => setMiniSize((all) => (all[c.id] === w ? all : { ...all, [c.id]: w }))} /> : undefined}
               foldedCount={c.collapsed ? cardsBelow(c.id) : 0}
               onToggleCollapse={() => toggleCollapse(c.id)}
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id)}

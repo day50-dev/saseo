@@ -520,7 +520,7 @@ export function Card(props: {
         )}
         </span>
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
-        <h3>{showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
+        <h3 title={props.miniature ? (card.subject ?? undefined) : undefined}>{showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
         </div>
         {card.climb !== undefined && (
           <span
