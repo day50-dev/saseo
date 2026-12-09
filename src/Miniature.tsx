@@ -65,6 +65,9 @@ function stillMedia(from: HTMLElement, to: HTMLElement) {
   }
 }
 
+/** Where an item says what it is: a card's title, a diagram's title, an image's name. */
+const LABELS = ".card-head h3:not(:empty), .sem-title, .image-name";
+
 /** A picture of a drawn canvas, small: it's shown at an eighth of its size (twice that, for sharpness). */
 function stillOf(src: HTMLCanvasElement): string | undefined {
   if (!src.width || !src.height) return undefined;
@@ -98,6 +101,12 @@ function boxesOf(els: HTMLElement[]): HTMLElement[] {
       position: "absolute", left: `${e.offsetLeft}px`, top: `${e.offsetTop}px`,
       width: `${e.offsetWidth}px`, height: `${e.offsetHeight}px`, boxSizing: "border-box", transform: "",
     });
+    // What it is, for its owner to name when it's pointed at (the words aren't drawn).
+    const label = e.querySelector(LABELS)?.textContent?.replace(/\s+/g, " ").trim();
+    if (label) {
+      box.dataset.label = label;
+      box.title = ""; // its owner says it; no tooltip on top
+    }
     if (e.classList.contains("card-item")) return box; // a card: its outline, not what's in it
     const player = e.matches("video, iframe") || e.querySelector("video, iframe");
     const canvas = e instanceof HTMLCanvasElement ? e : e.querySelector("canvas");
@@ -115,7 +124,7 @@ function boxesOf(els: HTMLElement[]): HTMLElement[] {
   });
 }
 
-export function Miniature({ of, stage, version, live, shot, onShot, onSize, wordless }: {
+export function Miniature({ of, stage, version, live, shot, onShot, onSize, wordless, onLabel }: {
   of: string;
   stage: RefObject<HTMLElement | null>;
   /** Changes when what it folds changes: drawn again then. */
@@ -128,6 +137,8 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
   onSize: (w: number, h: number) => void;
   /** At 100% and below: boxes only, nothing inside them. */
   wordless: boolean;
+  /** A box pointed at: what it is (its owner shows it where its own title is), or null when it's left. */
+  onLabel?: (label: string | null) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -208,5 +219,6 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [of, stage, version, live, wordless]);
 
-  return <div ref={box} className="mini" style={{ width: size.w, height: size.h }} aria-hidden />;
+  const point = (e: { target: EventTarget }) => onLabel?.((e.target as HTMLElement).closest?.("[data-label]")?.getAttribute("data-label") ?? null);
+  return <div ref={box} className="mini" onPointerOver={point} onPointerLeave={() => onLabel?.(null)} style={{ width: size.w, height: size.h }} aria-hidden />;
 }

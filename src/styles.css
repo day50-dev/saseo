@@ -2145,6 +2145,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .card-item.has-mini .card-head-main { min-width: 0; }
 /* Zoomed out, a miniature is boxes: a picture in one fills its box. */
 .mini-pic { display: block; width: 100%; height: 100%; object-fit: fill; }
+/* A box can be pointed at: it's outlined, and its owner's title says what it is. */
+.mini-world > [data-label] { pointer-events: auto; }
+.mini-world > [data-label]:hover { outline: 16px solid var(--accent); outline-offset: 0; }
+.peek { font-style: italic; }
+.image-grip.peeking > :not(.fold-btn):not(.peek) { display: none; }
 .resume-btn.icon-only { padding-left: 6px; padding-right: 6px; }
 /* A collapsed image's miniature sits where the image was, under its bar. */
 .image-mini { position: absolute; cursor: grab; }

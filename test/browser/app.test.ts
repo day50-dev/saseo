@@ -1467,6 +1467,12 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       // At this size it's boxes only: nothing inside the cards is on the page.
       assert.equal(await mini.locator(".card-item *").count(), 0);
       assert.equal(await mini.locator('.card-item[data-tint="green"]').count(), 1, "a box keeps its card's tint");
+      // Pointed at, a box is named where the collapsed card's title is; left, the title comes back.
+      const head = card.locator(":scope > .card-head h3");
+      await mini.locator('[data-label="Use"]').hover();
+      await until(async () => (await head.textContent()) === "Use", 3000, "the box pointed at is named in the title");
+      await p.mouse.move(5, 5);
+      await until(async () => /Riemann/.test((await head.textContent()) ?? ""), 3000, "the title back");
       assert.equal(await mini.locator(".connector").count() > 0, true);
       if (shots) await p.screenshot({ path: `${shots}/mini.png` });
       // Zoomed in past 100%, what's in the cards is shown: drawn live again, out of sight, words and all.

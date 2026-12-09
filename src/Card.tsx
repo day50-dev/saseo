@@ -211,6 +211,8 @@ export function Card(props: {
   foldedCount: number;
   /** While collapsed: what it folds, drawn small, in place of its body. */
   miniature?: ReactNode;
+  /** What's pointed at in its miniature, said in place of its title. */
+  peek?: string;
   /** The expanded copy a collapsed card's miniature is drawn from: kept out of sight and out of the page's lookups. */
   copy?: boolean;
   onToggleCollapse: () => void;
@@ -520,7 +522,7 @@ export function Card(props: {
         )}
         </span>
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
-        <h3 title={props.miniature ? (card.subject ?? undefined) : undefined}>{showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
+        <h3 title={props.miniature ? (card.subject ?? undefined) : undefined} className={props.peek ? "peek" : undefined}>{props.peek ? props.peek : showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
         </div>
         {card.climb !== undefined && (
           <span

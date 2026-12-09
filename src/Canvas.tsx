@@ -256,6 +256,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const copyHeights = useRef<Record<string, number>>({});
   /** Each collapsed card's miniature's width, for the card to fit around it. */
   const [miniSize, setMiniSize] = useState<Record<string, { w: number; h: number }>>({});
+  // A box pointed at in a miniature: what it is, said where that miniature's owner has its title.
+  const [miniPeek, setMiniPeek] = useState<{ of: string; label: string } | null>(null);
+  const peekAt = (of: string) => (label: string | null) => setMiniPeek((p) => (label ? (p?.of === of && p.label === label ? p : { of, label }) : p?.of === of ? null : p));
   // A note being written, not yet saved: where it goes and what it's about.
   const [noteDraft, setNoteDraft] = useState<{ x: number; y: number; on?: { id: string } } | null>(null);
   const startNoteRef = useRef<() => void>(() => {});
@@ -3584,13 +3587,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 }}
                 onSize={(w, h) => sizeMini(img.id, w, h)}
                 wordless={view.scale <= 1}
+                onLabel={peekAt(img.id)}
               />
             </div>
           ))}
           {images.map((img) => (
             <div
               key={`grip-${img.id}`}
-              className={`image-grip${folding(img) ? " folded" : ""}`}
+              className={`image-grip${folding(img) ? " folded" : ""}${folding(img) && miniPeek?.of === img.id ? " peeking" : ""}`}
               data-image-id={img.id}
               // Same size on screen at any zoom: it's the only handle an image has.
               style={
@@ -3621,6 +3625,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               >
                 {img.collapsed ? "▸" : "▾"}
               </button>
+              {folding(img) && miniPeek?.of === img.id && <span className="image-name peek">{miniPeek.label}</span>}
               {/* Where it's from: the icon goes there; the words are the grip, like the rest of the bar (a
                   finger on the title moves the box, which is what a finger on it is most often for). */}
               {(() => {
@@ -3891,7 +3896,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                     miniShots.current.set(c.id, { ...shot, sig });
                     setShotTaken((n) => n + 1);
                   }}
-                  wordless={view.scale <= 1} onSize={(w, h) => sizeMini(c.id, w, h)} /> : undefined}
+                  wordless={view.scale <= 1} onSize={(w, h) => sizeMini(c.id, w, h)} onLabel={peekAt(c.id)} /> : undefined}
+              peek={!copy && miniPeek?.of === c.id ? miniPeek.label : undefined}
               foldedCount={c.collapsed ? cardsBelow(c.id) : 0}
               onToggleCollapse={() => toggleCollapse(c.id)}
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id)}
