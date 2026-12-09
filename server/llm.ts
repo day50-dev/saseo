@@ -88,10 +88,18 @@ export const MIN_TPS = 10;
 const TPS_GRACE_MS = Number(process.env.LIBRARIAN_LLM_TPS_GRACE_MS) || 5_000;
 const ATTEMPTS = 3;
 class Slow extends Error {}
+/** "130 s: 2400 tokens (2100 thinking) at 21.4/s, first after 6 s" */
+const pace_ = (t0: number, first: number, tokens: number, thought: number) => {
+  const s = (Date.now() - t0) / 1000;
+  const rate = first ? (tokens * 1000) / Math.max(1, Date.now() - first) : 0;
+  return `${s.toFixed(0)} s: ${tokens} tokens (${thought} thinking) at ${rate.toFixed(1)}/s, ${first ? `first after ${((first - t0) / 1000).toFixed(0)} s` : "none arrived"}`;
+};
 
 /** Runs one attempt with a watchdog: aborted as Slow past SLOW_MS, or when `rate()` says it's too slow. */
-async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number) => void) => Promise<T>): Promise<T> {
+async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number, thinking?: number) => void) => Promise<T>): Promise<T> {
   for (let n = 1; ; n++) {
+    const t0 = Date.now();
+    let thought = 0;
     const watch = new AbortController();
     // The rate is judged from the first token on: before it, a long prompt is still being read, and the
     // two-minute limit covers a reply that never starts.
@@ -105,15 +113,20 @@ async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number) 
       if (ms >= TPS_GRACE_MS && (tokens * 1000) / ms < MIN_TPS) slow(`${((tokens * 1000) / ms).toFixed(1)} tokens/s`);
     }, 1000);
     try {
-      return await attempt(watch.signal, (k) => {
+      const out = await attempt(watch.signal, (k, th) => {
         if (!first && k > 0) first = Date.now();
         tokens = k;
+        if (th !== undefined) thought = th;
       });
+      // A long one that finished: what it was spending its time on, to tune the limits by.
+      if (Date.now() - t0 > 60_000) console.warn(`LLM: took ${pace_(t0, first, tokens, thought)}`);
+      return out;
     } catch (err) {
       // Too slow, or the stream was cut off partway ("terminated": the connection dropped mid-reply).
       const cut = err instanceof TypeError && /terminated|socket|ECONNRESET|other side closed/i.test(`${err.message} ${String((err as { cause?: unknown }).cause ?? "")}`);
       const why = watch.signal.aborted && watch.signal.reason instanceof Slow ? watch.signal.reason.message : cut ? "the reply was cut off" : null;
       if (!why) throw err;
+      console.warn(`LLM: cut after ${pace_(t0, first, tokens, thought)}`);
       if (n >= ATTEMPTS) throw new Error(`LLM: too slow ${ATTEMPTS} times (${why})`);
       console.warn(`LLM: ${why}; asking again (${n + 1} of ${ATTEMPTS})`);
     } finally {
@@ -198,10 +211,10 @@ async function streamOnce(ep: Endpoint, messages: Message[], onText: (soFar: str
   if (!ep.baseUrl || !ep.model) throw new Error("The language model isn't configured (Settings)");
   if (ep.protocol === "anthropic") return anthropicStream(ep, messages, onText);
   // Watched: too slow (two minutes, or under ten tokens a second) is cancelled and asked again.
-  return watched((signal, seen) => streamAttempt(ep, messages, (soFar, tokens) => (seen(tokens), onText(soFar, tokens)), json, signal));
+  return watched((signal, seen) => streamAttempt(ep, messages, (soFar, tokens, thinking) => (seen(tokens, thinking), onText(soFar, tokens)), json, signal));
 }
 
-async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number) => void, json: boolean, watch: AbortSignal): Promise<string> {
+async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number, thinking?: number) => void, json: boolean, watch: AbortSignal): Promise<string> {
   const jsonMode = json && !noJsonMode.has(ep.baseUrl);
   const res = await send(`${ep.baseUrl}/chat/completions`, {
     method: "POST",
@@ -230,6 +243,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
   let text = "";
   // Servers send about a token per piece; reasoning arrives in its own field on some.
   let tokens = 0;
+  let thinking = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -245,12 +259,15 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
         const thought = d?.reasoning_content ?? d?.reasoning;
         if (typeof thought === "string" && thought) {
           tokens++;
-          onText(visible(text), tokens);
+          thinking++;
+          onText(visible(text), tokens, thinking);
         }
         if (typeof delta === "string" && delta) {
           text += delta;
           tokens++;
-          onText(visible(text), tokens);
+          // Thinking inline (<think>…) counts as thinking too.
+          if (/<think>(?![\s\S]*<\/think>)/.test(text)) thinking++;
+          onText(visible(text), tokens, thinking);
         }
       } catch {
         // A keep-alive or a partial line; the next read completes it.
