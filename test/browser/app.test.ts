@@ -627,7 +627,7 @@ after(async () => {
   await llm.close();
 });
 
-async function open(path: string, width = 1600, height = 1000, opts: { touch?: boolean } = {}): Promise<Page> {
+async function open(path: string, width = 1600, height = 1000, opts: { touch?: boolean; view?: { x: number; y: number; scale: number } } = {}): Promise<Page> {
   // A phone, when asked: a touch screen, so the page sees a coarse pointer.
   const ctx = await browser.newContext({ viewport: { width, height }, ...(opts.touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write", "microphone"], { origin: s.url });
@@ -647,6 +647,8 @@ async function open(path: string, width = 1600, height = 1000, opts: { touch?: b
     };
     speechSynthesis.speak = (u: SpeechSynthesisUtterance) => void setTimeout(() => u.onend?.(new Event("end") as SpeechSynthesisEvent), 300);
   });
+  // Where the canvas is looked at from, when asked: as if left there last time.
+  if (opts.view) await ctx.addInitScript(([key, v]) => localStorage.setItem(key, v), [`librarian.view.${path.replace(/^\/c\//, "").split(/[/?]/)[0]}`, JSON.stringify(opts.view)] as const);
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -1444,10 +1446,12 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       assert.match(text, /Need/);
       const size = await mini.evaluate((e) => ({ w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight }));
       assert.ok(Math.abs(size.w - span.w / 8) <= 2 && Math.abs(size.h - span.h / 8) <= 2, `an eighth of the span: ${JSON.stringify({ size, span })}`);
-      // The real ones are out of sight, and the page still finds only one of each.
-      assert.equal(await child.isVisible(), false);
+      // Zoomed out, once its picture is taken, what it folds isn't on the page at all: that's what lets
+      // dozens of cards be on screen. The picture stays.
+      await until(async () => (await p.locator(cardSel("mi2")).count()) === 0, 5000, "the folded cards left the page");
+      assert.equal(await p.locator(".mini-source").count(), 0);
+      assert.equal(await mini.locator(".card-item").count(), 3);
       assert.equal(await p.locator(cardSel("mi1")).count(), 1);
-      assert.equal(await p.locator(cardSel("mi2")).count(), 1);
       // It keeps the collapsed card's controls.
       assert.equal(await card.locator(":scope > .card-head .fold-btn").getAttribute("aria-expanded"), "false");
       assert.ok(await card.locator(":scope > .card-head .remove-btn").isVisible());
@@ -1457,6 +1461,17 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       assert.equal(await mini.evaluate((e) => e.classList.contains("wordless")), true);
       assert.equal(await mini.locator(".card-item h3").first().evaluate((e) => getComputedStyle(e).color), "rgba(0, 0, 0, 0)");
       if (shots) await p.screenshot({ path: `${shots}/mini.png` });
+      // Zoomed in past 100%, what's in the cards is shown: drawn live again, out of sight, words and all.
+      const zoomed = await open("/c/mini0001", 1400, 900, { view: { x: 0, y: 0, scale: 2 } });
+      try {
+        const big = zoomed.locator(`${cardSel("mi1")} .mini`);
+        await big.waitFor({ timeout: 8000 });
+        assert.equal(await big.evaluate((e) => e.classList.contains("wordless")), false);
+        await until(async () => (await zoomed.locator(cardSel("mi2")).count()) === 1, 5000, "live again");
+        assert.equal(await zoomed.locator(cardSel("mi2")).isVisible(), false);
+      } finally {
+        await zoomed.context().close();
+      }
       await card.locator(":scope > .card-head .fold-btn").click();
       await child.waitFor({ state: "visible", timeout: 3000 });
       assert.equal(await card.locator(".mini").count(), 0);

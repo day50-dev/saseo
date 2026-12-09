@@ -1,43 +1,78 @@
-// A collapsed card is an icon of what it folds: the card and everything below it, drawn at an eighth
-// of their size inside its rectangle. It reads by its shapes, like an icon; zoomed in, it can be read
-// word for word. The folded items are still drawn on the canvas, out of sight (`.mini-source`), and the
-// miniature is a copy of them, made again whenever they change.
+// A collapsed card is an icon of what it folds: the card and everything below it, drawn at an eighth of
+// their size inside its rectangle (axiom 14b).
+//
+// It's also how dozens of cards fit on a screen. Zoomed out (100% and below) the miniature is a still
+// picture of the shapes, taken once, and what it folds isn't on the page at all: labels hidden at small
+// scales, as on a map. To take the picture, or zoomed in past 100% where what's in the cards is shown,
+// the folded items are drawn live out of sight (`.mini-source`) and the miniature copies them, again
+// whenever they change.
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 export const MINI_SCALE = 1 / 8;
 
-/**
- * The size on screen, as a share of life size, at which its words can be read. Smaller than that it's
- * drawn without them, by its shapes alone, like a map at a smaller scale (axioms 14, 14b).
- */
-export const MINI_READABLE = 0.5;
-
 /** The attribute that marks what a collapsed card holds: on each out-of-sight wrapper, the card's id. */
 export const MINI_OF = "data-mini-of";
+
+/** A miniature's still picture: its copy, and its size. */
+export interface MiniShot {
+  html: string;
+  w: number;
+  h: number;
+}
 
 /** Each item's own lookup attribute, taken off the copies so the page still finds only the real one. */
 const LOOKUPS = ["data-card-id", "data-note-id", "data-outline-id", "data-image-id", "data-card", "data-spot", "id"];
 
-export function Miniature({ of, stage, version, onSize, wordless }: {
+/** How long what it folds has to be still before its picture is taken (pictures and diagrams arrive late). */
+const SETTLE_MS = 1200;
+
+/** A short fingerprint of a string: what a miniature folds, to know when its picture is out of date. */
+export function hashOf(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return `${s.length}:${(h >>> 0).toString(36)}`;
+}
+
+export function Miniature({ of, stage, version, live, shot, onShot, onSize, wordless }: {
   of: string;
-  /** Too small on screen to read: the shapes only. */
-  wordless: boolean;
   stage: RefObject<HTMLElement | null>;
-  /** Changes when what it folds changes (items added, moved, taken away): drawn again then. */
+  /** Changes when what it folds changes: drawn again then. */
   version: string;
+  /** What it folds is on the page, out of sight, to be copied; else it's drawn from `shot`. */
+  live: boolean;
+  shot?: MiniShot;
+  /** A picture, taken once what it folds has settled. */
+  onShot: (shot: MiniShot) => void;
   onSize: (w: number, h: number) => void;
+  /** At 100% and below: the shapes only, without their words. */
+  wordless: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const sized = useRef(onSize);
-  sized.current = onSize;
+  const cb = useRef({ onShot, onSize });
+  cb.current = { onShot, onSize };
+  const sized = (w: number, h: number) => {
+    setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+    cb.current.onSize(w, h);
+  };
 
+  // From its picture: nothing to watch.
+  useLayoutEffect(() => {
+    const b = box.current;
+    if (live || !b || !shot) return;
+    b.innerHTML = shot.html;
+    sized(shot.w, shot.h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, shot]);
+
+  // Live: copied from what it folds, again whenever that changes; its picture taken once it settles.
   useLayoutEffect(() => {
     const root = stage.current;
     const b = box.current;
-    if (!root || !b) return;
+    if (!live || !root || !b) return;
     const sources = () => Array.from(root.querySelectorAll<HTMLElement>(`[${MINI_OF}="${CSS.escape(of)}"]`));
     let frame = 0;
+    let settle: ReturnType<typeof setTimeout> | undefined;
     const draw = () => {
       frame = 0;
       const els = sources().flatMap((s) => Array.from(s.children) as HTMLElement[]);
@@ -63,8 +98,9 @@ export function Miniature({ of, stage, version, onSize, wordless }: {
       b.replaceChildren(world);
       const w = Math.ceil((x1 - x0) * MINI_SCALE);
       const h = Math.ceil((y1 - y0) * MINI_SCALE);
-      setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
-      sized.current(w, h);
+      sized(w, h);
+      clearTimeout(settle);
+      settle = setTimeout(() => cb.current.onShot({ html: b.innerHTML, w, h }), SETTLE_MS);
     };
     const later = () => void (frame ||= requestAnimationFrame(draw));
     draw();
@@ -75,10 +111,12 @@ export function Miniature({ of, stage, version, onSize, wordless }: {
     for (const s of sources()) for (const e of Array.from(s.children)) resized.observe(e);
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(settle);
       watch.disconnect();
       resized.disconnect();
     };
-  }, [of, stage, version]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [of, stage, version, live]);
 
   return <div ref={box} className={`mini${wordless ? " wordless" : ""}`} style={{ width: size.w, height: size.h }} aria-hidden />;
 }

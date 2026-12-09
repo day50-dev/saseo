@@ -91,6 +91,14 @@ user settles something new of this weight, add it here, in their terms, with the
     about an eighth the height and width of what it folds, with those shapes drawn in it, miniaturized. It reads
     at a glance by its shapes, like an icon, and zoomed in it can be read. It keeps the collapsed card's
     controls. (2026-12-08)
+
+    What it's for: someone has worked through a run of cards and thinks they have the idea. They don't want
+    it gone, just out of the way, so they shrink it. Later: "wait, I was wrong", and there it is, that part;
+    review it, then back to the rest. (2026-12-08)
+
+    Zoomed out it's a cartographic trick, borrowed from maps: labels hidden at small scales. At 100% and
+    below the miniature is the shapes alone and the cards inside aren't drawn at all, which is what lets
+    dozens of cards be on screen and keeps it fast. Past 100%, what's in the cards shows. (2026-12-08)
 15. **The target is substantive work.** Articles, academic papers and math papers around 10,000 words come
     first. Short stories may underperform. Monographs and theses (80,000 to 100,000 words) are built by
     composition: spell each chapter, then spell the whole from the chapters. (2026-12-07)

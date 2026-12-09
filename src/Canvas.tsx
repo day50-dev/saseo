@@ -27,7 +27,7 @@ import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts"
 import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
 import { useTapToRead } from "./Reader.tsx";
-import { MINI_OF, MINI_READABLE, MINI_SCALE, Miniature } from "./Miniature.tsx";
+import { hashOf, MINI_OF, Miniature, type MiniShot } from "./Miniature.tsx";
 import { linkTo, navigate } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 import { CallBar, canCallWith } from "./Call.tsx";
@@ -705,6 +705,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return isPending(c) ? Math.max(measured, PENDING_HEIGHT) : measured || PENDING_HEIGHT;
   };
 
+  /** How wide a card is drawn: a collapsed one is as wide as its miniature (and its controls), not as it was. */
+  const roomW = (c: CardItem) => (c.collapsed && !folded.has(c.id) ? Math.max(MINI_MIN_W, (miniSize[c.id] ?? 0) + 34) : c.w);
+
   /** How tall a card is drawn right now: for lines that meet it, not the room kept for it to grow. */
   const drawnHeight = (c: CardItem) => (miniLines.current && c.collapsed && copyHeights.current[c.id]) || heights[c.id] || cardHeight(c);
 
@@ -722,9 +725,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const slotY = (x: number, wanted: number, tall = PENDING_HEIGHT) => {
     let y = wanted;
     const column = [
-      ...cards.map((c) => ({ x: c.x, w: c.w, y: c.y, h: cardHeight(c) })),
+      // What a collapsed card encloses takes no room: only its miniature does.
+      ...cards.filter((c) => !folded.has(c.id)).map((c) => ({ x: c.x, w: roomW(c), y: c.y, h: cardHeight(c) })),
       ...images.map((i) => ({ x: i.x, w: i.w, y: i.y, h: i.h })),
-      ...notes.map((n) => ({ x: n.x, w: n.w, y: n.y, h: n.h ?? 200 })),
+      ...notes.filter((n) => !folded.has(n.id)).map((n) => ({ x: n.x, w: n.w, y: n.y, h: n.h ?? 200 })),
       ...promised.current,
     ]
       .filter((c) => c.x < x + CARD_WIDTH && x < c.x + c.w)
@@ -1539,7 +1543,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     for (const c of cards) kids.set(c.parentId, [...(kids.get(c.parentId) ?? []), c.id]);
     const below = (id: string): string[] => (kids.get(id) ?? []).flatMap((k) => [k, ...below(k)]);
     const h = new Map(cards.map((c) => [c.id, cardHeight(c)]));
-    const w = new Map(cards.map((c) => [c.id, c.w]));
+    const w = new Map(cards.map((c) => [c.id, roomW(c)]));
     // Maps don't move, but they take room as drawn: a card under one moves down past it, as under a card.
     for (const m of outlines) {
       pos.set(m.id, { x: m.x, y: m.y });
@@ -1549,7 +1553,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const stuck = new Set<string>();
     for (let pass = 0; pass < 500; pass++) {
       let fix: { id: string; dy: number } | null = null;
-      const order = [...pos.entries()].sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x);
+      // What a collapsed card encloses neither pushes nor is pushed; it moves with the card.
+      const order = [...pos.entries()].filter(([id]) => !folded.has(id)).sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x);
       outer: for (let i = 0; i < order.length; i++) {
         for (let j = i + 1; j < order.length; j++) {
           const [aId, a] = order[i];
@@ -2093,9 +2098,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const visibleRegions = regions.filter((r) => !folded.has(r.id));
   const visibleCards = cards.filter((c) => !folded.has(c.id));
 
-  // A collapsed card is an icon of what it folds (Miniature): the cards, maps and notes below it are
-  // still drawn, out of sight, and it shows them at an eighth of their size. Each folded item belongs
-  // to the outermost collapsed card over it; a collapsed image folds as before, out of view.
+  // A collapsed card is an icon of what it folds (Miniature): the cards, maps and notes below it, at an
+  // eighth of their size. Each folded item belongs to the outermost collapsed card over it; a collapsed
+  // image folds as before, out of view.
+  //
+  // It's also what lets dozens of cards be on screen: at 100% and below, the miniature is a still
+  // picture of the shapes, taken once, and what it folds isn't on the page at all. It's drawn live, out
+  // of sight, only to take that picture (again when something in it changes), or zoomed in past 100%,
+  // where what's in the cards is shown. Labels hidden when zoomed out, as on a map.
   const { miniOf, miniRoots } = useMemo(() => {
     const of = new Map<string, string>();
     const roots = new Map<string, string>();
@@ -2103,20 +2113,25 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (i.kind !== "card" || !i.collapsed || i.hidden || folded.has(i.id)) continue;
       const below = subtree(i.id).filter((id) => id !== i.id);
       for (const id of below) of.set(id, i.id);
-      // What it folds, and where: drawn again when any of it moves, comes or goes.
-      roots.set(i.id, below.map((id) => { const b = byId.get(id); return b && "x" in b ? `${id}:${b.x}:${b.y}` : id; }).join(","));
+      // What it folds, all of it: the picture is taken again when any of it changes, moves, comes or goes.
+      roots.set(i.id, hashOf([i.id, ...below].map((id) => JSON.stringify(byId.get(id) ?? id)).join("\u0000")));
     }
     return { miniOf: of, miniRoots: roots };
     // `subtree` and `byId` read `items`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, folded]);
+  const miniShots = useRef(new Map<string, MiniShot & { sig: string }>());
+  const [, setShotTaken] = useState(0);
+  /** The collapsed cards whose folded items are drawn now: zoomed in past 100%, or to take their picture. */
+  const liveMini = new Set([...miniRoots].filter(([id, sig]) => view.scale > 1 || miniShots.current.get(id)?.sig !== sig).map(([id]) => id));
   const miniCards = [
-    ...cards.filter((c) => miniRoots.has(c.id)).map((c) => ({ c, copy: true })),
-    ...cards.filter((c) => miniOf.has(c.id)).map((c) => ({ c, copy: false })),
+    ...cards.filter((c) => liveMini.has(c.id)).map((c) => ({ c, copy: true })),
+    ...cards.filter((c) => liveMini.has(miniOf.get(c.id) ?? "")).map((c) => ({ c, copy: false })),
   ];
-  /** An item folded into a collapsed card is drawn out of sight, for its miniature; anything else as itself. */
+  /** An item folded into a collapsed card is drawn out of sight while its miniature is live, else not at all; anything else as itself. */
   const inMini = (id: string, el: ReactNode) => {
     const root = miniOf.get(id) ?? (id.endsWith("~copy") ? id.slice(0, -5) : undefined);
+    if (root && !liveMini.has(root)) return null;
     return root ? <div key={`mini-${id}`} className="mini-source" {...{ [MINI_OF]: root }}>{el}</div> : <Fragment key={id}>{el}</Fragment>;
   };
   const bookmarked = cards.filter((c) => c.bookmarked);
@@ -2257,10 +2272,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   /** Maps a PDF or a video beside it (or goes to its map, made already). */
   /** Everything on the canvas as boxes, measured where it can be: the minimap's, and where new things find room. */
   const taken = [
-    ...cards.map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: c.w, h: c.collapsed ? 40 : cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
+    ...cards.filter((c) => !folded.has(c.id)).map((c) => ({ id: c.id, kind: "card" as const, x: c.x, y: c.y, w: roomW(c), h: cardHeight(c), tint: c.tint, title: c.subject ?? c.origin?.title ?? c.selection })),
     ...images.map((i) => ({ id: i.id, kind: "image" as const, x: i.x, y: i.y, w: i.w, h: i.collapsed ? 22 : i.h, title: i.pdf?.title ?? i.doc?.title ?? i.name })),
-    ...notes.map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
-    ...outlines.map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: widths[m.id] ?? m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
+    ...notes.filter((n) => !folded.has(n.id)).map((n) => ({ id: n.id, kind: "note" as const, x: n.x, y: n.y, w: n.w, h: heights[n.id] ?? n.h ?? 70, title: n.text.split("\n")[0] })),
+    ...outlines.filter((m) => !folded.has(m.id)).map((m) => ({ id: m.id, kind: "card" as const, x: m.x, y: m.y, w: widths[m.id] ?? m.w, h: heights[m.id] ?? m.h ?? 400, title: m.title })),
   ];
   useEffect(() => {
     if (!mapWhenRead) return;
@@ -2760,7 +2775,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const foldedLines = new Map<string, React.JSX.Element[]>();
   for (const c of cards) {
     const root = miniOf.get(c.id);
-    if (root) foldedLines.set(root, [...(foldedLines.get(root) ?? []), ...connectorsOf(c).map((el) => cloneElement(el, { "data-card": undefined } as Record<string, unknown>))]);
+    if (root && liveMini.has(root)) foldedLines.set(root, [...(foldedLines.get(root) ?? []), ...connectorsOf(c).map((el) => cloneElement(el, { "data-card": undefined } as Record<string, unknown>))]);
   }
   miniLines.current = false;
 
@@ -3797,9 +3812,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {[...visibleCards.map((c) => ({ c, copy: false })), ...miniCards].map(({ c, copy }) => inMini(copy ? c.id + "~copy" : c.id,
             <Card
               key={c.id}
-              card={copy ? { ...c, collapsed: false } : miniOf.has(c.id) || !miniRoots.has(c.id) ? c : { ...c, w: Math.max(MINI_MIN_W, (miniSize[c.id] ?? 0) + 34) }}
+              card={copy ? { ...c, collapsed: false } : miniOf.has(c.id) || !miniRoots.has(c.id) ? c : { ...c, w: roomW(c) }}
               copy={copy}
-              miniature={!copy && miniRoots.has(c.id) ? <Miniature of={c.id} stage={stageRef} version={miniRoots.get(c.id)!} wordless={view.scale * MINI_SCALE < MINI_READABLE} onSize={(w) => setMiniSize((all) => (all[c.id] === w ? all : { ...all, [c.id]: w }))} /> : undefined}
+              miniature={!copy && miniRoots.has(c.id) ? <Miniature
+                  of={c.id}
+                  stage={stageRef}
+                  version={miniRoots.get(c.id)!}
+                  live={liveMini.has(c.id)}
+                  shot={miniShots.current.get(c.id)}
+                  onShot={(shot) => {
+                    const sig = miniRoots.get(c.id);
+                    if (!sig) return;
+                    miniShots.current.set(c.id, { ...shot, sig });
+                    setShotTaken((n) => n + 1);
+                  }}
+                  wordless={view.scale <= 1} onSize={(w) => setMiniSize((all) => (all[c.id] === w ? all : { ...all, [c.id]: w }))} /> : undefined}
               foldedCount={c.collapsed ? cardsBelow(c.id) : 0}
               onToggleCollapse={() => toggleCollapse(c.id)}
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id)}
