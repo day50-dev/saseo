@@ -25,7 +25,7 @@ import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, 
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
 import { pdfReferences } from "./pdftext.ts";
-import { findReference } from "./findref.ts";
+import { findReference, type FoundRef, isReference } from "./findref.ts";
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
@@ -628,7 +628,14 @@ app.post("/api/canvases/:cid/regions", async (c) => {
   const card: CardItem = { kind: "card", id: newId(), parentId: region.id, x: body.card.x, y: body.card.y, w: CARD_WIDTH, stage: "reading", ...(text ? { selection: text } : {}), ...(look ? { look: true } : {}), ...(ask ? { boxQuestion: ask } : {}) };
   await store.add(region);
   await store.add(card);
-  void (ask ? askAboutBox : look ? lookAtWork : explainRegion)(store, card.id, { marked: body.marked, crop: body.crop });
+  const images = { marked: body.marked, crop: body.crop };
+  if (ask || look) void (ask ? askAboutBox : lookAtWork)(store, card.id, images);
+  // Words on a PDF page may be a reference: then the paper it cites, not an explanation.
+  else
+    void (async () => {
+      const instead = image?.kind === "image" && text ? await citedPaperInstead(store, image, region, card).catch(() => false) : false;
+      if (!instead) await explainRegion(store, card.id, images);
+    })();
   return c.json({ region, card });
 });
 
@@ -842,11 +849,43 @@ app.post("/api/canvases/:cid/cards/:id/sections", async (c) => {
   return c.json({ ok: true });
 });
 
+/** The entries of a PDF's reference list some selected words are in; else the words themselves are the entry. */
+async function referenceEntries(store: CanvasStore, img: ImageItem, text: string): Promise<{ n?: number; entry: string }[]> {
+  const doc = img.doc ? img : img.pdf?.doc ? await store.findItem(img.pdf.doc) : undefined;
+  const refs = doc?.kind === "image" && doc.doc ? await pdfReferences(doc.doc.file).catch(() => ({}) as Record<number, string>) : ({} as Record<number, string>);
+  const found = referencesSelected(text, refs).slice(0, 5);
+  return found.length ? found.map((n) => ({ n, entry: refs[n] })) : [{ entry: text.replace(/\s+/g, " ") }];
+}
+
+/**
+ * Words boxed on a PDF page that are a reference: what the reader wants is the paper it cites, not an
+ * explanation of the citation. It's found and put on the canvas where the card was, a line from the
+ * box to it; the card goes. False if they aren't a reference (explained as ever). Not found, the card
+ * says so.
+ */
+async function citedPaperInstead(store: CanvasStore, img: ImageItem, region: RegionItem, card: CardItem): Promise<boolean> {
+  if (!card.selection || !(img.pdf || img.doc)) return false;
+  if (!(await isReference({ selected: card.selection, page: img.pdf?.page, pages: img.doc?.pages }))) return false;
+  const [first] = await referenceEntries(store, img, card.selection);
+  const found = await findReference(first.entry).catch(() => ({}) as FoundRef);
+  if (!found.href) {
+    await store.update(card.id, { stage: "failed", subject: card.selection.slice(0, 120), error: "That's a reference, but the paper it cites couldn't be found on arXiv or Crossref." });
+    return true;
+  }
+  try {
+    const r = await addSource(store, found.href, { x: card.x, y: card.y });
+    const made = r.image ?? r.card;
+    if (made) await store.update(made.id, { foundBy: region.id });
+    await store.record({ type: "hide", ids: [card.id] });
+  } catch (err) {
+    await store.update(card.id, { stage: "failed", subject: found.title ?? card.selection.slice(0, 120), error: `That's a reference to “${found.title ?? "a paper"}”, but it couldn't be fetched: ${(err as Error).message}` });
+  }
+  return true;
+}
+
 // Words selected in a PDF: are they a reference, a work it cites? The decision model says (else the
 // language model); if so, the entries of the PDF's reference list they're in, each with the way to it.
 // Someone engaging with a reference wants the work it points to, not an explanation of the citation.
-const IS_REFERENCE =
-  "Are these words, selected by a reader in a PDF, part of a bibliography or reference list: a citation of another work (its authors, title, venue or year), rather than the paper's own text?";
 app.post("/api/canvases/:cid/docs/:id/selected", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
@@ -855,27 +894,9 @@ app.post("/api/canvases/:cid/docs/:id/selected", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { text?: unknown; page?: unknown };
   const text = typeof body.text === "string" ? body.text.trim().slice(0, 1500) : "";
   if (text.length < 4) return c.json({ reference: false, entries: [] });
-  const config = await loadConfig();
-  const state = { selected: text, page: Number(body.page) || img.pdf?.page || undefined, pages: img.doc?.pages };
-  let yes = false;
-  try {
-    yes = systemOneConfigured(config.systemOne)
-      ? (await decideYesNo(config.systemOne, state, IS_REFERENCE)) >= 0.5
-      : (
-          await chatJson<{ reference?: unknown }>(config.llm, [
-            { role: "system", content: `${IS_REFERENCE}\nReturn JSON only: {"reference": true or false}` },
-            { role: "user", content: JSON.stringify(state) },
-          ])
-        ).reference === true;
-  } catch {
-    return c.json({ reference: false, entries: [] }); // not known: it's explained as words, as before
-  }
+  const yes = await isReference({ selected: text, page: Number(body.page) || img.pdf?.page || undefined, pages: img.doc?.pages });
   if (!yes) return c.json({ reference: false, entries: [] });
-  // Its entries in the list, where the PDF's list could be read; else the words themselves are the entry.
-  const doc = img.doc ? img : img.pdf?.doc ? await store.findItem(img.pdf.doc) : undefined;
-  const refs = doc?.kind === "image" && doc.doc ? await pdfReferences(doc.doc.file).catch(() => ({}) as Record<number, string>) : ({} as Record<number, string>);
-  const found = referencesSelected(text, refs).slice(0, 5);
-  const entries = found.length ? found.map((n) => ({ n, entry: refs[n] })) : [{ entry: text.replace(/\s+/g, " ") }];
+  const entries = await referenceEntries(store, img, text);
   return c.json({ reference: true, entries: entries.map((e) => ({ ...e, href: referenceHref(e.entry) })) });
 });
 

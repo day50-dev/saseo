@@ -3861,10 +3861,14 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
     const p = await open("/c/pexp0001");
     try {
       await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
+      // More than ten words: a reference is never short, so a few words aren't asked about.
       await p.evaluate(() => {
-        const span = [...document.querySelectorAll(".doc-sheet .textLayer span")].find((x) => /crease by crease/.test(x.textContent ?? ""))!;
+        const spans = [...document.querySelectorAll(".doc-sheet .textLayer span")];
+        const a = spans.find((x) => /crease by crease/.test(x.textContent ?? ""))!;
+        const b = spans.find((x) => /decides the shape/.test(x.textContent ?? ""))!;
         const r = document.createRange();
-        r.selectNodeContents(span);
+        r.setStartBefore(a);
+        r.setEndAfter(b);
         window.getSelection()!.removeAllRanges();
         window.getSelection()!.addRange(r);
         document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));

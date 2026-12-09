@@ -8,7 +8,7 @@ import { referenceHref } from "../shared/paperrefs.ts";
 import { searchArxiv } from "./arxiv.ts";
 import { DATA_DIR } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
-import { chatJson } from "./llm.ts";
+import { chatJson, decideYesNo, systemOneConfigured } from "./llm.ts";
 
 export interface FoundRef {
   /** Where the work is: its arXiv page, or its DOI; none if it wasn't found. */
@@ -103,4 +103,30 @@ export async function findReference(entry: string): Promise<FoundRef> {
   const out: FoundRef = found ? { href: found.href, title: found.title, via: found.via } : {};
   await keep(entry, out);
   return out;
+}
+
+/** More words than this before a selection might be a reference. */
+export const REFERENCE_MIN_WORDS = 10;
+export const wordsIn = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+
+const IS_REFERENCE =
+  "Are these words, selected by a reader in a PDF, part of a bibliography or reference list: a citation of another work (its authors, title, venue or year), rather than the paper's own text?";
+
+/** Whether words selected in a PDF are a reference: the decision model's call (else the language model's); false if neither can say. */
+export async function isReference(state: { selected: string; page?: number; pages?: number }): Promise<boolean> {
+  // A reference is never short (authors, title, venue, year): a few words are explained, not asked about.
+  if (wordsIn(state.selected) <= REFERENCE_MIN_WORDS) return false;
+  const config = await loadConfig();
+  try {
+    return systemOneConfigured(config.systemOne)
+      ? (await decideYesNo(config.systemOne, state, IS_REFERENCE)) >= 0.5
+      : (
+          await chatJson<{ reference?: unknown }>(config.llm, [
+            { role: "system", content: `${IS_REFERENCE}\nReturn JSON only: {"reference": true or false}` },
+            { role: "user", content: JSON.stringify(state) },
+          ])
+        ).reference === true;
+  } catch {
+    return false;
+  }
 }

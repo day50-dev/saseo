@@ -161,6 +161,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   useEffect(() => {
     if (!pdfSel) return setPdfRef(null);
     const { imageId, text, at } = pdfSel;
+    // A reference is never short: a few words are only explained.
+    if (text.trim().split(/\s+/).length <= 10) return setPdfRef(null);
     let live = true;
     const t = setTimeout(() => {
       api.selectedInDoc(imageId, text, at?.page).then(
@@ -2880,8 +2882,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const foundLines = shown.flatMap((i) => {
     if (!i.foundBy || i.hidden || (i.kind !== "card" && i.kind !== "image") || folded.has(i.id)) return [];
     const by = byId.get(i.foundBy);
-    if (by?.kind !== "card" || by.hidden || folded.has(by.id)) return [];
-    const a = relBox(by.id);
+    // Found from a card, or from a box on a page (a reference whose paper was fetched).
+    if ((by?.kind !== "card" && by?.kind !== "region") || by.hidden || folded.has(by.id)) return [];
+    const a = by.kind === "region" ? regionWorld(by) : relBox(by.id);
     const b = relBox(i.id);
     if (!a || !b) return [];
     const right = b.x >= a.x + a.w / 2;
