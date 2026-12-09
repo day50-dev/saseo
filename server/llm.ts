@@ -202,11 +202,24 @@ const ANSWER_TOOL = {
   type: "function",
   function: {
     name: "answer",
-    description: "Give your whole answer here: the JSON object the instructions describe, and nothing else.",
+    description:
+      "Give your whole answer here. The arguments ARE the JSON object the instructions describe: its keys at the top level, exactly as described, not wrapped in another key.",
     parameters: { type: "object", additionalProperties: true },
   },
 };
 const noToolMode = new Set<string>();
+
+/**
+ * A model filling answer() sometimes puts its whole answer under one made-up key ({"object": {…}},
+ * {"answer": {…}}): unwrapped, so what was asked for is at the top. A real one-field answer is kept.
+ */
+const WRAPPERS = new Set(["object", "answer", "json", "result", "response", "data", "output", "arguments", "parameters"]);
+function unwrapped<T>(v: T): T {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return v;
+  const keys = Object.keys(v);
+  const only = keys.length === 1 ? (v as Record<string, unknown>)[keys[0]] : undefined;
+  return keys.length === 1 && WRAPPERS.has(keys[0].toLowerCase()) && only && typeof only === "object" && !Array.isArray(only) ? (only as T) : v;
+}
 
 async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number, thinking?: number) => void, json: boolean, watch: AbortSignal): Promise<string> {
   const toolMode = json && !noToolMode.has(ep.baseUrl);
@@ -381,7 +394,7 @@ export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: 
     if (start < 0 || end <= start) problem = "There was no JSON object in it.";
     else {
       try {
-        return parseLenient<T>(text.slice(start, end + 1));
+        return unwrapped(parseLenient<T>(text.slice(start, end + 1)));
       } catch (err) {
         problem = `It wasn't valid JSON: ${err instanceof Error ? err.message : err}.`;
         console.warn("malformed JSON from the LLM:", problem, "\n", text.slice(start, end + 1));

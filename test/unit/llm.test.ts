@@ -103,6 +103,13 @@ describe("talking to the model", () => {
     assert.deepEqual(body.tool_choice, { type: "function", function: { name: "answer" } }, "asked to answer by calling answer()");
   });
 
+  test("an answer wrapped in a made-up key is unwrapped; a real one-field answer isn't", async () => {
+    llm.on(/wrapped please/, '{"object": {"color": "blue", "n": 7}}', 1);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "wrapped please" }]), { color: "blue", n: 7 });
+    llm.on(/one field please/, '{"sections": {"a": 1}}', 1);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "one field please" }]), { sections: { a: 1 } });
+  });
+
   test("an answer given through answer() is the answer: talk beside it is left out", async () => {
     const sse = createServer((_req, res) => {
       res.writeHead(200, { "content-type": "text/event-stream" });
