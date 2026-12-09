@@ -137,6 +137,8 @@ export function canvasApi(cid: string) {
     noteHistory: (id: string) => fetch(`${base}/notes/${id}/history`).then((r) => json<NoteHistory>(r)),
 
     /** Hides items and whatever depends on them; returns everything that was hidden. */
+    /** Moves these (and what hangs off them) to a new canvas, linked both ways. */
+    moveOut: (ids: string[]) => post(`${base}/move-out`, { ids }).then((r) => json<{ canvas: CanvasSummary; link: NoteItem; ids: string[] }>(r)),
     hide: (ids: string[]) => post(`${base}/hide`, { ids }).then((r) => json<{ ids: string[] }>(r)),
 
     bookmark: (id: string, on: boolean) => post(`${base}/cards/${id}/bookmark`, { on }).then((r) => json<{ ok: true }>(r)),

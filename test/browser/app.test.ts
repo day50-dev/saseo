@@ -14,7 +14,7 @@ import { explained, objectCard, seed } from "../helpers/seed.ts";
 import { konigsberg, logistic, quadratic } from "../helpers/playgrounds.ts";
 import { makeParagraphPdf } from "../helpers/pdf.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
-import type { CanvasState, CardItem, ImageItem, InkItem, OutlineItem, RegionItem } from "../../shared/canvas.ts";
+import type { CanvasState, CardItem, ImageItem, InkItem, NoteItem, OutlineItem, RegionItem } from "../../shared/canvas.ts";
 
 const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
 const llm = await fakeLlm();
@@ -86,6 +86,15 @@ before(async () => {
     },
     { id: "grph0001", name: "Graph", items: [objectCard("g", { type: "graph", title: "A tree", directed: true, nodes: [{ id: "r", label: "root" }, { id: "a", label: "left" }, { id: "b", label: "right" }], edges: [{ from: "r", to: "a" }, { from: "r", to: "b" }] })] },
     { id: "map00001", name: "Map", items: [objectCard("m", { type: "map", title: "Lagrange", route: true, places: [{ name: "Turin", lat: 45.07, lon: 7.69, note: "born" }, { name: "Berlin", lat: 52.52, lon: 13.4 }, { name: "Paris", lat: 48.86, lon: 2.35, approximate: true }] })] },
+    {
+      id: "mout0001",
+      name: "Many papers",
+      items: [
+        explained("mo1", "Squeezed light", 0, 0),
+        explained("mo2", "Homodyne detection", 900, 0, { parentId: "mo1", selection: "homodyne" }),
+        explained("mo3", "Something else entirely", 0, 1600),
+      ],
+    },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
@@ -3794,6 +3803,51 @@ describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
     } finally {
       await p.context().close();
     }
+  });
+});
+
+describe("F-CANVAS-LINK: moved to a new canvas, linked both ways", () => {
+  test("Arrange moves a card and what hangs off it; a link is left, the new canvas links back; undo brings them home", async () => {
+    const p = await open("/c/mout0001", 1400, 900);
+    try {
+      await p.locator(cardSel("mo1")).waitFor();
+      await p.locator(`${cardSel("mo1")} > .card-head`).click({ position: { x: 300, y: 12 } });
+      await p.getByRole("button", { name: "Arrange" }).click();
+      await p.getByRole("menuitem", { name: "Move to a new canvas" }).click();
+      const link = p.locator(".canvas-link");
+      await link.waitFor({ timeout: 8000 });
+      await until(async () => (await p.locator(cardSel("mo1")).count()) === 0 && (await p.locator(cardSel("mo2")).count()) === 0, 5000, "the card and its child gone from here");
+      assert.equal(await p.locator(cardSel("mo3")).count(), 1, "what didn't hang off it stays");
+      assert.match(await link.innerText(), /Moved to[\s\S]*Squeezed light/i);
+      // Undo brings them back and takes the link away; redo moves them again.
+      await p.mouse.click(1200, 820);
+      await p.keyboard.press("Control+z");
+      await p.locator(cardSel("mo2")).waitFor({ timeout: 5000 });
+      await until(async () => (await p.locator(".canvas-link").count()) === 0, 5000, "the link gone on undo");
+      await p.keyboard.press("Control+Shift+z");
+      await link.waitFor({ timeout: 5000 });
+      await until(async () => (await p.locator(cardSel("mo1")).count()) === 0, 5000, "moved again on redo");
+      const href = (await link.locator("a.canvas-link-name").getAttribute("href"))!;
+      assert.match(href, /^\/c\/[\w-]+$/);
+      // Followed: the new canvas has them, and a link back.
+      await link.locator("a.canvas-link-name").click();
+      await p.waitForURL(new RegExp(`${href}$`));
+      await p.locator(cardSel("mo1")).waitFor({ timeout: 8000 });
+      assert.equal(await p.locator(cardSel("mo2")).count(), 1);
+      const back = p.locator(".canvas-link.back");
+      await back.waitFor();
+      assert.match(await back.innerText(), /Came from[\s\S]*Many papers/i);
+      if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/canvas-link.png` });
+      await back.locator("a.canvas-link-name").click();
+      await p.waitForURL(/\/c\/mout0001$/);
+      await p.locator(".canvas-link").waitFor();
+    } finally {
+      await p.context().close();
+    }
+    // Kept: the link, and what moved hidden here (not deleted).
+    const items = await state("mout0001");
+    assert.ok(items.some((i) => i.kind === "note" && (i as NoteItem).link && !i.hidden), "the link is kept on the canvas");
+    assert.ok(items.filter((i) => i.id === "mo1" || i.id === "mo2").every((i) => i.hidden));
   });
 });
 

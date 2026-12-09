@@ -1995,6 +1995,43 @@ app.post("/api/canvases/:cid/hide", async (c) => {
   return c.json({ ids: hidden });
 });
 
+// Moves what's picked (with everything that hangs off it) to a new canvas, linked both ways: a link
+// left where it was, and on the new canvas a link back. One paper, or one line of thought, gets a
+// canvas of its own without losing the way between them.
+app.post("/api/canvases/:cid/move-out", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const body = (await c.req.json().catch(() => ({}))) as { ids?: unknown };
+  const asked = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string") : [];
+  const ids = await store.withDependents(asked);
+  const state = await store.getState();
+  const moving = state.items.filter((i) => ids.includes(i.id) && !i.hidden);
+  if (!moving.length) return c.json({ error: "nothing to move" }, 400);
+  const placed = moving.filter((i): i is typeof i & { x: number; y: number } => "x" in i && typeof i.x === "number" && typeof i.y === "number");
+  const x0 = Math.min(...placed.map((i) => i.x));
+  const y0 = Math.min(...placed.map((i) => i.y));
+  const from = (await getCanvasInfo(store.id))!;
+  const user = c.get("user");
+  const info = await createCanvas((nameFromItems(moving) || `From ${from.name}`).slice(0, 120), AUTH_ON ? user.id : undefined);
+  const there = await canvasStore(info.id);
+  if (!there) return c.json({ error: "couldn't make the new canvas" }, 500);
+  const at = new Date().toISOString();
+  const link = (canvas: string, text: string, x: number, y: number, back?: true): NoteItem => ({
+    kind: "note", id: newId(), text, by: "you", ...(AUTH_ON ? { author: { id: user.id, name: nameOn(from, user) } } : {}), at, x, y, w: 320,
+    context: { via: "canvas", seq: 0 }, link: { canvas, ...(back ? { back } : {}) },
+  });
+  // On the new canvas: the way back at the top left, what was moved under it, as it was laid out.
+  const dx = 80 - x0;
+  const dy = 200 - y0;
+  await there.add(link(store.id, from.name, 80, 60, true));
+  for (const i of moving) await there.add("x" in i && typeof i.x === "number" ? ({ ...i, x: i.x + dx, y: (i as { y: number }).y + dy } as typeof i) : i);
+  // Here: they're gone, and a link to them is where they were.
+  await store.record({ type: "hide", ids: moving.map((i) => i.id) });
+  const here = link(info.id, info.name, x0, y0);
+  await store.add(here);
+  return c.json({ canvas: info, link: here, ids: moving.map((i) => i.id) });
+});
+
 app.post("/api/canvases/:cid/show", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);

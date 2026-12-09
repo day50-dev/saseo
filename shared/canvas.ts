@@ -145,6 +145,12 @@ export interface NoteItem extends ItemState {
   was?: { text: string; at: string; by: "you" | "librarian" }[];
   /** Who last reworded it, and when (absent until it's reworded). */
   edited?: { at: string; by: "you" | "librarian" };
+  /**
+   * A link to another canvas, like a web page's, with a way back: left where things were moved to a new
+   * canvas, and on that canvas, back to where they came from (back). Its text is the other canvas's name
+   * when it was made; it's shown with the name it has now.
+   */
+  link?: { canvas: string; back?: true };
 }
 
 export type NoteVia = "canvas" | "call" | "chat" | "email";

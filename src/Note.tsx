@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { NoteItem } from "../shared/canvas.ts";
 import type { NoteHistory } from "./canvasApi.ts";
 import { useMe } from "./session.ts";
+import { canvasesApi } from "./canvasApi.ts";
+import { linkTo } from "./router.ts";
 
 const VIA = { canvas: "on the canvas", call: "on a call", chat: "in a card's conversation", email: "by email" } as const;
 
@@ -90,6 +92,7 @@ export function Note(props: {
   };
 
   const edits = note.was?.length ?? 0;
+  if (note.link) return <CanvasLinkCard {...props} innerRef={ref} />;
   return (
     <div
       ref={ref}
@@ -243,6 +246,69 @@ export function Note(props: {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The canvases' names now, fetched once a while: a link shows the name its canvas has now. */
+let names: Promise<Map<string, string>> | null = null;
+let namesAt = 0;
+function canvasNames(): Promise<Map<string, string>> {
+  if (!names || Date.now() - namesAt > 30_000) {
+    namesAt = Date.now();
+    names = canvasesApi.list().then(
+      (l) => new Map(l.filter((c) => !c.trashedAt).map((c) => [c.id, c.name])),
+      () => new Map(),
+    );
+  }
+  return names;
+}
+
+/**
+ * A link to another canvas, like a web page's: where things were moved to a new canvas, and on that
+ * canvas the way back (a backlink, which the web doesn't have). It's a card to grab and move; its name
+ * is the way there.
+ */
+function CanvasLinkCard(props: Parameters<typeof Note>[0] & { innerRef: React.RefObject<HTMLDivElement | null> }) {
+  const { note } = props;
+  const link = note.link!;
+  const [name, setName] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    canvasNames().then((m) => live && setName(m.get(link.canvas) ?? null));
+    return () => {
+      live = false;
+    };
+  }, [link.canvas]);
+  const gone = name === null;
+  return (
+    <div
+      ref={props.innerRef}
+      data-note-id={note.id}
+      className={`canvas-link${link.back ? " back" : ""} ${props.selected ? "selected" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""}`}
+      style={{ left: note.x, top: note.y, width: note.w, zIndex: props.moving ? 100000 : props.z }}
+      onPointerEnter={() => props.onHover(true)}
+      onPointerLeave={() => props.onHover(false)}
+      onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest("button, a")) return;
+        props.onGrab(e);
+      }}
+    >
+      <span className="canvas-link-kind">
+        <i className={`bi ${link.back ? "bi-arrow-left" : "bi-box-arrow-up-right"}`} aria-hidden /> {link.back ? "Came from" : "Moved to"}
+      </span>
+      {gone ? (
+        <span className="canvas-link-name muted" title="That canvas was deleted or put in the trash">
+          {note.text} (gone)
+        </span>
+      ) : (
+        <a className="canvas-link-name" {...linkTo(`/c/${link.canvas}`)} title={`Go to ${name ?? note.text}`}>
+          {name ?? note.text}
+        </a>
+      )}
+      <button type="button" className="note-btn canvas-link-x" title="Remove this link (Undo brings it back)" onClick={props.onRemove}>
+        ×
+      </button>
     </div>
   );
 }

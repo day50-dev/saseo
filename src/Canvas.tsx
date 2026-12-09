@@ -527,6 +527,30 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     pushStep({ label: "take away", undo: () => api.restoreExt(cardId, taken), redo: () => api.unextend(cardId, extId) });
   };
 
+  /** What's selected (and what hangs off it) to a canvas of its own: a link left here, and one back there. */
+  const moveOut = async () => {
+    const ids = picked.size > 0 ? [...picked] : selected ? [selected] : [];
+    if (!ids.length) return;
+    try {
+      const r = await api.moveOut(ids);
+      pushStep({
+        label: `move to “${r.canvas.name}”`,
+        undo: async () => {
+          await api.show(r.ids);
+          await api.hide([r.link.id]);
+        },
+        redo: async () => {
+          await api.hide(r.ids);
+          await api.show([r.link.id]);
+        },
+      });
+      setSelected(r.link.id);
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't move that to a new canvas: ${e}`);
+    }
+  };
+
   const remove = async (id: string, label: string) => {
     try {
       const { ids } = await api.hide([id]);
@@ -3059,8 +3083,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <MenuIcon name="untangle" />
                   <span>Untangle overlapping cards</span>
                 </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-item move-out"
+                  disabled={!selected && picked.size === 0}
+                  title="Move what's selected, with everything that hangs off it, to a canvas of its own, with links between the two"
+                  onClick={() => (void moveOut(), close())}
+                >
+                  <i className="bi bi-box-arrow-up-right" aria-hidden />
+                  <span>Move to a new canvas</span>
+                </button>
                 <hr />
-                {!selected && <p className="muted small">Select a card or an image's grip to move it in front or behind.</p>}
+                {!selected && <p className="muted small">Select a card or an image's grip to move it in front or behind, or to a new canvas.</p>}
                 {(
                   [
                     ["front", "Bring to front", "Ctrl+Shift+]"],

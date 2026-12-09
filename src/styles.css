@@ -1825,6 +1825,17 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .profile-name label { display: flex; flex-direction: column; gap: 4px; margin-top: 0; } /* level with the picture beside it */
 .profile-name input { min-width: 220px; }
 .profile-note { color: var(--ok, inherit); }
+/* A link to another canvas: a card to move, its name the way there; a link back says where it came from. */
+.canvas-link {
+  position: absolute; display: flex; flex-direction: column; gap: 4px; padding: 12px 36px 12px 14px; cursor: grab;
+  background: var(--card); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.canvas-link.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.canvas-link.moving { opacity: 0.85; }
+.canvas-link-kind { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.canvas-link-name { font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.canvas-link-x { position: absolute; top: 8px; right: 8px; }
 .profile-connections, .profile-deleting { list-style: none; padding: 0; margin: 0; }
 /* What Saseo assumes about you: each assumption, what it rests on under it, and whether it's right. */
 .about-you-list { list-style: none; padding: 0; margin: 0; }

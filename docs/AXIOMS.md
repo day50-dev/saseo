@@ -128,3 +128,7 @@ and don't explain them back as if new.
     not the goal; showing the content is. (2026-12-06)
 17. **Stop when told, and back up when asked "what is my objective".** Re-derive the goal from the user's words,
     not from the momentum of the work in progress. (2026-12-06)
+18. **Canvases link to each other, like web pages, with backlinks.** What's on a canvas can be moved to a new
+    canvas of its own (Arrange, "Move to a new canvas"); a link is left where it was, and unlike the web the new
+    canvas has a link card back to where it came from. It's how someone fully explores many papers, each with
+    its own complex analysis, without losing the way between them. They're called links. (2026-12-09)
