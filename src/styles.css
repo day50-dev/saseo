@@ -2174,6 +2174,12 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* At an eighth of the size, lines and edges are drawn thicker, so they still read as lines. */
 .mini-world .connector, .mini-source .connector { stroke-width: 12; opacity: 0.8; }
 .mini-world .card-item, .mini-source .card-item { border-width: 6px; }
+/* Zoomed out, an icon's boxes stand off its background in either theme: a touch of the text colour in
+   each (lighter in dark, a shade darker in light), and a clear edge. Tinted ones keep their tint. */
+.mini-world > :not([data-tint]):not(svg):not(.mini-lines):not(.mini-media) {
+  background: color-mix(in srgb, var(--text) 14%, var(--card));
+  border-color: color-mix(in srgb, var(--text) 35%, var(--card));
+}
 /* A collapsed card's title stays on one row, cut short if it's long; the whole title is its tooltip. */
 .card-item.has-mini .card-head h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .card-item.has-mini .card-head-main { min-width: 0; }
