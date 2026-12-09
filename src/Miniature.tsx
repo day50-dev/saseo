@@ -5,8 +5,8 @@
 // each folded item an empty rectangle of its size, the lines between them, a picture as one small image.
 // Nothing inside a card is drawn, and what it folds isn't on the page at all: labels hidden at small
 // scales, as on a map. To measure those boxes, or zoomed in past 100% where what's in the cards is shown,
-// the folded items are drawn live out of sight (`.mini-source`); zoomed in, the miniature is a full copy of
-// them, again whenever they change.
+// the folded items are drawn live out of sight (`.mini-source`); zoomed in, they're brought into sight,
+// scaled into the rectangle, themselves and not a copy: words to select, buttons and links that work.
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 export const MINI_SCALE = 1 / 8;
@@ -32,37 +32,6 @@ export function hashOf(s: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
   return `${s.length}:${(h >>> 0).toString(36)}`;
-}
-
-/**
- * What a copy can't carry: a drawn canvas (a PDF's page) copies blank, so it becomes a picture of itself,
- * at about the size it's shown; a player (a video, a camera) would load again, so it becomes a dark frame.
- */
-function stillMedia(from: HTMLElement, to: HTMLElement) {
-  const drawn = Array.from(from.querySelectorAll("canvas"));
-  Array.from(to.querySelectorAll("canvas")).forEach((c, i) => {
-    const src = drawn[i];
-    const img = document.createElement("img");
-    img.style.cssText = c.style.cssText;
-    img.className = c.className;
-    img.alt = "";
-    const still = src && stillOf(src);
-    if (still) {
-      img.src = still;
-      img.style.width ||= `${src.clientWidth}px`;
-      img.style.height ||= `${src.clientHeight}px`;
-    }
-    c.replaceWith(img);
-  });
-  for (const m of Array.from(to.querySelectorAll("iframe, video"))) {
-    const frame = document.createElement("div");
-    frame.className = "mini-media";
-    frame.style.cssText = (m as HTMLElement).style.cssText;
-    frame.style.position = "relative";
-    frame.style.width ||= "100%";
-    frame.style.height ||= "100%";
-    m.replaceWith(frame);
-  }
 }
 
 /** Where an item says what it is: a card's title, a diagram's title, an image's name. */
@@ -129,7 +98,7 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
   stage: RefObject<HTMLElement | null>;
   /** Changes when what it folds changes: drawn again then. */
   version: string;
-  /** What it folds is on the page, out of sight, to be copied; else it's drawn from `shot`. */
+  /** What it folds is on the page, to be measured (and, zoomed in, shown); else it's drawn from `shot`. */
   live: boolean;
   shot?: MiniShot;
   /** A picture, taken once what it folds has settled. */
@@ -158,7 +127,7 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, shot]);
 
-  // Live: copied from what it folds, again whenever that changes; its picture taken once it settles.
+  // Live: measured from what it folds, again whenever that changes; its picture taken once it settles.
   useLayoutEffect(() => {
     const root = stage.current;
     const b = box.current;
@@ -190,13 +159,20 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
       // Its picture is always the boxes: it's what's shown zoomed out.
       const boxes = worldOf(boxesOf(els));
       if (wordless) b.replaceChildren(boxes);
-      else
-        b.replaceChildren(worldOf(els.map((e) => {
-          const c = e.cloneNode(true) as HTMLElement;
-          for (const n of [c, ...Array.from(c.querySelectorAll<HTMLElement>(LOOKUPS.map((a) => `[${a}]`).join(",")))]) for (const a of LOOKUPS) n.removeAttribute(a);
-          stillMedia(e, c);
-          return c;
-        })));
+      else {
+        // Zoomed in: the folded items themselves, scaled into the rectangle, to read and work in.
+        b.replaceChildren();
+        const at = b.getBoundingClientRect();
+        const ref = sources()[0]?.parentElement ?? null; // the canvas's world, where the items are placed
+        const k = b.offsetWidth ? at.width / b.offsetWidth : 1; // the canvas's zoom, on screen
+        const from = ref?.getBoundingClientRect() ?? at;
+        const owner = b.closest<HTMLElement>(".card-item, .image-mini");
+        const z = (Number(owner?.style.zIndex) || 0) + 1;
+        const place =
+          `display: block; position: absolute; left: 0px; top: 0px; width: 0px; height: 0px; transform-origin: 0px 0px; visibility: visible; pointer-events: auto; z-index: ${z}; ` +
+          `transform: translate(${(at.left - from.left) / k}px, ${(at.top - from.top) / k}px) scale(${MINI_SCALE}) translate(${-x0}px, ${-y0}px);`;
+        for (const src of sources()) if (src.style.cssText !== place) src.style.cssText = place;
+      }
       const w = Math.ceil((x1 - x0) * MINI_SCALE);
       const h = Math.ceil((y1 - y0) * MINI_SCALE);
       sized(w, h);
@@ -207,12 +183,17 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
     draw();
     const watch = new MutationObserver(later);
     for (const s of sources()) watch.observe(s, { childList: true, subtree: true, characterData: true, attributes: true });
+    // The rectangle moving (its card dragged, the canvas rearranged) takes what's shown in it along.
+    const owner = b.closest<HTMLElement>(".card-item, .image-mini");
+    if (owner && !wordless) watch.observe(owner, { attributes: true, attributeFilter: ["style"] });
     // Pictures and fonts arriving change sizes without changing the page's structure.
     const resized = new ResizeObserver(later);
     for (const s of sources()) for (const e of Array.from(s.children)) resized.observe(e);
+    if (owner && !wordless) resized.observe(owner);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(settle);
+      for (const src of sources()) src.removeAttribute("style"); // out of sight again
       watch.disconnect();
       resized.disconnect();
     };

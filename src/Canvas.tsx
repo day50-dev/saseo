@@ -683,6 +683,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     [view],
   );
 
+  /** Where on the canvas a point on a card is: inside a collapsed card's miniature, where it is in the card itself. */
+  const cardWorldY = (id: string, clientY: number) => {
+    const el = miniOf.has(id) ? stageRef.current?.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`) : null;
+    const r = el?.getBoundingClientRect();
+    return el && r?.height ? el.offsetTop + ((clientY - r.top) * el.offsetHeight) / r.height : toWorld(0, clientY).y;
+  };
+
   /** A drawn diagram's picture on the canvas, in canvas coordinates, measured where it's laid out in its card. */
   const diagramWorld = (cardId: string): (Rect & { el: HTMLImageElement }) | null => {
     const el = diagramEl(cardId);
@@ -1394,6 +1401,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const startMove = (rootId: string, e: React.PointerEvent) => {
     if (panning || e.button !== 0) return;
     e.stopPropagation();
+    // Inside a collapsed card's miniature things are read and worked in, not moved: that's the collapsed card.
+    if (miniOf.has(rootId)) return;
     e.preventDefault();
     // One of several picked (a shift-drag box): they all move together, each with what hangs off it.
     const group = picked.has(rootId) && picked.size > 1;
@@ -3903,7 +3912,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id)}
               onHover={(on) => setHover(on ? c.id : null)}
               onHeight={(h) => (copy ? (copyHeights.current[c.id] = h) : setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h })))}
-              onDescend={(text, context, clientY, piece) => descend(c, text, context, toWorld(0, clientY).y, piece)}
+              onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}
               onRetry={() => retry(c)}
               onAnswer={(text) => answer(c, text)}
               onFocus={follow}

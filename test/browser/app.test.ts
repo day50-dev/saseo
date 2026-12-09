@@ -1480,9 +1480,20 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       try {
         const big = zoomed.locator(`${cardSel("mi1")} .mini`);
         await big.waitFor({ timeout: 8000 });
-        await until(async () => (await big.locator(".card-item h3").count()) > 0, 5000, "what's in the cards is shown");
-        await until(async () => (await zoomed.locator(cardSel("mi2")).count()) === 1, 5000, "live again");
-        assert.equal(await zoomed.locator(cardSel("mi2")).isVisible(), false);
+        // The folded cards themselves, scaled into the rectangle, to work in: not a copy.
+        const inner = zoomed.locator(cardSel("mi2"));
+        await until(async () => (await inner.count()) === 1 && (await inner.isVisible()), 5000, "the folded card shown in the rectangle");
+        await until(async () => {
+          const [f, i] = await Promise.all([big.boundingBox(), inner.boundingBox()]);
+          return !!f && !!i && i.x >= f.x - 2 && i.y >= f.y - 2 && i.x + i.width <= f.x + f.width + 2 && i.y + i.height <= f.y + f.height + 2;
+        }, 5000, "inside the rectangle");
+        if (shots) await zoomed.screenshot({ path: `${shots}/mini-zoomed.png` });
+        // It's the real card: what's under the pointer is it.
+        const hit = await inner.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("[data-card-id]")?.getAttribute("data-card-id");
+        });
+        assert.equal(hit, "mi2");
       } finally {
         await zoomed.context().close();
       }

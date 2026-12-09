@@ -2135,11 +2135,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   border-radius: 4px; background: var(--bg);
 }
 .mini-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.mini-world .port, .mini-world .resize-handle { display: none; }
+.mini-world .port, .mini-world .resize-handle, .mini-source .port, .mini-source .resize-handle { display: none; }
 .mini-lines { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; }
 /* At an eighth of the size, lines and edges are drawn thicker, so they still read as lines. */
-.mini-world .connector { stroke-width: 12; opacity: 0.8; }
-.mini-world .card-item { border-width: 6px; }
+.mini-world .connector, .mini-source .connector { stroke-width: 12; opacity: 0.8; }
+.mini-world .card-item, .mini-source .card-item { border-width: 6px; }
 /* A collapsed card's title stays on one row, cut short if it's long; the whole title is its tooltip. */
 .card-item.has-mini .card-head h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .card-item.has-mini .card-head-main { min-width: 0; }

@@ -99,6 +99,9 @@ user settles something new of this weight, add it here, in their terms, with the
     Zoomed out it's a cartographic trick, borrowed from maps: labels hidden at small scales. At 100% and
     below the miniature is the shapes alone and the cards inside aren't drawn at all, which is what lets
     dozens of cards be on screen and keeps it fast. Past 100%, what's in the cards shows. (2026-12-08)
+
+    Zoomed in, it can be worked in, not only read: what's shown there is the cards themselves, small, not a
+    picture of them. (2026-12-09)
 15. **The target is substantive work.** Articles, academic papers and math papers around 10,000 words come
     first. Short stories may underperform. Monographs and theses (80,000 to 100,000 words) are built by
     composition: spell each chapter, then spell the whole from the chapters. (2026-12-07)
