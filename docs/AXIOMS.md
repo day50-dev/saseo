@@ -132,3 +132,6 @@ and don't explain them back as if new.
     canvas of its own (Arrange, "Move to a new canvas"); a link is left where it was, and unlike the web the new
     canvas has a link card back to where it came from. It's how someone fully explores many papers, each with
     its own complex analysis, without losing the way between them. They're called links. (2026-12-09)
+19. **Nothing new opens on top of other things.** Anything Saseo puts on the canvas (a paper read here, a link, a
+    PDF and its reading, a card) goes where it covers nothing: where it was asked for if that's clear, else the
+    nearest clear room. This is basic, never an edge case to be told about. (2026-12-09)
