@@ -6,7 +6,7 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { useLongWorkNotices } from "./notify.ts";
-import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
@@ -27,6 +27,7 @@ import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts"
 import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
 import { useTapToRead } from "./Reader.tsx";
+import { MINI_OF, Miniature } from "./Miniature.tsx";
 import { linkTo, navigate } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 import { CallBar, canCallWith } from "./Call.tsx";
@@ -39,6 +40,8 @@ interface View {
   scale: number;
 }
 
+/** A collapsed card is never narrower than its controls and title need. */
+const MINI_MIN_W = 220;
 const GAP = 64; // horizontal gap between a source and its explanations
 const STACK_GAP = 24; // vertical gap between cards in one column
 const GRIP = 30; // screen pixels above an image taken by its grip
@@ -242,6 +245,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [heights, setHeights] = useState<Record<string, number>>({});
   /** Maps' widths as drawn: a paper's map grows wider as it's opened. */
   const [widths, setWidths] = useState<Record<string, number>>({});
+  /** While drawing a collapsed card's lines for its miniature: it's drawn there expanded, as tall as its copy. */
+  const miniLines = useRef(false);
+  const copyHeights = useRef<Record<string, number>>({});
+  /** Each collapsed card's miniature's width, for the card to fit around it. */
+  const [miniSize, setMiniSize] = useState<Record<string, number>>({});
   // A note being written, not yet saved: where it goes and what it's about.
   const [noteDraft, setNoteDraft] = useState<{ x: number; y: number; on?: { id: string } } | null>(null);
   const startNoteRef = useRef<() => void>(() => {});
@@ -695,7 +703,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** How tall a card is drawn right now: for lines that meet it, not the room kept for it to grow. */
-  const drawnHeight = (c: CardItem) => heights[c.id] || cardHeight(c);
+  const drawnHeight = (c: CardItem) => (miniLines.current && c.collapsed && copyHeights.current[c.id]) || heights[c.id] || cardHeight(c);
 
   /**
    * First free y at or below `wanted` for a new card at x. The new card is assumed to be as tall
@@ -2081,6 +2089,33 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   }, [items]);
   const visibleRegions = regions.filter((r) => !folded.has(r.id));
   const visibleCards = cards.filter((c) => !folded.has(c.id));
+
+  // A collapsed card is an icon of what it folds (Miniature): the cards, maps and notes below it are
+  // still drawn, out of sight, and it shows them at an eighth of their size. Each folded item belongs
+  // to the outermost collapsed card over it; a collapsed image folds as before, out of view.
+  const { miniOf, miniRoots } = useMemo(() => {
+    const of = new Map<string, string>();
+    const roots = new Map<string, string>();
+    for (const i of items) {
+      if (i.kind !== "card" || !i.collapsed || i.hidden || folded.has(i.id)) continue;
+      const below = subtree(i.id).filter((id) => id !== i.id);
+      for (const id of below) of.set(id, i.id);
+      // What it folds, and where: drawn again when any of it moves, comes or goes.
+      roots.set(i.id, below.map((id) => { const b = byId.get(id); return b && "x" in b ? `${id}:${b.x}:${b.y}` : id; }).join(","));
+    }
+    return { miniOf: of, miniRoots: roots };
+    // `subtree` and `byId` read `items`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, folded]);
+  const miniCards = [
+    ...cards.filter((c) => miniRoots.has(c.id)).map((c) => ({ c, copy: true })),
+    ...cards.filter((c) => miniOf.has(c.id)).map((c) => ({ c, copy: false })),
+  ];
+  /** An item folded into a collapsed card is drawn out of sight, for its miniature; anything else as itself. */
+  const inMini = (id: string, el: ReactNode) => {
+    const root = miniOf.get(id) ?? (id.endsWith("~copy") ? id.slice(0, -5) : undefined);
+    return root ? <div key={`mini-${id}`} className="mini-source" {...{ [MINI_OF]: root }}>{el}</div> : <Fragment key={id}>{el}</Fragment>;
+  };
   const bookmarked = cards.filter((c) => c.bookmarked);
   const cardsBelow = (id: string) => subtree(id).filter((d) => d !== id && byId.get(d)?.kind === "card").length;
 
@@ -2495,7 +2530,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const busGrabs: React.JSX.Element[] = [];
   // Drawn over the cards: where on its source each card came from, zoomed out.
   const sourceSpots: React.JSX.Element[] = [];
-  const connectors = visibleCards.flatMap((c) => {
+  const connectorsOf = (c: CardItem): React.JSX.Element[] => {
     // A relation joins the two things it relates to its card with semshapes connectors: straight
     // runs, 45° bends, heads. What was asked (its kind) picks the shape: a Y-connector for "related",
     // a line into each column for "different" and "disagree" (a bar for opposing), a path through
@@ -2599,7 +2634,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (c.branch) {
       const frame = byId.get(c.parentId);
       if (frame?.kind !== "card") return [];
-      const row = visibleCards.filter((m) => m.parentId === frame.id && (m.branch === "method" || m.branch === "part")).sort((a, b) => a.x - b.x);
+      const row = (miniOf.has(c.id) ? cards.filter((m) => miniOf.get(m.id) === miniOf.get(c.id)) : visibleCards).filter((m) => m.parentId === frame.id && (m.branch === "method" || m.branch === "part")).sort((a, b) => a.x - b.x);
       const lit = hover === frame.id || row.some((m) => hover === m.id) || hover === c.id;
       const cls = `connector survey-line${lit ? " lit" : ""}`;
       const hcls = `survey-head${lit ? " lit" : ""}`;
@@ -2626,6 +2661,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         // Over it, unseen strips to grab (lines outside the connectors' box can't be pointed at):
         // dragging the bus up or down moves the row with it.
         const grab = (key: string, left: number, top: number, w: number, h: number) =>
+          !miniLines.current &&
           busGrabs.push(
             <div
               key={key}
@@ -2713,7 +2749,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
     // Which card a line leads to, for tests and for recordings that reveal a card with its line.
     return [<path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />];
-  });
+  };
+  const connectors = visibleCards.flatMap(connectorsOf);
+  // The lines among what a collapsed card folds, drawn with it, out of sight, for its miniature: the
+  // collapsed card drawn as its expanded copy is, and nothing for the page to find by.
+  miniLines.current = true;
+  const foldedLines = new Map<string, React.JSX.Element[]>();
+  for (const c of cards) {
+    const root = miniOf.get(c.id);
+    if (root) foldedLines.set(root, [...(foldedLines.get(root) ?? []), ...connectorsOf(c).map((el) => cloneElement(el, { "data-card": undefined } as Record<string, unknown>))]);
+  }
+  miniLines.current = false;
 
   // A map hangs from its source; a part's map from the label it opened.
   const outlineLines = outlines.flatMap((m) => {
@@ -3252,6 +3298,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               </div>
             );
           })}
+          {[...foldedLines].map(([root, lines]) => (
+            // Placed at the world's origin with no size, so it doesn't count toward the miniature's span.
+            <div key={`mini-lines-${root}`} className="mini-source" {...{ [MINI_OF]: root }}>
+              <div className="mini-lines">
+                <svg className="connectors">{lines}</svg>
+              </div>
+            </div>
+          ))}
           <svg className="connectors">
             {connectors}
             {noteLines}
@@ -3259,7 +3313,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {foundLines}
           </svg>
           {busGrabs}
-          {notes.map((n) => (
+          {notes.map((n) => inMini(n.id,
             <Note
               key={n.id}
               note={n}
@@ -3275,9 +3329,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onRemove={() => remove(n.id, "remove note")}
               onFocus={focusOn}
               history={() => api.noteHistory(n.id)}
-            />
+            />,
           ))}
-          {outlines.map((m) => (
+          {outlines.map((m) => inMini(m.id,
             <OutlineView
               key={m.id}
               item={m}
@@ -3317,7 +3371,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 }
               }}
               paras={m.unit === "para" ? pageParas(m.sourceId) : undefined}
-            />
+            />,
           ))}
           {sourceSpots.length > 0 && <svg className="connectors source-spots">{sourceSpots}</svg>}
           {inks.map((k) => (
@@ -3737,15 +3791,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             <div className="region drafting" style={{ left: draftRect.x, top: draftRect.y, width: draftRect.w, height: draftRect.h, zIndex: 99999 }} />
           )}
 
-          {visibleCards.map((c) => (
+          {[...visibleCards.map((c) => ({ c, copy: false })), ...miniCards].map(({ c, copy }) => inMini(copy ? c.id + "~copy" : c.id,
             <Card
               key={c.id}
-              card={c}
+              card={copy ? { ...c, collapsed: false } : miniOf.has(c.id) || !miniRoots.has(c.id) ? c : { ...c, w: Math.max(MINI_MIN_W, (miniSize[c.id] ?? 0) + 34) }}
+              copy={copy}
+              miniature={!copy && miniRoots.has(c.id) ? <Miniature of={c.id} stage={stageRef} version={miniRoots.get(c.id)!} onSize={(w) => setMiniSize((all) => (all[c.id] === w ? all : { ...all, [c.id]: w }))} /> : undefined}
               foldedCount={c.collapsed ? cardsBelow(c.id) : 0}
               onToggleCollapse={() => toggleCollapse(c.id)}
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id)}
               onHover={(on) => setHover(on ? c.id : null)}
-              onHeight={(h) => setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h }))}
+              onHeight={(h) => (copy ? (copyHeights.current[c.id] = h) : setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h })))}
               onDescend={(text, context, clientY, piece) => descend(c, text, context, toWorld(0, clientY).y, piece)}
               onRetry={() => retry(c)}
               onAnswer={(text) => answer(c, text)}
@@ -3811,7 +3867,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               explaining={explainingIn.get(c.id) ?? NONE}
               childStages={childStages.get(c.id) ?? NO_STAGES}
               onRemove={() => remove(c.id, `remove “${(c.subject ?? "card").slice(0, 30)}”`)}
-            />
+            />,
           ))}
         </div>
       </div>

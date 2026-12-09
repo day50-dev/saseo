@@ -87,6 +87,10 @@ user settles something new of this weight, add it here, in their terms, with the
     at roughly 100,000, 10,000, 1,000, 100 and 10 words; maybe only three are truly distinct. Each view picks
     its own features from the same alphabet. Street-level detail at continent scale is the failure.
     (2026-12-07)
+14b. **A collapsed card is iconography.** Collapsing doesn't hide what's below a card; it becomes a rectangle
+    about an eighth the height and width of what it folds, with those shapes drawn in it, miniaturized. It reads
+    at a glance by its shapes, like an icon, and zoomed in it can be read. It keeps the collapsed card's
+    controls. (2026-12-08)
 15. **The target is substantive work.** Articles, academic papers and math papers around 10,000 words come
     first. Short stories may underperform. Monographs and theses (80,000 to 100,000 words) are built by
     composition: spell each chapter, then spell the whole from the chapters. (2026-12-07)

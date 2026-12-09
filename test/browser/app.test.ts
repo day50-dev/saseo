@@ -66,6 +66,15 @@ before(async () => {
         explained("s3", "Need", 1000, -700, { parentId: "s1", selection: "People needed", mark: { piece: "why-0", text: "People needed" } }),
       ],
     },
+    {
+      id: "mini0001",
+      name: "Collapsed as an icon",
+      items: [
+        explained("mi1", "Zeta", 0, 0),
+        explained("mi2", "Use", 1000, 500, { parentId: "mi1", selection: "Zeta is used" }),
+        explained("mi3", "Need", 1000, -700, { parentId: "mi1", selection: "People needed" }),
+      ],
+    },
     { id: "grph0001", name: "Graph", items: [objectCard("g", { type: "graph", title: "A tree", directed: true, nodes: [{ id: "r", label: "root" }, { id: "a", label: "left" }, { id: "b", label: "right" }], edges: [{ from: "r", to: "a" }, { from: "r", to: "b" }] })] },
     { id: "map00001", name: "Map", items: [objectCard("m", { type: "map", title: "Lagrange", route: true, places: [{ name: "Turin", lat: 45.07, lon: 7.69, note: "born" }, { name: "Berlin", lat: 52.52, lon: 13.4 }, { name: "Paris", lat: 48.86, lon: 2.35, approximate: true }] })] },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
@@ -1403,6 +1412,49 @@ describe("F-GRIP-LINK: an image's bar is its grip, words and all; the icon opens
       assert.ok(now.x > was.x && now.y > was.y);
       // Put back, for the tests after.
       await s.api("POST", "/api/canvases/omap0001/move", { moves: [{ id: "mdoc", x: was.x, y: was.y }] });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => {
+  test("collapsed, it shows the card and the cards below it at an eighth of their size, with its controls; expanded, they're back", async () => {
+    const p = await open("/c/mini0001", 1400, 900);
+    const shots = process.env.MINI_SHOTS;
+    try {
+      const card = p.locator(cardSel("mi1"));
+      await card.waitFor({ timeout: 8000 });
+      const child = p.locator(cardSel("mi2"));
+      await child.waitFor({ timeout: 8000 });
+      const span = await p.evaluate(() => {
+        const els = ["mi1", "mi2", "mi3"].map((id) => document.querySelector<HTMLElement>(`[data-card-id="${id}"]`)!);
+        const x0 = Math.min(...els.map((e) => e.offsetLeft));
+        const x1 = Math.max(...els.map((e) => e.offsetLeft + e.offsetWidth));
+        const y0 = Math.min(...els.map((e) => e.offsetTop));
+        const y1 = Math.max(...els.map((e) => e.offsetTop + e.offsetHeight));
+        return { w: x1 - x0, h: y1 - y0 };
+      });
+      await card.locator(":scope > .card-head .fold-btn").click();
+      const mini = card.locator(".mini-frame .mini");
+      await mini.waitFor({ timeout: 3000 });
+      await until(async () => (await mini.locator(".card-item").count()) === 3, 3000, "the card and both below it, drawn small");
+      const text = (await mini.textContent()) ?? "";
+      assert.match(text, /Use/);
+      assert.match(text, /Need/);
+      const size = await mini.evaluate((e) => ({ w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight }));
+      assert.ok(Math.abs(size.w - span.w / 8) <= 2 && Math.abs(size.h - span.h / 8) <= 2, `an eighth of the span: ${JSON.stringify({ size, span })}`);
+      // The real ones are out of sight, and the page still finds only one of each.
+      assert.equal(await child.isVisible(), false);
+      assert.equal(await p.locator(cardSel("mi1")).count(), 1);
+      assert.equal(await p.locator(cardSel("mi2")).count(), 1);
+      // It keeps the collapsed card's controls.
+      assert.equal(await card.locator(":scope > .card-head .fold-btn").getAttribute("aria-expanded"), "false");
+      assert.ok(await card.locator(":scope > .card-head .remove-btn").isVisible());
+      if (shots) await p.screenshot({ path: `${shots}/mini.png` });
+      await card.locator(":scope > .card-head .fold-btn").click();
+      await child.waitFor({ state: "visible", timeout: 3000 });
+      assert.equal(await card.locator(".mini").count(), 0);
     } finally {
       await p.context().close();
     }

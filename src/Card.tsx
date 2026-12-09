@@ -209,6 +209,10 @@ export function Card(props: {
   selected: boolean;
   /** How many cards are folded away below this one while it's collapsed. */
   foldedCount: number;
+  /** While collapsed: what it folds, drawn small, in place of its body. */
+  miniature?: ReactNode;
+  /** The expanded copy a collapsed card's miniature is drawn from: kept out of sight and out of the page's lookups. */
+  copy?: boolean;
   onToggleCollapse: () => void;
   /** Bookmark the card, or take its bookmark off. */
   onBookmark?: () => void;
@@ -429,8 +433,8 @@ export function Card(props: {
   return (
     <div
       ref={ref}
-      data-card-id={card.id}
-      className={`card-item ${onLink ? "on-link" : ""} ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
+      data-card-id={props.copy ? undefined : card.id}
+      className={`card-item ${props.miniature ? "has-mini" : ""} ${onLink ? "on-link" : ""} ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
       data-tint={card.tint ?? undefined}
       style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z }}
       onPointerEnter={() => props.onHover(true)}
@@ -536,7 +540,11 @@ export function Card(props: {
           ×
         </button>
       </div>
-      {card.collapsed ? (
+      {card.collapsed && props.miniature ? (
+        <div className="mini-frame" title={props.foldedCount ? `${props.foldedCount} ${props.foldedCount === 1 ? "card" : "cards"} folded below; zoom in to read them` : "Zoom in to read it"}>
+          {props.miniature}
+        </div>
+      ) : card.collapsed ? (
         <p className="folded-count">
           {props.foldedCount ? `${props.foldedCount} ${props.foldedCount === 1 ? "card" : "cards"} folded below` : "Collapsed"}
           {busy ? ` · ${stageText(card)}` : ""}

@@ -2126,3 +2126,18 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* An image's bar: the icon opens where it's from; the words are part of the grip. */
 .image-grip .grip-link { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -4px 0; color: var(--accent); }
 .image-grip .grip-link:hover { text-decoration: none; }
+
+/* A collapsed card is an icon of what it folds: the folded items are drawn out of sight, and copied in
+   small (Miniature). The copy reads by its shapes; zoomed in, word for word. */
+.mini-source { display: contents; visibility: hidden; pointer-events: none; }
+.mini-frame { margin-top: 8px; }
+.mini {
+  position: relative; overflow: hidden; pointer-events: none; isolation: isolate;
+  border-radius: 4px; background: var(--bg);
+}
+.mini-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.mini-world .port, .mini-world .resize-handle { display: none; }
+.mini-lines { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; }
+/* At an eighth of the size, lines and edges are drawn thicker, so they still read as lines. */
+.mini-world .connector { stroke-width: 12; opacity: 0.8; }
+.mini-world .card-item { border-width: 6px; }
