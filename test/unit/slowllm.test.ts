@@ -61,4 +61,17 @@ describe("slow model requests are cancelled and asked again", () => {
     s.close();
     assert.equal(s.count(), 3);
   });
+  test("a stream cut off partway is asked again", async () => {
+    const s = await server((n, res) => {
+      sse(res);
+      piece(res, "Part");
+      if (n === 1) return void setTimeout(() => res.destroy(), 100);
+      piece(res, "way");
+      res.end("data: [DONE]\n\n");
+    });
+    const out = await chatStream(s.ep, [{ role: "user", content: "hi" }], () => {});
+    s.close();
+    assert.equal(out, "Partway");
+    assert.equal(s.count(), 2);
+  });
 });

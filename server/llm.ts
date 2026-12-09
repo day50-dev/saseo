@@ -79,7 +79,8 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 
 /**
  * A request the load balancer sent somewhere slow is cancelled and asked again (it's routed afresh):
- * past two minutes, or, once streaming, under ten tokens a second. Tried three times in all.
+ * past two minutes, or, once streaming, under ten tokens a second; one cut off partway is asked again
+ * too. Tried three times in all.
  */
 export const SLOW_MS = Number(process.env.LIBRARIAN_LLM_SLOW_MS) || 120_000;
 export const MIN_TPS = 10;
@@ -109,7 +110,9 @@ async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number) 
         tokens = k;
       });
     } catch (err) {
-      const why = watch.signal.aborted && watch.signal.reason instanceof Slow ? watch.signal.reason.message : null;
+      // Too slow, or the stream was cut off partway ("terminated": the connection dropped mid-reply).
+      const cut = err instanceof TypeError && /terminated|socket|ECONNRESET|other side closed/i.test(`${err.message} ${String((err as { cause?: unknown }).cause ?? "")}`);
+      const why = watch.signal.aborted && watch.signal.reason instanceof Slow ? watch.signal.reason.message : cut ? "the reply was cut off" : null;
       if (!why) throw err;
       if (n >= ATTEMPTS) throw new Error(`LLM: too slow ${ATTEMPTS} times (${why})`);
       console.warn(`LLM: ${why}; asking again (${n + 1} of ${ATTEMPTS})`);
