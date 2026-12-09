@@ -1524,6 +1524,28 @@ describe("F-COLLAPSE-MINI: a collapsed PDF page is an icon too", () => {
   });
 });
 
+describe("F-PDF-PAGE-FAR: zoomed out, a page taken out is its picture alone", () => {
+  test("below 100% no pdf.js page is drawn, the picture shows; at 100% the page is drawn with its words", async () => {
+    for (const [scale, live] of [[0.5, false], [1, true]] as const) {
+      const p = await open("/c/omap0001", 1200, 900, { view: { x: 40, y: -800 * scale, scale } });
+      try {
+        await p.locator('img.source-image[data-image-id="mpg2"]').waitFor({ state: "attached", timeout: 8000 });
+        const page = p.locator('.pdf-page[data-image-id="mpg2"]');
+        await page.waitFor({ state: "attached", timeout: 8000 });
+        if (live) await until(async () => (await page.locator("canvas").count()) > 0, 8000, "drawn by pdf.js");
+        else {
+          await p.waitForTimeout(1500);
+          assert.equal(await page.locator("canvas").count(), 0);
+          assert.equal(await page.locator(".textLayer").count(), 0);
+          assert.ok(await p.locator('img.source-image[data-image-id="mpg2"]').isVisible());
+        }
+      } finally {
+        await p.context().close();
+      }
+    }
+  });
+});
+
 describe("F-PAGE-BACK: a page taken out says where it's from, briefly when zoomed out", () => {
   test("at 100% it reads ↩ p.2; zoomed out, the page icon alone; either takes the PDF back to the page", async () => {
     for (const [scale, words] of [[1, true], [0.5, false]] as const) {

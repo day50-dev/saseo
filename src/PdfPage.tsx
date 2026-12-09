@@ -2,6 +2,9 @@
 // with its real text over it, so a block of words can be selected and explained like words on a
 // card. Dragging anywhere that isn't text (a figure, an equation, a margin) still draws a box,
 // on the image underneath.
+//
+// Zoomed out it's the page's picture alone (the image underneath): no pdf.js, no words, no links. Labels
+// hidden at small scales, as on a map, and it's what keeps a canvas of many pages fast.
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { useEffect, useRef, useState } from "react";
@@ -47,6 +50,11 @@ export function PdfPage({
   const [visible, setVisible] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const asset = img.pdf!.asset;
+  /** Near enough to read: drawn by pdf.js, its words selectable. */
+  const near = zoom >= 1;
+  useEffect(() => {
+    if (!near) setDrawn(false);
+  }, [near]);
 
   // Only pages on screen are drawn (a PDF can put eighty on the canvas).
   useEffect(() => {
@@ -61,7 +69,7 @@ export function PdfPage({
   // go (a page pulled out on its own loses that); otherwise from the page alone.
   const [src, setSrc] = useState<{ doc: PDFDocumentProxy; page: number } | null>(null);
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !near) return;
     let cancelled = false;
     const whole = docFile ? docOf(docFile).then((doc) => ({ doc, page: img.pdf!.page })) : Promise.reject(new Error("no PDF"));
     whole
@@ -71,7 +79,7 @@ export function PdfPage({
     return () => {
       cancelled = true;
     };
-  }, [visible, docFile, asset, img.pdf]);
+  }, [visible, near, docFile, asset, img.pdf]);
 
   // A selection that starts on this page's words, wherever the mouse is let go.
   const select = useRef(onSelectText);
@@ -97,7 +105,7 @@ export function PdfPage({
       // A press on its words or links isn't stopped: pdf.js follows a selection from the document, and the
       // canvas only pans from its empty background (the box-drawing image is underneath, not around it).
     >
-      {visible && src && <PdfSheet doc={src.doc} page={src.page} width={img.w} zoom={zoom} onPage={onDocPage} onDrawn={() => setDrawn(true)} />}
+      {visible && near && src && <PdfSheet doc={src.doc} page={src.page} width={img.w} zoom={zoom} onPage={onDocPage} onDrawn={() => setDrawn(true)} />}
     </div>
   );
 }
