@@ -6,6 +6,12 @@
 // current while the original changes: its links work, and the canvas's controls stay on the canvas.
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+/**
+ * Asks the card or map holding an element to explain some words of it, as if they'd been selected there:
+ * `detail.text` is the words. Sent on the element (it bubbles); the card or map listens for it.
+ */
+export const EXPLAIN_EVENT = "saseo:explain";
+
 /** About a screenful or two of reading: the most a passage holds before it's the card, not a passage. */
 const PASSAGE_CHARS = 1500;
 const TAP_MS = 450;
@@ -88,8 +94,8 @@ function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => 
     const copy = () => {
       const c = passage.cloneNode(true) as HTMLElement;
       for (const x of Array.from(c.querySelectorAll("[id]"))) x.removeAttribute("id");
-      // Reading only: the canvas's controls stay on the canvas, where they work.
-      for (const x of Array.from(c.querySelectorAll("button, input, textarea, select, .port, .resize-handle"))) x.remove();
+      // The canvas's controls are hidden here (CSS), not removed: the copy keeps the original's shape
+      // node for node, so words selected in it can be found in the original (Explain, below).
       c.removeAttribute("style");
       b.replaceChildren(c);
     };
@@ -98,6 +104,42 @@ function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => 
     watch.observe(passage, { childList: true, subtree: true, characterData: true });
     return () => watch.disconnect();
   }, [passage]);
+
+  // Words selected here are offered Explain, as on the canvas: it's the original's own Explain, on the
+  // same words found in the original, so the card it makes lands on the canvas as usual.
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const change = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const sel = window.getSelection();
+        const b = body.current;
+        const text = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
+        setPicked(text && b && sel!.anchorNode && b.contains(sel!.anchorNode) ? text.slice(0, 300) : null);
+      }, 250);
+    };
+    document.addEventListener("selectionchange", change);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("selectionchange", change);
+    };
+  }, []);
+  const explain = () => {
+    const sel = window.getSelection();
+    const b = body.current;
+    const anchor = sel?.anchorNode;
+    if (!picked || !b?.firstChild || !anchor || !b.contains(anchor)) return;
+    // The same node in the original, by the path of child positions from the passage's root.
+    const path: number[] = [];
+    for (let n: Node | null = anchor; n && n !== b.firstChild; n = n.parentNode) path.unshift(Array.prototype.indexOf.call(n.parentNode?.childNodes ?? [], n));
+    let there: Node | null = passage;
+    for (const i of path) there = there?.childNodes[i] ?? null;
+    const el = there instanceof Element ? there : (there?.parentElement ?? passage);
+    sel?.removeAllRanges();
+    onClose();
+    el.dispatchEvent(new CustomEvent(EXPLAIN_EVENT, { bubbles: true, detail: { text: picked } }));
+  };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -112,6 +154,11 @@ function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => 
           <i className="bi bi-x-lg" aria-hidden />
         </button>
         <div className="reader-body" ref={body} />
+        {picked && (
+          <button type="button" className="reader-explain" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
+            Explain “{picked.length > 40 ? `${picked.slice(0, 40)}…` : picked}”
+          </button>
+        )}
       </div>
     </div>
   );

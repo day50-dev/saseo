@@ -488,6 +488,39 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
+      // A finished map in the shape letters, to select words in by touch.
+      id: "tmap0002",
+      name: "Touch a map, its source here",
+      items: [
+        explained("tmc", "Interferometry", 1200, 0),
+        {
+          kind: "outline",
+          id: "tm1",
+          sourceId: "tmc",
+          unit: "para",
+          span: { from: 0, to: -1, atFrom: 0 },
+          title: "Closure phase",
+          x: 0,
+          y: 0,
+          w: 640,
+          outlineState: "done",
+          at: "2026-12-07T10:00:00Z",
+          spelled: {
+            nodes: [
+              { id: "n1", name: "Piston noise", says: "Atmospheric fluctuations add random phases" },
+              { id: "n2", name: "Closure phase", says: "Summing three baseline phases removes them" },
+              { id: "n3", name: "Bispectrum", says: "The product of three visibilities" },
+              { id: "n4", name: "Three photons", says: "The fewest a joint measurement needs" },
+              { id: "n5", name: "Pareto frontier", says: "Cost against accuracy" },
+            ],
+            letters: [{ letter: "fork", from: "n1", to: ["n2", "n3", "n4", "n5"] }],
+            glance: "",
+            carry: [],
+          },
+        },
+      ],
+    },
+    {
       // A card waiting on the reader's answer to a question, far off screen.
       id: "askq0001",
       name: "A question waiting",
@@ -1369,11 +1402,71 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
       await reader.getByRole("button", { name: "Close" }).tap();
       await reader.waitFor({ state: "detached", timeout: 3000 });
       assert.ok(Math.abs((await p.locator(".stage").evaluate((el) => el.innerHTML.length)) - view) < 50, "the canvas as it was");
+      // Words selected in the reader are offered Explain; it makes the card on the canvas as usual.
+      await line.tap();
+      await reader.waitFor({ timeout: 3000 });
+      await reader.locator(".reader-body").getByText("A detail about Eigenvectors").first().evaluate((el) => {
+        const t = el.firstChild!;
+        const r = document.createRange();
+        r.setStart(t, 2);
+        r.setEnd(t, 8);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(r);
+      });
+      const explain = reader.getByRole("button", { name: /^Explain “detail”/ });
+      await explain.waitFor({ timeout: 3000 });
+      const before = (await s.api("GET", "/api/canvases/diag0001")).body.items.length;
+      await explain.tap();
+      await reader.waitFor({ state: "detached", timeout: 3000 });
+      const made = await until(async () => {
+        const items = (await s.api("GET", "/api/canvases/diag0001")).body.items as CardItem[];
+        return items.length > before ? items.find((i) => i.kind === "card" && i.selection === "detail") : undefined;
+      }, 8000, "a card for the words");
+      assert.ok(made);
       // A button is a button, not a tap to read.
       await card.locator("button").first().tap();
       await p.waitForTimeout(300);
       assert.equal(await reader.count(), 0);
       assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READER-MAP: Explain from the phone's reader works on a map's box too", () => {
+  test("a box opened in the reader, words selected, Explain makes the card from the map", async () => {
+    const p = await open("/c/tmap0002", 390, 844, { touch: true });
+    try {
+      const says = p.locator('.sp-node[data-node="n2"] .sp-says');
+      await says.waitFor({ timeout: 8000 });
+      const words = await says.evaluate((el) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+          const w = (t.textContent ?? "").match(/[A-Za-z]{4,}/)?.[0];
+          if (w) return w;
+        }
+        return "";
+      });
+      await says.tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      await reader.locator('.reader-body .sp-node[data-node="n2"] .sp-says').evaluate((el, w) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let t = walk.nextNode()!;
+        while (t && !(t.textContent ?? "").includes(w)) t = walk.nextNode()!;
+        const at = (t.textContent ?? "").indexOf(w);
+        const r = document.createRange();
+        r.setStart(t, at);
+        r.setEnd(t, at + w.length);
+        window.getSelection()!.removeAllRanges();
+        window.getSelection()!.addRange(r);
+      }, words);
+      const before = (await s.api("GET", "/api/canvases/tmap0002")).body.items.length;
+      await reader.getByRole("button", { name: /^Explain/ }).tap();
+      await reader.waitFor({ state: "detached", timeout: 3000 });
+      const made = await until(async () => ((await s.api("GET", "/api/canvases/tmap0002")).body.items as CardItem[]).find((i) => i.kind === "card" && i.mapAt?.node === "n2"), 8000, "a card from the map's box");
+      assert.ok(made && (await s.api("GET", "/api/canvases/tmap0002")).body.items.length > before);
     } finally {
       await p.context().close();
     }

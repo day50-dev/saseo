@@ -2,6 +2,7 @@
 // (shared/spelling.ts) and drawn with the letters and nothing else. The words are HTML, so math renders and
 // text wraps; the strokes are SVG under them. Each box is measured as drawn and the layout redone with
 // its real height. What has no letter yet (a return, a correspondence, a hole) is said in words below.
+import { EXPLAIN_EVENT } from "./Reader.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BOX_W, LINE_W, layoutSpelling, type Spelling } from "../shared/spelling.ts";
 import type { Extension } from "../shared/canvas.ts";
@@ -125,6 +126,22 @@ export function SpellingView({
     setPicked({ text: text.slice(0, 300), context: contextOf(anchor), node: nodeOf(anchor), x: (r.left - box.left) / scale, y: (r.bottom - box.top) / scale + 6, clientY: r.top });
   };
   offerRef.current = offer;
+  // Words picked in the phone's reader, from a box of this map: explained as if selected here.
+  const explainRef = useRef(onExplain);
+  explainRef.current = onExplain;
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const asked = (e: Event) => {
+      const text = (e as CustomEvent<{ text: string }>).detail?.text?.trim();
+      const node = e.target instanceof Element ? e.target : null;
+      if (!text || !node || !explainRef.current) return;
+      e.stopPropagation();
+      explainRef.current(text.slice(0, 300), contextOf(node), node.getBoundingClientRect().top, nodeOf(node));
+    };
+    el.addEventListener(EXPLAIN_EVENT, asked);
+    return () => el.removeEventListener(EXPLAIN_EVENT, asked);
+  });
 
   return (
     <div className="sp-body" ref={root} onMouseUp={onExplain ? onMouseUp : undefined}>

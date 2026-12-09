@@ -2121,3 +2121,5 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .paper-ref-pop { position: absolute; left: 0; top: 1.5em; z-index: 30; width: 340px; max-width: 80vw; display: flex; flex-direction: column; gap: 6px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); font-size: 13px; line-height: 1.45; font-weight: normal; white-space: normal; text-align: left; }
 .paper-ref-actions { display: flex; gap: 12px; align-items: center; }
 .paper-ref-actions a { color: var(--accent); }
+.reader-body button, .reader-body input, .reader-body textarea, .reader-body select, .reader-body .port, .reader-body .resize-handle, .reader-body .descend-wrap { display: none !important; }
+.reader-explain { position: sticky; bottom: 0; display: block; margin: 14px auto 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 16px; padding: 10px 18px; border-radius: 22px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }

@@ -5,6 +5,7 @@ import { cardMarkdown } from "./cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
+import { EXPLAIN_EVENT } from "./Reader.tsx";
 import { figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
@@ -367,6 +368,27 @@ export function Card(props: {
     const piece = key && MARK_PIECE.test(key) ? key : undefined;
     setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece });
   };
+
+  // Words picked to explain somewhere else that shows this card (the phone's reader): explained as if
+  // selected here, with the line they're in for context, landing on the canvas as usual.
+  const descendRef = useRef(props.onDescend);
+  descendRef.current = props.onDescend;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const asked = (e: Event) => {
+      const text = (e as CustomEvent<{ text: string }>).detail?.text?.trim();
+      const node = e.target instanceof Element ? e.target : null;
+      if (!text || !node) return;
+      e.stopPropagation();
+      const line = node.closest(".sem-step, .sem-desc, .sem-part, .sem-together, .sem-aside, .facet p, .chat-text, .source-para, .register-banner");
+      const context = (line ? textWithTex(line) : "").replace(/\s+/g, " ").trim().slice(0, 500);
+      const key = node.closest<HTMLElement>("[data-a]")?.dataset.a;
+      descendRef.current(text.slice(0, 200), context, node.getBoundingClientRect().top, key && MARK_PIECE.test(key) ? key : undefined);
+    };
+    el.addEventListener(EXPLAIN_EVENT, asked);
+    return () => el.removeEventListener(EXPLAIN_EVENT, asked);
+  }, []);
 
   /** The card that already explains these words, if there is one. */
   const haveCard = (words: string) => props.explained.find((m) => m.id && same(m.text) === same(words))?.id;
