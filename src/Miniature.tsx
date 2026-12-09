@@ -81,7 +81,7 @@ function stillOf(src: HTMLCanvasElement): string | undefined {
 }
 
 /**
- * Boxes only: each item an empty rectangle where it is, with its own outline; a picture (a PDF's page, an
+ * Boxes only: each item an empty rectangle where it is, with its own outline and tint; a picture (a PDF's page, an
  * image) one small image in its box; a player a dark frame. The lines' layer is kept whole: it's strokes.
  */
 function boxesOf(els: HTMLElement[]): HTMLElement[] {
@@ -91,9 +91,9 @@ function boxesOf(els: HTMLElement[]): HTMLElement[] {
       for (const n of [lines, ...Array.from(lines.querySelectorAll<HTMLElement>(LOOKUPS.map((a) => `[${a}]`).join(",")))]) for (const a of LOOKUPS) n.removeAttribute(a);
       return lines;
     }
+    // Its own look comes along (its class, its tint), but not what the page looks it up by.
     const box = document.createElement("div");
-    box.className = e.className;
-    box.style.cssText = e.style.cssText;
+    for (const a of Array.from(e.attributes)) if (!LOOKUPS.includes(a.name)) box.setAttribute(a.name, a.value);
     Object.assign(box.style, {
       position: "absolute", left: `${e.offsetLeft}px`, top: `${e.offsetTop}px`,
       width: `${e.offsetWidth}px`, height: `${e.offsetHeight}px`, boxSizing: "border-box", transform: "",

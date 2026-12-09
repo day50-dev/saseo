@@ -80,7 +80,7 @@ before(async () => {
       name: "Collapsed as an icon",
       items: [
         explained("mi1", "Why the zeros of the Riemann zeta function matter for counting the primes", 0, 0),
-        explained("mi2", "Use", 1000, 500, { parentId: "mi1", selection: "Zeta is used" }),
+        explained("mi2", "Use", 1000, 500, { parentId: "mi1", selection: "Zeta is used", tint: "green" }),
         explained("mi3", "Need", 1000, -700, { parentId: "mi1", selection: "People needed" }),
       ],
     },
@@ -1466,6 +1466,7 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       assert.ok(title <= 26, `the title is one row (${title}px)`);
       // At this size it's boxes only: nothing inside the cards is on the page.
       assert.equal(await mini.locator(".card-item *").count(), 0);
+      assert.equal(await mini.locator('.card-item[data-tint="green"]').count(), 1, "a box keeps its card's tint");
       assert.equal(await mini.locator(".connector").count() > 0, true);
       if (shots) await p.screenshot({ path: `${shots}/mini.png` });
       // Zoomed in past 100%, what's in the cards is shown: drawn live again, out of sight, words and all.
