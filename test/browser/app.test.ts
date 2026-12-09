@@ -31,6 +31,11 @@ before(async () => {
     { id: "nbok0001", name: "Notebook", items: [objectCard("nb", { type: "notebook", title: "Circuits", cells: [{ id: "c1", kind: "code", source: "import networkx as nx\n# a comment\nG = nx.DiGraph()" }] })] },
     { id: "size0001", name: "Resize", items: [explained("r1", "Width", 0, 0)] },
     {
+      id: "pptr0001",
+      name: "Pointers in a PDF",
+      items: [{ kind: "image", id: "ldoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Cranes", doc: { file: "0123456789abcdf0.pdf", pages: 3, url: "https://example.org/cranes.pdf", title: "Cranes" } } as ImageItem],
+    },
+    {
       id: "pexp0001",
       name: "Explain in a PDF",
       items: [{ kind: "image", id: "edoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem],
@@ -668,6 +673,14 @@ explained("op2", "Another paper", 1200, 0, {
       [["Folding has long been done by hand, crease by crease."], ["This paper shows how a crease pattern decides the shape."]],
       [["First we place each fold with the Huzita axioms."], ["Then we check the folds can be made in order."]],
       [["Last we fold a crane from one square."], ["So any flat shape has a crease pattern."]],
+    ]),
+  );
+  writeFileSync(
+    path.join(env.LIBRARIAN_DATA, "assets", "0123456789abcdf0.pdf"),
+    makeParagraphPdf([
+      [["Cranes were folded long before the axioms [1]."], ["As Table 1 shows, a crane takes forty folds."]],
+      [["Table 1: Folds for each model."], ["Crane forty, frog sixty."]],
+      [["References"], ["[1] Huzita, H. Axiomatic development of origami geometry. 1989."]],
     ]),
   );
   writeFileSync(path.join(videos, "Flashlight1.heard.json"), JSON.stringify({ upTo: 60, done: true, caps: heard }));
@@ -1912,6 +1925,24 @@ describe("F-PDF-WHEEL: the wheel over a PDF always moves the canvas, never its p
       // The keys still turn it.
       await p.keyboard.press("ArrowRight");
       await until(async () => ((await page()) === "2" ? true : undefined), 3000, "page 2 by the arrow key");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
+  test("\"[1]\" says what it cites, with the way to it; \"Table 1\" turns to the page its caption is on", async () => {
+    const p = await open("/c/pptr0001", 1400, 1000);
+    try {
+      const links = p.locator(".doc-sheet .textLayer a.pdf-pointer");
+      await until(async () => ((await links.count()) === 2 ? true : undefined), 15000, "two pointers made links");
+      await links.filter({ hasText: "1" }).first().click();
+      await p.locator(".pdf-ref-pop").waitFor({ timeout: 5000 });
+      assert.match(await p.locator(".pdf-ref-pop .paper-ref-entry").innerText(), /Huzita, H\. Axiomatic development/);
+      await p.locator('.pdf-ref-pop button[aria-label="Close"]').click();
+      await links.filter({ hasText: "Table 1" }).click();
+      await until(async () => ((await p.locator(".doc-pageno input").inputValue()) === "2" ? true : undefined), 5000, "turned to page 2");
     } finally {
       await p.context().close();
     }

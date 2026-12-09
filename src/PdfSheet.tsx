@@ -19,6 +19,7 @@ export function PdfSheet({
   zoom,
   onPage,
   onDrawn,
+  onText,
 }: {
   doc: PDFDocumentProxy;
   /** 1-based. */
@@ -29,6 +30,8 @@ export function PdfSheet({
   /** Follows a link inside the paper to its page; without it those links do nothing. */
   onPage?: (n: number) => void;
   onDrawn?: (size: { w: number; h: number }) => void;
+  /** The page's text layer, each time it's drawn: to make words on it links (PdfReader). */
+  onText?: (layer: HTMLElement) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<{ pv: PDFPageView; base: number } | null>(null);
@@ -36,6 +39,13 @@ export function PdfSheet({
   turn.current = onPage;
   const drawn = useRef(onDrawn);
   drawn.current = onDrawn;
+  const texted = useRef(onText);
+  texted.current = onText;
+  /** Hands up the page's text layer once it's drawn (each time: a redraw makes it again). */
+  const words = () => {
+    const layer = box.current?.querySelector<HTMLElement>(".textLayer");
+    if (layer) texted.current?.(layer);
+  };
   const shown = useRef(page);
   shown.current = page;
 
@@ -79,6 +89,7 @@ export function PdfSheet({
       el.style.transform = `scale(${1 / zoom})`;
       view.current = { pv, base };
       await pv.draw();
+      if (!cancelled) words();
       if (!cancelled) drawn.current?.({ w: width, h: (pg.getViewport({ scale: 1 }).height * width) / base });
     })().catch((e) => {
       if (!cancelled && (e as Error)?.name !== "RenderingCancelledException") console.warn("pdf page", e);
@@ -103,6 +114,7 @@ export function PdfSheet({
       el.style.transform = `scale(${1 / zoom})`;
       try {
         await v.pv.draw();
+        words();
       } catch {
         // Already drawing at this size.
       }

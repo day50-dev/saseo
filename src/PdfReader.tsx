@@ -5,7 +5,9 @@ import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-d
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { PdfSheet } from "./PdfSheet.tsx";
+import { RefWay } from "./RefWay.tsx";
 import type { ImageItem } from "../shared/canvas.ts";
+import { citedEntry, pointersIn, referenceHref } from "../shared/paperrefs.ts";
 import { assetUrl } from "./canvasApi.ts";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -42,6 +44,85 @@ function textsOf(file: string): Promise<string[]> {
   }
   return p;
 }
+const captions = new Map<string, Promise<Map<string, number>>>();
+/**
+ * The page each table and figure is on, by its caption: a run of text that starts "Table 1:" or "Figure 2."
+ * ("table 1" → 7). A caption with a colon wins over one with a dot, which may be a sentence ("Table 1. shows").
+ */
+function captionsOf(file: string): Promise<Map<string, number>> {
+  let p = captions.get(file);
+  if (!p) {
+    p = docOf(file).then(async (doc) => {
+      const strong = new Map<string, number>();
+      const weak = new Map<string, number>();
+      for (let n = 1; n <= doc.numPages; n++) {
+        const tc = await (await doc.getPage(n)).getTextContent();
+        for (const i of tc.items) {
+          const m = "str" in i ? /^\s*(Table|Figure|Fig\.)\s*(\d{1,3})\s*([:.|])/i.exec(i.str) : null;
+          if (!m) continue;
+          const key = `${/^t/i.test(m[1]) ? "table" : "figure"} ${m[2]}`;
+          const into = m[3] === "." ? weak : strong;
+          if (!into.has(key)) into.set(key, n);
+        }
+      }
+      for (const [k, n] of weak) if (!strong.has(k)) strong.set(k, n);
+      return strong;
+    });
+    captions.set(file, p);
+    p.catch(() => captions.delete(file));
+  }
+  return p;
+}
+
+/** "Table 1", "Fig. 2", "Figure 3" in a page's words. */
+const SEEN_IN = /\b(Table|Figure|Figs?\.)\s*(\d{1,3})\b/g;
+
+/**
+ * Makes the paper's own pointers on a drawn page links, in its text layer: "[14]" and "(Kang et al. 2018)" to
+ * their entry in its reference list, "Table 1" to the page its caption is on. Each word run (a span) is
+ * split around what it points at; a pointer split across two runs stays words.
+ */
+function linkPointers(layer: HTMLElement, refs: Map<number, string>, caps: Map<string, number>) {
+  for (const span of layer.querySelectorAll<HTMLElement>("span")) {
+    // A run's own words, kept so it can be linked again once the reference list has come.
+    if (span.dataset.words === undefined) {
+      if (span.children.length) continue;
+      span.dataset.words = span.textContent ?? "";
+    }
+    const t = span.dataset.words;
+    const spans: [number, number, string, string][] = [];
+    for (const [a, b, p] of pointersIn(t)) {
+      if (p.kind === "fig") continue;
+      const entry = p.kind === "ref" ? refs.get(p.n) : citedEntry(refs, p.name, p.year);
+      if (entry) spans.push([a, b, "entry", entry]);
+    }
+    for (const m of t.matchAll(SEEN_IN)) {
+      const page = caps.get(`${/^t/i.test(m[1]) ? "table" : "figure"} ${m[2]}`);
+      if (page && !spans.some(([a, b]) => m.index! < b && a < m.index! + m[0].length)) spans.push([m.index!, m.index! + m[0].length, "page", String(page)]);
+    }
+    if (!spans.length) {
+      if (span.children.length) span.replaceChildren(document.createTextNode(t));
+      continue;
+    }
+    spans.sort((x, y) => x[0] - y[0]);
+    const parts: Node[] = [];
+    let at = 0;
+    for (const [a, b, kind, to] of spans) {
+      if (a < at) continue;
+      if (a > at) parts.push(document.createTextNode(t.slice(at, a)));
+      const link = document.createElement("a");
+      link.className = "pdf-pointer";
+      link.textContent = t.slice(a, b);
+      link.dataset[kind === "entry" ? "entry" : "page"] = to;
+      if (kind === "entry") link.title = to;
+      parts.push(link);
+      at = b;
+    }
+    if (at < t.length) parts.push(document.createTextNode(t.slice(at)));
+    span.replaceChildren(...parts);
+  }
+}
+
 /** Lower case, one space between words: so a phrase split across lines is still found. */
 const squash = (s: string) => s.toLowerCase().replace(/\s+/g, " ");
 
@@ -58,6 +139,8 @@ export function PdfReader({
   onSelectText,
   onMap,
   mapped,
+  references,
+  onAddLink,
 }: {
   item: ImageItem;
   /** The page showing, 1-based. */
@@ -82,6 +165,10 @@ export function PdfReader({
   /** Map it (or, once it has one, go to its map). */
   onMap?: () => void;
   mapped?: boolean;
+  /** Its reference list by number (server/pdftext.ts), so "[14]" on a page says what 14 is. */
+  references?: Record<number, string>;
+  /** Reads a cited paper here, beside the PDF. */
+  onAddLink?: (url: string) => Promise<void>;
 }) {
   const d = item.doc!;
   const sheet = useRef<HTMLDivElement>(null);
@@ -106,6 +193,34 @@ export function PdfReader({
     document.addEventListener("mouseup", up);
     return () => document.removeEventListener("mouseup", up);
   }, []);
+  // The paper's pointers on the page showing: a reference opens what it cites, "Table 1" turns to its page.
+  const refsNow = useRef(new Map<number, string>());
+  refsNow.current = new Map(Object.entries(references ?? {}).map(([k, v]) => [Number(k), v]));
+  const [cited, setCited] = useState<{ entry: string; text: string; x: number; y: number } | null>(null);
+  useEffect(() => setCited(null), [page]);
+  const layerNow = useRef<HTMLElement | null>(null);
+  const pointed = (layer: HTMLElement) => {
+    layerNow.current = layer;
+    void captionsOf(d.file).then(
+      (caps) => linkPointers(layer, refsNow.current, caps),
+      () => linkPointers(layer, refsNow.current, new Map()),
+    );
+  };
+  // The reference list comes after the page is drawn: its pointers are made links again then.
+  useEffect(() => {
+    if (layerNow.current?.isConnected) pointed(layerNow.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [references]);
+  const follow = (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>("a.pdf-pointer");
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (a.dataset.page) return go(Number(a.dataset.page));
+    const r = a.getBoundingClientRect();
+    const s = sheet.current!.getBoundingClientRect();
+    setCited({ entry: a.dataset.entry!, text: a.textContent ?? "", x: (r.left - s.left) / (s.width || 1), y: (r.bottom - s.top) / (s.height || 1) });
+  };
   const [drawn, setDrawn] = useState(false);
   // The PDF, and the page showing's shape (width over height), to fit it inside the frame.
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
@@ -214,8 +329,20 @@ export function PdfReader({
         {/* The first page as the server drew it, until pdf.js has drawn the one asked for. */}
         {!drawn && <img className="doc-cover" src={assetUrl(item.asset)} alt="" draggable={false} />}
         {pdf && fitW > 0 && (
-          <div ref={sheet} className="doc-sheet" style={{ width: fitW, height: fitW / shape!, opacity: drawn ? 1 : 0, position: drawn ? "relative" : "absolute" }}>
+          <div ref={sheet} className="doc-sheet" style={{ width: fitW, height: fitW / shape!, opacity: drawn ? 1 : 0, position: drawn ? "relative" : "absolute" }} onClickCapture={follow}>
+            {cited && (
+              <span className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>
+                <span className="paper-ref-entry">{cited.entry}</span>
+                <span className="paper-ref-actions">
+                  <RefWay entry={cited.entry} href={referenceHref(cited.entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setCited(null)) : undefined} />
+                  <button type="button" className="link small" aria-label="Close" onClick={() => setCited(null)}>
+                    <i className="bi bi-x" aria-hidden />
+                  </button>
+                </span>
+              </span>
+            )}
             <PdfSheet
+              onText={pointed}
               doc={pdf}
               page={page}
               width={fitW}

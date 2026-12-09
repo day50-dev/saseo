@@ -2200,3 +2200,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .card-item.image-folded { padding: 0; cursor: grab; }
 .image-grip.folded { background: transparent; }
 .image-mini .mini { border: none; }
+/* The paper's own pointers on a PDF page ("[14]", "Table 1"): the words stay pdf.js's invisible layer over the drawing, marked so they read as links. */
+.textLayer a.pdf-pointer { color: transparent; cursor: pointer; border-bottom: 2px solid color-mix(in srgb, var(--accent, #3b6fd8) 70%, transparent); background: color-mix(in srgb, var(--accent, #3b6fd8) 10%, transparent); }
+.textLayer a.pdf-pointer:hover { background: color-mix(in srgb, var(--accent, #3b6fd8) 22%, transparent); }
+.pdf-ref-pop { position: absolute; margin-top: 4px; }

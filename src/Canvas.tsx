@@ -411,13 +411,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const t = setInterval(refresh, drawing ? 350 : 1000);
     return () => clearInterval(t);
   }, [pending, drawing, refresh]);
-  // A read PDF's reference list, fetched once per PDF whose reading is on the canvas, so "[74]" says what 74 is.
+  // A read PDF's reference list, fetched once per PDF on the canvas (or whose reading is), so "[74]" says what 74 is.
   const [docRefs, setDocRefs] = useState<Record<string, Record<number, string>>>({});
   const askedRefs = useRef(new Set<string>());
   useEffect(() => {
     for (const i of items) {
-      if (i.kind !== "card" || i.origin?.kind !== "page" || !i.sections?.length) continue;
-      const doc = i.origin.doc;
+      const doc = i.kind === "image" && i.doc && !i.hidden ? i.id : i.kind === "card" && i.origin?.kind === "page" && i.sections?.length ? i.origin.doc : undefined;
       if (!doc || askedRefs.current.has(doc)) continue;
       askedRefs.current.add(doc);
       api.docReferences(doc).then(
@@ -3604,6 +3603,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
                 onMap={() => void mapIt(img)}
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
+                references={docRefs[img.id]}
+                onAddLink={viewOnly ? undefined : (url) => startFrom(url, { x: img.x + img.w + GAP, y: slotY(img.x + img.w + GAP, img.y) }, img.id).then(() => {})}
               />,
             ))}
           {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => asMiniRoot(img.id, `mini-img-${img.id}`, (
