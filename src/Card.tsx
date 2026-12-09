@@ -58,7 +58,7 @@ const STAGE_TEXT: Record<CardStage, string> = {
   asking: "Has a question for you",
   searching: "Looking for good material…",
   writing: "Writing an explanation from what was found…",
-  checking: "Checking it uses simpler terms than what it explains…",
+  checking: "Checking it's easier than what it explains…",
   done: "",
   failed: "",
 };
@@ -525,9 +525,9 @@ export function Card(props: {
         {card.climb !== undefined && (
           <span
             className={`badge ${card.climb < 0.5 ? "ok" : "fail"}`}
-            title="Checked by the decision model: does this explanation use terms harder than what it explains?"
+            title="Checked by the decision model: is this explanation easier than what it explains, or more difficult?"
           >
-            {card.climb < 0.5 ? "simpler terms" : "may use harder terms"} · {Math.round((1 - card.climb) * 100)}%
+            {card.climb < 0.5 ? "easier" : "difficult"} · {Math.round((1 - card.climb) * 100)}%
             {card.rewritten ? " · rewritten once" : ""}
           </span>
         )}
