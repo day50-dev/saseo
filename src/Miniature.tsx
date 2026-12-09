@@ -1,11 +1,12 @@
 // A collapsed card is an icon of what it folds: the card and everything below it, drawn at an eighth of
 // their size inside its rectangle (axiom 14b).
 //
-// It's also how dozens of cards fit on a screen. Zoomed out (100% and below) the miniature is a still
-// picture of the shapes, taken once, and what it folds isn't on the page at all: labels hidden at small
-// scales, as on a map. To take the picture, or zoomed in past 100% where what's in the cards is shown,
-// the folded items are drawn live out of sight (`.mini-source`) and the miniature copies them, again
-// whenever they change.
+// It's also how dozens of cards fit on a screen. Zoomed out (100% and below) the miniature is boxes only:
+// each folded item an empty rectangle of its size, the lines between them, a picture as one small image.
+// Nothing inside a card is drawn, and what it folds isn't on the page at all: labels hidden at small
+// scales, as on a map. To measure those boxes, or zoomed in past 100% where what's in the cards is shown,
+// the folded items are drawn live out of sight (`.mini-source`); zoomed in, the miniature is a full copy of
+// them, again whenever they change.
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 export const MINI_SCALE = 1 / 8;
@@ -45,20 +46,11 @@ function stillMedia(from: HTMLElement, to: HTMLElement) {
     img.style.cssText = c.style.cssText;
     img.className = c.className;
     img.alt = "";
-    if (src?.width && src.height) {
-      try {
-        // A small picture: it's shown at an eighth of the page's size (twice that, for sharpness).
-        const k = Math.min(1, ((src.clientWidth || src.width) * MINI_SCALE * 2) / src.width);
-        const small = document.createElement("canvas");
-        small.width = Math.max(1, Math.round(src.width * k));
-        small.height = Math.max(1, Math.round(src.height * k));
-        small.getContext("2d")?.drawImage(src, 0, 0, small.width, small.height);
-        img.src = small.toDataURL("image/png");
-        img.style.width ||= `${src.clientWidth}px`;
-        img.style.height ||= `${src.clientHeight}px`;
-      } catch {
-        // A canvas that can't be read: left as an empty frame.
-      }
+    const still = src && stillOf(src);
+    if (still) {
+      img.src = still;
+      img.style.width ||= `${src.clientWidth}px`;
+      img.style.height ||= `${src.clientHeight}px`;
     }
     c.replaceWith(img);
   });
@@ -73,6 +65,56 @@ function stillMedia(from: HTMLElement, to: HTMLElement) {
   }
 }
 
+/** A picture of a drawn canvas, small: it's shown at an eighth of its size (twice that, for sharpness). */
+function stillOf(src: HTMLCanvasElement): string | undefined {
+  if (!src.width || !src.height) return undefined;
+  try {
+    const k = Math.min(1, ((src.clientWidth || src.width) * MINI_SCALE * 2) / src.width);
+    const small = document.createElement("canvas");
+    small.width = Math.max(1, Math.round(src.width * k));
+    small.height = Math.max(1, Math.round(src.height * k));
+    small.getContext("2d")?.drawImage(src, 0, 0, small.width, small.height);
+    return small.toDataURL("image/png");
+  } catch {
+    return undefined; // a canvas that can't be read
+  }
+}
+
+/**
+ * Boxes only: each item an empty rectangle where it is, with its own outline; a picture (a PDF's page, an
+ * image) one small image in its box; a player a dark frame. The lines' layer is kept whole: it's strokes.
+ */
+function boxesOf(els: HTMLElement[]): HTMLElement[] {
+  return els.map((e) => {
+    if (!e.offsetWidth && !e.offsetHeight) {
+      const lines = e.cloneNode(true) as HTMLElement;
+      for (const n of [lines, ...Array.from(lines.querySelectorAll<HTMLElement>(LOOKUPS.map((a) => `[${a}]`).join(",")))]) for (const a of LOOKUPS) n.removeAttribute(a);
+      return lines;
+    }
+    const box = document.createElement("div");
+    box.className = e.className;
+    box.style.cssText = e.style.cssText;
+    Object.assign(box.style, {
+      position: "absolute", left: `${e.offsetLeft}px`, top: `${e.offsetTop}px`,
+      width: `${e.offsetWidth}px`, height: `${e.offsetHeight}px`, boxSizing: "border-box", transform: "",
+    });
+    if (e.classList.contains("card-item")) return box; // a card: its outline, not what's in it
+    const player = e.matches("video, iframe") || e.querySelector("video, iframe");
+    const canvas = e instanceof HTMLCanvasElement ? e : e.querySelector("canvas");
+    const pic = e instanceof HTMLImageElement ? e : Array.from(e.querySelectorAll("img")).find((i) => i.complete && i.naturalWidth && getComputedStyle(i).display !== "none");
+    const src = player ? undefined : pic?.currentSrc || pic?.src || (canvas ? stillOf(canvas) : undefined);
+    if (player) box.classList.add("mini-media");
+    else if (src) {
+      const img = document.createElement("img");
+      img.className = "mini-pic";
+      img.alt = "";
+      img.src = src;
+      box.replaceChildren(img);
+    }
+    return box;
+  });
+}
+
 export function Miniature({ of, stage, version, live, shot, onShot, onSize, wordless }: {
   of: string;
   stage: RefObject<HTMLElement | null>;
@@ -84,7 +126,7 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
   /** A picture, taken once what it folds has settled. */
   onShot: (shot: MiniShot) => void;
   onSize: (w: number, h: number) => void;
-  /** At 100% and below: the shapes only, without their words. */
+  /** At 100% and below: boxes only, nothing inside them. */
   wordless: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -125,23 +167,30 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
         y1 = Math.max(y1, e.offsetTop + e.offsetHeight);
       }
       if (!els.length || !Number.isFinite(x0)) return void b.replaceChildren();
-      const world = document.createElement("div");
-      world.className = "mini-world";
-      world.style.width = `${x1 - x0}px`;
-      world.style.height = `${y1 - y0}px`;
-      world.style.transform = `scale(${MINI_SCALE}) translate(${-x0}px, ${-y0}px)`;
-      for (const e of els) {
-        const c = e.cloneNode(true) as HTMLElement;
-        for (const n of [c, ...Array.from(c.querySelectorAll<HTMLElement>(LOOKUPS.map((a) => `[${a}]`).join(",")))]) for (const a of LOOKUPS) n.removeAttribute(a);
-        stillMedia(e, c);
-        world.appendChild(c);
-      }
-      b.replaceChildren(world);
+      const worldOf = (children: HTMLElement[]) => {
+        const world = document.createElement("div");
+        world.className = "mini-world";
+        world.style.width = `${x1 - x0}px`;
+        world.style.height = `${y1 - y0}px`;
+        world.style.transform = `scale(${MINI_SCALE}) translate(${-x0}px, ${-y0}px)`;
+        world.replaceChildren(...children);
+        return world;
+      };
+      // Its picture is always the boxes: it's what's shown zoomed out.
+      const boxes = worldOf(boxesOf(els));
+      if (wordless) b.replaceChildren(boxes);
+      else
+        b.replaceChildren(worldOf(els.map((e) => {
+          const c = e.cloneNode(true) as HTMLElement;
+          for (const n of [c, ...Array.from(c.querySelectorAll<HTMLElement>(LOOKUPS.map((a) => `[${a}]`).join(",")))]) for (const a of LOOKUPS) n.removeAttribute(a);
+          stillMedia(e, c);
+          return c;
+        })));
       const w = Math.ceil((x1 - x0) * MINI_SCALE);
       const h = Math.ceil((y1 - y0) * MINI_SCALE);
       sized(w, h);
       clearTimeout(settle);
-      settle = setTimeout(() => cb.current.onShot({ html: b.innerHTML, w, h }), SETTLE_MS);
+      settle = setTimeout(() => cb.current.onShot({ html: boxes.outerHTML, w, h }), SETTLE_MS);
     };
     const later = () => void (frame ||= requestAnimationFrame(draw));
     draw();
@@ -157,7 +206,7 @@ export function Miniature({ of, stage, version, live, shot, onShot, onSize, word
       resized.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [of, stage, version, live]);
+  }, [of, stage, version, live, wordless]);
 
-  return <div ref={box} className={`mini${wordless ? " wordless" : ""}`} style={{ width: size.w, height: size.h }} aria-hidden />;
+  return <div ref={box} className="mini" style={{ width: size.w, height: size.h }} aria-hidden />;
 }

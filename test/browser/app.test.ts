@@ -1450,9 +1450,7 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       const mini = card.locator(".mini-frame .mini");
       await mini.waitFor({ timeout: 3000 });
       await until(async () => (await mini.locator(".card-item").count()) === 3, 3000, "the card and both below it, drawn small");
-      const text = (await mini.textContent()) ?? "";
-      assert.match(text, /Use/);
-      assert.match(text, /Need/);
+      assert.equal(((await mini.textContent()) ?? "").trim(), "", "boxes, no words");
       const size = await mini.evaluate((e) => ({ w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight }));
       assert.ok(Math.abs(size.w - span.w / 8) <= 2 && Math.abs(size.h - span.h / 8) <= 2, `an eighth of the span: ${JSON.stringify({ size, span })}`);
       // Zoomed out, once its picture is taken, what it folds isn't on the page at all: that's what lets
@@ -1466,16 +1464,16 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       assert.ok(await card.locator(":scope > .card-head .remove-btn").isVisible());
       const title = await card.locator(":scope > .card-head h3").evaluate((e) => (e as HTMLElement).offsetHeight);
       assert.ok(title <= 26, `the title is one row (${title}px)`);
-      // At this size its words can't be read: it's drawn by its shapes alone.
-      assert.equal(await mini.evaluate((e) => e.classList.contains("wordless")), true);
-      assert.equal(await mini.locator(".card-item h3").first().evaluate((e) => getComputedStyle(e).color), "rgba(0, 0, 0, 0)");
+      // At this size it's boxes only: nothing inside the cards is on the page.
+      assert.equal(await mini.locator(".card-item *").count(), 0);
+      assert.equal(await mini.locator(".connector").count() > 0, true);
       if (shots) await p.screenshot({ path: `${shots}/mini.png` });
       // Zoomed in past 100%, what's in the cards is shown: drawn live again, out of sight, words and all.
       const zoomed = await open("/c/mini0001", 1400, 900, { view: { x: 0, y: 0, scale: 2 } });
       try {
         const big = zoomed.locator(`${cardSel("mi1")} .mini`);
         await big.waitFor({ timeout: 8000 });
-        assert.equal(await big.evaluate((e) => e.classList.contains("wordless")), false);
+        await until(async () => (await big.locator(".card-item h3").count()) > 0, 5000, "what's in the cards is shown");
         await until(async () => (await zoomed.locator(cardSel("mi2")).count()) === 1, 5000, "live again");
         assert.equal(await zoomed.locator(cardSel("mi2")).isVisible(), false);
       } finally {
