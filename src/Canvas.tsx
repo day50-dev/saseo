@@ -3586,14 +3586,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 <>
                   <button
                     type="button"
-                    className="resume-btn"
-                    title="Back to the PDF, open at this page"
+                    className={`resume-btn${view.scale < 1 ? " icon-only" : ""}`}
+                    title={`Back to the PDF, open at page ${img.pdf.page}`}
+                    aria-label={`Back to the PDF, open at page ${img.pdf.page}`}
                     onClick={() => {
                       turnTo(img.pdf!.doc!, img.pdf!.page);
                       focusOn(img.pdf!.doc!);
                     }}
                   >
-                    ↩ p.{img.pdf.page}
+                    {/* Zoomed out, the bar has no room for words: the page-from-a-document icon alone. */}
+                    {view.scale < 1 ? <i className="bi bi-file-earmark-break" aria-hidden /> : <>↩ p.{img.pdf.page}</>}
                   </button>{" "}
                   <span className="image-name" title={img.pdf.title}>
                     {withMath(img.pdf.title)}

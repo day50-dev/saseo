@@ -1481,6 +1481,26 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
   });
 });
 
+describe("F-PAGE-BACK: a page taken out says where it's from, briefly when zoomed out", () => {
+  test("at 100% it reads ↩ p.2; zoomed out, the page icon alone; either takes the PDF back to the page", async () => {
+    for (const [scale, words] of [[1, true], [0.5, false]] as const) {
+      const p = await open("/c/omap0001", 1200, 900, { view: { x: 40, y: 40, scale } });
+      try {
+        const back = p.locator('.image-grip[data-image-id="mpg2"] .resume-btn');
+        await back.waitFor({ timeout: 8000 });
+        assert.equal(await back.getAttribute("aria-label"), "Back to the PDF, open at page 2");
+        if (words) assert.match((await back.textContent())!, /↩ p\.2/);
+        else {
+          assert.equal((await back.textContent())!.trim(), "");
+          assert.equal(await back.locator("i.bi-file-earmark-break").count(), 1);
+        }
+      } finally {
+        await p.context().close();
+      }
+    }
+  });
+});
+
 describe("F-READER: on a phone, a tap on text opens it to read at a comfortable size", () => {
   test("the passage tapped, laid out to the screen; the canvas stays as it was; closing puts it away", async () => {
     const p = await open("/c/diag0001", 390, 844, { touch: true });

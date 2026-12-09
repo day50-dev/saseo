@@ -2148,3 +2148,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .mini.wordless .mini-world, .mini.wordless .mini-world * { color: transparent !important; text-shadow: none !important; }
 .mini.wordless .mini-world text, .mini.wordless .mini-world tspan { fill: transparent !important; stroke: none !important; }
 .mini.wordless .mini-world ::placeholder { color: transparent; }
+.resume-btn.icon-only { padding-left: 6px; padding-right: 6px; }
