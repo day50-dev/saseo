@@ -82,10 +82,37 @@ async function pick(entry: string, found: Candidate[]): Promise<Candidate | unde
   return typeof r.pick === "number" ? found[r.pick - 1] : undefined;
 }
 
-/** The work a reference points to: its own link if it has one, else looked up (and kept). */
+/**
+ * A free copy of a paper known by its DOI, from OpenAlex (free, no key): its arXiv version, else an
+ * open PDF (the authors', a repository's, an open-access proceedings' like CVF's). Null if none is known.
+ */
+export async function freeCopy(doi: string): Promise<string | null> {
+  const base = process.env.LIBRARIAN_OPENALEX_API ?? "https://api.openalex.org";
+  try {
+    const res = await fetch(`${base}/works/doi:${encodeURIComponent(doi)}`, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) return null;
+    type Loc = { pdf_url?: string | null; landing_page_url?: string | null } | null;
+    const w = (await res.json()) as { best_oa_location?: Loc; locations?: Loc[] };
+    const locs = [w.best_oa_location, ...(w.locations ?? [])].filter((l): l is NonNullable<Loc> => Boolean(l));
+    const arxiv = locs.map((l) => /arxiv\.org\/(?:abs|pdf)\/([^\s?#]+?)(?:\.pdf)?$/i.exec(l.pdf_url ?? l.landing_page_url ?? "")?.[1]).find(Boolean);
+    if (arxiv) return `https://arxiv.org/abs/${arxiv}`;
+    return locs.map((l) => l.pdf_url).find((u): u is string => Boolean(u)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** A DOI link as a free copy where there is one: arXiv's, or an open PDF. */
+async function freed(href: string): Promise<FoundRef> {
+  const doi = /doi\.org\/(10\.\S+)$/i.exec(href)?.[1];
+  const free = doi ? await freeCopy(decodeURIComponent(doi)) : null;
+  return free ? { href: free, via: /arxiv\.org/.test(free) ? "arxiv" : "doi" } : { href, via: /arxiv\.org/.test(href) ? "arxiv" : "doi" };
+}
+
+/** The work a reference points to: its own link if it has one, else looked up (and kept); a free copy where there is one. */
 export async function findReference(entry: string): Promise<FoundRef> {
   const own = referenceHref(entry);
-  if (!/scholar\.google\./.test(own)) return { href: own, via: /arxiv\.org/.test(own) ? "arxiv" : "doi" };
+  if (!/scholar\.google\./.test(own)) return freed(own);
   const before = (await kept())[key(entry)];
   if (before) return before;
   const config = await loadConfig();
@@ -100,7 +127,7 @@ export async function findReference(entry: string): Promise<FoundRef> {
     );
   }
   if (!found) found = await pick(entry, await crossref(entry).catch(() => []));
-  const out: FoundRef = found ? { href: found.href, title: found.title, via: found.via } : {};
+  const out: FoundRef = found ? { ...(found.via === "doi" ? await freed(found.href) : { href: found.href, via: found.via }), title: found.title } : {};
   await keep(entry, out);
   return out;
 }

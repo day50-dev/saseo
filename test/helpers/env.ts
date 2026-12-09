@@ -19,7 +19,7 @@ export function testEnv(llmUrl: string, extra: Record<string, string> = {}): Rec
     }),
   );
   // arXiv and Crossref searches go to the fake too.
-  return { LIBRARIAN_DATA: path.join(dir, "data"), SEMSHAPES_CONFIG: config, LIBRARIAN_ARXIV_API: `${llmUrl}/arxiv/query`, LIBRARIAN_CROSSREF_API: `${llmUrl}/crossref/works`, ...extra };
+  return { LIBRARIAN_DATA: path.join(dir, "data"), SEMSHAPES_CONFIG: config, LIBRARIAN_ARXIV_API: `${llmUrl}/arxiv/query`, LIBRARIAN_CROSSREF_API: `${llmUrl}/crossref/works`, LIBRARIAN_OPENALEX_API: `${llmUrl}/openalex`, ...extra };
 }
 
 /** Sets the environment for in-process tests. */

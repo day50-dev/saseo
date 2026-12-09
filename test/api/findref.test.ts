@@ -62,4 +62,12 @@ describe("F-PDF-REF: a reference with no link is found", () => {
     assert.deepEqual(await find("Tongyan Hua et al. Sat2City v2. arXiv preprint arXiv:2606.24138, 2026."), { href: "https://arxiv.org/abs/2606.24138", via: "arxiv" });
     assert.equal(llm.askedFor(READ).length, 0);
   });
+  test("a DOI's free copy is used where OpenAlex knows one: its arXiv version, else an open PDF", async () => {
+    llm.openAccess("10.1109/cvpr.2018.00068", [{ landing_page_url: "https://ieeexplore.ieee.org/document/8578166" }, { pdf_url: "http://arxiv.org/pdf/1801.03924", landing_page_url: "https://arxiv.org/abs/1801.03924" }]);
+    assert.deepEqual(await find("Richard Zhang et al. The unreasonable effectiveness of deep features as a perceptual metric. In CVPR, 2018. doi:10.1109/cvpr.2018.00068"), { href: "https://arxiv.org/abs/1801.03924", via: "arxiv" });
+    llm.openAccess("10.1145/3592433", [{ pdf_url: "https://authors.example.org/paper.pdf" }]);
+    assert.deepEqual(await find("Someone. A paper. SIGGRAPH 2023. doi:10.1145/3592433."), { href: "https://authors.example.org/paper.pdf", via: "doi" });
+    // None known: the DOI as it is.
+    assert.deepEqual(await find("Someone. Closed. 2020. doi:10.9999/closed.1"), { href: "https://doi.org/10.9999/closed.1", via: "doi" });
+  });
 });

@@ -49,6 +49,8 @@ export async function fakeLlm() {
   // A stand-in arXiv search and Crossref: what any search finds.
   let arxivFound: { id: string; title: string; authors: string[]; published: string }[] = [];
   let crossrefFound: { DOI: string; title: string; authors: string[]; year: number }[] = [];
+  // A stand-in OpenAlex: a work's open copies, by DOI.
+  const openalex = new Map<string, { pdf_url?: string; landing_page_url?: string }[]>();
   // Texts sent to the stand-in embeddings endpoint, in order.
   const embedded: string[] = [];
 
@@ -78,6 +80,10 @@ export async function fakeLlm() {
       return res.end(
         `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom"><opensearch:totalResults>${arxivFound.length}</opensearch:totalResults>${arxivFound.map(entry).join("")}</feed>`,
       );
+    }
+    if (req.url?.startsWith("/openalex/works/doi:")) {
+      const locs = openalex.get(decodeURIComponent(req.url.slice("/openalex/works/doi:".length)).toLowerCase());
+      return locs ? json(200, { best_oa_location: locs[0] ?? null, locations: locs }) : json(404, { error: "not found" });
     }
     if (req.url?.startsWith("/crossref/works"))
       return json(200, { message: { items: crossrefFound.map((c) => ({ DOI: c.DOI, title: [c.title], author: c.authors.map((a) => ({ given: "", family: a })), issued: { "date-parts": [[c.year]] } })) } });
@@ -206,6 +212,10 @@ export async function fakeLlm() {
     /** What the stand-in arXiv search finds, for any search. */
     arxivFinds(list: typeof arxivFound) {
       arxivFound = list;
+    },
+    /** A work's open copies in the stand-in OpenAlex, by its DOI. */
+    openAccess(doi: string, locations: { pdf_url?: string; landing_page_url?: string }[]) {
+      openalex.set(doi.toLowerCase(), locations);
     },
     /** What the stand-in Crossref finds, for any search. */
     crossrefFinds(list: typeof crossrefFound) {

@@ -25,7 +25,7 @@ import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, 
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
 import { pdfReferences } from "./pdftext.ts";
-import { findReference, type FoundRef, isReference } from "./findref.ts";
+import { findReference, type FoundRef, freeCopy, isReference } from "./findref.ts";
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
@@ -1690,6 +1690,11 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
       .catch(() => {});
     return { image: video };
   }
+  // A DOI's page is usually its publisher's, often paywalled: a free copy of the paper is read instead,
+  // where there is one (its arXiv version, or an open PDF).
+  const doi = /^\s*https?:\/\/(?:dx\.)?doi\.org\/(10\.\S+)\s*$/i.exec(input)?.[1];
+  const free = doi ? await freeCopy(decodeURIComponent(doi)) : null;
+  if (free) input = free;
   // A PDF (an arXiv paper, or any .pdf) is read in one place, a page at a time; a page the reader
   // wants to work on is taken out onto the canvas (the docs route), as a moment is from a video.
   const pdf = pdfLink(input) ?? (looksLikeLink(input) && (await servesPdf(input)) ? { url: input } : null);
