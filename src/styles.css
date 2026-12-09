@@ -2089,7 +2089,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .mp-part .mp-chips { margin-top: 4px; }
 
 /* A box's bookmark on a map: where it's said in the source. */
-.sp-at { font-size: 12px; margin: 1px 0 2px; display: inline-flex; align-items: center; gap: 3px; }
+.sp-at { font-size: 12px; font-weight: 500; margin: 0 0 0 2px; padding: 0 2px; display: inline-flex; align-items: center; gap: 3px; vertical-align: baseline; white-space: nowrap; }
 
 /* Light, dark, or the system's: on the profile page. */
 .theme-picker { display: flex; gap: 6px; flex-wrap: wrap; }

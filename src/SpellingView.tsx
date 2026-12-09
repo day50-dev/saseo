@@ -153,18 +153,24 @@ export function SpellingView({
               {onGrow && <span className="sp-grow"><GrowButton at={n.id} onGrow={onGrow} /></span>}
               {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(n.id, e)} />}
               {n.when && <div className="sp-when">{n.when}</div>}
-              <div className="sp-name">{withMath(node.name)}</div>
-              {onSourceAt && node.at && (node.at.page !== undefined || node.at.t !== undefined) && (
-                <button
-                  type="button"
-                  className="link sp-at"
-                  title={node.at.page !== undefined ? `Where it's said: page ${node.at.page} of the PDF` : "Where it's said in the video: play from here"}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => onSourceAt(node.at!)}
-                >
-                  <i className="bi bi-bookmark" aria-hidden /> {node.at.page !== undefined ? `p. ${node.at.page}` : clockOf(node.at.t!)}
-                </button>
-              )}
+              <div className="sp-name">
+                {withMath(node.name)}
+                {/* Where it's said, after the name on its line: a bookmark to the PDF's page or the video's moment. */}
+                {onSourceAt && node.at && (node.at.page !== undefined || node.at.t !== undefined) && (
+                  <>
+                    {" "}
+                    <button
+                      type="button"
+                      className="link sp-at"
+                      title={node.at.page !== undefined ? `Where it's said: page ${node.at.page} of the PDF` : "Where it's said in the video: play from here"}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => onSourceAt(node.at!)}
+                    >
+                      <i className="bi bi-bookmark" aria-hidden /> {node.at.page !== undefined ? `p. ${node.at.page}` : clockOf(node.at.t!)}
+                    </button>
+                  </>
+                )}
+              </div>
               {node.says && <div className="sp-says">{withMath(node.says)}</div>}
               {lit?.[n.id]?.length && onFocusCard ? (
                 <button type="button" className="link sp-cards" title="Go to the card you have from this box" onClick={() => onFocusCard(lit[n.id][0])}>
