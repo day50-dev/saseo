@@ -42,7 +42,7 @@ export function RefWay({ entry, href, onRead }: { entry: string; href: string; o
   if (!found.href)
     return (
       <span className="ref-way small">
-        <span className="muted">Not found on arXiv or Crossref.</span>
+        <span className="muted">Not found on arXiv, Crossref or the web.</span>
         <a href={href} target="_blank" rel="noreferrer">
           Look it up <i className="bi bi-box-arrow-up-right" aria-hidden />
         </a>

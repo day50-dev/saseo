@@ -869,7 +869,7 @@ async function citedPaperInstead(store: CanvasStore, img: ImageItem, region: Reg
   const [first] = await referenceEntries(store, img, card.selection);
   const found = await findReference(first.entry).catch(() => ({}) as FoundRef);
   if (!found.href) {
-    await store.update(card.id, { stage: "failed", subject: card.selection.slice(0, 120), error: "That's a reference, but the paper it cites couldn't be found on arXiv or Crossref." });
+    await store.update(card.id, { stage: "failed", subject: card.selection.slice(0, 120), error: "That's a reference, but the paper it cites couldn't be found on arXiv, Crossref or the web." });
     return true;
   }
   try {

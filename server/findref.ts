@@ -9,13 +9,15 @@ import { searchArxiv } from "./arxiv.ts";
 import { DATA_DIR } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson, decideYesNo, systemOneConfigured } from "./llm.ts";
+import { runSearch } from "./providers.ts";
+import { SEARCHER_IDS } from "../shared/providers.ts";
 
 export interface FoundRef {
   /** Where the work is: its arXiv page, or its DOI; none if it wasn't found. */
   href?: string;
   title?: string;
-  /** arXiv (it can be read here) or a DOI (its publisher's page). */
-  via?: "arxiv" | "doi";
+  /** arXiv (it can be read here), a DOI (its publisher's page), or a page the web search found. */
+  via?: "arxiv" | "doi" | "web";
 }
 
 const USER_AGENT = "saseo (open-source study tool; https://github.com/day50-dev/saseo)";
@@ -45,7 +47,25 @@ interface Candidate {
   authors: string;
   year: string;
   href: string;
-  via: "arxiv" | "doi";
+  via: "arxiv" | "doi" | "web";
+}
+
+/**
+ * Last, the web (the searchers in Settings; Keenable needs no key): a workshop paper or a tech report is often
+ * on no index but its authors' or the venue's page. What it finds is a page, its title and a snippet; the
+ * model says which, if any, is the work cited.
+ */
+async function onTheWeb(entry: string, title: string): Promise<Candidate[]> {
+  const config = await loadConfig();
+  const ids = SEARCHER_IDS.filter((id) => config.searchers[id].enabled);
+  if (!ids.length) return [];
+  const results = await runSearch(config, title ? `"${title}"` : entry.slice(0, 200), ids, 5);
+  const seen = new Set<string>();
+  return Object.values(results)
+    .flatMap((r) => r?.hits ?? [])
+    .filter((h) => !seen.has(h.url) && seen.add(h.url))
+    .slice(0, 6)
+    .map((h) => ({ title: h.title, authors: h.snippet.replace(/\s+/g, " ").slice(0, 200), year: h.publishedDate?.slice(0, 4) ?? "", href: h.url, via: "web" as const }));
 }
 
 async function crossref(entry: string): Promise<Candidate[]> {
@@ -70,6 +90,7 @@ Return JSON only: {"title": "..."} (empty if there's no title in it).`;
 
 const PICK = `A reader engaged with a reference in a paper's bibliography; these were found searching for it.
 Which one is the very work cited (the same paper: its title, authors and year agree, allowing for a preprint and its published version)? If none is, say so.
+A web page counts only if it is the paper itself or its own page (its PDF, or the venue's or authors' page for it), not a page that only mentions or cites it.
 Return JSON only: {"pick": <number of the one that is>} or {"pick": null}.`;
 
 /** The model's choice among what was found: the cited work, or none. */
@@ -77,7 +98,7 @@ async function pick(entry: string, found: Candidate[]): Promise<Candidate | unde
   if (!found.length) return undefined;
   const r = await chatJson<{ pick?: unknown }>((await loadConfig()).llm, [
     { role: "system", content: PICK },
-    { role: "user", content: `Citation: ${entry}\n\nFound:\n${found.map((c, i) => `${i + 1}. ${c.title}. ${c.authors}. ${c.year}`).join("\n")}` },
+    { role: "user", content: `Citation: ${entry}\n\nFound:\n${found.map((c, i) => `${i + 1}. ${c.title}. ${c.authors}. ${c.year}${c.via === "web" ? ` <${c.href}>` : ""}`).join("\n")}` },
   ]);
   return typeof r.pick === "number" ? found[r.pick - 1] : undefined;
 }
@@ -113,8 +134,9 @@ async function freed(href: string): Promise<FoundRef> {
 export async function findReference(entry: string): Promise<FoundRef> {
   const own = referenceHref(entry);
   if (!/scholar\.google\./.test(own)) return freed(own);
+  // One kept as not found is looked for again: there may be more places to look now (the web, since 2026-12-09).
   const before = (await kept())[key(entry)];
-  if (before) return before;
+  if (before?.href) return before;
   const config = await loadConfig();
   const title = String((await chatJson<{ title?: unknown }>(config.llm, [{ role: "system", content: READ }, { role: "user", content: entry }])).title ?? "").trim();
   let found: Candidate | undefined;
@@ -127,6 +149,7 @@ export async function findReference(entry: string): Promise<FoundRef> {
     );
   }
   if (!found) found = await pick(entry, await crossref(entry).catch(() => []));
+  if (!found) found = await pick(entry, await onTheWeb(entry, title).catch(() => []));
   const out: FoundRef = found ? { ...(found.via === "doi" ? await freed(found.href) : { href: found.href, via: found.via }), title: found.title } : {};
   await keep(entry, out);
   return out;
