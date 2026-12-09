@@ -2872,6 +2872,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // A map hangs from its source; a part's map from the label it opened.
   const outlineLines = outlines.flatMap((m) => {
+    // Folded into a collapsed card or image: its line is drawn in the icon, not out on the canvas.
+    if (folded.has(m.id)) return [];
     const lit = hover === m.id;
     if (m.under) {
       const parent = byId.get(m.under.outlineId);

@@ -80,7 +80,7 @@ function boxesOf(els: HTMLElement[]): HTMLElement[] {
     const player = e.matches("video, iframe") || e.querySelector("video, iframe");
     const canvas = e instanceof HTMLCanvasElement ? e : e.querySelector("canvas");
     const pic = e instanceof HTMLImageElement ? e : Array.from(e.querySelectorAll("img")).find((i) => i.complete && i.naturalWidth && getComputedStyle(i).display !== "none");
-    const src = player ? undefined : pic?.currentSrc || pic?.src || (canvas ? stillOf(canvas) : undefined);
+    const src = player ? undefined : e.dataset.cover || pic?.currentSrc || pic?.src || (canvas ? stillOf(canvas) : undefined);
     if (player) box.classList.add("mini-media");
     else if (src) {
       const img = document.createElement("img");

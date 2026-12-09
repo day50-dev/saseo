@@ -188,6 +188,8 @@ export function PdfReader({
   return (
     <div
       className={`doc-item ${selected ? "selected" : ""}`}
+      // Its cover, for a collapsed icon to show (a page drawn by pdf.js doesn't copy well out of sight).
+      data-cover={item.asset ? assetUrl(item.asset) : undefined}
       data-image-id={item.id}
       style={{ left: item.x, top: item.y, width: item.w, zIndex: z, display: item.collapsed ? "none" : undefined }}
       // Kept from the canvas, except on the page's words and links: pdf.js follows a selection from the
