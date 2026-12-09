@@ -1021,6 +1021,8 @@ export interface OutlineItem extends ItemState {
     found?: { main: string[]; why: string[] }[];
     /** What step it's on: taking notes part by part, finding its shape, drawing, checking. */
     phase?: "notes" | "shape" | "drawing" | "checking";
+    /** When a server restart stopped it and it was started again (the parts it had read are kept). */
+    resumed?: string;
     /** Each part of the piece, and the names of the notes taken on it so far. */
     parts?: { title: string; done: boolean; notes: string[] }[];
     agreed?: string[];

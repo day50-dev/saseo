@@ -628,11 +628,8 @@ export class CanvasStore {
       await this.update(card.id, { chatPending: false });
     }
     // Background work a restart interrupted (shapes, sections, crops, growth, retries due) is picked
-    // up again by whoever registered to resume it (explain.ts), now that the state is settled.
-    if (resumeWork) {
-      const resume = resumeWork;
-      setTimeout(() => resume(this, s.items), 0);
-    }
+    // up again by whoever registered to resume it (explain.ts, spelling.ts), now that the state is settled.
+    for (const resume of resumeWork) setTimeout(() => resume(this, s.items), 0);
     return s;
   }
 
@@ -821,7 +818,7 @@ export class CanvasStore {
 
 const stores = new Map<string, CanvasStore>();
 
-let resumeWork: ((store: CanvasStore, items: Item[]) => void) | null = null;
+const resumeWork: ((store: CanvasStore, items: Item[]) => void)[] = [];
 const cardDone: ((store: CanvasStore, id: string) => void)[] = [];
 /** Called each time a card is ready to read, or stops to ask something first (goals.ts places it under a goal). */
 export function onCardDone(fn: (store: CanvasStore, id: string) => void) {
@@ -830,7 +827,7 @@ export function onCardDone(fn: (store: CanvasStore, id: string) => void) {
 
 /** Registers what to do with interrupted background work when a canvas is first loaded. */
 export function onResume(fn: (store: CanvasStore, items: Item[]) => void) {
-  resumeWork = fn;
+  resumeWork.push(fn);
 }
 
 /**

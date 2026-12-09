@@ -299,6 +299,7 @@ function MapProgress({ item }: { item: OutlineItem }) {
           <span className="mp-clock">{clock}</span>
         </div>
         {p.words && p.phase === "notes" ? <div className="mp-note">{p.words.toLocaleString()} words, in {parts.length} parts.</div> : null}
+        {p.resumed ? <div className="mp-note">The server restarted partway, so this started again. The parts already read are kept.</div> : null}
         {p.phase === "drawing" || p.phase === "checking" ? (
           <>
             {p.agreed?.length ? (

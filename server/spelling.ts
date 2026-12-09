@@ -11,7 +11,7 @@ import path from "node:path";
 import { cleanSpelling, type Spelling } from "../shared/spelling.ts";
 import { paragraphs } from "../shared/canvas.ts";
 import { sectionsOf } from "../shared/outline.ts";
-import { type CanvasStore, DATA_DIR } from "./canvas.ts";
+import { type CanvasStore, DATA_DIR, onResume } from "./canvas.ts";
 import type { Endpoint } from "./config.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson } from "./llm.ts";
@@ -242,17 +242,27 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
   const parts: PartNotes[] = await Promise.all(
     cut.map(async (c, k) => {
       const lines = paras.slice(c.from, c.to + 1).map((x, i) => `[P${c.from + i}] ${x}`).join("\n\n");
-      const r = await chatJson<{ notes?: unknown; relations?: unknown }>(
-        llm,
-        [
-          { role: "system", content: NOTES(title, c.title) },
-          { role: "user", content: lines },
-        ],
-        (_n, soFar) => {
+      // A part's notes are kept as they're taken: started again (after a restart), a map reads only the
+      // parts it hadn't finished.
+      const asked = [
+        { role: "system" as const, content: NOTES(title, c.title) },
+        { role: "user" as const, content: lines },
+      ];
+      const keptAt = path.join(DATA_DIR, "spell-parts", `${createHash("sha256").update(JSON.stringify(asked)).digest("hex").slice(0, 32)}.json`);
+      const before = await readFile(keptAt, "utf8").then((t) => JSON.parse(t) as { notes?: unknown; relations?: unknown }, () => null);
+      const r =
+        before ??
+        (await chatJson<{ notes?: unknown; relations?: unknown }>(llm, asked, (_n, soFar) => {
           p.parts[k].notes = valuesOf(soFar, "name").slice(0, 12);
           report();
-        },
-      ).catch(() => ({}) as { notes?: unknown; relations?: unknown });
+        }).then(
+          async (got) => {
+            await mkdir(path.dirname(keptAt), { recursive: true });
+            await writeFile(keptAt, JSON.stringify(got)).catch(() => {});
+            return got;
+          },
+          () => ({}) as { notes?: unknown; relations?: unknown },
+        ));
       const str = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
       const notes = (Array.isArray(r.notes) ? r.notes : [])
         .map((x: Record<string, unknown>) => ({ name: str(x?.name, 80), says: str(x?.says, 240), quote: str(x?.quote, 160), para: Number(x?.para) || c.from }))
@@ -359,11 +369,12 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     // As it goes: each part's notes as they're written, the shape it was found to have, the boxes as they're
     // drawn, and the check, so a wait of minutes shows what's being learned about the piece.
     const started = new Date().toISOString();
-    await store.update(id, { mapProgress: { done: 0, of: 1, at: started, started, words: text.split(/\s+/).length } });
+    const resumed = item.mapProgress?.resumed;
+    await store.update(id, { mapProgress: { done: 0, of: 1, at: started, started, words: text.split(/\s+/).length, ...(resumed ? { resumed } : {}) } });
     const s = await spell(llm, title, text, async (p) => {
       const now = await store.findItem(id);
       if (now?.kind !== "outline" || now.outlineState !== "mapping") return;
-      await store.update(id, { mapProgress: { ...now.mapProgress, done: p.done, of: p.of, at: new Date().toISOString(), started, phase: p.phase, parts: p.parts, agreed: p.agreed, drawing: p.drawing } });
+      await store.update(id, { mapProgress: { ...now.mapProgress, done: p.done, of: p.of, at: new Date().toISOString(), started, phase: p.phase, parts: p.parts, agreed: p.agreed, drawing: p.drawing, ...(resumed ? { resumed } : {}) } });
     });
     if (!s) return void (await fail("Couldn't find its shape. Try again?"));
     // Bookmarks: a box's paragraph to its page in a PDF, or its moment in what was said.
@@ -378,3 +389,18 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     await fail(err instanceof Error ? err.message : String(err));
   }
 }
+
+// A map a restart stopped partway is started again when its canvas is next opened, saying so; the parts it
+// had read come from what was kept, so only the rest are read again.
+onResume((store, items) => {
+  // Tests that show a map mid-way (seeded so) keep it that way.
+  if (process.env.LIBRARIAN_RESUME_MAPS === "off") return;
+  for (const i of items) {
+    if (i.kind !== "outline" || i.hidden || i.outlineState !== "mapping" || i.under) continue;
+    void (async () => {
+      const now = new Date().toISOString();
+      await store.update(i.id, { mapProgress: { ...(i.mapProgress ?? { done: 0, of: 1 }), at: now, resumed: now } });
+      await spellSource(store, i.id);
+    })().catch((e) => console.warn("resuming a map failed:", (e as Error).message));
+  }
+});

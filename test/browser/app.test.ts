@@ -18,7 +18,7 @@ import type { CanvasState, CardItem, ImageItem, InkItem, NoteItem, OutlineItem, 
 
 const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
 const llm = await fakeLlm();
-const env = testEnv(llm.url, { LIBRARIAN_HF_BASE: llm.url });
+const env = testEnv(llm.url, { LIBRARIAN_HF_BASE: llm.url, LIBRARIAN_RESUME_MAPS: "off" }); // maps seeded mid-way stay so
 let s: TestServer;
 let browser: Browser;
 
