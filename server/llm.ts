@@ -77,6 +77,49 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
+/**
+ * A request the load balancer sent somewhere slow is cancelled and asked again (it's routed afresh):
+ * past two minutes, or, once streaming, under ten tokens a second. Tried three times in all.
+ */
+export const SLOW_MS = Number(process.env.LIBRARIAN_LLM_SLOW_MS) || 120_000;
+export const MIN_TPS = 10;
+/** How long a stream runs, from its first token, before its rate is judged. */
+const TPS_GRACE_MS = Number(process.env.LIBRARIAN_LLM_TPS_GRACE_MS) || 5_000;
+const ATTEMPTS = 3;
+class Slow extends Error {}
+
+/** Runs one attempt with a watchdog: aborted as Slow past SLOW_MS, or when `rate()` says it's too slow. */
+async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number) => void) => Promise<T>): Promise<T> {
+  for (let n = 1; ; n++) {
+    const watch = new AbortController();
+    // The rate is judged from the first token on: before it, a long prompt is still being read, and the
+    // two-minute limit covers a reply that never starts.
+    let first = 0;
+    let tokens = 0;
+    const slow = (why: string) => watch.abort(new Slow(why));
+    const cap = setTimeout(() => slow(`no reply in ${Math.round(SLOW_MS / 1000)} s`), SLOW_MS);
+    const pace = setInterval(() => {
+      if (!first) return;
+      const ms = Date.now() - first;
+      if (ms >= TPS_GRACE_MS && (tokens * 1000) / ms < MIN_TPS) slow(`${((tokens * 1000) / ms).toFixed(1)} tokens/s`);
+    }, 1000);
+    try {
+      return await attempt(watch.signal, (k) => {
+        if (!first && k > 0) first = Date.now();
+        tokens = k;
+      });
+    } catch (err) {
+      const why = watch.signal.aborted && watch.signal.reason instanceof Slow ? watch.signal.reason.message : null;
+      if (!why) throw err;
+      if (n >= ATTEMPTS) throw new Error(`LLM: too slow ${ATTEMPTS} times (${why})`);
+      console.warn(`LLM: ${why}; asking again (${n + 1} of ${ATTEMPTS})`);
+    } finally {
+      clearTimeout(cap);
+      clearInterval(pace);
+    }
+  }
+}
+
 /** Endpoints that refused JSON mode (by base URL): asked plainly from then on. */
 const noJsonMode = new Set<string>();
 
@@ -93,14 +136,21 @@ export async function chat(ep: Endpoint, messages: Message[], timeoutMs = ep.tim
     return text;
   }
   const jsonMode = json && !noJsonMode.has(ep.baseUrl);
-  const res = await send(`${ep.baseUrl}/chat/completions`, {
-    method: "POST",
-    headers: headers(ep),
-    signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify({ model: ep.model, messages, temperature: 0.3, ...(jsonMode ? { response_format: { type: "json_object" } } : {}) }),
+  // Not streamed, so only the two-minute limit applies: the whole reply counts as its tokens at the end.
+  const res = await watched(async (signal, seen) => {
+    void seen; // no rate to judge without a stream: only the two-minute limit
+    const r = await send(`${ep.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: headers(ep),
+      signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]),
+      body: JSON.stringify({ model: ep.model, messages, temperature: 0.3, ...(jsonMode ? { response_format: { type: "json_object" } } : {}) }),
+    });
+    // The body is read inside the watch, so a reply that trickles in is cut off too.
+    const body = await r.text();
+    return { ok: r.ok, status: r.status, body };
   });
   if (!res.ok) {
-    const body = await res.text();
+    const body = res.body;
     if (jsonMode && (res.status === 400 || res.status === 422 || /response_format|json/i.test(body))) {
       noJsonMode.add(ep.baseUrl);
       return chat(ep, messages, timeoutMs, false);
@@ -108,7 +158,7 @@ export async function chat(ep: Endpoint, messages: Message[], timeoutMs = ep.tim
     const hint = res.status === 404 && !/\/v\d+$/.test(ep.baseUrl) ? ` (try the base URL ${ep.baseUrl}/v1 in Settings)` : "";
     throw new Error(`LLM: HTTP ${res.status}${hint} ${body.slice(0, 300)}`.trim());
   }
-  const data = await res.json();
+  const data = JSON.parse(res.body);
   const text = data?.choices?.[0]?.message?.content;
   if (typeof text !== "string") throw new Error("LLM: response had no message content");
   counted(data?.usage?.completion_tokens ?? Math.round(text.length / 4));
@@ -144,18 +194,23 @@ export async function chatStream(ep: Endpoint, messages: Message[], onText: (soF
 async function streamOnce(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number) => void, json: boolean): Promise<string> {
   if (!ep.baseUrl || !ep.model) throw new Error("The language model isn't configured (Settings)");
   if (ep.protocol === "anthropic") return anthropicStream(ep, messages, onText);
+  // Watched: too slow (two minutes, or under ten tokens a second) is cancelled and asked again.
+  return watched((signal, seen) => streamAttempt(ep, messages, (soFar, tokens) => (seen(tokens), onText(soFar, tokens)), json, signal));
+}
+
+async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number) => void, json: boolean, watch: AbortSignal): Promise<string> {
   const jsonMode = json && !noJsonMode.has(ep.baseUrl);
   const res = await send(`${ep.baseUrl}/chat/completions`, {
     method: "POST",
     headers: headers(ep),
-    signal: AbortSignal.timeout(ep.timeoutSeconds * 1000),
+    signal: AbortSignal.any([AbortSignal.timeout(ep.timeoutSeconds * 1000), watch]),
     body: JSON.stringify({ model: ep.model, messages, temperature: 0.3, stream: true, ...(jsonMode ? { response_format: { type: "json_object" } } : {}) }),
   });
   if (!res.ok) {
     const body = await res.text();
     if (jsonMode && (res.status === 400 || res.status === 422 || /response_format|json/i.test(body))) {
       noJsonMode.add(ep.baseUrl);
-      return streamOnce(ep, messages, onText, false);
+      return streamAttempt(ep, messages, onText, false, watch);
     }
     throw new Error(`LLM: HTTP ${res.status} ${body.slice(0, 300)}`);
   }
