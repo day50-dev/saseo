@@ -256,6 +256,28 @@ export const joinByLink = (token: string, who: Actor) =>
     return info;
   });
 
+/** Someone asks to be let onto a canvas; true if it's a new request (they hadn't asked, and aren't on it). */
+export const requestAccess = (id: string, who: Actor) =>
+  changeIndex((list) => {
+    const info = list.find((c) => c.id === id && !c.trashedAt);
+    if (!info || info.owner === who.id || info.members?.some((m) => m.id === who.id)) return false;
+    const requests = (info.requests ??= []);
+    if (requests.some((r) => r.id === who.id)) return false;
+    requests.push({ id: who.id, name: who.name, at: new Date().toISOString() });
+    return true;
+  });
+
+/** The owner answers a request: let them in to edit or to look, or not (null). */
+export const answerRequest = (id: string, userId: string, role: "editor" | "viewer" | null) =>
+  changeIndex((list) => {
+    const info = list.find((c) => c.id === id);
+    const req = info?.requests?.find((r) => r.id === userId);
+    if (!info || !req) return false;
+    info.requests = info.requests!.filter((r) => r.id !== userId);
+    if (role && !info.members?.some((m) => m.id === userId)) (info.members ??= []).push({ id: userId, name: req.name, role, joinedAt: new Date().toISOString() });
+    return true;
+  });
+
 /** Takes someone off a canvas. */
 export const removeMember = (id: string, memberId: string) =>
   changeIndex((list) => {

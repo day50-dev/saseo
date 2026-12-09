@@ -5,7 +5,7 @@
 //   Undo (where there's a plain way back) and Keep. The same changes are marked on the canvas.
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import type { Change, Member, ShareLink } from "../shared/canvas.ts";
+import type { AccessRequest, Change, Member, ShareLink } from "../shared/canvas.ts";
 import { when } from "./Note.tsx";
 import { stub } from "./router.ts";
 
@@ -47,6 +47,9 @@ export function ShareDialog(props: {
   onAddLink: (role: ShareLink["role"]) => Promise<void>;
   onRemoveLink: (token: string) => Promise<void>;
   onRemoveMember: (id: string) => Promise<void>;
+  /** People asking to join, and the owner's answer: edit, look, or not. */
+  requests?: AccessRequest[];
+  onAnswer?: (id: string, role: "editor" | "viewer" | null) => Promise<void>;
   onClose: () => void;
 }) {
   const [role, setRole] = useState<ShareLink["role"]>("editor");
@@ -133,6 +136,30 @@ export function ShareDialog(props: {
                   <button type="button" className="link" title="Stop this link working (whoever joined with it stays)" onClick={() => props.onRemoveLink(l.token)}>
                     Remove
                   </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {props.requests && props.requests.length > 0 && (
+          <>
+            <h3>Asking to join</h3>
+            <ul className="share-members share-requests">
+              {props.requests.map((r) => (
+                <li key={r.id}>
+                  <span className="who-dot" style={{ background: colourFor(r.id) }} />
+                  <b>{r.name}</b> <span className="muted small">asked {when(r.at)}</span>
+                  <span className="share-answer">
+                    <button type="button" className="small" onClick={() => void props.onAnswer?.(r.id, "editor")}>
+                      Let them edit
+                    </button>
+                    <button type="button" className="secondary small" onClick={() => void props.onAnswer?.(r.id, "viewer")}>
+                      Let them look
+                    </button>
+                    <button type="button" className="link small" onClick={() => void props.onAnswer?.(r.id, null)}>
+                      Decline
+                    </button>
+                  </span>
                 </li>
               ))}
             </ul>

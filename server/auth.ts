@@ -89,6 +89,13 @@ export function userByEmail(email: string): { id: string; name: string; email: s
   return row ?? null;
 }
 
+/** An account's email address, if it has one (an anonymous visitor's doesn't). */
+export function emailOf(id: string): string | null {
+  if (!AUTH_ON) return null;
+  const row = authDb().prepare(`select email from "user" where id = ? and coalesce("isAnonymous", 0) = 0 limit 1`).get(id) as { email: string } | undefined;
+  return row?.email || null;
+}
+
 /** Whether this account is a visitor's, never signed up: their canvases are open to anyone who has the address. */
 export function isAnonymousUser(id: string): boolean {
   if (!AUTH_ON) return false;

@@ -1346,12 +1346,21 @@ export interface CanvasInfo {
   links?: ShareLink[];
   /** How far into the log each person (by id) has looked: what came after is new to them. */
   seen?: Record<string, number>;
+  /** People who asked to be let in (a link to it led them here), waiting for its owner. Only the owner sees these. */
+  requests?: AccessRequest[];
 }
 
 /** What someone can do on a canvas: everything (its owner), add and change things, or only look. */
 export type Role = "owner" | "editor" | "viewer";
 
 /** Someone a canvas is shared with. */
+/** Someone asking to be let onto a canvas they can't open. */
+export interface AccessRequest {
+  id: string;
+  name: string;
+  at: string;
+}
+
 export interface Member {
   id: string;
   name: string;

@@ -7,7 +7,7 @@ import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { useLongWorkNotices } from "./notify.ts";
 import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type AccessRequest, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -29,6 +29,7 @@ import { lostConnection } from "./api.ts";
 import { useTapToRead } from "./Reader.tsx";
 import { hashOf, MINI_OF, Miniature, type MiniShot } from "./Miniature.tsx";
 import { RefWay } from "./RefWay.tsx";
+import { NoAccess } from "./NoAccess.tsx";
 import { linkTo, navigate } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 import { CallBar, canCallWith } from "./Call.tsx";
@@ -179,6 +180,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [role, setRole] = useState<Role>("owner");
   const [members, setMembers] = useState<Member[]>([]);
   const [links, setLinks] = useState<ShareLink[]>([]);
+  const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const [seq, setSeq] = useState(0);
   // What others did since you last looked: still to go through, and whether the list is open.
@@ -335,6 +337,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       setRole(s.role ?? "owner");
       setMembers(s.members ?? []);
       setLinks(s.links ?? []);
+      setRequests(s.requests ?? []);
       setSeq(s.seq);
       // Hidden items stay in the log (undo can bring them back) but aren't drawn or laid out around.
       setItems(s.items.filter((i) => !i.hidden));
@@ -2945,15 +2948,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     h: Math.abs(draft.end.y - draft.start.y),
   };
 
-  if (notFound)
-    return (
-      <main className="settings">
-        <h1>No canvas here</h1>
-        <p>
-          There's no canvas with the id <code>{canvasId}</code>. <a {...linkTo("/")}>See all canvases</a>
-        </p>
-      </main>
-    );
+  if (notFound) return <NoAccess canvasId={canvasId} onIn={() => (setNotFound(false), void refresh())} />;
 
   // Everything that happened, in order: beside undo and redo (which step through it), or with the
   // panels for someone who can only look.
@@ -3137,11 +3132,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               type="button"
               className={shareOpen ? "on share-btn" : "secondary share-btn"}
               title={members.length ? `Share this canvas with someone (${members.length} on it)` : "Share this canvas with someone"}
-              aria-label={`Share${members.length ? ` · ${members.length}` : ""}`}
+              aria-label={`Share${members.length ? ` · ${members.length}` : ""}${requests.length ? `, ${requests.length} asking to join` : ""}`}
               onClick={() => setShareOpen(!shareOpen)}
             >
               <i className="bi bi-share" aria-hidden />
               {members.length ? <span className="share-count">{members.length}</span> : null}
+              {requests.length ? <span className="share-asking" title={`${requests.length} asking to join`}>{requests.length}</span> : null}
             </button>
           )}
           <ToolMenu label="?" className="help-menu" title="How to use Saseo" align="right">
@@ -4148,6 +4144,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           }}
           onRemoveMember={async (id) => {
             await api.removeMember(id);
+            await refresh();
+          }}
+          requests={requests}
+          onAnswer={async (id, role) => {
+            await api.answerRequest(id, role);
             await refresh();
           }}
           onClose={() => setShareOpen(false)}

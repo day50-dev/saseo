@@ -139,6 +139,8 @@ export function canvasApi(cid: string) {
     /** Hides items and whatever depends on them; returns everything that was hidden. */
     /** Moves these (and what hangs off them) to a new canvas, linked both ways. */
     moveOut: (ids: string[]) => post(`${base}/move-out`, { ids }).then((r) => json<{ canvas: CanvasSummary; link: NoteItem; ids: string[] }>(r)),
+    /** The owner answers someone asking to join: let them edit, let them look, or not (null). */
+    answerRequest: (userId: string, role: "editor" | "viewer" | null) => post(`${base}/requests/${encodeURIComponent(userId)}`, { role }).then((r) => json<{ ok: true }>(r)),
     hide: (ids: string[]) => post(`${base}/hide`, { ids }).then((r) => json<{ ids: string[] }>(r)),
 
     bookmark: (id: string, on: boolean) => post(`${base}/cards/${id}/bookmark`, { on }).then((r) => json<{ ok: true }>(r)),

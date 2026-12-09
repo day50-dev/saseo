@@ -13,9 +13,9 @@ import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/prov
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
 import { forgetProfile, getProfile, judge, noteEvidence } from "./profile.ts";
-import { goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
+import { answerRequest, requestAccess, goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
-import { AUTH_ON, auth, currentUser, initAuth, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
+import { AUTH_ON, auth, currentUser, initAuth, emailOf, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
 import { jobInThread, readThreadReply, type MailJob, startJob, unfinishedJobs, updateJob } from "./mailjobs.ts";
 import { type Candidate, candidates, fileKind, type InboundMail, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
 import { sendMail } from "./mail.ts";
@@ -134,8 +134,8 @@ const canOpen = (info: CanvasInfo, user: User) => roleOf(info, user, AUTH_ON) !=
 
 /** A canvas's details as someone with this role may see them: links only for its owner, nobody's read marks. */
 function infoFor(info: CanvasInfo, role: Role) {
-  const { links, seen, ...rest } = info;
-  return { ...rest, role, ...(role === "owner" ? { links: links ?? [] } : {}) };
+  const { links, seen, requests, ...rest } = info;
+  return { ...rest, role, ...(role === "owner" ? { links: links ?? [], requests: requests ?? [] } : {}) };
 }
 
 /** The name someone goes by on a canvas: what they gave when they joined, or their account's. */
@@ -356,6 +356,44 @@ app.delete("/api/canvases/:cid/links/:token", async (c) => {
   const info = await ownerOnly(c);
   if (!info) return c.json({ error: "only its owner can do that" }, 403);
   return (await removeShareLink(info.id, c.req.param("token"))) ? c.json({ ok: true }) : c.json({ error: "no such link" }, 404);
+});
+
+// Someone who can't open a canvas (a link led them here): it exists, and they can ask to be let in.
+// What's on it, and its name, stay private until they are. Routes outside /api/canvases/:cid, which
+// answers anyone who can't open it as if there were no canvas there.
+app.get("/api/access/:cid", async (c) => {
+  const info = await getCanvasInfo(c.req.param("cid"));
+  const user = c.get("user");
+  if (!info || info.trashedAt) return c.json({ exists: false });
+  return c.json({ exists: true, canOpen: canOpen(info, user), asked: Boolean(info.requests?.some((r) => r.id === user.id)), signedIn: !user.anonymous });
+});
+
+app.post("/api/access/:cid", async (c) => {
+  const info = await getCanvasInfo(c.req.param("cid"));
+  const user = c.get("user");
+  if (!info || info.trashedAt) return c.json({ error: "unknown canvas" }, 404);
+  if (canOpen(info, user)) return c.json({ ok: true, canOpen: true });
+  const name = (user.anonymous ? "" : user.name) || "Someone without an account";
+  if (await requestAccess(info.id, { id: user.id, name })) {
+    // Its owner hears of it now, not only the next time they open it.
+    const to = info.owner ? emailOf(info.owner) : null;
+    if (to)
+      void sendMail({
+        to,
+        subject: `${name} asked to join “${info.name}”`,
+        text: `${name}${user.anonymous ? "" : ` (${user.email})`} asked to join your canvas “${info.name}” on Saseo.\n\nOpen it, then Share, to let them in or not:\n${new URL(c.req.url).origin}/c/${info.id}\n`,
+      }).catch((err) => console.warn("access request mail failed:", (err as Error).message));
+  }
+  return c.json({ ok: true, canOpen: false });
+});
+
+// Its owner answers: let them edit, let them look, or not.
+app.post("/api/canvases/:cid/requests/:uid", async (c) => {
+  const info = await ownerOnly(c);
+  if (!info) return c.json({ error: "only its owner can do that" }, 403);
+  const body = (await c.req.json().catch(() => ({}))) as { role?: unknown };
+  const role = body.role === "editor" || body.role === "viewer" ? body.role : null;
+  return (await answerRequest(info.id, c.req.param("uid"), role)) ? c.json({ ok: true }) : c.json({ error: "no such request" }, 404);
 });
 
 app.delete("/api/canvases/:cid/members/:uid", async (c) => {

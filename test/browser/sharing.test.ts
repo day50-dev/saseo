@@ -13,6 +13,7 @@ const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
 const SHOTS = process.env.SHARING_SHOTS; // a folder, to look at the steps
 const llm = await fakeLlm();
 const env = testEnv(llm.url, { LIBRARIAN_AUTH: "on", BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-0000", SIGNUP_EMAILS: "owner@example.test" });
+env.MAIL_LOG = `${env.LIBRARIAN_DATA}-mail.log`;
 let s: TestServer;
 let browser: Browser;
 before(async () => {
@@ -164,5 +165,43 @@ describe("F-SHARE: sharing in the page", () => {
     await vp.locator(".role-chip").getByText("Shared with you").waitFor();
     await owner.close();
     await visitor.close();
+  });
+  test("F-ACCESS-ASK: someone it isn't shared with asks to be let in; the owner hears and answers", async () => {
+    const owner = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const op = await owner.newPage();
+    await op.goto(s.url);
+    const req = (path: string, data?: unknown) => op.request.post(`${s.url}${path}`, { data, headers: { origin: s.url } });
+    await req("/api/auth/sign-in/email", { email: "owner@example.test", password: "test-password-123" });
+    const cid = (await (await req("/api/canvases", { name: "Private thoughts" })).json()).id;
+    await req(`/api/canvases/${cid}/notes`, { text: "Not for everyone", x: 0, y: 0 });
+    // A stranger follows a link to it: not what's on it, nor its name, but a way to ask.
+    const stranger = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const sp = await stranger.newPage();
+    await sp.goto(`${s.url}/c/${cid}`);
+    await sp.getByRole("heading", { name: "You need access to this canvas" }).waitFor();
+    assert.equal(await sp.getByText("Private thoughts").count(), 0, "its name stays private");
+    assert.equal(await sp.getByText("Not for everyone").count(), 0);
+    await sp.getByRole("button", { name: "Ask for access" }).click();
+    await sp.getByText("Asked. Once they say yes, this page opens the canvas.").waitFor();
+    await shot(stranger, "4-ask");
+    // The owner is emailed, and sees who's asking on Share.
+    const { readFileSync } = await import("node:fs");
+    await until(() => /asked to join “Private thoughts”/.test((() => { try { return readFileSync(env.MAIL_LOG, "utf8"); } catch { return ""; } })()), 5000, "the owner emailed");
+    await op.goto(`${s.url}/c/${cid}`);
+    const share = op.getByRole("button", { name: /asking to join/ });
+    await share.waitFor();
+    await share.click();
+    const asking = op.locator(".share-requests li");
+    await asking.first().waitFor();
+    assert.match(await asking.first().innerText(), /Someone without an account/);
+    await shot(owner, "4-answer");
+    await asking.first().getByRole("button", { name: "Let them look" }).click();
+    await until(async () => (await asking.count()) === 0, 5000, "answered");
+    // The stranger's in, to look.
+    await sp.reload();
+    await sp.locator(".role-chip").getByText("View only").waitFor();
+    await sp.getByText("Not for everyone").waitFor();
+    await owner.close();
+    await stranger.close();
   });
 });
