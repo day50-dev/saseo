@@ -199,6 +199,8 @@ export async function searchPassages(passages: Passage[], query: string, k = 8):
   try {
     const { embed: e } = await loadConfig();
     const kept = e.baseUrl ? await load(await fileKey(passages, e), e.model, passages.length) : null;
+    // A text read before the embeddings model changed (or never finished) is embedded now, for next time.
+    if (kept?.vectors.some((v) => !v)) void embedPassages(passages).catch(() => {});
     if (kept?.vectors.some(Boolean)) {
       const q = await embed(query, true);
       if (q) lists.push(rank(kept.vectors.map((s) => (s ? cosine(q, fromB64(s)) : 0))));

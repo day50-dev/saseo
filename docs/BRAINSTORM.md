@@ -11,6 +11,8 @@ Topics:
 
 - [Video lectures: the side quest and the way back](#video-lectures-the-side-quest-and-the-way-back)
 - [Course level: noticing when an explanation reaches ahead](#course-level-noticing-when-an-explanation-reaches-ahead)
+- [Email the librarian](#email-the-librarian)
+- [Measuring comprehension, unattended](#measuring-comprehension-unattended)
 
 ---
 
@@ -268,3 +270,88 @@ Saseo, with a line like "put this on my most recent canvas," and it lands there.
 
 - Android can list an installed web app in its share sheet (Web Share Target), which would skip
   email there. iPad Safari doesn't support it, so email is the way on the iPad.
+
+---
+
+## Measuring comprehension, unattended
+
+A brainstorm (2026-12-08); nothing is built.
+
+It started with the embeddings model: should search over a paper's passages use
+qwen3-embedding:8b instead of 0.6b? Bigger isn't simply better. Smaller embedding models tend to
+be better with literals, bigger ones with abstractions, and a search that treats a specific term
+as a fuzzy generality returns a sea of garbage. Which is right depends on what the search is for in
+the product. And what it's for isn't finding passage 37; it's the person understanding. So the
+measure has to be comprehension, not retrieval accuracy, and it has to be as conclusive as masked
+words, so it can run on its own and become a flywheel.
+
+### The measure: cloze, as it was first meant
+
+Cloze began as a measure of how well a text is understood (Wilson Taylor, 1953), before masked
+words were a training trick.
+
+- **A reader:** a deliberately small model, standing in for the lost person. It gets only Saseo's
+  explanation, never the paper.
+- **The test:** sentences from the paper the explanation didn't quote, with their content words
+  masked, the ones that need understanding rather than grammar ("the upsampler attends across
+  ___ views").
+- **The score:** how many blanks the reader fills. The paper is the answer key, so no model or
+  person judges.
+- **Controls:** the same reader with no explanation (what it already knows) and with the raw
+  passages (the ceiling). Comprehension is how far the explanation lifts it above the first,
+  toward the second.
+
+Anything upstream is then judged by its effect on that score: the embeddings model, keyword weight,
+how many passages, the prompts, the shapes. It runs on every paper read with no one labeling, so
+the evidence grows with use.
+
+It measures the explanations, never the person: Saseo stays a research assistant, not a grader.
+
+### Retrieval tests with answer keys (secondary)
+
+Useful to see where retrieval itself fails, each labeled by the document:
+
+- **A sentence's home:** take a sentence out of a passage and search for the passage it came from
+  (the Inverse Cloze Task; Lee, Chang and Toutanova, ORQA, ACL 2019).
+- **The author's pointers:** "by Lemma 3.2", "as in Eq. (5)", "see Section 4": the sentence is the
+  query, the passage stating it is the answer. Close to what Explain on a selection does.
+- **Defined terms:** each later use of a term the paper defines, against the defining passage; the
+  later uses are the hard distractors.
+- **Shared citations:** two papers on a canvas citing the same work (the reference list now gives
+  each [n] a DOI or arXiv id) make a conclusive pair for connecting cards.
+
+From real use: which passages an explanation actually cited ("p. 7") against where they ranked, and
+the decision model choosing between two rankings, unlabeled. Both need readers' queries kept in a
+log on the server.
+
+### The kinds of search to cover
+
+- **Explain on a selection:** the reader's literal words and their sentence, within one paper.
+- **A typed question or request:** a reader's plain words, abstract.
+- **The model's own, while it builds:** connecting two cards, across everything on the canvas
+  (PDFs, videos, web pages), maybe the papers behind the reference links too, when they aren't
+  trash (the model's judgment, not a rule).
+
+### What we have so far
+
+A first retrieval run (60 questions written by the model in a lost student's words, 5 papers, each
+searched within its own paper):
+
+| | top 1 | top 8 | MRR |
+|---|---|---|---|
+| keywords only | 17% | 48% | 0.30 |
+| 0.6b alone | 30% | 70% | 0.42 |
+| 0.6b + keywords (as the app searches) | 30% | 68% | 0.43 |
+| 8b alone | 37% | 78% | 0.51 |
+| 8b + keywords (as the app searches) | 33% | 68% | 0.45 |
+
+On abstract questions 8b is better, and blending keywords in drags it back to 0.6b's level. That's
+one kind of query only, and questions a model writes may favor the abstract model. Speed isn't a
+factor: both take about 0.4 s a call once warm. The default stays 0.6b until comprehension decides.
+
+### Open questions
+
+- Which model plays the reader: weak enough not to know these fields, which the no-explanation
+  control shows.
+- How to pick the blanks so they test the idea, not the vocabulary.
+- Whether keyword weight should depend on the kind of search rather than the model.
