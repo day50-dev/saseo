@@ -193,16 +193,43 @@ async function streamOnce(ep: Endpoint, messages: Message[], onText: (soFar: str
   return watched((signal, seen) => streamAttempt(ep, messages, (soFar, tokens, thinking) => (seen(tokens, thinking), onText(soFar, tokens)), json, signal));
 }
 
+/**
+ * A JSON answer is given by calling a tool, answer(), not written as the reply: asked to put its answer
+ * in a call, a model doesn't mix talk, its instructions or anything else in with it. An endpoint that
+ * refuses tools is asked in JSON mode instead, and remembered.
+ */
+const ANSWER_TOOL = {
+  type: "function",
+  function: {
+    name: "answer",
+    description: "Give your whole answer here: the JSON object the instructions describe, and nothing else.",
+    parameters: { type: "object", additionalProperties: true },
+  },
+};
+const noToolMode = new Set<string>();
+
 async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number, thinking?: number) => void, json: boolean, watch: AbortSignal): Promise<string> {
-  const jsonMode = json && !noJsonMode.has(ep.baseUrl);
+  const toolMode = json && !noToolMode.has(ep.baseUrl);
+  const jsonMode = json && !toolMode && !noJsonMode.has(ep.baseUrl);
   const res = await send(`${ep.baseUrl}/chat/completions`, {
     method: "POST",
     headers: headers(ep),
     signal: AbortSignal.any([AbortSignal.timeout(ep.timeoutSeconds * 1000), watch]),
-    body: JSON.stringify({ model: ep.model, messages, temperature: 0.3, stream: true, ...(jsonMode ? { response_format: { type: "json_object" } } : {}) }),
+    body: JSON.stringify({
+      model: ep.model,
+      messages,
+      temperature: 0.3,
+      stream: true,
+      ...(toolMode ? { tools: [ANSWER_TOOL], tool_choice: { type: "function", function: { name: "answer" } } } : {}),
+      ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+    }),
   });
   if (!res.ok) {
     const body = await res.text();
+    if (toolMode && (res.status === 400 || res.status === 422 || /tool|function/i.test(body))) {
+      noToolMode.add(ep.baseUrl);
+      return streamAttempt(ep, messages, onText, json, watch);
+    }
     if (jsonMode && (res.status === 400 || res.status === 422 || /response_format|json/i.test(body))) {
       noJsonMode.add(ep.baseUrl);
       return streamAttempt(ep, messages, onText, false, watch);
@@ -212,8 +239,10 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
   }
   if (!res.body || !(res.headers.get("content-type") ?? "").includes("event-stream")) {
     const data = await res.json();
-    const raw = String(data?.choices?.[0]?.message?.content ?? "");
-    const text = visible(raw).trim();
+    const message = data?.choices?.[0]?.message;
+    const call = message?.tool_calls?.[0]?.function?.arguments;
+    const raw = call !== undefined ? (typeof call === "string" ? call : JSON.stringify(call)) : String(message?.content ?? "");
+    const text = call !== undefined ? raw.trim() : visible(raw).trim();
     onText(text, data?.usage?.completion_tokens ?? Math.round(raw.length / 4));
     return text;
   }
@@ -225,6 +254,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
   let tokens = 0;
   let thinking = 0;
   let thoughtChars = 0;
+  let called = "";
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -236,6 +266,13 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       if (!line.startsWith("data:") || !data || data === "[DONE]") continue;
       try {
         const d = JSON.parse(data)?.choices?.[0]?.delta;
+        // The answer, given by calling answer(): its arguments arrive in pieces.
+        const args = d?.tool_calls?.[0]?.function?.arguments;
+        if (typeof args === "string" && args) {
+          called += args;
+          tokens = Math.max(tokens + 1, Math.round((thoughtChars + text.length + called.length) / 4));
+          onText(called, tokens, thinking);
+        }
         const delta = d?.content;
         const thought = d?.reasoning_content ?? d?.reasoning;
         // Tokens are counted from the text (about four characters each): a server may send several in one piece.
@@ -258,6 +295,8 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       }
     }
   }
+  // Answered through the call: that's the answer, whatever else was said.
+  if (called.trim()) return called.trim();
   return visible(text).trim();
 }
 

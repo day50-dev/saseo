@@ -5,6 +5,8 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 
 export interface Asked {
+  /** Asked to give its answer by calling answer(). */
+  tool?: boolean;
   /** The system prompt. */
   system: string;
   /** The last user message, as text. */
@@ -167,9 +169,12 @@ export async function fakeLlm() {
       user: text([...messages].reverse().find((m) => m.role === "user")?.content),
       messages,
       stream: Boolean(b.stream),
-      json: b.response_format?.type === "json_object",
+      json: b.response_format?.type === "json_object" || b.tool_choice?.function?.name === "answer",
+      tool: b.tool_choice?.function?.name === "answer",
     };
-    if (a.json && refuseJson) return json(400, { error: "response_format is not supported" });
+    // A server without tools (or JSON mode) says so; Saseo asks again without them.
+    if (a.tool && refuseJson) return json(400, { error: "tools are not supported" });
+    if (b.response_format && refuseJson) return json(400, { error: "response_format is not supported" });
     asked.push(a);
     const hay = `${a.system}\n${a.user}`;
     for (const r of rules) {
@@ -178,6 +183,8 @@ export async function fakeLlm() {
       if (out === undefined) continue;
       if (r.times > 0) r.times--;
       const content = typeof out === "string" ? out : JSON.stringify(out);
+      // Asked to answer by calling answer(): the answer comes as the call's arguments.
+      if (a.tool) return json(200, { choices: [{ message: { role: "assistant", content: null, tool_calls: [{ type: "function", function: { name: "answer", arguments: content } }] } }] });
       return json(200, { choices: [{ message: { role: "assistant", content } }] });
     }
     json(500, { error: `fake model has no rule for: ${a.system.slice(0, 80)} / ${a.user.slice(0, 80)}` });

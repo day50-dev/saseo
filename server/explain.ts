@@ -1408,7 +1408,12 @@ export async function readerNotes(store: CanvasStore, card?: CardItem): Promise<
     ? `What the reader has told you about themselves:\n${notes.map((n) => `- Asked "${n.q}": ${n.a || "they preferred not to say; just explain"}`).join("\n")}`
     : "";
   const known = await profileNotes(await readerOf(store));
-  return [lens, told, known].filter(Boolean).join("\n\n");
+  const all = [lens, told, known].filter(Boolean).join("\n\n");
+  // Said plainly what it is, so it's never taken for the material: a model given it beside a page's text
+  // once wrote it into the page's sections as if the page said it.
+  return all
+    ? `=== About the reader: for you only. It is not part of the material, and none of it goes into your answer; it only decides how you pitch it ===\n${all}\n=== End of what's known about the reader ===`
+    : "";
 }
 
 /** Just the goal, for a short prompt (a search query, a pick of videos): "" if they've set none. */
@@ -2981,7 +2986,7 @@ export function sentences(p: string): string[] {
 }
 
 /** Restructures one section of a page into blocks of shapes, keeping verbatim whatever they don't carry. */
-async function shapeSection(paras: string[], sec: { title: string; start: number; end: number }, told: string): Promise<Extension[]> {
+async function shapeSection(paras: string[], sec: { title: string; start: number; end: number }): Promise<Extension[]> {
   const nums: number[] = [];
   const lines: string[] = [];
   for (let i = sec.start; i <= sec.end; i++) {
@@ -2992,7 +2997,7 @@ async function shapeSection(paras: string[], sec: { title: string; start: number
   if (!nums.length) return [];
   const raw = await chatJson<{ blocks?: unknown }>((await loadConfig()).llm, [
     { role: "system", content: PRESERVE },
-    { role: "user", content: [`Section: ${sec.title}`, told, lines.join("\n\n")].filter(Boolean).join("\n\n") },
+    { role: "user", content: [`Section: ${sec.title}`, lines.join("\n\n")].join("\n\n") },
   ]);
   const blocks: Extension[] = [];
   for (const item of Array.isArray(raw.blocks) ? raw.blocks : []) {
@@ -3126,7 +3131,8 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
   if (!card?.pageText) return;
   const paras = paragraphs(card.pageText);
   const secs = sectionsOf(paras, card.origin?.title ?? card.subject ?? "The page");
-  const told = await readerNotes(store, card);
+  // The reading beside a paper stays close to the paper: its sections are what the page says, the same for
+  // every reader, so nothing about the reader goes into them (and they're kept and shared across canvases).
   // Sections already restructured for this text (on any canvas) are used as they are.
   const url = card.origin?.kind === "page" ? card.origin.url : "";
   const textHash = hashText(card.pageText);
@@ -3152,7 +3158,7 @@ export async function shapeSections(store: CanvasStore, cardId: string) {
         const key = `${textHash}:${i}:${sec.start}-${sec.end}`;
         let run = drawing.get(key) as Promise<Extension[]> | undefined;
         if (!run) {
-          run = shapeSection(paras, sec, told);
+          run = shapeSection(paras, sec);
           drawing.set(key, run);
           void run.catch(() => {}).finally(() => drawing.delete(key));
         }
@@ -3214,12 +3220,12 @@ export async function shapePage(store: CanvasStore, cardId: string) {
       numbered = paras.map((p, i) => line(p, i, cap));
       if (numbered.join("\n\n").length <= 60_000) break;
     }
-    const told = await readerNotes(store, card);
+    // Close to the paper, like its sections: the page's own shape, nothing about the reader in it.
     const raw = await chatJson<Record<string, unknown>>((await loadConfig()).llm, [
       { role: "system", content: RESTRUCTURE },
       {
         role: "user",
-        content: [`Page: ${card.origin?.title ?? card.subject ?? ""}`, told, `The page:\n${numbered.join("\n\n")}`].filter(Boolean).join("\n\n"),
+        content: [`Page: ${card.origin?.title ?? card.subject ?? ""}`, `The page:\n${numbered.join("\n\n")}`].join("\n\n"),
       },
     ]);
     const sem = cleanSem(raw, 6);

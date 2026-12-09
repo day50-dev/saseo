@@ -100,7 +100,24 @@ describe("talking to the model", () => {
     assert.deepEqual(out, { a: 1 });
     assert.deepEqual(counts, [1, 2, 3, 4], "each piece counted, the thinking too");
     assert.equal(body.stream, true);
-    assert.deepEqual(body.response_format, { type: "json_object" });
+    assert.deepEqual(body.tool_choice, { type: "function", function: { name: "answer" } }, "asked to answer by calling answer()");
+  });
+
+  test("an answer given through answer() is the answer: talk beside it is left out", async () => {
+    const sse = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      const pieces = [
+        { content: "Sure! Here's the reader profile (lean lightly): " },
+        { tool_calls: [{ index: 0, function: { name: "answer", arguments: '{"sections": ' } }] },
+        { tool_calls: [{ index: 0, function: { arguments: '["Intro"]}' } }] },
+      ];
+      for (const d of pieces) res.write(`data: ${JSON.stringify({ choices: [{ delta: d }] })}\n\n`);
+      res.end("data: [DONE]\n\n");
+    });
+    await new Promise<void>((r) => sse.listen(0, "127.0.0.1", r));
+    const out = await chatJson({ ...ep, baseUrl: `http://127.0.0.1:${(sse.address() as AddressInfo).port}` }, [{ role: "user", content: "json" }], () => {});
+    sse.close();
+    assert.deepEqual(out, { sections: ["Intro"] });
   });
 });
 
