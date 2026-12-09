@@ -588,6 +588,31 @@ explained("op2", "Another paper", 1200, 0, {
             ],
           },
         },
+        {
+          kind: "outline",
+          id: "mp2",
+          sourceId: "gone",
+          unit: "para",
+          span: { from: 0, to: -1, atFrom: 0 },
+          title: "A long paper, read part by part",
+          x: 0,
+          y: 700,
+          w: 1000,
+          outlineState: "mapping",
+          at: new Date().toISOString(),
+          mapProgress: {
+            done: 0,
+            of: 1,
+            at: new Date().toISOString(),
+            started: new Date(Date.now() - 20_000).toISOString(),
+            words: 20226,
+            phase: "notes",
+            parts: [
+              { title: "Abstract; 1 Introduction; 2 Related work", done: true, notes: ["Sparse aerial views", "Masked voxels"] },
+              ...["3 Method", "3.4 Masked Voxel Completion; 3.5 Inference", "4 Experiments", "A.1 Additional quantitative results", "A.2 Effect of depth errors"].map((title) => ({ title, done: false, notes: [] })),
+            ],
+          },
+        },
       ],
     },
     {
@@ -2158,7 +2183,7 @@ describe("F-MAP-PROGRESS: a map being made says what it's learning, big, with a 
   test("the step, readings done, a running clock, the main things found so far, and its shape in words", async () => {
     const p = await open("/c/mprg0001", 1400, 900);
     try {
-      const mp = p.locator(".map-progress");
+      const mp = p.locator('[data-outline-id="mp1"] .map-progress');
       await mp.waitFor({ timeout: 8000 });
       assert.match((await mp.locator(".mp-step").innerText()).trim(), /Reading it three times at once, for its shape: 2 of 3 done/);
       const [m, sec] = (await mp.locator(".mp-clock").innerText()).split(":").map(Number);
@@ -2169,7 +2194,13 @@ describe("F-MAP-PROGRESS: a map being made says what it's learning, big, with a 
       assert.deepEqual(await mp.locator(".mp-chip").allInnerTexts(), ["Wind stress", "Ekman pumping", "Sverdrup flow"], "the reading that's found the most");
       assert.deepEqual(await mp.locator(".mp-why").allInnerTexts(), ["One cause splits into two currents."], "said once, not per reading");
       assert.match(await mp.locator(".mp-note").innerText(), /12,400 words/);
-      assert.ok(parseFloat(await mp.locator(".mp-head").evaluate((e) => getComputedStyle(e).fontSize)) >= 16, "big enough to read while waiting");
+      assert.ok(parseFloat(await mp.first().locator(".mp-head").evaluate((e) => getComputedStyle(e).fontSize)) >= 16, "big enough to read while waiting");
+      // Read part by part: the parts side by side, as many across as the map is wide.
+      const sheet = p.locator('[data-outline-id="mp2"] .mp-part');
+      await sheet.first().waitFor();
+      const tops = await sheet.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      assert.ok(tops.length === 6 && tops[1] === tops[2], `side by side: ${tops}`);
+      if (process.env.MINI_SHOTS) await p.locator('[data-outline-id="mp2"]').screenshot({ path: `${process.env.MINI_SHOTS}/map-parts.png` });
     } finally {
       await p.context().close();
     }

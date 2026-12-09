@@ -2045,7 +2045,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .mail-in-write { display: inline-block; margin-top: 4px; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 500; }
 
 /* A map being made: what's being learned as it goes, big enough to read while you wait. */
-.map-progress { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
+.map-progress { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
 .mp-head { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
 .mp-step { flex: 1; }
 .mp-clock { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
@@ -2086,8 +2086,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .offline-banner { background: #8a5a00; color: #fff; display: flex; align-items: center; gap: 8px; }
 
 /* The notes sheet, as a map is made: each part, and the notes taken on it so far. */
-.mp-sheet { max-height: 420px; overflow-y: auto; }
-.mp-part { margin: 6px 0 8px; }
+/* The parts side by side, as many across as the map is wide: the whole read in view while it's built. */
+.mp-sheet { max-height: 420px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 18px; align-items: start; }
+.mp-sheet > .mp-label { grid-column: 1 / -1; }
+.mp-part { margin: 4px 0; min-width: 0; }
 .mp-part-title { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
 .mp-part .mp-chips { margin-top: 4px; }
 
