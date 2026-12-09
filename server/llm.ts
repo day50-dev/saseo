@@ -224,7 +224,7 @@ function unwrapped<T>(v: T): T {
 }
 
 /** A field the model wrote as JSON in a string ({"blocks": "[{...}]"}, common in tool-call arguments) is the list or object it spells. */
-function destringified<T>(v: T): T {
+export function destringified<T>(v: T): T {
   if (!v || typeof v !== "object" || Array.isArray(v)) return v;
   const out: Record<string, unknown> = { ...(v as Record<string, unknown>) };
   for (const [k, x] of Object.entries(out)) {

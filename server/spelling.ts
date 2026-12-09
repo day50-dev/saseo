@@ -14,7 +14,7 @@ import { sectionsOf } from "../shared/outline.ts";
 import { type CanvasStore, DATA_DIR, onResume } from "./canvas.ts";
 import type { Endpoint } from "./config.ts";
 import { loadConfig } from "./config.ts";
-import { chatJson } from "./llm.ts";
+import { chatJson, destringified } from "./llm.ts";
 import { sourcePassages } from "./outline.ts";
 import { clock } from "./video.ts";
 import { readPdf } from "./pdftext.ts";
@@ -249,7 +249,10 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
         { role: "user" as const, content: lines },
       ];
       const keptAt = path.join(DATA_DIR, "spell-parts", `${createHash("sha256").update(JSON.stringify(asked)).digest("hex").slice(0, 32)}.json`);
-      const before = await readFile(keptAt, "utf8").then((t) => JSON.parse(t) as { notes?: unknown; relations?: unknown }, () => null);
+      // Kept before answers' lists were read out of strings ({"notes": "[...]"}), or kept with nothing in them: read
+      // as they'd be read now, and one with no notes is asked again rather than failing the map at once.
+      const kept = await readFile(keptAt, "utf8").then((t) => destringified(JSON.parse(t) as { notes?: unknown; relations?: unknown }), () => null);
+      const before = kept && Array.isArray(kept.notes) && kept.notes.length ? kept : null;
       const r =
         before ??
         (await chatJson<{ notes?: unknown; relations?: unknown }>(llm, asked, (_n, soFar) => {
@@ -257,8 +260,10 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
           report();
         }).then(
           async (got) => {
-            await mkdir(path.dirname(keptAt), { recursive: true });
-            await writeFile(keptAt, JSON.stringify(got)).catch(() => {});
+            if (Array.isArray(got.notes) && got.notes.length) {
+              await mkdir(path.dirname(keptAt), { recursive: true });
+              await writeFile(keptAt, JSON.stringify(got)).catch(() => {});
+            }
             return got;
           },
           () => ({}) as { notes?: unknown; relations?: unknown },

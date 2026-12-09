@@ -144,6 +144,25 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
       await llm.close();
     }
   });
+  test("a part whose notes came back empty isn't kept: trying the map again asks again, not fails at once", async () => {
+    const llm = await fakeLlm();
+    try {
+      const other = text.replace(/Wind/g, "Breeze").replace(/water/g, "sea");
+      const ep = { baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never;
+      llm.on(/taking notes on one part/, { notes: [] });
+      assert.equal(await spell(ep, "Gyres", other), null, "nothing to map from");
+      const asked = () => llm.asked.filter((a) => /taking notes on one part/.test(a.system)).length;
+      const first = asked();
+      llm.on(/taking notes on one part/, { notes: [{ name: "Breeze stress", says: "drives it", quote: "Breeze drives the water", para: 1 }], relations: [] });
+      llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["Breeze"], why: "It drives it." }], main: [] });
+      llm.on(/You'll spell a piece of writing in a small visual language/, { nodes: [n("a", "Breeze stress"), n("b", "Slow current")], letters: [{ letter: "story", from: "a", to: "b", because: "turns into a slow current" }], glance: "x" });
+      assert.ok(await spell(ep, "Gyres", other), "drawn on the second try");
+      assert.equal(asked() - first, 2, "both parts asked again");
+    } finally {
+      await llm.close();
+    }
+  });
+
   test("each box is placed in the source: by its quote's paragraph, else by the note it came from", async () => {
     const { placeNodes } = await import("../../server/spelling.ts");
     const paras = ["Intro words here.", "Wind drives the water across the ocean.", "The water turns into a slow current."];
