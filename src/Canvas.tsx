@@ -43,6 +43,9 @@ interface View {
 /** How far the canvas zooms: in to 1000%, far enough to read a collapsed card's miniature (an eighth); out to 10%. */
 const MAX_ZOOM = 10;
 const MIN_ZOOM = 0.1;
+/** A collapsed image's rectangle: its sides' padding, and where its miniature starts under its bar. */
+const FOLD_PAD = 14;
+const FOLD_HEAD = 44;
 /** A collapsed card is never narrower than its controls and title need. */
 const MINI_MIN_W = 220;
 const GAP = 64; // horizontal gap between a source and its explanations
@@ -708,9 +711,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   /** How wide a card is drawn: a collapsed one is as wide as its miniature (and its controls), not as it was. */
   const roomW = (c: CardItem) => (c.collapsed && !folded.has(c.id) ? Math.max(MINI_MIN_W, (miniSize[c.id]?.w ?? 0) + 34) : c.w);
 
-  /** The room an image takes: collapsed, its bar and its miniature; else itself. */
-  const imageRoom = (i: ImageItem) =>
-    i.collapsed ? { x: i.x, y: i.y - GRIP / view.scale, w: Math.max(miniSize[i.id]?.w ?? 0, MINI_MIN_W / view.scale), h: (miniSize[i.id]?.h ?? 0) + GRIP / view.scale } : { x: i.x, y: i.y, w: i.w, h: i.h };
+  /** A collapsed image is drawn as a collapsed card is: a rectangle at the canvas's scale, its bar on top, its miniature under it. */
+  const folding = (i: ImageItem) => !!i.collapsed && !folded.has(i.id);
+  const foldedW = (i: ImageItem) => Math.max(MINI_MIN_W, (miniSize[i.id]?.w ?? 0) + 2 * FOLD_PAD + 2);
+  const foldedH = (i: ImageItem) => FOLD_HEAD + (miniSize[i.id]?.h ?? 0) + FOLD_PAD;
+  /** The room an image takes: collapsed, its rectangle; else itself. */
+  const imageRoom = (i: ImageItem) => (folding(i) ? { x: i.x, y: i.y, w: foldedW(i), h: foldedH(i) } : { x: i.x, y: i.y, w: i.w, h: i.h });
 
   /** How tall a card is drawn right now: for lines that meet it, not the room kept for it to grow. */
   const drawnHeight = (c: CardItem) => (miniLines.current && c.collapsed && copyHeights.current[c.id]) || heights[c.id] || cardHeight(c);
@@ -1665,7 +1671,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
     const i = byId.get(id);
     if (i?.kind === "card") return { x: i.x, y: i.y, w: i.w, h: drawnHeight(i) };
-    if (i?.kind === "image") return i.collapsed ? { x: i.x, y: i.y - 26, w: i.w, h: 22 } : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video || i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) / view.scale };
+    if (i?.kind === "image") return i.collapsed ? imageRoom(i) : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video || i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) / view.scale };
     // A map is as big as it's drawn.
     if (i?.kind === "outline" && i.spelled) {
       const el = document.querySelector<HTMLElement>(`[data-outline-id="${i.id}"]`);
@@ -3548,11 +3554,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             />,
           ))}
           {/* A collapsed image's miniature: itself and what's on it, small, under its bar. */}
-          {images.filter((img) => miniRoots.has(img.id)).map((img) => (
+          {images.filter((img) => folding(img)).map((img) => (
+            <div
+              key={`image-fold-${img.id}`}
+              className="card-item image-folded"
+              style={{ left: img.x, top: img.y, width: foldedW(img), height: foldedH(img), zIndex: rank.get(img.id) }}
+              onPointerDown={(e) => startMove(img.id, e)}
+            />
+          ))}
+          {images.filter((img) => folding(img)).map((img) => (
             <div
               key={`image-mini-${img.id}`}
               className="image-mini"
-              style={{ left: img.x, top: img.y, zIndex: rank.get(img.id) }}
+              style={{ left: img.x + FOLD_PAD, top: img.y + FOLD_HEAD, zIndex: (rank.get(img.id) ?? 0) + 1 }}
               title={`${cardsBelow(img.id)} ${cardsBelow(img.id) === 1 ? "card" : "cards"} folded; zoom in to see them`}
               onPointerDown={(e) => startMove(img.id, e)}
             >
@@ -3576,18 +3590,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {images.map((img) => (
             <div
               key={`grip-${img.id}`}
-              className="image-grip"
+              className={`image-grip${folding(img) ? " folded" : ""}`}
               data-image-id={img.id}
               // Same size on screen at any zoom: it's the only handle an image has.
-              style={{
-                left: img.x,
-                top: img.y - GRIP / view.scale,
-                // Collapsed, as wide as its miniature (never too narrow for its controls).
-                width: img.collapsed ? Math.max((miniSize[img.id]?.w ?? 0) * view.scale, MINI_MIN_W) : img.w * view.scale,
-                transform: `scale(${1 / view.scale})`,
-                transformOrigin: "0 0",
-                zIndex: rank.get(img.id),
-              }}
+              style={
+                folding(img)
+                  ? // Collapsed: inside its rectangle, at the canvas's scale, like a collapsed card's head.
+                    { left: img.x + FOLD_PAD, top: img.y + 8, width: foldedW(img) - 2 * FOLD_PAD, zIndex: (rank.get(img.id) ?? 0) + 1 }
+                  : {
+                      left: img.x,
+                      top: img.y - GRIP / view.scale,
+                      width: img.w * view.scale,
+                      transform: `scale(${1 / view.scale})`,
+                      transformOrigin: "0 0",
+                      zIndex: rank.get(img.id),
+                    }
+              }
               title="Drag to move this image with its boxes and explanations"
               onPointerDown={(e) => {
                 if ((e.target as HTMLElement).closest("button")) return;
@@ -3680,7 +3698,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 </span>
               )}
               {/* A photo taken sideways: turn it, and its boxes turn with it. */}
-              {!img.camera && !img.video && !img.doc && !viewOnly && (
+              {!img.camera && !img.video && !img.doc && !viewOnly && !img.collapsed && (
                 <span className="image-turn">
                   <button type="button" title="Turn the picture to the left" aria-label="Turn left" onClick={() => api.rotateImage(img.id, -1).then(refresh, (e) => setError(`Couldn't turn the picture: ${e}`))}>
                     ↺

@@ -1506,6 +1506,12 @@ describe("F-COLLAPSE-MINI: a collapsed PDF page is an icon too", () => {
       assert.ok(size.w > 80 && size.w < 160 && size.h > 50 && size.h < 120, `an eighth of the page and its card: ${JSON.stringify(size)}`);
       // The page itself is in it, as a picture (a canvas copies blank).
       assert.equal(await mini.locator("canvas").count(), 0);
+      // Like a collapsed card: a rectangle at the canvas's scale, the bar inside it, the miniature under the bar.
+      const frame = (await p.locator(".image-folded").boundingBox())!;
+      const bar = (await grip.boundingBox())!;
+      const pic = (await mini.boundingBox())!;
+      assert.ok(bar.x >= frame.x && bar.x + bar.width <= frame.x + frame.width + 1 && bar.y >= frame.y, "the bar is inside the rectangle");
+      assert.ok(pic.y >= bar.y + bar.height - 2 && pic.y + pic.height <= frame.y + frame.height + 1, "the miniature is under the bar, inside");
       if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/page-mini.png` });
       // Zoomed out, once its picture is taken, the folded card leaves the page.
       await until(async () => (await p.locator(cardSel("mic")).count()) === 0, 5000, "the folded card left the page");
