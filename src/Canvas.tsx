@@ -7,7 +7,7 @@ import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { useLongWorkNotices } from "./notify.ts";
 import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, type AccessRequest, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -950,11 +950,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const startFrom = async (input: string, at?: { x: number; y: number }, from?: string): Promise<string | undefined> => {
     const r = stageRef.current!.getBoundingClientRect();
     const right = Math.max(0, ...shown.filter((i) => i.kind !== "region").map((i) => i.x + i.w));
-    const x = at?.x ?? (shown.length ? right + 120 : 40);
-    const y = at?.y ?? Math.round(toWorld(r.left, r.top + 60).y);
     // A PDF takes a while: it's fetched and sliced into its pages.
     const pdf = /\.pdf($|[?#])|arxiv\.org\/(abs|pdf)\//i.test(input);
     const link = /^\s*https?:\/\//i.test(input);
+    // Never on top of what's there: where it was asked for if that's clear, else the nearest clear room
+    // (down that column, then to the right), for all it brings (a PDF comes with its reading beside it).
+    const wanted = { x: at?.x ?? (shown.length ? right + 120 : 40), y: at?.y ?? Math.round(toWorld(r.left, r.top + 60).y) };
+    // Any link may turn out to be a PDF (a DOI's free copy, a page that serves one), so it's given that room.
+    const room = pdf || link ? { w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 } : { w: CARD_WIDTH * 2 + 64, h: 400 };
+    const { x, y } = freeSpot([...taken, ...promised.current], { ...wanted, ...room });
     const done = pdf ? expect({ x, y, label: "", text: "Fetching the PDF…" }) : link ? expect({ x, y, label: "", text: "Fetching it…" }) : () => {};
     try {
       const res = await api.addSource(input, x, y, from);
