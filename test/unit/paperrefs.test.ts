@@ -25,7 +25,7 @@ describe("F-PAPER-LINKS: a paper's references and figures", () => {
   });
   test("pointers in a sentence: each number in a list, and figures however written", () => {
     const t = "AnyUp [74] and NAF [7, 12] differ (Fig. 2-(a)); see Figure 5.";
-    const got = pointersIn(t).map(([a, b, p]) => `${t.slice(a, b)}:${p.kind}${p.n}`);
+    const got = pointersIn(t).map(([a, b, p]) => `${t.slice(a, b)}:${p.kind}${"n" in p ? p.n : ""}`);
     assert.deepEqual(got, ["74:ref74", "7:ref7", "12:ref12", "Fig. 2:fig2", "Figure 5:fig5"]);
   });
   test("a PDF's reference list, from its text: two columns out of order, wrapped lines, cited-on pages dropped, the appendix after it left out", () => {
