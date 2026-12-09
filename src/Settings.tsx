@@ -178,7 +178,7 @@ function SettingsForm({ config, onSave: save }: { config: PublicConfig; onSave: 
       <EndpointSection
         which="systemOne"
         title="Decision model"
-        blurb="Fast typed decisions: does this term climb, which route down, did this answer show understanding. Speaks the System One API (POST /systemone), e.g. TypeSafe Jev or a LiteLLM proxy."
+        blurb="Fast yes-or-no decisions: does an explanation use simpler terms than what it explains, which way to explain something, did an answer show understanding. Speaks the System One API (POST /systemone), e.g. TypeSafe Jev or a LiteLLM proxy."
         endpoint={config.systemOne}
         baseUrlHint="https://api.typesafe.ai/v1"
         modelHint="jev-latest"
