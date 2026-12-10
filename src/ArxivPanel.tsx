@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import type { Paper } from "../shared/canvas.ts";
 import { searchArxiv } from "./arxiv.ts";
 
-/** Search arXiv, or paste an id or URL, and add chosen pages of a paper to the canvas. */
-export function ArxivPanel({ onAdd, onClose, initial = "" }: { onAdd: (paper: Paper, pages: string) => Promise<void>; onClose: () => void; initial?: string }) {
+/** Search arXiv, or paste an id or URL, and put a paper on the canvas, opened in the reader. */
+export function ArxivPanel({ onAdd, onClose, initial = "" }: { onAdd: (paper: Paper) => Promise<void>; onClose: () => void; initial?: string }) {
   const [q, setQ] = useState(initial);
   const [sort, setSort] = useState<"relevance" | "date">("relevance");
   const [result, setResult] = useState<{ total: number; papers: Paper[] } | null>(null);
@@ -73,10 +73,9 @@ export function ArxivPanel({ onAdd, onClose, initial = "" }: { onAdd: (paper: Pa
   );
 }
 
-/** One paper: what it is, its abstract on demand, and which pages to add. */
-export function PaperRow({ paper, onAdd }: { paper: Paper; onAdd: (paper: Paper, pages: string) => Promise<void> }) {
+/** One paper: what it is, its abstract on demand, and putting it on the canvas. */
+export function PaperRow({ paper, onAdd }: { paper: Paper; onAdd: (paper: Paper) => Promise<void> }) {
   const [open, setOpen] = useState(false);
-  const [pages, setPages] = useState("1-2");
   const [state, setState] = useState<"" | "adding" | "added" | string>("");
   const authors = paper.authors.length > 3 ? `${paper.authors.slice(0, 3).join(", ")} et al.` : paper.authors.join(", ");
   return (
@@ -95,8 +94,6 @@ export function PaperRow({ paper, onAdd }: { paper: Paper; onAdd: (paper: Paper,
         </button>
       )}
       <div className="row paper-add">
-        <span className="small muted">Pages</span>
-        <input value={pages} onChange={(e) => setPages(e.target.value)} title="Pages to add, e.g. 1-2 or 1, 4-5" />
         <button
           type="button"
           className="secondary"
@@ -104,7 +101,7 @@ export function PaperRow({ paper, onAdd }: { paper: Paper; onAdd: (paper: Paper,
           onClick={async () => {
             setState("adding");
             try {
-              await onAdd(paper, pages);
+              await onAdd(paper);
               setState("added");
             } catch (err) {
               setState(`Couldn't add: ${err}`);

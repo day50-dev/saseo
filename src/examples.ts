@@ -1,15 +1,12 @@
 // Ready-made starting points, so a first visit has something to try with one click.
-import type { Paper } from "../shared/canvas.ts";
-import { searchArxiv } from "./arxiv.ts";
 
 export interface Example {
   key: string;
   /** What kind of starting point it shows off. */
   kind: string;
   title: string;
-  /** A link or question to start from, or an arXiv paper and the pages to add. */
-  input?: string;
-  arxiv?: { id: string; pages: string };
+  /** A link or question to start from (a paper's link opens it in the reader). */
+  input: string;
   /** Map the page once it's read: a long page shown as chunks along threads. */
   map?: boolean;
 }
@@ -33,13 +30,12 @@ export const EXAMPLES: Example[] = [
     key: "paper",
     kind: "A research paper",
     title: "A Tutorial on Spectral Clustering (the graph Laplacian)",
-    arxiv: { id: "0711.0189", pages: "1" },
+    input: "https://arxiv.org/abs/0711.0189",
   },
   {
     key: "transformer",
     kind: "Machine learning · a research paper",
     title: "Attention Is All You Need (the Transformer)",
-    // A link to the paper opens it in the reader, a page at a time, with Map it.
     input: "https://arxiv.org/abs/1706.03762",
   },
   // Not maths: a long, contested history, and a biological cycle of lipids, proteins and mechanics.
@@ -74,16 +70,3 @@ export const EXAMPLES: Example[] = [
 ];
 
 export const exampleByKey = (key: string | null) => EXAMPLES.find((e) => e.key === key);
-
-/** Starts a canvas from an example: reads the link or asks the question, or adds the paper's pages. */
-export async function runExample(
-  ex: Example,
-  start: (input: string) => Promise<unknown>,
-  addPaper: (paper: Paper, pages: string) => Promise<void>,
-): Promise<void> {
-  if (ex.input) return void (await start(ex.input));
-  if (!ex.arxiv) return;
-  const { papers } = await searchArxiv(ex.arxiv.id);
-  if (!papers[0]) throw new Error("arXiv didn't find the example paper");
-  await addPaper(papers[0], ex.arxiv.pages);
-}

@@ -19,11 +19,11 @@ import { CameraView } from "./CameraView.tsx";
 import { PAGER_BAR, PdfReader } from "./PdfReader.tsx";
 import { players } from "./youtube.ts";
 import { assetUrl, CanvasNotFound, canvasApi, canvasesApi } from "./canvasApi.ts";
-import { renderPages as renderPaperPages } from "./arxiv.ts";
+import { paperLink } from "./arxiv.ts";
 import { ArxivPanel } from "./ArxivPanel.tsx";
 import { CanvasPicker } from "./CanvasPicker.tsx";
 import { addPaperMacros, withMath } from "./MathText.tsx";
-import { EXAMPLES, type Example, exampleByKey, runExample } from "./examples.ts";
+import { EXAMPLES, type Example, exampleByKey } from "./examples.ts";
 import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
 import { useTapToRead } from "./Reader.tsx";
@@ -1026,19 +1026,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [pickingCanvas, setPickingCanvas] = useState(false);
   const [mailingIn, setMailingIn] = useState(false);
 
-  /**
-   * Renders the chosen pages of a paper and lays them side by side, starting at `at` (or near the
-   * middle of the view). One step to undo, however many pages.
-   */
   // An example that maps its page does so once the page has been read.
   const [mapWhenRead, setMapWhenRead] = useState<string | null>(null);
   const tryExample = async (ex: Example) => {
     try {
-      await runExample(
-        ex,
-        (input) => startFrom(input).then((id) => ex.map && id && setMapWhenRead(id)),
-        (paper, pages) => addPaperPages(paper, pages),
-      );
+      const id = await startFrom(ex.input);
+      if (ex.map && id) setMapWhenRead(id);
     } catch (e) {
       setError(`Couldn't start the example: ${e}`);
     }
@@ -1066,27 +1059,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     else setHandedOver(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
-
-  const addPaperPages = async (paper: Paper, pagesSpec: string, at?: { x: number; y: number }) => {
-    const { pages } = await renderPaperPages(paper, pagesSpec);
-    if (!pages.length) throw new Error("none of those pages exist in this paper");
-    // Without a spot asked for, start in clear space: to the right of everything on the canvas,
-    // level with the top of the view. Pages then come into view.
-    const r = stageRef.current!.getBoundingClientRect();
-    const right = Math.max(0, ...shown.filter((i) => i.kind !== "region").map((i) => i.x + i.w));
-    let { x, y } = at ?? { x: right + 120, y: toWorld(r.left, r.top + 60).y };
-    const ids: string[] = [];
-    for (const p of pages) {
-      const w = Math.min(p.width / 2, MAX_IMAGE_WIDTH);
-      const h = Math.round((p.height * w) / p.width);
-      const img = await api.addImage(p.file, { x: Math.round(x), y: Math.round(y), w, h, naturalW: p.width, naturalH: p.height }, p.source);
-      ids.push(img.id);
-      x += w + 48;
-    }
-    added(`add ${pages.length} page${pages.length > 1 ? "s" : ""} of arXiv ${paper.id}`, ids);
-    await refresh();
-    if (!at) setView((v) => ({ ...v, x: r.width * 0.1 - (right + 120) * v.scale }));
-  };
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -4026,7 +3998,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               references={c.origin?.kind === "page" && c.origin.doc ? docRefs[c.origin.doc] : undefined}
               onDocPage={c.origin?.kind === "page" && c.origin.doc ? (page) => (turnTo((c.origin as { doc: string }).doc, page), follow((c.origin as { doc: string }).doc)) : undefined}
               onRepairPicture={role === "viewer" ? undefined : (view, error, knobs) => api.repairPicture(c.id, view, error, knobs).then((r) => !r.already, () => false)}
-              onAddPaper={(paper) => addPaperPages(paper, "1-2", { x: c.x + c.w + GAP, y: c.y })}
+              onAddPaper={(paper) => startFrom(paperLink(paper), besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onAddLink={(url) => startFrom(url, besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onPlayVideo={(videoId, url) => playOnCanvas(c, videoId, url)}
               onPlaceImage={async (asset, name) => {
@@ -4292,7 +4264,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       )}
       {mailingIn && me?.mailIn && <MailIn address={me.mailIn} canvasId={canvasId} onClose={() => setMailingIn(false)} />}
       {pickingCanvas && <CanvasPicker here={canvasId} onPick={(c) => addCanvasCard(c)} onClose={() => setPickingCanvas(false)} />}
-      {arxivOpen !== false && <ArxivPanel initial={arxivOpen} onAdd={(paper, pages) => addPaperPages(paper, pages)} onClose={() => setArxivOpen(false)} />}
+      {arxivOpen !== false && <ArxivPanel initial={arxivOpen} onAdd={(paper) => startFrom(paperLink(paper)).then(() => {})} onClose={() => setArxivOpen(false)} />}
     </div>
   );
 }
