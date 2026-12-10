@@ -58,6 +58,10 @@ user settles something new of this weight, add it here, in their terms, with the
 7. **Only catalogued letters are drawn.** The catalog is [SHAPES.md](SHAPES.md). A letter that's needed but not
    yet designed is a hole: listed as a placeholder, drawn nowhere. A new letter is designed, purposed, tested
    and listed first, by the user's decision. Never improvised in a drawing. (2026-12-07)
+   That covers how a letter is drawn, not just which letters exist. Bending a branch in at a card's side,
+   moving a numeral off to the line, or routing a line round a box to dodge a layout problem is inventing
+   a letter: like putting 〰 after Z and spelling torti〰a. If the layout can't draw a letter as its spec
+   says, stop and say so. (2026-12-10)
 8. **Shapes, not words.** Relations are shown by shape and position, never by words written on lines. The one
    exception is a Label, which names a connection ("Two ways", "5 steps"). (2026-12-06)
 9. **Shapes are free to use; documents aren't.** Shapes can't be copyrighted, which is why we build on them. The
