@@ -170,6 +170,8 @@ export function Card(props: {
   farOut?: boolean;
   onRemove: () => void;
   onRetry: () => void;
+  /** A linked page's shapes drawn again, from the text already read. */
+  onReshape?: () => void;
   /** Answers the librarian's question; "" means just explain. */
   onAnswer: (answer: string) => void;
   /** Sends a message in this card's conversation. */
@@ -624,7 +626,16 @@ export function Card(props: {
               <span className="spinner" /> Drawing the page's shapes…
             </span>
           )}
-          {card.shaping === "failed" && <span className="fail small">Couldn't draw its shapes; "Read again" tries once more.</span>}
+          {card.shaping === "failed" && (
+            <>
+              <span className="fail small">Couldn't draw its shapes.</span>
+              {props.onReshape && (
+                <button type="button" className="secondary small" onClick={props.onReshape}>
+                  ↻ Try again
+                </button>
+              )}
+            </>
+          )}
         </div>
       )}
       {card.origin && card.stage === "done" && !showShapes && (

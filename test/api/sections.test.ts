@@ -19,6 +19,7 @@ before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "secs0001", name: "Sections", items: [page] },
     { id: "secs0002", name: "Sections again", items: [{ ...page, id: "pg2", origin: { kind: "page", url: "https://example.org/secs2", title: "Sections" } }] },
+    { id: "secs0003", name: "Shapes again", items: [{ ...page, id: "pg3", origin: { kind: "page", url: "https://example.org/secs3", title: "Sections" }, shaping: "failed" }] },
   ]);
   s = await startServer(env);
 });
@@ -70,5 +71,16 @@ describe("F-SECTIONS-RETRY: a section the model fails is tried again before it's
     assert.equal(empties, 1, "the empty answer was tried again");
     assert.equal(three.status, "done");
     assert.equal(three.blocks?.[0]?.label, "Drawn again");
+  });
+
+  test("a page whose shapes failed has its shapes drawn again, from the text it has, by Try again", async () => {
+    llm.on(/RESTRUCTURING a whole page/, { why: ["Why it matters."], what: { gist: "What it is.", details: [] }, parts: [], together: "", here: [], from: { "why-0": ["P1"] } });
+    assert.equal((await s.api("POST", "/api/canvases/secs0003/cards/pg3/reshape", {})).status, 200);
+    const card = await until(async () => {
+      const c = ((await s.api("GET", "/api/canvases/secs0003")).body as CanvasState).items.find((i) => i.id === "pg3") as CardItem;
+      return c.shaping === "done" ? c : undefined;
+    }, 15000, "shapes drawn");
+    assert.equal(card.sem?.what.gist, "What it is.");
+    assert.equal(card.pageText, pageText, "not read again");
   });
 });

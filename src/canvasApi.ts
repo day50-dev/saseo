@@ -199,6 +199,8 @@ export function canvasApi(cid: string) {
     retry: (cardId: string, images?: { marked: string; crop: string }, auto = false) =>
       post(`${base}/cards/${cardId}/retry`, { ...(images ?? {}), ...(auto ? { auto } : {}) }).then((r) => json<{ ok: true }>(r)),
 
+    /** A linked page's shapes drawn again, from the text already read. */
+    reshape: (cardId: string) => post(`${base}/cards/${cardId}/reshape`, {}).then((r) => json<{ ok: true }>(r)),
     /** Adds a message to a card's conversation; the answer arrives in the canvas state. */
     chat: (cardId: string, text: string) => post(`${base}/cards/${cardId}/chat`, { text }).then((r) => json<{ ok: true }>(r)),
 

@@ -29,7 +29,7 @@ import { findReference, type FoundRef, freeCopy, isReference } from "./findref.t
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
-import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapeSections, nameStatements, webSearch } from "./explain.ts";
+import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
 import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
@@ -1205,6 +1205,18 @@ app.post("/api/canvases/:cid/cards/:id/retry", async (c) => {
   }
   await store.update(card.id, { stage: "reading", error: "", retryAt: "", ...(body.auto ? {} : { retries: 0 }) });
   void (card.boxQuestion ? askAboutBox : card.look ? lookAtWork : explainRegion)(store, card.id, { marked: body.marked, crop: body.crop });
+  return c.json({ ok: true });
+});
+
+// A linked page whose shapes couldn't be drawn: draw them again, from the text already read.
+app.post("/api/canvases/:cid/cards/:id/reshape", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card" || !card.pageText) return c.json({ error: "unknown page" }, 404);
+  if (card.shaping === "working") return c.json({ ok: true });
+  await store.update(card.id, { shaping: "working" });
+  void shapePage(store, card.id);
   return c.json({ ok: true });
 });
 
