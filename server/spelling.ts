@@ -195,8 +195,11 @@ export function drawingFaults(raw: unknown, text: string): string[] {
     if (l.letter === "describe" || l.letter === "aside") return one(l.of, l.by);
     if (l.letter === "steps") return one(l.of, l.steps);
     if (l.letter === "versus") return one(l.a, l.b);
+    if (l.letter === "correspond") return ((Array.isArray(l.pairs) ? l.pairs : []) as unknown[]).flatMap((p) => (ids(p).length === 2 ? [ids(p) as [string, string]] : []));
     return [];
   };
+  const nameOf = new Map(nodes.map((n) => [n.id!, n.name ?? n.id!]));
+  const said = (id: string) => `"${nameOf.get(id) ?? id}"`;
   const faults: string[] = [];
   const joined = new Set<string>();
   for (const l of letters) {
@@ -208,12 +211,47 @@ export function drawingFaults(raw: unknown, text: string): string[] {
   for (const n of nodes) if (!joined.has(n.id!)) faults.push(`"${n.name ?? n.id}" (${n.id}) is joined to nothing`);
   const seen = new Map<string, string>();
   letters.forEach((l) => {
-    for (const [a, b] of new Set(pairsOf(l).map(([a, b]) => [a, b].sort().join("~")))) {
-      const was = seen.get(a);
-      if (was && was !== l.letter) faults.push(`${a.replace("~", " and ")} are joined twice, by ${was} and ${l.letter}`);
-      else seen.set(a, l.letter!);
+    for (const pair of new Set(pairsOf(l).map(([a, b]) => [a, b].sort().join("~")))) {
+      const was = seen.get(pair);
+      if (was && was !== l.letter) faults.push(`${pair.split("~").map(said).join(" and ")} are joined twice, by ${was} and ${l.letter}`);
+      else seen.set(pair, l.letter!);
     }
   });
+  // Arrows only go forward. A loop of them (two that lead to each other, or a chain back to its start) can't be
+  // drawn; a loop the writing really has closes with a return.
+  const next = new Map<string, string[]>();
+  for (const l of letters)
+    if (["story", "bus", "fork", "y", "steps"].includes(l.letter!))
+      for (const [a, b] of pairsOf(l)) if (a !== b) next.set(a, [...(next.get(a) ?? []), b]);
+  const loops = new Set<string>();
+  const state = new Map<string, 1 | 2>();
+  const trail: string[] = [];
+  const walk = (id: string) => {
+    state.set(id, 1);
+    trail.push(id);
+    for (const t of next.get(id) ?? []) {
+      if (state.get(t) === 1) {
+        const loop = [...trail.slice(trail.indexOf(t)), t];
+        const key = [...new Set(loop)].sort().join(" ");
+        if (!loops.has(key) && loops.size < 4) {
+          loops.add(key);
+          faults.push(`a loop of arrows: ${loop.map(said).join(" → ")}. Arrows only go forward. If the writing really comes back round, the step that closes it is a return; otherwise drop or turn round the arrow that's wrong`);
+        }
+      } else if (!state.has(t)) walk(t);
+    }
+    trail.pop();
+    state.set(id, 2);
+  };
+  for (const n of nodes) if (!state.has(n.id!)) walk(n.id!);
+  // Two boxes named alike: said here, so the model decides whether they're one thing.
+  const alike = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).map((w) => w.replace(/s$/, "")).join(" ");
+  const byName = new Map<string, string>();
+  for (const n of nodes) {
+    const k = alike(n.name ?? "");
+    const other = byName.get(k);
+    if (k && other) faults.push(`${said(other)} and ${said(n.id!)} have nearly the same name: if they're one thing, make them one box`);
+    else if (k) byName.set(k, n.id!);
+  }
   const body = flat(text);
   for (const l of letters) {
     if (l.letter === "hole" || l.letter === "axis") continue;

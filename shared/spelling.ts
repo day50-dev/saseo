@@ -195,11 +195,28 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
   for (const n of sp.nodes) if (!placed.has(n.id) && !satellite.has(n.id)) placed.add(n.id);
   const inAxis = new Set(axis);
 
+  // A loop the model drew has no top: the arrow that closes it (first found walking in the spelling's order)
+  // doesn't count for rows, and is drawn only if it ends up pointing down.
+  const back = new Set<(typeof edges)[number]>();
+  {
+    const state = new Map<string, 1 | 2>();
+    const walk = (id: string) => {
+      state.set(id, 1);
+      for (const e of edges) {
+        if (e.from !== id) continue;
+        if (state.get(e.to) === 1) back.add(e);
+        else if (!state.has(e.to)) walk(e.to);
+      }
+      state.set(id, 2);
+    };
+    for (const n of sp.nodes) if (!state.has(n.id)) walk(n.id);
+  }
   // Rows: the longest path down; the timeline is one row; a versus pair shares a row.
   const rank = new Map<string, number>([...placed].map((id) => [id, 0]));
   for (let pass = 0; pass < 80; pass++) {
     let moved = false;
     for (const e of edges) {
+      if (back.has(e)) continue;
       if (e.letter === "story" && inAxis.has(e.from) && inAxis.has(e.to)) continue;
       if (!rank.has(e.from) || !rank.has(e.to)) continue;
       if (rank.get(e.to)! < rank.get(e.from)! + 1) (rank.set(e.to, rank.get(e.from)! + 1), (moved = true));
@@ -326,6 +343,9 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
     const n = Math.max(y0 + 4, y1 - 22);
     out.shapes.push({ story: true, points: [[y0, 7], [n, 7], [n, 0], [y1, 12], [n, 24], [n, 17], [y0, 17]].map(([a, b]) => `${x - 12 + b},${a}`).join(" ") });
   };
+  // A line goes down the page, into the top of what it leads to. One that would have to climb back up would
+  // run through the boxes between: it isn't drawn, it's said below the map.
+  const below = (a: { y: number }, b: { y: number }) => b.y > a.y + 20;
   if (axis.length > 1) {
     const a = pos.get(axis[0])!;
     const b = pos.get(axis.at(-1)!)!;
@@ -336,13 +356,21 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       if (!pos.has(l.from) || !pos.has(l.to) || (inAxis.has(l.from) && inAxis.has(l.to))) continue;
       const a = bottom(l.from);
       const b = top(l.to);
-      if (Math.abs(a.x - b.x) < 30 && b.y > a.y) storyDown(a.x, a.y + 8, b.y - 8);
+      if (!below(a, b)) {
+        out.notDrawn.push(`leads back to something above it: “${nm(l.from)}” to “${nm(l.to)}”`);
+        continue;
+      }
+      if (Math.abs(a.x - b.x) < 30) storyDown(a.x, a.y + 8, b.y - 8);
       else (out.paths.push({ d: `M${a.x} ${a.y} C${a.x} ${(a.y + b.y) / 2}, ${b.x} ${(a.y + b.y) / 2}, ${b.x} ${b.y - 9}`, w: 1.6 }), head(b.x, b.y));
     }
     if (l.letter === "fork" && pos.has(l.from)) {
       const a = bottom(l.from);
+      const up = l.to.filter((t) => pos.has(t) && !below(a, top(t)));
+      for (const t of up) out.notDrawn.push(`leads back to something above it: “${nm(l.from)}” to “${nm(t)}”`);
+      const ways = l.to.filter((t) => pos.has(t) && !up.includes(t));
+      if (!ways.length) continue;
       out.paths.push({ d: `M${a.x} ${a.y} V${a.y + 18}`, w: 3 });
-      for (const t of l.to.filter((t) => pos.has(t))) {
+      for (const t of ways) {
         const b = top(t);
         out.paths.push({ d: `M${a.x} ${a.y + 18} C${a.x} ${a.y + 44}, ${b.x} ${a.y + 30}, ${b.x} ${b.y - 9}`, w: 1.6 });
         head(b.x, b.y);
@@ -350,9 +378,11 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
     }
     if ((l.letter === "bus" || l.letter === "steps") && pos.has(l.letter === "bus" ? l.from : l.of)) {
       const f = l.letter === "bus" ? l.from : l.of;
-      const ts = (l.letter === "bus" ? l.to : l.steps).filter((t) => pos.has(t));
-      if (!ts.length) continue;
       const a = bottom(f);
+      const all = (l.letter === "bus" ? l.to : l.steps).filter((t) => pos.has(t));
+      for (const t of all) if (!below(a, top(t))) out.notDrawn.push(`${l.letter === "bus" ? "a part of it is above it" : "a step of it is above it"}: “${nm(f)}” and “${nm(t)}”`);
+      const ts = all.filter((t) => below(a, top(t)));
+      if (!ts.length) continue;
       const busY = Math.min(...ts.map((t) => top(t).y)) - 30;
       const w = l.letter === "bus" ? 3.5 : 2.2;
       // A branch can't drop straight down through a box in its way (one of the others, put above it by
@@ -382,7 +412,11 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
     if (l.letter === "y" && pos.has(l.to)) {
       const b = top(l.to);
       const jy = b.y - 34;
-      for (const f of l.from.filter((f) => pos.has(f))) out.paths.push({ d: `M${bottom(f).x} ${bottom(f).y} L${b.x} ${jy}`, w: 1.6 });
+      const from = l.from.filter((f) => pos.has(f));
+      for (const f of from) if (!below(bottom(f), { y: jy })) out.notDrawn.push(`one of what makes it is below it: “${nm(f)}” and “${nm(l.to)}”`);
+      const ins = from.filter((f) => below(bottom(f), { y: jy }));
+      if (!ins.length) continue;
+      for (const f of ins) out.paths.push({ d: `M${bottom(f).x} ${bottom(f).y} L${b.x} ${jy}`, w: 1.6 });
       out.paths.push({ d: `M${b.x} ${jy} V${b.y - 9}`, w: 1.6 });
       head(b.x, b.y);
     }
@@ -440,9 +474,24 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
         if (e.side === "bottom") return { x: P.x + width(e.id) * f, y: P.y + P.h + underH(e.id) + 5 };
         return { x: P.x + width(e.id) * f, y: P.y - 5 };
       };
+      // A rung that would cross another box isn't drawn: it's said below the map.
+      const crosses = (a: { x: number; y: number }, b: { x: number; y: number }, ends: string[]) =>
+        [...pos].some(([o, q]) => {
+          if (ends.includes(o)) return false;
+          for (let k = 1; k < 40; k++) {
+            const x = a.x + ((b.x - a.x) * k) / 40;
+            const y = a.y + ((b.y - a.y) * k) / 40;
+            if (x > q.x && x < q.x + width(o) && y > q.y && y < q.y + q.h) return true;
+          }
+          return false;
+        });
       for (const [f, t] of rungs) {
         const from = at(f);
         const to = at(t);
+        if (crosses(from, to, [f.id, t.id])) {
+          out.notDrawn.push(`these stand for each other: “${nm(f.id)}” and “${nm(t.id)}”`);
+          continue;
+        }
         out.paths.push({ d: `M${from.x} ${from.y} L${to.x} ${to.y}`, w: 2, dot: true });
         out.rings.push(from, to);
       }

@@ -187,6 +187,24 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
     assert.ok(f.some((x) => /isn't in the text/.test(x)));
     assert.deepEqual(drawingFaults({ nodes: [n("a", "A"), n("b", "B")], letters: [{ letter: "versus", a: "a", b: "b", because: "Wind drives / slow current" }] }, text), [], "a quote from each side");
   });
+  test("the check: a loop of arrows, a pair also joined by a correspondence, two boxes named alike", () => {
+    const f = drawingFaults(
+      {
+        nodes: [n("a", "Evaluation metric"), n("b", "Evaluation metrics"), n("c", "Warm start")],
+        letters: [
+          { letter: "story", from: "a", to: "c", because: "Wind drives the water" },
+          { letter: "story", from: "c", to: "a", because: "Wind drives the water" },
+          { letter: "correspond", pairs: [["a", "b"]], because: "Wind drives / slow current" },
+          { letter: "story", from: "b", to: "a", because: "Wind drives the water" },
+        ],
+      },
+      text,
+    );
+    assert.equal(f.length, 3, JSON.stringify(f));
+    assert.ok(f.some((x) => /a loop of arrows: "Evaluation metric" → "Warm start" → "Evaluation metric"/.test(x)));
+    assert.ok(f.some((x) => /"Evaluation metric" and "Evaluation metrics" are joined twice, by correspond and story/.test(x)));
+    assert.ok(f.some((x) => /"Evaluation metric" and "Evaluation metrics" have nearly the same name/.test(x)));
+  });
   test("what fails the check is mended once, and the mend kept only if it's better", async () => {
     const llm = await fakeLlm();
     try {
@@ -235,6 +253,31 @@ describe("F-MAP-SHAPES: layout, continued", () => {
       assert.equal(r.y, box.y + box.h / 2, "at the side's middle");
     }
     for (const [i, r] of d.rings.entries()) for (const o of d.rings.slice(i + 1)) assert.ok(Math.hypot(r.x - o.x, r.y - o.y) > 12, "rings don't overlap");
+  });
+  test("a loop of arrows: rows from where it starts, and the arrow that would climb back up is said, not drawn through the boxes", () => {
+    const s: Spelling = {
+      nodes: [n("a"), n("b"), n("c"), n("d")],
+      letters: [
+        { letter: "story", from: "a", to: "b" },
+        { letter: "story", from: "b", to: "a" },
+        { letter: "story", from: "b", to: "c" },
+        { letter: "y", from: ["a", "c"], to: "d" },
+        { letter: "story", from: "d", to: "c" },
+      ],
+      glance: "",
+      carry: [],
+    };
+    const d = layoutSpelling(s, () => 80, () => 20);
+    const at = new Map(d.nodes.map((x) => [x.id, x]));
+    assert.ok(at.get("a")!.y < at.get("b")!.y && at.get("b")!.y < at.get("c")!.y && at.get("c")!.y < at.get("d")!.y, "in the order the spelling starts it");
+    assert.equal(d.notDrawn.length, 2, JSON.stringify(d.notDrawn));
+    assert.ok(d.notDrawn.some((t) => /leads back.*“b” to “a”/.test(t)));
+    assert.ok(d.notDrawn.some((t) => /leads back.*“d” to “c”/.test(t)));
+    // Every line that's drawn goes down the page.
+    for (const p of d.paths) {
+      const m = /^M\s*(-?[\d.]+)\s+(-?[\d.]+).*?(-?[\d.]+)\s*$/.exec(p.d.trim());
+      if (m && /[CL]/.test(p.d)) assert.ok(+m[3] >= +m[2], `climbs: ${p.d}`);
+    }
   });
   test("a bus branch with a box in its way (a story put it lower) runs down beside the column, not under the story arrow", () => {
     const s: Spelling = {
