@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.10 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.11 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <ul class="principles">
@@ -212,7 +212,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="code">decided</td><td>Story arrows between steps of one procedure</td><td>1</td><td>Ill-formed: the order is said twice. The steps stay, the arrows go (2026-12-10).</td></tr>
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-steps-and-story.svg" alt="Before: three numbered steps with story arrows between them. After: the numbered steps alone."></figure></td></tr>
   <tr><td class="code">decided</td><td>A versus whose two are joined by arrows</td><td>1</td><td>Both can be said, as separate narratives, each drawn on its own (2026-12-10).</td></tr>
-  <tr><td class="n">OPEN-11</td><td>A bus or procedure line meets another box</td><td></td><td>Allowed, and drawn how?</td></tr>
+  <tr><td class="code">decided</td><td>A bus or procedure line meets another box</td><td></td><td>Resolved by separate narratives: what a thing has, and the order things go in, are two narratives (2026-12-10).</td></tr>
   <tr><td class="n">OPEN-12</td><td>A Y's lines meet another box</td><td></td><td>Allowed, and drawn how?</td></tr>
 </table></div>
 
@@ -221,7 +221,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <figure><img src="shapes/meet-steps-and-story.svg" alt="OPEN-9 before and after"><figcaption>Decided 2026-12-10: story arrows between steps are ill-formed; the steps alone</figcaption></figure>
   <figure><img src="shapes/meet-versus-and-chain.svg" alt="OPEN-10 before and after"><figcaption>Decided 2026-12-10: the same two things, related differently, in separate narratives</figcaption></figure>
 </div>
-<p class="section-note" style="margin-top:12px">OPEN-11 and 12 (a line meets another box) are layout: see the proposals for OPEN-13.</p>
+<p class="section-note" style="margin-top:12px">A bus line meeting another box (was OPEN-11) is resolved by separate narratives. A Y's lines meeting another box (OPEN-12) is layout: see the proposals for OPEN-13.</p>
 <h3 style="margin-top:28px">ECOS</h3>
 <p class="section-note">OPEN-8, OPEN-10, OPEN-12. Left: what was on the canvas. Right: the same map drawn today.</p>
 <div class="case">
@@ -229,7 +229,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <figure><img src="language/figures/ecos.svg" alt="The ECOS map as drawn by today's renderer"><figcaption>Drawn today: still has the departures listed below</figcaption></figure>
 </div>
 <h3 style="margin-top:28px">DreamLite2</h3>
-<p class="section-note">OPEN-11; the arrows between steps are ill-formed (decided). Step 3's line runs through "Full Attention", then bends in at the side.</p>
+<p class="section-note">The arrows between steps are ill-formed, and the parts and the order are separate narratives (both decided). Step 3's line runs through "Full Attention", then bends in at the side.</p>
 <div class="case">
   <figure><img src="language/figures/dreamlite2-seen-2026-12-10.png" alt="Screenshot of the DreamLite2 map"><figcaption>As seen, 2026-12-10</figcaption></figure>
   <figure><img src="language/figures/dreamlite2.svg" alt="The DreamLite2 map as drawn by today's renderer"><figcaption>Drawn today</figcaption></figure>
@@ -324,7 +324,9 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="n">OPEN-22</td><td>Uniqueness within a narrative: is the same thing always one box there?</td>
   <td>"Maybe locally unique, maybe ... but globally? no" (the user, 2026-12-10). The model is told today that the same thing named in several parts is one box; that would hold within a narrative only.</td></tr>
 
-  <tr><td class="n">OPEN-11, 12</td><td>A line meets another box</td>
+  <tr><td class="code">decided</td><td>A bus line meets another box (was OPEN-11)</td>
+  <td>Resolved by separate narratives (the user, 2026-12-10). Example: a Meal has a Starter and a Main (a bus), and the Starter comes before the Main (a story). Drawn together, the story puts Main under Starter and the bus line to Main runs through Starter. What a meal has, and the order it's eaten in, are two narratives, each drawn on its own.</td></tr>
+  <tr><td class="n">OPEN-12</td><td>A Y's lines meet another box</td>
   <td>Never fixed by bending the line. It's the layout's job to place boxes so no line meets one (OPEN-13); a line that still would is OPEN-14.</td></tr>
 
   <tr><td class="n">OPEN-13</td><td>How rows and columns are assigned</td>
@@ -381,6 +383,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.11</td><td>A bus line meeting another box resolved by separate narratives (was OPEN-11)</td></tr>
   <tr><td class="code">0.10</td><td>No global uniqueness: the same thing may be a box in several narratives. Within one is OPEN-22</td></tr>
   <tr><td class="code">0.9</td><td>Separate narratives: the same things may be related differently in each (was OPEN-10). How they're shown is OPEN-21</td></tr>
   <tr><td class="code">0.8</td><td>Story arrows between steps of one procedure ruled ill-formed (OPEN-9). The Y keeps its angle; the bathtub ruled out</td></tr>
