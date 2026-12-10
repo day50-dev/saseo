@@ -66,6 +66,9 @@ user settles something new of this weight, add it here, in their terms, with the
    spelling could be written as a document of them, with a schema for what may appear, with what, and where.
    Not decided that it will be XML, only that it could be. The Cross-link is an element of its own.
    (2026-12-10)
+7c. **Separate narratives.** "This is a separation of concerns ... you can have both but those would be
+   separate narratives." Within one narrative the same two things are joined one way only; the same things
+   can be related differently in another (the horse led to the car; the horse versus the car). (2026-12-10)
 8. **Shapes, not words.** Relations are shown by shape and position, never by words written on lines. The one
    exception is a Label, which names a connection ("Two ways", "5 steps"). (2026-12-06)
 9. **Shapes are free to use; documents aren't.** Shapes can't be copyrighted, which is why we build on them. The

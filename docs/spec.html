@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.8 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.9 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <ul class="principles">
@@ -211,7 +211,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-y-and-story.svg" alt="Before: a story arrow and a Y both into ECOS. After: collapse, flux metric and Taylor expansion in one Y into ECOS."></figure></td></tr>
   <tr><td class="code">decided</td><td>Story arrows between steps of one procedure</td><td>1</td><td>Ill-formed: the order is said twice. The steps stay, the arrows go (2026-12-10).</td></tr>
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-steps-and-story.svg" alt="Before: three numbered steps with story arrows between them. After: the numbered steps alone."></figure></td></tr>
-  <tr><td class="n">OPEN-10</td><td>A versus whose two are joined by arrows</td><td>1</td><td>Side by side and one above the other at once. A contradiction?</td></tr>
+  <tr><td class="code">decided</td><td>A versus whose two are joined by arrows</td><td>1</td><td>Both can be said, as separate narratives, each drawn on its own (2026-12-10).</td></tr>
   <tr><td class="n">OPEN-11</td><td>A bus or procedure line meets another box</td><td></td><td>Allowed, and drawn how?</td></tr>
   <tr><td class="n">OPEN-12</td><td>A Y's lines meet another box</td><td></td><td>Allowed, and drawn how?</td></tr>
 </table></div>
@@ -219,7 +219,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <div class="case">
   <figure><img src="shapes/meet-y-and-story.svg" alt="OPEN-8 before and after"><figcaption>OPEN-8: a Y and a story arrow into one box, and the proposal</figcaption></figure>
   <figure><img src="shapes/meet-steps-and-story.svg" alt="OPEN-9 before and after"><figcaption>Decided 2026-12-10: story arrows between steps are ill-formed; the steps alone</figcaption></figure>
-  <figure><img src="shapes/meet-versus-and-chain.svg" alt="OPEN-10 before and after"><figcaption>OPEN-10: a versus and a chain between the same two, and the proposal</figcaption></figure>
+  <figure><img src="shapes/meet-versus-and-chain.svg" alt="OPEN-10 before and after"><figcaption>Decided 2026-12-10: the same two things, related differently, in separate narratives</figcaption></figure>
 </div>
 <p class="section-note" style="margin-top:12px">OPEN-11 and 12 (a line meets another box) are layout: see the proposals for OPEN-13.</p>
 <h3 style="margin-top:28px">ECOS</h3>
@@ -251,6 +251,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td>Numerals at the box's corner, not level with the step's text; no "N steps" label</td><td>map renderer</td></tr>
   <tr><td>A Y's lines detour round boxes at right angles; its stem moves off center beside another arrow</td><td>2026-12-09</td></tr>
   <tr><td>A versus whose two are joined by arrows is said under the map, and the model is told to choose: a rule nobody decided</td><td>2026-12-09</td></tr>
+  <tr><td>The checker sends back a versus whose two are joined by arrows, telling the model to keep one; it should be split into narratives</td><td>2026-12-09</td></tr>
   <tr><td>Arrows that would climb, and rungs that would cross a box, are said under the map</td><td>2026-12-09</td></tr>
   <tr><td>The chunk map draws the Cross-link with an arrowhead and the reason written on it</td><td>2026-12-05</td></tr>
   <tr><td>Story arrows between boxes not straight above each other are drawn as curves, not the deck's bended arrow</td><td>map renderer</td></tr>
@@ -274,7 +275,8 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td>Correspondence</td><td class="code">correspond(pairs (n, n)⁺)</td><td>one structure mapped onto another</td><td>undirected; not opposed</td></tr>
   <tr><td>(hole)</td><td class="code">hole(between n*, says text)</td><td>a relation no letter says</td><td>said under the map, in words</td></tr>
 </table></div>
-<p style="margin-top:16px"><strong>Decided rules:</strong> story arrows between the steps of one procedure are ill-formed: the order is said twice; the steps stay and the arrows go (2026-12-10; not built).</p>
+<p style="margin-top:16px"><strong>Decided rules:</strong> a spelling may hold separate narratives. Within one, the same two things are joined one way only; across them, the same things may be related differently, each narrative drawn on its own (2026-12-10). How narratives are shown is <span class="open-mark">OPEN-21</span>.</p>
+<p style="margin-top:8px">Story arrows between the steps of one procedure are ill-formed: the order is said twice; the steps stay and the arrows go (2026-12-10; not built).</p>
 <p style="margin-top:8px"><strong>Enforced today:</strong> every box a letter names exists; no letter joins a box to itself.</p>
 <p style="margin-top:8px"><strong>Told to the model today, never decided</strong> <span class="open-mark">OPEN-3</span>: every box is joined by some letter; a pair is joined by one letter only; two letters never say the same thing about the same boxes; a fork's ways join their end with a Y; the order of the text is never a story arrow; a chain of more than 5 story arrows is retelling; things that each supply what the other lacks make a Y, never a versus.</p>
 <p style="margin-top:8px"><strong>"Not when"</strong> for every letter, from real material <span class="open-mark">OPEN-5</span>. Written so far only for versus.</p>
@@ -311,10 +313,13 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="code">decided</td><td>Story arrows between steps of one procedure (was OPEN-9)</td>
   <td>Ill-formed: the order is said twice. The steps stay and the arrows go. The checker sends it back. Taken by the user, 2026-12-10; not built.</td></tr>
 
-  <tr><td class="n">OPEN-10</td><td>A versus whose two are joined by arrows</td>
-  <td>Ill-formed: side by side and one above the other at once. The writer keeps the one the source is about. The checker sends it back (it does today; this ratifies it).</td></tr>
+  <tr><td class="code">decided</td><td>A versus whose two are joined by arrows (was OPEN-10)</td>
+  <td>"This is a separation of concerns ... you can have both but those would be separate narratives" (the user, 2026-12-10). Within one narrative, the same two are joined one way only; across narratives, the same things may be related differently. My proposal, that it was an error, is withdrawn.</td></tr>
 
-<tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-versus-and-chain.svg" alt="Before: ExOPSD versus ECOS side by side, and a chain from ExOPSD through the collapse that would climb to ECOS. After: the chain alone, top to bottom."></figure></td></tr>
+<tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-versus-and-chain.svg" alt="Horse versus Car and Horse led to Car can't share one drawing; as two narratives, one has Horse above Car with a story arrow, the other Horse beside Car with the versus mark"></figure></td></tr>
+  <tr><td class="n">OPEN-21</td><td>Narratives: how a spelling is split into them, and how they're shown (side by side, one at a time, as linked cards)</td>
+  <td>To propose. The XML form would give each its element: <span class="code">&lt;narrative&gt;</span> holding its letters, boxes shared by id.</td></tr>
+
   <tr><td class="n">OPEN-11, 12</td><td>A line meets another box</td>
   <td>Never fixed by bending the line. It's the layout's job to place boxes so no line meets one (OPEN-13); a line that still would is OPEN-14.</td></tr>
 
@@ -372,6 +377,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.9</td><td>Separate narratives: the same things may be related differently in each (was OPEN-10). How they're shown is OPEN-21</td></tr>
   <tr><td class="code">0.8</td><td>Story arrows between steps of one procedure ruled ill-formed (OPEN-9). The Y keeps its angle; the bathtub ruled out</td></tr>
   <tr><td class="code">0.7</td><td>The Return taken: a J hook out of the box's bottom, looping back up to what it returns to. No longer a hole</td></tr>
   <tr><td class="code">0.6</td><td>The Cross-link taken: "by the way, and also" across separate lines, its own element, a dashed curve with no arrowhead and no words. The deck's Axis ruled out; the Axis with a brace proposed</td></tr>
