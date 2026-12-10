@@ -73,7 +73,7 @@ user settles something new of this weight, add it here, in their terms, with the
    the date it dissolved, and so on; different facets of the idea, each card saying one thing. (2026-12-10)
    Each facet is its own card on the canvas. (2026-12-10)
    There can be multiple shape groups, but each needs a purpose, named: "Methods for normalizing values", and
-   then the different methods. (2026-12-10)
+   then the different methods and why they exist. (2026-12-10)
    No global uniqueness: the same thing may be a box in more than one narrative. "Maybe locally unique,
    maybe ... but globally? no." (2026-12-10)
 7d. **Say one thing.** "There's a cognitive limit to how much people can process in some connection or
