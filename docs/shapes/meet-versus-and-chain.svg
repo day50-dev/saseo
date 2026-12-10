@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="360" viewBox="0 0 820 360" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="820" height="360" fill="#f2efe6"/>
+<text x="20" y="26" text-anchor="start" font-size="13" font-weight="bold" fill="#b5532a">As written: a versus and a chain between the same two</text>
+<rect x="20" y="50" width="160" height="44" fill="#4f81bd"/>
+<rect x="20" y="90" width="160" height="4" fill="#1d3557"/>
+<text x="100.0" y="68.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">ExOPSD reward</text>
+<text x="100.0" y="86.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">extrapolation</text>
+<rect x="250" y="50" width="160" height="44" fill="#4f81bd"/>
+<rect x="250" y="90" width="160" height="4" fill="#1d3557"/>
+<text x="330.0" y="68.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">ECOS calibration</text>
+<text x="330.0" y="86.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">operator</text>
+<path d="M180 80 H209 M209 62 V98" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M250 80 H221 M221 62 V98" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="92.0,98.0 108.0,98.0 108.0,114.0 117.0,114.0 100.0,128.0 83.0,114.0 92.0,114.0" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="miter"/>
+<rect x="20" y="136" width="160" height="44" fill="#4f81bd"/>
+<rect x="20" y="176" width="160" height="4" fill="#1d3557"/>
+<text x="100.0" y="154.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">Exploration</text>
+<text x="100.0" y="172.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">collapse</text>
+<g transform="rotate(180 330 140)">
+<polygon points="322.0,120.0 338.0,120.0 338.0,136.0 347.0,136.0 330.0,150.0 313.0,136.0 322.0,136.0" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="miter"/>
+</g>
+<path d="M180 158 H300 Q330 158 330 150" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="20" y="230" text-anchor="start" font-size="12" font-weight="normal" fill="#555">Side by side (the versus) and one above the other</text>
+<text x="20" y="248" text-anchor="start" font-size="12" font-weight="normal" fill="#555">(the chain) at once: the last step would climb.</text>
+<line x1="440" y1="40" x2="440" y2="320" stroke="#ccc"/>
+<text x="460" y="26" text-anchor="start" font-size="13" font-weight="bold" fill="#1d3557">Proposed: the chain, which the source is about</text>
+<rect x="540" y="50" width="160" height="44" fill="#4f81bd"/>
+<rect x="540" y="90" width="160" height="4" fill="#1d3557"/>
+<text x="620.0" y="68.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">ExOPSD reward</text>
+<text x="620.0" y="86.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">extrapolation</text>
+<polygon points="612.0,98.0 628.0,98.0 628.0,114.0 637.0,114.0 620.0,128.0 603.0,114.0 612.0,114.0" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="miter"/>
+<rect x="540" y="136" width="160" height="44" fill="#4f81bd"/>
+<rect x="540" y="176" width="160" height="4" fill="#1d3557"/>
+<text x="620.0" y="154.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">Exploration</text>
+<text x="620.0" y="172.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">collapse</text>
+<polygon points="612.0,184.0 628.0,184.0 628.0,200.0 637.0,200.0 620.0,214.0 603.0,200.0 612.0,200.0" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="miter"/>
+<rect x="540" y="222" width="160" height="44" fill="#4f81bd"/>
+<rect x="540" y="262" width="160" height="4" fill="#1d3557"/>
+<text x="620.0" y="240.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">ECOS calibration</text>
+<text x="620.0" y="258.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">operator</text>
+<text x="460" y="300" text-anchor="start" font-size="12" font-weight="normal" fill="#555">The writer keeps the one the source is about;</text>
+<text x="460" y="318" text-anchor="start" font-size="12" font-weight="normal" fill="#555">here, what led to the problem the fix addresses.</text>
+</svg>

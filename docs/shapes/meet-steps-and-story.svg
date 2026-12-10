@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="330" viewBox="0 0 820 330" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="820" height="330" fill="#f2efe6"/>
+<text x="20" y="26" text-anchor="start" font-size="13" font-weight="bold" fill="#b5532a">As written: steps, and story arrows between them</text>
+<rect x="20" y="40" width="170" height="44" fill="#4f81bd"/>
+<rect x="20" y="80" width="170" height="4" fill="#1d3557"/>
+<text x="105.0" y="58.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">Train</text>
+<text x="105.0" y="76.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">DreamLite2</text>
+<path d="M105 84 V94" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="105" y="110" text-anchor="middle" font-size="13" font-weight="normal" fill="#1d3557">3 Steps</text>
+<path d="M93 120 L65 148" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M65 148 V256" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M65 148 H95" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="94.0,142.4 94.0,153.6 103.0,148.0" fill="#1d3557"/>
+<text x="119" y="156" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">1</text>
+<path d="M131 138 V154 Q131 166 115 168" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="144" y="154" text-anchor="start" font-size="14" font-weight="normal" fill="#222">Pretraining</text>
+<polygon points="215.2,162.0 224.8,162.0 224.8,183.6 230.2,183.6 220.0,192.0 209.8,183.6 215.2,183.6" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="miter"/>
+<path d="M65 202 H95" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="94.0,196.4 94.0,207.6 103.0,202.0" fill="#1d3557"/>
+<text x="119" y="210" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">2</text>
+<path d="M131 192 V208 Q131 220 115 222" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="144" y="208" text-anchor="start" font-size="14" font-weight="normal" fill="#222">Post-training</text>
+<polygon points="215.2,216.0 224.8,216.0 224.8,237.6 230.2,237.6 220.0,246.0 209.8,237.6 215.2,237.6" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="miter"/>
+<path d="M65 256 H95" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="94.0,250.4 94.0,261.6 103.0,256.0" fill="#1d3557"/>
+<text x="119" y="264" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">3</text>
+<path d="M131 246 V262 Q131 274 115 276" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="144" y="262" text-anchor="start" font-size="14" font-weight="normal" fill="#222">Distillation</text>
+<text x="20" y="300" text-anchor="start" font-size="12" font-weight="normal" fill="#555">The order is said twice: by the numerals and by the arrows.</text>
+<line x1="440" y1="40" x2="440" y2="290" stroke="#ccc"/>
+<text x="460" y="26" text-anchor="start" font-size="13" font-weight="bold" fill="#1d3557">Proposed: the steps alone</text>
+<rect x="460" y="40" width="170" height="44" fill="#4f81bd"/>
+<rect x="460" y="80" width="170" height="4" fill="#1d3557"/>
+<text x="545.0" y="58.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">Train</text>
+<text x="545.0" y="76.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">DreamLite2</text>
+<path d="M545 84 V94" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="545" y="110" text-anchor="middle" font-size="13" font-weight="normal" fill="#1d3557">3 Steps</text>
+<path d="M533 120 L505 148" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M505 148 V256" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M505 148 H535" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="534.0,142.4 534.0,153.6 543.0,148.0" fill="#1d3557"/>
+<text x="559" y="156" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">1</text>
+<path d="M571 138 V154 Q571 166 555 168" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="584" y="154" text-anchor="start" font-size="14" font-weight="normal" fill="#222">Pretraining</text>
+<path d="M505 202 H535" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="534.0,196.4 534.0,207.6 543.0,202.0" fill="#1d3557"/>
+<text x="559" y="210" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">2</text>
+<path d="M571 192 V208 Q571 220 555 222" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="584" y="208" text-anchor="start" font-size="14" font-weight="normal" fill="#222">Post-training</text>
+<path d="M505 256 H535" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="534.0,250.4 534.0,261.6 543.0,256.0" fill="#1d3557"/>
+<text x="559" y="264" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">3</text>
+<path d="M571 246 V262 Q571 274 555 276" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="584" y="262" text-anchor="start" font-size="14" font-weight="normal" fill="#222">Distillation</text>
+<text x="460" y="300" text-anchor="start" font-size="12" font-weight="normal" fill="#555">The numerals say the order.</text>
+</svg>

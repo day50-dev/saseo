@@ -48,6 +48,8 @@ p { margin: 0; max-width: 68ch; }
 .case img { display: block; max-width: 100%; height: auto; }
 pre.xml { font: 12px/1.5 var(--mono); background: var(--plate); color: #23262d; padding: 10px; border-radius: 4px; overflow-x: auto; margin: 8px 0; }
 .proposals td { min-width: 0; }
+.meetfig { margin: 0; background: var(--plate); border-radius: 4px; padding: 6px; overflow-x: auto; }
+.meetfig img { display: block; width: 100%; min-width: 520px; height: auto; }
 figcaption { font-size: 13px; color: #555a63; margin-top: 6px; }
 table { border-collapse: collapse; font-size: 14px; width: 100%; }
 .tablewrap { overflow-x: auto; margin-top: 16px; }
@@ -206,12 +208,20 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <div class="tablewrap"><table>
   <tr><th></th><th>Collision</th><th>Maps of 42</th><th>Question</th></tr>
   <tr><td class="n">OPEN-8</td><td>A Y and a story arrow into one box</td><td>9</td><td>Both want the top center. Allowed? Where does each enter?</td></tr>
+<tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-y-and-story.svg" alt="Before: a story arrow and a Y both into ECOS. After: collapse, flux metric and Taylor expansion in one Y into ECOS."></figure></td></tr>
   <tr><td class="n">OPEN-9</td><td>Story arrows between steps of one procedure</td><td>1</td><td>The order is said twice. Ill-formed?</td></tr>
+<tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-steps-and-story.svg" alt="Before: three numbered steps with story arrows between them. After: the numbered steps alone."></figure></td></tr>
   <tr><td class="n">OPEN-10</td><td>A versus whose two are joined by arrows</td><td>1</td><td>Side by side and one above the other at once. A contradiction?</td></tr>
   <tr><td class="n">OPEN-11</td><td>A bus or procedure line meets another box</td><td></td><td>Allowed, and drawn how?</td></tr>
   <tr><td class="n">OPEN-12</td><td>A Y's lines meet another box</td><td></td><td>Allowed, and drawn how?</td></tr>
 </table></div>
 
+<div class="case">
+  <figure><img src="shapes/meet-y-and-story.svg" alt="OPEN-8 before and after"><figcaption>OPEN-8: a Y and a story arrow into one box, and the proposal</figcaption></figure>
+  <figure><img src="shapes/meet-steps-and-story.svg" alt="OPEN-9 before and after"><figcaption>OPEN-9: story arrows between steps, and the proposal</figcaption></figure>
+  <figure><img src="shapes/meet-versus-and-chain.svg" alt="OPEN-10 before and after"><figcaption>OPEN-10: a versus and a chain between the same two, and the proposal</figcaption></figure>
+</div>
+<p class="section-note" style="margin-top:12px">OPEN-11 and 12 (a line meets another box) are layout: see the proposals for OPEN-13.</p>
 <h3 style="margin-top:28px">ECOS</h3>
 <p class="section-note">OPEN-8, OPEN-10, OPEN-12. Left: what was on the canvas. Right: the same map drawn today.</p>
 <div class="case">
@@ -303,6 +313,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="n">OPEN-10</td><td>A versus whose two are joined by arrows</td>
   <td>Ill-formed: side by side and one above the other at once. The writer keeps the one the source is about. The checker sends it back (it does today; this ratifies it).</td></tr>
 
+<tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-versus-and-chain.svg" alt="Before: ExOPSD versus ECOS side by side, and a chain from ExOPSD through the collapse that would climb to ECOS. After: the chain alone, top to bottom."></figure></td></tr>
   <tr><td class="n">OPEN-11, 12</td><td>A line meets another box</td>
   <td>Never fixed by bending the line. It's the layout's job to place boxes so no line meets one (OPEN-13); a line that still would is OPEN-14.</td></tr>
 
