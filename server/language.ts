@@ -43,8 +43,8 @@ export function readLanguage(html: string): Language {
 }
 
 /** The letters as the model is told them: each with its meaning and its JSON form. Only letters the code can read. */
-export function lettersPrompt(l: Language): string {
-  const lines = l.letters.filter((x) => FORMS[x.letter]).map((x) => `- ${x.letter}: ${x.means} ${FORMS[x.letter]}`);
+export function lettersPrompt(l: Language, forms = true): string {
+  const lines = l.letters.filter((x) => FORMS[x.letter]).map((x) => `- ${x.letter}: ${x.means}${forms ? ` ${FORMS[x.letter]}` : ""}`);
   return `The letters (the only ways two things may be joined):\n${lines.join("\n")}`;
 }
 

@@ -120,11 +120,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
         carry: [{ letter: "story", over: ["Wind", "Current"], why: "Wind leads to the current." }],
         main: [{ name: "Wind stress", says: "drives it" }],
       });
-      llm.on(/You'll spell a piece of writing in a small visual language/, {
-        nodes: [n("a", "Wind stress"), n("b", "Slow current")],
-        letters: [{ letter: "story", from: "a", to: "b", because: "turns into a slow current" }],
-        glance: "Wind makes a current.",
-      });
+      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><glance>Wind makes a current.</glance><box id="a" name="Wind stress">x</box><box id="b" name="Slow current">x</box><story from="a" to="b">turns into a slow current</story></map>`);
       const seen: { phase: string; done: number; of: number; notes: string[][]; agreed?: string[]; drawing?: string[] }[] = [];
       const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Gyres", text, async (p) => {
         seen.push({ phase: p.phase, done: p.done, of: p.of, notes: p.parts.map((x) => x.notes), agreed: p.agreed, drawing: p.drawing });
@@ -139,7 +135,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
       assert.match(spellAsked.user, /Part 1: 1 Wind/);
       assert.ok(spellAsked.user.length < text.length, "the sheet is shorter than the text");
       assert.equal(llm.asked.filter((a) => /taking notes on one part/.test(a.system)).length, 2);
-      assert.equal(llm.asked.filter((a) => /A check of this drawing found/.test(a.user)).length, 0, "nothing to mend");
+      assert.equal(llm.asked.filter((a) => /Checking this map found/.test(a.user)).length, 0, "nothing to mend");
     } finally {
       await llm.close();
     }
@@ -155,7 +151,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
       const first = asked();
       llm.on(/taking notes on one part/, { notes: [{ name: "Breeze stress", says: "drives it", quote: "Breeze drives the water", para: 1 }], relations: [] });
       llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["Breeze"], why: "It drives it." }], main: [] });
-      llm.on(/You'll spell a piece of writing in a small visual language/, { nodes: [n("a", "Breeze stress"), n("b", "Slow current")], letters: [{ letter: "story", from: "a", to: "b", because: "turns into a slow current" }], glance: "x" });
+      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><glance>x</glance><box id="a" name="Breeze stress">x</box><box id="b" name="Slow current">x</box><story from="a" to="b">turns into a slow current</story></map>`);
       assert.ok(await spell(ep, "Gyres", other), "drawn on the second try");
       assert.equal(asked() - first, 2, "both parts asked again");
     } finally {
@@ -218,7 +214,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
       text,
     );
     assert.equal(f.length, 1, JSON.stringify(f));
-    assert.match(f[0], /"New method" and "Old method" are set against each other, but arrows also lead from one to the other: "Old method" → "The problem" → "New method"/);
+    assert.match(f[0], /"New method" and "Old method" are set against each other, and arrows also lead from one to the other: "Old method" → "The problem" → "New method"/);
   });
   test("the check: decided rules from the spec; story arrows between steps, a box reached by a y and a story arrow", () => {
     const f = drawingFaults(
@@ -236,21 +232,13 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
     assert.ok(f.some((x) => /a story arrow from "Pretrain" to "Distill", two steps of one steps letter/.test(x)), JSON.stringify(f));
     assert.ok(f.some((x) => /"Dough" is reached two ways, by a y and by a story arrow from "Yeast"/.test(x)), JSON.stringify(f));
   });
-  test("what fails the check is mended once, and the mend kept only if it's better", async () => {
+  test("what fails the check is sent back to be fixed, and the fix kept only if it's better", async () => {
     const llm = await fakeLlm();
     try {
       llm.on(/taking notes on one part/, { notes: [{ name: "Wind", says: "drives it", quote: "Wind drives the water", para: 1 }], relations: [] });
       llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["a", "b"], why: "w" }], main: [] });
-      llm.on(/You'll spell a piece of writing in a small visual language/, {
-        nodes: [n("a", "Wind"), n("b", "Current"), n("c", "Loose")],
-        letters: [{ letter: "story", from: "a", to: "b", because: "turns into a slow current" }],
-        glance: "",
-      });
-      llm.on(/A check of this drawing found/, {
-        nodes: [n("a", "Wind"), n("b", "Current")],
-        letters: [{ letter: "story", from: "a", to: "b", because: "turns into a slow current" }],
-        glance: "",
-      });
+      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><box id="a" name="Wind">x</box><box id="b" name="Current">x</box><box id="c" name="Loose">x</box><story from="a" to="b">turns into a slow current</story></map>`);
+      llm.on(/Checking this map found/, `<map><box id="a" name="Wind">x</box><box id="b" name="Current">x</box><story from="a" to="b">turns into a slow current</story></map>`);
       const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Gyres", text);
       assert.deepEqual(s?.nodes.map((x) => x.id), ["a", "b"], "the loose box mended away");
     } finally {

@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.18 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.19 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -286,7 +286,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <p style="margin-top:8px"><strong>"Not when"</strong> for every letter, from real material <span class="open-mark">OPEN-5</span>. Written so far only for versus.</p>
 
 <h2>Told to the model</h2>
-<p class="section-note">What the model is given when it maps something out, read from this page by the server (<span class="code">server/language.ts</span>). Change it here and the model gets the change on the next deploy. Decided rules are given as rules; proposed ones as experimental; open questions not at all. Letters not built yet (the Cross-link) aren't offered. The JSON form of each letter stays in the code.</p>
+<p class="section-note">What the model is given when it maps something out, read from this page by the server (<span class="code">server/language.ts</span>). Change it here and the model gets the change on the next deploy. Decided rules are given as rules; proposed ones as experimental; open questions not at all. Letters not built yet (the Cross-link) aren't offered. The model writes the map as XML (<span class="code">server/markup.ts</span>); code checks its form and these rules, sends what fails back to be fixed (twice at most), and turns the valid markup into the boxes kept today.</p>
 <h3 style="margin-top:16px">The letters</h3>
 <ul class="principles model">
   <li data-letter="story">one leads to the next: then, therefore, causes. Something happens, follows or causes something in what the writing is about.</li>
@@ -422,6 +422,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.19</td><td>The model writes maps as XML; code checks form and rules, sends failures back twice at most, and turns valid markup into boxes. "A box is reached one way" checked for any two kinds of letter</td></tr>
   <tr><td class="code">0.18</td><td>Classic MVC: the model writes markup, the renderer renders it. Validation is code, and failures go back to the model to fix. XML because models emit it well; test it first (OPEN-23)</td></tr>
   <tr><td class="code">0.17</td><td>Direction: markup and render, an actual XSLT with validation</td></tr>
   <tr><td class="code">0.16</td><td>Every shape group has a purpose, named, like "Methods for normalizing values", then its members and why they exist</td></tr>

@@ -14,7 +14,8 @@ import { sectionsOf } from "../shared/outline.ts";
 import { type CanvasStore, DATA_DIR, onResume } from "./canvas.ts";
 import type { Endpoint } from "./config.ts";
 import { loadConfig } from "./config.ts";
-import { chatJson, destringified } from "./llm.ts";
+import { chatJson, chatStream, destringified, type Message } from "./llm.ts";
+import { MARKUP_FORM, readMarkup } from "./markup.ts";
 import { sourcePassages } from "./outline.ts";
 import { clock } from "./video.ts";
 import { readPdf } from "./pdftext.ts";
@@ -22,6 +23,7 @@ import { language, lettersPrompt, rulesPrompt } from "./language.ts";
 
 // The letters and the language's rules come from the specification (server/language.ts, docs/spec.html).
 const LETTERS = lettersPrompt(language());
+const LETTER_MEANINGS = lettersPrompt(language(), false);
 const RULES = rulesPrompt(language());
 
 const CARRY = `Below are notes on a piece of writing, taken part by part: the things each part is about, each with a short
@@ -47,7 +49,7 @@ Nodes are what the writing is made of, at the size a reader would name them: an 
 Not a sentence, not a section. Each holds what it actually says. Never a description of the text. 6 to 15 nodes.
 Math is written in LaTeX between \\( and \\).
 
-${LETTERS}
+${LETTER_MEANINGS}
 
 ${RULES}
 
@@ -59,10 +61,9 @@ How to write it:
 - Use only the kinds of letter this piece needs.
 - A relation no letter says is a hole: say what it is.
 - Where the language didn't fit this writing (a rule that got in the way, a relation that wants a letter that isn't
-  here), say so under "proposals". Leave it empty when everything fit.
+  here), say so in <propose>. Leave it out when everything fit.
 
-Return JSON only:
-{"nodes":[{"id":"n1","name":"2 to 8 words","says":"at most 20 words","quote":"at most 10 words copied exactly from the notes' quotes for it"}], "letters":[{"letter":"...","because":"..."}], "glance":"one sentence: its shape from far back", "proposals":[{"about":"the rule or letter","says":"what didn't fit, and what you'd propose"}]}`;
+${MARKUP_FORM}`;
 
 /** About 150,000 characters (a long paper) is read whole; past that, the opening part. */
 const MAX_TEXT = 150_000;
@@ -255,25 +256,40 @@ export function drawingFaults(raw: unknown, text: string): string[] {
     const way = chain(a, b) ?? chain(b, a);
     if (way)
       faults.push(
-        `${said(a)} and ${said(b)} are set against each other, but arrows also lead from one to the other: ${way.map(said).join(" → ")}. A versus stands them side by side and the arrows put one above the other, so only one can be drawn: keep the one the writing is about`,
+        `${said(a)} and ${said(b)} are set against each other, and arrows also lead from one to the other: ${way.map(said).join(" → ")}. Within one map the same two are related one way: keep the one the writing is about (the other is another narrative)`,
       );
   }
   // Decided rules (docs/spec.html): the steps of one steps letter already say their order, so no story arrow
   // runs between two of them; and a box is reached one way, so a story arrow and a y don't both lead into it.
   const stories = letters.filter((l) => l.letter === "story").flatMap((l) => one2(ids(l.from), ids(l.to)));
+  const stepPairs = new Set<string>();
   for (const l of letters) {
-    if (l.letter === "steps") {
-      const steps = new Set(ids(l.steps));
-      for (const [a, b] of stories)
-        if (steps.has(a) && steps.has(b)) faults.push(`a story arrow from ${said(a)} to ${said(b)}, two steps of one steps letter: the steps already say the order, so drop the arrow`);
-    }
-    if (l.letter === "y") {
-      const [to] = ids(l.to);
-      const from = new Set(ids(l.from));
-      for (const [a, b] of stories)
-        if (b === to && !from.has(a))
-          faults.push(`${said(to)} is reached two ways, by a y and by a story arrow from ${said(a)}: if ${said(a)} is also one of what makes it, put it in the y and drop the arrow; otherwise keep the one the writing is about`);
-    }
+    if (l.letter !== "steps") continue;
+    const steps = new Set(ids(l.steps));
+    for (const [a, b] of stories)
+      if (steps.has(a) && steps.has(b)) {
+        stepPairs.add(`${a}>${b}`);
+        faults.push(`a story arrow from ${said(a)} to ${said(b)}, two steps of one steps letter: the steps already say the order, so drop the arrow`);
+      }
+  }
+  // A box is reached one way: two letters leading into it say two things about it in one drawing.
+  const into = new Map<string, { letter: string; from: string[] }[]>();
+  const reach = (to: string, letter: string, from: string[]) => into.set(to, [...(into.get(to) ?? []), { letter, from }]);
+  for (const l of letters) {
+    if (l.letter === "story") for (const [a, b] of pairsOf(l)) if (!stepPairs.has(`${a}>${b}`)) reach(b, "a story arrow", [a]);
+    if (l.letter === "bus" || l.letter === "fork") for (const t of ids(l.to)) reach(t, `a ${l.letter}`, ids(l.from));
+    if (l.letter === "y") for (const t of ids(l.to)) reach(t, "a y", ids(l.from));
+    if (l.letter === "steps") for (const t of ids(l.steps)) reach(t, "a steps letter", ids(l.of));
+  }
+  for (const [to, ways] of into) {
+    // Ways of one kind (two story arrows into one box) aren't decided as one or two; two kinds are two ways.
+    if (new Set(ways.map((w) => w.letter)).size < 2 || new Set(ways.flatMap((w) => w.from)).size < 2) continue;
+    const y = ways.find((w) => w.letter === "a y");
+    const story = ways.find((w) => w.letter === "a story arrow");
+    if (ways.length === 2 && y && story && !y.from.includes(story.from[0]))
+      faults.push(`${said(to)} is reached two ways, by a y and by a story arrow from ${said(story.from[0])}: if ${said(story.from[0])} is also one of what makes it, put it in the y and drop the arrow; otherwise keep the one the writing is about`);
+    else
+      faults.push(`${said(to)} is reached ${ways.length} ways, by ${ways.map((w) => `${w.letter} from ${w.from.map(said).join(" and ")}`).join(", and ")}: a box is reached one way, so keep the one the writing is about and drop the others`);
   }
   // Two boxes named alike: said here, so the model decides whether they're one thing.
   const alike = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).map((w) => w.replace(/s$/, "")).join(" ");
@@ -378,26 +394,34 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
     { role: "system" as const, content: SPELL(carry) },
     { role: "user" as const, content: sheet },
   ];
-  let raw = await chatJson<unknown>(llm, messages, (_n, soFar) => {
-    p.drawing = valuesOf(soFar, "name").slice(0, 20);
+  // The model writes the map as markup; code checks it (form, then the language's rules) and sends what fails back
+  // to be fixed, twice at most, keeping the best. Once valid, the markup becomes the boxes and is thrown away.
+  const problemsOf = (reply: string) => {
+    const r = readMarkup(reply);
+    return { raw: r.raw, problems: [...r.problems, ...(r.raw ? drawingFaults(r.raw, text) : [])] };
+  };
+  let reply = await chatStream(llm, messages, (soFar) => {
+    p.drawing = [...soFar.matchAll(/<box[^>]*\bname="([^"]+)"/g)].map((m) => m[1]).slice(0, 20);
     report();
   });
   p.done++;
 
-  // 4. Checked by rule; what fails is mended once, and the mend kept only if it's better.
   p.phase = "checking";
   report(true);
-  const faults = drawingFaults(raw, text);
-  if (faults.length) {
-    const mended = await chatJson<unknown>(llm, [
-      ...messages,
-      { role: "assistant", content: JSON.stringify(raw) },
-      { role: "user", content: `A check of this drawing found:\n${faults.map((f) => `- ${f}`).join("\n")}\nFix exactly these, changing nothing else, and return the whole drawing as JSON in the same shape.` },
-    ]).catch(() => null);
-    if (mended && drawingFaults(mended, text).length < faults.length) raw = mended;
+  let best = problemsOf(reply);
+  const first = best.problems.length;
+  const asked: Message[] = [...messages];
+  for (let round = 0; round < 2 && best.problems.length; round++) {
+    asked.push({ role: "assistant" as const, content: reply }, { role: "user" as const, content: `Checking this map found:\n${best.problems.map((f) => `- ${f}`).join("\n")}\nFix exactly these, changing nothing else, and write the whole map again as XML.` });
+    reply = await chatStream(llm, asked, () => {}).catch(() => "");
+    const next = problemsOf(reply);
+    if (next.raw && (!best.raw || next.problems.length < best.problems.length)) best = next;
   }
+  console.log(`Map "${title.slice(0, 60)}": ${first} problems in the first markup; ${best.problems.length ? `${best.problems.length} left after fixing: ${best.problems.slice(0, 3).join(" | ")}` : "valid"}`);
+  const raw = best.raw;
   p.done++;
   report(true);
+  if (!raw) return null;
   void keepProposals(title, raw);
   const out = cleanSpelling(raw, won);
   if (out) placeNodes(out, raw, parts, paras);
