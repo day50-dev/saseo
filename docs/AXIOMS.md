@@ -62,6 +62,9 @@ user settles something new of this weight, add it here, in their terms, with the
    moving a numeral off to the line, or routing a line round a box to dodge a layout problem is inventing
    a letter: like putting 〰 after Z and spelling torti〰a. If the layout can't draw a letter as its spec
    says, stop and say so. (2026-12-10)
+7b. **It will eventually be like XML.** "This will eventually basically be like XML." Each letter is an element;
+   a spelling is a document of elements, with a schema for what may appear, with what, and where. The
+   Cross-link is an element of its own. (2026-12-10)
 8. **Shapes, not words.** Relations are shown by shape and position, never by words written on lines. The one
    exception is a Label, which names a connection ("Two ways", "5 steps"). (2026-12-06)
 9. **Shapes are free to use; documents aren't.** Shapes can't be copyrighted, which is why we build on them. The
