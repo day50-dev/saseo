@@ -21,7 +21,7 @@ in this repository. Page numbers below are that deck's. Where the deck gives a m
 padding, a bend), the deck wins over the code.
 
 The grammar these letters belong to (syntax, semantics, composition, layout, open issues) is the versioned
-specification, [LANGUAGE.md](LANGUAGE.md).
+specification, [spec.html](spec.html).
 
 ## The letters
 

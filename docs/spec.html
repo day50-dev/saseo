@@ -1,0 +1,302 @@
+<title>Saseo Shape Language</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a type specimen. Each letter is a plate, drawing first, a few lines under it. */
+:root {
+  --paper: #fbfaf7; --ink: #1d3557; --fg: #23262d; --muted: #5f6672; --rule: #d9dbe0;
+  --open: #b5532a; --open-bg: #fbeee7; --plate: #f2efe6;
+  --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #14171c; --ink: #a9c1e8; --fg: #e4e6ea; --muted: #9aa1ad; --rule: #2c313a;
+  --open: #f0a37e; --open-bg: #3a2419; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #14171c; --ink: #a9c1e8; --fg: #e4e6ea; --muted: #9aa1ad; --rule: #2c313a;
+  --open: #f0a37e; --open-bg: #3a2419; color-scheme: dark }
+body { background: var(--paper); color: var(--fg); font: 16px/1.55 var(--sans); }
+main { max-width: 1180px; margin: 0 auto; padding-block: 32px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { color: var(--ink); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2.4rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.5rem; margin-top: 56px; padding-top: 16px; border-top: 2px solid var(--ink); }
+h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 68ch; }
+.meta { font: 13px var(--mono); color: var(--muted); margin-top: 8px; }
+.lede { margin-top: 16px; font-size: 1.1rem; }
+.section-note { margin-top: 8px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 28px; margin-top: 24px; }
+.wide { grid-column: 1 / -1; }
+.plate { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.plate figure { margin: 0; background: var(--plate); border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  padding: 8px; min-height: 160px; overflow-x: auto; }
+.plate img { display: block; width: 100%; height: auto; }
+.plate .empty { color: #6b6f78; font: 14px var(--mono); text-align: center; padding: 24px; }
+.name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.code { font: 13px var(--mono); color: var(--muted); }
+.means { font-weight: 500; }
+.rows { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 14px; }
+.rows dt { color: var(--muted); }
+.rows dd { margin: 0; min-width: 0; }
+.tag { font: 600 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px;
+  border: 1px solid var(--rule); color: var(--muted); }
+.tag.open { color: var(--open); background: var(--open-bg); border-color: transparent; }
+.open-mark { color: var(--open); font: 600 13px var(--mono); }
+.case { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; margin-top: 16px; }
+.case figure { margin: 0; background: var(--plate); border-radius: 4px; padding: 8px; overflow-x: auto; }
+.case img { display: block; max-width: 100%; height: auto; }
+figcaption { font-size: 13px; color: #555a63; margin-top: 6px; }
+table { border-collapse: collapse; font-size: 14px; width: 100%; }
+.tablewrap { overflow-x: auto; margin-top: 16px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; }
+td.n { font: 600 13px var(--mono); color: var(--open); white-space: nowrap; }
+ul.principles { margin: 16px 0 0; padding-left: 20px; max-width: 72ch; display: grid; gap: 6px; }
+a { color: var(--ink); }
+</style>
+
+<main>
+<h1>Saseo Shape Language</h1>
+<div class="meta">Version 0.5 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
+Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
+<ul class="principles">
+  <li>A letter means one thing and looks one way, as the letter "U" does.</li>
+  <li>No words on lines. A Label ("5 steps", "Two ways") is the one exception.</li>
+  <li>Position is meaning. A theme may recolor; it never moves anything.</li>
+  <li>How a letter is drawn is part of the alphabet. A layout that can't draw a letter as shown stops and says so.</li>
+  <li>Anything marked <span class="tag open">open</span> isn't decided, and isn't built or drawn until it is.</li>
+</ul>
+
+<h2>The strokes</h2>
+<p class="section-note">What every letter is drawn with. Deck p. 2.</p>
+<div class="grid">
+  <div class="plate wide">
+    <figure><img src="shapes/strokes.svg" alt="The five strokes: story arrow, angular bend, bus, leading arrow, bended arrow, each at its base, rotated and in three sizes"></figure>
+    <dl class="rows">
+      <dt>Story arrow</dt><dd>a fat block arrow, pointing down. Never labeled.</dd>
+      <dt>Angular bend</dt><dd>a straight diagonal, three weights. Never rotated.</dd>
+      <dt>Bus</dt><dd>a straight line, only three widths. Thick is category level, thin is description level.</dd>
+      <dt>Leading arrow</dt><dd>a straight line ending in a head.</dd>
+      <dt>Bended arrow</dt><dd>a curve entering its target traveling right.</dd>
+      <dt>Rotation, scaling</dt><dd><span class="open-mark">OPEN-6</span> which transformations are allowed isn't written down. Until it is, each is drawn as shown.</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>The letters</h2>
+<p class="section-note">Each drawing is redrawn from its deck page; the words in it are placeholders. Checking them against the deck is <span class="open-mark">OPEN-17</span>.</p>
+<div class="grid">
+
+  <div class="plate">
+    <figure><img src="shapes/story-arrow.svg" alt="A category, a story arrow down into the first step, then bended arrows stepping right into each next one"></figure>
+    <div class="name"><h3>Story arrow</h3><span class="code">story · deck p. 7</span></div>
+    <p class="means">Leads to: then, therefore, causes.</p>
+    <dl class="rows"><dt>Joins</dt><dd>one thing to the next</dd><dt>Not when</dt><dd>it's only the order of the text</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/bus.svg" alt="A whole, a thick bus, leading arrows down into two parts side by side"></figure>
+    <div class="name"><h3>Bus</h3><span class="code">bus · deck p. 3</span></div>
+    <p class="means">Has these parts, side by side, of equal standing.</p>
+    <dl class="rows"><dt>Joins</dt><dd>one into many</dd><dt>Not when</dt><dd>they're alternative ways to one end (a fork)</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/y.svg" alt="Two sources whose lines meet at a point, then one leading arrow down to what they make"></figure>
+    <div class="name"><h3>Y</h3><span class="code">y · deck p. 14–15</span></div>
+    <p class="means">These, together, make one thing.</p>
+    <dl class="rows"><dt>Joins</dt><dd>many into one</dd><dt>Rule</dt><dd>wider apart, the bend deepens; the destination stays at one height</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/fork.svg" alt="A path centered over its parent splitting into two curved arrows, left column right-aligned"></figure>
+    <div class="name"><h3>Fork</h3><span class="code">fork · deck p. 9</span></div>
+    <p class="means">Two ways to the same end.</p>
+    <dl class="rows"><dt>Joins</dt><dd>one into alternatives</dd><dt>Not when</dt><dd>they're parts or kinds (a bus)</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/description-bend.svg" alt="Two vertical categories: a thick bend and bus into parts, and a thinner one into descriptions"></figure>
+    <div class="name"><h3>Description bend</h3><span class="code">describe · deck p. 4–5</span></div>
+    <p class="means">Is, is described as.</p>
+    <dl class="rows"><dt>Weight</dt><dd>thick into parts, thinner into descriptions</dd><dt>Rule</dt><dd>leaves the middle of the parent's last line, bends down and left</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/aside-bend.svg" alt="A description, then a line out to an aside, bending down into a second and third aside"></figure>
+    <div class="name"><h3>Aside bend</h3><span class="code">aside · deck p. 11</span></div>
+    <p class="means">Beside it: in passing, an example, a case.</p>
+    <dl class="rows"><dt>Rule</dt><dd>a second column of descriptions; the Path's bended arrows, rotated</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/numeral.svg" alt="Something to do, the label 2 Steps, the angular bend, then curved numerals 1 and 2 level with each step's text"></figure>
+    <div class="name"><h3>Numeral</h3><span class="code">steps · deck p. 16</span></div>
+    <p class="means">Do these in this order.</p>
+    <dl class="rows"><dt>Rule</dt><dd>a Label, the angular bend, a curved numeral per step, level with its text</dd>
+    <dt>Letter or spelling?</dt><dd><span class="open-mark">OPEN-2</span></dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/circle.svg" alt="A sentence with two words circled inline, a line from the circle's bottom to what is said about them"></figure>
+    <div class="name"><h3>Circle</h3><span class="code">deck p. 12</span></div>
+    <p class="means">About these words exactly.</p>
+    <dl class="rows"><dt>Rule</dt><dd>inline, never wrapping, a line from its bottom</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/versus.svg" alt="Two boxes side by side, tops aligned, with two walls facing each other in the gap"></figure>
+    <div class="name"><h3>Versus</h3><span class="code">versus · decided 2026-12-08</span></div>
+    <p class="means">Set against each other, at the same level.</p>
+    <dl class="rows"><dt>Not when</dt><dd>one replaces the other later (a story); two methods to one end (a fork)</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/axis.svg" alt="Three first-depth categories along a grey timeline"></figure>
+    <div class="name"><h3>Axis</h3><span class="code">axis · deck p. 10</span> <span class="tag">not built</span></div>
+    <p class="means">When: placed in time.</p>
+    <dl class="rows"><dt>Rule</dt><dd>first depth only; the grey line is one color; no labels</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/correspondence.svg" alt="Pairs of boxes joined by dotted rungs with a ring at each end"></figure>
+    <div class="name"><h3>Correspondence</h3><span class="code">correspond</span> <span class="tag">provisional</span></div>
+    <p class="means">Stands in place of, pair by pair.</p>
+    <dl class="rows"><dt>Not when</dt><dd>they're opposed (versus)</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><div class="empty">Not designed.<br>Drawn nowhere until it is.</div></figure>
+    <div class="name"><h3>Return</h3><span class="code">return</span> <span class="tag open">hole</span></div>
+    <p class="means">Comes back round to: the content itself loops.</p>
+    <dl class="rows"><dt>Needed by</dt><dd>the Krebs cycle, the water cycle</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/cross-link.svg" alt="A dashed curve from one line of a map into another"></figure>
+    <div class="name"><h3>Cross-link</h3><span class="code">proposal</span> <span class="tag">on trial</span></div>
+    <p class="means">Connects across separate lines.</p>
+    <dl class="rows"><dt>Question</dt><dd>may just be a story arrow at a distance</dd></dl>
+  </div>
+
+  <div class="plate">
+    <figure><img src="shapes/label.svg" alt="Three labels: Has 3 types on a bus, Two ways on a fork, 5 Steps on a procedure"></figure>
+    <div class="name"><h3>Label</h3><span class="code">deck p. 17</span></div>
+    <p class="means">The name of a connection. The one place words sit on a shape.</p>
+    <dl class="rows"><dt>Rule</dt><dd>one line, the size of what it leads to, the line's color</dd></dl>
+  </div>
+</div>
+
+<h2>Where letters meet</h2>
+<p class="section-note">The grammar doesn't yet say which letters may share a box, or how. These happen in real maps; each needs a decision.</p>
+<div class="tablewrap"><table>
+  <tr><th></th><th>Collision</th><th>Maps of 42</th><th>Question</th></tr>
+  <tr><td class="n">OPEN-8</td><td>A Y and a story arrow into one box</td><td>9</td><td>Both want the top center. Allowed? Where does each enter?</td></tr>
+  <tr><td class="n">OPEN-9</td><td>Story arrows between steps of one procedure</td><td>1</td><td>The order is said twice. Ill-formed?</td></tr>
+  <tr><td class="n">OPEN-10</td><td>A versus whose two are joined by arrows</td><td>1</td><td>Side by side and one above the other at once. A contradiction?</td></tr>
+  <tr><td class="n">OPEN-11</td><td>A bus or procedure line meets another box</td><td></td><td>Allowed, and drawn how?</td></tr>
+  <tr><td class="n">OPEN-12</td><td>A Y's lines meet another box</td><td></td><td>Allowed, and drawn how?</td></tr>
+</table></div>
+
+<h3 style="margin-top:28px">ECOS</h3>
+<p class="section-note">OPEN-8, OPEN-10, OPEN-12. Left: what was on the canvas. Right: the same map drawn today.</p>
+<div class="case">
+  <figure><img src="language/figures/ecos-seen-2026-12-09.png" alt="Screenshot of the ECOS map on a phone"><figcaption>As seen, 2026-12-09</figcaption></figure>
+  <figure><img src="language/figures/ecos.svg" alt="The ECOS map as drawn by today's renderer"><figcaption>Drawn today: still has the departures listed below</figcaption></figure>
+</div>
+<h3 style="margin-top:28px">DreamLite2</h3>
+<p class="section-note">OPEN-9, OPEN-11. Step 3's line runs through "Full Attention", then bends in at the side.</p>
+<div class="case">
+  <figure><img src="language/figures/dreamlite2-seen-2026-12-10.png" alt="Screenshot of the DreamLite2 map"><figcaption>As seen, 2026-12-10</figcaption></figure>
+  <figure><img src="language/figures/dreamlite2.svg" alt="The DreamLite2 map as drawn by today's renderer"><figcaption>Drawn today</figcaption></figure>
+</div>
+
+<h2>Layout</h2>
+<p class="section-note">Settled: position is meaning; a story arrow points down; versus pairs sit side by side, tops aligned; parts at one depth are one height.</p>
+<div class="tablewrap"><table>
+  <tr><th></th><th>Not settled</th></tr>
+  <tr><td class="n">OPEN-13</td><td>How rows and columns are assigned.</td></tr>
+  <tr><td class="n">OPEN-14</td><td>What to do when a well-formed spelling can't be drawn as specified.</td></tr>
+</table></div>
+<p style="margin-top:16px"><strong>Measured:</strong> of the 42 saved maps as laid out today, 21 have lines that cross (63 pairs, up to 7 in one map), and in 7 a line runs through a box. Research says crossings hurt reading more than anything else in a layout. Measured by <span class="code">docs/language/crossings.ts</span>; any layout design must bring both to zero.</p>
+
+<h2>Where the code departs from this</h2>
+<div class="tablewrap"><table>
+  <tr><th>What the renderer does</th><th>Since</th></tr>
+  <tr><td>A procedure or bus line with a box in its way bends in at the side, its numeral by the line; on the way it can run through another box</td><td>2026-12-08</td></tr>
+  <tr><td>Numerals at the box's corner, not level with the step's text; no "N steps" label</td><td>map renderer</td></tr>
+  <tr><td>A Y's lines detour round boxes at right angles; its stem moves off center beside another arrow</td><td>2026-12-09</td></tr>
+  <tr><td>A versus whose two are joined by arrows is said under the map, and the model is told to choose: a rule nobody decided</td><td>2026-12-09</td></tr>
+  <tr><td>Arrows that would climb, and rungs that would cross a box, are said under the map</td><td>2026-12-09</td></tr>
+  <tr><td>Story arrows between boxes not straight above each other are drawn as curves, not the deck's bended arrow</td><td>map renderer</td></tr>
+</table></div>
+
+<h2>Grammar</h2>
+<p class="section-note">A spelling is boxes and the letters that join them. Each letter's form, where <span class="code">n</span> is a box and <span class="code">n⁺</span> one or more different boxes:</p>
+<div class="tablewrap"><table>
+  <tr><th>Letter</th><th>Form</th><th>Asserts</th><th>Properties to confirm <span class="open-mark">OPEN-4</span></th></tr>
+  <tr><td>Story arrow</td><td class="code">story(from n, to n)</td><td>from leads to to</td><td>directed; no loops without a Return</td></tr>
+  <tr><td>Bus</td><td class="code">bus(from n, to n⁺)</td><td>from has the parts to</td><td>one to many; the parts are siblings</td></tr>
+  <tr><td>Y</td><td class="code">y(from n⁺, to n)</td><td>from, together, make to</td><td>many to one; to is new</td></tr>
+  <tr><td>Fork</td><td class="code">fork(from n, to n⁺)</td><td>from goes separate ways to one end</td><td>the ways are alternatives, not parts</td></tr>
+  <tr><td>Description bend</td><td class="code">describe(of n, by n⁺)</td><td>by say what of is</td><td>not parts</td></tr>
+  <tr><td>Aside bend</td><td class="code">aside(of n, by n⁺)</td><td>by are said in passing beside of</td><td>off the main line</td></tr>
+  <tr><td>Numeral</td><td class="code">steps(of n, steps n⁺ in order)</td><td>do the steps in order, to do of</td><td>the order is the meaning</td></tr>
+  <tr><td>Versus</td><td class="code">versus(a n, b n)</td><td>a and b set against each other</td><td>undirected; neither leads to nor contains the other</td></tr>
+  <tr><td>Axis</td><td class="code">axis(at (n, when)⁺)</td><td>each placed in time</td><td>ordered by time</td></tr>
+  <tr><td>Return</td><td class="code">return(from n, to n)</td><td>the content loops back</td><td>closes a cycle</td></tr>
+  <tr><td>Correspondence</td><td class="code">correspond(pairs (n, n)⁺)</td><td>one structure mapped onto another</td><td>undirected; not opposed</td></tr>
+  <tr><td>(hole)</td><td class="code">hole(between n*, says text)</td><td>a relation no letter says</td><td>said under the map, in words</td></tr>
+</table></div>
+<p style="margin-top:16px"><strong>Enforced today:</strong> every box a letter names exists; no letter joins a box to itself.</p>
+<p style="margin-top:8px"><strong>Told to the model today, never decided</strong> <span class="open-mark">OPEN-3</span>: every box is joined by some letter; a pair is joined by one letter only; two letters never say the same thing about the same boxes; a fork's ways join their end with a Y; the order of the text is never a story arrow; a chain of more than 5 story arrows is retelling; things that each supply what the other lacks make a Y, never a versus.</p>
+<p style="margin-top:8px"><strong>"Not when"</strong> for every letter, from real material <span class="open-mark">OPEN-5</span>. Written so far only for versus and cross-link.</p>
+
+<h2>All open issues</h2>
+<div class="tablewrap"><table>
+  <tr><td class="n">OPEN-1</td><td>Check each letter against the test: irreducible, needed by two kinds of material, distinct when small</td></tr>
+  <tr><td class="n">OPEN-2</td><td>Is the Numeral's <span class="code">steps</span> one letter, or a spelling? (Procedure is called a spelling.)</td></tr>
+  <tr><td class="n">OPEN-3</td><td>Ratify or reject each rule the model is told today</td></tr>
+  <tr><td class="n">OPEN-4</td><td>Confirm each letter's properties: direction, how many it joins, loops</td></tr>
+  <tr><td class="n">OPEN-5</td><td>"Not when" for every letter</td></tr>
+  <tr><td class="n">OPEN-6</td><td>Allowed transformations: rotation, how heads scale</td></tr>
+  <tr><td class="n">OPEN-7</td><td>Where each letter leaves and enters a box, and a box more than one letter enters</td></tr>
+  <tr><td class="n">OPEN-8 – 12</td><td>Where letters meet (above)</td></tr>
+  <tr><td class="n">OPEN-13</td><td>How rows and columns are assigned</td></tr>
+  <tr><td class="n">OPEN-14</td><td>What to do when a spelling can't be drawn as specified</td></tr>
+  <tr><td class="n">OPEN-15</td><td>Check the map renderer's every form against its deck page</td></tr>
+  <tr><td class="n">OPEN-16</td><td>Which letters show at which scale</td></tr>
+  <tr><td class="n">OPEN-17</td><td>Check these redrawn letters against the deck</td></tr>
+</table></div>
+
+<h2>Changing the language</h2>
+<p class="section-note">A new letter, a new drawing, or a new rule comes in as a proposal. The user decides; nothing is added on the fly.</p>
+<ul class="principles">
+  <li><strong>Meaning:</strong> the one relation it asserts, and why nothing listed says it.</li>
+  <li><strong>Use:</strong> real sources that need it, two different kinds at least, and when not to use it.</li>
+  <li><strong>Drawing:</strong> a reference diagram with its alignments, weights and spacing.</li>
+  <li><strong>Built</strong> in one place, used by every view; <strong>tested</strong>; then <strong>listed</strong> here, and the version goes up.</li>
+</ul>
+
+<h2>Evidence</h2>
+<p class="section-note">About 35 published sources, in docs/research/semantic-shapes-literature.md. Evidence informs the open issues; it decides nothing.</p>
+<ul class="principles">
+  <li><strong>Supported:</strong> position as meaning, and forms that mirror their relation (a Y converges, a bus diverges).</li>
+  <li><strong>Layout:</strong> crossings hurt most; a chain reads best straight; a line that swings away from its target and back is misread.</li>
+  <li><strong>Untested anywhere:</strong> links told apart by shape alone, with no words on them. The nearest precedent labeled its links with letters.</li>
+  <li><strong>Literacy is taught:</strong> iconic forms help the first reading; simple, distinct forms help fluent reading.</li>
+</ul>
+
+<h2>Versions</h2>
+<div class="tablewrap"><table>
+  <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.5</td><td>The specification is this page, in HTML; the Markdown draft retired</td></tr>
+  <tr><td class="code">0.4</td><td>Crossings measured in the saved maps</td></tr>
+  <tr><td class="code">0.3</td><td>Evidence from the research literature</td></tr>
+  <tr><td class="code">0.2</td><td>The deck's letters redrawn as SVGs</td></tr>
+  <tr><td class="code">0.1</td><td>First draft: what's settled, 17 open issues, the code's departures</td></tr>
+</table></div>
+<p class="meta" style="margin-top:12px">A version goes up with every change the user decides. Full history: the git log of docs/spec.html (versions 0.1–0.4 in docs/LANGUAGE.md's log).</p>
+</main>
