@@ -220,6 +220,22 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
     assert.equal(f.length, 1, JSON.stringify(f));
     assert.match(f[0], /"New method" and "Old method" are set against each other, but arrows also lead from one to the other: "Old method" → "The problem" → "New method"/);
   });
+  test("the check: decided rules from the spec; story arrows between steps, a box reached by a y and a story arrow", () => {
+    const f = drawingFaults(
+      {
+        nodes: [n("a", "Train it"), n("b", "Pretrain"), n("c", "Distill"), n("d", "Flour"), n("e", "Water"), n("g", "Dough"), n("h", "Yeast")],
+        letters: [
+          { letter: "steps", of: "a", steps: ["b", "c"], because: "Wind drives the water" },
+          { letter: "story", from: "b", to: "c", because: "Wind drives the water" },
+          { letter: "y", from: ["d", "e"], to: "g", because: "Wind drives the water" },
+          { letter: "story", from: "h", to: "g", because: "Wind drives the water" },
+        ],
+      },
+      text,
+    );
+    assert.ok(f.some((x) => /a story arrow from "Pretrain" to "Distill", two steps of one steps letter/.test(x)), JSON.stringify(f));
+    assert.ok(f.some((x) => /"Dough" is reached two ways, by a y and by a story arrow from "Yeast"/.test(x)), JSON.stringify(f));
+  });
   test("what fails the check is mended once, and the mend kept only if it's better", async () => {
     const llm = await fakeLlm();
     try {

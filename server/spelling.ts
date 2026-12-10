@@ -6,7 +6,7 @@
 // with a quote that places it in the source (a bookmark: its page, or its moment in a video). Code checks the drawing (every box joined, no pair joined twice, each letter's quote really in the text), and the
 // model mends what fails, once. The same text is spelled once for everyone (data/spellings/).
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { cleanSpelling, type Spelling } from "../shared/spelling.ts";
 import { paragraphs } from "../shared/canvas.ts";
@@ -18,24 +18,11 @@ import { chatJson, destringified } from "./llm.ts";
 import { sourcePassages } from "./outline.ts";
 import { clock } from "./video.ts";
 import { readPdf } from "./pdftext.ts";
+import { language, lettersPrompt, rulesPrompt } from "./language.ts";
 
-const LETTERS = `The letters (the only ways two things may be joined):
-- story: one leads to the next (then, therefore, causes). {"letter":"story","from":"n1","to":"n2"}
-- bus: one opens into its parts or kinds (the three types, the five causes, the chapters). {"letter":"bus","from":"n1","to":["n2","n3"]}
-- y: several together make one. {"letter":"y","from":["n2","n3"],"to":"n4"}
-- fork: one leads two or more separate ways to the same end: alternative routes, methods, or outcomes, never parts or kinds
-  (those are a bus). {"letter":"fork","from":"n1","to":["n2","n3"]}
-  When the ways arrive at that end, they join with a y into it, never as separate story arrows.
-- describe: what a thing is, said in lines under it. {"letter":"describe","of":"n1","by":["n2"]}
-- aside: said in passing beside a thing: a remark, an example, a case of it. {"letter":"aside","of":"n1","by":["n2"]}
-- steps: do these in this order: a procedure, or the ordered steps of one proof. {"letter":"steps","of":"n1","steps":["n2","n3"]}
-- versus: two set against each other; neither leads to the other. {"letter":"versus","a":"n1","b":"n2"}
-- axis: placed in time. {"letter":"axis","at":[{"node":"n1","when":"1991"}]}
-- return: the content itself loops: a cycle closes, an induction or recursion calls back to the same problem one size
-  smaller, an ending restates the opening fact with its meaning changed. Not "relates to something earlier".
-  {"letter":"return","from":"n5","to":"n1"}
-- correspond: one structure mapped onto another, pair by pair. {"letter":"correspond","pairs":[["n1","n7"],["n2","n8"]]}
-- hole: a relation the writing really has that none of these letters says. {"letter":"hole","between":["n1","n2"],"says":"what the relation is"}`;
+// The letters and the language's rules come from the specification (server/language.ts, docs/spec.html).
+const LETTERS = lettersPrompt(language());
+const RULES = rulesPrompt(language());
 
 const CARRY = `Below are notes on a piece of writing, taken part by part: the things each part is about, each with a short
 quote, and the relations each part states. Someone lost in the piece needs to see its shape at a glance.
@@ -62,24 +49,20 @@ Math is written in LaTeX between \\( and \\).
 
 ${LETTERS}
 
-Rules:
+${RULES}
+
+How to write it:
 - Start from the carrying letters above, over the main things; then add only the detail a lost reader needs.
 - The same thing named in several parts is one node.
 - Each letter gets "because": words copied exactly from the notes' quotes that state it (at most 20), or for a shape
   seen across the whole (correspond, versus, y, bus), a few quoted words from each side it joins, separated by " / ".
-- Type each relation by what it is. versus only for things truly opposed or contrasted, one against the other; two
-  things that each supply what the other lacks, and together make something, are a y into what they make, never a
-  versus. bus is parts or kinds of one thing; fork is alternative ways to one end.
-- Every node is joined to the drawing by some letter; a node nothing joins doesn't belong in it.
-- A pair of nodes is joined by one letter only. If two things are parts of one thing and one also leads to the other,
-  choose the one that matters to a lost reader.
-- story means something happens, follows or causes something in what the writing is about. The order of the text is
-  never a story arrow. A chain of more than 5 story arrows means you're retelling, not showing the shape: group it.
-- Use only the kinds of letter this piece needs, and never two letters that say the same thing about the same nodes.
+- Use only the kinds of letter this piece needs.
 - A relation no letter says is a hole: say what it is.
+- Where the language didn't fit this writing (a rule that got in the way, a relation that wants a letter that isn't
+  here), say so under "proposals". Leave it empty when everything fit.
 
 Return JSON only:
-{"nodes":[{"id":"n1","name":"2 to 8 words","says":"at most 20 words","quote":"at most 10 words copied exactly from the notes' quotes for it"}], "letters":[{"letter":"...","because":"..."}], "glance":"one sentence: its shape from far back"}`;
+{"nodes":[{"id":"n1","name":"2 to 8 words","says":"at most 20 words","quote":"at most 10 words copied exactly from the notes' quotes for it"}], "letters":[{"letter":"...","because":"..."}], "glance":"one sentence: its shape from far back", "proposals":[{"about":"the rule or letter","says":"what didn't fit, and what you'd propose"}]}`;
 
 /** About 150,000 characters (a long paper) is read whole; past that, the opening part. */
 const MAX_TEXT = 150_000;
@@ -198,6 +181,7 @@ export function drawingFaults(raw: unknown, text: string): string[] {
     if (l.letter === "correspond") return ((Array.isArray(l.pairs) ? l.pairs : []) as unknown[]).flatMap((p) => (ids(p).length === 2 ? [ids(p) as [string, string]] : []));
     return [];
   };
+  const one2 = (a: string[], b: string[]) => a.flatMap((x) => b.map((y) => [x, y] as [string, string]));
   const nameOf = new Map(nodes.map((n) => [n.id!, n.name ?? n.id!]));
   const said = (id: string) => `"${nameOf.get(id) ?? id}"`;
   const faults: string[] = [];
@@ -273,6 +257,23 @@ export function drawingFaults(raw: unknown, text: string): string[] {
       faults.push(
         `${said(a)} and ${said(b)} are set against each other, but arrows also lead from one to the other: ${way.map(said).join(" → ")}. A versus stands them side by side and the arrows put one above the other, so only one can be drawn: keep the one the writing is about`,
       );
+  }
+  // Decided rules (docs/spec.html): the steps of one steps letter already say their order, so no story arrow
+  // runs between two of them; and a box is reached one way, so a story arrow and a y don't both lead into it.
+  const stories = letters.filter((l) => l.letter === "story").flatMap((l) => one2(ids(l.from), ids(l.to)));
+  for (const l of letters) {
+    if (l.letter === "steps") {
+      const steps = new Set(ids(l.steps));
+      for (const [a, b] of stories)
+        if (steps.has(a) && steps.has(b)) faults.push(`a story arrow from ${said(a)} to ${said(b)}, two steps of one steps letter: the steps already say the order, so drop the arrow`);
+    }
+    if (l.letter === "y") {
+      const [to] = ids(l.to);
+      const from = new Set(ids(l.from));
+      for (const [a, b] of stories)
+        if (b === to && !from.has(a))
+          faults.push(`${said(to)} is reached two ways, by a y and by a story arrow from ${said(a)}: if ${said(a)} is also one of what makes it, put it in the y and drop the arrow; otherwise keep the one the writing is about`);
+    }
   }
   // Two boxes named alike: said here, so the model decides whether they're one thing.
   const alike = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).map((w) => w.replace(/s$/, "")).join(" ");
@@ -397,9 +398,22 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
   }
   p.done++;
   report(true);
+  void keepProposals(title, raw);
   const out = cleanSpelling(raw, won);
   if (out) placeNodes(out, raw, parts, paras);
   return out;
+}
+
+/** What the model proposed back about the language, kept for the user to read (data/proposals.jsonl). */
+async function keepProposals(title: string, raw: unknown): Promise<void> {
+  const list = (raw as { proposals?: unknown })?.proposals;
+  const kept = (Array.isArray(list) ? list : [])
+    .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+    .map((x) => ({ about: String(x.about ?? "").slice(0, 200).trim(), says: String(x.says ?? "").slice(0, 1000).trim() }))
+    .filter((x) => x.says);
+  if (!kept.length) return;
+  const line = JSON.stringify({ at: new Date().toISOString(), title, proposals: kept });
+  await appendFile(path.join(DATA_DIR, "proposals.jsonl"), `${line}\n`).catch(() => {});
 }
 
 /**
