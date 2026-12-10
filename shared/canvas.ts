@@ -1219,9 +1219,18 @@ export const turnsOf = (img: { turn?: number }) => (((img.turn ?? 0) % 4) + 4) %
  * Where a block `want.w` by `want.h` can go without covering anything: at `want` if it's clear,
  * else further down the same column (not too far), else in the next clear column to the right.
  */
-export function freeSpot(boxes: Rect[], want: Rect, gap = 60, reach = 1400): { x: number; y: number } {
+export function freeSpot(boxes: Rect[], want: Rect, gap = 60, reach = 1400, along: "down" | "right" = "down"): { x: number; y: number } {
   const hits = (x: number, y: number) => boxes.filter((b) => x < b.x + b.w + gap && b.x < x + want.w + gap && y < b.y + b.h + gap && b.y < y + want.h + gap);
   let x = want.x;
+  // Level with where it was asked for: the first clear room to the right, never further down.
+  if (along === "right") {
+    for (let step = 0; step < 200; step++) {
+      const over = hits(x, want.y);
+      if (!over.length) return { x, y: want.y };
+      x = Math.max(...over.map((b) => b.x + b.w)) + gap;
+    }
+    return { x, y: want.y };
+  }
   for (let col = 0; col < 40; col++) {
     let y = want.y;
     while (y <= want.y + reach) {

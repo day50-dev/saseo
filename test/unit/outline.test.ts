@@ -68,4 +68,9 @@ describe("freeSpot", () => {
     const tall = { x: 1100, y: -200, w: 400, h: 5000 };
     assert.deepEqual(freeSpot([tall], want), { x: 1560, y: 0 });
   });
+  it("rightward: level with where it was asked, past what's in the way, never further down", () => {
+    const short = { x: 1100, y: 0, w: 400, h: 300 };
+    assert.deepEqual(freeSpot([short], want, 60, 1400, "right"), { x: 1560, y: 0 });
+    assert.deepEqual(freeSpot([short, { x: 1600, y: 500, w: 300, h: 300 }], want, 60, 1400, "right"), { x: 1960, y: 0 });
+  });
 });

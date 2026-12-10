@@ -3981,6 +3981,20 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
       assert.match(await ref.locator(".ref-found").innerText(), /Found: Folding by hand, crease by crease/);
       assert.equal(await p.locator(".pdf-sel .pdf-explain").count(), 1, "explaining is still there");
       if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/pdf-ref.png` });
+      // Read here: it goes to the clear room on the right, level with where it was asked for, not down below.
+      let asked: { x: number; y: number } | undefined;
+      await p.route("**/api/canvases/pexp0001/sources", (route) => {
+        asked = route.request().postDataJSON();
+        return route.fulfill({ status: 500, body: "{}" });
+      });
+      const button = ref.getByRole("button", { name: "Read it here" });
+      const pressY = (await button.boundingBox())!.y;
+      const docBox = (await p.locator(".doc-item").first().boundingBox())!;
+      await button.click();
+      await until(async () => asked, 5000, "asked to add it");
+      const scale = docBox.width / 600;
+      assert.ok(asked!.x >= 600, `to the right of the PDF: ${asked!.x}`);
+      assert.ok(Math.abs(asked!.y - ((pressY - docBox.y) / scale - 40)) < 120, `level with the press: ${asked!.y}, pressed at ${(pressY - docBox.y) / scale}`);
     } finally {
       await p.context().close();
     }

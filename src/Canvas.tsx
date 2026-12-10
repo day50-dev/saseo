@@ -533,15 +533,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** Words in a PDF taken as a reference: the paper they cite, found and added beside the PDF. */
   const findAndAdd = async (img: ImageItem, text: string) => {
-    const x = img.x + img.w + GAP;
-    const y = slotY(x, img.y);
+    const at = besideAsked(img, img.h);
+    const { x, y } = freeSpot([...taken, ...promised.current], { ...at, w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 }, 60, 1400, "right");
     const done = expect({ x, y, label: "", text: "Finding the paper it cites…" });
     try {
       const r = await fetch("/api/references/find", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entry: text }) });
       const found = (r.ok ? await r.json() : {}) as { href?: string; title?: string };
       done();
       if (!found.href) return setError("Couldn't find that paper on arXiv or Crossref.");
-      await startFrom(found.href, { x, y }).catch(() => {});
+      await startFrom(found.href, { x, y, rightward: true }).catch(() => {});
     } catch (e) {
       done();
       setError(`Couldn't look for that paper: ${e}`);
@@ -947,7 +947,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** Puts a source card in clear space to the right of everything and brings it into view. */
   /** Starts from a link or words: to the right of everything, or at `at` (beside the card it came from). */
-  const startFrom = async (input: string, at?: { x: number; y: number }, from?: string): Promise<string | undefined> => {
+  // Where the last press on the canvas was (on the screen): a reference read here goes level with the link pressed.
+  const lastPress = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const press = (e: PointerEvent) => (lastPress.current = { x: e.clientX, y: e.clientY });
+    document.addEventListener("pointerdown", press, true);
+    return () => document.removeEventListener("pointerdown", press, true);
+  }, []);
+  /** Something asked for from within `of` (a reference in its reading): to its right, level with where it was asked. */
+  const besideAsked = (of: { x: number; y: number; w: number }, tall: number) => {
+    const p = lastPress.current;
+    const y = p ? Math.round(toWorld(p.x, p.y).y) - 40 : of.y;
+    return { x: of.x + of.w + GAP, y: Math.max(of.y, Math.min(y, of.y + tall - 200)), rightward: true };
+  };
+  const startFrom = async (input: string, at?: { x: number; y: number; rightward?: boolean }, from?: string): Promise<string | undefined> => {
     const r = stageRef.current!.getBoundingClientRect();
     const right = Math.max(0, ...shown.filter((i) => i.kind !== "region").map((i) => i.x + i.w));
     // A PDF takes a while: it's fetched and sliced into its pages.
@@ -958,7 +971,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const wanted = { x: at?.x ?? (shown.length ? right + 120 : 40), y: at?.y ?? Math.round(toWorld(r.left, r.top + 60).y) };
     // Any link may turn out to be a PDF (a DOI's free copy, a page that serves one), so it's given that room.
     const room = pdf || link ? { w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 } : { w: CARD_WIDTH * 2 + 64, h: 400 };
-    const { x, y } = freeSpot([...taken, ...promised.current], { ...wanted, ...room });
+    const { x, y } = freeSpot([...taken, ...promised.current], { ...wanted, ...room }, 60, 1400, at?.rightward ? "right" : "down");
     const done = pdf ? expect({ x, y, label: "", text: "Fetching the PDF…" }) : link ? expect({ x, y, label: "", text: "Fetching it…" }) : () => {};
     try {
       const res = await api.addSource(input, x, y, from);
@@ -3608,7 +3621,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onMap={() => void mapIt(img)}
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
                 references={docRefs[img.id]}
-                onAddLink={viewOnly ? undefined : (url) => startFrom(url, { x: img.x + img.w + GAP, y: slotY(img.x + img.w + GAP, img.y) }, img.id).then(() => {})}
+                onAddLink={viewOnly ? undefined : (url) => startFrom(url, besideAsked(img, img.h), img.id).then(() => {})}
               />,
             ))}
           {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => asMiniRoot(img.id, `mini-img-${img.id}`, (
@@ -4014,7 +4027,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onDocPage={c.origin?.kind === "page" && c.origin.doc ? (page) => (turnTo((c.origin as { doc: string }).doc, page), follow((c.origin as { doc: string }).doc)) : undefined}
               onRepairPicture={role === "viewer" ? undefined : (view, error, knobs) => api.repairPicture(c.id, view, error, knobs).then((r) => !r.already, () => false)}
               onAddPaper={(paper) => addPaperPages(paper, "1-2", { x: c.x + c.w + GAP, y: c.y })}
-              onAddLink={(url) => startFrom(url, { x: c.x + c.w + GAP, y: slotY(c.x + c.w + GAP, c.y) }, c.id).then(() => {})}
+              onAddLink={(url) => startFrom(url, besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onPlayVideo={(videoId, url) => playOnCanvas(c, videoId, url)}
               onPlaceImage={async (asset, name) => {
                 const blob = await fetch(assetUrl(asset)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))));
@@ -4094,8 +4107,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                         ? (to) => {
                             setPdfSel(null);
                             window.getSelection()?.removeAllRanges();
-                            const x = img.x + img.w + GAP;
-                            return startFrom(to, { x, y: slotY(x, img.y) }, img.id).then(() => {}, () => {});
+                            return startFrom(to, besideAsked(img, img.h), img.id).then(() => {}, () => {});
                           }
                         : undefined
                     }
