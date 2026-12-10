@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="190" viewBox="0 0 640 190" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="640" height="190" fill="#f2efe6"/>
+<!-- Proposal (OPEN-18): the whole gathers its timeline with a brace, opening down; no arrows down. -->
+<text x="320" y="30" text-anchor="middle" font-size="15" fill="#1d3557">A whole</text>
+<path d="M240 38 H400" fill="none" stroke="#1d3557" stroke-width="3"/>
+<path d="M30 84 Q30 66 56 66 H292 Q320 66 320 46 Q320 66 348 66 H584 Q610 66 610 84" fill="none" stroke="#1d3557" stroke-width="3.5"/>
+<rect x="30" y="96" width="140" height="44" fill="#4f81bd"/><rect x="30" y="136" width="140" height="4" fill="#1d3557"/>
+<text x="100" y="123" text-anchor="middle" font-size="15" fill="#fff">First</text>
+<rect x="250" y="96" width="140" height="44" fill="#4f81bd"/><rect x="250" y="136" width="140" height="4" fill="#1d3557"/>
+<text x="320" y="123" text-anchor="middle" font-size="15" fill="#fff">Then</text>
+<rect x="470" y="96" width="140" height="44" fill="#4f81bd"/><rect x="470" y="136" width="140" height="4" fill="#1d3557"/>
+<text x="540" y="123" text-anchor="middle" font-size="15" fill="#fff">Before the end</text>
+<path d="M170 122 H238 M390 122 H458" fill="none" stroke="#b8b8b8" stroke-width="4"/>
+<polygon points="238,114 238,130 250,122" fill="#b8b8b8"/><polygon points="458,114 458,130 470,122" fill="#b8b8b8"/>
+<text x="12" y="180" font-size="11" fill="#666">Axis, proposal: a brace from the whole over its timeline, arrows only across</text>
+</svg>
