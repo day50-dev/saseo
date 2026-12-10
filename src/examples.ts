@@ -39,7 +39,8 @@ export const EXAMPLES: Example[] = [
     key: "transformer",
     kind: "Machine learning · a research paper",
     title: "Attention Is All You Need (the Transformer)",
-    arxiv: { id: "1706.03762", pages: "1" },
+    // A link to the paper opens it in the reader, a page at a time, with Map it.
+    input: "https://arxiv.org/abs/1706.03762",
   },
   // Not maths: a long, contested history, and a biological cycle of lipids, proteins and mechanics.
   {
