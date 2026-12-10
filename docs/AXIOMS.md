@@ -66,6 +66,8 @@ user settles something new of this weight, add it here, in their terms, with the
    spelling could be written as a document of them, with a schema for what may appear, with what, and where.
    Not decided that it will be XML, only that it could be. The Cross-link is an element of its own.
    (2026-12-10)
+   Then: "I think markup and render is the way ... like an actual XSLT with validation." The model writes
+   markup; it's validated against a schema; a transform renders it. (2026-12-10)
 7c. **Separate narratives.** "This is a separation of concerns ... you can have both but those would be
    separate narratives." Within one narrative the same two things are joined one way only; the same things
    can be related differently in another (the horse led to the car; the horse versus the car). (2026-12-10)
