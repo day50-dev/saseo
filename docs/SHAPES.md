@@ -40,7 +40,7 @@ specification, [spec.html](spec.html).
 | 11 | Axis | when: placed in time | deck p. 10; not built |
 | 12 | Return | comes back round to | a hole: placeholder until designed |
 | 13 | Correspondence | stands in place of: one structure mapped onto another, pair by pair | provisional, 2026-12-08: dotted rungs with a ring at each end; built ([drawing](#proposal-5-correspondence-provisional)) |
-| (14) | Cross-link | by the way, and also: across separate lines | [proposal](#proposal-3-cross-link); drawing to design |
+| 14 | Cross-link | by the way, and also: across separate lines | the user, 2026-12-10; a dashed curve, no arrowhead, no words; not built ([drawing](#proposal-3-cross-link)) |
 
 Rules for every letter (deck p. 2, 10, 17):
 - **No words on lines.** Connectors carry no labels. The one exception is a Label, the punctuation that
@@ -233,16 +233,15 @@ to accept or reject. Until one is accepted, it stays as it is in the code and is
 - **Code today:** `RELATION_MARK` in `shared/canvas.ts`, used once in `src/Card.tsx` (`RelationAsked`).
 - **To settle it:** nothing to build. Accepting this moves them to a short "Typography, not shapes" note.
 
-### Proposal 3: Cross-link
+### Proposal 3: Cross-link (taken 2026-12-10)
 - **Means:** by the way, and also: a relevant connection between two things in separate lines of the map,
   not part of either line's structure (the user, 2026-12-10).
 - **Example:** a geometry term in one line; elsewhere, that the word is German for "round".
 - **Unlike an Aside,** which is said in passing beside its own thing, this joins two things already on the map.
 - **Not** causes, part of, or needed for: those are a story arrow, a bus, a Y.
 - **No arrows:** neither leads to the other (the user, 2026-12-10).
-- **Drawing:** ![Cross-link, proposal](shapes/cross-link.svg) the old dashed curve from the chunk map, with its
-  arrowhead and words taken off (OPEN-19 in [spec.html](spec.html)). It was
-  `src/ChunkMapView.tsx`, 2026-12-05.
+- **Drawing:** ![Cross-link, proposal](shapes/cross-link.svg) a thin dashed curve, no arrowhead, no words. Taken by
+  the user, 2026-12-10. The chunk map (`src/ChunkMapView.tsx`) still draws it with a head and words.
 
 ### Proposal 4: Category node, with names from the content
 - **What it is:** the colored tags (`.sem-cat`): "Why it exists", "What it is", "Its parts", "How it's used
