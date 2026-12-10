@@ -239,6 +239,7 @@ to accept or reject. Until one is accepted, it stays as it is in the code and is
 - **Example:** a geometry term in one line; elsewhere, that the word is German for "round".
 - **Unlike an Aside,** which is said in passing beside its own thing, this joins two things already on the map.
 - **Not** causes, part of, or needed for: those are a story arrow, a bus, a Y.
+- **No arrows:** neither leads to the other (the user, 2026-12-10).
 - **Drawing:** to design (OPEN-19 in [spec.html](spec.html)). The old dashed curve with words, from the chunk
   map (`src/ChunkMapView.tsx`, 2026-12-05), is withdrawn as its reference.
 
