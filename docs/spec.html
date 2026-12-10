@@ -260,7 +260,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 
 <h2>Grammar</h2>
 <p class="section-note"><strong>Its form:</strong> each letter is an element, the way XML has elements. A spelling could be written as a document of them, with a schema that says which may appear, with what, and where. It could be XML; that isn't decided (the user, 2026-12-10). Writing such a schema is <span class="open-mark">OPEN-20</span>; the forms below are the elements as they stand.</p>
-<p class="section-note"><strong>Direction:</strong> "I think markup and render is the way ... like an actual XSLT with validation" (the user, 2026-12-10). The model writes markup; a schema validates it (structure, and the rules: a box reached one way, no arrows between steps); a transform renders it. The validator's messages are what goes back to the model.</p>
+<p class="section-note"><strong>Direction:</strong> "I think markup and render is the way ... like an actual XSLT with validation" (the user, 2026-12-10). The model writes markup; a schema validates it (structure, and the rules: a box reached one way, no arrows between steps); a transform renders it. The validator's messages are what goes back to the model. "It's classic MVC": the model writes the markup; putting it on screen is the renderer's problem, and a rendering problem never goes back to the model (the user, 2026-12-10).</p>
 <p class="section-note">A spelling is boxes and the letters that join them. Each letter's form, where <span class="code">n</span> is a box and <span class="code">n⁺</span> one or more different boxes:</p>
 <div class="tablewrap"><table>
   <tr><th>Letter</th><th>Form</th><th>Asserts</th><th>Properties to confirm <span class="open-mark">OPEN-4</span></th></tr>
