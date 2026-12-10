@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.14 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.15 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -353,7 +353,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-versus-and-chain.svg" alt="Horse versus Car and Horse led to Car can't share one drawing; as two narratives, one has Horse above Car with a story arrow, the other Horse beside Car with the versus mark"></figure></td></tr>
   <tr><td class="n">OPEN-21</td><td>Narratives: how a spelling is split into them, and how they're shown (side by side, one at a time, as linked cards)</td>
-  <td><b>Direction (the user, 2026-12-10):</b> like a deck of flash cards. One card shows where Yugoslavia was on a map; the next, the date it dissolved; and so on: different facets of the idea, each card saying one thing. A narrative is a facet. To propose: how a source is cut into facets, and how the deck sits on the canvas. The XML form would give each its element, <span class="code">&lt;narrative&gt;</span>, holding its own boxes and letters.</td></tr>
+  <td><b>Direction (the user, 2026-12-10):</b> like a deck of flash cards. One card shows where Yugoslavia was on a map; the next, the date it dissolved; and so on: different facets of the idea, each card saying one thing. A narrative is a facet. <b>Each facet is its own card on the canvas</b> (the user, 2026-12-10). To propose: how a source is cut into facets, and how its cards are laid out together. The XML form would give each its element, <span class="code">&lt;narrative&gt;</span>, holding its own boxes and letters.</td></tr>
 
   <tr><td class="n">OPEN-22</td><td>Uniqueness within a narrative: is the same thing always one box there?</td>
   <td>"Maybe locally unique, maybe ... but globally? no" (the user, 2026-12-10). The model is told today that the same thing named in several parts is one box; that would hold within a narrative only.</td></tr>
@@ -419,6 +419,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.15</td><td>Narratives are facets, like flash cards; each facet is its own card on the canvas</td></tr>
   <tr><td class="code">0.14</td><td>Told to the model: the model's letters and rules are read from this page, decided as rules and proposed as experimental; it may propose back, kept in data/proposals.jsonl. The checker sends back the two newly decided cases</td></tr>
   <tr><td class="code">0.13</td><td>Say one thing: a cognitive limit on what a graph can carry; a Y and a story arrow into one box fold into the Y or split into narratives (was OPEN-8)</td></tr>
   <tr><td class="code">0.12</td><td>A Y's lines meeting a box: the box is moved, never the line bent (was OPEN-12)</td></tr>
