@@ -13,5 +13,5 @@
 <!-- The hook: out the bottom, down and round like a J, up beside the column, over and into the top. -->
 <path d="M240 310 V344 Q240 380 200 380 H120 Q90 380 90 350 V90 Q90 65 114 65 H136" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="round"/>
 <polygon points="136,57 136,73 150,65" fill="#1d3557"/>
-<text x="12" y="418" font-size="11" fill="#666">Return, proposal: a J hook out the bottom, back up to what it returns to</text>
+<text x="12" y="418" font-size="11" fill="#666">Return: a J hook out the bottom, back up to what it returns to</text>
 </svg>

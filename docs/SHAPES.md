@@ -38,7 +38,7 @@ specification, [spec.html](spec.html).
 | 9 | Circle | about these words exactly | deck p. 12; built |
 | 10 | Versus | set against: ⊣⊢, each into its own wall | the user, 2026-12-08; built ([drawing](#proposal-1-versus)) |
 | 11 | Axis | when: placed in time | deck p. 10; not built |
-| 12 | Return | comes back round to | a hole: placeholder until designed |
+| 12 | Return | comes back round to | the user, 2026-12-10: a J hook out of the box's bottom, never the side, looping back up to what it returns to, entering wherever it reaches it; not built ([drawing](shapes/return.svg)) |
 | 13 | Correspondence | stands in place of: one structure mapped onto another, pair by pair | provisional, 2026-12-08: dotted rungs with a ring at each end; built ([drawing](#proposal-5-correspondence-provisional)) |
 | 14 | Cross-link | by the way, and also: across separate lines | the user, 2026-12-10; a dashed curve, no arrowhead, no words; not built ([drawing](#proposal-3-cross-link)) |
 
@@ -62,8 +62,8 @@ A letter is in the alphabet only if it passes all three tests. The count is what
 3. **Distinct.** It keeps its own silhouette when small, so it can't be mistaken for another letter at a
    glance.
 
-The language can have holes. A needed letter that isn't designed yet is listed as a placeholder (like the
-Return) and drawn nowhere until it's designed through [Proposing a letter](#proposing-a-shape).
+The language can have holes. A needed letter that isn't designed yet is listed as a placeholder (as the Return
+was until 2026-12-10) and drawn nowhere until it's designed through [Proposing a letter](#proposing-a-shape).
 
 ## Spellings
 
