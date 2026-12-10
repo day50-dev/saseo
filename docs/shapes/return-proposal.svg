@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="430" viewBox="0 0 420 430" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="420" height="430" fill="#f2efe6"/>
+<!-- Proposal: the Return. The essential: a hook out of the box's bottom, like a J, never the side. It loops back
+     up to what it returns to, entering wherever it reaches it, not necessarily the top. -->
+<rect x="150" y="40" width="180" height="50" fill="#4f81bd"/><rect x="150" y="86" width="180" height="4" fill="#1d3557"/>
+<text x="240" y="70" text-anchor="middle" font-size="15" fill="#fff">Step one</text>
+<polygon points="232,98 248,98 248,124 257,124 240,142 223,124 232,124" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5"/>
+<rect x="150" y="150" width="180" height="50" fill="#4f81bd"/><rect x="150" y="196" width="180" height="4" fill="#1d3557"/>
+<text x="240" y="180" text-anchor="middle" font-size="15" fill="#fff">Step two</text>
+<polygon points="232,208 248,208 248,234 257,234 240,252 223,234 232,234" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5"/>
+<rect x="150" y="260" width="180" height="50" fill="#4f81bd"/><rect x="150" y="306" width="180" height="4" fill="#1d3557"/>
+<text x="240" y="290" text-anchor="middle" font-size="15" fill="#fff">Step three</text>
+<!-- The hook: out the bottom, down and round like a J, up beside the column, over and into the top. -->
+<path d="M240 310 V344 Q240 380 200 380 H120 Q90 380 90 350 V90 Q90 65 114 65 H136" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="round"/>
+<polygon points="136,57 136,73 150,65" fill="#1d3557"/>
+<text x="12" y="418" font-size="11" fill="#666">Return, proposal: a J hook out the bottom, back up to what it returns to</text>
+</svg>
