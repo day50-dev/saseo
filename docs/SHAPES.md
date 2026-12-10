@@ -240,8 +240,9 @@ to accept or reject. Until one is accepted, it stays as it is in the code and is
 - **Unlike an Aside,** which is said in passing beside its own thing, this joins two things already on the map.
 - **Not** causes, part of, or needed for: those are a story arrow, a bus, a Y.
 - **No arrows:** neither leads to the other (the user, 2026-12-10).
-- **Drawing:** to design (OPEN-19 in [spec.html](spec.html)). The old dashed curve with words, from the chunk
-  map (`src/ChunkMapView.tsx`, 2026-12-05), is withdrawn as its reference.
+- **Drawing:** ![Cross-link, proposal](shapes/cross-link.svg) the old dashed curve from the chunk map, with its
+  arrowhead and words taken off (OPEN-19 in [spec.html](spec.html)). It was
+  `src/ChunkMapView.tsx`, 2026-12-05.
 
 ### Proposal 4: Category node, with names from the content
 - **What it is:** the colored tags (`.sem-cat`): "Why it exists", "What it is", "Its parts", "How it's used
