@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.11 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.12 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <ul class="principles">
@@ -213,7 +213,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-steps-and-story.svg" alt="Before: three numbered steps with story arrows between them. After: the numbered steps alone."></figure></td></tr>
   <tr><td class="code">decided</td><td>A versus whose two are joined by arrows</td><td>1</td><td>Both can be said, as separate narratives, each drawn on its own (2026-12-10).</td></tr>
   <tr><td class="code">decided</td><td>A bus or procedure line meets another box</td><td></td><td>Resolved by separate narratives: what a thing has, and the order things go in, are two narratives (2026-12-10).</td></tr>
-  <tr><td class="n">OPEN-12</td><td>A Y's lines meet another box</td><td></td><td>Allowed, and drawn how?</td></tr>
+  <tr><td class="code">decided</td><td>A Y's lines meet another box</td><td></td><td>Move the box, never bend the line (2026-12-10).</td></tr>
 </table></div>
 
 <div class="case">
@@ -221,7 +221,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <figure><img src="shapes/meet-steps-and-story.svg" alt="OPEN-9 before and after"><figcaption>Decided 2026-12-10: story arrows between steps are ill-formed; the steps alone</figcaption></figure>
   <figure><img src="shapes/meet-versus-and-chain.svg" alt="OPEN-10 before and after"><figcaption>Decided 2026-12-10: the same two things, related differently, in separate narratives</figcaption></figure>
 </div>
-<p class="section-note" style="margin-top:12px">A bus line meeting another box (was OPEN-11) is resolved by separate narratives. A Y's lines meeting another box (OPEN-12) is layout: see the proposals for OPEN-13.</p>
+<p class="section-note" style="margin-top:12px">A bus line meeting another box (was OPEN-11) is resolved by separate narratives. A Y's lines meeting another box (was OPEN-12): the box is moved out of their way, never the line bent.</p>
 <h3 style="margin-top:28px">ECOS</h3>
 <p class="section-note">OPEN-8, OPEN-10, OPEN-12. Left: what was on the canvas. Right: the same map drawn today.</p>
 <div class="case">
@@ -326,8 +326,8 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 
   <tr><td class="code">decided</td><td>A bus line meets another box (was OPEN-11)</td>
   <td>Resolved by separate narratives (the user, 2026-12-10). Example: a Meal has a Starter and a Main (a bus), and the Starter comes before the Main (a story). Drawn together, the story puts Main under Starter and the bus line to Main runs through Starter. What a meal has, and the order it's eaten in, are two narratives, each drawn on its own.</td></tr>
-  <tr><td class="n">OPEN-12</td><td>A Y's lines meet another box</td>
-  <td>Never fixed by bending the line. It's the layout's job to place boxes so no line meets one (OPEN-13); a line that still would is OPEN-14.</td></tr>
+  <tr><td class="code">decided</td><td>A Y's lines meet another box (was OPEN-12)</td>
+  <td>"Well you can move that box" (the user, 2026-12-10). Example: Flour and Water make Dough (a Y); Sugar → Yeast → Dough (story arrows) puts Yeast in the middle row, in the Y's path. The layout moves Yeast aside; the Y's lines stay straight. Never a bent line.</td></tr>
 
   <tr><td class="n">OPEN-13</td><td>How rows and columns are assigned</td>
   <td><b>Rows:</b> by the directed letters, each box one row below the lowest thing that leads into it. <b>Within a row:</b> order chosen to make no crossings (place each box under the middle of what leads to it, then sweep down and up until nothing changes). <b>Kept together:</b> a versus pair side by side; descriptions and asides with their box. <b>Measured:</b> crossings and lines through boxes, both zero across the saved maps.</td></tr>
@@ -383,6 +383,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.12</td><td>A Y's lines meeting a box: the box is moved, never the line bent (was OPEN-12)</td></tr>
   <tr><td class="code">0.11</td><td>A bus line meeting another box resolved by separate narratives (was OPEN-11)</td></tr>
   <tr><td class="code">0.10</td><td>No global uniqueness: the same thing may be a box in several narratives. Within one is OPEN-22</td></tr>
   <tr><td class="code">0.9</td><td>Separate narratives: the same things may be related differently in each (was OPEN-10). How they're shown is OPEN-21</td></tr>
