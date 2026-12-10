@@ -243,6 +243,37 @@ export function drawingFaults(raw: unknown, text: string): string[] {
     state.set(id, 2);
   };
   for (const n of nodes) if (!state.has(n.id!)) walk(n.id!);
+  // A versus stands its two side by side; arrows leading from one down to the other put one above the other.
+  // Both can't be drawn, so the model says which the writing means.
+  const chain = (a: string, b: string) => {
+    const path = new Map<string, string>([[a, a]]);
+    const todo = [a];
+    while (todo.length) {
+      const x = todo.shift()!;
+      for (const t of next.get(x) ?? []) {
+        if (path.has(t)) continue;
+        path.set(t, x);
+        if (t === b) {
+          const way = [b];
+          while (way[0] !== a) way.unshift(path.get(way[0])!);
+          return way;
+        }
+        todo.push(t);
+      }
+    }
+    return null;
+  };
+  for (const l of letters) {
+    if (l.letter !== "versus") continue;
+    const [a] = ids(l.a);
+    const [b] = ids(l.b);
+    if (!a || !b) continue;
+    const way = chain(a, b) ?? chain(b, a);
+    if (way)
+      faults.push(
+        `${said(a)} and ${said(b)} are set against each other, but arrows also lead from one to the other: ${way.map(said).join(" → ")}. A versus stands them side by side and the arrows put one above the other, so only one can be drawn: keep the one the writing is about`,
+      );
+  }
   // Two boxes named alike: said here, so the model decides whether they're one thing.
   const alike = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).map((w) => w.replace(/s$/, "")).join(" ");
   const byName = new Map<string, string>();

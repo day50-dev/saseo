@@ -205,6 +205,21 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
     assert.ok(f.some((x) => /"Evaluation metric" and "Evaluation metrics" are joined twice, by correspond and story/.test(x)));
     assert.ok(f.some((x) => /"Evaluation metric" and "Evaluation metrics" have nearly the same name/.test(x)));
   });
+  test("the check: a versus whose two are also joined by a chain of arrows", () => {
+    const f = drawingFaults(
+      {
+        nodes: [n("a", "Old method"), n("b", "The problem"), n("c", "New method")],
+        letters: [
+          { letter: "story", from: "a", to: "b", because: "Wind drives the water" },
+          { letter: "story", from: "b", to: "c", because: "Wind drives the water" },
+          { letter: "versus", a: "c", b: "a", because: "Wind drives the water" },
+        ],
+      },
+      text,
+    );
+    assert.equal(f.length, 1, JSON.stringify(f));
+    assert.match(f[0], /"New method" and "Old method" are set against each other, but arrows also lead from one to the other: "Old method" → "The problem" → "New method"/);
+  });
   test("what fails the check is mended once, and the mend kept only if it's better", async () => {
     const llm = await fakeLlm();
     try {
@@ -277,6 +292,51 @@ describe("F-MAP-SHAPES: layout, continued", () => {
     for (const p of d.paths) {
       const m = /^M\s*(-?[\d.]+)\s+(-?[\d.]+).*?(-?[\d.]+)\s*$/.exec(p.d.trim());
       if (m && /[CL]/.test(p.d)) assert.ok(+m[3] >= +m[2], `climbs: ${p.d}`);
+    }
+  });
+  test("a versus the arrows also join: the chain keeps its rows and is drawn, the versus is said; a y comes in beside the story arrow, not down its stem", () => {
+    const s: Spelling = {
+      nodes: ["collapse", "old", "flux", "fix", "taylor"].map((id) => ({ id, name: id, says: "" })),
+      letters: [
+        { letter: "story", from: "old", to: "collapse" },
+        { letter: "story", from: "collapse", to: "fix" },
+        { letter: "y", from: ["flux", "taylor"], to: "fix" },
+        { letter: "versus", a: "old", b: "fix" },
+      ],
+      glance: "",
+      carry: [],
+    };
+    const d = layoutSpelling(s, () => 80, () => 20);
+    const at = new Map(d.nodes.map((x) => [x.id, x]));
+    assert.ok(at.get("old")!.y < at.get("collapse")!.y && at.get("collapse")!.y < at.get("fix")!.y);
+    assert.deepEqual(d.notDrawn, ["set against each other: “old” and “fix”"]);
+    const fix = at.get("fix")!;
+    const stems = d.paths.filter((p) => new RegExp(`V\\s*${fix.y - 9}$`).test(p.d.trim()));
+    assert.equal(stems.length, 1);
+    assert.ok(Math.abs(+/^M\s*(-?[\d.]+)/.exec(stems[0].d)![1] - (fix.x + fix.w / 2)) > 30, "beside the middle");
+  });
+  test("a y whose straight line would run through a box goes round it", () => {
+    const s: Spelling = {
+      nodes: ["left", "top", "right", "middle", "made"].map((id) => ({ id, name: id, says: "" })),
+      letters: [
+        { letter: "story", from: "top", to: "middle" },
+        { letter: "story", from: "middle", to: "made" },
+        { letter: "y", from: ["left", "right", "top"], to: "made" },
+      ],
+      glance: "",
+      carry: [],
+    };
+    const d = layoutSpelling(s, () => 80, () => 20);
+    const m = d.nodes.find((x) => x.id === "middle")!;
+    assert.deepEqual(d.notDrawn, []);
+    for (const p of d.paths) {
+      const pts = [...p.d.matchAll(/[ML]\s*(-?[\d.]+)\s+(-?[\d.]+)/g)].map((x) => ({ x: +x[1], y: +x[2] }));
+      for (let i = 1; i < pts.length; i++)
+        for (let k = 0; k <= 40; k++) {
+          const x = pts[i - 1].x + ((pts[i].x - pts[i - 1].x) * k) / 40;
+          const y = pts[i - 1].y + ((pts[i].y - pts[i - 1].y) * k) / 40;
+          assert.ok(!(x > m.x && x < m.x + m.w && y > m.y && y < m.y + m.h), `through the middle box: ${p.d}`);
+        }
     }
   });
   test("a bus branch with a box in its way (a story put it lower) runs down beside the column, not under the story arrow", () => {

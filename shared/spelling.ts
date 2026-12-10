@@ -211,6 +211,23 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
     };
     for (const n of sp.nodes) if (!state.has(n.id)) walk(n.id);
   }
+  // A versus pair that arrows also lead between can't share a row: the arrows set the rows, and the versus
+  // is said below the map.
+  const reaches = (a: string, b: string) => {
+    const seen = new Set([a]);
+    const todo = [a];
+    while (todo.length) {
+      const x = todo.pop()!;
+      for (const e of edges)
+        if (e.from === x && !back.has(e) && e.letter !== "below" && !seen.has(e.to)) {
+          if (e.to === b) return true;
+          seen.add(e.to);
+          todo.push(e.to);
+        }
+    }
+    return false;
+  };
+  const sideBySide = versus.filter(([a, b]) => !reaches(a, b) && !reaches(b, a));
   // Rows: the longest path down; the timeline is one row; a versus pair shares a row.
   const rank = new Map<string, number>([...placed].map((id) => [id, 0]));
   for (let pass = 0; pass < 80; pass++) {
@@ -225,7 +242,7 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       const r = Math.max(...axis.map((a) => rank.get(a)!));
       for (const a of axis) if (rank.get(a) !== r) (rank.set(a, r), (moved = true));
     }
-    for (const [a, b] of versus) {
+    for (const [a, b] of sideBySide) {
       const r = Math.max(rank.get(a)!, rank.get(b)!);
       if (rank.get(a) !== r || rank.get(b) !== r) (rank.set(a, r), rank.set(b, r), (moved = true));
     }
@@ -346,6 +363,21 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
   // A line goes down the page, into the top of what it leads to. One that would have to climb back up would
   // run through the boxes between: it isn't drawn, it's said below the map.
   const below = (a: { y: number }, b: { y: number }) => b.y > a.y + 20;
+  type Pt = { x: number; y: number };
+  // The boxes a run of straight lines passes through, other than those it joins.
+  const boxesOn = (pts: Pt[], ends: string[]) =>
+    [...pos].filter(([o, q]) => {
+      if (ends.includes(o)) return false;
+      for (let i = 1; i < pts.length; i++)
+        for (let k = 0; k <= 40; k++) {
+          const x = pts[i - 1].x + ((pts[i].x - pts[i - 1].x) * k) / 40;
+          const y = pts[i - 1].y + ((pts[i].y - pts[i - 1].y) * k) / 40;
+          if (x > q.x - 6 && x < q.x + width(o) + 6 && y > q.y - 6 && y < q.y + q.h + underH(o) + 6) return true;
+        }
+      return false;
+    });
+  // Arrows that come into the middle of a box's top, other than the y's own.
+  const intoTop = (id: string) => edges.filter((e) => e.to === id && e.letter !== "y" && e.letter !== "below");
   if (axis.length > 1) {
     const a = pos.get(axis[0])!;
     const b = pos.get(axis.at(-1)!)!;
@@ -410,15 +442,43 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       });
     }
     if (l.letter === "y" && pos.has(l.to)) {
-      const b = top(l.to);
-      const jy = b.y - 34;
+      const t = top(l.to);
+      const jy = t.y - 34;
       const from = l.from.filter((f) => pos.has(f));
       for (const f of from) if (!below(bottom(f), { y: jy })) out.notDrawn.push(`one of what makes it is below it: “${nm(f)}” and “${nm(l.to)}”`);
       const ins = from.filter((f) => below(bottom(f), { y: jy }));
       if (!ins.length) continue;
-      for (const f of ins) out.paths.push({ d: `M${bottom(f).x} ${bottom(f).y} L${b.x} ${jy}`, w: 1.6 });
-      out.paths.push({ d: `M${b.x} ${jy} V${b.y - 9}`, w: 1.6 });
-      head(b.x, b.y);
+      // Another arrow already comes into the middle of its top: the y comes in beside it, on the side its
+      // parts are, so the two never share a stem.
+      const others = intoTop(l.to).filter((e) => pos.has(e.from));
+      const mid = ins.reduce((s, f) => s + bottom(f).x, 0) / ins.length;
+      const otherX = others.length ? others.reduce((s, e) => s + bottom(e.from).x, 0) / others.length : t.x;
+      const jx = others.length ? t.x + (mid >= otherX ? 1 : -1) * width(l.to) / 4 : t.x;
+      const j = { x: jx, y: jy };
+      // Each part comes straight in; or straight down first, then in; or round the boxes in its way.
+      let drawn = 0;
+      for (const f of ins) {
+        const a = bottom(f);
+        const ends = [f, l.to];
+        const tries: Pt[][] = [[a, j], [a, { x: a.x, y: jy - 24 }, j]];
+        const inWay = boxesOn([a, j], ends);
+        if (inWay.length) {
+          const left = a.x < jx;
+          const gx = left ? Math.min(...inWay.map(([, q]) => q.x)) - 24 : Math.max(...inWay.map(([o, q]) => q.x + width(o))) + 24;
+          const ty = Math.max(a.y + 8, Math.min(a.y + 16, ...inWay.map(([, q]) => q.y - 16)));
+          tries.push([a, { x: a.x, y: ty }, { x: gx, y: ty }, { x: gx, y: jy - 24 }, j]);
+        }
+        const way = tries.find((pts) => !boxesOn(pts, ends).length);
+        if (!way) {
+          out.notDrawn.push(`one of what makes it can't reach it past the boxes between: “${nm(f)}” and “${nm(l.to)}”`);
+          continue;
+        }
+        out.paths.push({ d: way.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" "), w: 1.6 });
+        drawn++;
+      }
+      if (!drawn) continue;
+      out.paths.push({ d: `M${jx} ${jy} V${t.y - 9}`, w: 1.6 });
+      head(jx, t.y);
     }
     if ((l.letter === "describe" || l.letter === "aside") && pos.has(l.of)) {
       // Something said beside or under a thing that is also part of the structure: the aside bend into it below.
