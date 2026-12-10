@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.9 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.10 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <ul class="principles">
@@ -276,6 +276,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td>(hole)</td><td class="code">hole(between n*, says text)</td><td>a relation no letter says</td><td>said under the map, in words</td></tr>
 </table></div>
 <p style="margin-top:16px"><strong>Decided rules:</strong> a spelling may hold separate narratives. Within one, the same two things are joined one way only; across them, the same things may be related differently, each narrative drawn on its own (2026-12-10). How narratives are shown is <span class="open-mark">OPEN-21</span>.</p>
+<p style="margin-top:8px">No global uniqueness: the same thing may be a box in more than one narrative; nothing requires one box per thing across the whole (2026-12-10). Whether a thing is one box <em>within</em> a narrative is <span class="open-mark">OPEN-22</span>.</p>
 <p style="margin-top:8px">Story arrows between the steps of one procedure are ill-formed: the order is said twice; the steps stay and the arrows go (2026-12-10; not built).</p>
 <p style="margin-top:8px"><strong>Enforced today:</strong> every box a letter names exists; no letter joins a box to itself.</p>
 <p style="margin-top:8px"><strong>Told to the model today, never decided</strong> <span class="open-mark">OPEN-3</span>: every box is joined by some letter; a pair is joined by one letter only; two letters never say the same thing about the same boxes; a fork's ways join their end with a Y; the order of the text is never a story arrow; a chain of more than 5 story arrows is retelling; things that each supply what the other lacks make a Y, never a versus.</p>
@@ -318,7 +319,10 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-versus-and-chain.svg" alt="Horse versus Car and Horse led to Car can't share one drawing; as two narratives, one has Horse above Car with a story arrow, the other Horse beside Car with the versus mark"></figure></td></tr>
   <tr><td class="n">OPEN-21</td><td>Narratives: how a spelling is split into them, and how they're shown (side by side, one at a time, as linked cards)</td>
-  <td>To propose. The XML form would give each its element: <span class="code">&lt;narrative&gt;</span> holding its letters, boxes shared by id.</td></tr>
+  <td>To propose. The XML form would give each its element: <span class="code">&lt;narrative&gt;</span> holding its own boxes and letters.</td></tr>
+
+  <tr><td class="n">OPEN-22</td><td>Uniqueness within a narrative: is the same thing always one box there?</td>
+  <td>"Maybe locally unique, maybe ... but globally? no" (the user, 2026-12-10). The model is told today that the same thing named in several parts is one box; that would hold within a narrative only.</td></tr>
 
   <tr><td class="n">OPEN-11, 12</td><td>A line meets another box</td>
   <td>Never fixed by bending the line. It's the layout's job to place boxes so no line meets one (OPEN-13); a line that still would is OPEN-14.</td></tr>
@@ -377,6 +381,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.10</td><td>No global uniqueness: the same thing may be a box in several narratives. Within one is OPEN-22</td></tr>
   <tr><td class="code">0.9</td><td>Separate narratives: the same things may be related differently in each (was OPEN-10). How they're shown is OPEN-21</td></tr>
   <tr><td class="code">0.8</td><td>Story arrows between steps of one procedure ruled ill-formed (OPEN-9). The Y keeps its angle; the bathtub ruled out</td></tr>
   <tr><td class="code">0.7</td><td>The Return taken: a J hook out of the box's bottom, looping back up to what it returns to. No longer a hole</td></tr>
