@@ -843,8 +843,9 @@ function RegisterBanner({ note }: { note: RegisterNote }) {
   const loose = note.register === "casual" || note.register === "notation";
   return (
     <div className={`register-banner reg-${note.register}`}>
-      <span className="register-label">{r.label}</span> “{withMath(note.text)}” is {r.gloss}
-      {note.field ? `, borrowed from ${note.field}` : ""}.
+      {/* The label, its color and its place say what kind of words these are; no sentence repeating it. */}
+      <span className="register-label">{r.label}</span>
+      {note.field ? ` borrowed from ${note.field}` : ""}
       {note.means && (
         <div className="register-means">
           {loose ? "What's meant: " : ""}
