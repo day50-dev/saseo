@@ -2140,6 +2140,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .reader-body { font-size: 18px; line-height: 1.55; overflow-wrap: anywhere; }
 /* Laid out to the screen: the canvas's columns and fixed widths give way to one column of reading. */
 .reader-body * { max-width: 100% !important; }
+.reader-body img { width: 100%; height: auto !important; }
 .reader-body div, .reader-body section, .reader-body ul, .reader-body ol { display: block !important; position: static !important; width: auto !important; height: auto !important; transform: none !important; }
 .reader-body li { position: static !important; width: auto !important; }
 .reader-body > * > svg, .reader-body svg:not(.katex svg) { display: none; }

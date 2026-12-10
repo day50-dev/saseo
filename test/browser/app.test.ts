@@ -1734,6 +1734,34 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
   });
 });
 
+describe("F-READER-PICTURE: on a phone, a tap on a picture in a card opens it as a tap on text does", () => {
+  test("the figure, with its caption, at the screen's width", async () => {
+    const p = await open("/c/diag0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("eig"));
+      await card.waitFor({ timeout: 8000 });
+      // A figure as a page's sections show one: a picture and its caption, in the card.
+      await card.evaluate((el) => {
+        const f = document.createElement("figure");
+        f.className = "look-figure page-figure";
+        f.innerHTML = `<img alt="Same task, different outcomes" width="300" height="150" src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150"><rect width="300" height="150" fill="teal"/></svg>')}"><figcaption>Same task, different outcomes</figcaption>`;
+        (el.querySelector(".card-explanation") ?? el).appendChild(f);
+      });
+      await card.locator("figure img").tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      assert.equal(await reader.locator(".reader-body img").count(), 1, "the picture");
+      assert.match((await reader.textContent())!, /Same task, different outcomes/);
+      assert.doesNotMatch((await reader.textContent())!, /A detail about Eigenvectors/, "the figure alone, not the text around it");
+      const w = (await reader.locator(".reader-body img").boundingBox())!.width;
+      assert.ok(w > 300, `at the screen's width: ${w}px`);
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-MAP: Explain from the phone's reader works on a map's box too", () => {
   test("a box opened in the reader, words selected, Explain makes the card from the map", async () => {
     const p = await open("/c/tmap0002", 390, 844, { touch: true });

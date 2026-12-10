@@ -1,5 +1,5 @@
 // Reading on a phone. A canvas keeps its geometry, so on a narrow screen a wide card runs off the
-// edges and reading it means panning side to side. A tap on text in a card, a note or a map opens that
+// edges and reading it means panning side to side. A tap on text (or a picture) in a card, a note or a map opens that
 // passage in a reader over the canvas, at a comfortable size, laid out to the screen's width; the
 // canvas underneath doesn't move. The passage is the largest part around the tap that's still a
 // passage (a box with its lines, a section), not the whole card. It's a copy for reading, kept
@@ -28,6 +28,9 @@ export const isPhone = () =>
 export function passageAt(t: Element): HTMLElement | null {
   const item = t.closest<HTMLElement>(ITEM);
   if (!item) return null;
+  // A picture is its own passage: the figure it's in, with its caption, shown at the screen's width.
+  const pic = t.closest("img, picture") ? (t.closest<HTMLElement>("figure") ?? t.closest<HTMLElement>("img, picture")) : null;
+  if (pic && item.contains(pic)) return pic;
   let el = t instanceof HTMLElement ? t : t.parentElement;
   if (!el || !(el.innerText ?? "").trim()) return null;
   while (el.parentElement && el.parentElement !== item && item.contains(el.parentElement) && (el.parentElement.innerText ?? "").length <= PASSAGE_CHARS) el = el.parentElement;
