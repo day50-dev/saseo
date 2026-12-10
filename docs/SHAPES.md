@@ -40,7 +40,7 @@ specification, [spec.html](spec.html).
 | 11 | Axis | when: placed in time | deck p. 10; not built |
 | 12 | Return | comes back round to | a hole: placeholder until designed |
 | 13 | Correspondence | stands in place of: one structure mapped onto another, pair by pair | provisional, 2026-12-08: dotted rungs with a ring at each end; built ([drawing](#proposal-5-correspondence-provisional)) |
-| (14) | Cross-link | connects across separate lines | [on trial](#proposal-3-cross-link): it may just be a Story arrow at a distance |
+| (14) | Cross-link | by the way, and also: across separate lines | [proposal](#proposal-3-cross-link); drawing to design |
 
 Rules for every letter (deck p. 2, 10, 17):
 - **No words on lines.** Connectors carry no labels. The one exception is a Label, the punctuation that
@@ -234,37 +234,13 @@ to accept or reject. Until one is accepted, it stays as it is in the code and is
 - **To settle it:** nothing to build. Accepting this moves them to a short "Typography, not shapes" note.
 
 ### Proposal 3: Cross-link
-- **Means:** the source says these two connect (one causes, is part of, or is needed for the other), and
-  they sit in separate lines of the map.
-- **Why no listed shape says it:**
-  - A Path joins steps within one line.
-  - A Y-connector gathers several into a new idea.
-  - An Aside hangs off its own source.
-  - Nothing reaches across from one line of thought to another.
-- **Uses:**
-  - **A history essay:** what keeps a myth alive (the Pentagon's agency, real military networks) feeds the
-    myth's own line.
-  - **A math paper:** an appendix lemma used inside Part I's proof.
-  - **The app:** a page map, between threads, wherever the page says so.
-- **Not when:**
-  - Both are in one line. That's a Path.
-  - Several join into one thing. That's a Y-connector.
-  - The link is the map's own guess rather than something the source says: then it isn't drawn at all.
-- **Drawing:** ![Cross-link, reference diagram](shapes/cross-link.svg)
-  - A thin dashed curve in the accent color, from the cause, the part, or what's needed first, into the
-    other.
-  - It leaves its source's bottom center and enters its target's top center (or bottom, going up), with one
-    leading arrow at the target.
-  - It carries no words. Why they connect is reached by descent: following the line opens the source's
-    own sentence, with the words circled by a source connector.
-  - At most a handful per map. Past that, the map is a tangle, and a Category or Y says it better.
-- **Code today:** `src/ChunkMapView.tsx` draws it, with the link's reason written on the line (`cm-cross-why`).
-  That breaks the no-words rule.
-- **To list it:**
-  - Drop the words.
-  - Make following the line open the sentence.
-  - Add a FEATURES row, plus a browser test checking that a cross-thread link draws a dashed curve with no
-    text on it.
+- **Means:** by the way, and also: a relevant connection between two things in separate lines of the map,
+  not part of either line's structure (the user, 2026-12-10).
+- **Example:** a geometry term in one line; elsewhere, that the word is German for "round".
+- **Unlike an Aside,** which is said in passing beside its own thing, this joins two things already on the map.
+- **Not** causes, part of, or needed for: those are a story arrow, a bus, a Y.
+- **Drawing:** to design (OPEN-19 in [spec.html](spec.html)). The old dashed curve with words, from the chunk
+  map (`src/ChunkMapView.tsx`, 2026-12-05), is withdrawn as its reference.
 
 ### Proposal 4: Category node, with names from the content
 - **What it is:** the colored tags (`.sem-cat`): "Why it exists", "What it is", "Its parts", "How it's used
