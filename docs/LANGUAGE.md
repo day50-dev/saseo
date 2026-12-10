@@ -1,6 +1,6 @@
 # The Saseo shape language: specification
 
-**Version 0.2, working draft, 2026-12-10.** Changes are listed in [§13 Versions](#13-versions); the full history
+**Version 0.3, working draft, 2026-12-10.** Changes are listed in [§13 Versions](#13-versions); the full history
 is this file's git log. A version goes up with every change the user decides: the minor number for a
 decided rule, the major number when a decision changes what an existing letter means or how it's drawn.
 
@@ -414,6 +414,20 @@ and how a spelling at one scale relates to the next, isn't specified. **[OPEN-16
 
 ---
 
+## 10b. Evidence
+
+What published research says about this kind of language is gathered in
+[research/semantic-shapes-literature.md](research/semantic-shapes-literature.md) (2026-12-10): about 35
+sources, empirical studies flagged, with gaps noted. It informs decisions on the open issues; it decides
+nothing by itself. In brief:
+- Best supported: position is meaning, and forms that mirror their relation (a Y converges, a bus diverges).
+- For layout: crossings hurt reading most; bends matter less; a chain should run straight; a line that bends
+  away from its target and back is misread or slow (OPEN-11, OPEN-12, OPEN-14).
+- Untested anywhere: relations typed by stroke shape with no words on lines, against the same links labeled.
+  The nearest precedent (Dansereau's knowledge maps) typed links with letter labels.
+- Literacy has to be taught: readers learn to read a notation; iconic forms help the first reading,
+  simple and distinct forms help fluent reading.
+
 ## 11. Changing the language
 
 A new letter, a new drawing for a letter, or a new composition rule comes in as a proposal [SHAPES.md]:
@@ -456,5 +470,6 @@ The user decides. Nothing is added on the fly [axiom 7].
 
 | Version | Date | Change | Decided by |
 |---|---|---|---|
+| 0.3 | 2026-12-10 | Evidence: a survey of the research literature, linked in §10b | draft, for the user |
 | 0.2 | 2026-12-10 | The deck's letters redrawn as SVGs in `docs/shapes/` (OPEN-17 now: check them) | draft, for the user |
 | 0.1 | 2026-12-10 | First draft: what's settled gathered from SHAPES.md, AXIOMS.md and the code; 17 open issues; the code's departures listed | draft, for the user |
