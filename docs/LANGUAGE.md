@@ -1,6 +1,6 @@
 # The Saseo shape language: specification
 
-**Version 0.1, working draft, 2026-12-10.** Changes are listed in [§13 Versions](#13-versions); the full history
+**Version 0.2, working draft, 2026-12-10.** Changes are listed in [§13 Versions](#13-versions); the full history
 is this file's git log. A version goes up with every change the user decides: the minor number for a
 decided rule, the major number when a decision changes what an existing letter means or how it's drawn.
 
@@ -261,9 +261,23 @@ Reference diagrams in the repository, as SVG:
 |---|---|---|
 | ![Versus](shapes/versus.svg) | ![Correspondence](shapes/correspondence.svg) | ![Cross-link](shapes/cross-link.svg) |
 
-Every other letter's reference diagram is only in the deck, which isn't kept here. Each needs redrawing as an
-SVG in [shapes/](shapes/) from its deck page, faithfully, so that the renderer and the specification share one
-picture. **[OPEN-17]** Until then, the deck page is the reference.
+The deck's letters, redrawn as our own SVGs from each page (2026-12-10). The shapes are the deck's; the words
+in them are placeholders of ours. The deck itself is IP and stays out of the repository [axiom 9]. These are
+to be checked by the user against the deck. **[OPEN-17]**
+
+| | |
+|---|---|
+| **Strokes** (p. 2): base, rotated, sizes. Story arrows carry no labels. A bus has only three widths; the numbers beside them on the page read 2, 4.75 and 3.5, and which belongs to which isn't legible. | ![Strokes](shapes/strokes.svg) |
+| **Story arrow**, in a Path (p. 7): a story arrow into the first step, then a bended arrow into each next one, stepping right. The story arrow is as tall as the leading arrow; a bended arrow as tall as a story arrow; its left margin is set from half the width of the box it leaves. | ![Story arrow](shapes/story-arrow.svg) |
+| **Bus**, in a Category, horizontal (p. 3): a bus from the parent, a leading arrow into each part. Parts at one depth are one height; the parent needn't be centered. | ![Bus](shapes/bus.svg) |
+| **Description bend** (p. 4, p. 5): leaves the parent on the left, at the middle of its last line, bends down and left, then a bus with an arrow to the middle of each child's first line. The arrow into each is as long as the bend is wide. Thick for parts (p. 4), thinner for descriptions (p. 5). | ![Description bend](shapes/description-bend.svg) |
+| **Aside bend** (p. 11): starts half its own width out, bounded like the description bend, and turns down to each aside with the Path's bended arrow, rotated. Asides are a second column of descriptions. | ![Aside bend](shapes/aside-bend.svg) |
+| **Y** (p. 14–15): a line from each source meets at a point, then the same leading arrow as a Category's, down to what they make, which sits at a different height from the sources. Its height stays the same; wider apart, the bend deepens. | ![Y](shapes/y.svg) |
+| **Fork**, in a Path, bifurcation (p. 9): centered over its parent, splitting into two curved arrows; the left column right-aligned, and the text a constant distance from its arrow. | ![Fork](shapes/fork.svg) |
+| **Numeral**, in a Procedure (p. 16): a Label ("2 Steps"), the angular bend, then a curved numeral per step, level with the step's text. The curve: a right and bottom border, the bottom-right corner fully round. | ![Numeral](shapes/numeral.svg) |
+| **Circle**, a source connector (p. 12): round the words inline, never wrapping, with breathing room so a line can leave its bottom. | ![Circle](shapes/circle.svg) |
+| **Label** (p. 17): one line, the size of what it leads to, the line's color, adding the same height under every shape. | ![Label](shapes/label.svg) |
+| **Axis**, a Path, horizontal (p. 10, in progress): a grey timeline through first-depth categories, one color whatever the groups' colors, its heads unlike any other arrow's, no labels. | ![Axis](shapes/axis.svg) |
 
 Summarized:
 - **Story arrow** [deck p. 7]: a story arrow from the category into the first step, then a bended arrow into
@@ -434,7 +448,7 @@ The user decides. Nothing is added on the fly [axiom 7].
 | OPEN-14 | What to do when a well-formed spelling can't be drawn to spec | §8.2 |
 | OPEN-15 | Audit the map renderer against each deck page | §9 |
 | OPEN-16 | Which letters at which scale | §10 |
-| OPEN-17 | Redraw every deck letter's reference diagram as an SVG in `docs/shapes/` | §6.3 |
+| OPEN-17 | Check the redrawn reference diagrams in `docs/shapes/` against the deck | §6.3 |
 
 ---
 
@@ -442,4 +456,5 @@ The user decides. Nothing is added on the fly [axiom 7].
 
 | Version | Date | Change | Decided by |
 |---|---|---|---|
+| 0.2 | 2026-12-10 | The deck's letters redrawn as SVGs in `docs/shapes/` (OPEN-17 now: check them) | draft, for the user |
 | 0.1 | 2026-12-10 | First draft: what's settled gathered from SHAPES.md, AXIOMS.md and the code; 17 open issues; the code's departures listed | draft, for the user |

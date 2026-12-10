@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="330" viewBox="0 0 560 330" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="560" height="330" fill="#f2efe6"/>
+<rect x="150" y="30" width="160" height="44" fill="#4f81bd"/>
+<rect x="150" y="70" width="160" height="4" fill="#1d3557"/>
+<text x="230.0" y="57.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">A category</text>
+<polygon points="214.0,72.0 230.0,72.0 230.0,88.0 239.0,88.0 222.0,102.0 205.0,88.0 214.0,88.0" fill="#4f81bd" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="miter"/>
+<text x="150" y="128" text-anchor="start" font-size="13" font-weight="normal" fill="#222">What happens first, said in a line or two</text>
+<text x="150" y="146" text-anchor="start" font-size="13" font-weight="normal" fill="#222">under the category it starts from.</text>
+<path d="M222 152 V170 Q222 186 238 186 H262" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="262.0,181.0 262.0,191.0 270.0,186.0" fill="#1d3557"/>
+<text x="276" y="190" text-anchor="start" font-size="13" font-weight="normal" fill="#222">What that leads to, stepping right.</text>
+<path d="M300 196 V214 Q300 230 316 230 H332" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="332.0,225.0 332.0,235.0 340.0,230.0" fill="#1d3557"/>
+<text x="346" y="234" text-anchor="start" font-size="13" font-weight="normal" fill="#222">And what that leads to.</text>
+<text x="12" y="320" text-anchor="start" font-size="11" font-weight="normal" fill="#666">Story arrow (Path, vertical), redrawn from deck p. 7</text>
+</svg>

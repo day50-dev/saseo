@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="250" viewBox="0 0 560 250" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="560" height="250" fill="#f2efe6"/>
+<path d="M200 10 V30" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="193.8,30.0 206.2,30.0 200.0,40.0" fill="#1d3557"/>
+<rect x="130" y="40" width="140" height="46" fill="#4f81bd"/>
+<rect x="130" y="82" width="140" height="4" fill="#1d3557"/>
+<text x="200.0" y="59.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">Something</text>
+<text x="200.0" y="77.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">to do</text>
+<path d="M200 86 V98" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="200" y="114" text-anchor="middle" font-size="13" font-weight="normal" fill="#1d3557">2 Steps</text>
+<path d="M188 124 L160 152" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M160 152 V200" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M160 152 H190" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="189.0,146.4 189.0,157.6 198.0,152.0" fill="#1d3557"/>
+<text x="214" y="160" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">1</text>
+<path d="M226 142 V158 Q226 170 210 172" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="240" y="158" text-anchor="start" font-size="13" font-weight="normal" fill="#222">The first step, its numeral level</text>
+<text x="240" y="176" text-anchor="start" font-size="13" font-weight="normal" fill="#222">with the step's own text.</text>
+<path d="M160 200 H190" fill="none" stroke="#1d3557" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="189.0,194.4 189.0,205.6 198.0,200.0" fill="#1d3557"/>
+<text x="214" y="208" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">2</text>
+<path d="M226 190 V206 Q226 218 210 220" fill="none" stroke="#1d3557" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter"/>
+<text x="240" y="206" text-anchor="start" font-size="13" font-weight="normal" fill="#222">The second step.</text>
+<text x="12" y="240" text-anchor="start" font-size="11" font-weight="normal" fill="#666">Numeral (Procedure), redrawn from deck p. 16</text>
+</svg>

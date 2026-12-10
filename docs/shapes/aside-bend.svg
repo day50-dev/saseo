@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="260" viewBox="0 0 600 260" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="600" height="260" fill="#f2efe6"/>
+<rect x="40" y="30" width="150" height="44" fill="#4f81bd"/>
+<rect x="40" y="70" width="150" height="4" fill="#1d3557"/>
+<text x="115.0" y="57.0" text-anchor="middle" font-size="15" font-weight="normal" fill="#fff">A thing</text>
+<path d="M70 74 L50 94" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M50 94 H70" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="70.0,89.0 70.0,99.0 78.0,94.0" fill="#1d3557"/>
+<text x="82" y="99" text-anchor="start" font-size="13" font-weight="normal" fill="#222">What it is</text>
+<path d="M220 94 H232 Q250 94 250 112 V150 Q250 168 268 168 H272" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="272.0,163.0 272.0,173.0 280.0,168.0" fill="#1d3557"/>
+<path d="M200 94 H316" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="316.0,89.0 316.0,99.0 324.0,94.0" fill="#1d3557"/>
+<text x="330" y="99" text-anchor="start" font-size="13" font-weight="normal" fill="#222">Said in passing beside it</text>
+<text x="286" y="173" text-anchor="start" font-size="13" font-weight="normal" fill="#222">A second aside</text>
+<path d="M250 150 V196 Q250 214 268 214 H272" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="272.0,209.0 272.0,219.0 280.0,214.0" fill="#1d3557"/>
+<text x="286" y="219" text-anchor="start" font-size="13" font-weight="normal" fill="#222">A third aside</text>
+<text x="12" y="250" text-anchor="start" font-size="11" font-weight="normal" fill="#666">Aside bend, redrawn from deck p. 11</text>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="220" viewBox="0 0 600 220" font-family="DejaVu Sans, Verdana, sans-serif">
+<rect width="600" height="220" fill="#f2efe6"/>
+<text x="40" y="50" text-anchor="start" font-size="13" font-weight="normal" fill="#222">A source's own sentence, with the words</text>
+<text x="40" y="72" text-anchor="start" font-size="13" font-weight="normal" fill="#222">circled inline, never wrapping:</text>
+<rect x="72" y="78" width="98" height="22" rx="7" fill="none" stroke="#1d3557" stroke-width="2.5"/>
+<text x="40" y="94" text-anchor="start" font-size="13" font-weight="normal" fill="#222">the</text>
+<text x="78" y="94" text-anchor="start" font-size="13" font-weight="normal" fill="#222">exact words</text>
+<text x="178" y="94" text-anchor="start" font-size="13" font-weight="normal" fill="#222">it's about.</text>
+<path d="M121 100 V106 Q121 112 128 112 H300" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M300 112 Q330 112 330 130 V150 Q330 170 350 170 H352" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M300 112 H372" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polygon points="372.0,107.0 372.0,117.0 380.0,112.0" fill="#1d3557"/>
+<text x="386" y="117" text-anchor="start" font-size="13" font-weight="normal" fill="#222">What is said about those words</text>
+<polygon points="352.0,165.0 352.0,175.0 360.0,170.0" fill="#1d3557"/>
+<text x="366" y="175" text-anchor="start" font-size="13" font-weight="normal" fill="#222">Another</text>
+<text x="12" y="210" text-anchor="start" font-size="11" font-weight="normal" fill="#666">Circle (source connector), redrawn from deck p. 12</text>
+</svg>
