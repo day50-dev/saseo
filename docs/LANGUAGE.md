@@ -1,6 +1,6 @@
 # The Saseo shape language: specification
 
-**Version 0.3, working draft, 2026-12-10.** Changes are listed in [§13 Versions](#13-versions); the full history
+**Version 0.4, working draft, 2026-12-10.** Changes are listed in [§13 Versions](#13-versions); the full history
 is this file's git log. A version goes up with every change the user decides: the minor number for a
 decided rule, the major number when a decision changes what an existing letter means or how it's drawn.
 
@@ -401,6 +401,11 @@ Found 2026-12-10. Each is to be removed, or brought through the design process a
 | A branch bent in at the side can run through another node on its way down (DreamLite2, step 3 through Full Attention) | `shared/spelling.ts` (`side`) | 76bb993, 2026-12-08 |
 | Story arrows between nodes not straight above each other are drawn as curves, not the deck's bended arrow | `shared/spelling.ts` (story) | map renderer |
 
+**Crossings, measured 2026-12-10.** In the 42 saved maps as the renderer lays them out today, 21 have lines
+that cross: 63 crossing pairs in all, up to 7 in one map. In 7 maps a line runs through a box. Crossings are
+what hurts reading most (Purchase 1997, §10b). Measured with `npx tsx docs/language/crossings.ts <folder of
+spellings>`; any layout design (OPEN-13, OPEN-14) is measured the same way.
+
 Whether the map renderer's other forms match their deck pages hasn't been audited, letter by letter.
 **[OPEN-15]**
 
@@ -470,6 +475,7 @@ The user decides. Nothing is added on the fly [axiom 7].
 
 | Version | Date | Change | Decided by |
 |---|---|---|---|
+| 0.4 | 2026-12-10 | Crossings measured in the saved maps (§9), with the script that measures them | draft, for the user |
 | 0.3 | 2026-12-10 | Evidence: a survey of the research literature, linked in §10b | draft, for the user |
 | 0.2 | 2026-12-10 | The deck's letters redrawn as SVGs in `docs/shapes/` (OPEN-17 now: check them) | draft, for the user |
 | 0.1 | 2026-12-10 | First draft: what's settled gathered from SHAPES.md, AXIOMS.md and the code; 17 open issues; the code's departures listed | draft, for the user |
