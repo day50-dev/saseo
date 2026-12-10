@@ -46,6 +46,8 @@ p { margin: 0; max-width: 68ch; }
 .case { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; margin-top: 16px; }
 .case figure { margin: 0; background: var(--plate); border-radius: 4px; padding: 8px; overflow-x: auto; }
 .case img { display: block; max-width: 100%; height: auto; }
+pre.xml { font: 12px/1.5 var(--mono); background: var(--plate); color: #23262d; padding: 10px; border-radius: 4px; overflow-x: auto; margin: 8px 0; }
+.proposals td { min-width: 0; }
 figcaption { font-size: 13px; color: #555a63; margin-top: 6px; }
 table { border-collapse: collapse; font-size: 14px; width: 100%; }
 .tablewrap { overflow-x: auto; margin-top: 16px; }
@@ -266,23 +268,75 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <p style="margin-top:8px"><strong>Told to the model today, never decided</strong> <span class="open-mark">OPEN-3</span>: every box is joined by some letter; a pair is joined by one letter only; two letters never say the same thing about the same boxes; a fork's ways join their end with a Y; the order of the text is never a story arrow; a chain of more than 5 story arrows is retelling; things that each supply what the other lacks make a Y, never a versus.</p>
 <p style="margin-top:8px"><strong>"Not when"</strong> for every letter, from real material <span class="open-mark">OPEN-5</span>. Written so far only for versus.</p>
 
-<h2>All open issues</h2>
-<div class="tablewrap"><table>
-  <tr><td class="n">OPEN-1</td><td>Check each letter against the test: irreducible, needed by two kinds of material, distinct when small</td></tr>
-  <tr><td class="n">OPEN-2</td><td>Is the Numeral's <span class="code">steps</span> one letter, or a spelling? (Procedure is called a spelling.)</td></tr>
-  <tr><td class="n">OPEN-3</td><td>Ratify or reject each rule the model is told today</td></tr>
-  <tr><td class="n">OPEN-4</td><td>Confirm each letter's properties: direction, how many it joins, loops</td></tr>
-  <tr><td class="n">OPEN-5</td><td>"Not when" for every letter</td></tr>
-  <tr><td class="n">OPEN-6</td><td>Allowed transformations: rotation, how heads scale</td></tr>
-  <tr><td class="n">OPEN-7</td><td>Where each letter leaves and enters a box, and a box more than one letter enters</td></tr>
-  <tr><td class="n">OPEN-8 – 12</td><td>Where letters meet (above)</td></tr>
-  <tr><td class="n">OPEN-13</td><td>How rows and columns are assigned</td></tr>
-  <tr><td class="n">OPEN-14</td><td>What to do when a spelling can't be drawn as specified</td></tr>
-  <tr><td class="n">OPEN-15</td><td>Check the map renderer's every form against its deck page</td></tr>
-  <tr><td class="n">OPEN-16</td><td>Which letters show at which scale</td></tr>
-  <tr><td class="n">OPEN-17</td><td>Check these redrawn letters against the deck</td></tr>
-  <tr><td class="n">OPEN-20</td><td>A schema of the elements: what each contains and where it may appear (it could be XML; not decided)</td></tr>
-  <tr><td class="n">OPEN-18</td><td>The Axis: arrows down and across at once is broken; how the whole relates to its timeline</td></tr>
+<h2>Open issues, with proposals</h2>
+<p class="section-note">Each open issue with a proposed answer, for the user to correct. Nothing here is decided until the user says so.</p>
+<div class="tablewrap"><table class="proposals">
+  <tr><th></th><th>Issue</th><th>Proposed</th></tr>
+
+  <tr><td class="n">OPEN-1</td><td>Each letter against the test: irreducible, needed by two kinds of material, distinct when small</td>
+  <td>All pass but three, to check. <b>Description vs Aside:</b> both are bends of the same size (deck p. 11 says so); test whether they're told apart when small. <b>Cross-link:</b> one kind of material so far (your geometry term); it needs a second. <b>Axis:</b> passes on need (Yugoslavia, the Internet essay); its drawing is OPEN-18.</td></tr>
+
+  <tr><td class="n">OPEN-2</td><td>Is <span class="code">steps</span> one letter, or a spelling?</td>
+  <td>One element, <span class="code">steps</span>, holding its steps in order. Procedure is how it's drawn: the Label, the angular bend, a numeral per step. The numeral is a stroke of it, not a letter on its own.</td></tr>
+
+  <tr><td class="n">OPEN-3</td><td>The rules the model is told today</td>
+  <td><b>Ratify:</b> every box is joined by some letter. A pair is joined by one letter only, and two letters never say the same thing about the same boxes (your rule: never joined two ways at once). A fork's ways meet their end in a Y (the ReLU paper). The order of the text is never a story arrow. Things that each supply what the other lacks make a Y, never a versus (becomes a "not when" of Versus).<br><b>Reject as grammar:</b> "more than 5 story arrows is retelling". It's advice on writing a good map, not a rule of the language; keep it in the model's instructions only.</td></tr>
+
+  <tr><td class="n">OPEN-4</td><td>Each letter's properties</td>
+  <td><b>Directed, never looping:</b> story, bus, fork, Y, steps. A loop is written only with a Return. <b>Undirected:</b> versus, correspondence, cross-link (no arrowheads). <b>Hang off one box, outside the chains:</b> description, aside. <b>How many:</b> as in the grammar table; a bus, fork or Y joins at least two.</td></tr>
+
+  <tr><td class="n">OPEN-5</td><td>"Not when" for every letter</td>
+  <td><b>Story:</b> the text's order, or a part of a whole. <b>Bus:</b> alternatives (fork), or steps in order (steps). <b>Y:</b> one thing merely listed after others; it must be a new thing they make. <b>Fork:</b> parts or kinds (bus). <b>Description:</b> its parts (bus), or a remark in passing (aside). <b>Aside:</b> what the thing is (description), or something already elsewhere on the map (cross-link). <b>Steps:</b> events that just happen in order (story). <b>Circle:</b> a whole line or span (the bracelet, not designed). <b>Axis:</b> order without times (story). <b>Return:</b> "relates to something earlier"; only when the content itself loops. <b>Correspondence:</b> opposition (versus). <b>Cross-link:</b> causes, part of, needed for.</td></tr>
+
+  <tr><td class="n">OPEN-6</td><td>Allowed transformations</td>
+  <td><b>Recolor:</b> yes, by theme. <b>Sizes:</b> only the three in the strokes table. <b>Rotation:</b> only where the deck draws it: the leading arrow down (into a bus's parts), the bended arrow mirrored (into asides). The story arrow always points down.</td></tr>
+
+  <tr><td class="n">OPEN-7</td><td>Where each letter leaves and enters a box</td>
+  <td><b>Story:</b> bottom center → top center. <b>Bus:</b> parent's bottom center → each part's top center. <b>Y:</b> from each source's inner lower corner → one leading arrow into the top center. <b>Fork:</b> under the text's center → each way's text. <b>Description:</b> parent's left, middle of its last line → each child's first line. <b>Aside:</b> the end of the source's line → each aside's first line. <b>Numeral:</b> level with the step's first line. <b>Versus:</b> facing sides. <b>Correspondence:</b> nearer sides. <b>Cross-link:</b> nearest edges, any side. <b>Return:</b> out of the bottom; in wherever it reaches. <b>A box more than one letter enters:</b> each keeps its own point; if two need the same point, that's OPEN-8.</td></tr>
+
+  <tr><td class="n">OPEN-8</td><td>A Y and a story arrow into one box</td>
+  <td>Ill-formed: the box is reached two ways at once. If what the story comes from is also one of what makes it, it joins the Y (ECOS: the collapse, the flux metric and the Taylor expansion together make the fix). Otherwise the writer keeps the one the source is about. The checker sends it back.</td></tr>
+
+  <tr><td class="n">OPEN-9</td><td>Story arrows between steps of one procedure</td>
+  <td>Ill-formed: the order is said twice. The steps stay and the arrows go. The checker sends it back.</td></tr>
+
+  <tr><td class="n">OPEN-10</td><td>A versus whose two are joined by arrows</td>
+  <td>Ill-formed: side by side and one above the other at once. The writer keeps the one the source is about. The checker sends it back (it does today; this ratifies it).</td></tr>
+
+  <tr><td class="n">OPEN-11, 12</td><td>A line meets another box</td>
+  <td>Never fixed by bending the line. It's the layout's job to place boxes so no line meets one (OPEN-13); a line that still would is OPEN-14.</td></tr>
+
+  <tr><td class="n">OPEN-13</td><td>How rows and columns are assigned</td>
+  <td><b>Rows:</b> by the directed letters, each box one row below the lowest thing that leads into it. <b>Within a row:</b> order chosen to make no crossings (place each box under the middle of what leads to it, then sweep down and up until nothing changes). <b>Kept together:</b> a versus pair side by side; descriptions and asides with their box. <b>Measured:</b> crossings and lines through boxes, both zero across the saved maps.</td></tr>
+
+  <tr><td class="n">OPEN-14</td><td>A spelling that can't be drawn as specified</td>
+  <td>First it goes back to the model once, saying which letter can't be drawn and why, as the checker does. If it still can't, that letter is said under the map in words, as today. Never a substitute form.</td></tr>
+
+  <tr><td class="n">OPEN-15</td><td>Check the map renderer against each deck page</td>
+  <td>Do it after OPEN-6, 7 and 13 are decided, letter by letter, with a test per letter that it's drawn as its plate here.</td></tr>
+
+  <tr><td class="n">OPEN-16</td><td>Which letters show at which scale</td>
+  <td><b>Far out (a collapsed card, a canvas from far):</b> the carrying letters and the boxes' names only. <b>Reading:</b> everything, descriptions and asides included. In between, to decide with OPEN-13.</td></tr>
+
+  <tr><td class="n">OPEN-17</td><td>Check the redrawn letters against the deck</td>
+  <td>Yours to look at. One thing I couldn't read: which of the bus's three widths is 2, 4.75 and 3.5.</td></tr>
+
+  <tr><td class="n">OPEN-18</td><td>The Axis</td>
+  <td>The brace from the whole over its timeline, arrows only across (drawn above).</td></tr>
+
+  <tr><td class="n">OPEN-20</td><td>A schema of the elements</td>
+  <td>Each letter an element; a spelling a document of them. ECOS, written that way:
+<pre class="xml">&lt;spelling&gt;
+  &lt;box id="old" name="ExOPSD reward extrapolation"/&gt;
+  &lt;box id="collapse" name="Exploration collapse"/&gt;
+  &lt;box id="flux" name="Entropy flux metric"/&gt;
+  &lt;box id="taylor" name="First-order Taylor expansion"/&gt;
+  &lt;box id="fix" name="ECOS calibration operator"/&gt;
+  &lt;story from="old" to="collapse"/&gt;
+  &lt;y to="fix"&gt;&lt;from ref="collapse"/&gt;&lt;from ref="flux"/&gt;&lt;from ref="taylor"/&gt;&lt;/y&gt;
+  &lt;aside of="fix"&gt;&lt;box id="cost" name="Calibration overhead"/&gt;&lt;/aside&gt;
+&lt;/spelling&gt;</pre>
+  The schema then says: a <span class="code">y</span> holds two or more <span class="code">from</span>; an <span class="code">aside</span> holds the boxes said beside it; references must name boxes that exist.</td></tr>
 </table></div>
 
 <h2>Changing the language</h2>
