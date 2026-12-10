@@ -1,0 +1,153 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "DreamLite2 System",
+   "says": "Compact DiT unifying generation and editing on mobile",
+   "at": {
+    "para": 3,
+    "page": 1
+   }
+  },
+  {
+   "id": "n2",
+   "name": "Hybrid DiT Backbone",
+   "says": "0.39B model mixing linear and full attention",
+   "at": {
+    "para": 3,
+    "page": 1
+   }
+  },
+  {
+   "id": "n3",
+   "name": "Linear Attention",
+   "says": "Kernel feature maps reuse key-value statistics",
+   "at": {
+    "para": 33,
+    "page": 4
+   }
+  },
+  {
+   "id": "n4",
+   "name": "Full Attention",
+   "says": "Standard attention for high-quality modeling",
+   "at": {
+    "para": 3,
+    "page": 1
+   }
+  },
+  {
+   "id": "n5",
+   "name": "Latent Downsampling",
+   "says": "Reduces VAE latent dimensions to decrease computation",
+   "at": {
+    "para": 3,
+    "page": 1
+   }
+  },
+  {
+   "id": "n6",
+   "name": "Progressive Omni Pretraining",
+   "says": "Curriculum establishing complementary capabilities",
+   "at": {
+    "para": 3,
+    "page": 1
+   }
+  },
+  {
+   "id": "n7",
+   "name": "Task-Specialized Post-Training",
+   "says": "Creates separate generation and editing experts",
+   "at": {
+    "para": 66,
+    "page": 7
+   }
+  },
+  {
+   "id": "n8",
+   "name": "Multi-Teacher On-Policy Distillation",
+   "says": "Consolidates experts into a unified student",
+   "at": {
+    "para": 84,
+    "page": 8
+   }
+  },
+  {
+   "id": "n9",
+   "name": "On-Policy Step Distillation",
+   "says": "Compresses 20-step model to 4 steps",
+   "at": {
+    "para": 92,
+    "page": 9
+   }
+  },
+  {
+   "id": "n10",
+   "name": "Distribution Matching Distillation",
+   "says": "Refines 4-step student output distribution",
+   "at": {
+    "para": 97,
+    "page": 9
+   }
+  },
+  {
+   "id": "n11",
+   "name": "On-Device Deployment",
+   "says": "Generates 1024px images in under 3 seconds",
+   "at": {
+    "para": 194,
+    "page": 16
+   }
+  }
+ ],
+ "letters": [
+  {
+   "letter": "bus",
+   "from": "n1",
+   "to": [
+    "n2",
+    "n5"
+   ]
+  },
+  {
+   "letter": "bus",
+   "from": "n2",
+   "to": [
+    "n3",
+    "n4"
+   ]
+  },
+  {
+   "letter": "steps",
+   "of": "n1",
+   "steps": [
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "n10"
+   ]
+  },
+  {
+   "letter": "story",
+   "from": "n6",
+   "to": "n7"
+  },
+  {
+   "letter": "story",
+   "from": "n7",
+   "to": "n8"
+  },
+  {
+   "letter": "story",
+   "from": "n9",
+   "to": "n10"
+  },
+  {
+   "letter": "story",
+   "from": "n10",
+   "to": "n11"
+  }
+ ],
+ "glance": "A sequential pipeline where a hybrid backbone is refined through pretraining, specialization, and distillation to achieve on-device speed."
+}

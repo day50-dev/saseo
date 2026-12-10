@@ -20,6 +20,9 @@ The reference is the VizShapes deck, *Reference Implementation and Qualification
 in this repository. Page numbers below are that deck's. Where the deck gives a measurement (an alignment, a
 padding, a bend), the deck wins over the code.
 
+The grammar these letters belong to (syntax, semantics, composition, layout, open issues) is the versioned
+specification, [LANGUAGE.md](LANGUAGE.md).
+
 ## The letters
 
 | # | Letter | Means | Status |

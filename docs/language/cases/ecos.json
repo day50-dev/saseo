@@ -1,0 +1,107 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "Exploration collapse phenomenon",
+   "says": "Abrupt entropy and length drop in ExOPSD training making sampling nearly deterministic.",
+   "at": {
+    "para": 6,
+    "page": 1
+   }
+  },
+  {
+   "id": "n2",
+   "name": "ExOPSD reward extrapolation",
+   "says": "OPSD extended with reward extrapolation amplifying teacher-student gaps, exhibiting early joint drop.",
+   "at": {
+    "para": 5,
+    "page": 1
+   }
+  },
+  {
+   "id": "n3",
+   "name": "Entropy flux metric",
+   "says": "First-order estimate of entropy change induced by a candidate training target.",
+   "at": {
+    "para": 15,
+    "page": 1
+   }
+  },
+  {
+   "id": "n4",
+   "name": "ECOS calibration operator",
+   "says": "Calibrates extrapolated targets using entropy flux against a teacher reference to mitigate instability.",
+   "at": {
+    "para": 2,
+    "page": 1
+   }
+  },
+  {
+   "id": "n5",
+   "name": "Calibration overhead",
+   "says": "Adds only 1.5% wall-clock time, requiring no extra rollouts or memory.",
+   "at": {
+    "para": 149,
+    "page": 7
+   }
+  },
+  {
+   "id": "n6",
+   "name": "First-order Taylor expansion",
+   "says": "Entropy change approximated by first-order Taylor expansion for the flux calculation.",
+   "at": {
+    "para": 174,
+    "page": 10
+   }
+  },
+  {
+   "id": "n7",
+   "name": "Stability across random seeds",
+   "says": "ECOS improves stability across random seeds compared with ExOPSD.",
+   "at": {
+    "para": 23,
+    "page": 2
+   }
+  }
+ ],
+ "letters": [
+  {
+   "letter": "story",
+   "from": "n2",
+   "to": "n1"
+  },
+  {
+   "letter": "story",
+   "from": "n1",
+   "to": "n4"
+  },
+  {
+   "letter": "y",
+   "from": [
+    "n3",
+    "n6"
+   ],
+   "to": "n4"
+  },
+  {
+   "letter": "versus",
+   "a": "n2",
+   "b": "n4"
+  },
+  {
+   "letter": "aside",
+   "of": "n4",
+   "by": [
+    "n5"
+   ]
+  },
+  {
+   "letter": "aside",
+   "of": "n4",
+   "by": [
+    "n7"
+   ]
+  }
+ ],
+ "glance": "A contrast between an unstable extrapolation method and a calibrated alternative, linked by the problem they address and the metric that enables the fix."
+}
