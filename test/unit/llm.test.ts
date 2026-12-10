@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
-import { chat, chatJson, chatStream, metered, tokensPerSecond } from "../../server/llm.ts";
+import { AT_ONCE, chat, chatJson, chatStream, metered, modelLoad, tokensPerSecond } from "../../server/llm.ts";
 
 const llm = await fakeLlm();
 const ep = { baseUrl: `${llm.url}/v1`, model: "fake-model", apiKey: "k", timeoutSeconds: 10, protocol: "openai" as const };
@@ -148,6 +148,30 @@ describe("talking to the model", () => {
 });
 
 // F-PROTOCOL: an endpoint set to Anthropic's protocol is spoken to with the Messages API.
+describe("F-LLM-AT-ONCE: the model is asked a limited number of things at once, across the server", () => {
+  test("past the limit, requests wait their turn, and all are answered", async () => {
+    let now = 0;
+    let most = 0;
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    llm.on(/wait your turn/, async () => {
+      most = Math.max(most, ++now);
+      await gate;
+      now--;
+      return "done";
+    }, AT_ONCE + 6);
+    const all = Array.from({ length: AT_ONCE + 6 }, () => chat(ep, [{ role: "user", content: "wait your turn" }]));
+    for (let i = 0; i < 100 && now < AT_ONCE; i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(now, AT_ONCE, "as many as the limit, at once");
+    assert.deepEqual(modelLoad(), { running: AT_ONCE, waiting: 6 });
+    open();
+    assert.deepEqual(await Promise.all(all), Array(AT_ONCE + 6).fill("done"));
+    assert.equal(most, AT_ONCE, "never more than the limit");
+    assert.deepEqual(modelLoad(), { running: 0, waiting: 0 });
+  });
+});
+
 describe("F-PROTOCOL: the Anthropic protocol", () => {
   const seen: { path: string; headers: Record<string, unknown>; body: any }[] = [];
   const server = createServer((req, res) => {

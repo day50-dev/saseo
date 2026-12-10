@@ -40,7 +40,7 @@ import { spellSource } from "./spelling.ts";
 import { mapOutline } from "./outline.ts";
 import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
-import { chatJson, decideYesNo, metered, stoppable, systemOneConfigured, tokensPerSecond } from "./llm.ts";
+import { chatJson, decideYesNo, metered, modelLoad, stoppable, systemOneConfigured, tokensPerSecond } from "./llm.ts";
 import { referenceHref, referencesSelected } from "../shared/paperrefs.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listEmbedModels, listModels, runSearch, testEmbed, testLlm, testSystemOne, testTts } from "./providers.ts";
@@ -56,7 +56,7 @@ const authHandler = auth;
 if (authHandler) app.on(["GET", "POST"], "/api/auth/*", (c) => authHandler.handler(c.req.raw));
 
 // How fast the model is streaming right now, all work together: a diagnostic on the desktop's corner.
-app.get("/api/llm/rate", (c) => c.json({ tps: tokensPerSecond() }));
+app.get("/api/llm/rate", (c) => c.json({ tps: tokensPerSecond(), ...modelLoad() }));
 
 app.get("/api/me", async (c) => {
   const user = await currentUser(c.req.raw);

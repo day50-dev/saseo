@@ -96,9 +96,34 @@ const pace_ = (t0: number, first: number, tokens: number, thought: number) => {
   return `${s.toFixed(0)} s: ${tokens} tokens (${thought} thinking) at ${rate.toFixed(1)}/s, ${first ? `first after ${((first - t0) / 1000).toFixed(0)} s` : "none arrived"}`;
 };
 
+/**
+ * How many requests the model is asked at once, across the whole server; the rest wait their turn. Without a
+ * cap, every canvas's work at once (a restart resumes it all) split the model's output so thin that each
+ * stream fell under MIN_TPS, was cancelled and asked again, and nothing finished.
+ */
+export const AT_ONCE = Number(process.env.LIBRARIAN_LLM_AT_ONCE) || 24;
+let running = 0;
+const waiting: (() => void)[] = [];
+async function turn(): Promise<() => void> {
+  if (running >= AT_ONCE) await new Promise<void>((r) => waiting.push(r));
+  else running++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  };
+}
+/** Requests running and waiting for their turn, for diagnostics. */
+export const modelLoad = () => ({ running, waiting: waiting.length });
+
 /** Runs one attempt with a watchdog: aborted as Slow past SLOW_MS, or when `rate()` says it's too slow. */
 async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number, thinking?: number) => void) => Promise<T>): Promise<T> {
   for (let n = 1; ; n++) {
+    // Waiting for a turn isn't counted against it: the clock starts when it's asked.
+    const free = await turn();
     const t0 = Date.now();
     let thought = 0;
     const watch = new AbortController();
@@ -133,6 +158,7 @@ async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number, 
     } finally {
       clearTimeout(cap);
       clearInterval(pace);
+      free();
     }
   }
 }
