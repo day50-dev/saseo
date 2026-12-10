@@ -71,6 +71,8 @@ user settles something new of this weight, add it here, in their terms, with the
    "It's classic MVC." The model isn't asked to draw boxes: it's asked for the markup, and the renderer is
    handed that markup ("here's your problem, render this on screen"). Putting it on screen is the renderer's
    problem, never sent back to the model. (2026-12-10)
+   XML is picked because models seem to be good at emitting it. "We should make sure this approach works"
+   before building on it. (2026-12-10)
 7c. **Separate narratives.** "This is a separation of concerns ... you can have both but those would be
    separate narratives." Within one narrative the same two things are joined one way only; the same things
    can be related differently in another (the horse led to the car; the horse versus the car). (2026-12-10)
