@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.12 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.13 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <ul class="principles">
@@ -207,7 +207,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <p class="section-note">The grammar doesn't yet say which letters may share a box, or how. These happen in real maps; each needs a decision.</p>
 <div class="tablewrap"><table>
   <tr><th></th><th>Collision</th><th>Maps of 42</th><th>Question</th></tr>
-  <tr><td class="n">OPEN-8</td><td>A Y and a story arrow into one box</td><td>9</td><td>Both want the top center. Allowed? Where does each enter?</td></tr>
+  <tr><td class="code">decided</td><td>A Y and a story arrow into one box</td><td>9</td><td>Say one thing: the story's source joins the Y, or it goes in another narrative (2026-12-10).</td></tr>
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-y-and-story.svg" alt="Before: a story arrow and a Y both into ECOS. After: collapse, flux metric and Taylor expansion in one Y into ECOS."></figure></td></tr>
   <tr><td class="code">decided</td><td>Story arrows between steps of one procedure</td><td>1</td><td>Ill-formed: the order is said twice. The steps stay, the arrows go (2026-12-10).</td></tr>
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-steps-and-story.svg" alt="Before: three numbered steps with story arrows between them. After: the numbered steps alone."></figure></td></tr>
@@ -217,7 +217,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 </table></div>
 
 <div class="case">
-  <figure><img src="shapes/meet-y-and-story.svg" alt="OPEN-8 before and after"><figcaption>OPEN-8: a Y and a story arrow into one box, and the proposal</figcaption></figure>
+  <figure><img src="shapes/meet-y-and-story.svg" alt="OPEN-8 before and after"><figcaption>Decided 2026-12-10: one thing said about ECOS, a single Y</figcaption></figure>
   <figure><img src="shapes/meet-steps-and-story.svg" alt="OPEN-9 before and after"><figcaption>Decided 2026-12-10: story arrows between steps are ill-formed; the steps alone</figcaption></figure>
   <figure><img src="shapes/meet-versus-and-chain.svg" alt="OPEN-10 before and after"><figcaption>Decided 2026-12-10: the same two things, related differently, in separate narratives</figcaption></figure>
 </div>
@@ -275,7 +275,8 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td>Correspondence</td><td class="code">correspond(pairs (n, n)⁺)</td><td>one structure mapped onto another</td><td>undirected; not opposed</td></tr>
   <tr><td>(hole)</td><td class="code">hole(between n*, says text)</td><td>a relation no letter says</td><td>said under the map, in words</td></tr>
 </table></div>
-<p style="margin-top:16px"><strong>Decided rules:</strong> a spelling may hold separate narratives. Within one, the same two things are joined one way only; across them, the same things may be related differently, each narrative drawn on its own (2026-12-10). How narratives are shown is <span class="open-mark">OPEN-21</span>.</p>
+<p style="margin-top:16px"><strong>Decided rules:</strong> say one thing. A drawing says one relationship about its things; there's a cognitive limit to how much people can take in from a graph of connections, "something like O(n<sup>1.2</sup>)", not known exactly (the user, 2026-12-10). A Y and a story arrow into one box are folded into the Y, or split into narratives.</p>
+<p style="margin-top:8px">A spelling may hold separate narratives. Within one, the same two things are joined one way only; across them, the same things may be related differently, each narrative drawn on its own (2026-12-10). How narratives are shown is <span class="open-mark">OPEN-21</span>.</p>
 <p style="margin-top:8px">No global uniqueness: the same thing may be a box in more than one narrative; nothing requires one box per thing across the whole (2026-12-10). Whether a thing is one box <em>within</em> a narrative is <span class="open-mark">OPEN-22</span>.</p>
 <p style="margin-top:8px">Story arrows between the steps of one procedure are ill-formed: the order is said twice; the steps stay and the arrows go (2026-12-10; not built).</p>
 <p style="margin-top:8px"><strong>Enforced today:</strong> every box a letter names exists; no letter joins a box to itself.</p>
@@ -306,10 +307,10 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <td><b>Recolor:</b> yes, by theme. <b>Sizes:</b> only the three in the strokes table. <b>Rotation:</b> only where the deck draws it: the leading arrow down (into a bus's parts), the bended arrow mirrored (into asides). The story arrow always points down.</td></tr>
 
   <tr><td class="n">OPEN-7</td><td>Where each letter leaves and enters a box</td>
-  <td><b>Story:</b> bottom center → top center. <b>Bus:</b> parent's bottom center → each part's top center. <b>Y:</b> from each source's inner lower corner → one leading arrow into the top center. <b>Fork:</b> under the text's center → each way's text. <b>Description:</b> parent's left, middle of its last line → each child's first line. <b>Aside:</b> the end of the source's line → each aside's first line. <b>Numeral:</b> level with the step's first line. <b>Versus:</b> facing sides. <b>Correspondence:</b> nearer sides. <b>Cross-link:</b> nearest edges, any side. <b>Return:</b> out of the bottom; in wherever it reaches. <b>A box more than one letter enters:</b> each keeps its own point; if two need the same point, that's OPEN-8.</td></tr>
+  <td><b>Story:</b> bottom center → top center. <b>Bus:</b> parent's bottom center → each part's top center. <b>Y:</b> from each source's inner lower corner → one leading arrow into the top center. <b>Fork:</b> under the text's center → each way's text. <b>Description:</b> parent's left, middle of its last line → each child's first line. <b>Aside:</b> the end of the source's line → each aside's first line. <b>Numeral:</b> level with the step's first line. <b>Versus:</b> facing sides. <b>Correspondence:</b> nearer sides. <b>Cross-link:</b> nearest edges, any side. <b>Return:</b> out of the bottom; in wherever it reaches. <b>A box more than one letter enters:</b> each keeps its own point; two letters into one box is decided: say one thing.</td></tr>
 
-  <tr><td class="n">OPEN-8</td><td>A Y and a story arrow into one box</td>
-  <td>Ill-formed: the box is reached two ways at once. If what the story comes from is also one of what makes it, it joins the Y (ECOS: the collapse, the flux metric and the Taylor expansion together make the fix). Otherwise the writer keeps the one the source is about. The checker sends it back.</td></tr>
+  <tr><td class="code">decided</td><td>A Y and a story arrow into one box (was OPEN-8)</td>
+  <td>"The point is we want to say one thing ... some relationship" (the user, 2026-12-10). So a box is reached one way. If what the story comes from is also one of what makes it, it joins the Y (ECOS: the collapse, the flux metric and the Taylor expansion together make the fix; Yeast joins Flour and Water). Otherwise it's another narrative. The checker sends it back. Not built.</td></tr>
 
   <tr><td class="code">decided</td><td>Story arrows between steps of one procedure (was OPEN-9)</td>
   <td>Ill-formed: the order is said twice. The steps stay and the arrows go. The checker sends it back. Taken by the user, 2026-12-10; not built.</td></tr>
@@ -383,6 +384,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.13</td><td>Say one thing: a cognitive limit on what a graph can carry; a Y and a story arrow into one box fold into the Y or split into narratives (was OPEN-8)</td></tr>
   <tr><td class="code">0.12</td><td>A Y's lines meeting a box: the box is moved, never the line bent (was OPEN-12)</td></tr>
   <tr><td class="code">0.11</td><td>A bus line meeting another box resolved by separate narratives (was OPEN-11)</td></tr>
   <tr><td class="code">0.10</td><td>No global uniqueness: the same thing may be a box in several narratives. Within one is OPEN-22</td></tr>

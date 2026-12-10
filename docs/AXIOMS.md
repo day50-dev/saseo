@@ -71,6 +71,10 @@ user settles something new of this weight, add it here, in their terms, with the
    can be related differently in another (the horse led to the car; the horse versus the car). (2026-12-10)
    No global uniqueness: the same thing may be a box in more than one narrative. "Maybe locally unique,
    maybe ... but globally? no." (2026-12-10)
+7d. **Say one thing.** "There's a cognitive limit to how much people can process in some connection or
+   relationship graph ... I don't know what it is but it's like O(n^1.2) or so ... the point is we want to say
+   one thing ... some relationship." A drawing says one relationship; more goes to another narrative.
+   (2026-12-10)
 8. **Shapes, not words.** Relations are shown by shape and position, never by words written on lines. The one
    exception is a Label, which names a connection ("Two ways", "5 steps"). (2026-12-06)
 9. **Shapes are free to use; documents aren't.** Shapes can't be copyrighted, which is why we build on them. The
