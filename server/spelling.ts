@@ -67,7 +67,7 @@ Return JSON only:
 /** About 150,000 characters (a long paper) is read whole; past that, the opening part. */
 const MAX_TEXT = 150_000;
 /** Bumped when the way a map is made changes enough that kept maps should be made again. */
-const FORMAT = 3;
+const FORMAT = 4;
 const DIR = path.join(DATA_DIR, "spellings");
 const keyOf = (text: string) => createHash("sha1").update(`${FORMAT}\n${text}`).digest("hex");
 
