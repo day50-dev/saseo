@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.7 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.8 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <ul class="principles">
@@ -209,7 +209,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><th></th><th>Collision</th><th>Maps of 42</th><th>Question</th></tr>
   <tr><td class="n">OPEN-8</td><td>A Y and a story arrow into one box</td><td>9</td><td>Both want the top center. Allowed? Where does each enter?</td></tr>
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-y-and-story.svg" alt="Before: a story arrow and a Y both into ECOS. After: collapse, flux metric and Taylor expansion in one Y into ECOS."></figure></td></tr>
-  <tr><td class="n">OPEN-9</td><td>Story arrows between steps of one procedure</td><td>1</td><td>The order is said twice. Ill-formed?</td></tr>
+  <tr><td class="code">decided</td><td>Story arrows between steps of one procedure</td><td>1</td><td>Ill-formed: the order is said twice. The steps stay, the arrows go (2026-12-10).</td></tr>
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-steps-and-story.svg" alt="Before: three numbered steps with story arrows between them. After: the numbered steps alone."></figure></td></tr>
   <tr><td class="n">OPEN-10</td><td>A versus whose two are joined by arrows</td><td>1</td><td>Side by side and one above the other at once. A contradiction?</td></tr>
   <tr><td class="n">OPEN-11</td><td>A bus or procedure line meets another box</td><td></td><td>Allowed, and drawn how?</td></tr>
@@ -218,7 +218,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 
 <div class="case">
   <figure><img src="shapes/meet-y-and-story.svg" alt="OPEN-8 before and after"><figcaption>OPEN-8: a Y and a story arrow into one box, and the proposal</figcaption></figure>
-  <figure><img src="shapes/meet-steps-and-story.svg" alt="OPEN-9 before and after"><figcaption>OPEN-9: story arrows between steps, and the proposal</figcaption></figure>
+  <figure><img src="shapes/meet-steps-and-story.svg" alt="OPEN-9 before and after"><figcaption>Decided 2026-12-10: story arrows between steps are ill-formed; the steps alone</figcaption></figure>
   <figure><img src="shapes/meet-versus-and-chain.svg" alt="OPEN-10 before and after"><figcaption>OPEN-10: a versus and a chain between the same two, and the proposal</figcaption></figure>
 </div>
 <p class="section-note" style="margin-top:12px">OPEN-11 and 12 (a line meets another box) are layout: see the proposals for OPEN-13.</p>
@@ -229,7 +229,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <figure><img src="language/figures/ecos.svg" alt="The ECOS map as drawn by today's renderer"><figcaption>Drawn today: still has the departures listed below</figcaption></figure>
 </div>
 <h3 style="margin-top:28px">DreamLite2</h3>
-<p class="section-note">OPEN-9, OPEN-11. Step 3's line runs through "Full Attention", then bends in at the side.</p>
+<p class="section-note">OPEN-11; the arrows between steps are ill-formed (decided). Step 3's line runs through "Full Attention", then bends in at the side.</p>
 <div class="case">
   <figure><img src="language/figures/dreamlite2-seen-2026-12-10.png" alt="Screenshot of the DreamLite2 map"><figcaption>As seen, 2026-12-10</figcaption></figure>
   <figure><img src="language/figures/dreamlite2.svg" alt="The DreamLite2 map as drawn by today's renderer"><figcaption>Drawn today</figcaption></figure>
@@ -274,7 +274,8 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td>Correspondence</td><td class="code">correspond(pairs (n, n)⁺)</td><td>one structure mapped onto another</td><td>undirected; not opposed</td></tr>
   <tr><td>(hole)</td><td class="code">hole(between n*, says text)</td><td>a relation no letter says</td><td>said under the map, in words</td></tr>
 </table></div>
-<p style="margin-top:16px"><strong>Enforced today:</strong> every box a letter names exists; no letter joins a box to itself.</p>
+<p style="margin-top:16px"><strong>Decided rules:</strong> story arrows between the steps of one procedure are ill-formed: the order is said twice; the steps stay and the arrows go (2026-12-10; not built).</p>
+<p style="margin-top:8px"><strong>Enforced today:</strong> every box a letter names exists; no letter joins a box to itself.</p>
 <p style="margin-top:8px"><strong>Told to the model today, never decided</strong> <span class="open-mark">OPEN-3</span>: every box is joined by some letter; a pair is joined by one letter only; two letters never say the same thing about the same boxes; a fork's ways join their end with a Y; the order of the text is never a story arrow; a chain of more than 5 story arrows is retelling; things that each supply what the other lacks make a Y, never a versus.</p>
 <p style="margin-top:8px"><strong>"Not when"</strong> for every letter, from real material <span class="open-mark">OPEN-5</span>. Written so far only for versus.</p>
 
@@ -307,8 +308,8 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="n">OPEN-8</td><td>A Y and a story arrow into one box</td>
   <td>Ill-formed: the box is reached two ways at once. If what the story comes from is also one of what makes it, it joins the Y (ECOS: the collapse, the flux metric and the Taylor expansion together make the fix). Otherwise the writer keeps the one the source is about. The checker sends it back.</td></tr>
 
-  <tr><td class="n">OPEN-9</td><td>Story arrows between steps of one procedure</td>
-  <td>Ill-formed: the order is said twice. The steps stay and the arrows go. The checker sends it back.</td></tr>
+  <tr><td class="code">decided</td><td>Story arrows between steps of one procedure (was OPEN-9)</td>
+  <td>Ill-formed: the order is said twice. The steps stay and the arrows go. The checker sends it back. Taken by the user, 2026-12-10; not built.</td></tr>
 
   <tr><td class="n">OPEN-10</td><td>A versus whose two are joined by arrows</td>
   <td>Ill-formed: side by side and one above the other at once. The writer keeps the one the source is about. The checker sends it back (it does today; this ratifies it).</td></tr>
@@ -371,6 +372,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.8</td><td>Story arrows between steps of one procedure ruled ill-formed (OPEN-9). The Y keeps its angle; the bathtub ruled out</td></tr>
   <tr><td class="code">0.7</td><td>The Return taken: a J hook out of the box's bottom, looping back up to what it returns to. No longer a hole</td></tr>
   <tr><td class="code">0.6</td><td>The Cross-link taken: "by the way, and also" across separate lines, its own element, a dashed curve with no arrowhead and no words. The deck's Axis ruled out; the Axis with a brace proposed</td></tr>
   <tr><td class="code">0.5</td><td>The specification is this page, in HTML; the Markdown draft retired</td></tr>
