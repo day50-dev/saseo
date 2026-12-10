@@ -75,6 +75,8 @@ user settles something new of this weight, add it here, in their terms, with the
    before building on it. (2026-12-10)
    Validation is code, free of AI: the markup is checked against the schema and the rules, and what fails is
    tossed back to the model to fix. (2026-12-10)
+   The XML is only the exchange: once valid, it becomes the boxes we keep today and is thrown away. "It's just
+   a dance to get valid diagrams." The model can still propose things back. (2026-12-10)
 7c. **Separate narratives.** "This is a separation of concerns ... you can have both but those would be
    separate narratives." Within one narrative the same two things are joined one way only; the same things
    can be related differently in another (the horse led to the car; the horse versus the car). (2026-12-10)
