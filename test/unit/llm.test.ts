@@ -95,12 +95,20 @@ describe("talking to the model", () => {
     });
     await new Promise<void>((r) => sse.listen(0, "127.0.0.1", r));
     const counts: number[] = [];
-    const out = await chatJson({ ...ep, baseUrl: `http://127.0.0.1:${(sse.address() as AddressInfo).port}` }, [{ role: "user", content: "json" }], (n) => counts.push(n));
-    sse.close();
+    const url = `http://127.0.0.1:${(sse.address() as AddressInfo).port}`;
+    const out = await chatJson({ ...ep, baseUrl: url }, [{ role: "user", content: "json" }], (n) => counts.push(n));
     assert.deepEqual(out, { a: 1 });
     assert.deepEqual(counts, [1, 2, 3, 4], "each piece counted, the thinking too");
     assert.equal(body.stream, true);
+    // With no schema, JSON mode: answer() with an object schema naming no keys can only be {} (measured 2026-12-10).
+    assert.equal(body.tool_choice, undefined, "no schema, no answer()");
+    assert.deepEqual(body.response_format, { type: "json_object" });
+    // With the answer's schema, its types are held while it's written, through answer().
+    const schema = { type: "object", properties: { a: { type: "integer" } }, required: ["a"] };
+    await chatJson({ ...ep, baseUrl: url }, [{ role: "user", content: "json" }], () => {}, schema);
+    sse.close();
     assert.deepEqual(body.tool_choice, { type: "function", function: { name: "answer" } }, "asked to answer by calling answer()");
+    assert.deepEqual((body.tools as { function: { parameters: unknown } }[])[0].function.parameters, schema, "with the answer's own schema");
   });
 
   test("an answer wrapped in a made-up key is unwrapped; a real one-field answer isn't", async () => {
@@ -122,11 +130,16 @@ describe("talking to the model", () => {
     assert.ok(tokensPerSecond() > before, "the answer's tokens raised the rate");
   });
 
-  test("an empty answer() is asked again, then asked for plainly", async () => {
+  test("an empty answer() is asked once in JSON mode, not the same way again", async () => {
     const n = llm.asked.length;
-    llm.on(/empty please/, (a) => (a.tool ? "{}" : '{"ok": 1}'), 3);
-    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "empty please" }]), { ok: 1 });
-    assert.deepEqual(llm.asked.slice(n).map((a) => Boolean(a.tool)), [true, true, false], "twice through answer(), then plain JSON");
+    llm.on(/empty please/, (a) => (a.tool ? "{}" : '{"ok": 1}'), 2);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "empty please" }], undefined, { type: "object", properties: { ok: { type: "integer" } } }), { ok: 1 });
+    assert.deepEqual(llm.asked.slice(n).map((a) => Boolean(a.tool)), [true, false], "through answer(), then JSON mode");
+  });
+
+  test("an answer written twice, or talked on after, is its first whole object", async () => {
+    llm.on(/twice please/, '{"notes": [1]}\n\nHmm, I output twice.\n\n{"notes": [1]}', 1);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "twice please" }]), { notes: [1] });
   });
 
   test("an answer given through answer() is the answer: talk beside it is left out", async () => {

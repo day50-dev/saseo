@@ -224,17 +224,20 @@ async function streamOnce(ep: Endpoint, messages: Message[], onText: (soFar: str
  * in a call, a model doesn't mix talk, its instructions or anything else in with it. An endpoint that
  * refuses tools is asked in JSON mode instead, and remembered.
  */
-const ANSWER_TOOL = {
+const answerTool = (schema: Record<string, unknown>) => ({
   type: "function",
   function: {
     name: "answer",
     description:
       "Give your whole answer here. The arguments ARE the JSON object the instructions describe: its keys at the top level, exactly as described, not wrapped in another key.",
-    parameters: { type: "object", additionalProperties: true },
+    parameters: schema,
   },
-};
-/** JSON asked for: true through answer() (else JSON mode), "plain" in JSON mode without the tool. */
-type Json = boolean | "plain";
+});
+/**
+ * JSON asked for: { schema } through answer() with the answer's own schema, its types (else JSON mode); true or
+ * "plain" in JSON mode.
+ */
+export type Json = boolean | "plain" | { schema: Record<string, unknown> };
 const noToolMode = new Set<string>();
 
 /**
@@ -266,7 +269,9 @@ export function destringified<T>(v: T): T {
 }
 
 async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: string, tokens: number, thinking?: number) => void, json: Json, watch: AbortSignal): Promise<string> {
-  const toolMode = json === true && !noToolMode.has(ep.baseUrl);
+  // Through answer() only with the answer's own schema: a forced call to an object schema that names no keys can
+  // only be {} on a server that holds it to its schema (every one, measured 2026-12-10). Without one, JSON mode.
+  const toolMode = typeof json === "object" && !noToolMode.has(ep.baseUrl);
   const jsonMode = Boolean(json) && !toolMode && !noJsonMode.has(ep.baseUrl);
   const res = await send(`${ep.baseUrl}/chat/completions`, {
     method: "POST",
@@ -279,7 +284,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       messages,
       temperature: 0.3,
       stream: true,
-      ...(toolMode ? { tools: [ANSWER_TOOL], tool_choice: { type: "function", function: { name: "answer" } } } : {}),
+      ...(toolMode ? { tools: [answerTool((json as { schema: Record<string, unknown> }).schema)], tool_choice: { type: "function", function: { name: "answer" } } } : {}),
       ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
     }),
   });
@@ -447,20 +452,16 @@ export function parseLenient<T>(text: string): T {
  * `onTokens`, when given, streams the first try and reports the tokens received as they come. So
  * does a call inside a card's job (`metered`), which the card shows.
  */
-export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: (tokens: number, soFar: string) => void): Promise<T> {
+export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: (tokens: number, soFar: string) => void, schema?: Record<string, unknown>): Promise<T> {
   const ask = (json: Json) =>
     onTokens || meter.getStore() ? chatStream(ep, messages, (t, n) => onTokens?.(n, t), json) : chat(ep, messages, undefined, json);
-  // A model sometimes calls answer() with nothing in it ({}, or several), after a long think: never a real
-  // answer. Asked again; empty again, asked for plain JSON instead.
-  const empty = (t: string) => /^\s*(\{\s*\}\s*)+$/.test(t);
-  let text = await ask(true);
+  // An empty object is never a real answer: asked once in JSON mode instead (the same way again rarely helps).
+  const empty = (t: string) => /^\s*(\{\s*\}\s*)*$/.test(t);
+  const how: Json = schema ? { schema } : true;
+  let text = await ask(how);
   if (empty(text)) {
-    console.warn("LLM: an empty answer(); asking again");
-    text = await ask(true);
-    if (empty(text)) {
-      console.warn("LLM: an empty answer() twice; asking for plain JSON");
-      text = await ask("plain");
-    }
+    console.warn("LLM: an empty answer; asking in JSON mode");
+    text = await ask("plain");
   }
   // A reply that won't parse gets one more try, told why (a long reply sometimes slips).
   for (let attempt = 0; ; attempt++) {
@@ -472,6 +473,12 @@ export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: 
       try {
         return unwrapped(parseLenient<T>(text.slice(start, end + 1)));
       } catch (err) {
+        // Written twice, or talked on after: the first whole object is the answer.
+        for (let b = text.indexOf("}", start); b > start && b < end; b = text.indexOf("}", b + 1)) {
+          try {
+            return unwrapped(parseLenient<T>(text.slice(start, b + 1)));
+          } catch {}
+        }
         problem = `It wasn't valid JSON: ${err instanceof Error ? err.message : err}.`;
         console.warn("malformed JSON from the LLM:", problem, "\n", text.slice(start, end + 1));
       }
@@ -481,7 +488,7 @@ export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: 
       ...messages,
       { role: "assistant", content: text },
       { role: "user", content: `That reply couldn't be used: ${problem} Give your answer to my request again, in exactly the JSON shape the instructions ask for, as one JSON object: double quotes, no comments, no trailing commas, plain numbers.` },
-    ], undefined, true);
+    ], undefined, how);
   }
 }
 

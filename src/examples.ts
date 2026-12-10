@@ -36,10 +36,10 @@ export const EXAMPLES: Example[] = [
     arxiv: { id: "0711.0189", pages: "1" },
   },
   {
-    key: "question",
-    kind: "A question",
-    title: "What is a Hamiltonian, and why is it the energy?",
-    input: "What is a Hamiltonian, and why is it the energy?",
+    key: "transformer",
+    kind: "Machine learning · a research paper",
+    title: "Attention Is All You Need (the Transformer)",
+    arxiv: { id: "1706.03762", pages: "1" },
   },
   // Not maths: a long, contested history, and a biological cycle of lipids, proteins and mechanics.
   {

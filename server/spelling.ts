@@ -89,7 +89,38 @@ type Carry = { carry?: { letter?: string; over?: string[]; why?: string }[]; mai
 /** The values of one key in JSON still being written: what's been finished of it so far. */
 export const valuesOf = (soFar: string, key: string) => [...soFar.matchAll(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`, "g"))].map((m) => m[1].replace(/\\(.)/g, "$1").trim()).filter(Boolean);
 
-const NOTES = (whole: string, part: string) => `You're taking notes on one part of a longer piece of writing, so that its overall shape can be drawn
+/** The kinds of relation a part's notes can state: the prompt and the answer's schema are both made from this. */
+const KINDS: Record<string, string> = {
+  "leads to": "causes, then, therefore",
+  "part of": "a part or kind of the other",
+  "together make": "",
+  alternatives: "separate ways to one end",
+  "set against": "opposed or contrasted, one versus the other: not just different, and never two things that work together",
+  is: "a definition",
+  "example of": "",
+  "in order": "steps of a procedure",
+};
+const STR = { type: "string" };
+/** The notes' types, held while the model writes them (server/llm.ts, answer()). */
+export const NOTES_SCHEMA = {
+  type: "object",
+  properties: {
+    notes: { type: "array", items: { type: "object", properties: { name: STR, says: STR, quote: STR, para: { type: "integer" } }, required: ["name", "says", "quote", "para"] } },
+    relations: { type: "array", items: { type: "object", properties: { from: STR, kind: { enum: Object.keys(KINDS) }, to: STR, quote: STR }, required: ["from", "kind", "to", "quote"] } },
+  },
+  required: ["notes", "relations"],
+};
+/** What carries a piece: a letter of the language (from the specification), over which of its main things. */
+const CARRY_SCHEMA = {
+  type: "object",
+  properties: {
+    carry: { type: "array", items: { type: "object", properties: { letter: { enum: language().letters.map((l) => l.letter) }, over: { type: "array", items: STR }, why: STR }, required: ["letter", "over", "why"] } },
+    main: { type: "array", items: { type: "object", properties: { name: STR, says: STR }, required: ["name", "says"] } },
+  },
+  required: ["carry", "main"],
+};
+
+export const NOTES = (whole: string, part: string) => `You're taking notes on one part of a longer piece of writing, so that its overall shape can be drawn
 later from the notes alone, without reading it again. The whole is "${whole}"; this part is "${part}".
 
 Note the things this part is about, at the size a reader would name them: a claim, a method, a component, a step, a
@@ -97,10 +128,8 @@ finding, an event, a person's role, a definition. Only the 3 to 6 that matter mo
 For each: "name" (2 to 6 words), "says" (what it says here, at most 15 plain words), "quote" (at most 10 words copied
 exactly from the text) and "para" (its paragraph number, from the [P] marks).
 Then at most 4 relations this part itself states between things, including things from elsewhere in the piece that
-it names. Each with "kind": "leads to" (causes, then, therefore) | "part of" (a part or kind of the other) |
-"together make" | "alternatives" (separate ways to one end) | "set against" (opposed or contrasted, one versus the
-other: not just different, and never two things that work together) | "is" (a definition) | "example of" |
-"in order" (steps of a procedure); and "quote": the words that state it, at most 10, copied exactly.
+it names. Each with "kind": ${Object.entries(KINDS).map(([k, why]) => `"${k}"${why ? ` (${why})` : ""}`).join(" | ")};
+and "quote": the words that state it, at most 10, copied exactly.
 Math is written in LaTeX between \\( and \\).
 Return JSON only:
 {"notes":[{"name":"...","says":"...","quote":"...","para":3}],"relations":[{"from":"name","kind":"leads to","to":"name","quote":"..."}]}`;
@@ -346,7 +375,7 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
         (await chatJson<{ notes?: unknown; relations?: unknown }>(llm, asked, (_n, soFar) => {
           p.parts[k].notes = valuesOf(soFar, "name").slice(0, 12);
           report();
-        }).then(
+        }, NOTES_SCHEMA).then(
           async (got) => {
             if (Array.isArray(got.notes) && got.notes.length) {
               await mkdir(path.dirname(keptAt), { recursive: true });
@@ -379,7 +408,7 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
     chatJson<Carry>(llm, [
       { role: "system", content: CARRY },
       { role: "user", content: sheet },
-    ]).catch(() => ({}) as Carry);
+    ], undefined, CARRY_SCHEMA).catch(() => ({}) as Carry);
   // One reading of the sheet: the model answers one request at a time, so a second costs minutes.
   const tries = [await askCarry()].filter((t) => t.carry?.length);
   const carried = (tries[0]?.carry ?? []).filter((c) => typeof c?.letter === "string").slice(0, 2);
