@@ -144,8 +144,8 @@ async function keep(text: string, map: ChunkMap): Promise<void> {
   await rename(`${file}.tmp`, file);
 }
 
-/** Four sections at a time: quicker, without crowding a shared model. */
-const AT_ONCE = 4;
+/** Two sections at a time: quicker, without crowding a shared model. */
+const AT_ONCE = 2;
 
 /** A paper's sections run small (2.1, 2.2…): neighbors are read together up to about this many characters. */
 const PAPER_SECTION = 6000;

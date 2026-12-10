@@ -3120,7 +3120,7 @@ export async function nameStatements(store: CanvasStore, cardId: string) {
 const drawing = new Map<string, Promise<unknown>>();
 
 /** How many of a page's sections are drawn at once. */
-const SECTIONS_AT_ONCE = 12;
+const SECTIONS_AT_ONCE = 6;
 
 /** Runs `job` on each item, at most `n` at a time. */
 async function inTurn<T>(items: readonly T[], n: number, job: (item: T) => Promise<void>) {
