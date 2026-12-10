@@ -2033,6 +2033,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* A map in the shape letters (SpellingView): boxes and said lines in HTML over the strokes. */
 .sp-body { padding: 4px 16px 16px; }
 .sp-glance { margin: 4px 0 10px; color: var(--muted); font-size: 13.5px; max-width: 760px; }
+.sp-purpose { margin: 2px 0 6px; font-size: 16px; font-weight: 600; max-width: 760px; }
 .sp-drawing { position: relative; }
 .sp-strokes { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .sp-line-stroke { fill: none; stroke: var(--sem-line); }

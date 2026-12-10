@@ -145,6 +145,8 @@ export function SpellingView({
 
   return (
     <div className="sp-body" ref={root} onMouseUp={onExplain ? onMouseUp : undefined}>
+      {/* What this narrative is for: one facet of the source, its own card. */}
+      {spelling.purpose && <h3 className="sp-purpose">{withMath(spelling.purpose)}</h3>}
       {spelling.glance && <p className="sp-glance">{withMath(spelling.glance)}</p>}
       <div className="sp-drawing" style={{ width: drawing.width, height: drawing.height }}>
         <svg className="sp-strokes" width={drawing.width} height={drawing.height} aria-hidden>
@@ -158,7 +160,7 @@ export function SpellingView({
             <polygon key={`s${i}`} points={s.points} className={s.story ? "sem-story" : "sp-head"} />
           ))}
           {drawing.marks.map((m, i) => (
-            <text key={`m${i}`} x={m.x} y={m.y} className="sp-mark" textAnchor="middle" style={{ fontSize: m.size }}>
+            <text key={`m${i}`} x={m.x} y={m.y} className="sp-mark" textAnchor="middle" style={{ fontSize: m.size, ...(m.plain ? { fontWeight: 400 } : {}) }}>
               {m.text}
             </text>
           ))}

@@ -1366,22 +1366,22 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
   test("notes part by part, then what carries it; the spelling is drawn with the letters, math as math; what has no shape yet is said", async () => {
     llm.on(/taking notes on one part/, { notes: [{ name: "What a crease pattern decides", says: "what it says", quote: "", para: 0 }], relations: [] });
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "fork", over: ["by hand", "by axioms"], why: "two ways to one shape" }], main: [{ name: "Crease patterns decide shapes", says: "Any flat shape has one" }] });
-    llm.on(/You'll spell a piece of writing in a small visual language/, {
-      nodes: [
-        { id: "n1", name: "What a crease pattern decides", says: "the shape, for any flat \\(n\\)-gon" },
-        { id: "n2", name: "Fold by hand", says: "crease by crease" },
-        { id: "n3", name: "Place folds by axioms", says: "the Huzita axioms" },
-        { id: "n4", name: "Any flat shape folds", says: "so a pattern exists" },
-        { id: "n5", name: "A crane", says: "from one square" },
-      ],
-      letters: [
-        { letter: "fork", from: "n1", to: ["n2", "n3"] },
-        { letter: "y", from: ["n2", "n3"], to: "n4" },
-        { letter: "aside", of: "n4", by: ["n5"] },
-        { letter: "return", from: "n4", to: "n1" },
-      ],
-      glance: "One question forks into two ways that meet at the theorem.",
-    });
+    llm.on(
+      /You'll spell a piece of writing in a small visual language/,
+      `<map><glance>One question forks into two ways that meet at the theorem.</glance>
+      <narrative purpose="Two ways to fold any flat shape">
+        <box id="n1" name="What a crease pattern decides">the shape, for any flat \\(n\\)-gon</box>
+        <box id="n2" name="Fold by hand">crease by crease</box>
+        <box id="n3" name="Place folds by axioms">the Huzita axioms</box>
+        <box id="n4" name="Any flat shape folds">so a pattern exists</box>
+        <box id="n5" name="A crane">from one square</box>
+        <fork from="n1" to="n2 n3"></fork><y from="n2 n3" to="n4"></y><aside of="n4" by="n5"></aside><return from="n4" to="n1"></return>
+      </narrative>
+      <narrative purpose="Where the axioms come from">
+        <box id="a" name="Huzita">listed six</box><box id="b" name="Hatori">added a seventh</box>
+        <story from="a" to="b"></story>
+      </narrative></map>`,
+    );
     const p = await open("/c/omap0001", 1600, 1000);
     // Map it is an icon button in the PDF's own bar, beside taking the page out; the bar's icons are a font.
     const mapBtn = p.locator(".doc-map");
@@ -1389,7 +1389,7 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     assert.equal(await p.locator(".doc-take i.bi").count(), 1);
     assert.equal(await mapBtn.locator("i.bi").evaluate((i) => getComputedStyle(i, "::before").fontFamily.includes("bootstrap-icons")), true);
     await mapBtn.click();
-    const map = p.locator(".outline-item.chunk-map");
+    const map = p.locator(".outline-item.chunk-map").first();
     await map.locator(".sp-node").nth(3).waitFor({ timeout: 20000 });
     assert.equal(await map.locator(".sp-node").count(), 4, "four boxes; the crane is said beside its theorem");
     assert.match((await map.locator(".sp-line").textContent())!, /A crane/);
@@ -1412,6 +1412,12 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     assert.match((await map.locator(".sp-glance").textContent())!, /forks into two ways/);
     const outline = (await state("omap0001")).find((i) => i.kind === "outline")!;
     assert.deepEqual((outline as { spelled?: { carry: string[] } }).spelled?.carry, ["fork"]);
+    // Each narrative is its own card, headed by its purpose: the second beside the first.
+    assert.match((await map.locator(".sp-purpose").textContent())!, /Two ways to fold any flat shape/);
+    const facet = (await state("omap0001")).find((i) => i.kind === "outline" && (i as { facetOf?: string }).facetOf === outline.id) as { x: number; spelled: { purpose: string } } | undefined;
+    assert.equal(facet?.spelled.purpose, "Where the axioms come from");
+    assert.ok(facet!.x > (outline as { x: number }).x, "beside the first");
+    await p.locator(".sp-purpose", { hasText: "Where the axioms come from" }).waitFor();
     await p.locator(".doc-map.on").waitFor();
     assert.equal(await p.locator(".doc-map").getAttribute("aria-label"), "Its map");
     assert.deepEqual(errorsOf(p), []);
@@ -2298,14 +2304,10 @@ describe("F-MAP-SHAPES-VIDEO: a video is mapped in the same shape letters", () =
   test("its map icon spells it from what was said, with the times, not the old fixed slots", async () => {
     llm.on(/taking notes on one part/, { notes: [{ name: "A thing it says", says: "what it says", quote: "", para: 0 }], relations: [] });
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["lights"], why: "one after another" }], main: [] });
-    llm.on(/You'll spell a piece of writing in a small visual language/, {
-      nodes: [
-        { id: "n1", name: "Three lights", says: "and how they throw their beams" },
-        { id: "n2", name: "Beam patterns", says: "come back later" },
-      ],
-      letters: [{ letter: "story", from: "n1", to: "n2" }],
-      glance: "A review that builds to beam patterns.",
-    });
+    llm.on(
+      /You'll spell a piece of writing in a small visual language/,
+      `<map><glance>A review that builds to beam patterns.</glance><narrative purpose="How the review builds"><box id="n1" name="Three lights">and how they throw their beams</box><box id="n2" name="Beam patterns">come back later</box><story from="n1" to="n2"></story></narrative></map>`,
+    );
     const p = await open("/c/vcal0001", 1600, 1000);
     try {
       await p.locator(".video-bar .video-map").click();
@@ -2314,8 +2316,8 @@ describe("F-MAP-SHAPES-VIDEO: a video is mapped in the same shape letters", () =
       assert.equal(await map.locator(".sem-story").count(), 1);
       const spelled = llm.asked.findLast((a) => /You'll spell a piece of writing/.test(a.system));
       assert.ok(spelled, "spelled, not mapped the old way");
-      const noted = llm.asked.find((a) => /taking notes on one part/.test(a.system));
-      assert.match(noted!.user, /\(0:00\) Today we look at three lights/, "read from what was said, each stretch with its time");
+      const noted = llm.asked.filter((a) => /taking notes on one part/.test(a.system));
+      assert.ok(noted.some((a) => /\(0:00\) Today we look at three lights/.test(a.user)), "read from what was said, each stretch with its time");
     } finally {
       await p.context().close();
     }
@@ -2326,18 +2328,15 @@ describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", 
   test("a page set against itself reads as two side by side with ⊣⊢ between; asked again, it's the same map", async () => {
     llm.on(/taking notes on one part/, { notes: [{ name: "A thing it says", says: "what it says", quote: "", para: 0 }], relations: [] });
     llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "versus", over: ["theory", "plastic"], why: "two sides" }], main: [] });
-    llm.on(/You'll spell a piece of writing in a small visual language/, {
-      nodes: [
-        { id: "n1", name: "Wind makes the gyre", says: "Ekman pumping turns the water" },
-        { id: "n2", name: "Plastic gathers in it", says: "in the middle, from ten countries" },
-        { id: "n3", name: "A garbage patch", says: "where the two meet" },
-      ],
-      letters: [
-        { letter: "versus", a: "n1", b: "n2" },
-        { letter: "story", from: "n2", to: "n3" },
-      ],
-      glance: "How a gyre forms, set against what it gathers.",
-    });
+    llm.on(
+      /You'll spell a piece of writing in a small visual language/,
+      `<map><glance>How a gyre forms, set against what it gathers.</glance><narrative purpose="The gyre and what it gathers">
+        <box id="n1" name="Wind makes the gyre">Ekman pumping turns the water</box>
+        <box id="n2" name="Plastic gathers in it">in the middle, from ten countries</box>
+        <box id="n3" name="A garbage patch">where the two meet</box>
+        <versus a="n1" b="n2"></versus><story from="n2" to="n3"></story>
+      </narrative></map>`,
+    );
     const p = await open("/c/chnk0001", 1600, 1000);
     // Map it is the map icon in the card's own bar, next to its color; nothing hangs under the card.
     const mapBtn = p.locator(".card-tools .card-map-btn").first();

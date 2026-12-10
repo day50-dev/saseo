@@ -11,7 +11,8 @@ import path from "node:path";
 import { cleanSpelling, type Spelling } from "../shared/spelling.ts";
 import { paragraphs } from "../shared/canvas.ts";
 import { sectionsOf } from "../shared/outline.ts";
-import { type CanvasStore, DATA_DIR, onResume } from "./canvas.ts";
+import { type CanvasStore, DATA_DIR, newId, onResume } from "./canvas.ts";
+import type { OutlineItem } from "../shared/canvas.ts";
 import type { Endpoint } from "./config.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson, chatStream, destringified, type Message } from "./llm.ts";
@@ -46,7 +47,8 @@ Its shape has already been found; build on it:
 ${carry}
 
 Nodes are what the writing is made of, at the size a reader would name them: an event, a claim, a step, a move, an idea.
-Not a sentence, not a section. Each holds what it actually says. Never a description of the text. 6 to 15 nodes.
+Not a sentence, not a section. Each holds what it actually says. Never a description of the text. Each narrative
+holds 3 to 8.
 Math is written in LaTeX between \\( and \\).
 
 ${LETTER_MEANINGS}
@@ -55,7 +57,7 @@ ${RULES}
 
 How to write it:
 - Start from the carrying letters above, over the main things; then add only the detail a lost reader needs.
-- The same thing named in several parts is one node.
+- The same thing named in several parts is one node within a narrative.
 - Each letter gets "because": words copied exactly from the notes' quotes that state it (at most 20), or for a shape
   seen across the whole (correspond, versus, y, bus), a few quoted words from each side it joins, separated by " / ".
 - Use only the kinds of letter this piece needs.
@@ -68,14 +70,14 @@ ${MARKUP_FORM}`;
 /** About 150,000 characters (a long paper) is read whole; past that, the opening part. */
 const MAX_TEXT = 150_000;
 /** Bumped when the way a map is made changes enough that kept maps should be made again. */
-const FORMAT = 4;
+const FORMAT = 5;
 const DIR = path.join(DATA_DIR, "spellings");
 const keyOf = (text: string) => createHash("sha1").update(`${FORMAT}\n${text}`).digest("hex");
 
-async function kept(text: string): Promise<Spelling | null> {
-  return readFile(path.join(DIR, `${keyOf(text)}.json`), "utf8").then((t) => JSON.parse(t) as Spelling, () => null);
+async function kept(text: string): Promise<Spelling[] | null> {
+  return readFile(path.join(DIR, `${keyOf(text)}.json`), "utf8").then((t) => JSON.parse(t) as Spelling[], () => null);
 }
-async function keep(text: string, s: Spelling): Promise<void> {
+async function keep(text: string, s: Spelling[]): Promise<void> {
   await mkdir(DIR, { recursive: true });
   const f = path.join(DIR, `${keyOf(text)}.json`);
   await writeFile(`${f}.tmp`, JSON.stringify(s));
@@ -256,7 +258,7 @@ export function drawingFaults(raw: unknown, text: string): string[] {
     const way = chain(a, b) ?? chain(b, a);
     if (way)
       faults.push(
-        `${said(a)} and ${said(b)} are set against each other, and arrows also lead from one to the other: ${way.map(said).join(" → ")}. Within one map the same two are related one way: keep the one the writing is about (the other is another narrative)`,
+        `${said(a)} and ${said(b)} are set against each other, and arrows also lead from one to the other: ${way.map(said).join(" → ")}. Within one narrative the same two are related one way: keep the one this narrative is about, and if the other matters too, give it its own narrative`,
       );
   }
   // Decided rules (docs/spec.html): the steps of one steps letter already say their order, so no story arrow
@@ -287,9 +289,9 @@ export function drawingFaults(raw: unknown, text: string): string[] {
     const y = ways.find((w) => w.letter === "a y");
     const story = ways.find((w) => w.letter === "a story arrow");
     if (ways.length === 2 && y && story && !y.from.includes(story.from[0]))
-      faults.push(`${said(to)} is reached two ways, by a y and by a story arrow from ${said(story.from[0])}: if ${said(story.from[0])} is also one of what makes it, put it in the y and drop the arrow; otherwise keep the one the writing is about`);
+      faults.push(`${said(to)} is reached two ways, by a y and by a story arrow from ${said(story.from[0])}: if ${said(story.from[0])} is also one of what makes it, put it in the y and drop the arrow; otherwise the arrow belongs in another narrative`);
     else
-      faults.push(`${said(to)} is reached ${ways.length} ways, by ${ways.map((w) => `${w.letter} from ${w.from.map(said).join(" and ")}`).join(", and ")}: a box is reached one way, so keep the one the writing is about and drop the others`);
+      faults.push(`${said(to)} is reached ${ways.length} ways, by ${ways.map((w) => `${w.letter} from ${w.from.map(said).join(" and ")}`).join(", and ")}: a box is reached one way, so keep the one this narrative is about; the others belong in other narratives, or nowhere`);
   }
   // Two boxes named alike: said here, so the model decides whether they're one thing.
   const alike = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).map((w) => w.replace(/s$/, "")).join(" ");
@@ -311,7 +313,7 @@ export function drawingFaults(raw: unknown, text: string): string[] {
 }
 
 /** Spells one text: read in parts into a notes sheet, its shape and drawing from the sheet, then checked and mended. */
-export async function spell(llm: Endpoint, title: string, text: string, onProgress: (p: SpellProgress) => Promise<void> = async () => {}): Promise<Spelling | null> {
+export async function spell(llm: Endpoint, title: string, text: string, onProgress: (p: SpellProgress) => Promise<void> = async () => {}): Promise<Spelling[] | null> {
   const paras = paragraphs(text.slice(0, MAX_TEXT));
   const cut = partsOf(paras, title);
   const p: SpellProgress = { done: 0, of: cut.length + 3, phase: "notes", parts: cut.map((c) => ({ title: c.title, done: false, notes: [] })) };
@@ -398,7 +400,8 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
   // to be fixed, twice at most, keeping the best. Once valid, the markup becomes the boxes and is thrown away.
   const problemsOf = (reply: string) => {
     const r = readMarkup(reply);
-    return { raw: r.raw, problems: [...r.problems, ...(r.raw ? drawingFaults(r.raw, text) : [])] };
+    const rules = (r.raw?.narratives ?? []).flatMap((n, k) => drawingFaults(n, text).map((f) => `in the narrative "${n.purpose || k + 1}": ${f}`));
+    return { raw: r.raw, problems: [...r.problems, ...rules] };
   };
   let reply = await chatStream(llm, messages, (soFar) => {
     p.drawing = [...soFar.matchAll(/<box[^>]*\bname="([^"]+)"/g)].map((m) => m[1]).slice(0, 20);
@@ -423,9 +426,13 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
   report(true);
   if (!raw) return null;
   void keepProposals(title, raw);
-  const out = cleanSpelling(raw, won);
-  if (out) placeNodes(out, raw, parts, paras);
-  return out;
+  // A card per narrative, each with its purpose; the glance, the whole piece's, goes on the first.
+  const out = raw.narratives.flatMap((n, k) => {
+    const s = cleanSpelling({ ...n, glance: k ? "" : raw.glance }, won);
+    if (s) placeNodes(s, n, parts, paras);
+    return s ? [s] : [];
+  });
+  return out.length ? out : null;
 }
 
 /** What the model proposed back about the language, kept for the user to read (data/proposals.jsonl). */
@@ -466,7 +473,7 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
   const fail = (why: string) => store.update(id, { outlineState: "failed", outlineError: why });
   try {
     const item = await store.findItem(id);
-    if (item?.kind !== "outline") return;
+    if (item?.kind !== "outline" || item.facetOf) return;
     const source = await store.findItem(item.sourceId);
     const pdf = source?.kind === "image" && source.doc ? await readPdf(source.doc) : null;
     // A video is read from what was said, each stretch with its time, so the map can place things in time.
@@ -476,7 +483,7 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     if (!text.trim()) return void (await fail("There's no text here to map."));
     const title = source?.kind === "image" ? (source.doc?.title ?? source.video?.title ?? source.name) : source?.kind === "card" ? (source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "")) : "";
     const already = await kept(text);
-    if (already) return void (await store.update(id, { spelled: already, outlineState: "done", outlineError: undefined, mapProgress: undefined }));
+    if (already) return void (await settle(store, item, already));
     const llm = (await loadConfig()).llm;
     // As it goes: each part's notes as they're written, the shape it was found to have, the boxes as they're
     // drawn, and the check, so a wait of minutes shows what's being learned about the piece.
@@ -490,15 +497,44 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     });
     if (!s) return void (await fail("Couldn't find its shape. Try again?"));
     // Bookmarks: a box's paragraph to its page in a PDF, or its moment in what was said.
-    for (const n of s.nodes) {
+    for (const n of s.flatMap((f) => f.nodes)) {
       if (!n.at) continue;
       if (pdf) n.at.page = pdf.pageOf[n.at.para] || pdf.pageOf.slice(0, n.at.para).filter(Boolean).at(-1) || 1;
       if (said) n.at.t = said[n.at.para]?.at;
     }
     await keep(text, s);
-    await store.update(id, { spelled: s, outlineState: "done", outlineError: undefined, mapProgress: undefined });
+    await settle(store, item, s);
   } catch (err) {
     await fail(err instanceof Error ? err.message : String(err));
+  }
+}
+
+/**
+ * A map's narratives on the canvas: the first on the map's own card, each other its own card beside it, a facet
+ * of the same source (docs/spec.html, "Narratives are facets").
+ */
+async function settle(store: CanvasStore, item: OutlineItem, facets: Spelling[]): Promise<void> {
+  await store.update(item.id, { spelled: facets[0], outlineState: "done", outlineError: undefined, mapProgress: undefined });
+  let x = item.x + Math.max(item.w, 420) + 80;
+  for (const f of facets.slice(1)) {
+    const card: OutlineItem = {
+      kind: "outline",
+      id: newId(),
+      sourceId: item.sourceId,
+      unit: item.unit,
+      span: item.span,
+      title: item.title,
+      facetOf: item.id,
+      x,
+      y: item.y,
+      w: item.w,
+      outlineState: "done",
+      spelled: f,
+      ...(item.author ? { author: item.author } : {}),
+      at: new Date().toISOString(),
+    };
+    await store.add(card);
+    x += Math.max(item.w, 420) + 80;
   }
 }
 

@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.19 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.20 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -227,7 +227,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <p class="section-note">OPEN-8, OPEN-10, OPEN-12. Left: what was on the canvas. Right: the same map drawn today.</p>
 <div class="case">
   <figure><img src="language/figures/ecos-seen-2026-12-09.png" alt="Screenshot of the ECOS map on a phone"><figcaption>As seen, 2026-12-09</figcaption></figure>
-  <figure><img src="language/figures/ecos.svg" alt="The ECOS map as drawn by today's renderer"><figcaption>Drawn today: still has the departures listed below</figcaption></figure>
+  <figure><img src="language/figures/ecos.svg" alt="The ECOS map as drawn by today's renderer"><figcaption>Drawn today (0.20)</figcaption></figure>
 </div>
 <h3 style="margin-top:28px">DreamLite2</h3>
 <p class="section-note">The arrows between steps are ill-formed, and the parts and the order are separate narratives (both decided). Step 3's line runs through "Full Attention", then bends in at the side.</p>
@@ -243,19 +243,15 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="n">OPEN-13</td><td>How rows and columns are assigned.</td></tr>
   <tr><td class="n">OPEN-14</td><td>What to do when a well-formed spelling can't be drawn as specified.</td></tr>
 </table></div>
-<p style="margin-top:16px"><strong>Measured:</strong> of the 42 saved maps as laid out today, 21 have lines that cross (63 pairs, up to 7 in one map), and in 7 a line runs through a box. Research says crossings hurt reading more than anything else in a layout. Measured by <span class="code">docs/language/crossings.ts</span>; any layout design must bring both to zero.</p>
+<p style="margin-top:16px"><strong>Built 2026-12-10, as OPEN-13 proposes:</strong> rows by the directed letters; within a row, each box under the middle of what leads to it, sweeping down and up, then moving boxes along their row while that leaves fewer crossings; a box in a line's way moved aside, never the line bent; a row a story arrow leads into keeps its first box straight under the arrow and steps the rest right (the story plate). <strong>Measured on the same 42 maps:</strong> crossing pairs 63 → 24, maps with a line through a box 7 → 1; letters said in words instead of drawn 7 → 37, nearly all a box reached two ways (a bus and a story arrow into one box), which the checker now sends back. <strong>Before:</strong> of the 42 saved maps as laid out then, 21 had lines that cross (63 pairs, up to 7 in one map), and in 7 a line ran through a box. Research says crossings hurt reading more than anything else in a layout. Measured by <span class="code">docs/language/crossings.ts</span>; any layout design must bring both to zero.</p>
 
 <h2>Where the code departs from this</h2>
 <div class="tablewrap"><table>
   <tr><th>What the renderer does</th><th>Since</th></tr>
-  <tr><td>A procedure or bus line with a box in its way bends in at the side, its numeral by the line; on the way it can run through another box</td><td>2026-12-08</td></tr>
-  <tr><td>Numerals at the box's corner, not level with the step's text; no "N steps" label</td><td>map renderer</td></tr>
-  <tr><td>A Y's lines detour round boxes at right angles; its stem moves off center beside another arrow</td><td>2026-12-09</td></tr>
-  <tr><td>A versus whose two are joined by arrows is said under the map, and the model is told to choose: a rule nobody decided</td><td>2026-12-09</td></tr>
-  <tr><td>The checker sends back a versus whose two are joined by arrows, telling the model to keep one; it should be split into narratives</td><td>2026-12-09</td></tr>
-  <tr><td>Arrows that would climb, and rungs that would cross a box, are said under the map</td><td>2026-12-09</td></tr>
+  <tr><td>A letter the layout can't draw as its plate (an arrow that would climb or has a box in its way, a rung across a box, a versus whose two aren't side by side) is said under the map in words. OPEN-14 proposes this; nothing goes back to the model for screen reasons</td><td>2026-12-09</td></tr>
+  <tr><td>A description or aside whose thing is also a box in the structure: a line from the box's side, down into that box's top</td><td>map renderer</td></tr>
   <tr><td>The chunk map draws the Cross-link with an arrowhead and the reason written on it</td><td>2026-12-05</td></tr>
-  <tr><td>Story arrows between boxes not straight above each other are drawn as curves, not the deck's bended arrow</td><td>map renderer</td></tr>
+  <tr><td>A box another letter leads into and that is a step too: its steps are stacked under it, any other line into a step is said in words; steps of a step are said in words</td><td>2026-12-10</td></tr>
 </table></div>
 
 <h2>Grammar</h2>
@@ -278,7 +274,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td>(hole)</td><td class="code">hole(between n*, says text)</td><td>a relation no letter says</td><td>said under the map, in words</td></tr>
 </table></div>
 <p style="margin-top:16px"><strong>Decided rules:</strong> say one thing. A drawing says one relationship about its things; there's a cognitive limit to how much people can take in from a graph of connections, "something like O(n<sup>1.2</sup>)", not known exactly (the user, 2026-12-10). A Y and a story arrow into one box are folded into the Y, or split into narratives.</p>
-<p style="margin-top:8px">A spelling may hold separate narratives. Within one, the same two things are joined one way only; across them, the same things may be related differently, each narrative drawn on its own (2026-12-10). How narratives are shown is <span class="open-mark">OPEN-21</span>.</p>
+<p style="margin-top:8px">A spelling may hold separate narratives. Within one, the same two things are joined one way only; across them, the same things may be related differently, each narrative drawn on its own (2026-12-10). Each narrative is its own card, headed by its purpose (built 2026-12-10). How a source is cut into them is the model's; how the cards are laid out together is <span class="open-mark">OPEN-21</span>.</p>
 <p style="margin-top:8px">No global uniqueness: the same thing may be a box in more than one narrative; nothing requires one box per thing across the whole (2026-12-10). Whether a thing is one box <em>within</em> a narrative is <span class="open-mark">OPEN-22</span>.</p>
 <p style="margin-top:8px">Story arrows between the steps of one procedure are ill-formed: the order is said twice; the steps stay and the arrows go (2026-12-10; not built).</p>
 <p style="margin-top:8px"><strong>Enforced today:</strong> every box a letter names exists; no letter joins a box to itself.</p>
@@ -305,8 +301,9 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h3 style="margin-top:16px">Rules</h3>
 <ul class="principles model">
   <li data-rule="decided">Say one thing. A drawing says one relationship about its things; there's a limit to how much people can take in from a graph of connections.</li>
-  <li data-rule="decided">Within one drawing, the same two things are joined one way only. A different relation between them belongs to another narrative; while a map is one drawing, keep the one the writing is about.</li>
-  <li data-rule="decided">A box is reached one way. If a story arrow and a y would both lead into one box, what the story comes from joins the y when it is also one of what makes it; otherwise keep the one the writing is about.</li>
+  <li data-rule="decided">Within one narrative, the same two things are joined one way only. A different relation between them belongs to another narrative.</li>
+  <li data-rule="decided">A box is reached one way. If a story arrow and a y would both lead into one box, what the story comes from joins the y when it is also one of what makes it; otherwise the arrow belongs to another narrative.</li>
+  <li data-rule="decided">A map is one or more narratives, each one facet of the piece and its own card, like a deck of flash cards. Each is named by its purpose and says one thing; its boxes are there for that purpose.</li>
   <li data-rule="decided">Never story arrows between the steps of one steps letter: the steps already say the order.</li>
   <li data-rule="decided">This language is experimental. Where a rule doesn't fit this writing, or a relation needs a letter that isn't here, propose it back.</li>
   <li data-rule="proposed">Every box is joined to the drawing by some letter; a box nothing joins doesn't belong in it.</li>
@@ -354,7 +351,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 
 <tr><td colspan="3"><figure class="meetfig"><img src="shapes/meet-versus-and-chain.svg" alt="Horse versus Car and Horse led to Car can't share one drawing; as two narratives, one has Horse above Car with a story arrow, the other Horse beside Car with the versus mark"></figure></td></tr>
   <tr><td class="n">OPEN-21</td><td>Narratives: how a spelling is split into them, and how they're shown (side by side, one at a time, as linked cards)</td>
-  <td><b>Direction (the user, 2026-12-10):</b> like a deck of flash cards. One card shows where Yugoslavia was on a map; the next, the date it dissolved; and so on: different facets of the idea, each card saying one thing. A narrative is a facet. <b>Each facet is its own card on the canvas</b> (the user, 2026-12-10). <b>Each has a purpose</b>, named: "Methods for normalizing values", and then the different methods and why they exist (the user, 2026-12-10). There can be several shape groups, but none without a purpose. To propose: how a source is cut into facets, and how its cards are laid out together. The XML form would give each its element, <span class="code">&lt;narrative&gt;</span>, holding its own boxes and letters.</td></tr>
+  <td><b>Direction (the user, 2026-12-10):</b> like a deck of flash cards. One card shows where Yugoslavia was on a map; the next, the date it dissolved; and so on: different facets of the idea, each card saying one thing. A narrative is a facet. <b>Each facet is its own card on the canvas</b> (the user, 2026-12-10). <b>Each has a purpose</b>, named: "Methods for normalizing values", and then the different methods and why they exist (the user, 2026-12-10). There can be several shape groups, but none without a purpose. To propose: how a source is cut into facets, and how its cards are laid out together. The XML form would give each its element, <span class="code">&lt;narrative&gt;</span>, holding its own boxes and letters. <b>Built 2026-12-10</b> ("do both"): the model writes <span class="code">&lt;narrative purpose="…"&gt;</span>, 3 to 8 boxes each, ids its own; each becomes a card, the first on the map's card and the rest beside it, headed by its purpose. Still to propose: how the cards are laid out together.</td></tr>
 
   <tr><td class="n">OPEN-23</td><td>Make sure markup-and-render works before building on it</td>
   <td>XML is picked because models seem to be good at emitting it (the user, 2026-12-10). Test: the same saved sources (ECOS, DreamLite2, Anchor-EP and a few more), their notes already kept, asked for the markup instead of JSON; count how often it's well-formed, valid against the schema, and passes the rules, against today's JSON; then render the valid ones with the renderer alone, nothing sent back for screen reasons. Read the maps side by side.</td></tr>
@@ -367,7 +364,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <td>"Well you can move that box" (the user, 2026-12-10). Example: Flour and Water make Dough (a Y); Sugar → Yeast → Dough (story arrows) puts Yeast in the middle row, in the Y's path. The layout moves Yeast aside; the Y's lines stay straight. Never a bent line.</td></tr>
 
   <tr><td class="n">OPEN-13</td><td>How rows and columns are assigned</td>
-  <td><b>Rows:</b> by the directed letters, each box one row below the lowest thing that leads into it. <b>Within a row:</b> order chosen to make no crossings (place each box under the middle of what leads to it, then sweep down and up until nothing changes). <b>Kept together:</b> a versus pair side by side; descriptions and asides with their box. <b>Measured:</b> crossings and lines through boxes, both zero across the saved maps.</td></tr>
+  <td><b>Rows:</b> by the directed letters, each box one row below the lowest thing that leads into it. <b>Within a row:</b> order chosen to make no crossings (place each box under the middle of what leads to it, then sweep down and up until nothing changes). <b>Kept together:</b> a versus pair side by side; descriptions and asides with their box. <b>Measured:</b> crossings and lines through boxes, both zero across the saved maps. <b>Built 2026-12-10</b> ("do both"), to check; not yet zero (see Layout).</td></tr>
 
   <tr><td class="n">OPEN-14</td><td>A spelling that can't be drawn as specified</td>
   <td>First it goes back to the model once, saying which letter can't be drawn and why, as the checker does. If it still can't, that letter is said under the map in words, as today. Never a substitute form.</td></tr>
@@ -422,6 +419,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.20</td><td>Built at the user's word ("do both", 2026-12-10), to check: narratives as <span class="code">&lt;narrative purpose&gt;</span>, each its own card headed by its purpose (OPEN-21); the renderer by the plates, its departures removed (steps as the Numeral plate, the bended story arrow, the Y from inner lower corners, no side entries or detours); rows and order as OPEN-13 proposes, a box in a line's way moved aside</td></tr>
   <tr><td class="code">0.19</td><td>The model writes maps as XML; code checks form and rules, sends failures back twice at most, and turns valid markup into boxes. "A box is reached one way" checked for any two kinds of letter</td></tr>
   <tr><td class="code">0.18</td><td>Classic MVC: the model writes markup, the renderer renders it. Validation is code, and failures go back to the model to fix. XML because models emit it well; test it first (OPEN-23)</td></tr>
   <tr><td class="code">0.17</td><td>Direction: markup and render, an actual XSLT with validation</td></tr>

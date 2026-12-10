@@ -20,7 +20,7 @@ for (const f of readdirSync(path.join(here, "cases")).filter((f) => f.endsWith("
   for (const p of d.paths) s += `<path d="${p.d}" fill="none" stroke="${p.grey ? "#999" : "#3b5b99"}" stroke-width="${p.w}"${p.dot ? ' stroke-dasharray="2 5"' : ""}/>`;
   for (const r of d.rings) s += `<circle cx="${r.x}" cy="${r.y}" r="4.5" fill="#fff" stroke="#3b5b99"/>`;
   for (const p of d.shapes) s += `<polygon points="${p.points}" fill="${p.story ? "#4a7bd0" : "#3b5b99"}"/>`;
-  for (const m of d.marks) s += `<text x="${m.x}" y="${m.y}" font-size="${m.size}" font-weight="bold" fill="#3b5b99">${esc(m.text)}</text>`;
+  for (const m of d.marks) s += `<text x="${m.x}" y="${m.y}" font-size="${m.size}" font-weight="${m.plain ? "normal" : "bold"}" fill="#3b5b99">${esc(m.text)}</text>`;
   for (const n of d.nodes) s += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" fill="#f4f5f7" stroke="#888"/><text x="${n.x + 10}" y="${n.y + 24}" font-size="13" font-weight="bold" fill="#222">${esc(String(nm.get(n.id)))}</text>`;
   d.notDrawn.forEach((t, i) => (s += `<text x="${x0 + 20}" y="${d.height + 30 + 30 * i}" font-size="14" fill="#555">${esc(t)}</text>`));
   writeFileSync(path.join(here, "figures", f.replace(/\.json$/, ".svg")), s + "</svg>\n");

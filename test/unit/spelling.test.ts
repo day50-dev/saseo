@@ -120,7 +120,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
         carry: [{ letter: "story", over: ["Wind", "Current"], why: "Wind leads to the current." }],
         main: [{ name: "Wind stress", says: "drives it" }],
       });
-      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><glance>Wind makes a current.</glance><box id="a" name="Wind stress">x</box><box id="b" name="Slow current">x</box><story from="a" to="b">turns into a slow current</story></map>`);
+      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><glance>Wind makes a current.</glance><narrative purpose="How wind makes a current"><box id="a" name="Wind stress">x</box><box id="b" name="Slow current">x</box><story from="a" to="b">turns into a slow current</story></narrative></map>`);
       const seen: { phase: string; done: number; of: number; notes: string[][]; agreed?: string[]; drawing?: string[] }[] = [];
       const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Gyres", text, async (p) => {
         seen.push({ phase: p.phase, done: p.done, of: p.of, notes: p.parts.map((x) => x.notes), agreed: p.agreed, drawing: p.drawing });
@@ -151,7 +151,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
       const first = asked();
       llm.on(/taking notes on one part/, { notes: [{ name: "Breeze stress", says: "drives it", quote: "Breeze drives the water", para: 1 }], relations: [] });
       llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["Breeze"], why: "It drives it." }], main: [] });
-      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><glance>x</glance><box id="a" name="Breeze stress">x</box><box id="b" name="Slow current">x</box><story from="a" to="b">turns into a slow current</story></map>`);
+      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><glance>x</glance><narrative purpose="How wind makes a current"><box id="a" name="Breeze stress">x</box><box id="b" name="Slow current">x</box><story from="a" to="b">turns into a slow current</story></narrative></map>`);
       assert.ok(await spell(ep, "Gyres", other), "drawn on the second try");
       assert.equal(asked() - first, 2, "both parts asked again");
     } finally {
@@ -237,10 +237,10 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
     try {
       llm.on(/taking notes on one part/, { notes: [{ name: "Wind", says: "drives it", quote: "Wind drives the water", para: 1 }], relations: [] });
       llm.on(/Which one or two of these letters carry this piece/, { carry: [{ letter: "story", over: ["a", "b"], why: "w" }], main: [] });
-      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><box id="a" name="Wind">x</box><box id="b" name="Current">x</box><box id="c" name="Loose">x</box><story from="a" to="b">turns into a slow current</story></map>`);
-      llm.on(/Checking this map found/, `<map><box id="a" name="Wind">x</box><box id="b" name="Current">x</box><story from="a" to="b">turns into a slow current</story></map>`);
+      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><narrative purpose="How wind makes a current"><box id="a" name="Wind">x</box><box id="b" name="Current">x</box><box id="c" name="Loose">x</box><story from="a" to="b">turns into a slow current</story></narrative></map>`);
+      llm.on(/Checking this map found/, `<map><narrative purpose="How wind makes a current"><box id="a" name="Wind">x</box><box id="b" name="Current">x</box><story from="a" to="b">turns into a slow current</story></narrative></map>`);
       const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Gyres", text);
-      assert.deepEqual(s?.nodes.map((x) => x.id), ["a", "b"], "the loose box mended away");
+      assert.deepEqual(s?.[0].nodes.map((x) => x.id), ["a", "b"], "the loose box mended away");
     } finally {
       await llm.close();
     }
@@ -289,8 +289,9 @@ describe("F-MAP-SHAPES: layout, continued", () => {
     const d = layoutSpelling(s, () => 80, () => 20);
     const at = new Map(d.nodes.map((x) => [x.id, x]));
     assert.ok(at.get("a")!.y < at.get("b")!.y && at.get("b")!.y < at.get("c")!.y && at.get("c")!.y < at.get("d")!.y, "in the order the spelling starts it");
-    assert.equal(d.notDrawn.length, 2, JSON.stringify(d.notDrawn));
+    assert.equal(d.notDrawn.length, 3, JSON.stringify(d.notDrawn));
     assert.ok(d.notDrawn.some((t) => /leads back.*“b” to “a”/.test(t)));
+    assert.ok(d.notDrawn.some((t) => /one of what makes it, with a box in the way: “a” and “d”/.test(t)), "never bent round the boxes between");
     assert.ok(d.notDrawn.some((t) => /leads back.*“d” to “c”/.test(t)));
     // Every line that's drawn goes down the page.
     for (const p of d.paths) {
@@ -298,13 +299,12 @@ describe("F-MAP-SHAPES: layout, continued", () => {
       if (m && /[CL]/.test(p.d)) assert.ok(+m[3] >= +m[2], `climbs: ${p.d}`);
     }
   });
-  test("a versus the arrows also join: the chain keeps its rows and is drawn, the versus is said; a y comes in beside the story arrow, not down its stem", () => {
+  test("a versus the arrows also join: the chain keeps its rows and is drawn, the versus is said", () => {
     const s: Spelling = {
-      nodes: ["collapse", "old", "flux", "fix", "taylor"].map((id) => ({ id, name: id, says: "" })),
+      nodes: ["collapse", "old", "fix"].map((id) => ({ id, name: id, says: "" })),
       letters: [
         { letter: "story", from: "old", to: "collapse" },
         { letter: "story", from: "collapse", to: "fix" },
-        { letter: "y", from: ["flux", "taylor"], to: "fix" },
         { letter: "versus", a: "old", b: "fix" },
       ],
       glance: "",
@@ -314,36 +314,52 @@ describe("F-MAP-SHAPES: layout, continued", () => {
     const at = new Map(d.nodes.map((x) => [x.id, x]));
     assert.ok(at.get("old")!.y < at.get("collapse")!.y && at.get("collapse")!.y < at.get("fix")!.y);
     assert.deepEqual(d.notDrawn, ["set against each other: “old” and “fix”"]);
-    const fix = at.get("fix")!;
-    const stems = d.paths.filter((p) => new RegExp(`V\\s*${fix.y - 9}$`).test(p.d.trim()));
-    assert.equal(stems.length, 1);
-    assert.ok(Math.abs(+/^M\s*(-?[\d.]+)/.exec(stems[0].d)![1] - (fix.x + fix.w / 2)) > 30, "beside the middle");
   });
-  test("a y whose straight line would run through a box goes round it", () => {
+  // Lines a test reads off a drawing, each a run of points (M, L, H, V; a Q's end).
+  const runs = (d: { paths: { d: string }[] }) =>
+    d.paths.map((p) => {
+      const t = p.d.match(/[MLHVQ]|-?[\d.]+/g)!;
+      const pts: { x: number; y: number }[] = [];
+      let x = 0, y = 0, cmd = "";
+      for (let i = 0; i < t.length; ) {
+        if (/[A-Z]/.test(t[i])) cmd = t[i++];
+        if (cmd === "M" || cmd === "L") (x = +t[i++]), (y = +t[i++]);
+        else if (cmd === "H") x = +t[i++];
+        else if (cmd === "V") y = +t[i++];
+        else if (cmd === "Q") (i += 2), (x = +t[i++]), (y = +t[i++]);
+        pts.push({ x, y });
+      }
+      return pts;
+    });
+  const through = (d: Parameters<typeof runs>[0], b: { x: number; y: number; w: number; h: number }) =>
+    runs(d).some((pts) => pts.some((p, i) => i && [...Array(41).keys()].some((k) => {
+      const x = pts[i - 1].x + ((p.x - pts[i - 1].x) * k) / 40;
+      const y = pts[i - 1].y + ((p.y - pts[i - 1].y) * k) / 40;
+      return x > b.x + 2 && x < b.x + b.w - 2 && y > b.y + 2 && y < b.y + b.h - 2;
+    })));
+  test("a box in a y's way is moved aside, the y's lines stay straight (Flour, Water, Yeast: decided 2026-12-10)", () => {
     const s: Spelling = {
-      nodes: ["left", "top", "right", "middle", "made"].map((id) => ({ id, name: id, says: "" })),
+      nodes: ["flour", "water", "sugar", "yeast", "dough"].map((id) => ({ id, name: id, says: "" })),
       letters: [
-        { letter: "story", from: "top", to: "middle" },
-        { letter: "story", from: "middle", to: "made" },
-        { letter: "y", from: ["left", "right", "top"], to: "made" },
+        { letter: "y", from: ["flour", "water"], to: "dough" },
+        { letter: "story", from: "sugar", to: "yeast" },
+        { letter: "story", from: "yeast", to: "dough" },
       ],
       glance: "",
       carry: [],
     };
     const d = layoutSpelling(s, () => 80, () => 20);
-    const m = d.nodes.find((x) => x.id === "middle")!;
     assert.deepEqual(d.notDrawn, []);
-    for (const p of d.paths) {
-      const pts = [...p.d.matchAll(/[ML]\s*(-?[\d.]+)\s+(-?[\d.]+)/g)].map((x) => ({ x: +x[1], y: +x[2] }));
-      for (let i = 1; i < pts.length; i++)
-        for (let k = 0; k <= 40; k++) {
-          const x = pts[i - 1].x + ((pts[i].x - pts[i - 1].x) * k) / 40;
-          const y = pts[i - 1].y + ((pts[i].y - pts[i - 1].y) * k) / 40;
-          assert.ok(!(x > m.x && x < m.x + m.w && y > m.y && y < m.y + m.h), `through the middle box: ${p.d}`);
-        }
-    }
+    for (const b of d.nodes) assert.ok(!through(d, b), `a line runs through ${b.id}`);
+    // The y's lines are single straight strokes, never round a box.
+    const dough = d.nodes.find((x) => x.id === "dough")!;
+    const meet = { x: dough.x + dough.w / 2, y: dough.y - 34 };
+    const ys = d.paths.filter((p) => new RegExp(`^M\\s*[\\d.]+\\s+[\\d.]+\\s*L\\s*${meet.x}\\s+${meet.y}$`).test(p.d.trim()));
+    assert.equal(ys.length, 2, "one straight line from each source");
+    // Yeast came in by the bended arrow: into dough's side, traveling right.
+    assert.ok(d.paths.some((p) => new RegExp(`H\\s*${dough.x - 9}$`).test(p.d.trim())));
   });
-  test("a bus branch with a box in its way (a story put it lower) runs down beside the column, not under the story arrow", () => {
+  test("a bus part with a box in its way is said in words, never bent round it", () => {
     const s: Spelling = {
       nodes: ["n2", "n3", "n4"].map((id) => ({ id, name: id, says: "" })),
       letters: [
@@ -354,15 +370,31 @@ describe("F-MAP-SHAPES: layout, continued", () => {
       carry: [],
     };
     const d = layoutSpelling(s, () => 80, () => 20);
+    for (const b of d.nodes) assert.ok(!through(d, b), `a line runs through ${b.id}`);
+    assert.deepEqual(d.notDrawn, ["a part of it, with a box in the way: “n2” and “n4”"]);
+  });
+  test("steps are drawn as the Numeral plate: a label, the angular bend, a numeral level with each step", () => {
+    const s: Spelling = {
+      nodes: ["do", "a", "b", "c", "done"].map((id) => ({ id, name: id, says: "" })),
+      letters: [
+        { letter: "steps", of: "do", steps: ["a", "b", "c"] },
+        { letter: "story", from: "c", to: "done" },
+      ],
+      glance: "",
+      carry: [],
+    };
+    const d = layoutSpelling(s, () => 80, () => 20);
     const at = new Map(d.nodes.map((x) => [x.id, x]));
-    const n3 = at.get("n3")!;
-    const n4 = at.get("n4")!;
-    assert.ok(n4.y > n3.y + n3.h, "the story puts n4 under n3");
-    const mid = n3.x + n3.w / 2;
-    // No line runs straight down the middle from above n3 to n4's top (that was the double arrow).
-    const through = d.paths.filter((p) => { const m = /^M\s*(-?[\d.]+)\s+(-?[\d.]+)\s*V\s*(-?[\d.]+)$/.exec(p.d.trim()); return m && Math.abs(+m[1] - mid) < 2 && +m[2] < n3.y && +m[3] > n3.y + n3.h; });
-    assert.equal(through.length, 0);
-    // The branch comes in at n4's left side.
-    assert.ok(d.paths.some((p) => new RegExp(`H\\s*${n4.x - 9}$`).test(p.d.trim())), "in at the side");
+    assert.deepEqual(d.notDrawn, []);
+    assert.ok(d.marks.some((m) => m.text === "3 steps" && m.plain), "the label");
+    for (const [i, id] of ["a", "b", "c"].entries()) {
+      const b = at.get(id)!;
+      assert.equal(b.x, at.get("a")!.x, "one column");
+      const n = d.marks.find((m) => m.text === String(i + 1))!;
+      assert.ok(n.x < b.x && Math.abs(n.y - (b.y + 24)) < 6, `numeral ${i + 1} level with its step`);
+    }
+    assert.ok(at.get("a")!.y > at.get("do")!.y + 80 && at.get("b")!.y > at.get("a")!.y && at.get("c")!.y > at.get("b")!.y, "stacked in order under it");
+    assert.ok(at.get("done")!.y > at.get("c")!.y + 80, "what the last step leads to is below the stack");
+    for (const b of d.nodes) assert.ok(!through(d, b), `a line runs through ${b.id}`);
   });
 });

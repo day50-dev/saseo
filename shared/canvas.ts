@@ -985,6 +985,8 @@ export interface OutlineItem extends ItemState {
   /** The passages it covers ([from, to)), and where they start and end as pages or seconds; `to` is -1 until a whole source's length is known. */
   span: { from: number; to: number; atFrom: number; atTo?: number };
   under?: { outlineId: string; key: string };
+  /** Another narrative of the map with this id: a facet of the same source, its own card (docs/spec.html). */
+  facetOf?: string;
   title: string;
   x: number;
   y: number;
