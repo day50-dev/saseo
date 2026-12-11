@@ -99,6 +99,7 @@ before(async () => {
         explained("rcard", "Folding by the numbers", 700, 0, { origin: { kind: "page", url: "https://example.org/folding.pdf", title: "Folding by the numbers", site: "PDF, 3 pages", doc: "rdoc" } }),
       ],
     },
+    { id: "snap0001", name: "Snapping", items: [explained("sn1", "Lined up", 37, 51)] },
     {
       id: "mout0001",
       name: "Many papers",
@@ -3939,6 +3940,28 @@ describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
       const region = await until(async () => (await state("pexp0001")).find((i) => i.kind === "region") as RegionItem | undefined, 15000, "the box around the words");
       assert.equal(region.imageId, page.id, "on the page taken out");
       assert.ok(region.rect.y / page.naturalH < 0.3, `near the top, where the words are (${JSON.stringify(region.rect)})`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-SNAP: snap to grid, from Arrange", () => {
+  test("on, a dragged card lands with its corner on the grid, and the dots become the grid", async () => {
+    const p = await open("/c/snap0001", 1400, 900);
+    try {
+      await p.locator(cardSel("sn1")).waitFor();
+      await p.getByRole("button", { name: "Arrange" }).click();
+      await p.getByRole("menuitemcheckbox", { name: "Snap to grid" }).click();
+      const head = (await p.locator(`${cardSel("sn1")} > .card-head`).boundingBox())!;
+      await p.mouse.move(head.x + 200, head.y + 10);
+      await p.mouse.down();
+      await p.mouse.move(head.x + 293, head.y + 87, { steps: 6 });
+      await p.mouse.up();
+      const moved = await until(async () => (await state("snap0001")).find((i) => i.id === "sn1" && (i as CardItem).x !== 37) as CardItem | undefined, 5000, "moved");
+      assert.equal(moved.x % 24, 0, `x on the grid: ${moved.x}`);
+      assert.equal(moved.y % 24, 0, `y on the grid: ${moved.y}`);
+      assert.match((await p.locator(".stage").getAttribute("style")) ?? "", /background-size/, "the dots follow the canvas");
     } finally {
       await p.context().close();
     }

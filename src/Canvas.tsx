@@ -61,6 +61,8 @@ const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s
 const FAR_OUT = 0.4;
 const NO_LIT: Record<string, string[]> = {}; // below this zoom a card's words are too small to read: a hover box offers Move or Select text
 const MAX_IMAGE_WIDTH = 900;
+/** The snapping grid, in canvas units: the dots' spacing at 100%. */
+const GRID = 24;
 
 /** Where a canvas opens: full size on a desk, zoomed so a card fits across on a phone. */
 function defaultView(): View {
@@ -211,6 +213,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [link, setLink] = useState<{ from: string; side: Side; start: { x: number; y: number }; end: { x: number; y: number } } | null>(null);
   // A connection just dropped on another card: what to ask about the two, chosen from a menu there.
   const [relAsk, setRelAsk] = useState<{ a: string; b: string; x: number; y: number; left: number; top: number; line: { start: { x: number; y: number }; end: { x: number; y: number } } } | null>(null);
+  // Snap to grid: things dragged land on the canvas's dots, which then follow the canvas (per browser).
+  const [snap, setSnap] = useState(() => {
+    try {
+      return localStorage.getItem("librarian.snap") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [drag, setDrag] = useState<{
     ids: string[];
     start: { x: number; y: number };
@@ -1839,6 +1849,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (drag.upDown) {
         dx = 0;
         dy = Math.max(drag.upDown.minDy, dy);
+      } else if (snap) {
+        // Snapped: what's dragged lands with its corner on the grid; the rest of what moves with it keeps its place.
+        const lead = drag.orig[drag.ids[0]];
+        if (lead) (dx = Math.round((lead.x + dx) / GRID) * GRID - lead.x), (dy = Math.round((lead.y + dy) / GRID) * GRID - lead.y);
       }
       setDrag({ ...drag, dx, dy });
     } else if (draft) {
@@ -3114,6 +3128,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <i className="bi bi-box-arrow-up-right" aria-hidden />
                   <span>Move to a new canvas</span>
                 </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={snap}
+                  className="tb-item snap-grid"
+                  title="What you drag lands on the dots, so things line up"
+                  onClick={() => {
+                    setSnap(!snap);
+                    try {
+                      localStorage.setItem("librarian.snap", snap ? "0" : "1");
+                    } catch {}
+                  }}
+                >
+                  <i className={`bi ${snap ? "bi-check-square" : "bi-square"}`} aria-hidden />
+                  <span>Snap to grid</span>
+                </button>
                 <hr />
                 {!selected && <p className="muted small">Select a card or an image's grip to move it in front or behind, or to a new canvas.</p>}
                 {(
@@ -3253,6 +3283,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       <div
         ref={stageRef}
         className={`stage ${inkOn ? "mode-ink" : panning ? "mode-pan" : "mode-select"}`}
+        // Snapping, the dots are the grid: in the canvas's own units, moving and scaling with it.
+        style={snap ? { backgroundSize: `${GRID * view.scale}px ${GRID * view.scale}px`, backgroundPosition: `${view.x}px ${view.y}px` } : undefined}
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDrop}
         onWheel={onWheel}
