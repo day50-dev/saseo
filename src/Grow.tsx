@@ -21,7 +21,7 @@ const SHAPES: { shape: ExtensionShape; label: string; hint: string; icon: ReactN
   { shape: "then", label: "Then what?", hint: "A path of what follows from this", icon: <PathIcon down /> },
   { shape: "steps", label: "Steps", hint: "How it's done, as numbered steps", icon: <StepsIcon /> },
   { shape: "parts", label: "Break it down", hint: "The parts it's made of, and what they add up to", icon: <PartsIcon /> },
-  { shape: "split", label: "Two ways", hint: "Two ways, two cases, or two sides of it", icon: <SplitIcon /> },
+  { shape: "split", label: "Two ways", hint: "Two ways to the same end, or two cases", icon: <SplitIcon /> },
   { shape: "example", label: "For example", hint: "One concrete example, worked through", icon: <ExampleIcon /> },
 ];
 

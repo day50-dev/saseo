@@ -76,11 +76,12 @@ describe("F-GROW: grow the diagram from any piece", () => {
     assert.ok((await card("eig")).ext!.some((e) => e.id === second.id));
   });
 
-  test("said in their own words: a vague 'more' is more of the same kind", async () => {
-    llm.on(/asked for more right there/, { items: ["another reason"] });
+  test("said in their own words: a vague 'more' is the model's to read, with every shape on offer", async () => {
+    llm.on(/conversation box on a card/, { kind: "answer", request: "more" });
+    llm.on(/asked for more right there/, { shape: "why", items: ["another reason"] });
     const e = await grown(((await grow({ at: "why-0", ask: "more" })).body as { ext: Extension }).ext.id);
     assert.equal(e.shape, "why");
-    assert.match(llm.askedFor(/asked for more right there/)[0].user, /so: more of the same/);
+    assert.match(llm.askedFor(/asked for more right there/).at(-1)!.user, /Choose the one shape below/);
   });
 
   test("said in their own words: the model picks the shape", async () => {
@@ -106,8 +107,8 @@ describe("F-GROW: grow the diagram from any piece", () => {
     assert.deepEqual([e.status, e.items], ["done", ["A direction a matrix only stretches"]]);
     const asked = llm.askedFor(/asked for more right there/);
     assert.equal(asked.length, 2);
-    assert.match(asked[0].user, /A web search and a code sandbox are available/);
-    assert.match(asked[1].user, /No more searching/);
+    assert.match(asked[0].user, /\{"search": "query"\}: the web/);
+    assert.match(asked[1].user, /Look up more if you need to, or write it now/);
   });
 
   test("code can be run instead of worked out in its head: run once, and it writes from what it printed", async () => {
@@ -117,6 +118,30 @@ describe("F-GROW: grow the diagram from any piece", () => {
     const asked = llm.askedFor(/asked for more right there/);
     assert.equal(asked.length, 2);
     assert.match(asked[1].user, /You ran:\nprint\(6 \* 7\)/);
+  });
+
+  test("it looks up what it needs, round after round: where the card came from, another card, then it writes", async () => {
+    llm.on(/asked for more right there/, (a) => (/What this came from/.test(a.user) ? { items: ["Read off the page"] } : /Look up more/.test(a.user) ? { source: true } : { card: "ppr" }));
+    const e = await grown(((await grow({ at: "what-0", shape: "aside" })).body as { ext: Extension }).ext.id);
+    assert.deepEqual([e.status, e.items], ["done", ["Read off the page"]]);
+    const asked = llm.askedFor(/asked for more right there/);
+    assert.equal(asked.length, 3, "two rounds of looking, then the writing");
+    assert.match(asked[0].user, /Other cards on the canvas:\n[^]*ppr: /);
+  });
+
+  test("when it's more than a few lines, it opens a card of its own, hung from the piece", async () => {
+    llm.on(/asked for more right there/, { open: { kind: "explain", request: "Other matrices that only stretch" } });
+    const e = await grown(((await grow({ at: "what-0", shape: "example" })).body as { ext: Extension }).ext.id);
+    assert.ok(e.made);
+    assert.equal(e.items![0], "Opened a card: Other matrices that only stretch");
+    const made = await card(e.made!);
+    assert.deepEqual([made.parentId, made.selection], ["eig", "Other matrices that only stretch"]);
+  });
+
+  test("a shape that doesn't fit the piece is declined, with the reason shown", async () => {
+    llm.on(/asked for more right there/, { decline: "A definition has no two ways to it." });
+    const e = await grown(((await grow({ at: "what-0", shape: "split" })).body as { ext: Extension }).ext.id);
+    assert.deepEqual([e.status, e.error], ["failed", "A definition has no two ways to it."]);
   });
 
   test("a notebook's cells run on the server in a session of its own: what one defines, the next sees, until restarted", async () => {

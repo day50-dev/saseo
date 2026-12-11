@@ -27,7 +27,7 @@ import { matchWikiLink, pageHead, Permanent, readPage as readWebPage, wikiLead, 
 import { embedPassages, passagesOf, passageText, searchPassages } from "./passages.ts";
 import { readPdf } from "./pdftext.ts";
 import { runSearch } from "./providers.ts";
-import { objectSummary } from "./call.ts";
+import { cardContent, objectSummary, pdfLookup } from "./call.ts";
 import { partialSvg, sanitizeSvg, svgLabels } from "./svg.ts";
 import { makePlayground } from "./playground.ts";
 import { makeGraph, makePlot, makeTable } from "./figures.ts";
@@ -746,26 +746,10 @@ const EXTEND_SHAPES: Record<ExtensionShape, string> = {
   then: `"then": 2 to 4 steps of what follows from the piece, in order: consequences, or what happens next. JSON: {"items": [...]}`,
   steps: `"steps": 2 to 6 numbered steps of how it is done or how it works, in order, each one plain action or stage. JSON: {"label": "N steps", "items": [...]}`,
   parts: `"parts": the 2 to 5 parts it breaks into, each with a short name and a one-line note, and what they add up to. JSON: {"label": "Has N parts", "parts": [{"name": "...", "note": "..."}], "together": "..."}`,
-  split: `"split": exactly 2 branches: two ways, two cases, or two sides of it, each with a 1 to 4 word heading and 1 to 3 lines. JSON: {"label": "Two ways" or "Two cases" or similar, "branches": [{"label": "...", "items": [...]}, {"label": "...", "items": [...]}]}`,
+  split: `"split": exactly 2 branches: two ways to the same end (two methods, two routes) or two cases, each with a 1 to 4 word heading and 1 to 3 lines. JSON: {"label": "Two ways" or "Two cases", "branches": [{"label": "...", "items": [...]}, {"label": "...", "items": [...]}]}`,
   example: `"example": one concrete example of the piece, worked through plainly in 1 to 3 lines, with real numbers, names or cases. JSON: {"items": [...]}`,
   facts: `"facts": 2 to 5 separate facts about the piece, one line each. JSON: {"items": [...]}`,
 };
-
-/** The shape that gives "more of the same" for each part of a diagram. */
-const SAME_KIND: Record<string, ExtensionShape> = {
-  why: "why",
-  what: "aside",
-  part: "parts",
-  together: "aside",
-  here: "then",
-  aside: "aside",
-};
-
-function sameKind(at: string): ExtensionShape | undefined {
-  const section = /^cat-(\w+)$/.exec(at)?.[1];
-  if (section) return section === "why" ? "why" : section === "here" ? "then" : section === "parts" ? "parts" : "aside";
-  return SAME_KIND[at.split("-")[0]];
-}
 
 const EXTEND = `You are a research librarian with unlimited time, helping a curious, intelligent reader who is not a specialist.
 An explanation of theirs is drawn as a diagram of short pieces. They pointed at one piece and asked for more right there.
@@ -776,7 +760,30 @@ Rules:
 - Every piece is short: one sentence, at most about 20 words. Plain text. Math as LaTeX between \\( and \\).
 Return JSON only, no prose.`;
 
-const SEARCH_OFFER = `A web search and a code sandbox are available. What you write must rest on something: the explanation, the sources above, or what you find. If what you'd write goes past those (a definition, a fact, a result, a name, a date), return {"search": "<query>"} instead, and you'll be given what it finds. If it needs something worked out (a number, a worked example, an integral or simplification, a matrix), don't do it in your head: return {"run": {"language": "python", "code": "..."}} (numpy, scipy, sympy; print what you need; no internet) and you'll be given what it printed. You may return both at once. If none of that is needed, write it now.`;
+/** Rounds of looking things up a grow may take before it must write (or open a card). */
+const GROW_ROUNDS = 4;
+
+/** What a grow may open on a card of its own instead of growing in place: an explanation, or one of the things made for a request. */
+const openKinds = (): string[] => ["explain", ...Object.keys(MADE)];
+
+/** What it can do besides write: look things up, open a card, or say the shape doesn't fit. */
+function growTools(canOpen: boolean): string {
+  return [
+    `Before you write, you can look things up, several at once, for up to ${GROW_ROUNDS} rounds; you'll be given what comes back:`,
+    `- {"source": true}: what this came from: the page or PDF the reader was reading there, and the cards on the way down to this one.`,
+    `- {"pdf": {"id": "..."}}, with "page": n for a page, or "find": "words" for the passages with them; with neither, its headings and how it opens.`,
+    `- {"card": "id"}: what another card on the canvas says.`,
+    `- {"search": "query"}: the web.`,
+    `- {"run": {"language": "python", "code": "..."}}: a sandbox (numpy, scipy, sympy; no internet; print what you need) for anything to be worked out: a number, a worked example, an integral, a matrix.`,
+    canOpen
+      ? `- {"open": {"kind": one of ${openKinds().map((k) => `"${k}"`).join(", ")}, "request": "what it's for, in a few words"}}: when what answers this is more than a few lines beside the piece, a card of its own, hung from the piece, instead of growing here. "explain" is a full explanation of a subject on its own card.`
+      : "",
+    `- {"decline": "why, in a sentence"}: when the shape asked for doesn't fit this piece and nothing would make it fit.`,
+    `What you write must rest on something: the explanation, its sources, or what you look up. When you have what you need, write it.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 /** The text of a piece by key: a part of the Sem, a whole section, or a piece of an extension. */
 function pieceAt(sem: Sem, ext: Extension[], key: string): string {
@@ -884,35 +891,41 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
   const card = host.card;
   const save = (patch: Partial<Extension>) =>
     store.edit(cardId, (now) => ((now?.kind === "card" || now?.kind === "outline") && now.ext ? { ext: now.ext.map((e) => (e.id === extId ? { ...e, ...patch } : e)) } : null));
+  /** A card of its own, hung from the piece, which then points to it. */
+  const open = async (kind: string, request: string, focus: string) => {
+    let made: CardItem;
+    if (kind === "explain") {
+      const at = card ? await placeBeside(store, card) : { x: 0, y: 0 };
+      const mark = card ? locate(card, focus) : undefined;
+      made = { kind: "card", id: newId(), parentId: card?.id ?? "", selection: request, context: focus, ...(mark ? { mark } : {}), ...at, w: CARD_WIDTH, stage: "reading", subject: request };
+      await store.add(made);
+      void explainSelection(store, made.id).catch(() => {});
+    } else made = await findFor(store, card, kind as ObjectKind, request, focus);
+    const said = kind === "explain" ? "Opened a card" : MADE[kind as ObjectKind];
+    await save({ status: "done", made: made.id, items: [ext.ask && request.trim().toLowerCase() === ext.ask.trim().toLowerCase() ? said : `${said}: ${request}`] });
+  };
   try {
     const chain = lineage(host.piece, host.ext, ext.at);
+    const piece = chain[chain.length - 1] ?? "";
     const sources = host.sources;
     const told = await readerNotes(store, card);
-    // "Yo I need more", "expand", "keep going": more of the same kind as what they pointed at,
-    // decided here rather than left to the model, which reads a vague ask too freely.
-    const vague = Boolean(ext.ask && ext.ask.split(/\s+/).length <= 6 && /\b(more|expand|elaborate|continue|keep going|go on|deeper|further|detail)\b/i.test(ext.ask));
-    const same = vague ? sameKind(ext.at) : undefined;
-    const choosing = Boolean(ext.ask) && !same;
-    // Asked for a thing rather than more words ("can you find a youtube video on this?"): it's found
-    // (or drawn) on its own card, hung from this piece, and the piece points to it.
+    const choosing = Boolean(ext.ask);
+    // Said in their own words: a note goes beside the card, and a thing asked for (a video, a plot) is made
+    // on its own card; anything else is grown here, in the shape the model picks.
     if (choosing) {
-      const piece = chain[chain.length - 1] ?? "";
       const { kind, request } = await decideIntent(ext.ask!, `${host.subject}: ${ext.focus || piece}`);
       if (kind === "note") {
-        // A note isn't a shape: it goes beside the card, about this piece, and the ask is dropped.
         await addNote(store, { text: request, by: "librarian", via: "canvas", on: { id: cardId, key: ext.at, quote: ext.focus || piece }, said: ext.ask });
         await store.edit(cardId, (now) => ((now?.kind === "card" || now?.kind === "outline") && now.ext ? { ext: now.ext.filter((e) => e.id !== extId) } : null));
         return;
       }
-      // Asking a piece for "the concepts in it" (or about the card's sources) is answered in the piece itself, as more words.
-      if (kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw") {
-        const made = await findFor(store, card, kind, request, ext.focus || piece);
-        await save({ status: "done", made: made.id, items: [request.trim().toLowerCase() === ext.ask!.trim().toLowerCase() ? MADE[kind] : `${MADE[kind]}: ${request}`] });
-        return;
-      }
+      if (kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw") return void (await open(kind, request, ext.focus || piece));
     }
-    const target: ExtensionShape = same ?? ext.shape;
+    const target: ExtensionShape = ext.shape;
     const shapes = choosing ? EXTENSION_SHAPES.map((k) => `- ${EXTEND_SHAPES[k]}`).join("\n") : `- ${EXTEND_SHAPES[target]}`;
+    const { items } = await store.getState();
+    const pdfs = items.filter((i): i is ImageItem & { doc: NonNullable<ImageItem["doc"]> } => i.kind === "image" && Boolean(i.doc) && !i.hidden);
+    const others = items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.id !== card?.id && i.stage !== "failed").slice(-40);
     const lines = [
       `Subject of the explanation: ${host.subject}`,
       `The whole explanation:\n${host.whole}`,
@@ -920,49 +933,71 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       ext.focus ? `They circled these words in it, and want more about them in particular: "${ext.focus}"` : "",
       choosing
         ? `They asked, in their own words: "${ext.ask}"\nChoose the one shape below that best answers that, and write it. Also return "shape": its name.\n${shapes}`
-        : `${ext.ask ? `They asked, in their own words: "${ext.ask}", so: more of the same.\n` : ""}The shape they asked for:\n${shapes}`,
+        : `The shape they asked for:\n${shapes}`,
       told ? `${told}\nPitch it to that.` : "",
       sources.length ? `Sources found earlier:\n${sources.map((s) => `[${s.n}] ${s.title}: ${s.snippet.slice(0, 300)}`).join("\n")}` : "",
+      pdfs.length ? `PDFs on the canvas:\n${pdfs.map((d) => `${d.id}: "${d.doc.title}", ${d.doc.pages} pages`).join("\n")}` : "",
+      others.length ? `Other cards on the canvas:\n${others.map((c) => `${c.id}: "${clip(c.subject ?? c.selection ?? c.request ?? "a card", 120)}"`).join("\n")}` : "",
     ].filter(Boolean);
-    // A web search is on offer, once: when it needs facts it isn't sure of, it asks for one instead of answering.
     const llm = (await loadConfig()).llm;
-    const first = lines.join("\n\n");
-    let raw = await chatJson<Record<string, unknown>>(llm, [
+    const talk: Message[] = [
       { role: "system", content: EXTEND },
-      { role: "user", content: `${first}\n\n${SEARCH_OFFER}` },
-    ]);
-    const query = str(raw.search).trim();
-    // Worked out in the sandbox: what it printed goes in with whatever the search found.
-    const ask = raw.run && typeof raw.run === "object" ? (raw.run as Record<string, unknown>) : null;
-    const runLang = ask ? languageOf(ask.language ?? "python") : null;
-    const ran = ask && runLang && str(ask.code) ? { code: str(ask.code).slice(0, 20_000), out: outputText(await runOnce(runLang, str(ask.code).slice(0, 20_000), 30_000)) } : null;
-    const ranText = ran ? `You ran:\n${ran.code}\nIt gave:\n${ran.out}` : "";
-    if (ran && !query)
-      raw = await chatJson<Record<string, unknown>>(llm, [
-        { role: "system", content: EXTEND },
-        { role: "user", content: `${first}\n\n${ranText}\nNow write it, using what it gave. No more searching or running.` },
-      ]);
-    if (query) {
-      // New pages only: not one the card has, nor the same page again at another address.
-      const name = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
-      const known = new Set([...sources.map((x) => x.url), ...sources.map((x) => name(x.title)).filter(Boolean)]);
-      const found = (await search(query.slice(0, 200)).catch(() => [] as FoundSource[]))
-        .filter((f) => !known.has(f.url) && !known.has(name(f.title)) && (known.add(f.url), name(f.title) && known.add(name(f.title)), true))
-        .slice(0, 5);
-      let next = Math.max(0, ...sources.map((x) => x.n));
-      const fresh = found.map((f) => ({ ...f, n: ++next }));
-      if (fresh.length) await store.edit(cardId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
-      raw = await chatJson<Record<string, unknown>>(llm, [
-        { role: "system", content: EXTEND },
-        {
-          role: "user",
-          content: `${first}\n\n${
-            fresh.length
-              ? `You searched the web for "${query}" and found:\n${fresh.map((s) => `[${s.n}] ${s.title}: ${s.snippet.slice(0, 400)}`).join("\n")}`
-              : `You searched the web for "${query}" and found nothing.`
-          }${ranText ? `\n\n${ranText}` : ""}\nNow write it. No more searching or running.`,
-        },
-      ]);
+      { role: "user", content: `${lines.join("\n\n")}\n\n${growTools(Boolean(card))}` },
+    ];
+    // Known pages, so a search brings only new ones: not one the card has, nor the same page at another address.
+    const name = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const known = new Set([...sources.map((x) => x.url), ...sources.map((x) => name(x.title)).filter(Boolean)]);
+    let next = Math.max(0, ...sources.map((x) => x.n));
+    /** One look-up, by what was asked for: what came back, said plainly. */
+    const look = async (key: string, v: unknown): Promise<string> => {
+      const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+      if (key === "source") {
+        if (!card) return "What this came from: nothing further to read.";
+        const here = pdfReading(card) ? await pdfContext(card, ext.focus || piece, 8) : card.pageText ? `The page it reads:\n${excerpt(card.pageText, ext.focus || piece)}` : "";
+        return `What this came from:\n${[here, await trail(store, card)].filter(Boolean).join("\n\n") || "nothing further to read."}`;
+      }
+      if (key === "pdf") {
+        const d = pdfs.find((x) => x.id === str(o.id)) ?? (pdfs.length === 1 ? pdfs[0] : undefined);
+        if (!d) return pdfs.length ? `No PDF "${str(o.id)}": the PDFs are listed above.` : "There's no PDF on the canvas.";
+        const read = await readPdf(d.doc).catch(() => null);
+        return read ? pdfLookup(d.doc.title, read, o) : `Couldn't read the text of "${d.doc.title}".`;
+      }
+      if (key === "card") {
+        const c = items.find((i): i is CardItem => i.kind === "card" && !i.hidden && i.id === str(v));
+        return c ? cardContent(c) : `No card "${str(v)}": the cards are listed above.`;
+      }
+      if (key === "search") {
+        const query = str(v).trim().slice(0, 200);
+        const found = (await search(query).catch(() => [] as FoundSource[]))
+          .filter((f) => !known.has(f.url) && !known.has(name(f.title)) && (known.add(f.url), name(f.title) && known.add(name(f.title)), true))
+          .slice(0, 5);
+        const fresh = found.map((f) => ({ ...f, n: ++next }));
+        if (fresh.length) await store.edit(cardId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
+        return fresh.length
+          ? `You searched the web for "${query}" and found:\n${fresh.map((s) => `[${s.n}] ${s.title}: ${s.snippet.slice(0, 400)}`).join("\n")}`
+          : `You searched the web for "${query}" and found nothing new.`;
+      }
+      if (key === "run") {
+        const lang = languageOf(o.language ?? "python");
+        const code = str(o.code).slice(0, 20_000);
+        if (!lang || !code.trim()) return "To run code, give a language (python or julia) and code.";
+        return `You ran:\n${code}\nIt gave:\n${outputText(await runOnce(lang, code, 30_000))}`;
+      }
+      return "";
+    };
+    const LOOKS = ["source", "pdf", "card", "search", "run"];
+    let raw: Record<string, unknown> = {};
+    for (let round = 0; ; round++) {
+      raw = await chatJson<Record<string, unknown>>(llm, talk);
+      const opening = raw.open && typeof raw.open === "object" ? (raw.open as Record<string, unknown>) : null;
+      if (opening && card && openKinds().includes(str(opening.kind))) return void (await open(str(opening.kind), str(opening.request).trim().slice(0, 300) || ext.focus || piece, ext.focus || piece));
+      if (str(raw.decline).trim()) return void (await save({ status: "failed", error: str(raw.decline).trim().slice(0, 200) }));
+      const asked = LOOKS.filter((k) => raw[k] !== undefined && raw[k] !== false && raw[k] !== "");
+      const wrote = raw.items !== undefined || raw.parts !== undefined || raw.branches !== undefined;
+      if (wrote || !asked.length || round >= GROW_ROUNDS) break;
+      const got = (await Promise.all(asked.map((k) => look(k, raw[k])))).filter(Boolean);
+      const last = round + 1 >= GROW_ROUNDS;
+      talk.push({ role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `${got.join("\n\n")}\n\n${last ? "Now write it (or open a card). No more looking things up." : "Look up more if you need to, or write it now."}` });
     }
     const chosen = str(raw.shape) as ExtensionShape;
     const shape = choosing && EXTENSION_SHAPES.includes(chosen) ? chosen : target;

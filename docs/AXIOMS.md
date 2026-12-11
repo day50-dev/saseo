@@ -121,6 +121,10 @@ user settles something new of this weight, add it here, in their terms, with the
     Yugoslavia. Seen from far back, a canvas should let someone say "that's probably math", or tell which
     teaching task it's doing, the way a radical (偏旁) gives a Chinese character's category before the word is
     read. Today's oblong boxes with lines fall far short, as if the language had one word. (2026-12-07)
+10b. **Comparison, not dichotomy.** "The rhetorics of dichotomy often don't really help comprehension ...
+    it's comparative analysis that can help." Take Jesus: the dichotomy would be his claimed divinity, yes or no;
+    comparative analysis sets him beside other historical religions' messianic figures, which is much more
+    scholarly. Two sides of a question is not a way to explain it. (2026-12-11)
 13. **Find the carrying shape first.** Each piece has one or two letters that carry it (a fork, an axis, a
     correspondence, a return), the way a radical carries a character. Spell the rest on that skeleton.
     (2026-12-07, from testing)
@@ -180,3 +184,7 @@ and don't explain them back as if new.
 19. **Nothing new opens on top of other things.** Anything Saseo puts on the canvas (a paper read here, a link, a
     PDF and its reading, a card) goes where it covers nothing: where it was asked for if that's clear, else the
     nearest clear room. This is basic, never an edge case to be told about. (2026-12-09)
+20. **Trust the model, and give it agency.** "If it wants to find more context we should have the tools to permit
+    it to get it. If it wants to open up a new card or thinks the answer is more complex it should be allowed."
+    Growing a piece offers look-ups (where it came from, the canvas's PDFs and cards, the web, the sandbox) and a
+    new card of its own; code doesn't decide for it. (2026-12-11)
