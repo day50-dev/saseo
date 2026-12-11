@@ -200,7 +200,8 @@ You can change the canvas while you talk, with up to three actions:
 - {"kind": "find", "find": "set" | "gallery" | "videos" | "links" | "papers" | "diagram" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "..."}:
   put something new on the canvas: set (a collection to look through as a grid of cards: the top artists, key works,
   notable people or places of something; "list", "the top", "the main ones", "show me some"), gallery (pictures to look
-  through: what something looks or looked like, artwork, photographs, drawings), videos (lectures, explainers), links (pages others made: reading, or interactive examples and demos to try), papers (arXiv), diagram (draw one),
+  through: what something looks or looked like, artwork, photographs, drawings), videos (lectures, explainers), links (pages others made: reading, or interactive examples and demos to try; for something interactive, you decide
+  whether to make a playground or find what people have built), papers (arXiv), diagram (draw one),
   notebook (a runnable example), table (figures and data, read off real pages), plot (functions, curves or data on
   x-y axes), playground (a picture with sliders to play with: what changes when a quantity changes), graph (nodes and edges: graph theory, a network) or map (places, routes, countries). "request" says what,
   in a few words.

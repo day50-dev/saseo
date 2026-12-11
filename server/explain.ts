@@ -1766,7 +1766,7 @@ Decide what they want: an answer in words, or an object made for them.
 Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for pages others have made: to read (articles, notes, chapters) or to use (interactive examples,
-  demos, visualizations people have built: "can I see some interactive examples?").
+  demos, visualizations people have built).
 - "diagram": they ask you to draw, sketch or diagram something (a drawing made for them).
 - "gallery": they ask to see real pictures: images, photographs, artwork, drawings, model sheets, what something looks or
   looked like, how its look changed ("show me pictures of", "what did it look like", "images of the early designs").
@@ -1775,8 +1775,9 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | 
 - "table": they ask for data, figures, statistics, numbers over time, or a comparison in numbers.
 - "plot": they ask to plot or graph a function, an equation, a curve, or data on x and y axes.
 - "playground": they want to play with it, get a feel for it, or see what changes when a quantity changes: sliders,
-  a simulation, something interactive made here for them ("let me play with this", "what happens if I change r", "can I
-  try the bridges"). Examples others have built, to visit, are links.
+  a simulation, something interactive ("let me play with this", "what happens if I change r", "can I try the bridges").
+- Asked for something interactive, you decide whether to make it here (a playground) or to find what people have
+  built (links).
 - "graph": they ask for nodes and edges: a graph in graph theory, a tree, a network, a map of how things connect.
 - "map": they ask for a geographic map, or where places are on the earth: cities, battles, routes, countries.
 - "set": they ask for a collection to look through: the top, main, best-known or notable people, bands, works, books,
