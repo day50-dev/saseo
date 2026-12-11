@@ -57,3 +57,15 @@ describe("F-MAP-MARKUP: the model writes a map as XML, and code checks it", () =
     assert.match(p[0], /^in the narrative "P": /, "each problem says which narrative it's in");
   });
 });
+
+describe("F-MAP-SKETCH: a map is drawn as it's written", () => {
+  test("markup cut off partway is read up to its last finished element, closed off", async () => {
+    const { sketchOf } = await import("../../server/markup.ts");
+    const soFar = `<map><glance>x</glance><narrative purpose="P"><box id="a" name="A">one</box><box id="b" name="B">two</box><story from="a" to="b">q</story><box id="c" name="C">thr`;
+    const [n] = sketchOf(soFar);
+    assert.deepEqual(n.nodes.map((x) => x.id), ["a", "b"], "the box still being written waits");
+    assert.deepEqual(n.letters.map((l) => l.letter), ["story"]);
+    assert.deepEqual(sketchOf("Thinking about it…"), []);
+    assert.equal(sketchOf(`<map><narrative purpose="P"><box id="a" name="A">x</box><axis><at box="a" when="1"/>`)[0].letters[0].letter, "axis");
+  });
+});

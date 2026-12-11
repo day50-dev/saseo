@@ -16,7 +16,7 @@ import type { OutlineItem } from "../shared/canvas.ts";
 import type { Endpoint } from "./config.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson, chatStream, destringified, type Message } from "./llm.ts";
-import { MARKUP_FORM, readMarkup } from "./markup.ts";
+import { MARKUP_FORM, readMarkup, sketchOf } from "./markup.ts";
 import { sourcePassages } from "./outline.ts";
 import { clock } from "./video.ts";
 import { readPdf } from "./pdftext.ts";
@@ -151,6 +151,8 @@ export interface SpellProgress {
   parts: { title: string; done: boolean; notes: string[] }[];
   agreed?: string[];
   drawing?: string[];
+  /** The first narrative as drawn so far: shown while it's made, redrawn as it grows. */
+  sketch?: Spelling;
 }
 
 /** The piece cut into parts to read one at a time: its sections (not its back matter), small ones joined. */
@@ -434,6 +436,8 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
   };
   let reply = await chatStream(llm, messages, (soFar) => {
     p.drawing = [...soFar.matchAll(/<box[^>]*\bname="([^"]+)"/g)].map((m) => m[1]).slice(0, 20);
+    const first = sketchOf(soFar)[0];
+    p.sketch = (first && cleanSpelling({ ...first, glance: "" }, won)) || undefined;
     report();
   });
   p.done++;
@@ -448,6 +452,10 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
     reply = await chatStream(llm, asked, () => {}).catch(() => "");
     const next = problemsOf(reply);
     if (next.raw && (!best.raw || next.problems.length < best.problems.length)) best = next;
+    // What the fixing changed is drawn as it comes.
+    const first = best.raw?.narratives[0];
+    p.sketch = (first && cleanSpelling({ ...first, glance: "" }, won)) || p.sketch;
+    report(true);
   }
   console.log(`Map "${title.slice(0, 60)}": ${first} problems in the first markup; ${best.problems.length ? `${best.problems.length} left after fixing: ${best.problems.slice(0, 3).join(" | ")}` : "valid"}`);
   const raw = best.raw;
@@ -499,7 +507,8 @@ export function placeNodes(s: Spelling, raw: unknown, parts: PartNotes[], paras:
 
 /** Map it, for a linked page or a PDF: spelled, and kept on the map item as it goes. */
 export async function spellSource(store: CanvasStore, id: string): Promise<void> {
-  const fail = (why: string) => store.update(id, { outlineState: "failed", outlineError: why });
+  // A map that fails keeps no half-drawn sketch.
+  const fail = (why: string) => store.update(id, { outlineState: "failed", outlineError: why, spelled: undefined });
   try {
     const item = await store.findItem(id);
     if (item?.kind !== "outline" || item.facetOf) return;
@@ -522,7 +531,7 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     const s = await spell(llm, title, text, async (p) => {
       const now = await store.findItem(id);
       if (now?.kind !== "outline" || now.outlineState !== "mapping") return;
-      await store.update(id, { mapProgress: { ...now.mapProgress, done: p.done, of: p.of, at: new Date().toISOString(), started, phase: p.phase, parts: p.parts, agreed: p.agreed, drawing: p.drawing, ...(resumed ? { resumed } : {}) } });
+      await store.update(id, { mapProgress: { ...now.mapProgress, done: p.done, of: p.of, at: new Date().toISOString(), started, phase: p.phase, parts: p.parts, agreed: p.agreed, drawing: p.drawing, ...(resumed ? { resumed } : {}) }, ...(p.sketch ? { spelled: p.sketch } : {}) });
     });
     if (!s) return void (await fail("Couldn't find its shape. Try again?"));
     // Bookmarks: a box's paragraph to its page in a PDF, or its moment in what was said.

@@ -157,3 +157,23 @@ function readNarrative(nar: Node, k: number): { problems: string[]; narrative: R
   if (!out.nodes.length) say("it has no <box>");
   return { problems, narrative: out };
 }
+
+/**
+ * The narratives in markup still being written: everything up to the last element finished, closed off, so a
+ * map is drawn as it's written (and redrawn as it grows). Its problems aren't counted: it isn't finished.
+ */
+export function sketchOf(soFar: string): RawNarrative[] {
+  const a = soFar.indexOf("<map");
+  if (a < 0) return [];
+  let x = soFar.slice(a);
+  const last = [...x.matchAll(/<\/[a-z]+>|\/>/g)].at(-1);
+  if (!last) return [];
+  x = x.slice(0, last.index! + last[0].length);
+  for (const tag of ["correspond", "axis", "narrative"]) {
+    const open = (x.match(new RegExp(`<${tag}[\\s>]`, "g")) ?? []).length;
+    const shut = (x.match(new RegExp(`</${tag}>`, "g")) ?? []).length;
+    if (open > shut) x += `</${tag}>`;
+  }
+  if (!x.includes("</map>")) x += "</map>";
+  return readMarkup(x).raw?.narratives ?? [];
+}
