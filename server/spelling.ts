@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { cleanSpelling, type Spelling } from "../shared/spelling.ts";
+import { cleanSpelling, type Letter, type Spelling, spellingText } from "../shared/spelling.ts";
 import { paragraphs } from "../shared/canvas.ts";
 import { sectionsOf } from "../shared/outline.ts";
 import { type CanvasStore, DATA_DIR, newId, onResume } from "./canvas.ts";
@@ -333,14 +333,21 @@ export function drawingFaults(raw: unknown, text: string): string[] {
     if (k && other) faults.push(`${said(other)} and ${said(n.id!)} have nearly the same name: if they're one thing, make them one box`);
     else if (k) byName.set(k, n.id!);
   }
-  const body = flat(text);
   for (const l of letters) {
     if (l.letter === "hole" || l.letter === "axis") continue;
-    const bits = String(l.because ?? "").split(/\s+\/\s+|…|\.\.\./).map(flat).filter((b) => b.split(" ").length >= 2);
-    if (!bits.length) faults.push(`the ${l.letter} letter has no quote from the text`);
-    else if (!bits.every((b) => body.includes(b))) faults.push(`the ${l.letter} letter's quote isn't in the text: "${String(l.because).slice(0, 80)}"`);
+    const q = quoted(String(l.because ?? ""), text);
+    if (q === "none") faults.push(`the ${l.letter} letter has no quote from the text`);
+    else if (q === "not in it") faults.push(`the ${l.letter} letter's quote isn't in the text: "${String(l.because).slice(0, 80)}"`);
   }
   return faults;
+}
+
+/** Whether a letter's "because" is words from the text (several bits, " / " between them, each found). */
+function quoted(because: string, text: string): "ok" | "none" | "not in it" {
+  const bits = because.split(/\s+\/\s+|…|\.\.\./).map(flat).filter((b) => b.split(" ").length >= 2);
+  if (!bits.length) return "none";
+  const body = flat(text);
+  return bits.every((b) => body.includes(b)) ? "ok" : "not in it";
 }
 
 /** Spells one text: read in parts into a notes sheet, its shape and drawing from the sheet, then checked and mended. */
@@ -541,7 +548,9 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
       if (said) n.at.t = said[n.at.para]?.at;
     }
     await keep(text, s);
-    await settle(store, item, s);
+    const ids = await settle(store, item, s);
+    // A box nothing joins hangs there; then, in the background, it's compared with the others and joined if a letter fits.
+    void connectLoose(llm, store, ids, s, text, title).catch((e) => console.warn("connecting loose boxes failed:", (e as Error).message));
   } catch (err) {
     await fail(err instanceof Error ? err.message : String(err));
   }
@@ -551,7 +560,8 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
  * A map's narratives on the canvas: the first on the map's own card, each other its own card beside it, a facet
  * of the same source (docs/spec.html, "Narratives are facets").
  */
-async function settle(store: CanvasStore, item: OutlineItem, facets: Spelling[]): Promise<void> {
+async function settle(store: CanvasStore, item: OutlineItem, facets: Spelling[]): Promise<string[]> {
+  const ids = [item.id];
   await store.update(item.id, { spelled: facets[0], outlineState: "done", outlineError: undefined, mapProgress: undefined });
   let x = item.x + Math.max(item.w, 420) + 80;
   for (const f of facets.slice(1)) {
@@ -572,8 +582,108 @@ async function settle(store: CanvasStore, item: OutlineItem, facets: Spelling[])
       at: new Date().toISOString(),
     };
     await store.add(card);
+    ids.push(card.id);
     x += Math.max(item.w, 420) + 80;
   }
+  return ids;
+}
+
+// ---- Loose boxes, joined later ----
+
+/** The letters a loose box can be joined by: each between two boxes. */
+const JOINS = ["story", "bus", "y", "fork", "describe", "aside", "versus", "return"] as const;
+const CONNECT = `${LETTER_MEANINGS}
+
+${RULES}
+
+Below is one narrative of a map in these letters, and one box in it that nothing joins yet, with the writing they come
+from. Compare that box with each of the other boxes, the way a query is compared with keys: which one does it relate
+to, and by which letter? "from" says where the letter starts: the earlier of a story or return, the whole of a bus or
+fork, one of what makes it for a y, the thing described for describe or aside. "because": words copied exactly from
+the writing that state the relation (at most 20). If none of the letters says how it relates, the letter is "none",
+and "propose" says what relation it is and what letter would say it.`;
+
+/** The boxes of a narrative that no letter joins (a hole doesn't join). */
+const looseIn = (f: Spelling) => {
+  const joined = new Set<string>();
+  for (const l of f.letters) {
+    if (l.letter === "hole") continue;
+    for (const v of Object.values(l)) for (const x of Array.isArray(v) ? v.flat() : [v]) if (typeof x === "string") joined.add(x);
+    if (l.letter === "axis") for (const a of l.at) joined.add(a.node);
+  }
+  return f.nodes.filter((n) => !joined.has(n.id));
+};
+
+/**
+ * Joins a narrative's loose boxes, one at a time: each is compared with the others by the model, and the letter it
+ * names is added only if the checker finds fewer faults with it than without. What fits no letter is proposed back.
+ */
+export async function connectLoose(llm: Endpoint, store: CanvasStore, ids: string[], facets: Spelling[], text: string, title: string): Promise<void> {
+  const paras = paragraphs(text.slice(0, MAX_TEXT));
+  let changed = false;
+  for (const [k, f] of facets.entries()) {
+    for (const loose of looseIn(f)) {
+      const others = f.nodes.filter((n) => n.id !== loose.id);
+      if (!others.length) continue;
+      // The writing around each of its boxes, to quote from.
+      const near = [...new Set(f.nodes.flatMap((n) => (n.at ? [n.at.para - 1, n.at.para, n.at.para + 1] : [])))].filter((i) => i >= 0 && i < paras.length).sort((a, b) => a - b);
+      const writing = (near.length ? near.map((i) => paras[i]) : paras).join("\n\n").slice(0, 20_000);
+      const schema = {
+        type: "object",
+        properties: { other: { enum: others.map((n) => n.id) }, letter: { enum: [...JOINS, "none"] }, from: { enum: ["this", "other"] }, because: STR, propose: STR },
+        required: ["other", "letter", "from", "because", "propose"],
+      };
+      const ask = `The narrative, "${f.purpose ?? ""}":\n${spellingText(f)}\nIts boxes' ids: ${f.nodes.map((n) => `${n.id} = ${n.name}`).join("; ")}\n\nThe box nothing joins: ${loose.id} = ${loose.name}: ${loose.says}\n\nThe writing:\n${writing}`;
+      const a = await chatJson<{ other: string; letter: string; from: string; because: string; propose: string }>(llm, [{ role: "system", content: CONNECT }, { role: "user", content: ask }], undefined, schema).catch(() => null);
+      if (!a) continue;
+      if (a.letter === "none") {
+        if (a.propose) void keepProposals(title, { proposals: [{ about: `joining "${loose.name}" (${f.purpose ?? ""})`, says: a.propose }] });
+        continue;
+      }
+      // Its quote must be in the writing; and the map joined so must break no rule it kept (quotes aside: the kept
+      // letters' quotes aren't kept with them).
+      if (quoted(a.because, text) !== "ok") continue;
+      const next = joinedBy(f.letters, loose.id, a);
+      if (!next) continue;
+      const rules = (letters: unknown[]) => drawingFaults({ nodes: f.nodes, letters }, text).filter((x) => !/quote/.test(x)).length;
+      if (rules(next) >= rules(f.letters)) continue;
+      // Joined: a hole that stood for this box's relation is no longer one.
+      f.letters = next.map(({ because: _, ...l }) => l as unknown as Letter).filter((l) => !(l.letter === "hole" && l.between.includes(loose.id)));
+      changed = true;
+      const now = await store.findItem(ids[k]);
+      if (now?.kind === "outline" && !now.hidden) await store.update(ids[k], { spelled: f });
+    }
+  }
+  if (changed) await keep(text, facets);
+}
+
+/** A narrative's letters with the loose box joined as answered; null when that letter can't join them so. */
+function joinedBy(letters: Letter[], loose: string, a: { other: string; letter: string; from: string; because: string }): (Record<string, unknown> & { because?: string })[] | null {
+  const [first, second] = a.from === "this" ? [loose, a.other] : [a.other, loose];
+  const out: (Record<string, unknown> & { because?: string })[] = letters.map((l) => ({ ...l }));
+  const add = (l: Record<string, unknown>) => (out.push({ ...l, because: a.because }), out);
+  switch (a.letter) {
+    case "story":
+    case "return":
+      return add({ letter: a.letter, from: first, to: second });
+    case "bus":
+    case "fork": {
+      const had = out.find((l) => l.letter === a.letter && l.from === first);
+      if (had) return ((had.to = [...(had.to as string[]), second]), (had.because = a.because), out);
+      return add({ letter: a.letter, from: first, to: [second] });
+    }
+    case "y": {
+      // A y makes one thing of several: the loose box joins one that's already there.
+      const had = out.find((l) => l.letter === "y" && l.to === second);
+      return had ? ((had.from = [...(had.from as string[]), first]), (had.because = a.because), out) : null;
+    }
+    case "describe":
+    case "aside":
+      return add({ letter: a.letter, of: first, by: [second] });
+    case "versus":
+      return add({ letter: "versus", a: first, b: second });
+  }
+  return null;
 }
 
 // A map a restart stopped partway is started again when its canvas is next opened, saying so; the parts it

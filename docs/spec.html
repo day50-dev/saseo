@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.21 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.22 · working draft · 2026-12-10 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -378,6 +378,8 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="n">OPEN-17</td><td>Check the redrawn letters against the deck</td>
   <td>Yours to look at. One thing I couldn't read: which of the bus's three widths is 2, 4.75 and 3.5.</td></tr>
 
+  <tr><td class="n">OPEN-25</td><td>"Needs": one thing requires another because of how the first works</td>
+  <td>Found by the model mapping "Attention Is All You Need" (2026-12-10): positional encoding is "a requirement imposed on attention-alone: not a part of it and not a cause of it; no letter says 'must'". Attention alone carries no order, so position has to be added. Nothing is proposed yet. <b>Built the same day</b> (the user: "it can just hang there and then be connected later"): a box nothing joins is drawn loose at once; then, in the background, it's compared with each other box of its narrative, like a query with keys, and joined by the letter the model names if its quote is in the writing and the checker finds no new fault. What fits no letter is proposed back.</td></tr>
   <tr><td class="n">OPEN-24</td><td>A Y of three or more</td>
   <td>"The math of the split 3 makes it so the middle is continuous to the end, and so it appears like it's 1 line with two adjacent things overlapping. It's fine but I should probably find something better" (the user, 2026-12-10). With an odd number of sources, the middle one's line runs straight into the stem. The user is redrawing diagrams on the canvas; nothing is proposed until then.</td></tr>
   <tr><td class="n">OPEN-18</td><td>The Axis</td>
@@ -421,6 +423,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.22</td><td>OPEN-25, "needs"; loose boxes drawn at once and joined later in the background; a map drawn as it's written</td></tr>
   <tr><td class="code">0.21</td><td>OPEN-24: a Y of three reads as one line with two beside it</td></tr>
   <tr><td class="code">0.20</td><td>Built at the user's word ("do both", 2026-12-10), to check: narratives as <span class="code">&lt;narrative purpose&gt;</span>, each its own card headed by its purpose (OPEN-21); the renderer by the plates, its departures removed (steps as the Numeral plate, the bended story arrow, the Y from inner lower corners, no side entries or detours); rows and order as OPEN-13 proposes, a box in a line's way moved aside</td></tr>
   <tr><td class="code">0.19</td><td>The model writes maps as XML; code checks form and rules, sends failures back twice at most, and turns valid markup into boxes. "A box is reached one way" checked for any two kinds of letter</td></tr>

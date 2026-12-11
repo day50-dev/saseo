@@ -93,7 +93,7 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
   const { mkdtempSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   process.env.LIBRARIAN_DATA ??= mkdtempSync(`${tmpdir()}/librarian-spell-`);
-  const { spell, partsOf, drawingFaults } = await import("../../server/spelling.ts");
+  const { spell, partsOf, drawingFaults, connectLoose } = await import("../../server/spelling.ts");
   const { paragraphs } = await import("../../shared/canvas.ts");
   const long = (s: string) => Array.from({ length: 190 }, () => s).join(" ");
   const text = [
@@ -231,6 +231,38 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
     );
     assert.ok(f.some((x) => /a story arrow from "Pretrain" to "Distill", two steps of one steps letter/.test(x)), JSON.stringify(f));
     assert.ok(f.some((x) => /"Dough" is reached two ways, by a y and by a story arrow from "Yeast"/.test(x)), JSON.stringify(f));
+  });
+  test("a box nothing joins hangs there, then is compared with the others and joined if a letter fits and the checker agrees", async () => {
+    const llm = await fakeLlm();
+    try {
+      const ep = { baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never;
+      const narrative = (): Spelling[] => [
+        { purpose: "How wind makes a current", nodes: [{ id: "a", name: "Wind", says: "x" }, { id: "b", name: "Current", says: "x" }, { id: "c", name: "Surface", says: "x" }], letters: [{ letter: "story", from: "a", to: "b" }], glance: "", carry: [] },
+      ];
+      const updated: unknown[] = [];
+      const store = { findItem: async () => ({ kind: "outline", hidden: false }), update: async (_id: string, patch: unknown) => void updated.push(patch) } as never;
+      // Asked with the box's own choices: which other box, by which letter.
+      llm.on(/Compare that box with each of the other boxes/, (q) => {
+        const tool = (q as { tools?: { function: { parameters: { properties: { other: { enum: string[] } } } } }[] }).tools?.[0];
+        if (JSON.stringify(tool?.function.parameters.properties.other.enum) !== '["a","b"]') return { other: "x", letter: "none", from: "this", because: "", propose: "wrong choices" };
+        return { other: "a", letter: "aside", from: "other", because: "across the ocean surface", propose: "" };
+      });
+      const joined = narrative();
+      await connectLoose(ep, store, ["m1"], joined, text, "Gyres");
+      assert.deepEqual(joined[0].letters.at(-1), { letter: "aside", of: "a", by: ["c"] });
+      assert.equal(updated.length, 1, "the card redrawn");
+      // A quote that isn't in the writing, or a letter that breaks a rule (a loop), isn't added.
+      llm.on(/Compare that box with each of the other boxes/, { other: "a", letter: "aside", from: "other", because: "words nowhere in it", propose: "" });
+      const unquoted = narrative();
+      await connectLoose(ep, store, ["m1"], unquoted, text, "Gyres");
+      assert.equal(unquoted[0].letters.length, 1);
+      llm.on(/Compare that box with each of the other boxes/, { other: "a", letter: "y", from: "this", because: "across the ocean surface", propose: "" });
+      const noY = narrative();
+      await connectLoose(ep, store, ["m1"], noY, text, "Gyres");
+      assert.equal(noY[0].letters.length, 1, "a y makes one thing of several: there's none into Wind to join");
+    } finally {
+      await llm.close();
+    }
   });
   test("what fails the check is sent back to be fixed, and the fix kept only if it's better", async () => {
     const llm = await fakeLlm();

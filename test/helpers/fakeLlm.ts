@@ -7,6 +7,8 @@ import type { AddressInfo } from "node:net";
 export interface Asked {
   /** Asked to give its answer by calling answer(). */
   tool?: boolean;
+  /** The tools it was offered (answer(), with its schema). */
+  tools?: unknown;
   /** The system prompt. */
   system: string;
   /** The last user message, as text. */
@@ -171,6 +173,7 @@ export async function fakeLlm() {
       stream: Boolean(b.stream),
       json: b.response_format?.type === "json_object" || b.tool_choice?.function?.name === "answer",
       tool: b.tool_choice?.function?.name === "answer",
+      tools: b.tools,
     };
     // A server without tools (or JSON mode) says so; Saseo asks again without them.
     if (a.tool && refuseJson) return json(400, { error: "tools are not supported" });
