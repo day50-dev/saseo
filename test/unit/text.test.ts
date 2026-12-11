@@ -228,5 +228,6 @@ describe("F-PAGES-GALLERY: a page as it presents itself, for a gallery of pages"
     const plain = headOf(`<title> A  page </title><meta content='what it is' name='description'>`, new URL("https://www.example.com/a"));
     assert.deepEqual(plain, { url: "https://www.example.com/a", title: "A page", description: "what it is", site: "example.com" });
     assert.equal(headOf(`<meta property="og:image" content="javascript:alert(1)">`, new URL("https://e.org/")).image, undefined, "only an http(s) picture");
+    assert.equal(headOf(`<meta property="og:title" content="Transformer &amp;amp; Attention Visualizer &#124; AI&#x27;s">`, new URL("https://e.org/")).title, "Transformer & Attention Visualizer | AI's", "escaped twice, undone twice");
   });
 });

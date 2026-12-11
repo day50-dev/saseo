@@ -41,6 +41,7 @@ import { MARK_PIECE,
   type Tint,
   type PageSection,
   headingOf,
+  unescapeHtml,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
@@ -1184,9 +1185,10 @@ function ObjectView({
       <CardSet
         tiles={links.map((l) => ({
           key: l.url,
-          title: l.title || domain(l.url),
-          subtitle: l.site ?? domain(l.url),
-          note: (l.description || l.snippet || "").slice(0, 160),
+          // Undone here too: pages kept before their words were unescaped still read right.
+          title: unescapeHtml(l.title) || domain(l.url),
+          subtitle: unescapeHtml(l.site ?? domain(l.url)),
+          note: unescapeHtml(l.description || l.snippet || "").slice(0, 160),
           image: l.image,
           wide: true,
           url: l.url,

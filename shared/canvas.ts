@@ -1225,6 +1225,20 @@ export const turnsOf = (img: { turn?: number }) => (((img.turn ?? 0) % 4) + 4) %
  * Where a block `want.w` by `want.h` can go without covering anything: at `want` if it's clear,
  * else further down the same column (not too far), else in the next clear column to the right.
  */
+const NAMED: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", ndash: "–", mdash: "—", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", middot: "·", copy: "©", reg: "®", trade: "™" };
+/** Text with its HTML entities undone, as many times as it was escaped (sites and searchers sometimes escape twice). */
+export function unescapeHtml(s: string): string {
+  let out = s;
+  for (let i = 0; i < 3; i++) {
+    const next = out.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
+      e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (NAMED[e.toLowerCase()] ?? m),
+    );
+    if (next === out) break;
+    out = next;
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
 /**
  * Where a new card goes beside `from`: to its right, below anything already in that column, and past anything in
  * the way. Everything on the canvas takes room (cards, maps, PDFs, videos, pictures, notes), not only cards;

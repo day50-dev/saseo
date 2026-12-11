@@ -538,6 +538,9 @@ export async function readTables(link: string): Promise<{ url: string; title: st
   return { url: page.url.toString(), title: (document.querySelector("title")?.textContent ?? page.url.hostname).trim(), tables, prose };
 }
 
+import { unescapeHtml } from "../shared/canvas.ts";
+export { unescapeHtml };
+
 /** What a page says of itself in its head: its title, description, picture and site (Open Graph, else plain tags). */
 export interface PageHead {
   url: string;
@@ -547,8 +550,7 @@ export interface PageHead {
   site: string;
 }
 
-const unescapeHtml = (s: string) =>
-  s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
+
 
 /** Reads a page's head (fetched as any public page is: checked, redirects followed) for how it presents itself. */
 export async function pageHead(link: string): Promise<PageHead> {
