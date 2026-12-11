@@ -1776,8 +1776,6 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | 
 - "plot": they ask to plot or graph a function, an equation, a curve, or data on x and y axes.
 - "playground": they want to play with it, get a feel for it, or see what changes when a quantity changes: sliders,
   a simulation, something interactive ("let me play with this", "what happens if I change r", "can I try the bridges").
-- Asked for something interactive, you decide whether to make it here (a playground) or to find what people have
-  built (links).
 - "graph": they ask for nodes and edges: a graph in graph theory, a tree, a network, a map of how things connect.
 - "map": they ask for a geographic map, or where places are on the earth: cities, battles, routes, countries.
 - "set": they ask for a collection to look through: the top, main, best-known or notable people, bands, works, books,
