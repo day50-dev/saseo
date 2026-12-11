@@ -1059,6 +1059,15 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     assert.equal(await readout(p, "Discriminant").textContent(), "−16");
     await p.getByRole("button", { name: "Reset" }).click();
     await until(async () => (await readout(p, "Answers").textContent()) === "−1 and 3", 5000, "back as it was");
+    // Ctrl+scroll over the picture zooms the canvas, as anywhere else: the picture's frame passes it up.
+    const zoom = () => p.getByTitle("Reset zoom").textContent();
+    const before = await zoom();
+    const box = (await p.locator(".play-view iframe").first().boundingBox())!;
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.keyboard.down("Control");
+    await p.mouse.wheel(0, -200);
+    await p.keyboard.up("Control");
+    await until(async () => (await zoom()) !== before, 5000, "the canvas zoomed");
     await p.context().close();
   });
   test("a picture written with common slips (settings among points, a label as one function, a formula wrapped twice) still draws, and needs no fix", async () => {
@@ -1094,10 +1103,12 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
   });
   test("a picture that fails asks for a fix, and the fixed one takes its place", async () => {
     llm.on(/failed with this error/, { script: "kit.board({ boundingbox: [-1, 1, 1, -1] }); kit.say('Fixed', 'yes');" });
+    const asked = llm.asked.length;
     const p = await open("/c/play0005");
-    await p.locator(".play-fixing .spinner").waitFor({ timeout: 8000 });
-    await p.getByText("Fixing this picture").waitFor();
+    // The repair can be quick enough that "Fixing this picture" is gone before it's looked for: what counts is that
+    // the fix was asked for, with the error, and the fixed picture took the place of the broken one.
     await until(async () => (await readout(p, "Fixed").count()) === 1, 15000, "the fixed picture");
+    assert.ok(llm.asked.slice(asked).some((a) => /failed with this error/.test(`${a.system}\n${a.user}`)), "a fix was asked for");
     assert.equal(await p.getByText("went wrong").count(), 0, "the error is gone");
     await p.context().close();
   });

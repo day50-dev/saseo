@@ -144,5 +144,12 @@ addEventListener("message", (e) => {
   } else if (m.type === "size" && fn) { W = m.w; H = m.h; full(); }
   else if (m.type === "knobs" && fn) follow();
 });
+// A scroll over the picture that the picture doesn't use itself is the canvas's: passed up, so ctrl+scroll zooms the
+// canvas and a plain one pans it, as anywhere else (not the browser zooming the page).
+addEventListener("wheel", (e) => {
+  if (e.defaultPrevented) return;
+  e.preventDefault();
+  up({ type: "wheel", deltaX: e.deltaX, deltaY: e.deltaY, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, x: e.clientX, y: e.clientY });
+}, { passive: false });
 up({ type: "ready", libraries: Boolean(window.JXG && window.d3) });
 `;

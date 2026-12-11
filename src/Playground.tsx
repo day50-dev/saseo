@@ -184,6 +184,16 @@ function Picture({ view, values, onSaid, onSet, onBroken }: { view: PlayView; va
         latest.current.onSaid(Array.isArray(m.said) ? m.said.slice(0, 12) : []);
       } else if (m.type === "error") broke(String(m.message ?? "The picture's script failed.").slice(0, 300));
       else if (m.type === "set" && typeof m.id === "string") latest.current.onSet(m.id, m.value as Value);
+      else if (m.type === "wheel" && frame.current) {
+        // A scroll over the picture, passed up: given to the canvas as if it happened over this card, at the same
+        // point on the screen (the frame may be drawn scaled with the canvas).
+        const w = m as unknown as { deltaX: number; deltaY: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; x: number; y: number };
+        const r = frame.current.getBoundingClientRect();
+        const k = r.width / (frame.current.clientWidth || r.width);
+        frame.current.dispatchEvent(
+          new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaX: w.deltaX, deltaY: w.deltaY, ctrlKey: w.ctrlKey, metaKey: w.metaKey, shiftKey: w.shiftKey, clientX: r.left + w.x * k, clientY: r.top + w.y * k }),
+        );
+      }
     };
     addEventListener("message", on);
     return () => removeEventListener("message", on);
