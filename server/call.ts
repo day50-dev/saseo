@@ -420,18 +420,18 @@ export function pdfLookup(title: string, read: { text: string; pageOf: number[] 
   const page = Number(t.page);
   if (Number.isFinite(page) && page > 0) {
     const on = paras.filter((p) => p.page === page);
-    return on.length ? cap(`"${title}", page ${page}:\n\n${on.map((p) => p.text).join("\n\n")}`, 12_000) : `Nothing read on page ${page} of "${title}" (a page of figures, or past the end).`;
+    return on.length ? cap(`"${title}", page ${page}:\n\n${on.map((p) => p.text).join("\n\n")}`, 40_000) : `Nothing read on page ${page} of "${title}" (a page of figures, or past the end).`;
   }
   const find = String(t.find ?? "").trim().toLowerCase();
   if (find) {
     const words = find.split(/\s+/).filter(Boolean);
     const hits = paras.filter((p) => words.every((w) => p.text.toLowerCase().includes(w)));
     return hits.length
-      ? cap(`"${title}", the passages with "${find}":\n\n${hits.slice(0, 12).map((p) => `[page ${p.page || "?"}] ${cap(p.text, 1200)}`).join("\n\n")}`, 12_000)
+      ? cap(`"${title}", the passages with "${find}":\n\n${hits.slice(0, 30).map((p) => `[page ${p.page || "?"}] ${cap(p.text, 3000)}`).join("\n\n")}`, 40_000)
       : `"${find}" isn't in the text of "${title}".`;
   }
   const heads = paras.filter((p) => p.text.startsWith("## ")).map((p) => `${p.text.slice(3)} (page ${p.page || "?"})`);
-  return cap(`"${title}"${heads.length ? `\nIts headings: ${heads.join("; ")}` : ""}\n\nHow it opens:\n\n${paras.slice(0, 12).map((p) => p.text).join("\n\n")}`, 10_000);
+  return cap(`"${title}"${heads.length ? `\nIts headings: ${heads.join("; ")}` : ""}\n\nHow it opens:\n\n${paras.slice(0, 30).map((p) => p.text).join("\n\n")}`, 40_000);
 }
 
 export function cardContent(c: CardItem): string {

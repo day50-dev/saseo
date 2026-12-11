@@ -114,7 +114,14 @@ async function ancestry(store: CanvasStore, card: CardItem): Promise<{ path: str
  * A long page cut to what fits in a prompt: the part around `near` (the line the reader selected
  * from) when it can be found, else the start. Short pages pass through whole.
  */
-function excerpt(text: string, near = "", max = 16_000): string {
+/**
+ * How much of a page goes to the model at once: about 15k tokens. Contexts near 50k tokens are fine and
+ * near 200k are trouble (the user, 2026-12-11), and a prompt may carry two pages (the one read, and the
+ * explanation selected from).
+ */
+const PAGE_CHARS = 60_000;
+
+function excerpt(text: string, near = "", max = PAGE_CHARS): string {
   if (text.length <= max) return text;
   let at = -1;
   const probe = near.replace(/\s+/g, " ").trim().toLowerCase().slice(0, 80);
@@ -179,7 +186,7 @@ async function trail(store: CanvasStore, card: CardItem): Promise<string> {
     pdfReading(root)
       ? await pdfContext(root, [card.selection, chain.length === 1 ? card.context : ""].filter(Boolean).join("\n"), 6)
       : root.pageText
-        ? `The page${root.pageText.length > 16_000 ? " (the part around what they selected)" : ""} reads:\n${excerpt(root.pageText, chain.length === 1 ? card.context : "")}`
+        ? `The page${root.pageText.length > PAGE_CHARS ? " (the part around what they selected)" : ""} reads:\n${excerpt(root.pageText, chain.length === 1 ? card.context : "")}`
         : "",
     `Then, step by step, they asked about:`,
     ...chain.map((c, i) => `${i + 1}. ${c.subject ?? c.selection ?? "?"}${c.sem && semGist(c.sem) ? `: ${semGist(c.sem)}` : ""}`),
@@ -654,7 +661,7 @@ export function explainRegion(store: CanvasStore, cardId: string, images: { mark
     const img = await sourceImage(store, card);
     const known = img?.pdf && img.pageText ? img.pageText : "";
     const given = known
-      ? `\n\nThe page's own text, as the PDF has it (its math may come out garbled; the picture shows it right):\n${known.slice(0, 16_000)}`
+      ? `\n\nThe page's own text, as the PDF has it (its math may come out garbled; the picture shows it right):\n${known.slice(0, PAGE_CHARS)}`
       : "";
     // Why they're reading decides what the box is about for them: its subject, what its terms mean
     // here, and which sources to look for. The transcription stays exactly what's written.
@@ -760,8 +767,10 @@ Rules:
 - Every piece is short: one sentence, at most about 20 words. Plain text. Math as LaTeX between \\( and \\).
 Return JSON only, no prose.`;
 
-/** Rounds of looking things up a grow may take before it must write (or open a card). */
-const GROW_ROUNDS = 4;
+/** Rounds of looking things up a grow may take before it must write (or open a card)… */
+const GROW_ROUNDS = 10;
+/** …or until what it has read comes to this, about 40k tokens: contexts near 50k are fine, near 200k trouble. */
+const GROW_CHARS = 160_000;
 
 /** What a grow may open on a card of its own instead of growing in place: an explanation, or one of the things made for a request. */
 const openKinds = (): string[] => ["explain", ...Object.keys(MADE)];
@@ -769,7 +778,7 @@ const openKinds = (): string[] => ["explain", ...Object.keys(MADE)];
 /** What it can do besides write: look things up, open a card, or say the shape doesn't fit. */
 function growTools(canOpen: boolean): string {
   return [
-    `Before you write, you can look things up, several at once, for up to ${GROW_ROUNDS} rounds; you'll be given what comes back:`,
+    `Before you write, you can look things up, several at once, round after round; you'll be given what comes back:`,
     `- {"source": true}: what this came from: the page or PDF the reader was reading there, and the cards on the way down to this one.`,
     `- {"pdf": {"id": "..."}}, with "page": n for a page, or "find": "words" for the passages with them; with neither, its headings and how it opens.`,
     `- {"card": "id"}: what another card on the canvas says.`,
@@ -925,7 +934,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
     const shapes = choosing ? EXTENSION_SHAPES.map((k) => `- ${EXTEND_SHAPES[k]}`).join("\n") : `- ${EXTEND_SHAPES[target]}`;
     const { items } = await store.getState();
     const pdfs = items.filter((i): i is ImageItem & { doc: NonNullable<ImageItem["doc"]> } => i.kind === "image" && Boolean(i.doc) && !i.hidden);
-    const others = items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.id !== card?.id && i.stage !== "failed").slice(-40);
+    const others = items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.id !== card?.id && i.stage !== "failed").slice(-200);
     const lines = [
       `Subject of the explanation: ${host.subject}`,
       `The whole explanation:\n${host.whole}`,
@@ -935,7 +944,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         ? `They asked, in their own words: "${ext.ask}"\nChoose the one shape below that best answers that, and write it. Also return "shape": its name.\n${shapes}`
         : `The shape they asked for:\n${shapes}`,
       told ? `${told}\nPitch it to that.` : "",
-      sources.length ? `Sources found earlier:\n${sources.map((s) => `[${s.n}] ${s.title}: ${s.snippet.slice(0, 300)}`).join("\n")}` : "",
+      sources.length ? `Sources found earlier:\n${sources.map((s) => `[${s.n}] ${s.title}: ${s.snippet}`).join("\n")}` : "",
       pdfs.length ? `PDFs on the canvas:\n${pdfs.map((d) => `${d.id}: "${d.doc.title}", ${d.doc.pages} pages`).join("\n")}` : "",
       others.length ? `Other cards on the canvas:\n${others.map((c) => `${c.id}: "${clip(c.subject ?? c.selection ?? c.request ?? "a card", 120)}"`).join("\n")}` : "",
     ].filter(Boolean);
@@ -953,7 +962,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
       if (key === "source") {
         if (!card) return "What this came from: nothing further to read.";
-        const here = pdfReading(card) ? await pdfContext(card, ext.focus || piece, 8) : card.pageText ? `The page it reads:\n${excerpt(card.pageText, ext.focus || piece)}` : "";
+        const here = pdfReading(card) ? await pdfContext(card, ext.focus || piece, 20) : card.pageText ? `The page it reads:\n${excerpt(card.pageText, ext.focus || piece)}` : "";
         return `What this came from:\n${[here, await trail(store, card)].filter(Boolean).join("\n\n") || "nothing further to read."}`;
       }
       if (key === "pdf") {
@@ -974,7 +983,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         const fresh = found.map((f) => ({ ...f, n: ++next }));
         if (fresh.length) await store.edit(cardId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
         return fresh.length
-          ? `You searched the web for "${query}" and found:\n${fresh.map((s) => `[${s.n}] ${s.title}: ${s.snippet.slice(0, 400)}`).join("\n")}`
+          ? `You searched the web for "${query}" and found:\n${fresh.map((s) => `[${s.n}] ${s.title}: ${s.snippet}`).join("\n")}`
           : `You searched the web for "${query}" and found nothing new.`;
       }
       if (key === "run") {
@@ -996,7 +1005,8 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       const wrote = raw.items !== undefined || raw.parts !== undefined || raw.branches !== undefined;
       if (wrote || !asked.length || round >= GROW_ROUNDS) break;
       const got = (await Promise.all(asked.map((k) => look(k, raw[k])))).filter(Boolean);
-      const last = round + 1 >= GROW_ROUNDS;
+      const read = talk.reduce((n, m) => n + String(m.content).length, 0) + got.join("").length;
+      const last = round + 1 >= GROW_ROUNDS || read >= GROW_CHARS;
       talk.push({ role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `${got.join("\n\n")}\n\n${last ? "Now write it (or open a card). No more looking things up." : "Look up more if you need to, or write it now."}` });
     }
     const chosen = str(raw.shape) as ExtensionShape;
