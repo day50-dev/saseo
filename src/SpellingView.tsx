@@ -173,22 +173,36 @@ export function SpellingView({
               {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(n.id, e)} />}
               {n.when && <div className="sp-when">{n.when}</div>}
               <div className="sp-name">
-                {withMath(node.name)}
-                {/* Where it's said, after the name on its line: a bookmark to the PDF's page or the video's moment. */}
-                {onSourceAt && node.at && (node.at.page !== undefined || node.at.t !== undefined) && (
-                  <>
-                    {" "}
-                    <button
-                      type="button"
-                      className="link sp-at"
-                      title={node.at.page !== undefined ? `Where it's said: page ${node.at.page} of the PDF` : "Where it's said in the video: play from here"}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() => onSourceAt(node.at!)}
-                    >
-                      {`[${node.at.page !== undefined ? node.at.page : clockOf(node.at.t!)}]`}
-                    </button>
-                  </>
-                )}
+                {(() => {
+                  // Where it's said, after the name: a bookmark to the PDF's page or the video's moment, kept on the
+                  // line of the name's last word so it never wraps onto a line of its own.
+                  const mark =
+                    onSourceAt && node.at && (node.at.page !== undefined || node.at.t !== undefined) ? (
+                      <button
+                        type="button"
+                        className="link sp-at"
+                        title={node.at.page !== undefined ? `Where it's said: page ${node.at.page} of the PDF` : "Where it's said in the video: play from here"}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => onSourceAt(node.at!)}
+                      >
+                        {`[${node.at.page !== undefined ? node.at.page : clockOf(node.at.t!)}]`}
+                      </button>
+                    ) : null;
+                  if (!mark) return withMath(node.name);
+                  // A name with math in it isn't cut (its math must stay whole): the mark simply follows it.
+                  if (/\\\(/.test(node.name)) return <>{withMath(node.name)} {mark}</>;
+                  const cut = node.name.trimEnd().lastIndexOf(" ");
+                  return (
+                    <>
+                      {cut > 0 ? withMath(node.name.slice(0, cut + 1)) : null}
+                      <span className="sp-name-end">
+                        {cut > 0 ? node.name.slice(cut + 1).trimEnd() : withMath(node.name)}
+                        {"\u00a0"}
+                        {mark}
+                      </span>
+                    </>
+                  );
+                })()}
               </div>
               {node.says && <div className="sp-says">{withMath(node.says)}</div>}
               {lit?.[n.id]?.length && onFocusCard ? (

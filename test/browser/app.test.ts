@@ -1403,6 +1403,9 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     const at = map.locator('.sp-node[data-node="n1"] .sp-at');
     assert.match((await at.textContent()) ?? "", /^\[\d+\]$/, "just the page, in brackets");
     assert.equal(await map.locator('.sp-node[data-node="n1"] .sp-name .sp-at').count(), 1, "on the name's line, not a row of its own");
+    // Never on a line by itself: it stays with the name's last word (one line together).
+    const end = (await map.locator('.sp-node[data-node="n1"] .sp-name-end').boundingBox())!;
+    assert.ok(end.height < 30, `the last word and its page on one line: ${end.height}`);
     if (process.env.MAPAT_SHOT) await map.locator('.sp-node[data-node="n1"]').screenshot({ path: process.env.MAPAT_SHOT });
     assert.equal(await map.locator('.sp-node[data-node="n2"] .sp-at').count(), 0, "no bookmark where none was found");
     await at.click();

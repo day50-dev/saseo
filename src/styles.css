@@ -2209,3 +2209,5 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* The model's running rate: a quiet diagnostic in the bottom-left corner, desktop only. */
 .llm-rate { position: fixed; left: 8px; bottom: 6px; z-index: 50; font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted, #888); opacity: 0.75; pointer-events: none; }
 @media (max-width: 760px), (pointer: coarse) { .llm-rate { display: none; } }
+/* A box's page stays with the last word of its name. */
+.sp-name-end { white-space: nowrap; }
