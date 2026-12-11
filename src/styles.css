@@ -2222,11 +2222,19 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-name-end { white-space: nowrap; }
 
 /* ---- The classic view: a card or map as a page of its own, filling the window, scrolled like any web page ---- */
-.max-page { position: fixed; inset: 0; z-index: 2000000; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
-.max-page-body { box-sizing: border-box; max-width: 900px; margin: 0 auto; padding: 40px 24px 96px; }
-.max-page .card-item, .max-page .outline-item { position: relative !important; left: auto !important; top: auto !important; z-index: auto !important; margin: 0 auto; }
-.max-page .card-item { width: 100% !important; max-width: none; }
-.max-page .outline-item { max-width: 100%; overflow-x: auto; }
+.max-page { position: fixed; inset: 0; z-index: 2000000; overflow-y: auto; overscroll-behavior: contain; background: var(--card); }
+.max-page-body { box-sizing: border-box; max-width: 1280px; margin: 0 auto; padding: 0 40px 96px; }
+/* No card around it: the page is the card. No frame, no shadow, no hover or selection color, no gap above. */
+.max-page .card-item, .max-page .outline-item {
+  position: relative !important; left: auto !important; top: auto !important; z-index: auto !important; margin: 0 !important;
+  width: 100% !important; max-width: none !important; min-width: 0 !important; box-sizing: border-box;
+  border: none !important; border-radius: 0 !important; box-shadow: none !important; outline: none !important;
+  background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; padding-top: 0 !important;
+}
+.max-page .outline-item { overflow-x: auto; }
+.max-page .outline-item .ol-head { outline: none !important; }
+/* Its controls stay at the top as it scrolls, like a page's header. */
+.max-page .card-head, .max-page .ol-head { position: sticky; top: 0; z-index: 5; background: var(--card); padding-top: 14px; padding-bottom: 10px; }
 .max-page .card-item .card-head, .max-page .outline-item .ol-head { cursor: auto; }
 /* What only means something on the canvas: its circles, its width grip, the far-out box. */
 .max-page .port, .max-page .card-resize, .max-page .card-resize-grip, .max-page .far-box { display: none !important; }
