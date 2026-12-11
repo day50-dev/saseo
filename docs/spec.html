@@ -62,7 +62,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.23 · working draft · 2026-12-11 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.24 · working draft · 2026-12-11 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -76,6 +76,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 </ul>
 
 <h2>The strokes</h2>
+<p><strong>Solid is related; broken is connected</strong> (the user, 2026-12-11): a continuous stroke joins things one is part of the other's meaning (story arrows, bends, a card's line to the card it came from); a non-continuous one, dotted or dashed alike, joins things connected in passing (the aside, the correspondence's rungs, a note's line, a map's line to its source, a relation card's lines).</p>
 <p class="section-note">What every letter is drawn with. Deck p. 2.</p>
 <div class="grid">
   <div class="plate wide">
@@ -423,6 +424,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.24</td><td>Solid is related, broken (dotted or dashed) is connected</td></tr>
   <tr><td class="code">0.23</td><td>The aside dotted, leaving between the box's circle and its +; asides and descriptions have a box's circle and +, no hanging labels</td></tr>
   <tr><td class="code">0.22</td><td>OPEN-25, "needs"; loose boxes drawn at once and joined later in the background; a map drawn as it's written</td></tr>
   <tr><td class="code">0.21</td><td>OPEN-24: a Y of three reads as one line with two beside it</td></tr>

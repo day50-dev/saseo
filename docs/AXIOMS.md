@@ -103,6 +103,10 @@ user settles something new of this weight, add it here, in their terms, with the
 9c. **Nothing on a map is a hanging label.** "You can't just have hanging labels that you can't expand ... we
    need to be consistent." What's said beside or under a box (an aside, a description) has a box's circle and
    +, like any box. (2026-12-11)
+9d. **A solid line is related; a broken one is connected.** "Solid line being related and dotted line being
+   connected ... whatever, dashed. non-continuous. that's fine." Solid: a card's line to the card it came from, a
+   map's arrows and bends. Broken, dotted or dashed alike: a note's line, a map's line to its source, a relation
+   card's lines, the aside, the correspondence's rungs. A new line takes the style of what it means. (2026-12-11)
 
 ## Representing content
 
