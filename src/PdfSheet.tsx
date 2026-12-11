@@ -59,6 +59,11 @@ export function PdfSheet({
       const pg = await doc.getPage(Math.min(Math.max(1, page), doc.numPages));
       if (cancelled) return;
       const eventBus = new EventBus();
+      // The words come after the picture, on their own time: handed up again once they're all there, or a slow
+      // page (a slow machine) would never have its pointers made into links.
+      eventBus.on("textlayerrendered", () => {
+        if (!cancelled) words();
+      });
       const linkService = new PDFLinkService({ eventBus, externalLinkTarget: LinkTarget.BLANK });
       linkService.setDocument(doc);
       // Only what the link service asks of a viewer: which page is showing, and turning to another.
