@@ -3682,9 +3682,14 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await p.keyboard.press("Delete");
     await p.keyboard.press("Escape");
     await page.waitFor({ state: "detached" });
+    // Its × closes the view, as a window's would: the card stays.
+    await card.locator(".max-btn").click();
+    await page.waitFor();
+    await page.locator(".remove-btn").first().click();
+    await page.waitFor({ state: "detached" });
     await card.waitFor();
     const after = await state("mark0001");
-    const was = before.find((i) => i.id === "m1")!, now = after.find((i) => i.id === "m1")!;
+    const was = before.find((i) => i.id === "m1") as CardItem, now = after.find((i) => i.id === "m1") as CardItem;
     assert.ok(!now.hidden && now.x === was.x && now.y === was.y, "back where it was on the canvas");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();

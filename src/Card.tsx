@@ -521,8 +521,9 @@ export function Card(props: {
         <button
           type="button"
           className="remove-btn"
-          title="Remove this card and the cards below it (Ctrl+Z brings it back)"
-          onClick={props.onRemove}
+          // In the classic view, × closes the view, as it would a window: the card stays on the canvas.
+          title={props.maximized ? "Close the classic view (Esc)" : "Remove this card and the cards below it (Ctrl+Z brings it back)"}
+          onClick={props.maximized ? props.onMaximize : props.onRemove}
         >
           ×
         </button>

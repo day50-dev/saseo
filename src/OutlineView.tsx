@@ -217,7 +217,8 @@ export function OutlineView(props: {
             onMaximize={props.onMaximize}
           />
         </span>
-        <button type="button" className="remove-btn" title="Remove this map" onClick={props.onRemove}>
+        {/* In the classic view, × closes the view, as it would a window: the map stays on the canvas. */}
+        <button type="button" className="remove-btn" title={props.maximized ? "Close the classic view (Esc)" : "Remove this map"} onClick={props.maximized ? props.onMaximize : props.onRemove}>
           ×
         </button>
         <span className="ol-name-row">
