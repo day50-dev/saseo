@@ -429,4 +429,22 @@ describe("F-MAP-SHAPES: layout, continued", () => {
     assert.ok(at.get("done")!.y > at.get("c")!.y + 80, "what the last step leads to is below the stack");
     for (const b of d.nodes) assert.ok(!through(d, b), `a line runs through ${b.id}`);
   });
+  test("the aside plate: the first aside straight out, level with its thing; the bend turns down only to the rest", () => {
+    const one: Spelling = {
+      nodes: ["a", "b"].map((id) => ({ id, name: id, says: "" })),
+      letters: [{ letter: "aside", of: "a", by: ["b"] }],
+      glance: "",
+      carry: [],
+    };
+    const d1 = layoutSpelling(one, () => 80, () => 20);
+    assert.equal(d1.paths.length, 1);
+    assert.match(d1.paths[0].d.trim(), /^M\s*[\d.]+\s+[\d.]+\s*H\s*[\d.]+$/, "one straight stroke");
+    const three: Spelling = { ...one, nodes: ["a", "b", "c", "e"].map((id) => ({ id, name: id, says: "" })), letters: [{ letter: "aside", of: "a", by: ["b", "c", "e"] }] };
+    const d3 = layoutSpelling(three, () => 80, () => 20);
+    const ys = d3.lines.map((l) => l.y);
+    const y0 = Number(d3.paths[0].d.trim().split(/\s+|(?=[A-Z])/).filter(Boolean)[2]);
+    // Every stroke of the bend runs at or below the straight one: it never climbs back up.
+    for (const p of d3.paths.slice(1)) for (const m of p.d.matchAll(/V\s*(-?[\d.]+)/g)) assert.ok(Number(m[1]) >= y0);
+    assert.ok(ys[0] < ys[1] && ys[1] < ys[2]);
+  });
 });

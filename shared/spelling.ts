@@ -783,14 +783,19 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       const ax = sx + 26;
       let ly = p.y + 10;
       const ends: number[] = [];
-      out.paths.push({ d: `M${sx} ${sy} H${sx + 10} Q${ax} ${sy} ${ax} ${sy + 16}`, w: 1.4 });
       for (const b of as) {
         ends.push(ly + 14);
         out.lines.push({ id: b, x: ax + 20, y: ly + 4, w: LINE_W });
         ly += lineHeight(b) + 6;
       }
-      out.paths.push({ d: `M${ax} ${sy + 16} V${Math.max(...ends) - 8}`, w: 1.4 });
-      for (const e of ends) (out.paths.push({ d: `M${ax} ${e - 8} Q${ax} ${e} ${ax + 8} ${e}`, w: 1.4 }), headRight(ax + 16, e));
+      // The plate (deck p. 11): the first aside straight out, level with its thing; the bend turns down to the rest.
+      out.paths.push({ d: `M${sx} ${sy} H${ax + 8}`, w: 1.4 });
+      headRight(ax + 16, sy);
+      const rest = ends.slice(1);
+      if (rest.length) {
+        out.paths.push({ d: `M${sx + 10} ${sy} Q${ax} ${sy} ${ax} ${sy + 16} V${Math.max(...rest) - 8}`, w: 1.4 });
+        for (const e of rest) (out.paths.push({ d: `M${ax} ${e - 8} Q${ax} ${e} ${ax + 8} ${e}`, w: 1.4 }), headRight(ax + 16, e));
+      }
     }
   }
   // Moved so the drawing starts at (0, 0).
