@@ -216,3 +216,17 @@ describe("F-PAGE-TEX: a page's own LaTeX commands are expanded as it's read", ()
     assert.equal(await withSourceMacros("https://nothing.invalid/page", text), text);
   });
 });
+
+describe("F-PAGES-GALLERY: a page as it presents itself, for a gallery of pages", () => {
+  test("its Open Graph title, description, picture (made absolute) and site; else its plain title and description", async () => {
+    const { headOf } = await import("../../server/pages.ts");
+    const og = headOf(
+      `<html><head><title>Plain</title><meta property="og:title" content="The Illustrated Transformer"><meta name="description" content="plain words"><meta property="og:description" content="Attention, step by step &amp; in pictures"><meta property="og:image" content="/img/cover.png"><meta property="og:site_name" content="Jay's blog"></head>`,
+      new URL("https://example.org/post/1"),
+    );
+    assert.deepEqual(og, { url: "https://example.org/post/1", title: "The Illustrated Transformer", description: "Attention, step by step & in pictures", image: "https://example.org/img/cover.png", site: "Jay's blog" });
+    const plain = headOf(`<title> A  page </title><meta content='what it is' name='description'>`, new URL("https://www.example.com/a"));
+    assert.deepEqual(plain, { url: "https://www.example.com/a", title: "A page", description: "what it is", site: "example.com" });
+    assert.equal(headOf(`<meta property="og:image" content="javascript:alert(1)">`, new URL("https://e.org/")).image, undefined, "only an http(s) picture");
+  });
+});

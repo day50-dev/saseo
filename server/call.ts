@@ -200,7 +200,7 @@ You can change the canvas while you talk, with up to three actions:
 - {"kind": "find", "find": "set" | "gallery" | "videos" | "links" | "papers" | "diagram" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "..."}:
   put something new on the canvas: set (a collection to look through as a grid of cards: the top artists, key works,
   notable people or places of something; "list", "the top", "the main ones", "show me some"), gallery (pictures to look
-  through: what something looks or looked like, artwork, photographs, drawings), videos (lectures, explainers), links (reading), papers (arXiv), diagram (draw one),
+  through: what something looks or looked like, artwork, photographs, drawings), videos (lectures, explainers), links (pages others made: reading, or interactive examples and demos to try), papers (arXiv), diagram (draw one),
   notebook (a runnable example), table (figures and data, read off real pages), plot (functions, curves or data on
   x-y axes), playground (a picture with sliders to play with: what changes when a quantity changes), graph (nodes and edges: graph theory, a network) or map (places, routes, countries). "request" says what,
   in a few words.
@@ -250,7 +250,7 @@ Reply with JSON only: {"look": [...]} to look something up, or {"say": "...", "a
 /** What kind of thing an item is, in the words a reader would use. */
 function kindOf(i: Item): string {
   if (i.kind === "image") return i.doc ? "pdf" : i.video ? "video" : "picture";
-  if (i.kind === "card") return i.objectKind ? (i.objectKind === "links" ? "reading" : i.objectKind) : i.origin?.kind === "page" ? (i.origin.doc ? "pdf reading" : "page") : i.origin?.kind === "note" ? "typed start" : "card";
+  if (i.kind === "card") return i.objectKind ? (i.objectKind === "links" ? "pages" : i.objectKind) : i.origin?.kind === "page" ? (i.origin.doc ? "pdf reading" : "page") : i.origin?.kind === "note" ? "typed start" : "card";
   return i.kind;
 }
 
@@ -301,7 +301,7 @@ const DEICTIC = /^(this|that|these|those|here|there)$/i;
 /** What a card holds, in the words someone might use for it. */
 const KIND_WORDS: Record<string, string[]> = {
   papers: ["papers", "paper", "arxiv"],
-  links: ["reading", "links", "link", "articles"],
+  links: ["pages", "reading", "links", "link", "articles", "examples", "demos"],
   videos: ["videos", "video", "lectures"],
   diagram: ["diagram", "drawing"],
   notebook: ["notebook", "code"],
@@ -350,7 +350,7 @@ export function describePointing(p: Pointing, cards: CardItem[], notes: NoteItem
   if (note) return `${note.by === "you" ? "their" : "your"} note, which says "${note.text.slice(0, 1500)}"`;
   const card = p.cardId ? cards.find((c) => c.id === p.cardId) : undefined;
   if (!card) return "";
-  const title = `"${card.subject ?? card.selection ?? card.request ?? "a card"}"${card.objectKind ? ` (${card.objectKind === "links" ? "reading" : card.objectKind} card)` : ""}`;
+  const title = `"${card.subject ?? card.selection ?? card.request ?? "a card"}"${card.objectKind ? ` (${card.objectKind === "links" ? "pages" : card.objectKind} card)` : ""}`;
   if (p.figure) return `${p.figure}, on ${title}`;
   if (p.pieceText) return `"${p.pieceText}", on the card ${title}`;
   return `the card ${title}`;
@@ -539,7 +539,7 @@ export async function callTurn(
         const vis = new Set(ctx.visible ?? []);
         return cards
           .slice(-60)
-          .map((c) => `${c.id}: ${c.objectKind ? `${c.objectKind === "links" ? "reading" : c.objectKind} card, ` : ""}"${c.subject ?? c.selection ?? c.request ?? "a card"}"${vis.has(c.id) ? " (on screen)" : ""}${c.id === pointing.cardId ? (pick ? " (the one they picked)" : " (pointed at)") : ""}`)
+          .map((c) => `${c.id}: ${c.objectKind ? `${c.objectKind === "links" ? "pages" : c.objectKind} card, ` : ""}"${c.subject ?? c.selection ?? c.request ?? "a card"}"${vis.has(c.id) ? " (on screen)" : ""}${c.id === pointing.cardId ? (pick ? " (the one they picked)" : " (pointed at)") : ""}`)
           .concat(canvasNotes.slice(-40).map((n) => `${n.id}: note by ${n.by === "you" ? "them" : "you"}, "${n.text.replace(/\s+/g, " ").slice(0, 160)}"${vis.has(n.id) ? " (on screen)" : ""}${n.id === pointing.cardId ? " (pointed at)" : ""}`))
           .join("\n");
       }

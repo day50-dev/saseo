@@ -23,7 +23,7 @@ import { bestRead, editVersion, hashText, pageVersion, READ_FORMAT, readOf, reme
 import { sectionsOf, statementOf } from "../shared/outline.ts";
 import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
-import { matchWikiLink, Permanent, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
+import { matchWikiLink, pageHead, Permanent, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
 import { embedPassages, passagesOf, passageText, searchPassages } from "./passages.ts";
 import { readPdf } from "./pdftext.ts";
 import { runSearch } from "./providers.ts";
@@ -479,7 +479,7 @@ function searchFor(cardId: string, query: string): Promise<FoundSource[]> {
 /** A web search with the searchers turned on in Settings: pages, titled the way a person would recognize them. */
 export const webSearch = (query: string) => search(query);
 
-async function search(query: string): Promise<FoundSource[]> {
+export async function search(query: string): Promise<FoundSource[]> {
   const config = await loadConfig();
   const enabled = SEARCHER_IDS.filter((id) => config.searchers[id].enabled);
   if (!enabled.length) return [];
@@ -1747,7 +1747,7 @@ const INTENT_CRITERIA: Record<Intent, string> = {
   edit: "A request to change the card itself: correct, reword, simplify, remove or replace something in its explanation or one of its numbered sources (a mistake, a confusing step, a dead or wrong link).",
   concepts: "A request to open cards on several of the concepts, ideas, methods or terms in what the card is about, or on each item of a list, each explained on its own card. Not a message that says not to open anything, or asks for a plan or a list first.",
   videos: "A request for videos, lectures or talks to watch.",
-  links: "A request for reading: articles, notes, papers, textbooks or other pages.",
+  links: "A request for pages others have made, to read or to use: articles, notes, textbook chapters, or interactive examples, demos and visualizations someone has built.",
   diagram: "A request to draw, sketch or diagram something: a picture made for them.",
   gallery: "A request to see pictures, images, photographs, artwork or drawings of something, or what it looks or looked like.",
   papers: "A request for research papers, preprints or arXiv articles.",
@@ -1765,7 +1765,8 @@ const INTENT = `A reader typed a message in the conversation box on a card about
 Decide what they want: an answer in words, or an object made for them.
 Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
-- "links": they ask for things to read: articles, notes, papers, textbook chapters.
+- "links": they ask for pages others have made: to read (articles, notes, chapters) or to use (interactive examples,
+  demos, visualizations people have built: "can I see some interactive examples?").
 - "diagram": they ask you to draw, sketch or diagram something (a drawing made for them).
 - "gallery": they ask to see real pictures: images, photographs, artwork, drawings, model sheets, what something looks or
   looked like, how its look changed ("show me pictures of", "what did it look like", "images of the early designs").
@@ -1774,7 +1775,8 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | 
 - "table": they ask for data, figures, statistics, numbers over time, or a comparison in numbers.
 - "plot": they ask to plot or graph a function, an equation, a curve, or data on x and y axes.
 - "playground": they want to play with it, get a feel for it, or see what changes when a quantity changes: sliders,
-  a simulation, something interactive ("let me play with this", "what happens if I change r", "can I try the bridges").
+  a simulation, something interactive made here for them ("let me play with this", "what happens if I change r", "can I
+  try the bridges"). Examples others have built, to visit, are links.
 - "graph": they ask for nodes and edges: a graph in graph theory, a tree, a network, a map of how things connect.
 - "map": they ask for a geographic map, or where places are on the earth: cities, battles, routes, countries.
 - "set": they ask for a collection to look through: the top, main, best-known or notable people, bands, works, books,
@@ -2087,6 +2089,46 @@ export async function judgeVideos(videos: Video[], request: string, subject: str
   return fit.map((j) => j.v);
 }
 
+const JUDGE_PAGE = `A reader asked for pages: things to read, use or try (articles, interactive examples, demos, notes). Here
+is one found for them, as it presents itself. Would it give them what they asked for? An interactive example has to
+let them do something (move, play, step through), not only describe.`;
+const JUDGED = {
+  type: "object",
+  properties: { fits: { type: "boolean" }, score: { type: "integer", minimum: 0, maximum: 10 }, why: { type: "string" } },
+  required: ["fits", "score", "why"],
+};
+
+/** The pages that give the reader what they asked for, best first, each with its picture and site where it has them. */
+export async function judgePages(found: FoundSource[], request: string, subject: string): Promise<FoundSource[]> {
+  const config = await loadConfig();
+  let failed = 0;
+  const judged = await Promise.all(
+    found.map(async (f) => {
+      const head = await pageHead(f.url).catch(() => null);
+      const page: FoundSource = { ...f, ...(head ? { url: head.url, title: head.title || f.title, site: head.site, description: head.description, ...(head.image ? { image: head.image } : {}) } : {}) };
+      try {
+        const r = await chatJson<{ fits?: unknown; score?: unknown }>(
+          config.llm,
+          [
+            { role: "system", content: JUDGE_PAGE },
+            { role: "user", content: `They asked for: ${request}\nThe card they asked on: ${subject}\n\n${page.title}\n${page.site ?? ""} · ${page.url}\n${page.description || page.snippet}` },
+          ],
+          undefined,
+          JUDGED,
+        );
+        return { page, fits: r.fits === true, score: Number(r.score) || 0 };
+      } catch {
+        failed++;
+        return { page, fits: false, score: 0 };
+      }
+    }),
+  );
+  if (failed === found.length) throw new Error("Couldn't check the pages found against what you asked. Try again.");
+  const fit = judged.filter((j) => j.fits).sort((a, b) => b.score - a.score);
+  if (!fit.length) throw new Error("None of the pages found give what you asked for. Try asking differently.");
+  return fit.map((j, i) => ({ ...j.page, n: i + 1 }));
+}
+
 const YOUTUBE_ID = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
 
 const DIAGRAM = `You draw clear explanatory diagrams for a curious reader who is not a specialist.
@@ -2149,11 +2191,15 @@ export function makeObject(store: CanvasStore, cardId: string) {
       const g = await makeGallery(request, about.text, search, (stage) => void store.update(cardId, { stage }));
       await store.update(cardId, { stage: "done", subject: g.title, object: { type: "gallery", ...g } });
     } else if (card.objectKind === "links") {
+      // Pages, as the videos are: each looked at for what it is (how it presents itself), only those that give
+      // what was asked kept, shown as a gallery.
       await store.update(cardId, { stage: "searching" });
-      const q = await queryFor(request, about.text, `${about.name} introduction`, "pages to read");
-      const links = await search(q);
-      if (!links.length) throw new Error(`Nothing found for "${q}".`);
-      await store.update(cardId, { stage: "done", subject: `Reading: ${request}`, object: { type: "links", links } });
+      const q = await queryFor(request, about.text, `${about.name} introduction`, "pages to read or use");
+      const found = await search(q);
+      if (!found.length) throw new Error(`Nothing found for "${q}".`);
+      await store.update(cardId, { stage: "writing" });
+      const links = await judgePages(found.slice(0, 10), request, about.name);
+      await store.update(cardId, { stage: "done", subject: request.charAt(0).toUpperCase() + request.slice(1), object: { type: "links", links } });
     } else if (card.objectKind === "papers") {
       // Papers are the authority, not the onramp: here precise technical keywords are what work.
       await store.update(cardId, { stage: "searching" });
@@ -2257,7 +2303,7 @@ const MADE: Record<ObjectKind, string> = {
   set: "Putting together a set",
   gallery: "Finding pictures",
   videos: "Finding videos",
-  links: "Finding reading",
+  links: "Finding pages",
   diagram: "Drawing a diagram",
   papers: "Searching arXiv",
   notebook: "Finding an example notebook",
@@ -2272,7 +2318,7 @@ const REDOING: Record<ObjectKind, string> = {
   set: "Putting together another set",
   gallery: "Finding other pictures",
   videos: "Finding other videos",
-  links: "Finding other reading",
+  links: "Finding other pages",
   diagram: "Drawing it again",
   papers: "Searching arXiv again",
   notebook: "Finding another notebook",

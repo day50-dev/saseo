@@ -649,7 +649,7 @@ export function Card(props: {
       {/* After a redo that failed, too: what it held is one click away. */}
       {card.replaced && (card.stage === "done" || card.stage === "failed") && (
         <button type="button" className="link small object-back" onPointerDown={(e) => e.stopPropagation()} onClick={props.onObjectBack}>
-          ↶ Bring back the earlier {card.objectKind === "diagram" ? "drawing" : card.objectKind === "links" ? "reading" : card.objectKind}
+          ↶ Bring back the earlier {card.objectKind === "diagram" ? "drawing" : card.objectKind === "links" ? "pages" : card.objectKind}
         </button>
       )}
       {card.work?.lines && <WorkView work={card.work} done={card.stage === "done"} onExplain={(name, context, y) => void props.onDescend(name, context, y)} onAsk={props.onAsk} />}
@@ -1176,9 +1176,27 @@ function ObjectView({
         ))}
       </ol>
     );
+  const links = (o as { links: FoundSource[] }).links;
+  // Pages as they present themselves (their picture, site and description): a gallery, as the videos are. The picture
+  // puts the page on the canvas, as a video's plays it there.
+  if (links.some((l) => l.image || l.site))
+    return (
+      <CardSet
+        tiles={links.map((l) => ({
+          key: l.url,
+          title: l.title || domain(l.url),
+          subtitle: l.site ?? domain(l.url),
+          note: (l.description || l.snippet || "").slice(0, 160),
+          image: l.image,
+          wide: true,
+          url: l.url,
+          ...(onAddLink ? { openLabel: "+ Add", onOpen: () => void onAddLink(l.url) } : {}),
+        }))}
+      />
+    );
   return (
     <ol className="object-links">
-      {(o as { links: FoundSource[] }).links.map((l) => (
+      {links.map((l) => (
         <li key={l.n}>
           <a href={l.url} target="_blank" rel="noreferrer">
             {l.title || domain(l.url)}

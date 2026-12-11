@@ -537,3 +537,47 @@ export async function readTables(link: string): Promise<{ url: string; title: st
   const prose = ((document.body?.textContent as string) ?? "").replace(/\s+/g, " ").trim().slice(0, 2500);
   return { url: page.url.toString(), title: (document.querySelector("title")?.textContent ?? page.url.hostname).trim(), tables, prose };
 }
+
+/** What a page says of itself in its head: its title, description, picture and site (Open Graph, else plain tags). */
+export interface PageHead {
+  url: string;
+  title: string;
+  description: string;
+  image?: string;
+  site: string;
+}
+
+const unescapeHtml = (s: string) =>
+  s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
+
+/** Reads a page's head (fetched as any public page is: checked, redirects followed) for how it presents itself. */
+export async function pageHead(link: string): Promise<PageHead> {
+  const { url, body } = await fetchPublic(link);
+  return headOf(body, url);
+}
+
+/** How a page presents itself, read from its HTML (`url`: where it was read, for relative pictures). */
+export function headOf(body: string, url: URL): PageHead {
+  const head = body.slice(0, 300_000);
+  const meta = new Map<string, string>();
+  for (const m of head.matchAll(/<meta\b[^>]*>/gi)) {
+    const tag = m[0];
+    const key = /\b(?:property|name)\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]?.toLowerCase();
+    const content = /\bcontent\s*=\s*"([^"]*)"|\bcontent\s*=\s*'([^']*)'/i.exec(tag);
+    if (key && content && !meta.has(key)) meta.set(key, unescapeHtml(content[1] ?? content[2] ?? ""));
+  }
+  const title = meta.get("og:title") || unescapeHtml(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(head)?.[1] ?? "");
+  const rawImage = meta.get("og:image") || meta.get("og:image:url") || meta.get("twitter:image");
+  let image: string | undefined;
+  try {
+    const u = rawImage ? new URL(rawImage, url) : null;
+    if (u && (u.protocol === "https:" || u.protocol === "http:")) image = u.href;
+  } catch {}
+  return {
+    url: url.href,
+    title: title.slice(0, 200),
+    description: (meta.get("og:description") || meta.get("description") || meta.get("twitter:description") || "").slice(0, 400),
+    ...(image ? { image } : {}),
+    site: meta.get("og:site_name") || url.hostname.replace(/^www\./, ""),
+  };
+}
