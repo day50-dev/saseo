@@ -108,7 +108,7 @@ button {
   white-space: nowrap;
 }
 button.secondary { background: transparent; color: var(--accent); }
-button.link { background: none; border: none; color: var(--accent); padding: 4px 6px; font-weight: 500; }
+button.link { background: none; border: none; color: var(--accent); padding: 4px 3px; font-weight: 500; }
 button:disabled { opacity: 0.45; cursor: default; }
 
 .actions { display: flex; gap: 8px; align-items: center; margin-top: 18px; }
