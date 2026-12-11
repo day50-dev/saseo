@@ -5,7 +5,7 @@ import { hasMathFault, mathPass } from "./mathpass.ts";
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeGallery } from "./gallery.ts";
-import { DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { besideFree, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
@@ -1950,26 +1950,10 @@ function expectedHeight(c: CardItem): number {
   return 1000;
 }
 
-/** Where a new object goes: beside the card it came from, below anything already there. */
+/** Where a new object goes: beside the card it came from, in free space among everything on the canvas. */
 async function placeBeside(store: CanvasStore, from: CardItem): Promise<{ x: number; y: number }> {
   const { items } = await store.getState();
-  const x = from.x + from.w + 64;
-  let y = from.y;
-  const column = items.filter(
-    (i): i is CardItem => i.kind === "card" && !i.hidden && i.x < x + CARD_WIDTH && x < i.x + i.w,
-  );
-  let moved = true;
-  while (moved) {
-    moved = false;
-    for (const c of column) {
-      const bottom = c.y + (c.h ?? expectedHeight(c));
-      if (y < bottom + 24 && y + 1100 > c.y - 24) {
-        y = bottom + 24;
-        moved = true;
-      }
-    }
-  }
-  return { x, y };
+  return besideFree(items, from, (i) => (i.kind === "card" ? (i.h ?? expectedHeight(i)) : likelyHeight(i)), { w: CARD_WIDTH, h: 1100 });
 }
 
 /**

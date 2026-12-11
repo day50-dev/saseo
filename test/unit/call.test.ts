@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv, useEnv } from "../helpers/env.ts";
-import type { CardItem } from "../../shared/canvas.ts";
+import type { CardItem, Item } from "../../shared/canvas.ts";
 
 const llm = await fakeLlm();
 useEnv(testEnv(llm.url));
@@ -227,9 +227,18 @@ describe("F-CALL-5: when it could be more than one thing, it numbers them and as
 describe("F-CALL-6: where a card opened from a call goes", () => {
   test("to the right of its card, below anything already there", () => {
     const from = cards[0];
-    const at = besideOf(cards, from, (c) => c.h ?? 300);
+    const at = besideOf(cards, from, (c) => (c as { h?: number }).h ?? 300);
     assert.equal(at.x, from.x + from.w + 64);
     assert.ok(at.y >= 1200 + 500 + 24, `y ${at.y} below the column`);
+  });
+  test("never on a map, a PDF or anything else there: everything on the canvas takes room, not only cards", async () => {
+    const { likelyHeight } = await import("../../shared/canvas.ts");
+    // As on the Transformer canvas, 2026-12-10: a reading card, then its map just past where a card would go.
+    const reading = { kind: "card", id: "r", x: 724, y: 81, w: 960, h: 900 } as unknown as CardItem;
+    const map = { kind: "outline", id: "m", x: 1784, y: 81, w: 1500 } as unknown as Item;
+    const at = besideOf([reading, map], reading, (i) => likelyHeight(i));
+    const clear = at.x + 720 + 24 <= 1784 || at.x >= 1784 + 1500 + 24 || at.y >= 81 + 800 + 24;
+    assert.ok(clear, `not on the map: ${JSON.stringify(at)}`);
   });
 });
 

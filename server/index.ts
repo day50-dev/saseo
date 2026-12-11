@@ -8,7 +8,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { likelyHeight, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -783,7 +783,7 @@ app.post("/api/canvases/:cid/call", async (c) => {
       const shown = items.filter((i) => !i.hidden && i.kind !== "region") as (CardItem | ImageItem | NoteItem)[];
       const cards = shown.filter((i): i is CardItem => i.kind === "card");
       const at = near
-        ? besideOf(cards, near, (x) => x.h ?? (x.sem ? 900 : 300))
+        ? besideOf(items, near, (x) => likelyHeight(x, x.kind === "card" && x.sem ? 900 : 300))
         : { x: shown.length ? Math.max(...shown.map((i) => i.x + i.w)) + 120 : 0, y: shown.length ? Math.min(...shown.map((i) => i.y)) : 0 };
       const r = await addSource(store, input, at);
       const id = (r.image?.doc ? r.image.id : (r.card?.id ?? r.image?.id)) ?? "";
@@ -791,8 +791,7 @@ app.post("/api/canvases/:cid/call", async (c) => {
       return { id, what };
     },
     descend: async (card, phrase) => {
-      const cards = (await store.getState()).items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
-      const at = besideOf(cards, card, (x) => x.h ?? (x.sem ? 900 : 300));
+      const at = besideOf((await store.getState()).items, card, (x) => likelyHeight(x, x.kind === "card" && x.sem ? 900 : 300));
       const mark = locate(card, phrase);
       const child: CardItem = { kind: "card", id: newId(), parentId: card.id, selection: phrase, ...(mark ? { mark } : {}), ...at, w: CARD_WIDTH, stage: "reading", subject: phrase };
       await store.add(child);

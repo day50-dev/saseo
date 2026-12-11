@@ -1221,6 +1221,23 @@ export const turnsOf = (img: { turn?: number }) => (((img.turn ?? 0) % 4) + 4) %
  * Where a block `want.w` by `want.h` can go without covering anything: at `want` if it's clear,
  * else further down the same column (not too far), else in the next clear column to the right.
  */
+/**
+ * Where a new card goes beside `from`: to its right, below anything already in that column, and past anything in
+ * the way. Everything on the canvas takes room (cards, maps, PDFs, videos, pictures, notes), not only cards;
+ * `height` guesses an item's height where it hasn't been measured.
+ */
+export function besideFree(items: Item[], from: { id?: string; x: number; y: number; w: number }, height: (i: Item) => number, room = { w: CARD_WIDTH, h: 900 }): { x: number; y: number } {
+  const boxes = items.filter((i) => !i.hidden && i.kind !== "region" && i.kind !== "ink" && i.id !== from.id).map((i) => {
+    const r = i as Item & { x: number; y: number; w: number };
+    return { x: r.x, y: r.y, w: r.w, h: height(i) };
+  });
+  // Down its column however far, as before; only what's actually in the way moves it.
+  return freeSpot(boxes, { x: from.x + from.w + 64, y: from.y, ...room }, 24, 100_000);
+}
+
+/** A height for an item not yet measured: what it says it is, else a likely one for its kind. */
+export const likelyHeight = (i: Item, card = 300): number => (i as { h?: number }).h ?? (i.kind === "card" ? card : i.kind === "outline" ? 800 : i.kind === "note" ? 70 : 400);
+
 export function freeSpot(boxes: Rect[], want: Rect, gap = 60, reach = 1400, along: "down" | "right" = "down"): { x: number; y: number } {
   const hits = (x: number, y: number) => boxes.filter((b) => x < b.x + b.w + gap && b.x < x + want.w + gap && y < b.y + b.h + gap && b.y < y + want.h + gap);
   let x = want.x;

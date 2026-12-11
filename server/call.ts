@@ -2,7 +2,7 @@
 // and changes the canvas as it goes (grows a piece, opens a deeper card). Speech runs on
 // OpenAI-compatible servers you point it at: Kokoro for speaking, a /transcribe endpoint
 // (faster-whisper) for listening. See docs/DESIGN.md, "A call with the librarian".
-import { CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type Item, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
+import { besideFree, CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type Item, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chat, type Message, parseLenient } from "./llm.ts";
@@ -741,20 +741,7 @@ export async function callTurn(
   return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}), ...(show ? { show } : {}) };
 }
 
-/** Where a new card for a phrase in `from` goes: to its right, below anything already there. */
-export function besideOf(cards: CardItem[], from: CardItem, height: (c: CardItem) => number): { x: number; y: number } {
-  const x = from.x + from.w + 64;
-  let y = from.y;
-  const column = cards.filter((c) => c.x < x + CARD_WIDTH && x < c.x + c.w);
-  for (let moved = true; moved; ) {
-    moved = false;
-    for (const c of column) {
-      const bottom = c.y + height(c);
-      if (y < bottom + 24 && y + 900 > c.y - 24) {
-        y = bottom + 24;
-        moved = true;
-      }
-    }
-  }
-  return { x, y };
+/** Where a new card for a phrase in `from` goes: to its right, in free space among everything on the canvas. */
+export function besideOf(items: Item[], from: CardItem, height: (i: Item) => number): { x: number; y: number } {
+  return besideFree(items, from, height);
 }
