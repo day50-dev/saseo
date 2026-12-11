@@ -185,7 +185,7 @@ export function SpellingView({
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={() => onSourceAt(node.at!)}
                     >
-                      <i className="bi bi-bookmark" aria-hidden /> {node.at.page !== undefined ? `p. ${node.at.page}` : clockOf(node.at.t!)}
+                      {`[${node.at.page !== undefined ? node.at.page : clockOf(node.at.t!)}]`}
                     </button>
                   </>
                 )}

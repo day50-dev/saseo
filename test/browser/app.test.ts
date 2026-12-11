@@ -1401,7 +1401,7 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     // Math drawn as math; the loop back, which has no shape yet, is said in words.
     // A box from the notes has a bookmark to where it's said; it goes to the PDF.
     const at = map.locator('.sp-node[data-node="n1"] .sp-at');
-    assert.match((await at.textContent()) ?? "", /p\. \d+/);
+    assert.match((await at.textContent()) ?? "", /^\[\d+\]$/, "just the page, in brackets");
     assert.equal(await map.locator('.sp-node[data-node="n1"] .sp-name .sp-at').count(), 1, "on the name's line, not a row of its own");
     if (process.env.MAPAT_SHOT) await map.locator('.sp-node[data-node="n1"]').screenshot({ path: process.env.MAPAT_SHOT });
     assert.equal(await map.locator('.sp-node[data-node="n2"] .sp-at').count(), 0, "no bookmark where none was found");
