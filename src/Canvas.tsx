@@ -602,7 +602,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** Tints a card, or takes its tint off: shown at once, saved, and undoable. */
-  const tint = async (c: CardItem, next: Tint | null) => {
+  const tint = async (c: CardItem | OutlineItem, next: Tint | null) => {
     const was = c.tint ?? null;
     if (was === next) return;
     setItems((all) => all.map((i) => (i.id === c.id ? { ...i, tint: next } : i)));
@@ -2227,11 +2227,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (root && !liveMini.has(root)) return null;
     return root ? <div key={`mini-${id}`} className="mini-source" {...{ [MINI_OF]: root }}>{el}</div> : <Fragment key={id}>{el}</Fragment>;
   };
-  const bookmarked = cards.filter((c) => c.bookmarked);
+  const bookmarked: (CardItem | OutlineItem)[] = shown.filter((i): i is CardItem | OutlineItem => (i.kind === "card" || i.kind === "outline") && Boolean(i.bookmarked));
   const cardsBelow = (id: string) => subtree(id).filter((d) => d !== id && byId.get(d)?.kind === "card").length;
 
   /** Bookmarks a card, or takes its bookmark off: shown at once, saved, and undoable. */
-  const bookmark = async (c: CardItem) => {
+  const bookmark = async (c: CardItem | OutlineItem) => {
     const next = !c.bookmarked;
     setItems((all) => all.map((i) => (i.id === c.id ? { ...i, bookmarked: next } : i)));
     try {
@@ -3502,6 +3502,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onOpen={(key) => void openStep(m, key)}
               onRetry={() => void api.retryOutline(m.id).then(refresh, (e) => setError(`Couldn't map it: ${e}`))}
               onRemove={() => remove(m.id, "remove map")}
+              onToggleCollapse={() => toggleCollapse(m.id)}
+              onBookmark={viewOnly ? undefined : () => bookmark(m)}
+              onTint={viewOnly ? undefined : (t) => tint(m, t)}
               onFocusCard={follow}
               onExplain={(text, context, clientY, node) => void explainOnMap(m, text, context, clientY, node)}
               onSourceAt={(at) => {
@@ -4752,7 +4755,7 @@ function relHead(p: Pt, dir: Pt, kind: "arrow" | "bar" | "hollow"): string {
 }
 
 /** The toolbar's list of bookmarked cards: pick one to go to it. */
-function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) => void }) {
+function Bookmarks({ cards, onShow }: { cards: (CardItem | OutlineItem)[]; onShow: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
@@ -4764,7 +4767,7 @@ function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) 
   }, [open]);
   return (
     <div className="bookmarks" ref={ref}>
-      <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="Cards you bookmarked" onClick={(e) => (setAt(dropBelow(e.currentTarget, "right")), setOpen(!open))}>
+      <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="What you bookmarked" onClick={(e) => (setAt(dropBelow(e.currentTarget, "right")), setOpen(!open))}>
         Bookmarks · {cards.length}
       </button>
       {open && (
@@ -4780,7 +4783,7 @@ function Bookmarks({ cards, onShow }: { cards: CardItem[]; onShow: (id: string) 
                 onShow(c.id);
               }}
             >
-              <span>{c.subject ?? c.selection ?? "A card"}</span>
+              <span>{c.kind === "outline" ? `Map: ${c.title}` : (c.subject ?? c.selection ?? "A card")}</span>
             </button>
           ))}
         </div>

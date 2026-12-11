@@ -984,6 +984,10 @@ export interface Outline {
 export interface OutlineItem extends ItemState {
   kind: "outline";
   id: string;
+  /** Kept to come back to: listed under Bookmarks on the canvas, as a card is. */
+  bookmarked?: boolean;
+  /** A color the reader gave the map to sort things for themselves: it means nothing to Saseo. */
+  tint?: Tint | null;
   sourceId: string;
   unit: "page" | "time" | "para";
   /** The passages it covers ([from, to)), and where they start and end as pages or seconds; `to` is -1 until a whole source's length is known. */

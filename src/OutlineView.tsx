@@ -2,11 +2,11 @@
 // card's (category tags, a bus into the steps, story arrows for their order, a Y into where it
 // lands). The reader's cards light the labels they came from; a step opens onto its own map.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { OutlineItem, OutlineLabel } from "../shared/canvas.ts";
+import type { OutlineItem, OutlineLabel, Tint } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
 import { SpellingView } from "./SpellingView.tsx";
-import { ChatBox } from "./Card.tsx";
+import { ChatBox, HeadTools } from "./Card.tsx";
 import type { GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
@@ -46,6 +46,10 @@ export function OutlineView(props: {
   onOpen: (key: string) => void;
   onRetry: () => void;
   onRemove: () => void;
+  /** A map has a card's controls: fold, bookmark, link, copy and color. */
+  onToggleCollapse: () => void;
+  onBookmark?: () => void;
+  onTint?: (tint: Tint | null) => void;
   onFocusCard: (id: string) => void;
   /** A card explaining words on the map (selected, or a whole box from its +), with their box as context. */
   onExplain?: (text: string, context: string, clientY: number, node?: string) => void;
@@ -179,19 +183,45 @@ export function OutlineView(props: {
     <div
       ref={root}
       // A map in the shape letters is a card, and looks like one: its boxes sit on it, not loose on the canvas.
-      className={`outline-item${item.unit === "para" ? " chunk-map" : ""}${item.spelled || (!item.under && !item.outline && !item.chunked) ? " spelled-map" : ""}${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}`}
+      className={`outline-item${item.unit === "para" ? " chunk-map" : ""}${item.spelled || (!item.under && !item.outline && !item.chunked) ? " spelled-map" : ""}${props.selected ? " selected" : ""}${props.moving ? " moving" : ""}${item.collapsed ? " collapsed" : ""}`}
       data-outline-id={item.id}
+      data-tint={item.tint ?? undefined}
       // A paper's map is as wide as what's opened in it, never narrower than it was made.
       style={{ left: item.x, top: item.y, ...(item.spelled ? { minWidth: 420, width: "max-content" } : item.chunked?.paper ? { minWidth: item.w, width: "max-content" } : { width: item.w }), zIndex: props.z }}
     >
-      <div className="ol-head" onPointerDown={props.onGrab} title="Drag to move the map">
-        <span className="ol-kind">{item.under ? "Map of a part" : "Map"}</span>
-        <span className="ol-title">{withMath(item.title)}</span>
-        {range && <span className="ol-range">{range}</span>}
-        <button type="button" className="remove-btn" title="Remove this map" onPointerDown={(e) => e.stopPropagation()} onClick={props.onRemove}>
+      <div
+        className="ol-head"
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest("button, a")) return;
+          props.onGrab(e);
+        }}
+        title="Drag to move the map"
+      >
+        {/* The controls on the top row, as on a card; the title on its own row under them. */}
+        <span className="card-tools">
+          <HeadTools
+            id={item.id}
+            noun="map"
+            collapsed={item.collapsed}
+            bookmarked={item.bookmarked}
+            tint={item.tint ?? undefined}
+            copy={() => mapText(item)}
+            onToggleCollapse={props.onToggleCollapse}
+            onBookmark={props.onBookmark}
+            onTint={props.onTint}
+          />
+        </span>
+        <button type="button" className="remove-btn" title="Remove this map" onClick={props.onRemove}>
           ×
         </button>
+        <span className="ol-name-row">
+          <span className="ol-kind">{item.under ? "Map of a part" : "Map"}</span>
+          <span className="ol-title">{withMath(item.title)}</span>
+          {range && <span className="ol-range">{range}</span>}
+        </span>
       </div>
+      {!item.collapsed && (
+        <>
       {item.outlineState === "mapping" && !stale && (item.under ? <p className="muted small ol-status">Mapping it from the source’s own text…</p> : <MapProgress item={item} />)}
       {(item.outlineState === "failed" || stale) && (
         <p className="fail small ol-status">
@@ -255,6 +285,8 @@ export function OutlineView(props: {
             <polygon key={`s${i}`} points={p} className="sem-story" />
           ))}
         </svg>
+      )}
+        </>
       )}
     </div>
   );
@@ -399,4 +431,24 @@ function MapProgress({ item }: { item: OutlineItem }) {
       )}
     </div>
   );
+}
+
+/** A map as text, for Copy: its title, then each narrative's purpose and its boxes, "name: what it says". */
+export function mapText(item: OutlineItem): string {
+  const out = [`# ${item.title}`];
+  const maps = item.spelled ? [item.spelled] : [];
+  for (const sp of maps) {
+    if (sp.purpose) out.push("", `## ${sp.purpose}`);
+    if (sp.glance) out.push("", sp.glance);
+    out.push("", ...sp.nodes.map((n) => `- ${n.name}${n.says ? `: ${n.says}` : ""}${n.at?.page !== undefined ? ` [${n.at.page}]` : ""}`));
+  }
+  const o = item.outline;
+  if (o) {
+    const line = (l: OutlineLabel) => `- ${l.name}${l.words ? `: ${l.words}` : ""}`;
+    if (o.why.length) out.push("", "## Why it exists", ...o.why.map(line));
+    out.push("", "## What it is", line(o.what));
+    if (o.steps.length) out.push("", "## What it shows", ...o.steps.map(line));
+    if (o.lands) out.push("", "## Where it lands", line(o.lands));
+  }
+  return out.join("\n");
 }

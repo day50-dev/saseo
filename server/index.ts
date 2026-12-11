@@ -1250,7 +1250,7 @@ app.post("/api/canvases/:cid/cards/:id/bookmark", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
-  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  if (card?.kind !== "card" && card?.kind !== "outline") return c.json({ error: "unknown card" }, 404);
   const { on } = (await c.req.json()) as { on?: unknown };
   if (typeof on !== "boolean") return c.json({ error: "on: boolean" }, 400);
   await store.update(card.id, { bookmarked: on });
@@ -1262,7 +1262,7 @@ app.post("/api/canvases/:cid/cards/:id/tint", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
-  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  if (card?.kind !== "card" && card?.kind !== "outline") return c.json({ error: "unknown card" }, 404);
   const { tint } = (await c.req.json()) as { tint?: unknown };
   if (tint !== null && !TINTS.includes(tint as Tint)) return c.json({ error: `tint: one of ${TINTS.join(", ")}, or null` }, 400);
   await store.update(card.id, { tint: tint as Tint | null });
@@ -1276,9 +1276,9 @@ app.post("/api/canvases/:cid/collapse", async (c) => {
   const known = new Map((await store.getState()).items.map((i) => [i.id, i]));
   const valid = (Array.isArray(ids) ? ids : []).filter((id) => {
     const kind = known.get(id)?.kind;
-    return kind === "card" || kind === "image";
+    return kind === "card" || kind === "image" || kind === "outline";
   });
-  if (!valid.length || typeof collapsed !== "boolean") return c.json({ error: "ids of cards or images, and collapsed: boolean" }, 400);
+  if (!valid.length || typeof collapsed !== "boolean") return c.json({ error: "ids of cards, images or maps, and collapsed: boolean" }, 400);
   await store.record({ type: "collapse", ids: valid, collapsed });
   return c.json({ ok: true });
 });

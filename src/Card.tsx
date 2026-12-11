@@ -474,45 +474,18 @@ export function Card(props: {
         {/* The controls on the top row; the title on its own row under them. */}
         <div className="card-head-main">
         <span className="card-tools">
-        <button
-          type="button"
-          className="fold-btn"
-          aria-expanded={!card.collapsed}
-          title={card.collapsed ? "Expand this card and the cards below it" : "Collapse this card and the cards below it"}
-          onClick={props.onToggleCollapse}
-        >
-          {card.collapsed ? "▸" : "▾"}
-        </button>
-        {props.onBookmark && (
-          <button
-            type="button"
-            className={`icon-btn bookmark-btn ${card.bookmarked ? "on" : ""}`}
-            aria-pressed={Boolean(card.bookmarked)}
-            title={card.bookmarked ? "Bookmarked: listed under Bookmarks. Click to remove the bookmark" : "Bookmark this card, to find it again under Bookmarks"}
-            onClick={props.onBookmark}
-          >
-            <svg viewBox="0 0 16 16" aria-hidden>
-              <path d="M4 2.5h8v11l-4-3-4 3z" />
-            </svg>
-          </button>
-        )}
-        <a
-          className="icon-btn link-btn"
-          href={`#${card.id}`}
-          title="Link to this card: its address goes in the address bar, to share or keep"
-          // The address changes, and the view stays where it is: you're already looking at the card.
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-            e.preventDefault();
-            if (location.hash !== `#${card.id}`) history.pushState({ saseo: { to: card.id } }, "", `${location.pathname}${location.search}#${card.id}`);
-          }}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden>
-            <path d="M6.6 9.4l2.8-2.8M7.2 4.6l1.2-1.2a2.4 2.4 0 0 1 3.4 3.4l-1.2 1.2M8.8 11.4l-1.2 1.2a2.4 2.4 0 0 1-3.4-3.4l1.2-1.2" />
-          </svg>
-        </a>
-        <CopyCard card={card} labels={card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined} />
-        {props.onTint && <Swatch tint={card.tint ?? undefined} onTint={props.onTint} />}
+        <HeadTools
+          id={card.id}
+          noun="card"
+          collapsed={card.collapsed}
+          foldTitle={card.collapsed ? "Expand this card and the cards below it" : "Collapse this card and the cards below it"}
+          bookmarked={card.bookmarked}
+          tint={card.tint ?? undefined}
+          copy={() => cardMarkdown(card, card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined)}
+          onToggleCollapse={props.onToggleCollapse}
+          onBookmark={props.onBookmark}
+          onTint={props.onTint}
+        />
         {props.onMap && (
           <button
             type="button"
@@ -2157,7 +2130,7 @@ function RelationAsked({ card, names }: { card: CardItem; names: string[] }) {
 
 /** Copies the whole card as text (Markdown): what was asked, the explanation, what was made, the sources. */
 /** The card's color, for the reader's own sorting: a dot that opens the eight to pick from. */
-function Swatch({ tint, onTint }: { tint?: Tint; onTint: (tint: Tint | null) => void }) {
+function Swatch({ tint, onTint, noun = "card" }: { tint?: Tint; onTint: (tint: Tint | null) => void; noun?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -2174,7 +2147,7 @@ function Swatch({ tint, onTint }: { tint?: Tint; onTint: (tint: Tint | null) => 
   };
   return (
     <span className="swatch" ref={ref}>
-      <button type="button" className={`icon-btn swatch-btn ${tint ? "on" : ""}`} aria-expanded={open} title={tint ? `Colored ${tint}. Click to change it` : "Color this card, to sort cards your own way"} onClick={() => setOpen(!open)}>
+      <button type="button" className={`icon-btn swatch-btn ${tint ? "on" : ""}`} aria-expanded={open} title={tint ? `Colored ${tint}. Click to change it` : `Color this ${noun}, to sort things your own way`} onClick={() => setOpen(!open)}>
         <span className="swatch-dot" data-tint={tint} aria-hidden />
       </button>
       {open && (
@@ -2191,16 +2164,79 @@ function Swatch({ tint, onTint }: { tint?: Tint; onTint: (tint: Tint | null) => 
   );
 }
 
-function CopyCard({ card, labels }: { card: CardItem; labels?: Partial<Record<"why" | "what" | "parts" | "here", string>> }) {
+/**
+ * The controls on top of anything on the canvas that has a head (a card, a map): fold, bookmark, link, copy and color.
+ * The same row everywhere, so a thing's controls never have to be looked for.
+ */
+export function HeadTools(props: {
+  id: string;
+  /** What it is, in the controls' tooltips: "card", "map". */
+  noun: string;
+  collapsed?: boolean;
+  foldTitle?: string;
+  bookmarked?: boolean;
+  tint?: Tint;
+  copy: () => string;
+  onToggleCollapse: () => void;
+  onBookmark?: () => void;
+  onTint?: (tint: Tint | null) => void;
+}) {
+  const { id, noun } = props;
+  return (
+    <>
+      <button
+        type="button"
+        className="fold-btn"
+        aria-expanded={!props.collapsed}
+        title={props.foldTitle ?? (props.collapsed ? `Expand this ${noun}` : `Collapse this ${noun}`)}
+        onClick={props.onToggleCollapse}
+      >
+        {props.collapsed ? "▸" : "▾"}
+      </button>
+      {props.onBookmark && (
+        <button
+          type="button"
+          className={`icon-btn bookmark-btn ${props.bookmarked ? "on" : ""}`}
+          aria-pressed={Boolean(props.bookmarked)}
+          title={props.bookmarked ? "Bookmarked: listed under Bookmarks. Click to remove the bookmark" : `Bookmark this ${noun}, to find it again under Bookmarks`}
+          onClick={props.onBookmark}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden>
+            <path d="M4 2.5h8v11l-4-3-4 3z" />
+          </svg>
+        </button>
+      )}
+      <a
+        className="icon-btn link-btn"
+        href={`#${id}`}
+        title={`Link to this ${noun}: its address goes in the address bar, to share or keep`}
+        // The address changes, and the view stays where it is: you're already looking at it.
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          if (location.hash !== `#${id}`) history.pushState({ saseo: { to: id } }, "", `${location.pathname}${location.search}#${id}`);
+        }}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden>
+          <path d="M6.6 9.4l2.8-2.8M7.2 4.6l1.2-1.2a2.4 2.4 0 0 1 3.4 3.4l-1.2 1.2M8.8 11.4l-1.2 1.2a2.4 2.4 0 0 1-3.4-3.4l1.2-1.2" />
+        </svg>
+      </a>
+      <CopyText text={props.copy} noun={noun} />
+      {props.onTint && <Swatch tint={props.tint} onTint={props.onTint} noun={noun} />}
+    </>
+  );
+}
+
+function CopyText({ text, noun }: { text: () => string; noun: string }) {
   const [done, setDone] = useState<"" | "ok" | "fail">("");
   return (
     <button
       type="button"
       className={`icon-btn copy-btn ${done}`}
-      title={done === "ok" ? "Copied" : done === "fail" ? "Couldn't copy" : "Copy this card's contents as text"}
+      title={done === "ok" ? "Copied" : done === "fail" ? "Couldn't copy" : `Copy this ${noun}'s contents as text`}
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(cardMarkdown(card, labels));
+          await navigator.clipboard.writeText(text());
           setDone("ok");
         } catch {
           setDone("fail");

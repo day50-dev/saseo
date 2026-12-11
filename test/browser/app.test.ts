@@ -1405,6 +1405,15 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     await map.locator(".sp-node").nth(3).waitFor({ timeout: 20000 });
     assert.equal(await map.locator(".sp-node").count(), 4, "four boxes; the crane is said beside its theorem");
     assert.match((await map.locator(".sp-line").textContent())!, /A crane/);
+    // A map has a card's controls, the same row: fold, bookmark, link, copy and color.
+    for (const c of [".fold-btn", ".bookmark-btn", ".link-btn", ".copy-btn", ".swatch-btn"]) assert.equal(await map.locator(`.ol-head ${c}`).count(), 1, `the map has ${c}`);
+    await map.locator(".ol-head .fold-btn").click();
+    for (let k = 0; k < 50 && (await map.locator(".sp-node").count()); k++) await p.waitForTimeout(100);
+    assert.equal(await map.locator(".sp-node").count(), 0, "folded: only its head shows");
+    await map.locator(".ol-head .fold-btn").click();
+    await map.locator(".sp-node").first().waitFor();
+    await map.locator(".ol-head .bookmark-btn").click();
+    await p.locator(".bookmarks > button", { hasText: "Bookmarks · 1" }).waitFor();
     // An aside is no hanging label: it has a box's circle and +, and its arrow is dotted, leaving clear of the circle.
     assert.equal(await map.locator('.sp-line[data-line="n5"] .sp-port').count(), 1);
     assert.equal(await map.locator('.sp-line[data-line="n5"] .grow-btn').count(), 1);

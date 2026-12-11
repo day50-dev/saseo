@@ -212,7 +212,12 @@ export function PdfReader({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [references]);
   const follow = (e: React.MouseEvent) => {
-    const a = (e.target as HTMLElement).closest<HTMLElement>("a.pdf-pointer");
+    // The PDF's own link (a paper's citations often jump to its bibliography) lies over the words: a pointer
+    // under the press is what the reader meant, so it wins over the jump.
+    const a =
+      (e.target as HTMLElement).closest<HTMLElement>("a.pdf-pointer") ??
+      document.elementsFromPoint(e.clientX, e.clientY).find((el): el is HTMLElement => el instanceof HTMLElement && el.matches("a.pdf-pointer")) ??
+      null;
     if (!a) return;
     e.preventDefault();
     e.stopPropagation();
