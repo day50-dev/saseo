@@ -333,3 +333,38 @@ describe("F-CALL-12: finding places in a video, and playing them one after anoth
     assert.equal(r.ignored, true);
   });
 });
+
+describe("F-CALL-PDF: in a call, the model can read a PDF on the canvas", () => {
+  const pdf = { kind: "image", id: "pdf1", x: 0, y: 4000, w: 600, h: 800, asset: "", doc: { file: "f.pdf", pages: 12, url: "https://arxiv.org/abs/1512.03385", title: "Deep Residual Learning" } };
+  const read = {
+    text: ["## 1 Introduction", "Deeper networks are harder to train.", "We let layers fit a residual mapping.", "## 3 Deep Residual Learning", "A building block: y = F(x) + x, the shortcut adds the input."].join("\n\n"),
+    pageOf: [1, 1, 2, 3, 3],
+  };
+  const withPdf = { ...hooks, pdfText: async (id: string) => (assert.equal(id, "pdf1"), read) };
+  const talk = (text: string, pointing = {}) => callTurn(store, text, pointing, [], withPdf as never, {});
+  before(async () => {
+    await store.add(structuredClone(pdf) as never);
+  });
+
+  test("the glance lists the PDF; a page, or the passages with some words, come back with their pages", async () => {
+    llm.on(/voice call/, (a) => (a.messages.length === 2 ? { look: [{ tool: "pdf", id: "pdf1", find: "shortcut" }] } : undefined));
+    llm.on(/voice call/, (a) => (a.messages.length === 4 ? { say: "On page 3: the shortcut adds the input back.", actions: [] } : undefined));
+    const r = await talk("what does the paper say about the shortcut?", { cardId: "pdf1" });
+    assert.match(glance(), /PDFs on the canvas[^\n]*\npdf1: "Deep Residual Learning", 12 pages \(pointed at\)/);
+    const t = llm.askedFor(/voice call/).at(-1)!.user;
+    assert.match(t, /\[page 3\] A building block: y = F\(x\) \+ x, the shortcut adds the input\./);
+    assert.match(r.say, /page 3/);
+    llm.on(/voice call/, (a) => (a.messages.length === 2 ? { look: [{ tool: "pdf", page: 2 }] } : undefined));
+    llm.on(/voice call/, (a) => (a.messages.length === 4 ? { say: "Page two is about residual mappings.", actions: [] } : undefined));
+    await talk("what's on page 2?", { cardId: "pdf1" });
+    assert.match(llm.askedFor(/voice call/).at(-1)!.user, /"Deep Residual Learning", page 2:\n\nWe let layers fit a residual mapping\./);
+  });
+
+  test("with neither, its headings with their pages and how it opens", async () => {
+    const { pdfLookup } = await import("../../server/call.ts");
+    const out = pdfLookup("Deep Residual Learning", read, {});
+    assert.match(out, /Its headings: 1 Introduction \(page 1\); 3 Deep Residual Learning \(page 3\)/);
+    assert.match(out, /How it opens:[\s\S]*Deeper networks are harder to train\./);
+    assert.match(pdfLookup("X", read, { find: "transformer" }), /isn't in the text/);
+  });
+});

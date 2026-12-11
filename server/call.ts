@@ -2,7 +2,7 @@
 // and changes the canvas as it goes (grows a piece, opens a deeper card). Speech runs on
 // OpenAI-compatible servers you point it at: Kokoro for speaking, a /transcribe endpoint
 // (faster-whisper) for listening. See docs/DESIGN.md, "A call with the librarian".
-import { besideFree, CARD_WIDTH, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type Item, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
+import { besideFree, CARD_WIDTH, paragraphs, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type Item, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chat, type Message, parseLenient } from "./llm.ts";
@@ -187,6 +187,10 @@ weren't told or didn't look up.
   looking at the right thing.
 - {"tool": "transcript", "id": "..."}: what's said in a video on the canvas, line by line with times. Read it when they
   ask what a video says, or where in it something comes up.
+- {"tool": "pdf", "id": "...", "page": n} or {"tool": "pdf", "id": "...", "find": "words"}: what a PDF on the canvas
+  says. With "page", that page's text; with "find", every passage that has those words, with its page; with neither,
+  its headings (with their pages) and how it opens. Read it when they ask about a paper or a PDF, or what it says
+  somewhere.
 If, even so, it could be more than one thing, don't guess: number the candidates on screen and ask, with the "mark" action,
 saying something like "Which one? I've numbered them: just say the number."
 
@@ -409,6 +413,27 @@ export const objectSummary = (c: CardItem): string => {
   }
 };
 
+/** What a PDF says, for the call: a page of it, the passages with some words, or its headings and how it opens. */
+export function pdfLookup(title: string, read: { text: string; pageOf: number[] }, t: { page?: unknown; find?: unknown }): string {
+  const paras = paragraphs(read.text).map((text, i) => ({ text, page: read.pageOf[i] ?? 0 }));
+  const cap = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
+  const page = Number(t.page);
+  if (Number.isFinite(page) && page > 0) {
+    const on = paras.filter((p) => p.page === page);
+    return on.length ? cap(`"${title}", page ${page}:\n\n${on.map((p) => p.text).join("\n\n")}`, 12_000) : `Nothing read on page ${page} of "${title}" (a page of figures, or past the end).`;
+  }
+  const find = String(t.find ?? "").trim().toLowerCase();
+  if (find) {
+    const words = find.split(/\s+/).filter(Boolean);
+    const hits = paras.filter((p) => words.every((w) => p.text.toLowerCase().includes(w)));
+    return hits.length
+      ? cap(`"${title}", the passages with "${find}":\n\n${hits.slice(0, 12).map((p) => `[page ${p.page || "?"}] ${cap(p.text, 1200)}`).join("\n\n")}`, 12_000)
+      : `"${find}" isn't in the text of "${title}".`;
+  }
+  const heads = paras.filter((p) => p.text.startsWith("## ")).map((p) => `${p.text.slice(3)} (page ${p.page || "?"})`);
+  return cap(`"${title}"${heads.length ? `\nIts headings: ${heads.join("; ")}` : ""}\n\nHow it opens:\n\n${paras.slice(0, 12).map((p) => p.text).join("\n\n")}`, 10_000);
+}
+
 export function cardContent(c: CardItem): string {
   const head = `${c.id}: "${c.subject ?? c.selection ?? c.request ?? "a card"}"`;
   if (c.sem) {
@@ -452,6 +477,8 @@ export async function callTurn(
     note?: (text: string, on?: { id: string; key?: string; quote?: string }) => Promise<unknown>;
     /** What a video says, as far as it's known (by its YouTube id). */
     transcript?: (videoId: string) => Promise<KnownTranscript>;
+    /** A PDF's text, paragraph by paragraph with each one's page; null when it can't be read. */
+    pdfText?: (pdfId: string) => Promise<{ text: string; pageOf: number[] } | null>;
     /** A web search: pages with their titles and snippets. */
     search?: (query: string) => Promise<FoundSource[]>;
   },
@@ -476,6 +503,7 @@ export async function callTurn(
   const videos = state.items.filter((i): i is ImageItem & { video: NonNullable<ImageItem["video"]> } => i.kind === "image" && Boolean(i.video) && !i.hidden);
   const videoOf = (id: unknown) => videos.find((v) => v.id === id) ?? (videos.length === 1 ? videos[0] : videos.find((v) => ctx.videos?.find((x) => x.id === v.id)?.pointed));
   const placesVideo = ctx.places ? videos.find((v) => v.id === ctx.places!.video) : undefined;
+  const pdfs = state.items.filter((i): i is ImageItem & { doc: NonNullable<ImageItem["doc"]> } => i.kind === "image" && Boolean(i.doc) && !i.hidden);
 
   // The glance: only what nearly every turn needs.
   const distinct = said.filter((d, i) => said.findIndex((e) => e.p.cardId === d.p.cardId && e.p.key === d.p.key && e.p.figure === d.p.figure) === i);
@@ -510,6 +538,11 @@ export async function callTurn(
           })
           .join("\n")}`
       : "",
+    pdfs.length
+      ? `PDFs on the canvas (read what one says with {"tool": "pdf", "id": "..."}):\n${pdfs
+          .map((d) => `${d.id}: "${d.doc.title}", ${d.doc.pages} pages${d.id === pointing.cardId ? " (pointed at)" : (ctx.visible ?? []).includes(d.id) ? " (on screen)" : ""}`)
+          .join("\n")}`
+      : "",
     placesVideo && ctx.places!.ts.length
       ? `The places you found in "${placesVideo.video.title}": ${ctx.places!.ts.map((t, i) => `${i + 1}) ${clockOf(t)}${i === ctx.places!.at ? " (the one you played last)" : ""}`).join(", ")}.`
       : "",
@@ -526,6 +559,14 @@ export async function callTurn(
         const v = videoOf(t.id);
         if (!v) return `No video "${String(t.id ?? "")}": the videos are listed above.`;
         return timedTranscript(v.video, hooks.transcript ? await hooks.transcript(v.video.videoId) : { caps: [] });
+      }
+      case "pdf": {
+        // The PDF named, or the one they point at, or the only one there is.
+        const d = pdfs.find((x) => x.id === String(t.id ?? "")) ?? pdfs.find((x) => x.id === pointing.cardId) ?? (pdfs.length === 1 ? pdfs[0] : undefined);
+        if (!d) return pdfs.length ? `No PDF "${String(t.id ?? "")}": the PDFs are listed above.` : "There's no PDF on the canvas.";
+        const read = hooks.pdfText ? await hooks.pdfText(d.id).catch(() => null) : null;
+        if (!read) return `Couldn't read the text of "${d.doc.title}".`;
+        return pdfLookup(d.doc.title, read, t);
       }
       case "card": {
         const id = t.id ? resolveRef(String(t.id), cards, canvasNotes) : undefined;

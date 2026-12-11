@@ -24,7 +24,7 @@ import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
-import { pdfReferences } from "./pdftext.ts";
+import { pdfReferences, readPdf } from "./pdftext.ts";
 import { findReference, type FoundRef, freeCopy, isReference } from "./findref.ts";
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
@@ -762,6 +762,10 @@ app.post("/api/canvases/:cid/call", async (c) => {
     },
     relate: (a, b) => relate(store, a, b),
     transcript: (videoId) => knownTranscript(videoId),
+    pdfText: async (pdfId) => {
+      const pdf = (await store.getState()).items.find((i): i is ImageItem => i.kind === "image" && i.id === pdfId && Boolean(i.doc) && !i.hidden);
+      return pdf ? readPdf(pdf.doc!) : null;
+    },
     search: (query) => webSearch(query),
     read: async (pdfId) => {
       const { items } = await store.getState();
