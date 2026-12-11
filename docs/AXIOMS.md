@@ -95,6 +95,14 @@ user settles something new of this weight, add it here, in their terms, with the
    exception is a Label, which names a connection ("Two ways", "5 steps"). (2026-12-06)
 9. **Shapes are free to use; documents aren't.** Shapes can't be copyrighted, which is why we build on them. The
    VizShapes deck that describes them belongs to someone else and is never kept in this repository. (2026-12-07)
+9a. **The aside is a dotted arrow.** "If this is an aside we spec'd that out and it was a dotted arrow." It was
+   drawn dotted once and removed against the user's word to keep it; restored, never solid again. (2026-12-11)
+9b. **No line leaves near a box's circle.** "We can't collide with the circles, that's important, you can't have
+   arrows at the top near that." The circle sits at the top of a box's right edge and the + at the bottom; a
+   line out of the side leaves between them. (2026-12-11)
+9c. **Nothing on a map is a hanging label.** "You can't just have hanging labels that you can't expand ... we
+   need to be consistent." What's said beside or under a box (an aside, a description) has a box's circle and
+   +, like any box. (2026-12-11)
 
 ## Representing content
 

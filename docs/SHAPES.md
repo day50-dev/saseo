@@ -33,7 +33,7 @@ specification, [spec.html](spec.html).
 | 4 | Y | many into one: together make | deck p. 14; built |
 | 5 | Fork | one into alternatives: two ways to the same end | deck p. 9; built |
 | 6 | Description bend | is, is described as | deck p. 4–5; built |
-| 7 | Aside bend | beside it: in passing, an example, a case | deck p. 11; built |
+| 7 | Aside bend | beside it: in passing, an example, a case | deck p. 11; dotted, the user, 2026-12-11; built |
 | 8 | Numeral | do in order: one step of a procedure | deck p. 16; built |
 | 9 | Circle | about these words exactly | deck p. 12; built |
 | 10 | Versus | set against: ⊣⊢, each into its own wall | the user, 2026-12-08; built ([drawing](#proposal-1-versus)) |
@@ -150,6 +150,8 @@ The marks the letters are drawn with:
   the main line of thought.
 - **Deck:** p. 11, completed. The aside bend starts half its width out from the source, and turns down to
   each aside with a bended arrow. Asides are a second column of descriptions.
+- **Drawing (the user, 2026-12-11):** dotted. It leaves the box's right edge between its circle and its +,
+  never near the circle. Each aside has a box's circle and +: no hanging labels.
 - **Code:** the `aside` and `example` extensions (`AsideArrow`) in `src/Grow.tsx`; cases in
   `src/PaperMapView.tsx`.
 

@@ -299,7 +299,9 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
 
   // Sizes: a box, what's said under it, its steps' stack, and what's said beside it.
   const underH = (id: string) => ((under.get(id) ?? []).length ? 14 + (under.get(id) ?? []).reduce((s, b) => s + lineHeight(b), 0) : 0);
-  const asideH = (id: string) => (beside.get(id) ?? []).reduce((s, b) => s + lineHeight(b) + 6, 0);
+  // The aside leaves the box's right edge at its middle, clear of the circle (near the top) and the + (at the bottom).
+  const asideAt = (id: string) => Math.max(36, Math.min(height(id) / 2, height(id) - 30));
+  const asideH = (id: string) => ((beside.get(id) ?? []).length ? asideAt(id) - 24 + (beside.get(id) ?? []).reduce((s, b) => s + lineHeight(b) + 6, 0) : 0);
   const colW = (id: string) => width(id) + ((beside.get(id) ?? []).length ? ASIDE_W + 30 : 0);
   const stepH = (id: string) => Math.max(height(id) + underH(id), asideH(id));
   const stackH = (id: string) => (stepsOf.has(id) ? 46 + stepsOf.get(id)!.reduce((s, t) => s + stepH(t) + STEP_GAP, 0) : 0);
@@ -689,8 +691,8 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
       for (const b of l.by.filter((b) => pos.has(b))) {
         const t = T(b);
         const sx = a.x + width(l.of);
-        const sy = a.y + 24;
-        out.paths.push({ d: `M${sx} ${sy} H${sx + 12} Q${sx + 26} ${sy} ${sx + 26} ${sy + 16} V${t.y - 26} Q${sx + 26} ${t.y - 18} ${t.x} ${t.y - 18} V${t.y - 9}`, w: 1.4 });
+        const sy = a.y + asideAt(l.of);
+        out.paths.push({ d: `M${sx} ${sy} H${sx + 12} Q${sx + 26} ${sy} ${sx + 26} ${sy + 16} V${t.y - 26} Q${sx + 26} ${t.y - 18} ${t.x} ${t.y - 18} V${t.y - 9}`, w: l.letter === "aside" ? 1.6 : 1.4, ...(l.letter === "aside" ? { dot: true } : {}) });
         head(t.x, t.y);
       }
     }
@@ -779,22 +781,23 @@ export function layoutSpelling(sp: Spelling, height: (id: string) => number, lin
     const as = beside.get(id) ?? [];
     if (as.length) {
       const sx = p.x + width(id);
-      const sy = p.y + 24;
+      const sy = p.y + asideAt(id);
       const ax = sx + 26;
-      let ly = p.y + 10;
+      let ly = sy - 14;
       const ends: number[] = [];
       for (const b of as) {
         ends.push(ly + 14);
         out.lines.push({ id: b, x: ax + 20, y: ly + 4, w: LINE_W });
         ly += lineHeight(b) + 6;
       }
-      // The plate (deck p. 11): the first aside straight out, level with its thing; the bend turns down to the rest.
-      out.paths.push({ d: `M${sx} ${sy} H${ax + 8}`, w: 1.4 });
+      // The plate (deck p. 11), dotted (the user, 2026-12-11): the first aside straight out, level with its thing; the
+      // bend turns down to the rest.
+      out.paths.push({ d: `M${sx} ${sy} H${ax + 8}`, w: 1.6, dot: true });
       headRight(ax + 16, sy);
       const rest = ends.slice(1);
       if (rest.length) {
-        out.paths.push({ d: `M${sx + 10} ${sy} Q${ax} ${sy} ${ax} ${sy + 16} V${Math.max(...rest) - 8}`, w: 1.4 });
-        for (const e of rest) (out.paths.push({ d: `M${ax} ${e - 8} Q${ax} ${e} ${ax + 8} ${e}`, w: 1.4 }), headRight(ax + 16, e));
+        out.paths.push({ d: `M${sx + 10} ${sy} Q${ax} ${sy} ${ax} ${sy + 16} V${Math.max(...rest) - 8}`, w: 1.6, dot: true });
+        for (const e of rest) (out.paths.push({ d: `M${ax} ${e - 8} Q${ax} ${e} ${ax + 8} ${e}`, w: 1.6, dot: true }), headRight(ax + 16, e));
       }
     }
   }

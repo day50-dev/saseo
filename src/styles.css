@@ -491,7 +491,7 @@ kbd {
 .port-right { left: 100%; top: 28px; }
 .port-top { left: 50%; top: 0; }
 .port-bottom { left: 50%; top: 100%; }
-.card-item:hover .port, .outline-item:hover > .port, .sp-node:hover > .sp-port { opacity: 1; }
+.card-item:hover .port, .outline-item:hover > .port, .sp-node:hover > .sp-port, .sp-line:hover > .sp-port { opacity: 1; }
 /* A box's circle and +, placed as a card's are: the circle near the top of its right edge, the + at the bottom. */
 .sp-port { left: 100%; top: 16px; }
 /* Width: the right edge drags, and a grip at the corner shows it can (same size at any zoom). */
@@ -934,7 +934,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Shown on the piece being pointed at, on a section heading, and whenever its palette is open. */
 .sem-step:hover > .grow .grow-btn, .sem-desc:hover > .grow .grow-btn, .sem-part:hover > .grow .grow-btn,
 .sem-together:hover > .grow .grow-btn, .sem-aside:hover > .grow .grow-btn, .grown-piece:hover > .grow .grow-btn,
-.sem-cat-row:hover .grow-btn, .sp-node:hover .grow-btn, .grow.open .grow-btn, .grow-btn:focus-visible { opacity: 1; }
+.sem-cat-row:hover .grow-btn, .sp-node:hover .grow-btn, .sp-line:hover .grow-btn, .grow.open .grow-btn, .grow-btn:focus-visible { opacity: 1; }
 @media (hover: none) { .grow-btn { opacity: 0.6; } }
 .grow-btn:hover { background: var(--sem-line); color: var(--card); }
 .grow-menu {
@@ -2047,7 +2047,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-when { font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .sp-name { font-weight: 700; }
 .sp-says { margin-top: 3px; font-size: 12.5px; color: var(--muted); }
-.sp-line { position: absolute; font-size: 12.5px; line-height: 1.35; }
+.sp-line { position: absolute; box-sizing: border-box; font-size: 12.5px; line-height: 1.35; padding-right: 26px; }
+/* An aside or a description has a box's handles: its circle near the top of its right edge, its + at the bottom. */
+.sp-line > .sp-port { top: 9px; }
+.sp-line > .sp-grow { position: absolute; bottom: 0; right: 0; }
 .sp-notdrawn { margin-top: 10px; }
 .sp-notdrawn ul { margin: 4px 0 0; padding-left: 18px; }
 .sp-node .sp-grow { position: absolute; bottom: 4px; right: 4px; }
@@ -2056,6 +2059,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .sp-node:has(.grow.open) { z-index: 5; }
 .sp-chat { margin: 14px 16px 4px; }
 .sp-node.lit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.sp-line.lit { box-shadow: 0 0 0 2px var(--accent); border-radius: 3px; }
 .sp-cards { display: block; margin-top: 4px; font-size: 12px; }
 /* Beside Stop, on the left: the right end is the corner's resize grip. */
 .video-map { flex: none; margin-left: -4px; }

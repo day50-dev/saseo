@@ -1405,6 +1405,22 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     await map.locator(".sp-node").nth(3).waitFor({ timeout: 20000 });
     assert.equal(await map.locator(".sp-node").count(), 4, "four boxes; the crane is said beside its theorem");
     assert.match((await map.locator(".sp-line").textContent())!, /A crane/);
+    // An aside is no hanging label: it has a box's circle and +, and its arrow is dotted, leaving clear of the circle.
+    assert.equal(await map.locator('.sp-line[data-line="n5"] .sp-port').count(), 1);
+    assert.equal(await map.locator('.sp-line[data-line="n5"] .grow-btn').count(), 1);
+    assert.ok((await map.locator(".sp-strokes path.sp-rung").count()) >= 1, "the aside's arrow is dotted");
+    {
+      const n4 = (await map.locator('.sp-node[data-node="n4"]').boundingBox())!;
+      const port = (await map.locator('.sp-node[data-node="n4"] .sp-port').boundingBox())!;
+      const leaves = await map.locator(".sp-strokes path.sp-rung").first().evaluate((el) => {
+        const g = el as SVGPathElement;
+        const pt = g.getPointAtLength(0);
+        const m = g.getScreenCTM()!;
+        return { x: pt.x * m.a + m.e, y: pt.y * m.d + m.f };
+      });
+      assert.ok(Math.abs(leaves.x - (n4.x + n4.width)) < 3, "out of its thing's right edge");
+      assert.ok(leaves.y > port.y + port.height + 4, `below the circle: ${leaves.y} vs ${port.y + port.height}`);
+    }
     // The two ways sit side by side, under the question, over where they meet.
     const box = async (id: string) => (await map.locator(`.sp-node[data-node="${id}"]`).boundingBox())!;
     const [q, a, b, t] = [await box("n1"), await box("n2"), await box("n3"), await box("n4")];

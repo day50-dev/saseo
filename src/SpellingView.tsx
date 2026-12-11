@@ -143,6 +143,37 @@ export function SpellingView({
     return () => el.removeEventListener(EXPLAIN_EVENT, asked);
   });
 
+  // A box's name, and after it where it's said: a bookmark to the PDF's page or the video's moment, kept on the line
+  // of the name's last word so it never wraps onto a line of its own.
+  const nameOf = (node: Spelling["nodes"][number]) => {
+    const mark =
+      onSourceAt && node.at && (node.at.page !== undefined || node.at.t !== undefined) ? (
+        <button
+          type="button"
+          className="link sp-at"
+          title={node.at.page !== undefined ? `Where it's said: page ${node.at.page} of the PDF` : "Where it's said in the video: play from here"}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => onSourceAt(node.at!)}
+        >
+          {`[${node.at.page !== undefined ? node.at.page : clockOf(node.at.t!)}]`}
+        </button>
+      ) : null;
+    if (!mark) return withMath(node.name);
+    // A name with math in it isn't cut (its math must stay whole): the mark simply follows it.
+    if (/\\\(/.test(node.name)) return <>{withMath(node.name)} {mark}</>;
+    const cut = node.name.trimEnd().lastIndexOf(" ");
+    return (
+      <>
+        {cut > 0 ? withMath(node.name.slice(0, cut + 1)) : null}
+        <span className="sp-name-end">
+          {cut > 0 ? node.name.slice(cut + 1).trimEnd() : withMath(node.name)}
+          {"\u00a0"}
+          {mark}
+        </span>
+      </>
+    );
+  };
+
   return (
     <div className="sp-body" ref={root} onMouseUp={onExplain ? onMouseUp : undefined}>
       {/* What this narrative is for: one facet of the source, its own card. */}
@@ -172,38 +203,7 @@ export function SpellingView({
               {onGrow && <span className="sp-grow"><GrowButton at={n.id} onGrow={onGrow} /></span>}
               {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(n.id, e)} />}
               {n.when && <div className="sp-when">{n.when}</div>}
-              <div className="sp-name">
-                {(() => {
-                  // Where it's said, after the name: a bookmark to the PDF's page or the video's moment, kept on the
-                  // line of the name's last word so it never wraps onto a line of its own.
-                  const mark =
-                    onSourceAt && node.at && (node.at.page !== undefined || node.at.t !== undefined) ? (
-                      <button
-                        type="button"
-                        className="link sp-at"
-                        title={node.at.page !== undefined ? `Where it's said: page ${node.at.page} of the PDF` : "Where it's said in the video: play from here"}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={() => onSourceAt(node.at!)}
-                      >
-                        {`[${node.at.page !== undefined ? node.at.page : clockOf(node.at.t!)}]`}
-                      </button>
-                    ) : null;
-                  if (!mark) return withMath(node.name);
-                  // A name with math in it isn't cut (its math must stay whole): the mark simply follows it.
-                  if (/\\\(/.test(node.name)) return <>{withMath(node.name)} {mark}</>;
-                  const cut = node.name.trimEnd().lastIndexOf(" ");
-                  return (
-                    <>
-                      {cut > 0 ? withMath(node.name.slice(0, cut + 1)) : null}
-                      <span className="sp-name-end">
-                        {cut > 0 ? node.name.slice(cut + 1).trimEnd() : withMath(node.name)}
-                        {"\u00a0"}
-                        {mark}
-                      </span>
-                    </>
-                  );
-                })()}
-              </div>
+              <div className="sp-name">{nameOf(node)}</div>
               {node.says && <div className="sp-says">{withMath(node.says)}</div>}
               {lit?.[n.id]?.length && onFocusCard ? (
                 <button type="button" className="link sp-cards" title="Go to the card you have from this box" onClick={() => onFocusCard(lit[n.id][0])}>
@@ -217,9 +217,17 @@ export function SpellingView({
         {drawing.lines.map((l) => {
           const node = byId.get(l.id)!;
           return (
-            <div key={l.id} className="sp-line" data-line={l.id} style={{ left: l.x, top: l.y, width: LINE_W }}>
-              <b>{withMath(node.name)}</b>
+            <div key={l.id} className={`sp-line${lit?.[l.id]?.length ? " lit" : ""}`} data-line={l.id} style={{ left: l.x, top: l.y, width: LINE_W }}>
+              {onGrow && <span className="sp-grow"><GrowButton at={l.id} onGrow={onGrow} /></span>}
+              {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(l.id, e)} />}
+              <b>{nameOf(node)}</b>
               {node.says ? <>: {withMath(node.says)}</> : null}
+              {lit?.[l.id]?.length && onFocusCard ? (
+                <button type="button" className="link sp-cards" title="Go to the card you have from this box" onClick={() => onFocusCard(lit[l.id][0])}>
+                  {lit[l.id].length === 1 ? "Your card" : `${lit[l.id].length} of your cards`}
+                </button>
+              ) : null}
+              {onGrow && onUngrow && <Grown ext={ext} at={l.id} render={withMath} onGrow={onGrow} onRemove={onUngrow} onShow={onShow} />}
             </div>
           );
         })}
