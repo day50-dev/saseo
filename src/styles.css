@@ -2220,3 +2220,15 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 @media (max-width: 760px), (pointer: coarse) { .llm-rate { display: none; } }
 /* A box's page stays with the last word of its name. */
 .sp-name-end { white-space: nowrap; }
+
+/* ---- The classic view: a card or map as a page of its own, filling the window, scrolled like any web page ---- */
+.max-page { position: fixed; inset: 0; z-index: 2000000; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); }
+.max-page-body { box-sizing: border-box; max-width: 900px; margin: 0 auto; padding: 40px 24px 96px; }
+.max-page .card-item, .max-page .outline-item { position: relative !important; left: auto !important; top: auto !important; z-index: auto !important; margin: 0 auto; }
+.max-page .card-item { width: 100% !important; max-width: none; }
+.max-page .outline-item { max-width: 100%; overflow-x: auto; }
+.max-page .card-item .card-head, .max-page .outline-item .ol-head { cursor: auto; }
+/* What only means something on the canvas: its circles, its width grip, the far-out box. */
+.max-page .port, .max-page .card-resize, .max-page .card-resize-grip, .max-page .far-box { display: none !important; }
+.max-btn.on { color: var(--accent); }
+@media (max-width: 640px) { .max-page-body { padding: 16px 12px 72px; } }

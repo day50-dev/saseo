@@ -214,6 +214,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // A connection just dropped on another card: what to ask about the two, chosen from a menu there.
   const [relAsk, setRelAsk] = useState<{ a: string; b: string; x: number; y: number; left: number; top: number; line: { start: { x: number; y: number }; end: { x: number; y: number } } } | null>(null);
   // Snap to grid: things dragged land on the canvas's dots, which then follow the canvas (per browser).
+  // One card or map shown as a page of its own, filling the window, until it's restored.
+  const [maxed, setMaxed] = useState<string | null>(null);
   const [snap, setSnap] = useState(() => {
     try {
       return localStorage.getItem("librarian.snap") === "1";
@@ -313,6 +315,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      // The classic view is a page of its own: the canvas's keys are not for it.
+      if (document.querySelector(".max-page")) return;
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === " ") {
         e.preventDefault();
@@ -631,6 +635,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   redoRef.current = redo;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The classic view is a page of its own: the canvas's keys are not for it.
+      if (document.querySelector(".max-page")) return;
       if (!(e.ctrlKey || e.metaKey)) return;
       // Typing has its own undo, except in an empty box (an emptied canvas puts you in its start box):
       // there it's the canvas's, so taking everything off can always be undone.
@@ -1393,6 +1399,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   pickedCount.current = picked.size;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The classic view is a page of its own: the canvas's keys are not for it.
+      if (document.querySelector(".max-page")) return;
       if (!pickedCount.current || isTyping(e.target)) return;
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
@@ -3494,7 +3502,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               z={rank.get(m.id)}
               selected={selected === m.id || picked.has(m.id)}
               moving={!!drag?.ids.includes(m.id)}
-              onGrab={(e) => startMove(m.id, e)}
+              onGrab={(e) => (maxed === m.id ? undefined : startMove(m.id, e))}
+              maximized={maxed === m.id}
+              onMaximize={() => setMaxed((x) => (x === m.id ? null : m.id))}
               onHeight={(h, w) => {
                 setHeights((all) => (all[m.id] === h ? all : { ...all, [m.id]: h }));
                 setWidths((all) => (all[m.id] === w ? all : { ...all, [m.id]: w }));
@@ -4054,8 +4064,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onChatRetry={() => api.retryChat(c.id).then(refresh, (e) => setError(`Couldn't retry: ${e}`))}
               onChatEdit={(index, text) => api.editChat(c.id, index, text).then(refresh, (e) => setError(`Couldn't send: ${e}`))}
               openedWorking={cards.some((k) => k.parentId === c.id && k.branch === "part" && isPending(k))}
-              onGrab={(e) => startMove(c.id, e)}
-              farOut={farOut}
+              onGrab={(e) => (!copy && maxed === c.id ? undefined : startMove(c.id, e))}
+              maximized={!copy && maxed === c.id}
+              onMaximize={copy ? undefined : () => setMaxed((m) => (m === c.id ? null : c.id))}
+              farOut={farOut && !(!copy && maxed === c.id)}
               onResize={(e) => startResize(c.id, e)}
               resizeArmed={resizeArmed === c.id}
               onPortDown={(side, e) => startLink(c.id, side, e)}

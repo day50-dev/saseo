@@ -6,7 +6,7 @@ import type { OutlineItem, OutlineLabel, Tint } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
 import { SpellingView } from "./SpellingView.tsx";
-import { ChatBox, HeadTools } from "./Card.tsx";
+import { ChatBox, HeadTools, MaxPage } from "./Card.tsx";
 import type { GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
@@ -50,6 +50,9 @@ export function OutlineView(props: {
   onToggleCollapse: () => void;
   onBookmark?: () => void;
   onTint?: (tint: Tint | null) => void;
+  /** Shown in the classic view, as a page of its own filling the window, until put back. */
+  maximized?: boolean;
+  onMaximize?: () => void;
   onFocusCard: (id: string) => void;
   /** A card explaining words on the map (selected, or a whole box from its +), with their box as context. */
   onExplain?: (text: string, context: string, clientY: number, node?: string) => void;
@@ -79,7 +82,8 @@ export function OutlineView(props: {
     const el = root.current;
     if (!el) return;
     const draw = () => {
-      props.onHeight(el.offsetHeight, el.offsetWidth);
+      // In the classic view it's a page: its size there isn't its size on the canvas.
+      if (!props.maximized) props.onHeight(el.offsetHeight, el.offsetWidth);
       if (!o) return setLines(NONE);
       const base = el.getBoundingClientRect();
       const k = el.offsetWidth / (base.width || 1);
@@ -141,7 +145,7 @@ export function OutlineView(props: {
     ro.observe(el);
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [o, lit, props.opened]);
+  }, [o, lit, props.opened, props.maximized]);
 
   const label = (key: string, l: OutlineLabel, step = false) => {
     const cards = lit[key] ?? [];
@@ -179,7 +183,7 @@ export function OutlineView(props: {
             ? `p. ${item.span.atFrom}`
             : `pp. ${item.span.atFrom}–${item.span.atTo}`
         : `${placeOf("time", item.span.atFrom)}–${item.span.atTo === undefined ? "end" : placeOf("time", item.span.atTo)}`;
-  return (
+  const page = (
     <div
       ref={root}
       // A map in the shape letters is a card, and looks like one: its boxes sit on it, not loose on the canvas.
@@ -209,6 +213,8 @@ export function OutlineView(props: {
             onToggleCollapse={props.onToggleCollapse}
             onBookmark={props.onBookmark}
             onTint={props.onTint}
+            maximized={props.maximized}
+            onMaximize={props.onMaximize}
           />
         </span>
         <button type="button" className="remove-btn" title="Remove this map" onClick={props.onRemove}>
@@ -289,6 +295,13 @@ export function OutlineView(props: {
         </>
       )}
     </div>
+  );
+  return props.maximized ? (
+    <MaxPage title={item.title} onRestore={props.onMaximize}>
+      {page}
+    </MaxPage>
+  ) : (
+    page
   );
 }
 

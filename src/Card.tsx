@@ -156,6 +156,9 @@ export function Card(props: {
   lit: boolean;
   onHover: (on: boolean) => void;
   onHeight: (h: number) => void;
+  /** Shown in the classic view, as a page of its own filling the window, until put back. */
+  maximized?: boolean;
+  onMaximize?: () => void;
   /** Resolves to the new card's id once it's on the canvas. */
   onDescend: (text: string, context: string, clientY: number, piece?: string) => Promise<string | undefined>;
   /** This card's children still being written, and the stage each is at. */
@@ -272,10 +275,13 @@ export function Card(props: {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Maximized, it's a page: its height there isn't its size on the canvas.
+    if (props.maximized) return;
     const ro = new ResizeObserver(() => heightCb.current(el.offsetHeight));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.maximized]);
 
   // Only the explanation and the conversation can be selected to go further down: not the
   // header, badge or buttons.
@@ -436,7 +442,7 @@ export function Card(props: {
   const sources = card.sources ?? [];
   const busy = card.stage !== "done" && card.stage !== "failed";
 
-  return (
+  const page = (
     <div
       ref={ref}
       data-card-id={props.copy ? undefined : card.id}
@@ -485,6 +491,8 @@ export function Card(props: {
           onToggleCollapse={props.onToggleCollapse}
           onBookmark={props.onBookmark}
           onTint={props.onTint}
+          maximized={props.maximized}
+          onMaximize={props.onMaximize}
         />
         {props.onMap && (
           <button
@@ -800,6 +808,33 @@ export function Card(props: {
         </div>
       )}
     </div>
+  );
+  return props.maximized ? (
+    <MaxPage title={card.subject ?? "Card"} onRestore={props.onMaximize}>
+      {page}
+    </MaxPage>
+  ) : (
+    page
+  );
+}
+
+/**
+ * The classic view: something on the canvas shown as a page of its own, filling the window, read and scrolled
+ * like any web page, with everything on it still working, until it's put back where it sits on the canvas.
+ */
+export function MaxPage({ title, onRestore, children }: { title: string; onRestore?: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !(e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable]")) onRestore?.();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onRestore]);
+  return createPortal(
+    <div className="max-page" role="dialog" aria-label={title} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <div className="max-page-body">{children}</div>
+    </div>,
+    document.body,
   );
 }
 
@@ -2180,6 +2215,8 @@ export function HeadTools(props: {
   onToggleCollapse: () => void;
   onBookmark?: () => void;
   onTint?: (tint: Tint | null) => void;
+  maximized?: boolean;
+  onMaximize?: () => void;
 }) {
   const { id, noun } = props;
   return (
@@ -2223,6 +2260,18 @@ export function HeadTools(props: {
       </a>
       <CopyText text={props.copy} noun={noun} />
       {props.onTint && <Swatch tint={props.tint} onTint={props.onTint} noun={noun} />}
+      {props.onMaximize && (
+        <button
+          type="button"
+          className={`icon-btn max-btn${props.maximized ? " on" : ""}`}
+          aria-label={props.maximized ? "Back to the canvas" : "Classic view"}
+          aria-pressed={Boolean(props.maximized)}
+          title={props.maximized ? `Back to the canvas (Esc)` : `Classic view: this ${noun} as a page of its own, filling the window`}
+          onClick={props.onMaximize}
+        >
+          <i className={`bi ${props.maximized ? "bi-fullscreen-exit" : "bi-fullscreen"}`} aria-hidden />
+        </button>
+      )}
     </>
   );
 }

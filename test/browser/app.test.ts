@@ -3660,6 +3660,36 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await p.context().close();
   });
 
+  test("the classic view: a card as a page of its own, filling the window, everything on it working, until Esc puts it back", async () => {
+    const p = await open("/c/mark0001");
+    const card = p.locator(cardSel("m1"));
+    await card.waitFor();
+    const before = await state("mark0001");
+    await card.locator(".max-btn").click();
+    const page = p.locator(".max-page");
+    await page.waitFor();
+    // A page, not the canvas: it fills the window, holds the card, and the card keeps its controls but not its circle.
+    const box = (await page.boundingBox())!;
+    const vp = p.viewportSize()!;
+    assert.ok(box.width === vp.width && box.height === vp.height, "fills the window");
+    assert.equal(await page.locator(cardSel("m1")).count(), 1);
+    assert.equal(await page.locator(".max-btn.on").count(), 1);
+    assert.equal(await page.locator(".copy-btn").count(), 1);
+    assert.ok(!(await page.locator(".port").first().isVisible().catch(() => false)), "no circle: linking is the canvas's");
+    // Its words can still be asked about.
+    assert.equal(await page.locator(".chat-input").count(), 1);
+    // Keys are the page's: Delete doesn't take the card off the canvas.
+    await p.keyboard.press("Delete");
+    await p.keyboard.press("Escape");
+    await page.waitFor({ state: "detached" });
+    await card.waitFor();
+    const after = await state("mark0001");
+    const was = before.find((i) => i.id === "m1")!, now = after.find((i) => i.id === "m1")!;
+    assert.ok(!now.hidden && now.x === was.x && now.y === was.y, "back where it was on the canvas");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
   test("a card's link puts its address in the address bar without moving the view, and opens there", async () => {
     const p = await open("/c/mark0001");
     const card = p.locator(cardSel("m1"));
