@@ -122,7 +122,7 @@ Every explanation is stored as structure (`Sem` in `shared/canvas.ts`), not pros
 ### Growing the diagram
 
 A diagram's termination points aren't final. Every piece, and every section heading, has a **+** that grows
-more from it, in a shape the reader picks from the VizShapes vocabulary (`src/Grow.tsx`, `extendPiece` in
+more from it, in a shape the reader picks from the shape language (`src/Grow.tsx`, `extendPiece` in
 `server/explain.ts`):
 
 | Choice | Shape | Grows |

@@ -16,7 +16,7 @@ listed here, and no letter gets listed that hasn't passed [the test](#what-makes
 should be learnable at that scale: roughly 7 to 17 letters, wherever the test settles it, never a catalog of
 forty diagram types.
 
-The reference is the VizShapes deck, *Reference Implementation and Qualification* (Feb 2013). It isn't kept
+The reference is the deck, *Reference Implementation and Qualification* (Feb 2013). It isn't kept
 in this repository. Page numbers below are that deck's. Where the deck gives a measurement (an alignment, a
 padding, a bend), the deck wins over the code.
 

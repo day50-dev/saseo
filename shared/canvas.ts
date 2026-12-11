@@ -268,7 +268,7 @@ export const semGist = (sem: Sem): string => sem.what.gist || sem.sections?.[0]?
 
 /**
  * A shape grown from one piece of an explanation because the reader wanted more there (the
- * VizShapes vocabulary): an aside off to the side, a path down, numbered steps, a split into two
+ * shape language): an aside off to the side, a path down, numbered steps, a split into two
  * ways, a break-down into parts. Its own pieces can be extended in turn, so it grows as deep as
  * the reader takes it.
  */

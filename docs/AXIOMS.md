@@ -94,7 +94,7 @@ user settles something new of this weight, add it here, in their terms, with the
 8. **Shapes, not words.** Relations are shown by shape and position, never by words written on lines. The one
    exception is a Label, which names a connection ("Two ways", "5 steps"). (2026-12-06)
 9. **Shapes are free to use; documents aren't.** Shapes can't be copyrighted, which is why we build on them. The
-   VizShapes deck that describes them belongs to someone else and is never kept in this repository. (2026-12-07)
+   deck that describes them belongs to someone else and is never kept in this repository. (2026-12-07)
 9a. **The aside is a dotted arrow.** "If this is an aside we spec'd that out and it was a dotted arrow." It was
    drawn dotted once and removed against the user's word to keep it; restored, never solid again. (2026-12-11)
 9b. **No line leaves near a box's circle.** "We can't collide with the circles, that's important, you can't have
@@ -161,7 +161,7 @@ and don't explain them back as if new.
 - **Hangul**: featural letters stacked into syllable blocks.
 - **Chinese characters** as composites of 偏旁 (radicals) and 象形 (pictographs): the category read before the
   word (axiom 12).
-- **The VizShapes deck**, *Reference Implementation and Qualification* (Feb 2013): the shape reference behind
+- **The deck**, *Reference Implementation and Qualification* (Feb 2013): the shape reference behind
   [SHAPES.md](SHAPES.md). Given twice. Not the user's, not kept here (axiom 9).
 - **Cartographic generalization**: different features at each zoom level (axiom 14). Raised again after
   compaction.

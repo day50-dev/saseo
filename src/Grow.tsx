@@ -1,5 +1,5 @@
-// Growing an explanation's diagram from any piece of it: pick a shape from the VizShapes
-// vocabulary (or say what you want and the librarian picks), and it grows right there. Each piece
+// Growing an explanation's diagram from any piece of it: pick a shape from the shape language
+// (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 

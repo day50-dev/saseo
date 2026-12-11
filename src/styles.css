@@ -920,7 +920,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .video-wait-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
 .video-wait-bar > div { height: 100%; background: var(--accent); transition: width 0.4s; }
 
-/* ---- Growing the diagram from a piece (VizShapes: aside, path, procedure, category, bifurcation) ---- */
+/* ---- Growing the diagram from a piece (the shape language: aside, path, procedure, category, bifurcation) ---- */
 .sem-cat-row { display: flex; align-items: center; gap: 6px; }
 /* The + takes no room in the line: it hangs just past the last word, so when the words end at the edge
    it can't wrap onto a line of its own and leave an empty-looking line under them. */

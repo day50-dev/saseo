@@ -51,7 +51,7 @@ Explanations are drawn as diagrams, not paragraphs: why it exists as a chain of 
 
 ### Grow the diagram from any piece
 
-Every piece of a diagram, and every section heading, has a **+**. Pick the shape you want more in, drawn from the VizShapes vocabulary: **Say more** (an aside), **Why?** (a path of reasons), **Then what?**, **Steps** (a numbered procedure), **Break it down** (parts and what they add up to), **Two ways** (a fork), or **For example**. Or just say what you want, and the librarian picks the shape that answers it. Select words in the piece first to grow from those words. Whatever grows has its own +, so you can keep going as deep as you like.
+Every piece of a diagram, and every section heading, has a **+**. Pick the shape you want more in, drawn from the shape language: **Say more** (an aside), **Why?** (a path of reasons), **Then what?**, **Steps** (a numbered procedure), **Break it down** (parts and what they add up to), **Two ways** (a fork), or **For example**. Or just say what you want, and the librarian picks the shape that answers it. Select words in the piece first to grow from those words. Whatever grows has its own +, so you can keep going as deep as you like.
 
 ### It points at the page
 
