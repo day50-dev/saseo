@@ -20,6 +20,8 @@
   --fig-4: #b03a6e;
   --fig-5: #7a5cc0;
   --fig-6: #8a7a2a;
+  /* Around each card, just enough to tell one from the next where they sit close. */
+  --card-shadow: 0 1px 6px rgba(0, 0, 0, 0.1);
   color-scheme: light;
 }
 
@@ -27,6 +29,7 @@
   :root {
     --bg: #161615;
     --card: #20201e;
+    --card-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
     --text: #ecebe6;
     --muted: #9c9a92;
     --line: #3a3935;
@@ -258,7 +261,7 @@ a { color: var(--accent); }
 
 .card-item {
   position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-  padding: 14px 16px 12px; cursor: auto; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  padding: 14px 16px 12px; cursor: auto; box-shadow: var(--card-shadow);
   font-size: 14px; line-height: 1.5;
 }
 .card-item.lit { border-color: var(--accent); }
