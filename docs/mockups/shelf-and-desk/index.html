@@ -1,0 +1,466 @@
+<title>Shelf and Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Mono:wght@500&display=swap">
+<style>
+/* Layout: a short header, four tabs, one live stage with the real ResNet canvas, and a note on what each idea borrows. Saseo's own tokens. */
+:root {
+  --bg: #f6f5f1; --card: #ffffff; --text: #1d1d1b; --muted: #6b6a64; --line: #dddbd3; --accent: #2f5fb3; --accent-text: #fff;
+  --sem-line: #1f3b63; --why: #4a7fc1; --what: #5d4a8a; --parts: #2f7d78; --here: #5a6b85;
+  --dot: #d9d6cc; --sheet: #ffffff; --paper: #fbfbf8; --ink: #2a2a28;
+  --shadow: 0 1px 6px rgba(0,0,0,.1); --veil: rgba(246,245,241,.72);
+  --sans: "Noto Sans", system-ui, sans-serif; --mono: "Noto Sans Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161615; --card: #20201e; --text: #ecebe6; --muted: #9c9a92; --line: #3a3935; --accent: #7aa2e8; --accent-text: #10131a;
+  --sem-line: #a9c2ea; --why: #3d6aa6; --what: #6a5799; --parts: #2b7470; --here: #55657e;
+  --dot: #2a2927; --sheet: #20201e; --paper: #e9e8e2; --ink: #2a2a28;
+  --shadow: 0 1px 8px rgba(0,0,0,.55); --veil: rgba(22,22,21,.7); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #161615; --card: #20201e; --text: #ecebe6; --muted: #9c9a92; --line: #3a3935; --accent: #7aa2e8; --accent-text: #10131a;
+  --sem-line: #a9c2ea; --why: #3d6aa6; --what: #6a5799; --parts: #2b7470; --here: #55657e;
+  --dot: #2a2927; --sheet: #20201e; --paper: #e9e8e2; --ink: #2a2a28;
+  --shadow: 0 1px 8px rgba(0,0,0,.55); --veil: rgba(22,22,21,.7); color-scheme: dark; }
+
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 16px; }
+h1 { margin: 0; font-size: 26px; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 68ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs button { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.tabs button:focus-visible, .ctl:focus-visible, .item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.idea { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.idea h2 { margin: 0; font-size: 17px; }
+.idea p { margin: 0; max-width: 72ch; }
+.idea .from { color: var(--muted); font-size: 13px; }
+.how { font-size: 13px; color: var(--muted); }
+.how kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: var(--card); color: var(--text); }
+
+/* The stage: a canvas you can pan (drag) and zoom (wheel or pinch buttons). */
+.stage { position: relative; height: min(72vh, 680px); min-height: 420px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; touch-action: none;
+  background-color: var(--bg); background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px); background-size: 22px 22px; user-select: none; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.world.glide { transition: transform .55s cubic-bezier(.2,.7,.2,1); }
+.links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.links path { fill: none; stroke: var(--muted); stroke-width: 2; }
+.links path.broken { stroke-dasharray: 2 6; stroke-linecap: round; }
+.item { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 14px 16px; cursor: pointer; transition: opacity .35s, filter .35s; }
+.item h3 { margin: 0 0 8px; font-size: 16px; line-height: 1.3; }
+.item .kind { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-right: 6px; }
+.item.dim { opacity: .28; }
+.item.locked { border-color: var(--accent); }
+.item.ghost { opacity: 1; background: transparent; box-shadow: none; border: 2px dashed var(--line); }
+.item.ghost > * { visibility: hidden; }
+.pdf { background: var(--paper); color: var(--ink); padding: 26px 28px; }
+.pdf .ptitle { font-weight: 700; font-size: 17px; text-align: center; margin: 4px 0 6px; }
+.pdf .pauth { text-align: center; font-size: 11px; margin-bottom: 14px; }
+.pdf .pabs { font-weight: 700; font-size: 12px; text-align: center; margin: 4px 0; }
+.pdf .ptext { font-size: 9.5px; line-height: 1.45; text-align: justify; }
+.pdf .pfig { height: 96px; margin: 12px 0; border: 1px solid #c9c7bf; display: grid; place-items: center; font-size: 10px; color: #6b6a64; }
+.cat { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; padding: 1px 8px; border-radius: 4px; margin: 10px 0 6px; }
+.cat.why { background: var(--why); } .cat.what { background: var(--what); } .cat.parts { background: var(--parts); } .cat.here { background: var(--here); }
+.item ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.item li + li { margin-top: 3px; }
+.gist { font-weight: 600; font-size: 14px; margin: 0 0 4px; }
+.sym { font-family: var(--mono); font-size: 13px; }
+.map { padding: 12px 16px 18px; }
+.node { border: 1px solid color-mix(in srgb, var(--sem-line) 30%, var(--card)); background: color-mix(in srgb, var(--sem-line) 7%, var(--card)); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; }
+.node b { display: block; font-size: 14px; }
+.arrow { display: block; margin: 0 auto; width: 14px; height: 26px; }
+.arrow path { stroke: var(--sem-line); stroke-width: 2.2; fill: none; }
+.arrow path.head { fill: var(--sem-line); stroke: none; }
+.play .knob { margin: 10px 0 4px; height: 6px; border-radius: 3px; background: var(--line); position: relative; }
+.play .knob::after { content: ""; position: absolute; left: 62%; top: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); }
+.play .bars { display: flex; align-items: end; gap: 6px; height: 70px; margin-top: 12px; }
+.play .bars span { flex: 1; background: color-mix(in srgb, var(--accent) 55%, var(--card)); border-radius: 3px 3px 0 0; }
+.note-s { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* Controls floating on the stage. */
+.hud { position: absolute; display: flex; gap: 6px; z-index: 30; }
+.hud.tl { left: 10px; top: 10px; } .hud.tr { right: 10px; top: 10px; } .hud.bc { left: 50%; bottom: 12px; transform: translateX(-50%); }
+.ctl { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
+.ctl.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 30; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 999px; padding: 5px 14px; font-size: 13px; color: var(--muted); white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+
+/* Take it down: the desk. */
+.veil { position: absolute; inset: 0; background: var(--veil); backdrop-filter: blur(3px); z-index: 20; opacity: 0; transition: opacity .35s; }
+.veil.on { opacity: 1; }
+.desk { position: absolute; inset: 0; z-index: 25; display: flex; gap: 20px; justify-content: center; padding: 48px 20px 20px; overflow: hidden; }
+.sheet { position: relative; flex: 1 1 0; max-width: 720px; min-width: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 34px rgba(0,0,0,.28); overflow-y: auto; overscroll-behavior: contain; padding: 22px 28px 40px; transform-origin: 0 0; }
+.sheet.pdf { background: var(--paper); }
+.sheet .item-body h3 { font-size: 22px; margin: 0 0 10px; }
+.sheet .item-body ul { font-size: 15.5px; }
+.sheet .close { position: sticky; top: 0; float: right; margin: -8px -12px 0 0; z-index: 2; }
+.fly { position: absolute; z-index: 26; pointer-events: none; border-radius: 10px; background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 10px 34px rgba(0,0,0,.28); transform-origin: 0 0; }
+
+/* Spread out: every item at once, none over another. */
+.spread { position: absolute; inset: 0; z-index: 25; }
+.thumb { position: absolute; transform-origin: 0 0; transition: left .5s cubic-bezier(.2,.7,.2,1), top .5s cubic-bezier(.2,.7,.2,1), width .5s, height .5s; cursor: pointer; }
+.thumb .frame { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); }
+.thumb .frame > .item { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; box-shadow: none; border: none; }
+.thumb:hover .frame, .thumb:focus-visible .frame { border-color: var(--accent); outline: 2px solid var(--accent); }
+.thumb .cap { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; font-size: 12px; font-weight: 600; text-align: center; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .3s .3s; }
+.spread.done .thumb .cap { opacity: 1; }
+
+/* Log: far out, each thing is its icon; what you pick is read in a pane over the bottom. */
+.stage.log .item > :not(h3):not(.pdf-icon) { visibility: hidden; }
+.stage.log .item h3 { font-size: 40px; line-height: 1.15; }
+.stage.log .item.pdf h3, .stage.log .item .ptitle { visibility: visible; }
+.logpane { position: absolute; left: 12px; right: 12px; bottom: 12px; max-height: 52%; z-index: 25; display: flex; flex-direction: column; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,.28); transform: translateY(110%); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+.logpane.on { transform: none; }
+.logpane .lp-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.logpane .lp-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logpane .lp-body { overflow-y: auto; padding: 10px 18px 18px; overscroll-behavior: contain; }
+.logpane .lp-body h3 { display: none; }
+.item.picked { outline: 4px solid var(--accent); outline-offset: 6px; }
+
+@media (max-width: 640px) {
+  .stage { height: 74vh; }
+  .desk { padding: 44px 8px 8px; flex-direction: column; }
+  .sheet { padding: 18px 16px 32px; max-width: none; }
+  .logpane { max-height: 60%; }
+}
+@media (prefers-reduced-motion: reduce) { .world.glide, .thumb, .logpane, .veil { transition: none; } }
+</style>
+
+<div class="wrap">
+  <h1>Shelf and desk</h1>
+  <p class="lede">Four ways to read one thing on a canvas without losing the canvas, each borrowed from games. The canvas below is the ResNet one: the paper, its reading, three maps and the playground. Pick an idea, then click or tap something on the canvas. Drag to pan and use the wheel to zoom, as today.</p>
+
+  <div class="tabs" role="tablist" aria-label="Ideas">
+    <button role="tab" id="tab-lock" aria-selected="true" data-mode="lock">Lock on</button>
+    <button role="tab" id="tab-desk" aria-selected="false" data-mode="desk">Take it down</button>
+    <button role="tab" id="tab-spread" aria-selected="false" data-mode="spread">Spread out</button>
+    <button role="tab" id="tab-log" aria-selected="false" data-mode="log">Log</button>
+  </div>
+
+  <div class="idea" id="idea"></div>
+
+  <div class="stage" id="stage" aria-label="The canvas">
+    <div class="world" id="world"><svg class="links" id="links" width="1" height="1"></svg></div>
+    <div class="hud tr" id="hud-tr"></div>
+    <div class="hud bc" id="hud-bc"></div>
+  </div>
+  <p class="how" id="how"></p>
+</div>
+
+<script>
+// ---- The canvas: real content from the ResNet canvas ----
+const T = String.raw;
+const ITEMS = [
+  { id: "pdf", kind: "PDF", x: 40, y: 40, w: 380, cls: "pdf", title: "Deep Residual Learning for Image Recognition", html: `
+    <div class="ptitle">Deep Residual Learning for Image Recognition</div>
+    <div class="pauth">Kaiming He &nbsp; Xiangyu Zhang &nbsp; Shaoqing Ren &nbsp; Jian Sun<br>Microsoft Research</div>
+    <div class="pabs">Abstract</div>
+    <div class="ptext">Deeper neural networks are more difficult to train. We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously. We explicitly reformulate the layers as learning residual functions with reference to the layer inputs, instead of learning unreferenced functions.</div>
+    <div class="pfig">Figure 1: training and test error, 20-layer and 56-layer plain networks</div>
+    <div class="ptext">The depth of representations is of central importance for many visual recognition tasks. Solely due to our extremely deep representations, we obtain a 28% relative improvement on the COCO object detection dataset.</div>` },
+  { id: "read", kind: "Card", x: 460, y: 40, w: 540, title: "Residual learning", parent: "pdf", broken: true, html: `
+    <h3>Residual learning</h3>
+    <span class="cat why">Why it exists</span>
+    <ul><li>Deeper neural networks learn better features for image recognition tasks</li><li>But adding more layers causes a "degradation problem" where training error increases</li><li>This isn't overfitting; it's an optimization difficulty with current training methods</li><li>The question: how can we train networks that are much deeper than before?</li></ul>
+    <span class="cat what">What it is</span>
+    <p class="gist">A training technique where network layers learn only the difference from their input, with a direct path passing the input through unchanged</p>
+    <ul><li>Makes it easy to learn "do nothing" by setting layer weights to zero</li><li>Enables successful training of networks with 100+ layers</li><li>Won first place in multiple 2015 computer vision competitions</li></ul>
+    <span class="cat parts">Its parts</span>
+    <ul><li><span class="sym">H(x)</span>: desired underlying mapping</li><li><span class="sym">F(x)</span>: residual function, the difference H(x) − x that layers actually learn</li><li><span class="sym">x</span>: input to the block, passed through unchanged</li><li>shortcut connection: direct path bypassing layers, adding the input back</li></ul>
+    <span class="cat here">How it's used here</span>
+    <ul><li>Demonstrates the degradation problem on CIFAR-10 and ImageNet</li><li>Shows residual networks train successfully up to 152 layers</li><li>Reaches 3.57% top-5 error on ImageNet classification</li><li>Extends to object detection and localization</li></ul>` },
+  { id: "mapA", kind: "Map", x: 1060, y: 40, w: 420, cls: "map", title: "The argument", parent: "pdf", broken: true, nodes: [
+    ["Deeper plain nets degrade", "Going deeper raises even the training error; overfitting is not the cause."],
+    ["Residual reformulation", "Layers fit F(x) against their input, so the wanted mapping becomes F(x)+x."],
+    ["Identity shortcut blocks", "Each block adds its output to the input, then applies a ReLU."],
+    ["ResNets overcome optimization difficulty", "With shortcuts in place, accuracy keeps improving as depth increases."],
+    ["Very deep ensembles win ImageNet", "A 152-layer ensemble takes first place in ILSVRC 2015 classification."],
+    ["Residual gains transfer to detection", "ResNet-101 inside Faster R-CNN lifts MS COCO mAP by 28% relative."]] },
+  { id: "mapB", kind: "Map", x: 1530, y: 40, w: 400, cls: "map", title: "Depth and its effect", parent: "pdf", broken: true, nodes: [
+    ["Deeper plain nets degrade", "Plain stacks get harder to optimize the deeper they are."],
+    ["ResNets overcome optimization difficulty", "Residual stacks grow more accurate with depth instead of worse."],
+    ["Layer response analysis", "Deeper residual layers alter the signal less, so responses stay small."]] },
+  { id: "mapC", kind: "Map", x: 1440, y: 470, w: 420, cls: "map", title: "How a block is built", parent: "pdf", broken: true, nodes: [
+    ["Residual reformulation", "F(x) := H(x) − x is fitted directly, so the block outputs F(x)+x."],
+    ["Identity shortcut blocks", "A shortcut plus element-wise addition, followed by a second ReLU."],
+    ["Bottleneck blocks cut cost", "1×1, 3×3, 1×1 blocks keep very deep ImageNet nets affordable to train."],
+    ["Cost-free shortcuts", "Shortcuts add no parameters and no computation, so plain and residual stay comparable."]] },
+  { id: "play", kind: "Playground", x: 820, y: 640, w: 440, cls: "play", title: "Residual learning playground", parent: "read", html: `
+    <h3><span class="kind">Playground</span>Residual learning playground</h3>
+    <p class="note-s">Slide the depth and watch the training error of a plain stack against a residual one.</p>
+    <div class="knob"></div><p class="note-s">Depth: 56 layers</p>
+    <div class="bars"><span style="height:72%"></span><span style="height:38%"></span><span style="height:80%"></span><span style="height:30%"></span></div>
+    <p class="note-s">Plain / residual, at 20 and 56 layers</p>` },
+];
+for (const it of ITEMS) if (it.nodes) it.html = `<h3><span class="kind">Map</span>${it.title}</h3>` + it.nodes.map(([n, s], i) =>
+  `${i ? `<svg class="arrow" viewBox="0 0 14 26" aria-hidden="true"><path d="M7 0 V18"/><path class="head" d="M1 16 L7 26 L13 16 Z"/></svg>` : ""}<div class="node"><b>${n}</b>${s}</div>`).join("");
+ITEMS.find((i) => i.id === "pdf").html = `<h3 hidden>Deep Residual Learning</h3>` + ITEMS.find((i) => i.id === "pdf").html;
+
+const stage = document.getElementById("stage"), world = document.getElementById("world"), svg = document.getElementById("links");
+const els = {};
+for (const it of ITEMS) {
+  const d = document.createElement("div");
+  d.className = `item ${it.cls ?? ""}`; d.tabIndex = 0; d.dataset.id = it.id;
+  d.style.left = it.x + "px"; d.style.top = it.y + "px"; d.style.width = it.w + "px";
+  d.setAttribute("role", "button"); d.setAttribute("aria-label", `${it.kind}: ${it.title}`);
+  d.innerHTML = it.html; world.appendChild(d); els[it.id] = d;
+}
+const box = (id) => { const it = ITEMS.find((i) => i.id === id), e = els[id]; return { x: it.x, y: it.y, w: it.w, h: e.offsetHeight }; };
+function drawLinks() {
+  let maxX = 0, maxY = 0, out = "";
+  for (const it of ITEMS) {
+    const b = box(it.id); maxX = Math.max(maxX, b.x + b.w); maxY = Math.max(maxY, b.y + b.h);
+    if (!it.parent) continue;
+    const p = box(it.parent);
+    const sx = p.x + p.w, sy = p.y + Math.min(60, p.h / 2), ex = b.x, ey = b.y + 30;
+    out += `<path class="${it.broken ? "broken" : ""}" d="M${sx} ${sy} C${sx + 60} ${sy}, ${ex - 60} ${ey}, ${ex} ${ey}"/>`;
+  }
+  svg.setAttribute("width", maxX + 40); svg.setAttribute("height", maxY + 40); svg.innerHTML = out;
+  return { w: maxX + 40, h: maxY + 40 };
+}
+let WORLD = drawLinks();
+
+// ---- The camera ----
+let cam = { x: 0, y: 0, s: 0.4 };
+const apply = (glide) => { world.classList.toggle("glide", !!glide); world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`; };
+const fitAll = (glide) => {
+  const r = stage.getBoundingClientRect(), s = Math.min((r.width - 32) / WORLD.w, (r.height - 32) / WORLD.h);
+  cam = { s, x: (r.width - WORLD.w * s) / 2, y: (r.height - WORLD.h * s) / 2 }; apply(glide);
+};
+let home = null;
+let drag = null, moved = false;
+stage.addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".hud, .desk, .spread, .logpane, .ctl")) return;
+  if (mode === "lock" && locked) return startScroll(e);
+  drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; moved = false;
+});
+window.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+  if (drag.lockScroll) { cam.y = clampLockY(drag.cy + dy); apply(); return; }
+  cam.x = drag.cx + dx; cam.y = drag.cy + dy; apply();
+});
+window.addEventListener("pointerup", () => { drag = null; });
+stage.addEventListener("wheel", (e) => {
+  if (e.target.closest(".desk, .logpane, .spread")) return;
+  e.preventDefault();
+  if (mode === "lock" && locked) { cam.y = clampLockY(cam.y - e.deltaY); apply(); return; }
+  const r = stage.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const k = Math.exp(-e.deltaY * 0.0015), s = Math.min(2.5, Math.max(0.08, cam.s * k));
+  cam.x = px - (px - cam.x) * (s / cam.s); cam.y = py - (py - cam.y) * (s / cam.s); cam.s = s; apply();
+}, { passive: false });
+
+// ---- Modes ----
+const IDEAS = {
+  lock: { name: "Lock on", from: "From Ocarina of Time's Z-targeting: you lock onto one thing, the camera frames it, and you never leave the world.",
+    what: "Pick something and the canvas brings it to reading size and holds it there. Everything else stays in place, dimmed, so you still see where it sits. Scrolling reads down it. Next moves the lock to a neighbor; Release puts the camera back where it was.",
+    how: "Click or tap a card or map. <kbd>Tab</kbd> next, <kbd>Esc</kbd> release, wheel or drag to read down." },
+  desk: { name: "Take it down", from: "From the inspect view in Resident Evil, Skyrim and Obra Dinn: you pick the thing up and it fills your view; put it down and it's back where it was.",
+    what: "Pick something and it comes off the canvas onto a desk: a page, wide and scrolling, over a dimmed canvas. A dashed outline holds its place. Add a second thing to read them side by side. Close, and each goes back to its spot.",
+    how: "Click or tap a card or map. Add to desk, then pick another. <kbd>Esc</kbd> or × puts it back." },
+  spread: { name: "Spread out", from: "From the map screen in Breath of the Wild, and Exposé: a different view of where everything is, not the world shrunk.",
+    what: "One press and everything spreads out so nothing covers anything, in roughly the order it sits on the canvas, each with its name. Pick one and the canvas comes back with that one in front of you.",
+    how: "Press Spread out (or <kbd>Space</kbd>), then pick one. <kbd>Esc</kbd> to go back without picking." },
+  log: { name: "Log", from: "From Outer Wilds' ship log: what you've learned is a board of cards joined by lines, and the one you pick is read in a pane over it.",
+    what: "Far out, each thing shows only its name, large, like an icon: the canvas as a board. Picking one opens a pane at the bottom to read it, with the board still above. Next and previous walk along the lines.",
+    how: "Click or tap a name. ‹ › walk to linked things, × closes the pane." },
+};
+let mode = "lock";
+const hudTR = document.getElementById("hud-tr"), hudBC = document.getElementById("hud-bc");
+function setMode(m) {
+  resetAll();
+  mode = m;
+  for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.mode === m));
+  const i = IDEAS[m];
+  document.getElementById("idea").innerHTML = `<h2>${i.name}</h2><p>${i.what}</p><p class="from">${i.from}</p>`;
+  document.getElementById("how").innerHTML = i.how;
+  stage.classList.toggle("log", m === "log");
+  WORLD = drawLinks(); fitAll(true);
+  hudTR.innerHTML = m === "spread" ? `<button class="ctl primary" id="go-spread">Spread out</button>` : `<button class="ctl" id="go-fit">Fit</button>`;
+  hudBC.innerHTML = "";
+}
+for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => setMode(b.dataset.mode));
+hudTR.addEventListener("click", (e) => { if (e.target.id === "go-fit") { release(); fitAll(true); } if (e.target.id === "go-spread") spreadOut(); });
+
+world.addEventListener("click", (e) => {
+  const it = e.target.closest(".item"); if (!it || moved) return;
+  pick(it.dataset.id);
+});
+world.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList.contains("item")) pick(e.target.dataset.id); });
+function pick(id) {
+  if (mode === "lock") lockOn(id);
+  else if (mode === "desk") takeDown(id);
+  else if (mode === "log") openLog(id);
+  else if (mode === "spread") spreadOut();
+}
+function resetAll() { release(true); putBack(true); closeSpread(true); closeLog(true); }
+
+// ---- Lock on ----
+let locked = null;
+const order = ITEMS.map((i) => i.id);
+function lockOn(id) {
+  if (!locked) home = { ...cam };
+  for (const [k, e] of Object.entries(els)) { e.classList.toggle("dim", k !== id); e.classList.toggle("locked", k === id); }
+  locked = id;
+  const r = stage.getBoundingClientRect(), b = box(id);
+  const s = Math.min(1.6, Math.min(r.width - 32, 760) / b.w);
+  cam = { s, x: (r.width - b.w * s) / 2 - b.x * s, y: 56 - b.y * s }; apply(true);
+  hudBC.innerHTML = `<button class="ctl" id="l-prev">‹ Previous</button><button class="ctl primary" id="l-rel">Release</button><button class="ctl" id="l-next">Next ›</button>`;
+  toast(`Locked on: ${ITEMS.find((i) => i.id === id).title}`);
+}
+function clampLockY(y) {
+  const r = stage.getBoundingClientRect(), b = box(locked), top = 56 - b.y * cam.s, bottom = r.height - 56 - (b.y + b.h) * cam.s;
+  return Math.max(Math.min(top, bottom), Math.min(top, y));
+}
+function startScroll(e) { drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, lockScroll: true }; moved = false; }
+function release(quiet) {
+  if (!locked) return;
+  locked = null; for (const e of Object.values(els)) e.classList.remove("dim", "locked");
+  if (!quiet && home) { cam = home; apply(true); }
+  hudBC.innerHTML = ""; clearToast();
+}
+hudBC.addEventListener("click", (e) => {
+  const id = e.target.id;
+  if (id === "l-rel") release();
+  if (id === "l-next" || id === "l-prev") lockOn(order[(order.indexOf(locked) + (id === "l-next" ? 1 : order.length - 1)) % order.length]);
+  if (id === "d-add") { adding = true; toast("Pick another to put beside it"); deskEl.style.pointerEvents = "none"; veil.style.pointerEvents = "none"; }
+  if (id === "d-done") putBack();
+});
+
+// ---- Take it down ----
+let desk = [], adding = false, deskEl = null, veil = null;
+function screenRect(id) {
+  const b = box(id), r = stage.getBoundingClientRect();
+  return { x: cam.x + b.x * cam.s, y: cam.y + b.y * cam.s, w: b.w * cam.s, h: b.h * cam.s, sr: r };
+}
+function takeDown(id) {
+  if (desk.includes(id)) return;
+  if (desk.length && !adding) return;
+  adding = false;
+  if (!veil) { veil = document.createElement("div"); veil.className = "veil"; stage.appendChild(veil); setTimeout(() => veil?.classList.add("on"), 30); veil.addEventListener("click", () => putBack()); }
+  veil.style.pointerEvents = "";
+  if (!deskEl) { deskEl = document.createElement("div"); deskEl.className = "desk"; stage.appendChild(deskEl); deskEl.addEventListener("click", (e) => { if (e.target === deskEl) putBack(); }); }
+  deskEl.style.pointerEvents = "";
+  desk.push(id);
+  const it = ITEMS.find((i) => i.id === id);
+  const sh = document.createElement("article");
+  sh.className = `sheet ${it.cls === "pdf" ? "pdf" : ""}`; sh.dataset.id = id;
+  sh.innerHTML = `<button class="ctl close" aria-label="Put it back">×</button><div class="item-body">${it.cls === "pdf" ? it.html.replace("<h3 hidden>", "<h3 hidden>") : it.html.replace(/<h3>/, "<h3>")}</div>`;
+  if (it.cls === "map") sh.querySelector(".item-body").style.maxWidth = "520px";
+  sh.querySelector(".close").addEventListener("click", () => putBack(id));
+  deskEl.appendChild(sh);
+  // Fly from where it sits to where the sheet is.
+  const from = screenRect(id), sr = stage.getBoundingClientRect(), to = sh.getBoundingClientRect();
+  els[id].classList.add("ghost");
+  sh.animate([{ transform: `translate(${from.x - (to.left - sr.left)}px, ${from.y - (to.top - sr.top)}px) scale(${from.w / to.width}, ${from.h / to.height})`, opacity: .6 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.7,.2,1)" });
+  hudBC.innerHTML = desk.length < 2 ? `<button class="ctl" id="d-add">Add to desk</button><button class="ctl primary" id="d-done">Put back</button>` : `<button class="ctl primary" id="d-done">Put back</button>`;
+  clearToast();
+}
+function putBack(arg) {
+  const quiet = arg === true, only = typeof arg === "string" ? arg : null;
+  if (!deskEl) return;
+  const ids = only ? [only] : [...desk];
+  for (const id of ids) {
+    const sh = deskEl.querySelector(`.sheet[data-id="${id}"]`);
+    const done = () => { sh?.remove(); els[id].classList.remove("ghost"); };
+    if (quiet || !sh) { done(); continue; }
+    const from = screenRect(id), sr = stage.getBoundingClientRect(), to = sh.getBoundingClientRect();
+    sh.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${from.x - (to.left - sr.left)}px, ${from.y - (to.top - sr.top)}px) scale(${from.w / to.width}, ${from.h / to.height})`, opacity: .4 }], { duration: 380, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" });
+    setTimeout(done, 380);
+  }
+  desk = desk.filter((d) => !ids.includes(d));
+  if (!desk.length) {
+    const v = veil, d = deskEl; veil = null; deskEl = null; adding = false;
+    v?.classList.remove("on"); setTimeout(() => { v?.remove(); d?.remove(); }, quiet ? 0 : 400);
+    hudBC.innerHTML = ""; clearToast();
+  } else hudBC.innerHTML = `<button class="ctl" id="d-add">Add to desk</button><button class="ctl primary" id="d-done">Put back</button>`;
+}
+
+// ---- Spread out ----
+let spreadEl = null;
+function spreadOut() {
+  if (spreadEl) return;
+  const r = stage.getBoundingClientRect();
+  spreadEl = document.createElement("div"); spreadEl.className = "spread"; stage.appendChild(spreadEl);
+  const v = document.createElement("div"); v.className = "veil"; spreadEl.appendChild(v); setTimeout(() => v.classList.add("on"), 30);
+  // Rows in the order things sit: top to bottom, then left to right.
+  const list = [...ITEMS].sort((a, b) => (Math.abs(a.y - b.y) < 200 ? a.x - b.x : a.y - b.y));
+  const n = list.length, cols = r.width < 520 ? 2 : Math.ceil(Math.sqrt(n * (r.width / r.height) * 0.9));
+  const rows = Math.ceil(n / cols), gap = 22, capH = 22;
+  const cw = (r.width - gap * (cols + 1)) / cols, ch = (r.height - 40 - gap * (rows + 1) - capH * rows) / rows;
+  list.forEach((it, i) => {
+    const b = box(it.id), s = Math.min(cw / b.w, ch / b.h), w = b.w * s, h = b.h * s;
+    const col = i % cols, row = Math.floor(i / cols);
+    const tx = gap + col * (cw + gap) + (cw - w) / 2, ty = 20 + gap + row * (ch + gap + capH) + (ch - h) / 2;
+    const from = screenRect(it.id);
+    const t = document.createElement("div"); t.className = "thumb"; t.tabIndex = 0; t.setAttribute("role", "button"); t.setAttribute("aria-label", `Go to ${it.title}`);
+    t.style.cssText = `left:${from.x}px;top:${from.y}px;width:${from.w}px;height:${from.h}px`;
+    const f = document.createElement("div"); f.className = "frame";
+    const c = els[it.id].cloneNode(true); c.classList.remove("dim", "locked", "ghost"); c.style.left = "0"; c.style.top = "0"; c.removeAttribute("tabindex");
+    f.appendChild(c); t.appendChild(f);
+    const cap = document.createElement("div"); cap.className = "cap"; cap.textContent = it.title; t.appendChild(cap);
+    spreadEl.appendChild(t);
+    c.style.transform = `scale(${from.w / b.w})`;
+    setTimeout(() => { t.style.cssText = `left:${tx}px;top:${ty}px;width:${w}px;height:${h}px`; c.style.transition = "transform .5s cubic-bezier(.2,.7,.2,1)"; c.style.transform = `scale(${s})`; }, 30);
+    const go = () => { closeSpread(); const rr = stage.getBoundingClientRect(), s2 = Math.min(1, (rr.width - 48) / b.w, (rr.height - 48) / b.h); cam = { s: s2, x: (rr.width - b.w * s2) / 2 - b.x * s2, y: Math.max(24, (rr.height - b.h * s2) / 2) - b.y * s2 }; apply(true); toast(it.title); };
+    t.addEventListener("click", go); t.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  });
+  for (const e of Object.values(els)) e.style.opacity = "0";
+  setTimeout(() => spreadEl?.classList.add("done"), 50);
+  hudBC.innerHTML = "";
+}
+function closeSpread() {
+  if (!spreadEl) return;
+  spreadEl.remove(); spreadEl = null;
+  for (const e of Object.values(els)) e.style.opacity = "";
+}
+
+// ---- Log ----
+let logEl = null, logged = null;
+function openLog(id) {
+  if (!logEl) {
+    logEl = document.createElement("div"); logEl.className = "logpane"; stage.appendChild(logEl);
+    logEl.innerHTML = `<div class="lp-head"><button class="ctl" id="lp-prev" aria-label="Previous linked">‹</button><b id="lp-title"></b><button class="ctl" id="lp-next" aria-label="Next linked">›</button><button class="ctl" id="lp-close" aria-label="Close">×</button></div><div class="lp-body" id="lp-body"></div>`;
+    logEl.addEventListener("click", (e) => {
+      if (e.target.id === "lp-close") closeLog();
+      const nb = neighbors(logged);
+      if (e.target.id === "lp-next") openLog(nb[(nb.indexOf(logged) + 1) % nb.length]);
+      if (e.target.id === "lp-prev") openLog(nb[(nb.indexOf(logged) + nb.length - 1) % nb.length]);
+    });
+    setTimeout(() => logEl?.classList.add("on"), 30);
+  }
+  logged = id;
+  for (const [k, e] of Object.entries(els)) e.classList.toggle("picked", k === id);
+  const it = ITEMS.find((i) => i.id === id);
+  logEl.querySelector("#lp-title").textContent = `${it.kind}: ${it.title}`;
+  logEl.querySelector("#lp-body").innerHTML = it.html; logEl.querySelector("#lp-body").scrollTop = 0;
+  // Keep the picked one in view above the pane.
+  const r = stage.getBoundingClientRect(), b = box(id), above = r.height * 0.45;
+  const sx = cam.x + (b.x + b.w / 2) * cam.s, sy = cam.y + (b.y + 40) * cam.s;
+  cam.x += r.width / 2 - sx; cam.y += Math.min(0, above / 2 - sy) + (sy < 20 ? 40 - sy : 0); apply(true);
+}
+function neighbors(id) {
+  // Along the lines: what it came from, then what came from it and from the same parent.
+  const it = ITEMS.find((i) => i.id === id), set = [];
+  const add = (x) => { if (x && !set.includes(x)) set.push(x); };
+  add(it.parent); add(id); for (const o of ITEMS) if (o.parent === id || (it.parent && o.parent === it.parent)) add(o.id);
+  return set.length > 1 ? set : order;
+}
+function closeLog(quiet) {
+  if (!logEl) return;
+  const l = logEl; logEl = null; logged = null; for (const e of Object.values(els)) e.classList.remove("picked");
+  l.classList.remove("on"); setTimeout(() => l.remove(), quiet ? 0 : 400);
+}
+
+// ---- Keys and a status line ----
+let toastEl = null;
+function toast(t) { clearToast(); toastEl = document.createElement("div"); toastEl.className = "toast"; toastEl.textContent = t; stage.appendChild(toastEl); }
+function clearToast() { toastEl?.remove(); toastEl = null; }
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("input, textarea")) return;
+  if (e.key === "Escape") { if (mode === "lock") release(); if (mode === "desk") putBack(); if (mode === "spread") closeSpread(); if (mode === "log") closeLog(); }
+  if (e.key === "Tab" && mode === "lock" && locked) { e.preventDefault(); lockOn(order[(order.indexOf(locked) + (e.shiftKey ? order.length - 1 : 1)) % order.length]); }
+  if (e.key === " " && mode === "spread" && !spreadEl && e.target === document.body) { e.preventDefault(); spreadOut(); }
+});
+new ResizeObserver(() => { if (!locked && !spreadEl) { WORLD = drawLinks(); fitAll(); } }).observe(stage);
+document.fonts?.ready.then(() => { WORLD = drawLinks(); fitAll(); });
+setMode("lock");
+</script>
