@@ -113,6 +113,9 @@ user settles something new of this weight, add it here, in their terms, with the
    reads without a legend. Circles, diamonds and triangles as kinds of node are arbitrary: "Nobody is like 'It's
    a very triangle concept, let me explain it to you rectangularly.'" Which of these qualities to draw, and how,
    is open: SHAPES.md, Proposal 6. (2026-12-13)
+   Abstract, not skeuomorphic: "if things are too skeuomorphic I think it destroys the universality and the
+   flexibility." A heavy box isn't a distorted one; it's one that's hard to move or lift, so heavy might be a
+   thicker bottom border, more foundation (an example, not a decision). (2026-12-13)
 
 ## Representing content
 

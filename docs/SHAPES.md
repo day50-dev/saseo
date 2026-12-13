@@ -332,6 +332,10 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   close or far apart and nobody is confused. English has it as idiom too: closely related, distantly related, a
   far cry from, neighboring fields. It needs no mark, only care in placement: something put somewhere just
   because there was room reads as related to what's beside it.
+- **Abstract, not skeuomorphic (the user, 2026-12-13):** too literal destroys universality and flexibility; the
+  slump and the bulges risk it. A heavy box isn't distorted, it's hard to move or lift: perhaps a thicker bottom
+  border, more foundation. Maps went the same way, from little pictured hills to hachures and contour lines.
+  Note the node's bottom border is already the deck's (constant); thickening it must not read as category level.
 - **What's already taken:** position is meaning; stroke weight is level (thick category, thin description);
   dotted is an aside and dashed a cross-link (AXIOMS 9d). So "heavy" can't be a heavier outline, and "fuzzy"
   can't be dashed.
