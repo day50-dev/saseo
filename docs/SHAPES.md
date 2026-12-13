@@ -311,6 +311,13 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   science, not easy; "softball" is the odd exception). So difficulty may be drawn only where it's present, the
   way a map marks mountains and leaves flat land plain; and hard can't be one scale for both difficulty and
   rigor. Deep and shallow is two-sided ("a shallow treatment"), so depth may carry difficulty better.
+- **Other languages, from recall (to be checked against sources):** difficulty is a two-sided pair of *weight*
+  far more often than of hardness: German *schwer*/*leicht*, Russian тяжёлый/лёгкий (лёгкий is both light and
+  easy), English heavy going and light reading, French *léger* (slight, thin). Hard and soft mostly mean rigid and
+  flexible, firm and lenient, robust and vulnerable: Chinese 硬骨头 (a hard bone: a tough job) against 软柿子 (a soft
+  persimmon: an easy mark), 硬实力/软实力 (hard and soft power); Japanese 頭が固い (a hard head: stubborn) against
+  頭が柔らかい (a soft head: flexible-minded, praise); French *dur* is hard and difficult, but *mou* is limp, not
+  easy. So weight may carry difficulty, both poles drawn; hardness belongs with rigor and rigidity.
 - **What's already taken:** position is meaning; stroke weight is level (thick category, thin description);
   dotted is an aside and dashed a cross-link (AXIOMS 9d). So "heavy" can't be a heavier outline, and "fuzzy"
   can't be dashed.
