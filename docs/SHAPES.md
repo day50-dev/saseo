@@ -328,6 +328,10 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   runs against sediment, where harder is deeper. Both put harder further from where you start (the ground or the
   surface). And "a high-level view" means the easy overview, the opposite again. Which way the canvas runs is
   settled by what it already does (plain on top, deeper below); the clash is worth knowing when choosing words.
+- **Near is related (the user, 2026-12-13):** "proximity is certainly readily comprehensible": call two ideas
+  close or far apart and nobody is confused. English has it as idiom too: closely related, distantly related, a
+  far cry from, neighboring fields. It needs no mark, only care in placement: something put somewhere just
+  because there was room reads as related to what's beside it.
 - **What's already taken:** position is meaning; stroke weight is level (thick category, thin description);
   dotted is an aside and dashed a cross-link (AXIOMS 9d). So "heavy" can't be a heavier outline, and "fuzzy"
   can't be dashed.
