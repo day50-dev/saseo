@@ -318,6 +318,11 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   persimmon: an easy mark), 硬实力/软实力 (hard and soft power); Japanese 頭が固い (a hard head: stubborn) against
   頭が柔らかい (a soft head: flexible-minded, praise); French *dur* is hard and difficult, but *mou* is limp, not
   easy. So weight may carry difficulty, both poles drawn; hardness belongs with rigor and rigidity.
+- **Difficulty is already drawn, by sedimentation (the user, 2026-12-13):** "we put easier things on the top,
+  harder things in the body, which is where sedimentation would put such things." Light settles on top and
+  heavy sinks: an explanation starts plain and goes deeper going down, and a card explained further sits below
+  what it came from. So depth is vertical position, already spent, and consistent with weight in every language
+  above. A node adjective for difficulty would say it twice; the adjectives are free for the other qualities.
 - **What's already taken:** position is meaning; stroke weight is level (thick category, thin description);
   dotted is an aside and dashed a cross-link (AXIOMS 9d). So "heavy" can't be a heavier outline, and "fuzzy"
   can't be dashed.
