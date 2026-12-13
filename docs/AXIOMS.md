@@ -134,6 +134,11 @@ user settles something new of this weight, add it here, in their terms, with the
 13. **Find the carrying shape first.** Each piece has one or two letters that carry it (a fork, an axis, a
     correspondence, a return), the way a radical carries a character. Spell the rest on that skeleton.
     (2026-12-07, from testing)
+13b. **How far they are decides the kind of knowing.** "People also have to be up for different ways of
+    knowing." A restaurant down the street, you walk to and eat at; on another continent, you're shown pictures,
+    told about the menu, and pointed to similar places near you. "A non specialist doesn't need to work through
+    the proof or specialized cases but may need to understand the general shape of the thing." Close to it, work
+    through it; far from it, its shape, and what near them is like it. Not everyone has to arrive. (2026-12-13)
 
 ## Scale
 
