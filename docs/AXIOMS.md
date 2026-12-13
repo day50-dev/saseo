@@ -107,6 +107,12 @@ user settles something new of this weight, add it here, in their terms, with the
    connected ... whatever, dashed. non-continuous. that's fine." Solid: a card's line to the card it came from, a
    map's arrows and bends. Broken, dotted or dashed alike: a note's line, a map's line to its source, a relation
    card's lines, the aside, the correspondence's rungs. A new line takes the style of what it means. (2026-12-11)
+9e. **A node's qualities come from adjectives people already use for ideas, never from a grab bag of shapes.**
+   Ideas are big or small, deep or shallow, heavy or light, hard or soft, broad or narrow, bright or dim, sharp
+   or fuzzy, dense or thin: spatial words every language repurposes for thought, so a drawing that uses them
+   reads without a legend. Circles, diamonds and triangles as kinds of node are arbitrary: "Nobody is like 'It's
+   a very triangle concept, let me explain it to you rectangularly.'" Which of these qualities to draw, and how,
+   is open: SHAPES.md, Proposal 6. (2026-12-13)
 
 ## Representing content
 

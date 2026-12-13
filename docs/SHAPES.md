@@ -193,7 +193,7 @@ The marks the letters are drawn with:
 ## Proposals
 
 The app draws four things today that have no deck entry. Each is written up below as a proposal, for the user
-to accept or reject. Until one is accepted, it stays as it is in the code and isn't used anywhere new.
+to accept or reject; Proposal 6 is research notes for a need, with nothing drawn. Until one is accepted, it stays as it is in the code and isn't used anywhere new.
 
 ### Proposal 1: Versus
 - **Means:** these two are set against each other. They're at the same level, neither leads to the other, and
@@ -275,6 +275,36 @@ to accept or reject. Until one is accepted, it stays as it is in the code and is
 - **Code today:** the `correspond` letter in `shared/spelling.ts` (`rings`, dotted paths), drawn by
   `src/SpellingView.tsx` (`.sp-rung`, `.sp-ring`).
 
+### Proposal 6: Node adjectives (open: research notes, nothing decided)
+- **The need:** the edges say a lot; the nodes say nothing. Every thing is the same box, "as if the language had
+  one word" (AXIOMS 12). AXIOMS 9e sets where to look: the spatial adjectives people already use for ideas.
+- **The idea:** the letters are nouns and verbs (a thing; leads to; has parts; set against). These would be
+  adjectives: qualities of a node, not new kinds of node, so the alphabet stays small.
+- **Why they'd read without a legend:** conceptual metaphor. Lakoff and Johnson, *Metaphors We Live By* (1980),
+  and Grady's primary metaphors (1997): important is big, understanding is seeing, difficulty is weight. Other
+  languages say the same: heavy is important (Chinese 重要, Latin *gravis*, Sanskrit *guru* "heavy", whence
+  teacher, against *laghu* "light"); deep is hard or profound (Chinese 深奥 against 浅显, German *tief*, Korean
+  깊다); heavy is difficult (German *schwer*); hard and soft are rigorous and loose (hard science, Japanese 固い).
+  To be checked against those sources before anything is drawn (references over recall).
+- **Candidates,** each with the visual variable that could carry it (Bertin, *Sémiologie graphique*, 1967):
+
+  | Quality | Said of ideas | Could be drawn by |
+  |---|---|---|
+  | Importance | big, central, heavy, major | size |
+  | Difficulty | deep, shallow, heavy, dense | depth: sunk or raised |
+  | Complexity | dense, tangled, convoluted, intricate | texture: a finer grain |
+  | Accuracy, certainty | solid, sharp, fuzzy, shaky, clear, murky | the edge: crisp or soft |
+  | Applicability | broad, narrow, wide-ranging | width, if it can be told from size |
+  | Rigor | hard, soft | corners: square or rounded |
+  | How well the reader understands it | bright, dim, clear, obscure | value: brighter as it comes clear |
+
+- **What's already taken:** position is meaning; stroke weight is level (thick category, thin description);
+  dotted is an aside and dashed a cross-link (AXIOMS 9d). So "heavy" can't be a heavier outline, and "fuzzy"
+  can't be dashed.
+- **Open questions:** how many at once (likely two or three, not seven); which the model judges and which the
+  reader sets ("optionally semantic"; understanding is the reader's own and changes as they work); each must
+  pass [the test](#what-makes-a-letter) and keep its silhouette when small.
+
 ## Never in the alphabet
 
 These were improvised in mockups (`docs/mockups/open-map/`, `docs/mockups/paper-trace/`) and are not shapes:
@@ -285,6 +315,9 @@ These were improvised in mockups (`docs/mockups/open-map/`, `docs/mockups/paper-
 - colored lane edges and chips
 - a rows-by-columns grid
 - dashed stand-in boxes for a part drawn elsewhere
+- arbitrary geometric shapes as kinds of node: circles, diamonds, triangles, the flowchart grab bag (AXIOMS 9e;
+  not to be confused with the Circle letter, which rings words)
+- nested outlines drawn round things to show containment: onion diagrams (AXIOMS 14c)
 
 Some may point at a real need, such as a timeline (see Path, horizontal) or a comparison across two
 sources. If so, they come back through a proposal.
