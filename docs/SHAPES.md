@@ -323,6 +323,11 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   heavy sinks: an explanation starts plain and goes deeper going down, and a card explained further sits below
   what it came from. So depth is vertical position, already spent, and consistent with weight in every language
   above. A node adjective for difficulty would say it twice; the adjectives are free for the other qualities.
+- **Up is also harder (the user, 2026-12-13):** "lower and upper level coursework." Schooling builds: foundations,
+  basics, groundwork at the bottom; higher math and upper-level courses on top; you build on what you know. That
+  runs against sediment, where harder is deeper. Both put harder further from where you start (the ground or the
+  surface). And "a high-level view" means the easy overview, the opposite again. Which way the canvas runs is
+  settled by what it already does (plain on top, deeper below); the clash is worth knowing when choosing words.
 - **What's already taken:** position is meaning; stroke weight is level (thick category, thin description);
   dotted is an aside and dashed a cross-link (AXIOMS 9d). So "heavy" can't be a heavier outline, and "fuzzy"
   can't be dashed.
