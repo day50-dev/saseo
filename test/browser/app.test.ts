@@ -3616,12 +3616,23 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
     await p.context().close();
   });
 
-  test("a click on Move picks the card; a Shift-drag box started on a card picks more; dragging one moves them all", async () => {
+  test("a click on Move opens the card in the panel; Shift-click picks it; a Shift-drag box picks more; dragging one moves them all", async () => {
     const p = await farOpen("far00002");
+    const first = (await p.locator(cardSel("g1")).boundingBox())!;
+    await p.mouse.move(first.x + first.width / 2, first.y + first.height * 0.3);
+    await p.mouse.click(first.x + first.width / 2, first.y + first.height * 0.3);
+    await p.locator(".max-page").locator(cardSel("g1")).waitFor();
+    assert.equal(await p.locator(".picked-bar").count(), 0, "opened, not picked");
+    await p.keyboard.press("Escape");
+    await p.locator(".max-page").waitFor({ state: "detached" });
+    // The canvas may have slid so the card wasn't under the panel: measured again.
+    await p.waitForTimeout(800);
     const g1 = (await p.locator(cardSel("g1")).boundingBox())!;
     const g2 = (await p.locator(cardSel("g2")).boundingBox())!;
     await p.mouse.move(g1.x + g1.width / 2, g1.y + g1.height * 0.3);
+    await p.keyboard.down("Shift");
     await p.mouse.click(g1.x + g1.width / 2, g1.y + g1.height * 0.3);
+    await p.keyboard.up("Shift");
     await p.locator(".picked-bar").getByText("1 selected").waitFor();
     // From inside the second card, a little way: the box touches only it.
     await drag(p, { x: g2.x + 10, y: g2.y + 10 }, 20, 20, true);
@@ -3660,7 +3671,7 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await p.context().close();
   });
 
-  test("the classic view: a card as a page of its own, filling the window, everything on it working, until Esc puts it back", async () => {
+  test("the panel: a card read beside the canvas, its spot marked there, everything on it working, until Esc closes it", async () => {
     const p = await open("/c/mark0001");
     const card = p.locator(cardSel("m1"));
     await card.waitFor();
@@ -3668,17 +3679,24 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await card.locator(".max-btn").click();
     const page = p.locator(".max-page");
     await page.waitFor();
-    // A page, not the canvas: it fills the window, holds the card, and the card keeps its controls but not its circle.
+    // A page over the canvas's left side, the canvas live beside it; the card keeps its controls but not its circle.
     const box = (await page.boundingBox())!;
     const vp = p.viewportSize()!;
-    assert.ok(box.width === vp.width && box.height === vp.height, "fills the window");
+    const stage = (await p.locator(".stage").boundingBox())!;
+    assert.ok(box.x === 0 && box.width >= 380 && box.width <= 640 && box.width < vp.width, `docked on the left (${box.x}, ${box.width})`);
+    assert.ok(Math.abs(box.y - stage.y) < 2 && Math.abs(box.y + box.height - vp.height) < 2, "from the canvas's top to the bottom");
+    // Its place on the canvas is marked, with its name, the way a map marks the place you picked.
+    const spot = p.locator(".stage .panel-spot");
+    assert.equal(await spot.count(), 1);
+    assert.match((await spot.textContent())!, /\S/);
     assert.equal(await page.locator(cardSel("m1")).count(), 1);
     assert.equal(await page.locator(".max-btn.on").count(), 1);
     assert.equal(await page.locator(".copy-btn").count(), 1);
     assert.ok(!(await page.locator(".port").first().isVisible().catch(() => false)), "no circle: linking is the canvas's");
     // Its words can still be asked about.
     assert.equal(await page.locator(".chat-input").count(), 1);
-    // Keys are the page's: Delete doesn't take the card off the canvas.
+    // Keys over the panel are the panel's: Delete doesn't take the card off the canvas.
+    await page.hover();
     await p.keyboard.press("Delete");
     await p.keyboard.press("Escape");
     await page.waitFor({ state: "detached" });

@@ -59,6 +59,12 @@ const INK_IDLE = 5000;
 /** Ink's strokes as one SVG path, in its own coordinates. */
 const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s.slice(2).map((n, i) => (i % 2 ? `,${n}` : ` L${n}`)).join("")}`).join(" ");
 const FAR_OUT = 0.4;
+/** A key pressed in the panel (something there has the focus). */
+const inPanelBox = (e: KeyboardEvent) => Boolean((e.target as HTMLElement | null)?.closest?.(".max-page"));
+/** A key meant for the panel: pressed in it, or with the pointer over it (reading, nothing focused). */
+const inPanel = (e: KeyboardEvent) => inPanelBox(e) || Boolean(document.querySelector(".max-page:hover"));
+/** The panel's width on a desktop, as styles.css gives it (.max-page): what it covers of the canvas. */
+const panelWidth = () => Math.min(640, Math.max(380, innerWidth * 0.4));
 const NO_LIT: Record<string, string[]> = {}; // below this zoom a card's words are too small to read: a hover box offers Move or Select text
 const MAX_IMAGE_WIDTH = 900;
 /** The snapping grid, in canvas units: the dots' spacing at 100%. */
@@ -231,8 +237,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     avoid: { box: Box; w: number; h: number; x0: number; y0: number } | null;
     dx: number;
     dy: number;
-    /** Zoomed far out: a click without a drag picks the card (to delete, or move with others). */
+    /** Zoomed far out: a Shift-click without a drag picks the card (to delete, or move with others). */
     pickOnClick?: string;
+    /** A card or map: a click without a drag opens it in the panel, the way a map app opens a place. */
+    open?: string;
+    shift?: boolean;
     /** A row dragged by its bus: up and down only, and no higher than the bus can come down to. */
     upDown?: { minDy: number };
   } | null>(null);
@@ -315,8 +324,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      // The classic view is a page of its own: the canvas's keys are not for it.
-      if (document.querySelector(".max-page")) return;
+      // Keys pressed in the panel are the panel's; the canvas beside it keeps its own. Over the panel, space
+      // scrolls what's being read.
+      if (e.key === " " ? inPanel(e) : inPanelBox(e)) return;
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === " ") {
         e.preventDefault();
@@ -635,8 +645,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   redoRef.current = redo;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // The classic view is a page of its own: the canvas's keys are not for it.
-      if (document.querySelector(".max-page")) return;
+      // Keys pressed in the panel are the panel's; the canvas beside it keeps its own.
+      if (inPanelBox(e)) return;
       if (!(e.ctrlKey || e.metaKey)) return;
       // Typing has its own undo, except in an empty box (an emptied canvas puts you in its start box):
       // there it's the canvas's, so taking everything off can always be undone.
@@ -1399,8 +1409,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   pickedCount.current = picked.size;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // The classic view is a page of its own: the canvas's keys are not for it.
-      if (document.querySelector(".max-page")) return;
+      // Keys pressed in the panel are the panel's; the canvas beside it keeps its own.
+      if (inPanel(e)) return;
       if (!pickedCount.current || isTyping(e.target)) return;
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
@@ -1498,7 +1508,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const g = MIN_CHILD_GAP;
       if (s) avoid = { box: { left: s.left - g, right: s.right + g, top: s.top - g, bottom: s.bottom + g }, w: root.w, h: cardHeight(root), x0: root.x, y0: root.y };
     }
-    setDrag({ ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, ...((farOut && byId.get(rootId)?.kind === "card") || byId.get(rootId)?.kind === "ink" ? { pickOnClick: rootId } : {}) });
+    const kind = byId.get(rootId)?.kind;
+    setDrag({
+      ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, shift: e.shiftKey,
+      ...((farOut && kind === "card") || kind === "ink" ? { pickOnClick: rootId } : {}),
+      ...(kind === "card" || kind === "outline" ? { open: rootId } : {}),
+    });
     stageRef.current?.setPointerCapture(e.pointerId);
   };
 
@@ -1716,7 +1731,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const finishMove = async (d: NonNullable<typeof drag>) => {
     setDrag(null);
     if (Math.abs(d.dx) + Math.abs(d.dy) < 3) {
-      // A click: picked, or unpicked, like a Shift-drag box round it.
+      // A click on a card or map opens it in the panel; Shift-click (or a click on ink) picks it, or
+      // unpicks it, like a Shift-drag box round it.
+      if (d.open && !d.shift) return openPanel(d.open);
       const id = d.pickOnClick;
       if (id) setPicked((was) => (was.has(id) ? new Set([...was].filter((x) => x !== id)) : new Set([...was, id])));
       return;
@@ -2316,14 +2333,50 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
-  /** Like focusOn, but the view glides there, so it's plain where it went (a call finding something). */
-  const glideTo = (id: string) => {
+  /**
+   * The part of the stage the panel leaves showing, in the stage's own pixels: on a desktop the panel covers
+   * the left, on a phone the bottom. With no panel open, all of it.
+   */
+  const windowOf = (r: DOMRect, withPanel = Boolean(maxed)) => {
+    if (!withPanel) return { left: 0, width: r.width, top: 80 };
+    if (innerWidth <= 640) return { left: 0, width: r.width, top: 24 };
+    const covered = Math.max(0, panelWidth() - r.left);
+    return { left: covered, width: r.width - covered, top: 80 };
+  };
+
+  // The panel sits over the canvas from the canvas's top edge down, under the bar above it.
+  useEffect(() => {
+    const top = stageRef.current?.getBoundingClientRect().top ?? 0;
+    document.documentElement.style.setProperty("--stage-top", `${Math.max(0, top)}px`);
+  }, [maxed]);
+  // Something read in the panel that's taken off the canvas closes the panel.
+  useEffect(() => {
+    if (maxed && loaded && !byId.has(maxed)) setMaxed(null);
+  }, [maxed, loaded, byId]);
+
+  /** Opens something in the panel, and brings it into the canvas's window if it isn't in view there. */
+  const openPanel = (id: string) => {
+    setMaxed(id);
     const item = byId.get(id);
     const el = stageRef.current;
     if (!item || item.kind === "region" || !el) return;
     const r = el.getBoundingClientRect();
+    const w = windowOf(r, true);
+    const left = item.x * view.scale + view.x;
+    const top = item.y * view.scale + view.y;
+    const inView = left >= w.left && left + 40 <= w.left + w.width && top >= 0 && top + 40 <= (innerWidth <= 640 ? innerHeight * 0.4 : r.height);
+    if (!inView) glideTo(id, true);
+  };
+
+  /** Like focusOn, but the view glides there, so it's plain where it went (a call finding something). */
+  const glideTo = (id: string, withPanel = Boolean(maxed)) => {
+    const item = byId.get(id);
+    const el = stageRef.current;
+    if (!item || item.kind === "region" || !el) return;
+    const r = el.getBoundingClientRect();
+    const win = windowOf(r, withPanel);
     const from = { ...view };
-    const to = { x: r.width / 2 - (item.x + item.w / 2) * view.scale, y: 80 - item.y * view.scale };
+    const to = { x: win.left + win.width / 2 - (item.x + item.w / 2) * view.scale, y: win.top - item.y * view.scale };
     const t0 = performance.now();
     const ms = 700;
     const step = (now: number) => {
@@ -2341,7 +2394,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const el = stageRef.current;
     if (!item || item.kind === "region" || !el) return;
     const r = el.getBoundingClientRect();
-    setView((v) => ({ ...v, x: r.width / 2 - (item.x + item.w / 2) * v.scale, y: 80 - item.y * v.scale }));
+    const win = windowOf(r);
+    setView((v) => ({ ...v, x: win.left + win.width / 2 - (item.x + item.w / 2) * v.scale, y: win.top - item.y * v.scale }));
     setSelected(id);
   };
 
@@ -2351,6 +2405,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * returns to where you were looking and Forward goes there again.
    */
   const follow = (id: string) => {
+    // With the panel open, what's followed opens there too, as picking another place does on a map.
+    const to = byId.get(id);
+    if (maxed && maxed !== id && (to?.kind === "card" || to?.kind === "outline")) setMaxed(id);
     history.replaceState({ ...(history.state ?? {}), saseo: { view, selected } }, "", location.href);
     history.pushState({ saseo: { to: id } }, "", `${location.pathname}${location.search}#${id}`);
     focusOn(id);
@@ -3418,7 +3475,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onCenter={(x, y) => {
             const el = stageRef.current;
             if (!el) return;
-            setView((v) => ({ ...v, x: el.clientWidth / 2 - x * v.scale, y: el.clientHeight / 2 - y * v.scale }));
+            // The middle of what the panel leaves showing.
+            const win = windowOf(el.getBoundingClientRect());
+            const h = maxed && innerWidth <= 640 ? el.clientHeight * 0.4 : el.clientHeight;
+            setView((v) => ({ ...v, x: win.left + win.width / 2 - x * v.scale, y: h / 2 - y * v.scale }));
           }}
         />
         <div

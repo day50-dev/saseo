@@ -269,6 +269,8 @@ export function Card(props: {
     if (live.length !== sent.length) setSent(live);
   });
 
+  // Its height on the canvas, kept while it's in the panel so its spot there stays the same size.
+  const lastH = useRef(0);
   // The parent passes a fresh callback each render; observe once and call the latest.
   const heightCb = useRef(onHeight);
   heightCb.current = onHeight;
@@ -277,7 +279,10 @@ export function Card(props: {
     if (!el) return;
     // Maximized, it's a page: its height there isn't its size on the canvas.
     if (props.maximized) return;
-    const ro = new ResizeObserver(() => heightCb.current(el.offsetHeight));
+    const ro = new ResizeObserver(() => {
+      lastH.current = el.offsetHeight;
+      heightCb.current(el.offsetHeight);
+    });
     ro.observe(el);
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -522,7 +527,7 @@ export function Card(props: {
           type="button"
           className="remove-btn"
           // In the classic view, × closes the view, as it would a window: the card stays on the canvas.
-          title={props.maximized ? "Close the classic view (Esc)" : "Remove this card and the cards below it (Ctrl+Z brings it back)"}
+          title={props.maximized ? "Close the panel (Esc)" : "Remove this card and the cards below it (Ctrl+Z brings it back)"}
           onClick={props.maximized ? props.onMaximize : props.onRemove}
         >
           ×
@@ -719,7 +724,7 @@ export function Card(props: {
       {props.farOut && !textMode && (
         // Above the card's words, under its circles and width grip (those stay usable at any zoom).
         <div className="far-box" aria-hidden>
-          <div className="far-move" title="Drag to move this card and the cards below it; click to pick it" onPointerDown={props.onGrab}>
+          <div className="far-move" title="Drag to move this card and the cards below it; click to read it in the panel (Shift-click to pick it)" onPointerDown={props.onGrab}>
             {/* Which card this is, readable at this zoom: the words below it are not. */}
             <div className="far-title">{card.subject ?? card.origin?.title ?? card.selection ?? "…"}</div>
             <span>Move</span>
@@ -811,19 +816,33 @@ export function Card(props: {
     </div>
   );
   return props.maximized ? (
-    <MaxPage title={card.subject ?? "Card"} onRestore={props.onMaximize}>
-      {page}
-    </MaxPage>
+    <>
+      <PanelSpot x={card.x} y={card.y} w={card.w} h={lastH.current} z={props.z} title={card.subject ?? card.selection ?? "Card"} />
+      <MaxPage title={card.subject ?? "Card"} onRestore={props.onMaximize}>
+        {page}
+      </MaxPage>
+    </>
   ) : (
     page
   );
 }
 
+/** Where something open in the panel sits on the canvas: marked, the way a map marks the place you picked. */
+export function PanelSpot({ x, y, w, h, z, title }: { x: number; y: number; w: number; h: number; z?: number; title: string }) {
+  return (
+    <div className="panel-spot" style={{ left: x, top: y, width: w, height: Math.max(h, 80), zIndex: z }} aria-hidden>
+      <span className="panel-spot-title">{title}</span>
+    </div>
+  );
+}
+
 /**
- * The classic view: something on the canvas shown as a page of its own, filling the window, read and scrolled
- * like any web page, with everything on it still working, until it's put back where it sits on the canvas.
+ * The panel: something on the canvas read as a page, on a layer above the canvas, the way a map app shows a
+ * place's details beside the map. The canvas stays live beside it (below it on a phone): move around it, and
+ * pick something else to read it here instead. Everything on the page still works.
  */
 export function MaxPage({ title, onRestore, children }: { title: string; onRestore?: () => void; children: ReactNode }) {
+  const [tall, setTall] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !(e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable]")) onRestore?.();
@@ -832,7 +851,9 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
     return () => window.removeEventListener("keydown", key);
   }, [onRestore]);
   return createPortal(
-    <div className="max-page" role="dialog" aria-label={title} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+    <div className={`max-page${tall ? " tall" : ""}`} role="complementary" aria-label={title} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      {/* On a phone the panel is a sheet over the canvas: taller to read, shorter to see the canvas. */}
+      <button type="button" className="sheet-grip" aria-label={tall ? "Show more of the canvas" : "Show more of this"} onClick={() => setTall(!tall)} />
       <div className="max-page-body">{children}</div>
     </div>,
     document.body,
@@ -2265,12 +2286,12 @@ export function HeadTools(props: {
         <button
           type="button"
           className={`icon-btn max-btn${props.maximized ? " on" : ""}`}
-          aria-label={props.maximized ? "Back to the canvas" : "Classic view"}
+          aria-label={props.maximized ? "Close the panel" : "Read in the panel"}
           aria-pressed={Boolean(props.maximized)}
-          title={props.maximized ? `Back to the canvas (Esc)` : `Classic view: this ${noun} as a page of its own, filling the window`}
+          title={props.maximized ? "Close the panel (Esc)" : `Read this ${noun} in the panel, beside the canvas`}
           onClick={props.onMaximize}
         >
-          <i className={`bi ${props.maximized ? "bi-fullscreen-exit" : "bi-fullscreen"}`} aria-hidden />
+          <i className={`bi ${props.maximized ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
         </button>
       )}
     </>

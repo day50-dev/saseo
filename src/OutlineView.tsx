@@ -6,7 +6,7 @@ import type { OutlineItem, OutlineLabel, Tint } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
 import { SpellingView } from "./SpellingView.tsx";
-import { ChatBox, HeadTools, MaxPage } from "./Card.tsx";
+import { ChatBox, HeadTools, MaxPage, PanelSpot } from "./Card.tsx";
 import type { GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
@@ -76,6 +76,8 @@ export function OutlineView(props: {
   const o = item.outline;
   const root = useRef<HTMLDivElement>(null);
   const [lines, setLines] = useState<Lines>(NONE);
+  // Its size on the canvas, kept while it's in the panel so its spot there stays the same size.
+  const size = useRef({ w: item.w, h: item.h ?? 400 });
 
   // The lines between the labels, measured where the labels are laid out.
   useLayoutEffect(() => {
@@ -83,7 +85,10 @@ export function OutlineView(props: {
     if (!el) return;
     const draw = () => {
       // In the classic view it's a page: its size there isn't its size on the canvas.
-      if (!props.maximized) props.onHeight(el.offsetHeight, el.offsetWidth);
+      if (!props.maximized) {
+        size.current = { w: el.offsetWidth, h: el.offsetHeight };
+        props.onHeight(el.offsetHeight, el.offsetWidth);
+      }
       if (!o) return setLines(NONE);
       const base = el.getBoundingClientRect();
       const k = el.offsetWidth / (base.width || 1);
@@ -218,7 +223,7 @@ export function OutlineView(props: {
           />
         </span>
         {/* In the classic view, × closes the view, as it would a window: the map stays on the canvas. */}
-        <button type="button" className="remove-btn" title={props.maximized ? "Close the classic view (Esc)" : "Remove this map"} onClick={props.maximized ? props.onMaximize : props.onRemove}>
+        <button type="button" className="remove-btn" title={props.maximized ? "Close the panel (Esc)" : "Remove this map"} onClick={props.maximized ? props.onMaximize : props.onRemove}>
           ×
         </button>
         <span className="ol-name-row">
@@ -298,9 +303,12 @@ export function OutlineView(props: {
     </div>
   );
   return props.maximized ? (
-    <MaxPage title={item.title} onRestore={props.onMaximize}>
-      {page}
-    </MaxPage>
+    <>
+      <PanelSpot x={item.x} y={item.y} w={size.current.w} h={size.current.h} title={item.title} />
+      <MaxPage title={item.title} onRestore={props.onMaximize}>
+        {page}
+      </MaxPage>
+    </>
   ) : (
     page
   );
