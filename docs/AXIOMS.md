@@ -193,3 +193,18 @@ and don't explain them back as if new.
     rounds or skip steps to save tokens or time; build for the models that are coming. (2026-12-11)
     "We don't have to keep things at 8 or 16k. I mean 200 is trouble but 50 is on": a context near 50k tokens
     is fine, near 200k is trouble. (2026-12-11)
+
+## Platforms and interfaces (guidelines for now)
+
+The user's own framing: "I guess we record this as the guidelines for now." They came out of the shelf-and-desk
+mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. No interface among those is chosen.
+
+22. **Desktop, tablet and phone are different platforms.** "Desktop, tablet, and phone are different platforms
+    with likely different solutions because they serve different purposes and are interfaces at different times
+    in a flow." Don't shrink one into another. (2026-12-12)
+23. **The core is independent of the interface.** "The core functions are independent from the interface. The
+    primitives that we have developed stay": the canvas, cards, maps, the shapes, growing and the record don't
+    change for a new way of looking at them. (2026-12-12)
+24. **There may be more than one interface.** "Maybe engaging with the material dictates different flows."
+    How someone is engaging with it, not just the device, can call for a different interface over the same
+    material. (2026-12-12)
