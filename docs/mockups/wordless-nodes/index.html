@@ -1,0 +1,204 @@
+<title>Wordless Nodes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+  /* Layout: a short intro, then a grid of plates; each plate is a drawing with no words, a neutral question,
+     and what it's meant to say folded away until asked for. */
+  :root {
+    --bg: #f2efe6;          /* the reference drawings' paper */
+    --plate: #fbfaf6;
+    --fg: #1f2328;
+    --muted: #6b6a64;
+    --line: #dddbd3;
+    --node: #4f81bd;        /* the deck's node blue */
+    --node-bright: #9cc0ec;
+    --ink: #1d3557;         /* the deck's edge and bottom-border ink */
+    --accent: #2f5fb3;
+    --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161615; --plate: #20201e; --fg: #ecebe6; --muted: #9c9a92; --line: #3a3935;
+      --node: #4a78b2; --node-bright: #a9c8f0; --ink: #a9bedd; --accent: #7aa2e8; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161615; --plate: #20201e; --fg: #ecebe6; --muted: #9c9a92; --line: #3a3935;
+    --node: #4a78b2; --node-bright: #a9c8f0; --ink: #a9bedd; --accent: #7aa2e8; color-scheme: dark;
+  }
+  body {
+    background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 32px 64px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 28px; }
+  header { display: grid; gap: 8px; max-width: 64ch; }
+  h1 { font: 600 30px/1.15 var(--display); margin: 0; text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); }
+  h2 { font: 600 13px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 8px 0 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+  .plate { background: var(--plate); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .plate svg { width: 100%; height: auto; display: block; }
+  .ask { margin: 0; font-weight: 600; }
+  details { border-top: 1px solid var(--line); padding-top: 8px; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  details p { margin: 8px 0 0; }
+  details .words { color: var(--muted); font-style: italic; }
+  .tag { font: 600 12px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  footer { color: var(--muted); max-width: 70ch; font-size: 14px; }
+  .n { fill: var(--node); }
+  .n.bright { fill: var(--node-bright); }
+  .b { fill: none; stroke: var(--ink); stroke-width: 4; }
+  .e { fill: none; stroke: var(--ink); stroke-width: 5; }
+  .h, .arrow { fill: var(--node); stroke: var(--ink); stroke-width: 2.5; }
+  .h { fill: var(--ink); stroke: none; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Wordless nodes</h1>
+    <p>No words on purpose. The edges already tell you things without them: four steps, three parts. These plates try the same for the boxes. Look, guess what the odd one out says, then open its answer.</p>
+  </header>
+
+  <h2>The edges alone, for comparison</h2>
+  <div class="grid" id="control"></div>
+
+  <h2>The boxes</h2>
+  <div class="grid" id="nodes"></div>
+
+  <footer>
+    None of this is in the language. It's a test of the ideas in SHAPES.md, Proposal 6: qualities of a box taken from the words people already use for ideas (big, hollow, sagging, loose, slanted, fuzzy, bright). It leaves out what position already says: harder sits lower, and near means related.
+  </footer>
+</div>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs><filter id="soft" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.6"/></filter></defs>
+</svg>
+
+<script>
+  // ---- Drawing: the deck's node (a filled box with a bottom border) and two of its edges ----
+
+  /** A side from p to q, bowed by d along its normal (+ outward, - inward). */
+  const side = (p, q, d) => {
+    const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    // Outward normal for a clockwise outline: (dy, -dx).
+    const nx = (q[1] - p[1]) / len, ny = -(q[0] - p[0]) / len;
+    return `Q${mx + nx * d} ${my + ny * d} ${q[0]} ${q[1]}`;
+  };
+
+  /** One node. Its look: plain, concave, convex, slump, slack, lean, soft, bright. */
+  function node(x, y, w, h, look = "plain") {
+    const A = [x, y], B = [x + w, y], C = [x + w, y + h], D = [x, y + h];
+    let outline, bottom;
+    if (look === "concave" || look === "convex") {
+      const d = look === "concave" ? -7 : 7;
+      outline = `M${A} ${side(A, B, d)} ${side(B, C, d)} ${side(C, D, d)} ${side(D, A, d)}Z`;
+      bottom = `M${D} ${side(D, C, -d)}`;
+    } else if (look === "slump") {
+      // Sagging in the middle, as a plank does under weight.
+      const s = SAG / 2;
+      outline = `M${A} Q${x + w / 2} ${y + s * 2} ${B} L${C} Q${x + w / 2} ${y + h + s * 2} ${D}Z`;
+      bottom = `M${D} Q${x + w / 2} ${y + h + s * 2} ${C}`;
+    } else if (look === "slack") {
+      // Sides gone loose: a gentle wave instead of a straight pull.
+      const wv = 4;
+      const top = `C${x + w / 3} ${y - wv} ${x + (2 * w) / 3} ${y + wv} ${B}`;
+      const right = `C${x + w + wv} ${y + h / 3} ${x + w - wv} ${y + (2 * h) / 3} ${C}`;
+      const bot = `C${x + (2 * w) / 3} ${y + h + wv} ${x + w / 3} ${y + h - wv} ${D}`;
+      const left = `C${x - wv} ${y + (2 * h) / 3} ${x + wv} ${y + h / 3} ${A}`;
+      outline = `M${A} ${top} ${right} ${bot} ${left}Z`;
+      bottom = `M${D} C${x + w / 3} ${y + h - wv} ${x + (2 * w) / 3} ${y + h + wv} ${C}`;
+    } else {
+      outline = `M${A} H${x + w} V${y + h} H${x}Z`;
+      bottom = `M${x} ${y + h - 2} H${x + w}`;
+    }
+    const cls = look === "bright" ? "n bright" : "n";
+    const body = `<path class="${cls}" d="${outline}"/><path class="b" d="${bottom}"/>`;
+    if (look === "lean") return `<g transform="rotate(-9 ${x + w / 2} ${y + h / 2})">${body}</g>`;
+    if (look === "soft") return `<g filter="url(#soft)">${body}</g>`;
+    return body;
+  }
+
+  /** Twice how far a slumped node's middle sags below its corners (a curve reaches half its control). */
+  const SAG = 24;
+
+  /** The story arrow, pointing down, from y over a gap of g. */
+  const story = (cx, y, g) => {
+    const s = 7, hw = 15, neck = y + g - 13;
+    return `<polygon class="arrow" points="${cx - s},${y} ${cx + s},${y} ${cx + s},${neck} ${cx + hw},${neck} ${cx},${y + g} ${cx - hw},${neck} ${cx - s},${neck}"/>`;
+  };
+
+  /** A chain of steps joined by story arrows; looks[i] is each step's look. */
+  function chain(looks, W = 360) {
+    const w = 150, h = 30, gap = 34, x = (W - w) / 2;
+    let y = 16, out = "";
+    looks.forEach((look, i) => {
+      out += node(x, y, w, h, look);
+      // A slumped step sags below its corners: the arrow out of it starts below the sag.
+      const sag = look === "slump" ? SAG / 2 : 0;
+      if (i < looks.length - 1) out += story(W / 2, y + h + sag + 6, gap - 10);
+      y += h + gap + sag;
+    });
+    return svg(W, y - gap + 36, out);
+  }
+
+  /** A whole with parts by a bus; parts[i] is { look, big }. */
+  function bus(parts, W = 360) {
+    const whole = { w: 120, h: 30 }, top = 14;
+    let out = node((W - whole.w) / 2, top, whole.w, whole.h);
+    const n = parts.length, cw = 84, pad = 22;
+    const xs = parts.map((_, i) => pad + cw / 2 + (i * (W - 2 * pad - cw)) / (n - 1));
+    const busY = top + whole.h + 22, headY = busY + 22;
+    out += `<path class="e" d="M${W / 2} ${top + whole.h} V${busY} M${xs[0]} ${busY} H${xs[n - 1]} ${xs.map((cx) => `M${cx} ${busY} V${headY - 9}`).join(" ")}"/>`;
+    let bottom = 0;
+    parts.forEach((p, i) => {
+      const w = p.big ? 104 : cw, h = p.big ? 52 : 34, cx = xs[i];
+      out += `<polygon class="h" points="${cx - 7},${headY - 10} ${cx + 7},${headY - 10} ${cx},${headY}"/>`;
+      out += node(cx - w / 2, headY + 2, w, h, p.look ?? "plain");
+      bottom = Math.max(bottom, headY + 2 + h);
+    });
+    return svg(W, bottom + 34, out);
+  }
+
+  const svg = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="A drawing with no words">${inner}</svg>`;
+
+  // ---- The plates ----
+
+  const ASK = "What does the odd one out say?";
+  const control = [
+    { draw: chain(["plain", "plain", "plain", "plain"]), ask: "What is this?", means: "Four steps, one after another.", words: "Read from the story arrows alone." },
+    { draw: bus([{}, {}, {}]), ask: "What is this?", means: "One thing with three parts.", words: "Read from the bus alone." },
+  ];
+  const plates = [
+    { tag: "Size", draw: bus([{}, { big: true }, {}]), means: "This part matters most.", words: "a big idea, a major point, the main thing" },
+    { tag: "Slump", draw: chain(["plain", "slump", "plain"]), means: "This step doesn't hold up: weakly supported, carried by the others.", words: "the argument sags, falls flat, is propped up; a claim that stands up is upright" },
+    { tag: "Concave", draw: bus([{}, {}, { look: "concave" }]), means: "This part is hollow: something's missing in it.", words: "a hollow argument, an empty claim, a gap" },
+    { tag: "Convex", draw: bus([{ look: "convex" }, {}, {}]), means: "Unsettled: either full and well developed, or inflated, overstated. Which way people read it is the test.", words: "well-rounded; or puffed up, inflated claims" },
+    { tag: "Soft edge", draw: bus([{}, { look: "soft" }, {}]), means: "This part is uncertain: not pinned down.", words: "a fuzzy idea, a blurry line, not sharp" },
+    { tag: "Lean", draw: chain(["plain", "plain", "lean"]), means: "This step is slanted: one-sided, biased.", words: "a slanted account, a skewed reading; balanced is level" },
+    { tag: "Slack", draw: chain(["slack", "plain", "plain"]), means: "This step is loose reasoning, not tight.", words: "a loose argument against a tight one" },
+    { tag: "Bright", draw: bus([{}, {}, { look: "bright" }]), means: "This part is clear to you already. It would be the reader's own, and change as they work.", words: "it's clear now, I see, it dawned on me; dim, obscure" },
+  ];
+
+  const plate = (p, ask) => `
+    <article class="plate">
+      ${p.tag ? `<span class="tag">${p.tag}</span>` : ""}
+      ${p.draw}
+      <p class="ask">${ask ?? p.ask}</p>
+      <details><summary>What it's meant to say</summary><p>${p.means}</p><p class="words">${p.words}</p></details>
+    </article>`;
+  document.getElementById("control").innerHTML = control.map((p) => plate(p)).join("");
+  // The tag would give the answer away before the guess: it's only shown once the answer is open.
+  document.getElementById("nodes").innerHTML = plates.map((p) => plate({ ...p, tag: "" }, ASK)).join("");
+  document.querySelectorAll("#nodes details").forEach((d, i) => {
+    d.addEventListener("toggle", () => {
+      const art = d.closest(".plate");
+      let t = art.querySelector(".tag");
+      if (d.open && !t) art.insertAdjacentHTML("afterbegin", `<span class="tag">${plates[i].tag}</span>`);
+      if (!d.open && t) t.remove();
+    });
+  });
+</script>
