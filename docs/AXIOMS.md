@@ -155,6 +155,11 @@ user settles something new of this weight, add it here, in their terms, with the
     first. Short stories may underperform. Monographs and theses (80,000 to 100,000 words) are built by
     composition: spell each chapter, then spell the whole from the chapters. (2026-12-07)
 
+14c. **Containment is shown by zoom, never by enclosures.** "Labeled enclosures are common, but cartographically
+    that's done through zoom levels; labeled onion diagrams don't really say anything. It's just a confusing
+    stack of circles." What holds other things is what shows zoomed out; zooming in, it gives way to what it
+    holds, as a state's name gives way to its cities. No nested outlines drawn round things. (2026-12-13)
+
 ## References the user has already given
 
 These were shown more than once because earlier context was lost. They're known; don't ask for them again,
