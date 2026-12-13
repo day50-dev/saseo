@@ -306,6 +306,11 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
     stands up, is well supported. A support or robustness quality not in the table above.
   - Taut or slack sides: a tight argument against loose reasoning.
   - Lean: tilted for slanted, skewed, biased; level for balanced (orientation, one of Bertin's variables).
+- **Some adjectives have one pole (the user, 2026-12-13):** a challenge is "hard", but something easy isn't
+  "soft"; it's "not hard". Hard for difficulty is marked and its opposite is plain (soft means loose, as in soft
+  science, not easy; "softball" is the odd exception). So difficulty may be drawn only where it's present, the
+  way a map marks mountains and leaves flat land plain; and hard can't be one scale for both difficulty and
+  rigor. Deep and shallow is two-sided ("a shallow treatment"), so depth may carry difficulty better.
 - **What's already taken:** position is meaning; stroke weight is level (thick category, thin description);
   dotted is an aside and dashed a cross-link (AXIOMS 9d). So "heavy" can't be a heavier outline, and "fuzzy"
   can't be dashed.
