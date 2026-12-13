@@ -116,6 +116,11 @@ user settles something new of this weight, add it here, in their terms, with the
    Abstract, not skeuomorphic: "if things are too skeuomorphic I think it destroys the universality and the
    flexibility." A heavy box isn't a distorted one; it's one that's hard to move or lift, so heavy might be a
    thicker bottom border, more foundation (an example, not a decision). (2026-12-13)
+9f. **A mark never touches the label.** "The good symbols here don't implicate the legibility of the label or
+   the contrast." Bright ideas don't get punched-up saturation: it distracts, legibility suffers, and "it won't read
+   as bright, it'll just read as loud". Whatever a mark says, the words in the box read the same. And free as we
+   are to change the language, "design languages are about carefully chosen rules that are almost always
+   followed." (2026-12-13)
 
 ## Representing content
 

@@ -296,7 +296,7 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   | Accuracy, certainty | solid, sharp, fuzzy, shaky, clear, murky | the edge: crisp or soft |
   | Applicability | broad, narrow, wide-ranging | width, if it can be told from size |
   | Rigor | hard, soft | corners: square or rounded |
-  | How well the reader understands it | bright, dim, clear, obscure | value: brighter as it comes clear |
+  | How well the reader understands it | bright, dim, clear, obscure | ~~value: brighter as it comes clear~~ ruled out (AXIOMS 9f): it changes the label's contrast and reads as loud, not bright |
 
 - **Deforming the box (the user, 2026-12-13, brainstorm: "no bad ideas"):** keep the node a quadrilateral and
   let its sides carry the adjective, so it's still plainly a thing.
