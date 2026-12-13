@@ -298,6 +298,14 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   | Rigor | hard, soft | corners: square or rounded |
   | How well the reader understands it | bright, dim, clear, obscure | value: brighter as it comes clear |
 
+- **Deforming the box (the user, 2026-12-13, brainstorm: "no bad ideas"):** keep the node a quadrilateral and
+  let its sides carry the adjective, so it's still plainly a thing.
+  - Convex or concave sides: full or hollow ("a hollow argument"); or inflated, overstated ("puffed up") against
+    underdeveloped. Which of those readings wins needs testing.
+  - Slump: a sagging top edge, for a claim that doesn't hold up, sags, is propped up; upright for one that
+    stands up, is well supported. A support or robustness quality not in the table above.
+  - Taut or slack sides: a tight argument against loose reasoning.
+  - Lean: tilted for slanted, skewed, biased; level for balanced (orientation, one of Bertin's variables).
 - **What's already taken:** position is meaning; stroke weight is level (thick category, thin description);
   dotted is an aside and dashed a cross-link (AXIOMS 9d). So "heavy" can't be a heavier outline, and "fuzzy"
   can't be dashed.
