@@ -34,8 +34,8 @@ export function TimelinePanel(props: {
   onShow: (step: TimelineStep) => void;
   /** The step whose canvas is being shown. */
   opened?: number;
-  /** Shows it as a tree, over the whole window. */
-  onTree?: () => void;
+  /** The tree is open across the top: the list starts below it. */
+  belowTree?: boolean;
   onClose: () => void;
 }) {
   const { steps } = props;
@@ -66,15 +66,10 @@ export function TimelinePanel(props: {
   // Who did it, only once more than one person has.
   const people = new Set((steps ?? []).flatMap((s) => (s.by ? [s.by.id] : []))).size > 1;
   return (
-    <aside className="timeline-panel" aria-label="Timeline">
+    <aside className={`timeline-panel${props.belowTree ? " below-tree" : ""}`} aria-label="Timeline">
       <header>
         <strong>Timeline</strong>
         <span className="muted small">click a step to see the canvas as it was then</span>
-        {props.onTree && (
-          <button type="button" className="link tl-tree-btn" onClick={props.onTree} title="The timeline as a tree: one row for each thing made, each under what it came from">
-            Tree
-          </button>
-        )}
         <button type="button" className="link" onClick={props.onClose}>
           Close
         </button>

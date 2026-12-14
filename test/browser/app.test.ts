@@ -965,7 +965,8 @@ describe("F-TIMELINE: what happened, in order", () => {
   test("pointing at a step outlines what it touched and fades what came after it; clicking shows the canvas as it was, which can be put back", async () => {
     const p = await open("/c/time0001");
     await p.locator(cardSel("t3")).waitFor();
-    await p.locator(".timeline-btn").click();
+    await p.locator(".timeline-btn .tb-menu-toggle").click();
+    await p.locator(".tl-toggle-list").click();
     const rows = p.locator(".tl-step");
     await until(async () => (await rows.count()) === 3, 5000, "three steps");
     assert.match((await rows.nth(0).textContent())!, /Added\s*First thing/);
@@ -3946,8 +3947,13 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
 
   test("the timeline as a tree: one row per thing made, each under what it came from; a click goes to it", async () => {
     const p = await open("/c/padd0001", 1500, 1000);
-    await p.locator(".timeline-btn").first().click();
-    await p.locator(".tl-tree-btn").click();
+    await p.locator(".timeline-btn .tb-menu-toggle").first().click();
+    await p.locator(".tl-toggle-tree").click();
+    assert.equal(await p.locator(".tl-toggle-tree").getAttribute("aria-checked"), "true", "Tree is a toggle, on");
+    await p.locator(".tl-toggle-list").click();
+    await p.locator(".timeline-panel.below-tree").waitFor();
+    await p.locator(".tl-toggle-list").click();
+    await p.locator(".timeline-panel").waitFor({ state: "detached" });
     const tree = p.locator(".tree-tl");
     await tree.waitFor();
     const boxes = await tree.locator(".tree-tl-box").evaluateAll((bs) => bs.map((b) => ({ id: (b as HTMLElement).dataset.id, x: (b as HTMLElement).offsetLeft, y: (b as HTMLElement).offsetTop, w: (b as HTMLElement).offsetWidth })));
@@ -3957,9 +3963,15 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     assert.equal(at.pd.x - at.pr.x, at.pr.w / 2, "each cascades half a box past the one before");
     assert.equal(at.pc.x, (at.pr.x + at.pd.x) / 2, "pc centred over its children");
     assert.equal(await tree.locator(".tree-tl-lines path").count(), 2, "a line to each from what it came from");
+    // The top third of the window, like a waterfall; the canvas live below.
+    const tb = (await tree.boundingBox())!;
+    assert.ok(Math.abs(tb.height - 1000 / 3) < 4, `a third of the window high (${tb.height})`);
     await tree.locator('.tree-tl-box[data-id="pd"]').click();
-    await tree.waitFor({ state: "detached" });
     assert.equal(new URL(p.url()).hash, "#pd", "gone to it");
+    await tree.locator('.tree-tl-box[data-id="pd"].on').waitFor();
+    const card = (await p.locator(cardSel("pd")).boundingBox())!;
+    assert.ok(card.y >= tb.y + tb.height - 2, "brought into view below the tree, not under it");
+    assert.equal(await tree.count(), 1, "the tree stays open");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

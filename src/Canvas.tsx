@@ -2298,13 +2298,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // The timeline follows the canvas while it's open.
   useEffect(() => {
-    if (!timelineOpen) return;
+    if (!timelineOpen && !treeOpen) return;
     let live = true;
     api.timeline().then((t) => live && setSteps(t.steps), (e) => live && setError(`Couldn't load the timeline: ${e}`));
     return () => {
       live = false;
     };
-  }, [timelineOpen, seq]);
+  }, [timelineOpen, treeOpen, seq]);
   // When each thing first came, so pointing at a step can fade what came after it.
   const cameAt = useMemo(() => {
     const m = new Map<string, number>();
@@ -2351,17 +2351,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * the left, on a phone the bottom. With no panel open, all of it.
    */
   const windowOf = (r: DOMRect, withPanel = Boolean(maxed)) => {
-    if (!withPanel) return { left: 0, width: r.width, top: 80 };
-    if (innerWidth <= 640) return { left: 0, width: r.width, top: 24 };
+    // The timeline's tree, open, takes the top third: what's gone to is shown below it.
+    const tree = treeOpen ? innerHeight / 3 : 0;
+    if (!withPanel) return { left: 0, width: r.width, top: 80 + tree };
+    if (innerWidth <= 640) return { left: 0, width: r.width, top: 24 + tree };
     const covered = Math.max(0, panelWidth() - r.left);
-    return { left: covered, width: r.width - covered, top: 80 };
+    return { left: covered, width: r.width - covered, top: 80 + tree };
   };
 
   // The panel sits over the canvas from the canvas's top edge down, under the bar above it.
   useEffect(() => {
     const top = stageRef.current?.getBoundingClientRect().top ?? 0;
     document.documentElement.style.setProperty("--stage-top", `${Math.max(0, top)}px`);
-  }, [maxed]);
+  }, [maxed, treeOpen]);
   // Something read in the panel that's taken off the canvas closes the panel.
   useEffect(() => {
     if (maxed && loaded && !byId.has(maxed)) setMaxed(null);
@@ -3104,22 +3106,50 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // Everything that happened, in order: beside undo and redo (which step through it), or with the
   // panels for someone who can only look.
+  // Two views of it, each on or off on its own: the list beside the canvas, and the tree across its top third.
   const timelineButton = (
-    <button
-      type="button"
-      className={timelineOpen ? "on timeline-btn" : "secondary timeline-btn"}
-      aria-label="Timeline"
-      title="Timeline: everything that happened here, in order. Point at a step to see it on the canvas"
-      onClick={() => {
-        setTimelineOpen(!timelineOpen);
-        setPointed(null);
-      }}
+    <ToolMenu
+      className={`timeline-btn${timelineOpen || treeOpen ? " lit" : ""}`}
+      align="right"
+      title="What happened here, in order: as a list, or as a tree"
+      label={
+        <svg viewBox="0 0 16 16" aria-label="Timeline" width="14" height="14">
+          <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      }
     >
-      <svg viewBox="0 0 16 16" aria-hidden width="14" height="14">
-        <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
+      {() => (
+        <>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={timelineOpen}
+            className="tb-item tl-toggle-list"
+            title="Everything that happened here, in order, beside the canvas. Point at a step to see it on the canvas"
+            onClick={() => {
+              setTimelineOpen(!timelineOpen);
+              setPointed(null);
+              if (timelineOpen) setPast(null);
+            }}
+          >
+            <span className="tb-check" aria-hidden>{timelineOpen ? "✓" : ""}</span>
+            <span>Timeline</span>
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={treeOpen}
+            className="tb-item tl-toggle-tree"
+            title="The timeline as a tree, across the top of the canvas: one row for each thing made, each under what it came from"
+            onClick={() => setTreeOpen(!treeOpen)}
+          >
+            <span className="tb-check" aria-hidden>{treeOpen ? "✓" : ""}</span>
+            <span>Tree</span>
+          </button>
+        </>
+      )}
+    </ToolMenu>
   );
 
   return (
@@ -4385,35 +4415,31 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onClose={() => setShareOpen(false)}
         />
       )}
-      {timelineOpen && !treeOpen && (
+      {timelineOpen && (
         <TimelinePanel
+          belowTree={treeOpen}
           steps={steps}
           present={(id) => items.some((i) => i.id === id)}
           opened={past?.step.seq}
           onPoint={setPointed}
           onShow={showStep}
-          onTree={() => setTreeOpen(true)}
           onClose={() => {
             setTimelineOpen(false);
-            setTreeOpen(false);
             setPointed(null);
             setPast(null);
           }}
         />
       )}
-      {timelineOpen && treeOpen && steps && (
+      {treeOpen && steps && (
         <TimelineTree
           steps={steps}
           present={(id) => items.some((i) => i.id === id)}
+          current={selected}
           onGo={(id) => {
-            setTreeOpen(false);
             setPast(null);
             follow(id);
           }}
-          onShowPast={(step) => {
-            setTreeOpen(false);
-            showStep(step);
-          }}
+          onShowPast={showStep}
           onClose={() => setTreeOpen(false)}
         />
       )}
