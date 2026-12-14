@@ -864,6 +864,8 @@ export interface GrowHost {
   ext: Extension[];
   sources: FoundSource[];
   card: CardItem | undefined;
+  /** For a map: the paper's own words where a box was drawn from, by the box's key. */
+  drawnFrom?: (key: string) => string;
 }
 
 export async function growHost(store: CanvasStore, id: string): Promise<GrowHost | null> {
@@ -881,6 +883,17 @@ export async function growHost(store: CanvasStore, id: string): Promise<GrowHost
     const { items } = await store.getState();
     const source = items.find((i) => i.id === item.sourceId);
     const reading = source?.kind === "card" ? source : (items.find((i) => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === item.sourceId) as CardItem | undefined);
+    // Its boxes were drawn from numbered paragraphs of the reading's text (as the map was spelled from it).
+    const paras = paragraphs((reading?.pageText ?? "").slice(0, 150_000));
+    const drawnFrom = (k: string) => {
+      const at = nodes.get(k)?.at;
+      if (!at || !paras.length) return "";
+      return [at.para - 1, at.para, at.para + 1, at.para + 2]
+        .filter((i) => i >= 0 && i < paras.length)
+        .map((i) => paras[i])
+        .join("\n\n")
+        .slice(0, 12_000);
+    };
     return {
       id,
       subject: item.title,
@@ -889,6 +902,7 @@ export async function growHost(store: CanvasStore, id: string): Promise<GrowHost
       ext,
       sources: item.sources ?? [],
       card: reading,
+      drawnFrom,
     };
   }
   return null;
@@ -932,6 +946,16 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       }
       if (kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw") return void (await open(kind, request, ext.focus || piece));
     }
+    // A map's box rests on the paper: where it was drawn from, and the passages that bear on it, given from the start.
+    let root = ext.at;
+    for (let i = 0; i < 20; i++) {
+      const x = /^x([^.]+)\./.exec(root);
+      const up = x ? host.ext.find((e) => e.id === x[1])?.at : undefined;
+      if (!up) break;
+      root = up;
+    }
+    const drawn = host.drawnFrom?.(root) ?? "";
+    const passages = host.drawnFrom && card && pdfReading(card) ? await pdfContext(card, ext.focus || piece, 8).catch(() => "") : "";
     const target: ExtensionShape = ext.shape;
     const shapes = choosing ? EXTENSION_SHAPES.map((k) => `- ${EXTEND_SHAPES[k]}`).join("\n") : `- ${EXTEND_SHAPES[target]}`;
     const { items } = await store.getState();
@@ -946,6 +970,8 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         ? `They asked, in their own words: "${ext.ask}"\nChoose the one shape below that best answers that, and write it. Also return "shape": its name.\n${shapes}`
         : `The shape they asked for:\n${shapes}`,
       told ? `${told}\nPitch it to that.` : "",
+      drawn ? `This is a map of a paper. Where in the paper the piece was drawn from:\n${drawn}` : "",
+      passages,
       sources.length ? `Sources found earlier:\n${sources.map((s) => `[${s.n}] ${s.title}: ${s.snippet}`).join("\n")}` : "",
       pdfs.length ? `PDFs on the canvas:\n${pdfs.map((d) => `${d.id}: "${d.doc.title}", ${d.doc.pages} pages`).join("\n")}` : "",
       others.length ? `Other cards on the canvas:\n${others.map((c) => `${c.id}: "${clip(c.subject ?? c.selection ?? c.request ?? "a card", 120)}"`).join("\n")}` : "",
