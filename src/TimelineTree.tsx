@@ -1,11 +1,11 @@
 // The timeline as a tree, over the whole window: down, one row for each thing made, in the order it was made; across,
-// a tree, each thing's children cascading down and to its right off a line down its left side (src/treeTimeline.ts). New days and long
+// a tree, each thing centred over its children, which cascade down and to the right (src/treeTimeline.ts). New days and long
 // pauses are marked at the left. A click on something still on the canvas goes to it; on something taken off since, it
 // shows the canvas as it was when that was made.
 import { useEffect, useMemo } from "react";
 import type { TimelineStep } from "../shared/canvas.ts";
 import { withMath } from "./MathText.tsx";
-import { layTree, TRUNK } from "./treeTimeline.ts";
+import { DROP, layTree } from "./treeTimeline.ts";
 
 const BOX_W = 240;
 const BOX_H = 34;
@@ -60,13 +60,14 @@ export function TimelineTree(props: {
               {rows.map((r) => {
                 const p = r.from ? at.get(r.from) : undefined;
                 if (!p) return null;
-                // Down the parent's left side, then a branch into its left edge.
-                const x1 = left(p) + TRUNK;
+                // Down from the parent's middle to the rail under it, across, and down its own drop into it.
+                const x1 = left(p) + BOX_W / 2;
                 const y1 = top(p) + BOX_H;
-                const x2 = left(r);
-                const y2 = top(r) + BOX_H / 2;
+                const rail = y1 + (ROW - BOX_H) / 2;
+                const x2 = left(r) + BOX_W / 2 + DROP;
+                const y2 = top(r);
                 // A map's line to its source is broken, as on the canvas; anything else came from it.
-                return <path key={r.id} className={r.step.kind === "map" || r.step.kind === "note" ? "broken" : undefined} d={`M${x1} ${y1} V${y2 - 6} Q${x1} ${y2} ${x1 + 6} ${y2} H${x2}`} />;
+                return <path key={r.id} className={r.step.kind === "map" || r.step.kind === "note" ? "broken" : undefined} d={`M${x1} ${y1} V${rail} H${x2} V${y2}`} />;
               })}
             </svg>
             {rows.map((r, i) => {

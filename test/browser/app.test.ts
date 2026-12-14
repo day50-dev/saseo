@@ -3955,7 +3955,7 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     assert.ok(boxes.every((b, i) => i === 0 || b.y > boxes[i - 1].y), "each on its own row, down");
     const at = Object.fromEntries(boxes.map((b) => [b.id, b]));
     assert.equal(at.pd.x - at.pr.x, at.pr.w / 2, "each cascades half a box past the one before");
-    assert.ok(at.pr.x > at.pc.x, "right of the line down pc's left side");
+    assert.equal(at.pc.x, (at.pr.x + at.pd.x) / 2, "pc centred over its children");
     assert.equal(await tree.locator(".tree-tl-lines path").count(), 2, "a line to each from what it came from");
     await tree.locator('.tree-tl-box[data-id="pd"]').click();
     await tree.waitFor({ state: "detached" });

@@ -1,14 +1,13 @@
 // The timeline as a tree: down, one row for each thing made, in the order it was made (the unit is an action, not an
-// hour); across, a tree. A thing's line drops down its left side, with a branch into each child; its children cascade
-// down and to the right, in the order they were made, each starting at least half a box along from the one before (one
-// to a row, they never need a whole box's width). Packed by time: each row holds one thing, so a subtree keeps clear of
-// another only in the rows they share, and what happened at different times shares columns.
+// hour); across, a tree, each thing centred over its children, as trees are drawn. Its children cascade down and to the
+// right in the order they were made, each starting at least half a box along from the one before: one to a row, they
+// never need a whole box's width. A rail runs under it and each child has its own drop from the rail, just right of the
+// child's middle, where the box before it ends, so no line crosses a box. Packed by time: each row holds one thing, so
+// a subtree keeps clear of another only in the rows they share, and what happened at different times shares columns.
 import type { TimelineStep } from "../shared/canvas.ts";
 
-/** Where a thing's line drops, from its left edge. */
-export const TRUNK = 14;
-/** How far right of the line its children start. */
-const INDENT = 20;
+/** Where a child's drop from its parent's rail meets it: this far right of its middle. */
+export const DROP = 10;
 
 export interface TreeRow {
   id: string;
@@ -21,22 +20,39 @@ export interface TreeRow {
 }
 
 /** A row's footprint: its leftmost and rightmost x. */
-type Print = Map<number, [number, number]>;
+type Span = Map<number, [number, number]>;
+/** What a subtree takes up, row by row: its boxes, and the lines running down past other rows. */
+type Print = { box: Span; line: Span };
+/** How far a line keeps from anything else. */
+const LINE_GAP = 4;
 
-function merge(into: Print, other: Print, off: number) {
+const empty = (): Print => ({ box: new Map(), line: new Map() });
+
+function mergeSpan(into: Span, other: Span, off: number) {
   for (const [row, [l, r]] of other) {
     const was = into.get(row);
     into.set(row, was ? [Math.min(was[0], l + off), Math.max(was[1], r + off)] : [l + off, r + off]);
   }
 }
+function merge(into: Print, other: Print, off: number) {
+  mergeSpan(into.box, other.box, off);
+  mergeSpan(into.line, other.line, off);
+}
 
-/** The least shift that keeps `print` clear of `placed` by `gap` in every row they share; null when they share none. */
+/** The least shift that keeps `print` clear of `placed` in every row they share (boxes by `gap`, a line by a little). */
 function room(placed: Print, print: Print, gap: number): number | null {
   let need: number | null = null;
-  for (const [row, [l]] of print) {
-    const p = placed.get(row);
-    if (p) need = Math.max(need ?? -Infinity, p[1] + gap - l);
-  }
+  const pairs: [Span, Span, number][] = [
+    [placed.box, print.box, gap],
+    [placed.box, print.line, LINE_GAP],
+    [placed.line, print.box, LINE_GAP],
+    [placed.line, print.line, LINE_GAP],
+  ];
+  for (const [a, b, g] of pairs)
+    for (const [row, [l]] of b) {
+      const p = a.get(row);
+      if (p) need = Math.max(need ?? -Infinity, p[1] + g - l);
+    }
   return need;
 }
 
@@ -57,34 +73,37 @@ export function layTree(steps: TimelineStep[], width: number, gap: number): Tree
   const lay = (id: string): { xs: Map<string, number>; print: Print } => {
     const xs = new Map([[id, 0]]);
     const row = rowOf.get(id)!;
-    const print: Print = new Map([[row, [-half, half]]]);
-    const trunk = -half + TRUNK;
-    const acc: Print = new Map();
+    const print: Print = { box: new Map([[row, [-half, half]]]), line: new Map() };
+    const acc = empty();
+    const offs: number[] = [];
     let prev: number | null = null;
-    let last = row;
     for (const c of kids.get(id) ?? []) {
       const sub = lay(c);
-      // Right of its parent's line; at least half a box past the one before; clear of its older siblings' subtrees.
-      let off = trunk + INDENT + half;
-      if (prev !== null) off = Math.max(off, prev + step);
-      off = Math.max(off, room(acc, sub.print, gap) ?? -Infinity);
+      // Its drop from the rail runs down every row between this and it.
+      const withDrop = empty();
+      merge(withDrop, sub.print, 0);
+      for (let r = row + 1; r < rowOf.get(c)!; r++) mergeSpan(withDrop.line, new Map([[r, [DROP - 1, DROP + 1]]]), 0);
+      // At least half a box past the one before; clear of its older siblings' subtrees and drops.
+      let off: number = prev === null ? 0 : prev + step;
+      off = Math.max(off, room(acc, withDrop, gap) ?? -Infinity);
       prev = off;
-      merge(acc, sub.print, off);
+      offs.push(off);
+      merge(acc, withDrop, off);
       for (const [k, v] of sub.xs) xs.set(k, v + off);
-      // The branch from the line into it, in its row.
-      merge(acc, new Map([[rowOf.get(c)!, [trunk - 3, off - half]]]), 0);
-      last = rowOf.get(c)!;
     }
-    merge(print, acc, 0);
-    // The line itself, down the rows to its last child.
-    for (let r = row + 1; r < last; r++) merge(print, new Map([[r, [trunk - 3, trunk + 3]]]), 0);
+    if (offs.length) {
+      // Centred over its children.
+      const mid = (offs[0] + offs.at(-1)!) / 2;
+      for (const k of [...xs.keys()]) if (k !== id) xs.set(k, xs.get(k)! - mid);
+      merge(print, acc, -mid);
+    }
     return { xs, print };
   };
   const all = new Map<string, number>();
-  const placed: Print = new Map();
+  const placed = empty();
   for (const root of kids.get(null) ?? []) {
     const { xs, print } = lay(root);
-    const left = Math.min(...[...print.values()].map(([l]) => l));
+    const left = Math.min(...[...print.box.values(), ...print.line.values()].map(([l]) => l));
     const off = Math.max(-left, room(placed, print, gap) ?? -left);
     for (const [k, v] of xs) all.set(k, v + off);
     merge(placed, print, off);
