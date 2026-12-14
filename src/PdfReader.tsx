@@ -547,10 +547,17 @@ function PdfScroll({
 
   useEffect(() => {
     const el = box.current!;
-    const ro = new ResizeObserver(() => setFit(Math.max(160, el.clientWidth - 24)));
+    const ro = new ResizeObserver(() => {
+      const to = Math.max(160, el.clientWidth - 24);
+      // Made wider or narrower (the panel dragged): the top of the view stays on the same line of the page.
+      setFit((was) => {
+        if (was && to !== was) hold();
+        return to;
+      });
+    });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Pages are drawn at the first page's shape until their own is known.
   const shapeOf = (k: number) => shapes[k] ?? shapes[1] ?? 8.5 / 11;
   const learn = (k: number) =>
@@ -605,13 +612,17 @@ function PdfScroll({
     if (p) box.current!.scrollTop = p.offsetTop - 12;
   }, [page, fit]);
 
-  // Zooming keeps the same part of the same page in view.
+  // Zooming, or the panel's width changing, keeps the same part of the same page at the top of the view.
   const anchor = useRef<{ k: number; f: number; x: number } | null>(null);
-  const zoomTo = (to: number) => {
+  const hold = () => {
     const el = box.current!;
+    if (anchor.current) return;
     const k = reported.current || page;
     const p = pageEl(k);
     if (p) anchor.current = { k, f: (el.scrollTop - p.offsetTop) / (p.offsetHeight || 1), x: (el.scrollLeft + el.clientWidth / 2) / (el.scrollWidth || 1) };
+  };
+  const zoomTo = (to: number) => {
+    hold();
     setScale(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, to)));
   };
   useLayoutEffect(() => {
@@ -622,7 +633,7 @@ function PdfScroll({
     if (!a || !el || !p) return;
     el.scrollTop = p.offsetTop + a.f * p.offsetHeight;
     el.scrollLeft = a.x * el.scrollWidth - el.clientWidth / 2;
-  }, [scale]);
+  }, [scale, fit]);
   const zoomNow = useRef({ scale, zoomTo });
   zoomNow.current = { scale, zoomTo };
   // A pinch on a trackpad (or Ctrl and the wheel) zooms the pages, not the whole window.

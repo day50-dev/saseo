@@ -2050,13 +2050,26 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
       // Find is at the top, and Ctrl+F goes to it.
       await p.keyboard.press("Control+f");
       assert.ok(await panel.locator(".doc-head .doc-find input").evaluate((el) => el === document.activeElement), "Ctrl+F is the PDF's Find");
-      // Its right edge drags it wider; the pages follow.
+      // Its right edge drags it wider; the pages follow, and the top of the view stays on the same line of the page.
+      const topAt = () =>
+        panel.locator(".doc-scroll").evaluate((el) => {
+          const p2 = el.querySelector('[data-page="2"]') as HTMLElement;
+          return (el.scrollTop - p2.offsetTop) / p2.offsetHeight;
+        });
+      await panel.locator(".doc-scroll").evaluate((el) => {
+        const p2 = el.querySelector('[data-page="2"]') as HTMLElement;
+        el.scrollTop = p2.offsetTop + 0.3 * p2.offsetHeight;
+      });
+      await p.waitForTimeout(200);
+      const before = await topAt();
       const edge = (await panel.locator(".panel-resize").boundingBox())!;
       await p.mouse.move(edge.x + 4, 400);
       await p.mouse.down();
       await p.mouse.move(edge.x + 204, 400, { steps: 5 });
       await p.mouse.up();
       assert.ok(Math.abs((await panel.boundingBox())!.width - (pb.width + 200)) < 6, "dragged 200px wider");
+      const after = await topAt();
+      assert.ok(Math.abs(after - before) < 0.02, `the same line at the top: ${before} then ${after}`);
       await p.locator(".panel-resize").dblclick();
       assert.ok(Math.abs((await panel.boundingBox())!.width - pb.width) < 2, "double-click: its usual width again");
       // Esc in Find clears it and leaves it; Esc again closes the panel.
