@@ -2951,6 +2951,18 @@ describe("F-FIG: figures on the canvas", () => {
       return out;
     });
     assert.equal(spill, false, "the list keeps to its columns");
+    // Columns narrow enough that names wrap: each dot stays on its name's first line.
+    const alone = await fig.locator(".cluster-groups").evaluate((g) => {
+      (g as HTMLElement).style.gridTemplateColumns = "repeat(3, 150px)";
+      const out = [...g.querySelectorAll("h4")].some((h) => {
+        const dot = h.querySelector(".cluster-swatch")!.getBoundingClientRect();
+        const name = (h.querySelector(".cluster-open") ?? h).getClientRects()[0];
+        return Math.abs(dot.top + dot.height / 2 - (name.top + name.height / 2)) > 6;
+      });
+      (g as HTMLElement).style.gridTemplateColumns = "";
+      return out;
+    });
+    assert.equal(alone, false, "each dot sits on its name's first line");
     assert.equal(await svg.locator(".cluster-kind").count(), 0, "kinds' names wait for a zoom");
     const health = (await svg.locator(".cluster-label", { hasText: "Health" }).boundingBox())!;
     for (let n = 0; n < 4 && !(await svg.locator(".cluster-kind").count()); n++) await svg.dblclick({ position: { x: health.x - (await svg.boundingBox())!.x + health.width / 2, y: health.y - (await svg.boundingBox())!.y + health.height + 30 } });

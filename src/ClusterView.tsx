@@ -638,13 +638,16 @@ export function ClusterView({
           return (
             <section key={ui} className={sel ? "" : dim(ui).trim()} onPointerEnter={() => setLit(ui)} onPointerLeave={() => setLit(null)}>
               <h4>
-                {swatch(hue[ui])}
                 {focus === null ? (
                   <button type="button" className="link cluster-open" onClick={() => openUnit(ui)} title="Go into this group">
+                    {swatch(hue[ui])}
                     {u.name}
                   </button>
                 ) : (
-                  u.name
+                  <>
+                    {swatch(hue[ui])}
+                    {u.name}
+                  </>
                 )}{" "}
                 <span className="muted small">{sel ? `${shown.length} of ${u.ids.length}` : u.ids.length}</span>
                 {u.pill && (
