@@ -332,6 +332,15 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   close or far apart and nobody is confused. English has it as idiom too: closely related, distantly related, a
   far cry from, neighboring fields. It needs no mark, only care in placement: something put somewhere just
   because there was room reads as related to what's beside it.
+- **Can the models judge them? (tested 2026-12-13):** two qualities, from the user's example (in material on the
+  French Revolution, Marx's *Eighteenth Brumaire*: hard, and hardly needed): **effort**, what it takes a general reader
+  to understand a term well enough to use it, and **need**, how much understanding the topic depends on it (not
+  whether it's on the same subject). 22 pairs across eight subjects, graded by hand. Asked for labels, the main model
+  matched on need 18 times and on effort 13, every effort miss one step lighter: it judged getting the gist, the hand
+  grades working with it. Asked for scores from 0 to 10, it put the terms in the hand order: rank correlation 0.86 for
+  need, 0.87 for effort. Every term graded aside scored need 0 or 1. The user: aside needs no label of its own; it's
+  the low end of need, so the score answers it. The fast decision model's yes/no on need ran the wrong way (-0.55: it
+  answered how specialist the term is), so need is the main model's call; its effort ran with the hand order (0.78).
 - **Abstract, not skeuomorphic (the user, 2026-12-13):** too literal destroys universality and flexibility; the
   slump and the bulges risk it. A heavy box isn't distorted, it's hard to move or lift: perhaps a thicker bottom
   border, more foundation. Maps went the same way, from little pictured hills to hachures and contour lines.
