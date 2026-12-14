@@ -1975,6 +1975,22 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
     }
     assert.ok(Math.abs(heights[0] - heights[1]) < 2, `the same height on screen: ${heights.join(" vs ")}`);
   });
+  test("past 150% it grows with the PDF: at 300%, twice as tall on screen as at 150%", async () => {
+    const heights: number[] = [];
+    for (const scale of [1.5, 3]) {
+      const p = await open("/c/omap0001", 1400, 1000);
+      try {
+        await p.evaluate((sc) => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 40, y: 80, scale: sc })), scale);
+        await p.reload();
+        const bar = p.locator(".doc-item .doc-bar").first();
+        await bar.waitFor();
+        heights.push((await bar.boundingBox())!.height);
+      } finally {
+        await p.context().close();
+      }
+    }
+    assert.ok(Math.abs(heights[1] / heights[0] - 2) < 0.1, `twice as tall: ${heights.join(" vs ")}`);
+  });
 });
 
 describe("F-PDF-WHEEL: the wheel over a PDF always moves the canvas, never its pages", () => {

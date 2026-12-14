@@ -899,9 +899,10 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 }
 .video-bar > .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 260px) { .video-bar > .muted { display: none; } }
-/* A video's, a camera's and a PDF's bar keep one size on screen at any zoom, like a picture's header:
-   drawn at 1/zoom (a percentage width isn't zoomed, so it still spans what it's under). */
-.video-bar, .doc-bar { zoom: calc(1 / var(--zoom, 1)); width: 100%; box-sizing: border-box; }
+/* A video's, a camera's and a PDF's bar keep one size on screen up to 150%, like a picture's header: drawn at
+   1/zoom (a percentage width isn't zoomed, so it still spans what it's under). Past 150% they grow with what they're
+   under, or they'd be a sliver along a page filling the screen. */
+.video-bar, .doc-bar { zoom: calc(1 / min(var(--zoom, 1), 1.5)); width: 100%; box-sizing: border-box; }
 /* Dragged at its right edge or corner: bigger or smaller, the same shape. */
 .page-resize { position: absolute; pointer-events: none; }
 .page-resize > * { pointer-events: auto; }
