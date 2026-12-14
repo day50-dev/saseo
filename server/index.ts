@@ -9,7 +9,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { likelyHeight, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint } from "../shared/canvas.ts";
+import { likelyHeight, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint, type ClusterChart } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -1360,15 +1360,19 @@ app.post("/api/canvases/:cid/cards/:id/cluster/split", async (c) => {
   const g = Number(group);
   if (!Number.isInteger(g) || !card.object.groups[g]) return c.json({ error: "no such group" }, 400);
   if (card.object.splits?.[g]) return c.json({ ok: true, already: true });
-  await store.update(card.id, { object: { ...card.object, splitting: g } });
+  // Several groups can be split at once: each change is made to the chart as it is then.
+  const change = async (f: (o: ClusterChart & { type: "cluster" }) => Partial<ClusterChart>) => {
+    const now = await store.findItem(card.id);
+    if (now?.kind === "card" && now.object?.type === "cluster") await store.update(card.id, { object: { ...now.object, ...f(now.object) } });
+  };
+  const others = (o: ClusterChart) => [o.splitting ?? []].flat().filter((n) => n !== g);
+  await change((o) => ({ splitting: [...others(o), g] }));
   try {
     const split = await splitGroup(card.object, g);
-    const now = await store.findItem(card.id);
-    if (now?.kind === "card" && now.object?.type === "cluster") await store.update(card.id, { object: { ...now.object, splitting: undefined, splits: { ...(now.object.splits ?? {}), [g]: split } } });
+    await change((o) => ({ splitting: others(o), splits: { ...(o.splits ?? {}), [g]: split } }));
     return c.json({ ok: true });
   } catch (err) {
-    const now = await store.findItem(card.id);
-    if (now?.kind === "card" && now.object?.type === "cluster") await store.update(card.id, { object: { ...now.object, splitting: undefined } });
+    await change((o) => ({ splitting: others(o) }));
     return c.json({ error: (err as Error).message }, 502);
   }
 });

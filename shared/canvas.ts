@@ -507,7 +507,8 @@ export interface ClusterChart {
    */
   splits?: Record<string, { groups: { name: string; note: string }[]; of: number[] }>;
   /** A group being split right now. */
-  splitting?: number;
+  /** The groups being split now. */
+  splitting?: number[];
 }
 
 /**

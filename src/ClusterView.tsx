@@ -7,7 +7,7 @@
 // the rest don't share one); a split group's clump is then its kinds' clumps, whose names show as it's zoomed into.
 // A click on a group's name goes into it (containment shown by zoom, AXIOMS 14c): only its things. It zooms
 // (buttons, a pinch) and pans by dragging; Find marks what has the words; a picked thing offers Explain and its link.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ClusterChart } from "../shared/canvas.ts";
 
 const W = 1000;
@@ -60,7 +60,7 @@ function layout(units: Unit[], items: ClusterChart["items"], top = true): Laid {
   const pad = top ? PAD : 0;
   const boxes = units.map((u) => {
     const lines = linesOf(`${u.name} · ${u.ids.length}`);
-    const lw = Math.max(...lines.map((l) => l.length)) * font * 0.58 + (u.pill ? PILL_W + 8 : 0);
+    const lw = Math.max(...lines.map((l) => l.length)) * font * 0.6 + (u.pill ? PILL_W + 8 : 0);
     const lh = lines.length * font * 1.2;
     const cx = u.ids.reduce((s, i) => s + items[i].x, 0) / (u.ids.length || 1);
     const cy = u.ids.reduce((s, i) => s + items[i].y, 0) / (u.ids.length || 1);
@@ -222,7 +222,7 @@ export function ClusterView({
   const [find, setFind] = useState("");
   const [view, setView] = useState<View | null>(null);
   const [open, setOpen] = useState<Set<number>>(new Set());
-  const [asked, setAsked] = useState<number | null>(null);
+  const [asked, setAsked] = useState<Set<number>>(new Set());
   const svg = useRef<SVGSVGElement>(null);
   const [px, setPx] = useState(W);
   useEffect(() => {
@@ -307,6 +307,17 @@ export function ClusterView({
     return () => el.removeEventListener("wheel", wheel);
   }, []);
   const drag = useRef<{ x: number; y: number; v: View; moved: boolean } | null>(null);
+  // Each Split button just after its group's count, at the end of the name's last line, wherever the type puts it.
+  useLayoutEffect(() => {
+    for (const g of svg.current!.querySelectorAll<SVGGElement>("[data-split]")) {
+      const line = g.previousElementSibling?.lastElementChild as SVGTSpanElement | null;
+      if (!line?.getBBox) continue;
+      const b = line.getBBox();
+      const x = b.x + b.width + 6;
+      g.querySelector("rect")?.setAttribute("x", String(x));
+      g.querySelector("text")?.setAttribute("x", String(x + PILL_W / 2));
+    }
+  });
 
   /** Picked from the list: the chart zooms in on it and comes into view, so it's plain where it is. */
   const showFromList = (i: number) => {
@@ -324,12 +335,18 @@ export function ClusterView({
   const thing = picked !== null ? chart.items[picked] : null;
   const showName = (i: number) => picked === i || (hits !== null && hits.size <= 12 && hits.has(i));
   /** A group being split, by this reader or another. */
-  const splittingOf = (g: number) => chart.splitting === g || asked === g;
+  const splittingOf = (g: number) => [chart.splitting ?? []].flat().includes(g) || asked.has(g);
   const splitting = focus !== null && splittingOf(focus);
   const askSplit = (g: number) => {
     if (!onSplit || splittingOf(g)) return;
-    setAsked(g);
-    void onSplit(g).finally(() => setAsked(null));
+    setAsked((s) => new Set(s).add(g));
+    void onSplit(g).finally(() =>
+      setAsked((s) => {
+        const n = new Set(s);
+        n.delete(g);
+        return n;
+      }),
+    );
   };
   // A kind's name in a split group shows once it would be big enough on screen to read.
   const kindsShown = SUB_FONT * k * (px / W) >= 10.5;
@@ -505,8 +522,8 @@ export function ClusterView({
               {pill && (
                 <g data-split={l.u} className={`cluster-pill${busy ? " busy" : ""}${hits ? " dim" : off}`} role="button" aria-label={`Split ${u.name}`}>
                   <title>{busy ? "Splitting…" : "Have the model divide this group into the kinds among its things"}</title>
-                  <rect x={l.x + l.w / 2 - PILL_W} y={l.y - FONT + 1} width={PILL_W} height={FONT + 3} rx={(FONT + 3) / 2} />
-                  <text x={l.x + l.w / 2 - PILL_W / 2} y={l.y - 1.5} textAnchor="middle">
+                  <rect x={l.x + l.w / 2 - PILL_W} y={l.y + (l.lines.length - 1) * FONT * 1.2 - FONT + 1} width={PILL_W} height={FONT + 3} rx={(FONT + 3) / 2} />
+                  <text x={l.x + l.w / 2 - PILL_W / 2} y={l.y + (l.lines.length - 1) * FONT * 1.2 - 1.5} textAnchor="middle">
                     {busy ? "…" : "Split"}
                   </text>
                 </g>
