@@ -1299,6 +1299,15 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .cluster-dot.dim, .cluster-label.dim, .cluster-groups section.dim { opacity: 0.15; }
 .cluster-dot.hit { stroke: var(--text); }
 .cluster-label { font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-linejoin: round; cursor: zoom-in; transition: opacity 120ms; }
+.cluster-kind { fill: var(--text); font-weight: 600; }
+.cluster-pill { cursor: pointer; transition: opacity 120ms; }
+.cluster-pill rect { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.cluster-pill text { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.cluster-pill:hover rect { stroke: var(--accent); }
+.cluster-pill:hover text { fill: var(--accent); }
+.cluster-pill.busy { cursor: progress; }
+.cluster-pill.dim { opacity: 0.15; }
+.cluster-split { margin-left: 8px; font-weight: 400; }
 .cluster-name { fill: var(--text); paint-order: stroke; stroke: var(--card); stroke-linejoin: round; pointer-events: none; font-weight: 600; }
 .cluster-thing { margin: 8px 0 4px; line-height: 1.45; }
 .cluster-thing-actions { display: flex; align-items: center; gap: 14px; margin-top: 6px; flex-wrap: wrap; }

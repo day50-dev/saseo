@@ -3,8 +3,9 @@
 // them and are pushed apart until none overlaps, the chart growing taller when it needs the room, so a name is
 // plainly its clump's by where it is, not only by its color.
 //
-// A click on a group's name goes into it (containment shown by zoom, AXIOMS 14c): only its things, and Split, which
-// has the model divide it into the kinds among them (with "Everything else" when the rest don't share one). It zooms
+// Split, beside a group's name, has the model divide it into the kinds among its things (with "Everything else" when
+// the rest don't share one); a split group's clump is then its kinds' clumps, whose names show as it's zoomed into.
+// A click on a group's name goes into it (containment shown by zoom, AXIOMS 14c): only its things. It zooms
 // (buttons, a pinch) and pans by dragging; Find marks what has the words; a picked thing offers Explain and its link.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ClusterChart } from "../shared/canvas.ts";
@@ -15,6 +16,10 @@ const R = 5.5;
 /** Dots in a clump sit this far apart, centre to centre, so every one can be clicked. */
 const GAP = 2 * R + 3;
 const FONT = 16;
+/** A kind's name inside a split group: small, shown once zoomed in far enough to read it. */
+const SUB_FONT = 7;
+/** The Split button beside a group's name on the chart. */
+const PILL_W = 40;
 const ZOOM_MAX = 12;
 // Six colors; past six, the same colors again as rings, so no two units look alike.
 const colorOf = (g: number) => `var(--fig-${(g % 6) + 1})`;
@@ -22,8 +27,9 @@ const ringed = (g: number) => g >= 6;
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type View = { x: number; y: number; w: number };
-type Unit = { name: string; note: string; ids: number[] };
-type Laid = { at: Map<number, { x: number; y: number }>; labels: { x: number; y: number; lines: string[]; u: number }[]; H: number };
+type Unit = { name: string; note: string; ids: number[]; parts?: Unit[]; pill?: boolean };
+type Label = { x: number; y: number; lines: string[]; u: number; w: number; kind?: number };
+type Laid = { at: Map<number, { x: number; y: number }>; labels: Label[]; W: number; H: number };
 
 /** A name on one line, or on two when long, split at the space nearest its middle. */
 function linesOf(name: string): string[] {
@@ -46,21 +52,54 @@ function hexSpots(n: number): { x: number; y: number }[] {
 /**
  * Lays the units out: each a clump with its name above, started where its things' meaning puts it, then pushed
  * apart from the others until none overlaps; too wide for the chart, squeezed across and pushed apart up and down.
+ * A unit that has been split is a clump of its kinds' clumps, laid out the same way at a smaller size, their names
+ * small, to be read once zoomed in.
  */
-function layout(units: Unit[], items: ClusterChart["items"]): Laid {
+function layout(units: Unit[], items: ClusterChart["items"], top = true): Laid {
+  const font = top ? FONT : SUB_FONT;
+  const pad = top ? PAD : 0;
   const boxes = units.map((u) => {
-    const spots = hexSpots(u.ids.length);
-    const rc = Math.max(0, ...spots.map((s) => Math.hypot(s.x, s.y))) + R + 2;
     const lines = linesOf(`${u.name} · ${u.ids.length}`);
-    const lw = Math.max(...lines.map((l) => l.length)) * FONT * 0.58;
-    const lh = lines.length * FONT * 1.2;
+    const lw = Math.max(...lines.map((l) => l.length)) * font * 0.58 + (u.pill ? PILL_W + 8 : 0);
+    const lh = lines.length * font * 1.2;
     const cx = u.ids.reduce((s, i) => s + items[i].x, 0) / (u.ids.length || 1);
     const cy = u.ids.reduce((s, i) => s + items[i].y, 0) / (u.ids.length || 1);
-    return { spots, rc, lines, lw, lh, w: Math.max(2 * rc, lw) + 24, h: lh + 8 + 2 * rc + 24, x: cx, y: cy };
+    const inner = u.parts ? layout(u.parts, items, false) : null;
+    const spots = inner ? [] : hexSpots(u.ids.length);
+    const rc = inner ? 0 : Math.max(0, ...spots.map((s) => Math.hypot(s.x, s.y))) + R + 2;
+    const cw = inner ? inner.W : 2 * rc;
+    const ch = inner ? inner.H : 2 * rc;
+    const m = top ? 24 : 8;
+    return { spots, rc, inner, lines, lw, lh, cw, ch, w: Math.max(cw, lw) + m, h: lh + 8 + ch + m, x: cx, y: cy, m };
   });
+  // A group's kinds: packed in rows, biggest first, about as wide as tall, so they read as one clump.
+  if (!top) {
+    const width = Math.max(...boxes.map((b) => b.w), Math.sqrt(boxes.reduce((s, b) => s + b.w * b.h, 0)) * 1.1);
+    const order = boxes.map((_, i) => i).sort((a, b) => units[b].ids.length - units[a].ids.length);
+    const rows: number[][] = [[]];
+    let used = 0;
+    for (const i of order) {
+      if (used + boxes[i].w > width && rows[rows.length - 1].length) (rows.push([]), (used = 0));
+      rows[rows.length - 1].push(i);
+      used += boxes[i].w;
+    }
+    let y = 0;
+    for (const row of rows) {
+      const rw = row.reduce((s, i) => s + boxes[i].w, 0);
+      const rh = Math.max(...row.map((i) => boxes[i].h));
+      let x = (width - rw) / 2;
+      for (const i of row) {
+        boxes[i].x = x + boxes[i].w / 2;
+        boxes[i].y = y + boxes[i].h / 2;
+        x += boxes[i].w;
+      }
+      y += rh;
+    }
+  }
+  const width = top ? W : Math.max(...boxes.map((b) => b.x + b.w / 2)) - Math.min(...boxes.map((b) => b.x - b.w / 2));
   // Where they start: their meanings' middles, stretched to fill the chart (inside one group they sit close
   // together, and would otherwise only be pushed apart up and down, into a column).
-  if (boxes.length > 1) {
+  if (top && boxes.length > 1) {
     const xs = boxes.map((b) => b.x);
     const ys = boxes.map((b) => b.y);
     const [ax, bx, ay, by] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -68,11 +107,11 @@ function layout(units: Unit[], items: ClusterChart["items"]): Laid {
       // All in one spot: round a ring instead.
       const fx = bx - ax > 1e-6 ? (b.x - ax) / (bx - ax) : 0.5 + 0.4 * Math.cos((2 * Math.PI * i) / boxes.length);
       const fy = by - ay > 1e-6 ? (b.y - ay) / (by - ay) : 0.5 + 0.4 * Math.sin((2 * Math.PI * i) / boxes.length);
-      b.x = PAD + fx * (W - 2 * PAD);
-      b.y = fy * W * 0.6;
+      b.x = pad + fx * (width - 2 * pad);
+      b.y = fy * width * 0.6;
     });
-  } else if (boxes.length) {
-    boxes[0].x = W / 2;
+  } else if (top && boxes.length) {
+    boxes[0].x = width / 2;
     boxes[0].y = 0;
   }
   const resolve = (upDownOnly: boolean) => {
@@ -102,35 +141,43 @@ function layout(units: Unit[], items: ClusterChart["items"]): Laid {
   // Kept within the chart's width (walls at its sides) and pulled in toward the middle a little at a time,
   // pushed apart each time: they settle into rows as tight as they go, who's near whom kept.
   const walls = () => {
-    for (const b of boxes) b.x = Math.min(W - PAD - b.w / 2, Math.max(PAD + b.w / 2, b.x));
+    for (const b of boxes) b.x = Math.min(width - pad - b.w / 2, Math.max(pad + b.w / 2, b.x));
   };
-  walls();
-  resolve(false);
-  for (let step = 0; step < 60 && boxes.length > 1; step++) {
+  if (top) walls();
+  if (top) resolve(false);
+  for (let step = 0; step < 60 && top && boxes.length > 1; step++) {
     const my = boxes.reduce((s, b) => s + b.y, 0) / boxes.length;
     for (const b of boxes) {
-      b.x += (W / 2 - b.x) * 0.02;
+      b.x += (width / 2 - b.x) * 0.02;
       b.y += (my - b.y) * 0.1;
     }
     resolve(false);
     walls();
   }
   // Whatever the walls pushed back into each other is parted up and down.
-  resolve(true);
+  if (top) resolve(true);
   // Moved into the chart: centred across, down from the top.
   const x0 = Math.min(...boxes.map((b) => b.x - b.w / 2));
   const x1 = Math.max(...boxes.map((b) => b.x + b.w / 2));
   const y0 = Math.min(...boxes.map((b) => b.y - b.h / 2));
   const y1 = Math.max(...boxes.map((b) => b.y + b.h / 2));
-  const dx = (W - (x1 - x0)) / 2 - x0;
-  const dy = PAD - y0;
+  const dx = (width - (x1 - x0)) / 2 - x0;
+  const dy = pad - y0;
   const at = new Map<number, { x: number; y: number }>();
   const labels: Laid["labels"] = [];
   boxes.forEach((b, u) => {
-    const top = b.y - b.h / 2 + dy + 12;
+    const top_ = b.y - b.h / 2 + dy + b.m / 2;
     const cx = b.x + dx;
-    const cy = top + b.lh + 8 + b.rc;
-    labels.push({ x: cx, y: top + FONT, lines: b.lines, u });
+    labels.push({ x: cx, y: top_ + font, lines: b.lines, u, w: b.lw });
+    if (b.inner) {
+      // Its kinds' clumps, below its name.
+      const ox = cx - b.inner.W / 2;
+      const oy = top_ + b.lh + 8;
+      for (const [i, p] of b.inner.at) at.set(i, { x: ox + p.x, y: oy + p.y });
+      for (const l of b.inner.labels) labels.push({ ...l, x: ox + l.x, y: oy + l.y, u, kind: l.u });
+      return;
+    }
+    const cy = top_ + b.lh + 8 + b.rc;
     // Each thing to the free spot nearest where its meaning puts it in the clump, the most central first.
     const ids = units[u].ids;
     const mx = ids.reduce((s, i) => s + items[i].x, 0) / (ids.length || 1);
@@ -154,7 +201,8 @@ function layout(units: Unit[], items: ClusterChart["items"]): Laid {
       at.set(w.i, { x: cx + free[best].x, y: cy + free[best].y });
     }
   });
-  return { at, labels, H: boxes.length ? Math.max(W * 0.3, y1 - y0 + 2 * PAD) : W * 0.3 };
+  if (!top) return { at, labels, W: width, H: y1 - y0 };
+  return { at, labels, W, H: boxes.length ? Math.max(W * 0.3, y1 - y0 + 2 * PAD) : W * 0.3 };
 }
 
 const stop = (e: React.PointerEvent) => e.stopPropagation();
@@ -176,16 +224,31 @@ export function ClusterView({
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [asked, setAsked] = useState<number | null>(null);
   const svg = useRef<SVGSVGElement>(null);
+  const [px, setPx] = useState(W);
+  useEffect(() => {
+    const el = svg.current!;
+    const ro = new ResizeObserver(() => setPx(el.getBoundingClientRect().width || W));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // What's shown: every group; or, gone into one, its things, as its split's kinds once it has been split.
   const split = focus !== null ? chart.splits?.[focus] : undefined;
   const units: (Unit & { color: number })[] = useMemo(() => {
     if (focus === null)
-      return chart.groups.map((g, gi) => ({ ...g, color: gi, ids: chart.items.flatMap((it, i) => (it.group === gi ? [i] : [])) })).filter((u) => u.ids.length);
+      return chart.groups
+        .map((g, gi) => {
+          const ids = chart.items.flatMap((it, i) => (it.group === gi ? [i] : []));
+          const sp = chart.splits?.[gi];
+          // Split: its kinds, each a clump inside it. Not yet: Split beside its name.
+          const parts = sp?.groups.map((k, si) => ({ ...k, ids: ids.filter((_, n) => sp.of[n] === si) })).filter((k) => k.ids.length);
+          return { ...g, color: gi, ids, parts: parts && parts.length > 1 ? parts : undefined, pill: !sp && Boolean(onSplit) && ids.length >= 4 };
+        })
+        .filter((u) => u.ids.length);
     const ids = chart.items.flatMap((it, i) => (it.group === focus ? [i] : []));
     if (!split) return [{ ...chart.groups[focus], color: focus, ids }];
     return split.groups.map((g, si) => ({ ...g, color: si, ids: ids.filter((_, n) => split.of[n] === si) })).filter((u) => u.ids.length);
-  }, [chart, focus, split]);
+  }, [chart, focus, split, onSplit]);
   const laid = useMemo(() => layout(units, chart.items), [units, chart.items]);
   const H = laid.H;
   const v = view ?? { x: 0, y: 0, w: W };
@@ -260,7 +323,16 @@ export function ClusterView({
   const dim = (ui: number, i?: number) => (hits ? (i !== undefined && hits.has(i) ? "" : " dim") : lit !== null && lit !== ui ? " dim" : "");
   const thing = picked !== null ? chart.items[picked] : null;
   const showName = (i: number) => picked === i || (hits !== null && hits.size <= 12 && hits.has(i));
-  const splitting = focus !== null && (chart.splitting === focus || asked === focus);
+  /** A group being split, by this reader or another. */
+  const splittingOf = (g: number) => chart.splitting === g || asked === g;
+  const splitting = focus !== null && splittingOf(focus);
+  const askSplit = (g: number) => {
+    if (!onSplit || splittingOf(g)) return;
+    setAsked(g);
+    void onSplit(g).finally(() => setAsked(null));
+  };
+  // A kind's name in a split group shows once it would be big enough on screen to read.
+  const kindsShown = SUB_FONT * k * (px / W) >= 10.5;
   const canSplit = focus !== null && !split && Boolean(onSplit) && (units[0]?.ids.length ?? 0) >= 4;
   const swatch = (c: number) => <span className="cluster-swatch" style={{ background: ringed(c) ? "transparent" : colorOf(c), borderColor: colorOf(c) }} />;
 
@@ -280,10 +352,7 @@ export function ClusterView({
               className="secondary small"
               disabled={splitting}
               title="Have the model divide this group into the kinds among its things"
-              onClick={() => {
-                setAsked(focus);
-                void onSplit!(focus).finally(() => setAsked(null));
-              }}
+              onClick={() => askSplit(focus)}
             >
               {splitting ? (
                 <>
@@ -356,8 +425,12 @@ export function ClusterView({
           // A click: on a dot, that thing; on a name, that group; elsewhere, let go.
           const under = document.elementFromPoint(e.clientX, e.clientY);
           const dot = under?.closest("[data-i]");
+          const pill = under?.closest("[data-split]");
+          const kind = under?.closest("[data-k]");
           const label = under?.closest("[data-u]");
           if (dot) setPicked(Number(dot.getAttribute("data-i")));
+          else if (pill) askSplit(units[Number(pill.getAttribute("data-split"))].color);
+          else if (kind) zoomTo(boxOf(units[Number(kind.getAttribute("data-u"))].parts?.[Number(kind.getAttribute("data-k"))]?.ids ?? []));
           else if (label) openUnit(Number(label.getAttribute("data-u")));
           else setPicked(null);
         }}
@@ -384,25 +457,63 @@ export function ClusterView({
             </circle>
           );
         })}
-        {laid.labels.map((l) => (
-          <text
-            key={l.u}
-            data-u={l.u}
-            className={`cluster-label${hits ? " dim" : lit !== null && lit !== l.u ? " dim" : ""}`}
-            x={l.x}
-            y={l.y}
-            textAnchor="middle"
-            fill={colorOf(units[l.u].color)}
-            style={{ fontSize: FONT, strokeWidth: 5 }}
-          >
-            <title>{focus === null ? "Go into this group" : "Zoom to these"}</title>
-            {l.lines.map((line, n) => (
-              <tspan key={n} x={l.x} dy={n ? FONT * 1.2 : 0}>
-                {line}
-              </tspan>
-            ))}
-          </text>
-        ))}
+        {laid.labels.map((l) => {
+          const u = units[l.u];
+          const off = lit !== null && lit !== l.u ? " dim" : "";
+          if (l.kind !== undefined)
+            return kindsShown ? (
+              <text
+                key={`${l.u}.${l.kind}`}
+                data-u={l.u}
+                data-k={l.kind}
+                className={`cluster-label cluster-kind${hits ? " dim" : off}`}
+                x={l.x}
+                y={l.y}
+                textAnchor="middle"
+                style={{ fontSize: SUB_FONT, strokeWidth: 2.5 }}
+              >
+                <title>Zoom to these</title>
+                {l.lines.map((line, n) => (
+                  <tspan key={n} x={l.x} dy={n ? SUB_FONT * 1.2 : 0}>
+                    {line}
+                  </tspan>
+                ))}
+              </text>
+            ) : null;
+          // The Split button takes the right end of the name's first line; the name, the rest.
+          const pill = focus === null && u.pill;
+          const tx = pill ? l.x - (PILL_W + 8) / 2 : l.x;
+          const busy = pill && splittingOf(u.color);
+          return (
+            <g key={l.u}>
+              <text
+                data-u={l.u}
+                className={`cluster-label${hits ? " dim" : off}`}
+                x={tx}
+                y={l.y}
+                textAnchor="middle"
+                fill={colorOf(u.color)}
+                style={{ fontSize: FONT, strokeWidth: 5 }}
+              >
+                <title>{focus === null ? "Go into this group" : "Zoom to these"}</title>
+                {l.lines.map((line, n) => (
+                  <tspan key={n} x={tx} dy={n ? FONT * 1.2 : 0}>
+                    {line}
+                  </tspan>
+                ))}
+              </text>
+              {pill && (
+                <g data-split={l.u} className={`cluster-pill${busy ? " busy" : ""}${hits ? " dim" : off}`} role="button" aria-label={`Split ${u.name}`}>
+                  <title>{busy ? "Splitting…" : "Have the model divide this group into the kinds among its things"}</title>
+                  <rect x={l.x + l.w / 2 - PILL_W} y={l.y - FONT + 1} width={PILL_W} height={FONT + 3} rx={(FONT + 3) / 2} />
+                  <text x={l.x + l.w / 2 - PILL_W / 2} y={l.y - 1.5} textAnchor="middle">
+                    {busy ? "…" : "Split"}
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })}
         {[...laid.at.entries()].map(([i, p]) =>
           showName(i) ? (
             <text key={`n${i}`} className="cluster-name" x={p.x} y={p.y + (R + 15) / k} textAnchor="middle" style={{ fontSize: 14 / k, strokeWidth: 5 / k }}>
@@ -459,6 +570,17 @@ export function ClusterView({
                   u.name
                 )}{" "}
                 <span className="muted small">{hits ? `${shown.length} of ${u.ids.length}` : u.ids.length}</span>
+                {focus === null && u.pill && (
+                  <button type="button" className="link small cluster-split" disabled={splittingOf(u.color)} onClick={() => askSplit(u.color)} title="Have the model divide this group into the kinds among its things">
+                    {splittingOf(u.color) ? (
+                      <>
+                        <span className="spinner" /> Splitting…
+                      </>
+                    ) : (
+                      "Split"
+                    )}
+                  </button>
+                )}
               </h4>
               {u.note && <p className="small muted">{u.note}</p>}
               <ul>
