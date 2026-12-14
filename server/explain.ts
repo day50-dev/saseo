@@ -4,6 +4,7 @@ import { profileNotes, readerOf } from "./profile.ts";
 import { hasMathFault, mathPass } from "./mathpass.ts";
 import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
+import { makeCluster } from "./cluster.ts";
 import { makeGallery } from "./gallery.ts";
 import { besideFree, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
@@ -1803,12 +1804,13 @@ const INTENT_CRITERIA: Record<Intent, string> = {
   graph: "A request for a network of nodes and edges: a graph in graph theory, a tree, a map of how things connect.",
   map: "A request for a geographic map: where places are, a route, countries or regions.",
   set: "A request for a collection to look through: the top, main or notable people, groups, works or things of something, as a list.",
+  cluster: "A request to classify, group, sort or cluster many things (the projects in a thread, the items in a list, the papers in a field) into the kinds they fall into.",
 };
 const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTENT_CRITERIA;
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for pages others have made: to read (articles, notes, chapters) or to use (interactive examples,
   demos, visualizations people have built).
@@ -1826,6 +1828,9 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | 
 - "set": they ask for a collection to look through: the top, main, best-known or notable people, bands, works, books,
   places or things of a subject ("who were the big names", "list the key albums", "show me some of them").
   ("graph y = x^2" is a plot; "draw K4" or "how are these ideas connected" is a graph; a picture or sketch is a diagram.)
+- "cluster": they ask to classify, group, sort, categorize or cluster many things into kinds: the projects in a thread, the
+  items in a list, the papers in a field ("classify these projects", "group the comments by what they want"). A list of
+  the famous ones is "set"; sorting the ones in front of them is "cluster".
 - "note": they ask you to note, jot down or remember something for later ("note that…", "remind me to check this",
   "remember: the 1 is the unit"). "request" is then the note itself, as it should read (their point, in their words).
 - "concepts": they ask for cards on several of the concepts, ideas, methods or terms in this, each on its own card ("open
@@ -1993,6 +1998,7 @@ function expectedHeight(c: CardItem): number {
   if (c.objectKind === "links") return 900;
   if (c.objectKind === "table" || c.objectKind === "plot" || c.objectKind === "graph" || c.objectKind === "map") return 800;
   if (c.objectKind === "playground") return 1000;
+  if (c.objectKind === "cluster") return 1300;
   return 1000;
 }
 
@@ -2231,6 +2237,12 @@ export function makeObject(store: CanvasStore, cardId: string) {
       await store.update(cardId, { stage: "writing" });
       const set = await makeSet(request, about.text.slice(0, 1500));
       await store.update(cardId, { stage: "done", subject: set.title, object: { type: "set", ...set } });
+    } else if (card.objectKind === "cluster") {
+      // The whole of what it came from, read in pieces: a long thread's every project, not its start.
+      const source = from?.kind === "card" ? from : undefined;
+      const material = source?.pageText && !pdfReading(source) ? `"${about.name}" reads:\n${source.pageText}` : about.text;
+      const chart = await makeCluster(request, material, (stage) => void store.update(cardId, { stage }));
+      await store.update(cardId, { stage: "done", subject: chart.title, object: { type: "cluster", ...chart } });
     } else if (card.objectKind === "gallery") {
       const g = await makeGallery(request, about.text, search, (stage) => void store.update(cardId, { stage }));
       await store.update(cardId, { stage: "done", subject: g.title, object: { type: "gallery", ...g } });
@@ -2356,6 +2368,7 @@ const MADE: Record<ObjectKind, string> = {
   playground: "Making a playground",
   graph: "Drawing the graph",
   map: "Making a map",
+  cluster: "Clustering them",
 };
 
 const REDOING: Record<ObjectKind, string> = {
@@ -2371,10 +2384,11 @@ const REDOING: Record<ObjectKind, string> = {
   playground: "Making the playground again",
   graph: "Drawing the graph again",
   map: "Making the map again",
+  cluster: "Clustering them again",
 };
 
 const REFINE = `A card on a reader's study canvas holds something found or made for them: videos, reading, research
-papers, pictures, a diagram, a notebook, a table of data, a plot, a playground, a graph or a map. They wrote a message on that card.
+papers, pictures, a diagram, a notebook, a table of data, a plot, a playground, a graph, a map or a cluster chart. They wrote a message on that card.
 Decide whether the message asks to change what the card holds: different, better, more academic, shorter, newer,
 in another language, from other sources, drawn differently, on another scale or range, with something added or taken out, and so on.
 A complaint that what's there misses what they wanted ("these aren't about X", "that wasn't any good", "these are all
@@ -2595,7 +2609,7 @@ async function addObject(store: CanvasStore, from: CardItem | undefined, kind: O
     x: at.x,
     y: at.y,
     // A set is a grid of tiles, three across: it needs the room.
-    w: kind === "set" || kind === "gallery" ? SOURCE_WIDTH : CARD_WIDTH,
+    w: kind === "set" || kind === "gallery" || kind === "cluster" ? SOURCE_WIDTH : CARD_WIDTH,
     stage: "reading",
     subject: request,
   };

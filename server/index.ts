@@ -1649,7 +1649,7 @@ app.post("/api/canvases/:cid/tutorials", async (c) => {
 });
 
 /** A PDF, opened, put on the canvas: the document, and beside it the PDF read whole, like a linked page. */
-async function placePdf(store: CanvasStore, opened: Awaited<ReturnType<typeof openPdf>>, url: string, at: { x: number; y: number }): Promise<{ image: ImageItem; card: CardItem }> {
+async function placePdf(store: CanvasStore, opened: Awaited<ReturnType<typeof openPdf>>, url: string, at: { x: number; y: number }, ask?: string): Promise<{ image: ImageItem; card: CardItem }> {
   const w = DOC_WIDTH;
   const image: ImageItem = {
     kind: "image",
@@ -1679,7 +1679,7 @@ async function placePdf(store: CanvasStore, opened: Awaited<ReturnType<typeof op
     subject: opened.title,
   };
   await store.add(reading);
-  void readSource(store, reading.id);
+  void readSource(store, reading.id).then(() => askOnceRead(store, reading.id, ask));
   return { image, card: reading };
 }
 
@@ -1687,7 +1687,22 @@ async function placePdf(store: CanvasStore, opened: Awaited<ReturnType<typeof op
  * Starts something new on the canvas from what was typed or pasted: a YouTube link (the video), a
  * PDF (its pages), any other link (the page, read), or a statement or question (explained).
  */
-async function addSource(store: CanvasStore, input: string, at: { x: number; y: number }): Promise<{ card?: CardItem; answer?: CardItem; image?: ImageItem; images?: ImageItem[]; total?: number }> {
+async function addSource(store: CanvasStore, input: string, at: { x: number; y: number }, ask?: string): Promise<{ card?: CardItem; answer?: CardItem; image?: ImageItem; images?: ImageItem[]; total?: number }> {
+  // A link with words around it ("classify these projects <link>", "explain <link> to a nurse"): the link is
+  // what to read, and the words are what to do with it (AXIOMS 25). It's put on the canvas and read, then the
+  // words are asked on it, as if typed in its conversation.
+  const inside = looksLikeLink(input) ? null : /https?:\/\/\S+/i.exec(input)?.[0].replace(/[)\].,;:!?'"]+$/, "");
+  if (inside && !ask) {
+    const placed = await addSource(store, inside, at, input.trim());
+    // A video has no reading to ask on: the words are explained beside it, as a statement.
+    if (!placed.card) {
+      const beside = { x: at.x + VIDEO_WIDTH + 64, y: at.y };
+      const more = await addSource(store, input.trim(), beside, "-");
+      return { ...placed, card: more.card, answer: more.answer };
+    }
+    return placed;
+  }
+  if (ask === "-") ask = undefined;
   // A YouTube link is a lecture to watch here, stopping where it loses you.
   const yt = youtubeId(input);
   if (yt) {
@@ -1719,20 +1734,20 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
   const pdf = pdfLink(input) ?? (looksLikeLink(input) && (await servesPdf(input)) ? { url: input } : null);
   if (pdf) {
     const opened = await openPdf(pdf);
-    return placePdf(store, opened, pdf.arxiv ? `https://arxiv.org/pdf/${pdf.arxiv}` : pdf.url, at);
+    return placePdf(store, opened, pdf.arxiv ? `https://arxiv.org/pdf/${pdf.arxiv}` : pdf.url, at, ask);
   }
   // A Google Doc is read through Saseo's own Google account, and followed as others edit it.
   const gid = gdocId(input);
   if (gid) {
     const card: CardItem = { kind: "card", id: newId(), parentId: "", origin: { kind: "page", url: input.trim(), title: "Google Doc", site: "Google Doc" }, gdoc: { id: gid, url: input.trim() }, ...at, w: SOURCE_WIDTH, stage: "reading", subject: "Google Doc" };
     await store.add(card);
-    void readSource(store, card.id);
+    void readSource(store, card.id).then(() => askOnceRead(store, card.id, ask));
     return { card };
   }
   if (looksLikeLink(input)) {
     const card: CardItem = { kind: "card", id: newId(), parentId: "", origin: { kind: "page", url: input, title: input }, ...at, w: SOURCE_WIDTH, stage: "reading", subject: input };
     await store.add(card);
-    void readSource(store, card.id);
+    void readSource(store, card.id).then(() => askOnceRead(store, card.id, ask));
     return { card };
   }
   // A statement is what you want to understand, so it is explained right away, beside it.
@@ -1743,6 +1758,20 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
   await store.add(answer);
   void startStatement(store, answer.id, input);
   return { card: note, answer };
+}
+
+/**
+ * What was typed around a link, asked on the link's reading once it's read: in its conversation, as if typed
+ * there. Not read, it says so there, with what was asked, so nothing goes silent.
+ */
+async function askOnceRead(store: CanvasStore, cardId: string, ask: string | undefined) {
+  if (!ask) return;
+  const card = await store.findItem(cardId);
+  if (card?.kind !== "card") return;
+  const at = new Date().toISOString();
+  await store.record({ type: "chat", id: cardId, message: { role: "user", text: ask, at } });
+  if (card.stage === "done") return void answerChat(store, cardId);
+  await store.record({ type: "chat", id: cardId, message: { role: "assistant", text: "I couldn't read the link, so I couldn't do this yet. Once it's read (Retry on the card), ask again here.", at } });
 }
 
 /** Fetches a copy of a video to play here, recording progress on its item so the canvas can show it. */

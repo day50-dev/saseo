@@ -1272,6 +1272,19 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .figure-svg { display: block; width: 100%; height: auto; user-select: none; touch-action: none; }
 .figure-svg text { font-family: inherit; fill: var(--text); }
 .fig-grid { stroke: var(--line); stroke-width: 0.6; }
+/* A cluster chart: points colored by group, each group named where its points gather, the groups listed below. */
+.cluster-svg { width: 100%; height: auto; display: block; }
+.cluster-dot { cursor: pointer; transition: opacity 120ms; }
+.cluster-dot.dim, .cluster-label.dim, .cluster-groups li.dim { opacity: 0.18; }
+.cluster-label { font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; pointer-events: none; transition: opacity 120ms; }
+.cluster-name { font-size: 15px; fill: var(--text); paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
+.cluster-thing { margin: 8px 0 4px; line-height: 1.45; }
+.cluster-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid; box-sizing: border-box; margin-right: 6px; vertical-align: -1px; }
+.cluster-groups { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 20px; }
+.cluster-groups li { transition: opacity 120ms; }
+.cluster-group-head { margin-bottom: 2px; }
+.cluster-members { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
+.cluster-members .link.on { color: var(--accent); font-weight: 600; }
 .fig-frame { fill: none; stroke: var(--line); }
 .fig-axis { stroke: var(--muted); stroke-width: 1.1; }
 .fig-cursor { stroke: var(--muted); stroke-dasharray: 3 3; }

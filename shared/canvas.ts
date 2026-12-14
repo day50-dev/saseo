@@ -486,7 +486,22 @@ export type CardObject =
   | ({ type: "graph" } & NodeGraph)
   | ({ type: "map" } & PlaceMap)
   | ({ type: "playground" } & Playground)
+  | ({ type: "cluster" } & ClusterChart)
   | CanvasLink;
+
+/**
+ * A cluster chart: many things sorted into the kinds they fall into (AXIOMS 14d: a chart, not the shape
+ * language). Each thing is a point at (x, y) in [0, 1], placed by its meaning (or, without embeddings, by its
+ * group alone), colored by its group.
+ */
+export interface ClusterChart {
+  title: string;
+  caption?: string;
+  /** "meaning": near on the chart is near in meaning; "group": only the clumps mean anything. */
+  placed: "meaning" | "group";
+  groups: { name: string; note: string }[];
+  items: { name: string; what: string; url?: string; group: number; x: number; y: number }[];
+}
 
 /**
  * Another of the reader's canvases, put on this one to connect to it. What it held when it was put

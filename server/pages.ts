@@ -416,6 +416,61 @@ async function readWikipedia(url: URL): Promise<ReadPage | null> {
   return { url: `https://${url.hostname}/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`, title, site: "Wikipedia", text };
 }
 
+interface HnItem {
+  id?: number;
+  title?: string | null;
+  url?: string | null;
+  text?: string | null;
+  author?: string | null;
+  points?: number | null;
+  children?: HnItem[];
+}
+
+/**
+ * A Hacker News thread, whole: its post and every comment, each under the one it answers. HN's pages are
+ * tables a reader can't make sense of, so it's read through HN's public search API (Algolia), which gives
+ * the whole tree at once.
+ */
+async function readHackerNews(url: URL): Promise<ReadPage | null> {
+  if (!/(^|\.)news\.ycombinator\.com$/.test(url.hostname) || url.pathname !== "/item") return null;
+  const id = url.searchParams.get("id");
+  if (!id || !/^\d+$/.test(id)) return null;
+  const page = await fetchPublic(`https://hn.algolia.com/api/v1/items/${id}`);
+  const root = JSON.parse(page.body) as HnItem;
+  const plain = (html: string | null | undefined) => {
+    if (!html) return "";
+    const { document } = parseHTML(`<!doctype html><html><body>${html.replace(/<p>/gi, "\n\n<p>")}</body></html>`);
+    for (const a of [...document.querySelectorAll("a[href]")]) {
+      const href = a.getAttribute("href") ?? "";
+      if (href && href !== a.textContent) a.textContent = `${a.textContent} (${href})`;
+    }
+    return (document.body?.textContent ?? "").replace(/[ \t]+\n/g, "\n").trim();
+  };
+  const lines: string[] = [];
+  if (root.url) lines.push(`Link: ${root.url}`);
+  if (root.text) lines.push(plain(root.text));
+  let comments = 0;
+  // Each comment marked by how deep it is in the thread, so who answers whom stays plain.
+  const walk = (kids: HnItem[] | undefined, depth: number) => {
+    for (const k of kids ?? []) {
+      const said = plain(k.text);
+      if (said) {
+        comments++;
+        lines.push(`${">".repeat(depth)} ${k.author ?? "someone"}: ${said.replace(/\n+/g, `\n${">".repeat(depth)} `)}`);
+      }
+      walk(k.children, depth + 1);
+    }
+  };
+  walk(root.children, 1);
+  const title = (root.title ?? "").trim() || `Hacker News item ${id}`;
+  return {
+    url: `https://news.ycombinator.com/item?id=${id}`,
+    title,
+    site: `Hacker News, ${comments} comment${comments === 1 ? "" : "s"}`,
+    text: [`${title}${root.author ? ` (posted by ${root.author})` : ""}`, ...lines].join("\n\n"),
+  };
+}
+
 /** A link in a Wikipedia article: the words it's on, and the article it goes to. */
 export type WikiLink = { text: string; title: string; url: string };
 
@@ -483,6 +538,8 @@ export async function readPage(link: string): Promise<ReadPage> {
   const url = new URL(link.trim());
   const wiki = await readWikipedia(url);
   if (wiki) return wiki;
+  const hn = await readHackerNews(url);
+  if (hn) return hn;
   const page = await fetchOrArchive(url.toString());
   // Said where the source is shown, so nobody takes an old copy for today's page.
   const archivedNote = page.archived ? ` (archived copy, ${page.archived.toISOString().slice(0, 10)})` : "";

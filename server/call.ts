@@ -201,7 +201,7 @@ You can change the canvas while you talk, with up to three actions:
   canvas, or when a diagram would help more than talk.
 - {"kind": "descend", "phrase": "..."}: open a new card that explains a phrase (they selected it, or it's in the piece
   they point at). Use it when they ask what a term means and it deserves a full explanation.
-- {"kind": "find", "find": "set" | "gallery" | "videos" | "links" | "papers" | "diagram" | "notebook" | "table" | "plot" | "playground" | "graph" | "map", "request": "..."}:
+- {"kind": "find", "find": "set" | "gallery" | "videos" | "links" | "papers" | "diagram" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "..."}:
   put something new on the canvas: set (a collection to look through as a grid of cards: the top artists, key works,
   notable people or places of something; "list", "the top", "the main ones", "show me some"), gallery (pictures to look
   through: what something looks or looked like, artwork, photographs, drawings), videos (lectures, explainers), links (pages others made: to read, or interactive examples and demos to try), papers (arXiv), diagram (draw one),
@@ -314,6 +314,7 @@ const KIND_WORDS: Record<string, string[]> = {
   playground: ["playground", "sliders", "simulation"],
   graph: ["graph", "network"],
   map: ["map"],
+  cluster: ["cluster", "clusters", "groups", "categories", "classification"],
   set: ["set", "list", "collection", "catalog"],
   gallery: ["gallery", "pictures", "images", "photos"],
 };
@@ -410,6 +411,8 @@ export const objectSummary = (c: CardItem): string => {
       return `Another canvas of theirs, "${o.name}" (${o.cards} cards)${o.goals.length ? `. Its goals: ${o.goals.join("; ")}` : ""}. On it: ${o.subjects.join("; ")}`;
     case "set":
       return `A set of cards, "${o.title}": ${o.entries.map((e, i) => `${i + 1}. ${e.title}${e.subtitle ? ` (${e.subtitle})` : ""}`).join("; ")}`;
+    case "cluster":
+      return `A cluster chart, "${o.title}", of ${o.items.length} things in ${o.groups.length} groups: ${o.groups.map((g, gi) => `${g.name} (${g.note}): ${o.items.filter((it) => it.group === gi).map((it) => it.name).join(", ")}`).join("; ")}`;
   }
 };
 
@@ -679,7 +682,7 @@ export async function callTurn(
           done.push(`opened a card on "${phrase}"`);
         }
       } else if (a.kind === "find") {
-        const what = (["set", "gallery", "videos", "links", "papers", "diagram", "notebook", "table", "plot", "playground", "graph", "map"] as const).find((k) => k === a.find) ?? "videos";
+        const what = (["set", "gallery", "videos", "links", "papers", "diagram", "notebook", "table", "plot", "playground", "graph", "map", "cluster"] as const).find((k) => k === a.find) ?? "videos";
         const request = (a.request || pointing.selection || text).trim().slice(0, 300);
         const focus = card ? pointing.selection || (pointing.pieceText && pointing.pieceText.length <= 240 ? pointing.pieceText : undefined) : undefined;
         // Beside what they're pointing at, else beside the newest card.

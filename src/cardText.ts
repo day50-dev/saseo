@@ -48,6 +48,8 @@ export function cardMarkdown(card: CardItem, labels?: Partial<Record<keyof typeo
     else if (o.type === "videos") out.push(...o.videos.map((v) => `- [${v.title}](${v.url})`));
     else if (o.type === "set") out.push(...o.entries.map((e) => `- **${e.title}**${e.subtitle ? `, ${e.subtitle}` : ""}${e.note ? `: ${e.note}` : ""}${e.url ? ` (${e.url})` : ""}`));
     else if (o.type === "gallery") out.push(...o.images.map((g) => `- ${g.caption}${g.when ? ` (${g.when})` : ""}: ${g.page}`));
+    else if (o.type === "cluster")
+      out.push(...o.groups.flatMap((g, gi) => [`### ${g.name}`, ...(g.note ? [g.note] : []), ...o.items.filter((it) => it.group === gi).map((it) => `- **${it.name}**: ${it.what}${it.url ? ` (${it.url})` : ""}`), ""]));
     else if (o.type === "table") out.push(`| ${o.columns.join(" | ")} |`, `| ${o.columns.map(() => "---").join(" | ")} |`, ...o.rows.map((r) => `| ${r.join(" | ")} |`));
     out.push("");
   }

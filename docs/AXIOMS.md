@@ -178,6 +178,15 @@ user settles something new of this weight, add it here, in their terms, with the
     that's done through zoom levels; labeled onion diagrams don't really say anything. It's just a confusing
     stack of circles." What holds other things is what shows zoomed out; zooming in, it gives way to what it
     holds, as a state's name gives way to its cities. No nested outlines drawn round things. (2026-12-13)
+14d. **Clustering a large population is a chart, not the shape language.** There is no idiomatic meaning for
+    circles that can be lexically structured, so they aren't letters, and grouping doesn't help understanding
+    except with large population sizes. Sorting many things into clusters is "a classic visualization task", like
+    charting on an x/y plane: "it's another chart kind, that's it ... a matplotlib, gnuplot problem." Its marks
+    (points, clumps) are data, and 9e and 14c don't govern them. (2026-12-13)
+    Why circles aren't letters: "the only time we call ideas circular are to criticize them as invalid and
+    logically problematic ... you generally never say 'instead of a box this should be a circle' because we don't
+    really say concepts are round, or ball, or sphere, or circular like (except the one exception when we are
+    effectively politely calling something bullshit)." (2026-12-13)
 
 ## References the user has already given
 
@@ -232,3 +241,6 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
 24. **There may be more than one interface.** "Maybe engaging with the material dictates different flows."
     How someone is engaging with it, not just the device, can call for a different interface over the same
     material. (2026-12-12)
+25. **Links are read, whatever is around them.** "The model should be able to read links, of course." A link
+    inside a request is material to read, and the rest of the words are how to read it: "I need to understand
+    [link] with respect to some lens ... that's totally valid." (2026-12-13)
