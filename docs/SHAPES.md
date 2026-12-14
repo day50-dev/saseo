@@ -353,6 +353,10 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   should (Japanese kanji 10 to 6 for the Mandarin reader, recursion 6 to 0 for the engineer, Kant 6 to 3 for the
   humanities reader), and it found carry-over that hadn't been planned (the nurse and the Calvin cycle). Costs to
   compare are judged in one call.
+- **Cost has four levels (the user, 2026-12-13, decided):** seconds, minutes, hours, days. "Days == years arguably in
+  that you aren't going to get a deep understanding the next hour by clicking around Saseo." Past a day it's one
+  answer: not in this sitting. Each level is a different thing to do: seconds, a word in place; minutes, a card;
+  hours, a route through a few; days, its shape, and where to study it (AXIOMS 13b).
 - **Abstract, not skeuomorphic (the user, 2026-12-13):** too literal destroys universality and flexibility; the
   slump and the bulges risk it. A heavy box isn't distorted, it's hard to move or lift: perhaps a thicker bottom
   border, more foundation. Maps went the same way, from little pictured hills to hachures and contour lines.
