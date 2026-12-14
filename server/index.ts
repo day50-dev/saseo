@@ -1,4 +1,5 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
+import { splitGroup } from "./cluster.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -1348,6 +1349,29 @@ function answerChat(store: CanvasStore, cardId: string): boolean {
   });
   return true;
 }
+
+// A cluster chart's group split into the kinds among its things, at the reader's ask; kept on the chart.
+app.post("/api/canvases/:cid/cards/:id/cluster/split", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card" || card.object?.type !== "cluster") return c.json({ error: "not a cluster chart" }, 404);
+  const { group } = (await c.req.json().catch(() => ({}))) as { group?: number };
+  const g = Number(group);
+  if (!Number.isInteger(g) || !card.object.groups[g]) return c.json({ error: "no such group" }, 400);
+  if (card.object.splits?.[g]) return c.json({ ok: true, already: true });
+  await store.update(card.id, { object: { ...card.object, splitting: g } });
+  try {
+    const split = await splitGroup(card.object, g);
+    const now = await store.findItem(card.id);
+    if (now?.kind === "card" && now.object?.type === "cluster") await store.update(card.id, { object: { ...now.object, splitting: undefined, splits: { ...(now.object.splits ?? {}), [g]: split } } });
+    return c.json({ ok: true });
+  } catch (err) {
+    const now = await store.findItem(card.id);
+    if (now?.kind === "card" && now.object?.type === "cluster") await store.update(card.id, { object: { ...now.object, splitting: undefined } });
+    return c.json({ error: (err as Error).message }, 502);
+  }
+});
 
 // Retry: the librarian's reply to your latest message is taken out (kept in the card's history) and
 // it answers again. Edit: your message, and everything after it, is taken out the same way, and the

@@ -2913,6 +2913,23 @@ describe("F-FIG: figures on the canvas", () => {
     assert.match(await thing.innerText(), /Tidepool 7/);
     assert.equal(await thing.locator("button", { hasText: "Explain" }).count(), 1);
     assert.equal(await thing.locator('a[href="https://example.org/t7"]').count(), 1);
+    // Each name sits just above its own clump.
+    const above = await svg.evaluate((s) =>
+      [...s.querySelectorAll<SVGTextElement>(".cluster-label")].every((t) => {
+        const b = t.getBBox();
+        const cx = b.x + b.width / 2;
+        const below = [...s.querySelectorAll(".cluster-dot")].map((c) => ({ x: Number(c.getAttribute("cx")), y: Number(c.getAttribute("cy")) })).filter((d) => d.y > b.y + b.height && d.y < b.y + b.height + 60);
+        return below.some((d) => Math.abs(d.x - cx) < 30);
+      }),
+    );
+    assert.ok(above, "every name has its clump just below it");
+    // A group's name goes into it: only its things, with Split; back to all of them.
+    await fig.locator(".cluster-open", { hasText: "Tools for building things" }).click();
+    await fig.locator(".cluster-trail").waitFor();
+    assert.equal(await svg.locator(".cluster-dot").count(), 10);
+    assert.equal(await fig.locator(".cluster-trail button", { hasText: "Split" }).count(), 1);
+    await fig.locator(".cluster-trail button", { hasText: "All groups" }).click();
+    assert.equal(await svg.locator(".cluster-dot").count(), 30);
     await p.context().close();
   });
 

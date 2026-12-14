@@ -1281,6 +1281,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .fig-grid { stroke: var(--line); stroke-width: 0.6; }
 /* A cluster chart: points colored by group, each group named beside its clump, zoomed and panned in place; the
    groups listed below, one thing a line. */
+.cluster-trail { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.cluster-trail strong { font-size: 16px; }
+.cluster-open { font: inherit; font-weight: 700; color: inherit; padding: 0; text-align: left; }
+.cluster-open:hover { color: var(--accent); }
 .cluster-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .cluster-find { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .cluster-find input { flex: 0 1 260px; min-width: 80px; padding: 4px 10px; font-size: 14px; }

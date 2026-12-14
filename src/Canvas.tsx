@@ -4132,6 +4132,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               references={c.origin?.kind === "page" && c.origin.doc ? docRefs[c.origin.doc] : undefined}
               onDocPage={c.origin?.kind === "page" && c.origin.doc ? (page) => (turnTo((c.origin as { doc: string }).doc, page), follow((c.origin as { doc: string }).doc)) : undefined}
               onRepairPicture={role === "viewer" ? undefined : (view, error, knobs) => api.repairPicture(c.id, view, error, knobs).then((r) => !r.already, () => false)}
+              onSplitCluster={role === "viewer" ? undefined : (group) => api.splitCluster(c.id, group).then(() => {}, (e) => setError(`Couldn't split that group: ${e instanceof Error ? e.message : e}`))}
               onAddPaper={(paper) => startFrom(paperLink(paper), besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onAddLink={(url) => startFrom(url, besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onPlayVideo={(videoId, url) => playOnCanvas(c, videoId, url)}

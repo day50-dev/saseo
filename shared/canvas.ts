@@ -501,6 +501,13 @@ export interface ClusterChart {
   placed: "meaning" | "group";
   groups: { name: string; note: string }[];
   items: { name: string; what: string; url?: string; group: number; x: number; y: number }[];
+  /**
+   * Groups split further at the reader's ask, by group number: the kinds the model divided it into (often with
+   * "Everything else"), and for each of the group's things, in their order in `items`, which of those it's in.
+   */
+  splits?: Record<string, { groups: { name: string; note: string }[]; of: number[] }>;
+  /** A group being split right now. */
+  splitting?: number;
 }
 
 /**

@@ -152,6 +152,42 @@ export async function makeCluster(request: string, material: string, onStage?: (
   };
 }
 
+const SPLIT = `A reader is looking at a cluster chart, at one of its groups, and wants it split up: it has too many things
+to take in at once. You get what the chart is of, the group, and its things. Divide them into the few kinds that matter
+most among these: between 2 and 6, each named in a few plain words by what puts its members together, with one sentence on
+what they share. When a few kinds take most of them and the rest don't share one, the rest go together in a last group
+named "Everything else" (language apps mostly for Japanese, English or French: those three, and everything else).
+Only the groups: the things are put in them afterwards.
+Return JSON only: {"groups": [{"name": "...", "note": "..."}]}`;
+
+/** One group of a chart split into the kinds that matter among its things, each thing put in one. */
+export async function splitGroup(chart: ClusterChart, group: number): Promise<{ groups: ClusterChart["groups"]; of: number[] }> {
+  const config = await loadConfig();
+  const g = chart.groups[group];
+  if (!g) throw new Error("No such group.");
+  const items = chart.items.filter((it) => it.group === group);
+  if (items.length < 4) throw new Error("Too few in this group to split.");
+  const r = await chatJson<{ groups?: unknown }>(config.llm, [
+    { role: "system", content: SPLIT },
+    { role: "user", content: `The chart: ${chart.title}${chart.caption ? ` (${chart.caption})` : ""}\n\nThe group: ${g.name}: ${g.note}\n\nIts things:\n${items.map((it) => `- ${it.name}: ${it.what}`).join("\n")}` },
+  ]);
+  const groups: ClusterChart["groups"] = [];
+  for (const raw of Array.isArray(r.groups) ? r.groups : []) {
+    const o = (raw ?? {}) as Record<string, unknown>;
+    const name = str(o.name);
+    if (name && !groups.some((x) => x.name === name)) groups.push({ name, note: str(o.note) });
+  }
+  if (groups.length < 2) throw new Error("The model didn't find kinds to split it into.");
+  const of = await assign(items, groups, `${chart.title}: ${g.name}`);
+  // Anything not placed goes with the rest.
+  if (of.some((x) => x < 0)) {
+    let rest = groups.findIndex((x) => /^everything else$/i.test(x.name));
+    if (rest < 0) rest = groups.push({ name: "Everything else", note: "The rest, which don't share a kind." }) - 1;
+    for (let i = 0; i < of.length; i++) if (of[i] < 0) of[i] = rest;
+  }
+  return { groups, of };
+}
+
 /**
  * Each thing put in a group: by the decision model, one small choice each, many at once, where there is one;
  * otherwise by the model, a few dozen things a question.

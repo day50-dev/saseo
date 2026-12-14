@@ -207,6 +207,8 @@ export function Card(props: {
   references?: Record<number, string>;
   /** A playground's picture failed in this browser. */
   onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => Promise<boolean>;
+  /** Splits a group of a cluster chart into the kinds among its things. */
+  onSplitCluster?: (group: number) => Promise<void>;
   /** Opens this card's notebook in the panel beside the canvas. */
   onOpenNotebook: () => void;
   /** Pointer down on the header: start moving this card and the cards below it. */
@@ -633,7 +635,7 @@ export function Card(props: {
       {card.objectKind === "notebook" ? (
         <NotebookCard card={card} onOpen={props.onOpenNotebook} />
       ) : (
-        card.object && <ObjectView card={card} onRepairPicture={props.onRepairPicture} onAddPaper={props.onAddPaper} onExplain={props.onDescend} onAddLink={props.onAddLink} onPlayVideo={props.onPlayVideo} onPlaceImage={props.onPlaceImage} />
+        card.object && <ObjectView card={card} onSplitCluster={props.onSplitCluster} onRepairPicture={props.onRepairPicture} onAddPaper={props.onAddPaper} onExplain={props.onDescend} onAddLink={props.onAddLink} onPlayVideo={props.onPlayVideo} onPlaceImage={props.onPlaceImage} />
       )}
       {/* After a redo that failed, too: what it held is one click away. */}
       {card.replaced && (card.stage === "done" || card.stage === "failed") && (
@@ -1185,6 +1187,7 @@ function CanvasLinkView({ link }: { link: CanvasLink }) {
 function ObjectView({
   card,
   onRepairPicture,
+  onSplitCluster,
   onAddPaper,
   onExplain,
   onAddLink,
@@ -1193,6 +1196,8 @@ function ObjectView({
 }: {
   card: CardItem;
   onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => Promise<boolean>;
+  /** Splits a group of a cluster chart into the kinds among its things. */
+  onSplitCluster?: (group: number) => Promise<void>;
   onPlayVideo?: (videoId: string, url: string) => void;
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   onAddPaper: (paper: Paper) => Promise<void>;
@@ -1207,7 +1212,7 @@ function ObjectView({
   if (o.type === "plot") return <PlotView title={o.title} caption={o.caption} plot={o.plot} />;
   if (o.type === "playground") return <PlaygroundView p={o} onRepair={onRepairPicture} />;
   if (o.type === "graph") return <GraphView graph={o} />;
-  if (o.type === "cluster") return <ClusterView chart={o} onExplain={onExplain} />;
+  if (o.type === "cluster") return <ClusterView chart={o} onExplain={onExplain} onSplit={onSplitCluster} />;
   if (o.type === "map")
     return (
       <Suspense fallback={<p className="muted small">Loading the map…</p>}>
