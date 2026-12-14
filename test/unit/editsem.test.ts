@@ -14,6 +14,14 @@ test("rewrites a piece by its key", () => {
   assert.equal(editSem(sem, "name", "NM").name, "NM");
 });
 
+test("a part's name, meaning and note are each rewritten on their own", () => {
+  assert.deepEqual(editSem(sem, "part-0.meaning", "M").parts[0], { symbol: "x", meaning: "M", note: "n" });
+  assert.deepEqual(editSem(sem, "part-0.symbol", "y").parts[0], { symbol: "y", meaning: "m", note: "n" });
+  assert.deepEqual(editSem(sem, "part-0.note", null).parts[0], { symbol: "x", meaning: "m", note: "" });
+  assert.deepEqual(editSem(sem, "part-0.meaning", null).parts[0], { symbol: "x", meaning: "m", note: "n" }, "a part keeps its meaning");
+  assert.deepEqual(editSem(sem, "part-0", null).parts, [], "the part as a whole comes out");
+});
+
 test("takes a piece out, and leaves the original alone", () => {
   assert.deepEqual(editSem(sem, "here-0", null).here, []);
   assert.deepEqual(editSem(sem, "what-1", null).what.details, ["d1"]);

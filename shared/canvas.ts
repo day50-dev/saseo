@@ -240,7 +240,8 @@ export function semPieces(sem: Sem): [string, string][] {
 
 /**
  * One piece of an explanation (a key from semPieces, or "name") rewritten, or taken out with null.
- * A part's text replaces its gloss. Returns a new Sem; an unknown key changes nothing.
+ * A part's own fields go by "part-0.symbol", "part-0.meaning", "part-0.note"; "part-0" alone takes the whole
+ * part out (or, given text, replaces its note). Returns a new Sem; an unknown key changes nothing.
  */
 export function editSem(sem: Sem, key: string, text: string | null): Sem {
   const out: Sem = structuredClone(sem);
@@ -251,7 +252,11 @@ export function editSem(sem: Sem, key: string, text: string | null): Sem {
   else if ((m = /^s(\d+)-(\d+)$/.exec(key)) && out.sections?.[+m[1]]?.items[+m[2]] !== undefined) at(out.sections[+m[1]].items, +m[2]);
   else if ((m = /^why-(\d+)$/.exec(key)) && out.why[+m[1]] !== undefined) at(out.why, +m[1]);
   else if ((m = /^here-(\d+)$/.exec(key)) && out.here[+m[1]] !== undefined) at(out.here, +m[1]);
-  else if ((m = /^part-(\d+)$/.exec(key)) && out.parts[+m[1]]) {
+  else if ((m = /^part-(\d+)\.(symbol|meaning|note)$/.exec(key)) && out.parts[+m[1]]) {
+    const field = m[2] as "symbol" | "meaning" | "note";
+    // A part keeps its name and meaning; only its note can go.
+    if (text !== null || field === "note") out.parts[+m[1]][field] = text ?? "";
+  } else if ((m = /^part-(\d+)$/.exec(key)) && out.parts[+m[1]]) {
     if (text === null) out.parts.splice(+m[1], 1);
     else out.parts[+m[1]].note = text;
   } else if ((m = /^what-(\d+)$/.exec(key))) {

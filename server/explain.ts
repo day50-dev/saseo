@@ -1914,10 +1914,39 @@ async function editCard(store: CanvasStore, card: CardItem, request: string, sai
   for (const [w, n] of Object.entries(ORDINALS)) if (new RegExp(`\\b${w}\\b`).test(words)) named.add(n < 0 ? last : n);
   const checks = new Map<number, Awaited<ReturnType<typeof loads>>>();
   await Promise.all(sources.filter((x) => named.has(x.n) && !x.broken).map(async (x) => checks.set(x.n, await loads(x.url))));
-  const pieces = card.sem ? [...semPieces(card.sem), ...(card.sem.name ? [["name", card.sem.name] as [string, string]] : [])] : [];
+  // The pieces under the headings the reader sees on the card, so "its parts" or "the name" means what it means
+  // to them. A part is offered as its own fields (its name, its meaning, its note), each rewritten on its own:
+  // given as one line, a rewrite of it could only ever reach its note.
+  const pieces: [string, string][] = card.sem
+    ? [
+        ...semPieces(card.sem).flatMap(([k, t]): [string, string][] => {
+          const p = /^part-(\d+)$/.test(k) ? card.sem!.parts[Number(k.slice(5))] : undefined;
+          return p ? [[`${k}.symbol`, p.symbol], [`${k}.meaning`, p.meaning], [`${k}.note`, p.note]] : [[k, t]];
+        }),
+        ...(card.sem.name ? [["name", card.sem.name] as [string, string]] : []),
+      ]
+    : [];
+  const heading = (k: string): string => {
+    const sec = /^s(\d+)-/.exec(k);
+    if (sec) return card.sem?.sections?.[Number(sec[1])]?.title ?? "";
+    if (k.startsWith("why-")) return "Why it exists";
+    if (k.startsWith("what-")) return "What it is";
+    if (k.startsWith("part-")) return "Its parts (each part: its name, what it means, and a note under it)";
+    if (k === "together") return "Its parts, the line under them";
+    if (k.startsWith("here-")) return "How it's used here";
+    return k === "name" ? "The name" : "";
+  };
+  const grouped = pieces.reduce<{ title: string; lines: string[] }[]>((out, [k, t]) => {
+    const h = heading(k);
+    if (out.at(-1)?.title !== h) out.push({ title: h, lines: [] });
+    out.at(-1)!.lines.push(`  ${k}: ${t}`);
+    return out;
+  }, []);
+  // A whole part can still be taken out by its key ("part-0"), though it isn't listed.
+  const keys = new Set([...pieces.map(([k]) => k), ...(card.sem?.parts ?? []).map((_, i) => `part-${i}`)]);
   const listing = [
     `The card is about: ${card.subject ?? card.selection ?? ""}`,
-    pieces.length ? `Its pieces:\n${pieces.map(([k, t]) => `${k}: ${t}`).join("\n")}` : "It has no pieces to edit.",
+    pieces.length ? `Its pieces, under the headings the reader sees on the card:\n${grouped.map((g) => `${g.title}:\n${g.lines.join("\n")}`).join("\n")}` : "It has no pieces to edit.",
     sources.length
       ? `Its sources:\n${sources.map((x) => `[${x.n}] ${x.title} (${x.url})${x.broken ? ` (already taken off: ${x.broken})` : ""}${checks.has(x.n) ? `; checked just now: it ${checks.get(x.n)!.said}` : ""}`).join("\n")}`
       : "It has no sources.",
@@ -1931,7 +1960,6 @@ async function editCard(store: CanvasStore, card: CardItem, request: string, sai
   let sem = card.sem;
   const done: string[] = [];
   const replace: { x: FoundSource; why: string }[] = [];
-  const keys = new Set(pieces.map(([k]) => k));
   // Removals go last and from the end, so earlier keys still point where they did.
   const edits = (Array.isArray(r.edits) ? r.edits : []).map((e) => (e ?? {}) as Record<string, unknown>);
   const order = (e: Record<string, unknown>) => (e.remove === true ? 1 : 0);
