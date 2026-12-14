@@ -3133,7 +3133,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               if (timelineOpen) setPast(null);
             }}
           >
-            <span className="tb-check" aria-hidden>{timelineOpen ? "✓" : ""}</span>
+            <i className={`bi ${timelineOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Timeline</span>
           </button>
           <button
@@ -3144,7 +3144,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             title="The timeline as a tree, across the top of the canvas: one row for each thing made, each under what it came from"
             onClick={() => setTreeOpen(!treeOpen)}
           >
-            <span className="tb-check" aria-hidden>{treeOpen ? "✓" : ""}</span>
+            <i className={`bi ${treeOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Tree</span>
           </button>
         </>

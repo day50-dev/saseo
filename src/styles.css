@@ -2395,6 +2395,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tree-tl-name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.25; }
 
 .timeline-panel.below-tree { top: calc(var(--stage-top, 52px) + 33.3vh); }
-.timeline-btn.lit > .tb-menu-toggle { color: var(--accent); border-color: var(--accent); }
-.tb-item .tb-check { display: inline-block; width: 1em; color: var(--accent); font-weight: 700; }
-.tl-toggle-list, .tl-toggle-tree { justify-content: flex-start; gap: 8px; text-align: left; }
+.timeline-btn.lit > .tb-menu-toggle:not(.on) { color: var(--accent); border-color: var(--accent); }
