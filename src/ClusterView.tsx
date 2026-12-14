@@ -24,6 +24,8 @@ const ZOOM_MAX = 12;
 // Six colors; past six, the same colors again as rings, so no two units look alike.
 const colorOf = (g: number) => `var(--fig-${(g % 6) + 1})`;
 const ringed = (g: number) => g >= 6;
+/** Units this close (in the chart's units) count as neighbors, and never share a color. */
+const NEAR = 120;
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type View = { x: number; y: number; w: number };
@@ -205,6 +207,33 @@ function layout(units: Unit[], items: ClusterChart["items"], top = true): Laid {
   return { at, labels, W, H: boxes.length ? Math.max(W * 0.3, y1 - y0 + 2 * PAD) : W * 0.3 };
 }
 
+/**
+ * Colors for the units once they're placed, as a map is colored: no two that sit near each other share one (the
+ * most crowded first, each taking the first color its neighbors haven't; rings only when all six are taken nearby).
+ */
+function paint(laid: Laid, n: number, unitOf: Map<number, number>): number[] {
+  const box = Array.from({ length: n }, () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }));
+  const grow = (u: number, x0: number, y0: number, x1: number, y1: number) => {
+    const b = box[u];
+    (b.x0 = Math.min(b.x0, x0)), (b.y0 = Math.min(b.y0, y0)), (b.x1 = Math.max(b.x1, x1)), (b.y1 = Math.max(b.y1, y1));
+  };
+  for (const l of laid.labels) if (l.kind === undefined) grow(l.u, l.x - l.w / 2, l.y - FONT, l.x + l.w / 2, l.y + (l.lines.length - 1) * FONT * 1.2);
+  const near = (a: (typeof box)[number], b: (typeof box)[number]) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1) < NEAR;
+  for (const [i, p] of laid.at) {
+    const u = unitOf.get(i);
+    if (u !== undefined) grow(u, p.x - R, p.y - R, p.x + R, p.y + R);
+  }
+  const nbrs = box.map((a, i) => box.flatMap((b, j) => (i !== j && near(a, b) ? [j] : [])));
+  const out = new Array<number>(n).fill(-1);
+  for (const u of [...nbrs.keys()].sort((a, b) => nbrs[b].length - nbrs[a].length)) {
+    const taken = new Set(nbrs[u].map((v) => out[v]));
+    let c = 0;
+    while (taken.has(c)) c++;
+    out[u] = c;
+  }
+  return out;
+}
+
 const stop = (e: React.PointerEvent) => e.stopPropagation();
 
 export function ClusterView({
@@ -222,6 +251,8 @@ export function ClusterView({
   const [find, setFind] = useState("");
   const [view, setView] = useState<View | null>(null);
   const [open, setOpen] = useState<Set<number>>(new Set());
+  const [peek, setPeek] = useState<{ u: number; k: number; x: number; y: number } | null>(null);
+  const fig = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<Set<number>>(new Set());
   const svg = useRef<SVGSVGElement>(null);
   const [px, setPx] = useState(W);
@@ -263,8 +294,13 @@ export function ClusterView({
     setPicked(null);
     setLit(null);
     setOpen(new Set());
+    setPeek(null);
   }, [focus, split]);
 
+  // Each unit's color, from where it sits; the groups' colors kept from the top, for the way back in.
+  const hue = useMemo(() => paint(laid, units.length, unitOf), [laid, units.length, unitOf]);
+  const groupHue = useRef(new Map<number, number>());
+  if (focus === null) units.forEach((u, ui) => groupHue.current.set(u.color, hue[ui]));
   const q = find.trim().toLowerCase();
   const hits = useMemo(() => (q ? new Set([...unitOf.keys()].filter((i) => `${chart.items[i].name} ${chart.items[i].what}`.toLowerCase().includes(q))) : null), [q, chart, unitOf]);
 
@@ -331,7 +367,10 @@ export function ClusterView({
     if (focus === null) setFocus(units[ui].color);
     else zoomTo(boxOf(units[ui].ids));
   };
-  const dim = (ui: number, i?: number) => (hits ? (i !== undefined && hits.has(i) ? "" : " dim") : lit !== null && lit !== ui ? " dim" : "");
+  // Hovering a kind's name: its things lit, the rest dimmed, and their names listed beside it.
+  const peekIds = peek ? new Set(units[peek.u]?.parts?.[peek.k]?.ids ?? []) : null;
+  const dim = (ui: number, i?: number) =>
+    peekIds ? (i !== undefined && peekIds.has(i) ? "" : " dim") : hits ? (i !== undefined && hits.has(i) ? "" : " dim") : lit !== null && lit !== ui ? " dim" : "";
   const thing = picked !== null ? chart.items[picked] : null;
   const showName = (i: number) => picked === i || (hits !== null && hits.size <= 12 && hits.has(i));
   /** A group being split, by this reader or another. */
@@ -354,13 +393,13 @@ export function ClusterView({
   const swatch = (c: number) => <span className="cluster-swatch" style={{ background: ringed(c) ? "transparent" : colorOf(c), borderColor: colorOf(c) }} />;
 
   return (
-    <div className="figure figure-cluster" onPointerDown={stop}>
+    <div className="figure figure-cluster" ref={fig} onPointerDown={stop}>
       {focus !== null && (
         <div className="cluster-trail">
           <button type="button" className="link" onClick={() => setFocus(null)}>
             ‹ All groups
           </button>
-          {swatch(focus)}
+          {swatch(groupHue.current.get(focus) ?? focus)}
           <strong>{chart.groups[focus].name}</strong>
           <span className="muted small">{chart.items.filter((it) => it.group === focus).length}</span>
           {canSplit && (
@@ -455,11 +494,12 @@ export function ClusterView({
       >
         {[...laid.at.entries()].map(([i, p]) => {
           const ui = unitOf.get(i)!;
-          const c = units[ui].color;
+          const c = hue[ui];
           return (
             <circle
               key={i}
               data-i={i}
+              data-unit={ui}
               className={`cluster-dot${dim(ui, i)}${picked === i ? " picked" : ""}${hits?.has(i) ? " hit" : ""}`}
               cx={p.x}
               cy={p.y}
@@ -484,6 +524,12 @@ export function ClusterView({
                 data-u={l.u}
                 data-k={l.kind}
                 className={`cluster-label cluster-kind${hits ? " dim" : off}`}
+                onPointerEnter={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const f = fig.current!.getBoundingClientRect();
+                  setPeek({ u: l.u, k: l.kind!, x: r.left + r.width / 2 - f.left, y: r.top - f.top });
+                }}
+                onPointerLeave={() => setPeek(null)}
                 x={l.x}
                 y={l.y}
                 textAnchor="middle"
@@ -509,7 +555,7 @@ export function ClusterView({
                 x={tx}
                 y={l.y}
                 textAnchor="middle"
-                fill={colorOf(u.color)}
+                fill={colorOf(hue[l.u])}
                 style={{ fontSize: FONT, strokeWidth: 5 }}
               >
                 <title>{focus === null ? "Go into this group" : "Zoom to these"}</title>
@@ -539,10 +585,27 @@ export function ClusterView({
           ) : null,
         )}
       </svg>
+      {peek &&
+        (() => {
+          const kind = units[peek.u]?.parts?.[peek.k];
+          if (!kind) return null;
+          const shown = kind.ids.slice(0, 14);
+          return (
+            <div className="cluster-peek" style={{ left: peek.x, top: peek.y }} aria-hidden>
+              <strong>{kind.name}</strong>
+              <ul>
+                {shown.map((i) => (
+                  <li key={i}>{chart.items[i].name}</li>
+                ))}
+              </ul>
+              {kind.ids.length > shown.length && <span className="muted small">and {kind.ids.length - shown.length} more; click the name to zoom to them</span>}
+            </div>
+          );
+        })()}
       {thing ? (
         <div className="cluster-thing">
           <div>
-            {swatch(thing.group)}
+            {swatch(hue[unitOf.get(picked!) ?? 0] ?? 0)}
             <strong>{thing.name}</strong> <span className="muted">({chart.groups[thing.group]?.name})</span>: {thing.what}
           </div>
           <div className="cluster-thing-actions">
@@ -578,7 +641,7 @@ export function ClusterView({
           return (
             <section key={ui} className={hits ? "" : dim(ui).trim()} onPointerEnter={() => setLit(ui)} onPointerLeave={() => setLit(null)}>
               <h4>
-                {swatch(u.color)}
+                {swatch(hue[ui])}
                 {focus === null ? (
                   <button type="button" className="link cluster-open" onClick={() => openUnit(ui)} title="Go into this group">
                     {u.name}

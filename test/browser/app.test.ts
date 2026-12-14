@@ -2890,6 +2890,12 @@ describe("F-FIG: figures on the canvas", () => {
       return n;
     });
     assert.equal(covered, 0, "no group's name covers a dot");
+    // Neighbors never share a color.
+    const clash = await svg.evaluate((s) => {
+      const ds = [...s.querySelectorAll(".cluster-dot")].map((c) => ({ u: c.getAttribute("data-unit"), x: Number(c.getAttribute("cx")), y: Number(c.getAttribute("cy")), look: `${c.getAttribute("fill")} ${c.getAttribute("stroke")}` }));
+      return ds.some((a) => ds.some((b) => a.u !== b.u && a.look === b.look && Math.hypot(a.x - b.x, a.y - b.y) < 150));
+    });
+    assert.equal(clash, false, "no two groups near each other share a color");
     // Find: by description too; the list shows only what's found.
     await fig.locator(".cluster-find input").fill("browser tool");
     assert.match(await fig.locator(".cluster-find").innerText(), /2 found/);
@@ -2949,6 +2955,14 @@ describe("F-FIG: figures on the canvas", () => {
     const health = (await svg.locator(".cluster-label", { hasText: "Health" }).boundingBox())!;
     for (let n = 0; n < 4 && !(await svg.locator(".cluster-kind").count()); n++) await svg.dblclick({ position: { x: health.x - (await svg.boundingBox())!.x + health.width / 2, y: health.y - (await svg.boundingBox())!.y + health.height + 30 } });
     assert.deepEqual((await svg.locator(".cluster-kind").allTextContents()).map((t) => t.replace(/Zoom to these/, "")).sort(), ["Running · 5", "Sleep · 5"]);
+    // Hovering a kind's name lists its things and dims the rest.
+    await svg.locator(".cluster-kind", { hasText: "Running" }).hover();
+    const peek = fig.locator(".cluster-peek");
+    await peek.waitFor();
+    assert.equal(await peek.locator("li").count(), 5);
+    assert.ok((await svg.locator(".cluster-dot:not(.dim)").count()) === 5, "only its things stay lit");
+    await p.mouse.move(0, 0);
+    await peek.waitFor({ state: "detached" });
     await fig.locator('[aria-label="See it all"]').click();
     // A group's name goes into it: only its things, with Split; back to all of them.
     await fig.locator(".cluster-open", { hasText: "Tools for building things" }).click();
