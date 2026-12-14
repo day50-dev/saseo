@@ -3652,6 +3652,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               selected={selected === m.id || picked.has(m.id)}
               moving={!!drag?.ids.includes(m.id)}
               onGrab={(e) => (maxed === m.id ? undefined : startMove(m.id, e))}
+              onSpotGrab={viewOnly ? undefined : (e) => startMove(m.id, e)}
               maximized={maxed === m.id}
               onMaximize={() => (maxed === m.id ? setMaxed(null) : openPanel(m.id))}
               onHeight={(h, w) => {
@@ -3797,7 +3798,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               if (maxed === img.id)
                 return (
                   <Fragment key={img.id}>
-                    <PanelSpot x={img.x} y={img.y} w={img.w} h={img.h + PAGER_BAR} z={rank.get(img.id)} title={img.doc!.title} />
+                    <PanelSpot x={img.x} y={img.y} w={img.w} h={img.h + PAGER_BAR} z={rank.get(img.id)} title={img.doc!.title} onGrab={viewOnly ? undefined : (e) => startMove(img.id, e)} />
                     <MaxPage title={img.doc!.title} onRestore={() => setMaxed(null)}>
                       {reader(true)}
                     </MaxPage>
@@ -4244,6 +4245,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onChatEdit={(index, text) => api.editChat(c.id, index, text).then(refresh, (e) => setError(`Couldn't send: ${e}`))}
               openedWorking={cards.some((k) => k.parentId === c.id && k.branch === "part" && isPending(k))}
               onGrab={(e) => (!copy && maxed === c.id ? undefined : startMove(c.id, e))}
+              onSpotGrab={copy || viewOnly ? undefined : (e) => startMove(c.id, e)}
               maximized={!copy && maxed === c.id}
               onMaximize={copy ? undefined : () => (maxed === c.id ? setMaxed(null) : openPanel(c.id))}
               farOut={farOut && !(!copy && maxed === c.id)}

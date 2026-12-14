@@ -215,6 +215,8 @@ export function Card(props: {
   onOpenNotebook: () => void;
   /** Pointer down on the header: start moving this card and the cards below it. */
   onGrab: (e: React.PointerEvent) => void;
+  /** Pointer down on its spot on the canvas while it's in the panel: the same. */
+  onSpotGrab?: (e: React.PointerEvent) => void;
   moving: boolean;
   /** Stacking position: higher draws on top. */
   z: number;
@@ -822,7 +824,7 @@ export function Card(props: {
   );
   return props.maximized ? (
     <>
-      <PanelSpot x={card.x} y={card.y} w={card.w} h={lastH.current} z={props.z} title={card.subject ?? card.selection ?? "Card"} />
+      <PanelSpot x={card.x} y={card.y} w={card.w} h={lastH.current} z={props.z} title={card.subject ?? card.selection ?? "Card"} onGrab={props.onSpotGrab} />
       <MaxPage title={card.subject ?? "Card"} onRestore={props.onMaximize}>
         {page}
       </MaxPage>
@@ -833,9 +835,10 @@ export function Card(props: {
 }
 
 /** Where something open in the panel sits on the canvas: marked, the way a map marks the place you picked. */
-export function PanelSpot({ x, y, w, h, z, title }: { x: number; y: number; w: number; h: number; z?: number; title: string }) {
+export function PanelSpot({ x, y, w, h, z, title, onGrab }: { x: number; y: number; w: number; h: number; z?: number; title: string; onGrab?: (e: React.PointerEvent) => void }) {
+  // Dragged, it moves what's in the panel, as dragging that would.
   return (
-    <div className="panel-spot" style={{ left: x, top: y, width: w, height: Math.max(h, 80), zIndex: z }} aria-hidden>
+    <div className={`panel-spot${onGrab ? " movable" : ""}`} style={{ left: x, top: y, width: w, height: Math.max(h, 80), zIndex: z }} aria-hidden onPointerDown={onGrab}>
       <span className="panel-spot-title">{title}</span>
     </div>
   );

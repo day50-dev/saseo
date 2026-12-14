@@ -41,6 +41,8 @@ export function OutlineView(props: {
   selected: boolean;
   moving: boolean;
   onGrab: (e: React.PointerEvent) => void;
+  /** Pointer down on its spot on the canvas while it's in the panel. */
+  onSpotGrab?: (e: React.PointerEvent) => void;
   /** Its size as drawn: its height, and its width (a paper's map grows as it's opened). */
   onHeight: (h: number, w: number) => void;
   onOpen: (key: string) => void;
@@ -304,7 +306,7 @@ export function OutlineView(props: {
   );
   return props.maximized ? (
     <>
-      <PanelSpot x={item.x} y={item.y} w={size.current.w} h={size.current.h} title={item.title} />
+      <PanelSpot x={item.x} y={item.y} w={size.current.w} h={size.current.h} title={item.title} onGrab={props.onSpotGrab} />
       <MaxPage title={item.title} onRestore={props.onMaximize}>
         {page}
       </MaxPage>

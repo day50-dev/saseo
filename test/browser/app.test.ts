@@ -2040,6 +2040,28 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
       assert.ok(Math.abs(first.width - (pb.width - 24)) < 20, `a page fills the panel: ${first.width} of ${pb.width}`);
       assert.equal(await p.locator(".stage .panel-spot").count(), 1, "its place on the canvas marked");
       assert.equal(await p.locator('.stage .doc-item[data-image-id="edoc"]').count(), 0, "not drawn twice");
+      // Its spot on the canvas drags it, the panel staying open.
+      const spot = p.locator(".stage .panel-spot");
+      // Once the canvas has finished making room for it beside the panel.
+      let s0 = (await spot.boundingBox())!;
+      await until(async () => {
+        await p.waitForTimeout(150);
+        const s = (await spot.boundingBox())!;
+        const still = Math.abs(s.x - s0.x) < 0.5 && Math.abs(s.y - s0.y) < 0.5;
+        s0 = s;
+        return still ? true : undefined;
+      }, 5000, "the canvas settled");
+      // By what the panel leaves showing of it.
+      const gx = (pb.x + pb.width + s0.x + s0.width) / 2;
+      await p.mouse.move(gx, s0.y + s0.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(gx + 120, s0.y + s0.height / 2 + 40, { steps: 6 });
+      await p.mouse.up();
+      await until(async () => {
+        const s1 = (await spot.boundingBox())!;
+        return Math.abs(s1.x - s0.x - 120) < 4 && Math.abs(s1.y - s0.y - 40) < 4 ? true : undefined;
+      }, 3000, "the spot moved with the pointer");
+      assert.equal(await panel.count(), 1, "the panel still open");
       // Scrolled to the second page, the page number follows.
       await panel.locator(".doc-scroll").evaluate((el) => (el.scrollTop = (el.querySelector('[data-page="2"]') as HTMLElement).offsetTop));
       await until(async () => ((await panel.locator(".doc-pageno input").inputValue()) === "2" ? true : undefined), 5000, "page 2 as it's scrolled to");
