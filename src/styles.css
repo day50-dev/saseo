@@ -2261,6 +2261,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* What only means something on the canvas: its circles, its width grip, the far-out box. */
 .max-page .port, .max-page .card-resize, .max-page .card-resize-grip, .max-page .far-box { display: none !important; }
 .max-btn.on { color: var(--accent); }
+/* A PDF in the panel: as wide as the panel, its title above and its page controls below, both staying in view. */
+.max-page .doc-item { position: relative; width: 100%; border-radius: 0; box-shadow: none; overflow: visible; }
+.max-page .doc-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; background: var(--card); padding: 14px 0 10px; }
+.max-page .doc-head-title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.max-page .doc-bar { position: sticky; bottom: 0; z-index: 5; background: var(--card); }
 /* On a phone the panel is a sheet over the bottom of the canvas, pulled taller to read. */
 @media (max-width: 640px) {
   .max-page {

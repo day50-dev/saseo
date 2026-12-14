@@ -2005,6 +2005,34 @@ describe("F-PDF-WHEEL: the wheel over a PDF always moves the canvas, never its p
   });
 });
 
+describe("F-PDF-PANEL: a PDF reads in the panel, like a card", () => {
+  test("its panel button opens it there, as wide as the panel, its spot marked; it turns pages; Esc closes; a click on its title bar opens it again", async () => {
+    const p = await open("/c/pexp0001", 1400, 1000);
+    try {
+      await p.locator('.doc-item[data-image-id="edoc"] .doc-panel').click();
+      const panel = p.locator(".max-page");
+      const sheet = panel.locator(".doc-sheet");
+      await sheet.waitFor({ timeout: 10000 });
+      const pb = (await panel.boundingBox())!;
+      const sb = (await sheet.boundingBox())!;
+      assert.ok(pb.x < 1 && pb.width >= 380 && pb.width <= 640, `docked left: ${JSON.stringify(pb)}`);
+      assert.ok(Math.abs(sb.width - (pb.width - 56)) < 20, `the page fills the panel: ${sb.width} of ${pb.width}`);
+      assert.equal(await p.locator(".stage .panel-spot").count(), 1, "its place on the canvas marked");
+      assert.equal(await p.locator('.stage .doc-item[data-image-id="edoc"]').count(), 0, "not drawn twice");
+      await panel.locator('.doc-bar button[title^="Next page"]').click();
+      await until(async () => ((await panel.locator(".doc-pageno input").inputValue()) === "2" ? true : undefined), 5000, "page 2 in the panel");
+      await p.keyboard.press("Escape");
+      await panel.waitFor({ state: "detached", timeout: 3000 });
+      assert.equal(await p.locator('.stage .doc-item[data-image-id="edoc"] .doc-pageno input').inputValue(), "2", "the canvas keeps the page read");
+      const name = p.locator(".image-name", { hasText: /pages/ }).first();
+      await name.click();
+      await panel.locator(".doc-item").waitFor({ timeout: 5000 });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
   test("\"[1]\" says what it cites, with the way to it; \"Table 1\" turns to the page its caption is on", async () => {
     const p = await open("/c/pptr0001", 1400, 1000);

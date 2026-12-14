@@ -6,6 +6,7 @@ import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { PdfSheet } from "./PdfSheet.tsx";
 import { RefWay } from "./RefWay.tsx";
+import { withMath } from "./MathText.tsx";
 import type { ImageItem } from "../shared/canvas.ts";
 import { citedEntry, pointersIn, referenceHref } from "../shared/paperrefs.ts";
 import { assetUrl } from "./canvasApi.ts";
@@ -141,6 +142,8 @@ export function PdfReader({
   mapped,
   references,
   onAddLink,
+  inPanel,
+  onPanel,
 }: {
   item: ImageItem;
   /** The page showing, 1-based. */
@@ -169,9 +172,23 @@ export function PdfReader({
   references?: Record<number, string>;
   /** Reads a cited paper here, beside the PDF. */
   onAddLink?: (url: string) => Promise<void>;
+  /** Read in the panel: as wide as the panel, its pages at their own height, its title above. */
+  inPanel?: boolean;
+  /** Opens it in the panel, or (in the panel) closes the panel. */
+  onPanel?: () => void;
 }) {
   const d = item.doc!;
   const sheet = useRef<HTMLDivElement>(null);
+  // In the panel, the page is as wide as the panel is.
+  const root = useRef<HTMLDivElement>(null);
+  const [panelW, setPanelW] = useState(0);
+  useEffect(() => {
+    const el = root.current;
+    if (!inPanel || !el) return;
+    const ro = new ResizeObserver(() => setPanelW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [inPanel]);
   // A selection that starts on the page's words, wherever the mouse is let go (as on a page taken out).
   const select = useRef(onSelectText);
   select.current = onSelectText;
@@ -286,7 +303,7 @@ export function PdfReader({
     };
   }, [pdf, page]);
   // Fitted inside the frame (pages needn't share a shape).
-  const fitW = shape ? Math.min(item.w, item.h * shape) : 0;
+  const fitW = !shape ? 0 : inPanel ? panelW : Math.min(item.w, item.h * shape);
 
   // What's being found, marked on the page's words.
   const markFound = () => {
@@ -307,11 +324,12 @@ export function PdfReader({
 
   return (
     <div
+      ref={root}
       className={`doc-item ${selected ? "selected" : ""}`}
       // Its cover, for a collapsed icon to show (a page drawn by pdf.js doesn't copy well out of sight).
       data-cover={item.asset ? assetUrl(item.asset) : undefined}
       data-image-id={item.id}
-      style={{ left: item.x, top: item.y, width: item.w, zIndex: z, display: item.collapsed ? "none" : undefined }}
+      style={inPanel ? undefined : { left: item.x, top: item.y, width: item.w, zIndex: z, display: item.collapsed ? "none" : undefined }}
       // Kept from the canvas, except on the page's words and links: pdf.js follows a selection from the
       // document, so it has to hear the press (the canvas only pans from its empty background anyway).
       onPointerDown={(e) => {
@@ -326,9 +344,21 @@ export function PdfReader({
       }}
       tabIndex={0}
     >
+      {inPanel && (
+        <div className="doc-head">
+          <span className="doc-head-title" title={d.title}>
+            {withMath(d.title)}
+          </span>
+          {onPanel && (
+            <button type="button" className="link max-btn on" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
+              <i className="bi bi-layout-sidebar-inset" aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
       <div
         className="doc-frame"
-        style={{ height: item.h }}
+        style={{ height: inPanel ? (fitW ? fitW / shape! : 480) : item.h }}
         // The wheel is always the canvas's: pages turn with the arrows under it, or the arrow keys once clicked into.
       >
         {/* The first page as the server drew it, until pdf.js has drawn the one asked for. */}
@@ -392,6 +422,11 @@ export function PdfReader({
         >
           {busy ? <span className="spinner" /> : <i className="bi bi-box-arrow-up-right" aria-hidden />}
         </button>
+        {onPanel && !inPanel && (
+          <button type="button" className="doc-icon doc-panel" onClick={onPanel} title="Read this PDF in the panel, beside the canvas" aria-label="Read in the panel">
+            <i className="bi bi-layout-sidebar" aria-hidden />
+          </button>
+        )}
         {onMap && (
           <button
             type="button"
@@ -433,8 +468,8 @@ export function PdfReader({
           ) : null}
         </form>
       </div>
-      <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />
-      <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />
+      {!inPanel && <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
+      {!inPanel && <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
     </div>
   );
 }

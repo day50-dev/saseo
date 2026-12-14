@@ -13,7 +13,7 @@ import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
 import { OutlineView } from "./OutlineView.tsx";
 import { Note } from "./Note.tsx";
-import { Card, type Side } from "./Card.tsx";
+import { Card, MaxPage, PanelSpot, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
 import { CameraView } from "./CameraView.tsx";
 import { PAGER_BAR, PdfReader } from "./PdfReader.tsx";
@@ -1509,10 +1509,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (s) avoid = { box: { left: s.left - g, right: s.right + g, top: s.top - g, bottom: s.bottom + g }, w: root.w, h: cardHeight(root), x0: root.x, y0: root.y };
     }
     const kind = byId.get(rootId)?.kind;
+    const doc = root?.kind === "image" && Boolean(root.doc);
     setDrag({
       ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, shift: e.shiftKey,
       ...((farOut && kind === "card") || kind === "ink" ? { pickOnClick: rootId } : {}),
-      ...(kind === "card" || kind === "outline" ? { open: rootId } : {}),
+      ...(kind === "card" || kind === "outline" || doc ? { open: rootId } : {}),
     });
     stageRef.current?.setPointerCapture(e.pointerId);
   };
@@ -2407,7 +2408,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const follow = (id: string) => {
     // With the panel open, what's followed opens there too, as picking another place does on a map.
     const to = byId.get(id);
-    if (maxed && maxed !== id && (to?.kind === "card" || to?.kind === "outline")) setMaxed(id);
+    if (maxed && maxed !== id && (to?.kind === "card" || to?.kind === "outline" || (to?.kind === "image" && to.doc))) setMaxed(id);
     history.replaceState({ ...(history.state ?? {}), saseo: { view, selected } }, "", location.href);
     history.pushState({ saseo: { to: id } }, "", `${location.pathname}${location.search}#${id}`);
     focusOn(id);
@@ -3682,12 +3683,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             ))}
           {images
             .filter((img) => img.doc)
-            .map((img) => asMiniRoot(img.id, `mini-doc-${img.id}`,
+            .map((img) => {
+              const reader = (inPanel: boolean) => (
               <PdfReader
                 key={img.id}
-                item={unfolded(img)}
+                item={inPanel ? { ...img, collapsed: false } : unfolded(img)}
+                inPanel={inPanel}
+                onPanel={() => (inPanel ? setMaxed(null) : openPanel(img.id))}
                 page={docPage(img.id)}
-                zoom={view.scale}
+                zoom={inPanel ? 1 : view.scale}
                 z={rank.get(img.id)}
                 selected={selected === img.id || picked.has(img.id)}
                 taken={new Set(images.filter((m) => m.pdf?.doc === img.id).map((m) => m.pdf!.page))}
@@ -3699,8 +3703,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
                 references={docRefs[img.id]}
                 onAddLink={viewOnly ? undefined : (url) => startFrom(url, besideAsked(img, img.h), img.id).then(() => {})}
-              />,
-            ))}
+              />
+              );
+              // Read in the panel: its place on the canvas marked, the PDF itself in the panel.
+              if (maxed === img.id)
+                return (
+                  <Fragment key={img.id}>
+                    <PanelSpot x={img.x} y={img.y} w={img.w} h={img.h + PAGER_BAR} z={rank.get(img.id)} title={img.doc!.title} />
+                    <MaxPage title={img.doc!.title} onRestore={() => setMaxed(null)}>
+                      {reader(true)}
+                    </MaxPage>
+                  </Fragment>
+                );
+              return asMiniRoot(img.id, `mini-doc-${img.id}`, reader(false));
+            })}
           {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => asMiniRoot(img.id, `mini-img-${img.id}`, (
             <Fragment key={img.id}>
             <img
