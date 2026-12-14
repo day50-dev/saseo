@@ -39,11 +39,14 @@ def __animations():
         init(self, *a, **k)
         __anims.append(self)
     A.Animation.__init__ = keep
-    A.Animation.to_html5_video = lambda self, *a, **k: ""
-    A.Animation.to_jshtml = lambda self, *a, **k: ""
+    # An empty string that shows as nothing, so HTML(anim.to_jshtml()) still works.
+    class Quiet(str):
+        def __repr__(self):
+            return ""
+    A.Animation.to_html5_video = lambda self, *a, **k: Quiet()
+    A.Animation.to_jshtml = lambda self, *a, **k: Quiet()
     A.Animation._repr_html_ = lambda self: ""
     A.Animation._saseo = True
-    __ipython()
 __shown = []
 def __ipython():
     # display(): an image passed to it is shown under the cell; anything else IPython would draw as HTML has
@@ -79,6 +82,8 @@ def __ipython():
         def __repr__(self):
             return ""
     ip = types.ModuleType("IPython")
+    # Matplotlib asks whether it's running inside IPython: no.
+    ip.get_ipython = lambda: None
     d = types.ModuleType("IPython.display")
     d.HTML = d.Image = d.Video = d.Markdown = d.Math = Shown
     d.display = display
