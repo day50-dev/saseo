@@ -3904,6 +3904,7 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     const page = p.locator(".max-page");
     const pad = page.locator(".panel-pad");
     await pad.waitFor();
+    assert.equal(new URL(p.url()).hash, "#pc", "a click that opens a card puts it in the address");
     const names: Record<string, string> = { pc: "Middle", pr: "Right of it", pu: "Above it", pd: "Below it", pf: "Far right, up" };
     const subject = async () => names[(await page.locator("[data-card-id]").first().getAttribute("data-card-id"))!];
     assert.equal(await subject(), "Middle");
@@ -3927,7 +3928,16 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await until(async () => (await subject()) === "Right of it");
     await p.keyboard.press("Alt+ArrowLeft");
     await until(async () => (await subject()) === "Middle");
-    assert.equal(p.url(), url, "still on the canvas");
+    assert.equal(new URL(p.url()).pathname, new URL(url).pathname, "still on the canvas");
+    // Each card read is a step in the tab's history: its address ends in #<card>, and Back and Forward go between them.
+    assert.equal(new URL(p.url()).hash, "#pc");
+    await p.goBack();
+    await until(async () => (await subject()) === "Right of it");
+    assert.equal(new URL(p.url()).hash, "#pr");
+    await p.goBack();
+    await until(async () => (await subject()) === "Middle");
+    await p.goForward();
+    await until(async () => (await subject()) === "Right of it");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

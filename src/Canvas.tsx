@@ -2355,8 +2355,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (maxed && loaded && !byId.has(maxed)) setMaxed(null);
   }, [maxed, loaded, byId]);
 
-  /** Opens something in the panel, and brings it into the canvas's window if it isn't in view there. */
-  const openPanel = (id: string) => {
+  /**
+   * Opens something in the panel, and brings it into the canvas's window if it isn't in view there. Its address
+   * ends in #<it>, a step in the tab's history, so Back and Forward go between what was read there.
+   */
+  const openPanel = (id: string, step = true) => {
+    if (step && location.hash !== `#${encodeURIComponent(id)}` && location.hash !== `#${id}`) {
+      history.replaceState({ ...(history.state ?? {}), saseo: { ...(history.state?.saseo ?? {}), view, selected, panel: maxed } }, "", location.href);
+      history.pushState({ saseo: { to: id, panel: id } }, "", `${location.pathname}${location.search}#${id}`);
+    }
     setMaxed(id);
     const item = byId.get(id);
     const el = stageRef.current;
@@ -2426,13 +2433,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const follow = (id: string) => {
     // With the panel open, what's followed opens there too, as picking another place does on a map.
     const to = byId.get(id);
-    if (maxed && maxed !== id && (to?.kind === "card" || to?.kind === "outline" || (to?.kind === "image" && to.doc))) setMaxed(id);
-    history.replaceState({ ...(history.state ?? {}), saseo: { view, selected } }, "", location.href);
-    history.pushState({ saseo: { to: id } }, "", `${location.pathname}${location.search}#${id}`);
+    const panel = maxed && maxed !== id && (to?.kind === "card" || to?.kind === "outline" || (to?.kind === "image" && to.doc)) ? id : maxed;
+    if (panel !== maxed) setMaxed(panel);
+    history.replaceState({ ...(history.state ?? {}), saseo: { view, selected, panel: maxed } }, "", location.href);
+    history.pushState({ saseo: { to: id, panel } }, "", `${location.pathname}${location.search}#${id}`);
     focusOn(id);
   };
   const focusRef = useRef(focusOn);
   focusRef.current = focusOn;
+  const panelRef = useRef(openPanel);
+  panelRef.current = openPanel;
   // Slow work done while you were in another tab: a notification and a count in the tab's title.
   const notices = useLongWorkNotices(items, name, (id) => follow(id));
   // Something just made (a map): gone to once it's on the canvas.
@@ -2529,11 +2539,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
   useEffect(() => {
     const on = (e: PopStateEvent) => {
-      const step = (e.state as { saseo?: { view?: View; selected?: string | null; to?: string } } | null)?.saseo;
+      const step = (e.state as { saseo?: { view?: View; selected?: string | null; to?: string; panel?: string | null } } | null)?.saseo;
       if (step?.view) {
         setView(step.view);
         setSelected(step.selected ?? null);
-      } else if (step?.to) focusRef.current(step.to);
+        if (step && "panel" in step) setMaxed(step.panel ?? null);
+      } else if (step?.panel) panelRef.current(step.panel, false);
+      else if (step?.to) {
+        if ("panel" in step) setMaxed(null);
+        focusRef.current(step.to);
+      }
       // An address with #<card> typed or pasted in: go to that card.
       else if (location.hash.length > 1) focusRef.current(decodeURIComponent(location.hash.slice(1)));
     };
@@ -3584,7 +3599,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               moving={!!drag?.ids.includes(m.id)}
               onGrab={(e) => (maxed === m.id ? undefined : startMove(m.id, e))}
               maximized={maxed === m.id}
-              onMaximize={() => setMaxed((x) => (x === m.id ? null : m.id))}
+              onMaximize={() => (maxed === m.id ? setMaxed(null) : openPanel(m.id))}
               onHeight={(h, w) => {
                 setHeights((all) => (all[m.id] === h ? all : { ...all, [m.id]: h }));
                 setWidths((all) => (all[m.id] === w ? all : { ...all, [m.id]: w }));
@@ -4176,7 +4191,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               openedWorking={cards.some((k) => k.parentId === c.id && k.branch === "part" && isPending(k))}
               onGrab={(e) => (!copy && maxed === c.id ? undefined : startMove(c.id, e))}
               maximized={!copy && maxed === c.id}
-              onMaximize={copy ? undefined : () => setMaxed((m) => (m === c.id ? null : c.id))}
+              onMaximize={copy ? undefined : () => (maxed === c.id ? setMaxed(null) : openPanel(c.id))}
               farOut={farOut && !(!copy && maxed === c.id)}
               onResize={(e) => startResize(c.id, e)}
               resizeArmed={resizeArmed === c.id}
