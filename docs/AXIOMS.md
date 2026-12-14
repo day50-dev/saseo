@@ -258,3 +258,8 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     "every diagram ever has the root of a tree where? ... in the center." Children cascade, each starting about
     halfway along the one before ("line 1,2 1,7", not "1,5 1,10"), and "things can stack and columns can overlap"
     wherever times don't, which "makes the horizontal less sparse." (2026-12-14)
+27. **Background confirmation passes.** "There should be like 'background confirmation passes' ... when the canvas
+    is 'done' as in no more requests are made then these lower-priority 'peer-review' or 'cross-check' steps
+    happen. Essentially we ask the model if the connections made are true and give it the resources to go find
+    it." And: "models love to invalidly nitpick so unless they can come back with a suggested improvement it's not
+    valuable." (2026-12-14)
