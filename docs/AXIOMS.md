@@ -224,6 +224,9 @@ and don't explain them back as if new.
     "A crucial part of success here is that these expansion nodes have a battery of tools to find out how to
     faithfully expand based on the parts of the page, doing proper internet searches, query the documents." A map's
     boxes grow the same way, starting from where in the paper the box was drawn from. (2026-12-14)
+    "We aren't trying to be slow intentionally but if this can't be an accurate information retrieval system with
+    the appropriate resources and tool calls to faithfully and accurately answer questions then this is just a
+    waste of time." Accuracy comes first; speed is never bought with it. (2026-12-14)
 21. **Design for tomorrow.** "This is a very token heavy application but that's fine. Costs will continue to go
     down while performance will continue to go up. Taking 10 minutes is a good sign." Don't trim context, cap
     rounds or skip steps to save tokens or time; build for the models that are coming. (2026-12-11)

@@ -770,9 +770,9 @@ Rules:
 Return JSON only, no prose.`;
 
 /** Rounds of looking things up a grow may take before it must write (or open a card)… */
-const GROW_ROUNDS = 10;
-/** …or until what it has read comes to this, about 40k tokens: contexts near 50k are fine, near 200k trouble. */
-const GROW_CHARS = 160_000;
+const GROW_ROUNDS = 20;
+/** …or until what it has read comes to this, about 50k tokens: contexts near 50k are fine, near 200k trouble (AXIOMS 21). */
+const GROW_CHARS = 200_000;
 
 /** What a grow may open on a card of its own instead of growing in place: an explanation, or one of the things made for a request. */
 const openKinds = (): string[] => ["explain", ...Object.keys(MADE)];
@@ -1047,42 +1047,58 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       return "";
     };
     const LOOKS = ["source", "pdf", "card", "search", "read", "run"];
-    let raw: Record<string, unknown> = {};
+    const chosenShape = (raw: Record<string, unknown>) => {
+      const chosen = str(raw.shape) as ExtensionShape;
+      return choosing && EXTENSION_SHAPES.includes(chosen) ? chosen : target;
+    };
+    /** What was written, as an extension; or, when nothing usable was, what was wrong with it. */
+    const written = (raw: Record<string, unknown>): Partial<Extension> | string => {
+      const shape = chosenShape(raw);
+      const patch: Partial<Extension> = { shape, status: "done", label: str(raw.label).slice(0, 40) || undefined };
+      if (shape === "parts") {
+        patch.parts = (Array.isArray(raw.parts) ? raw.parts : [])
+          .map((p) => p as Record<string, unknown>)
+          .map((p) => ({ name: str(p.name ?? p.symbol).slice(0, 120), note: str(p.note ?? p.meaning).slice(0, 300) }))
+          .filter((p) => p.name)
+          .slice(0, 5);
+        patch.together = str(raw.together).slice(0, 400) || undefined;
+        return patch.parts.length ? patch : `There were no parts in it: write them as {"parts": [{"name": "...", "note": "..."}]}.`;
+      }
+      if (shape === "split") {
+        patch.branches = (Array.isArray(raw.branches) ? raw.branches : [])
+          .map((b) => b as Record<string, unknown>)
+          .map((b) => ({ label: str(b.label).slice(0, 60), items: shortStrs(b.items, 4) }))
+          .filter((b) => b.label || b.items.length)
+          .slice(0, 2);
+        return patch.branches.length >= 2 ? patch : `It didn't split into two: write {"branches": [{"label": "...", "items": [...]}, {"label": "...", "items": [...]}]}.`;
+      }
+      patch.items = shortStrs(raw.items, shape === "steps" ? 6 : 4);
+      return patch.items.length ? patch : `There was nothing in it: write the lines as {"items": ["...", "..."]}, each a sentence.`;
+    };
+    let patch: Partial<Extension> | string = "Nothing was written.";
     for (let round = 0; ; round++) {
-      raw = await chatJson<Record<string, unknown>>(llm, talk);
+      const raw = await chatJson<Record<string, unknown>>(llm, talk);
       const opening = raw.open && typeof raw.open === "object" ? (raw.open as Record<string, unknown>) : null;
       if (opening && card && openKinds().includes(str(opening.kind))) return void (await open(str(opening.kind), str(opening.request).trim().slice(0, 300) || ext.focus || piece, ext.focus || piece));
       if (str(raw.decline).trim()) return void (await save({ status: "failed", error: str(raw.decline).trim().slice(0, 200) }));
       const asked = LOOKS.filter((k) => raw[k] !== undefined && raw[k] !== false && raw[k] !== "");
       const wrote = raw.items !== undefined || raw.parts !== undefined || raw.branches !== undefined;
-      if (wrote || !asked.length || round >= GROW_ROUNDS) break;
-      const got = (await Promise.all(asked.map((k) => look(k, raw[k])))).filter(Boolean);
-      const read = talk.reduce((n, m) => n + String(m.content).length, 0) + got.join("").length;
+      if (wrote) patch = written(raw);
+      // Written: done. Out of rounds: what there is, or why not.
+      if ((wrote && typeof patch !== "string") || round >= GROW_ROUNDS) break;
+      const read = talk.reduce((n, m) => n + String(m.content).length, 0);
       const last = round + 1 >= GROW_ROUNDS || read >= GROW_CHARS;
-      talk.push({ role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `${got.join("\n\n")}\n\n${last ? "Now write it (or open a card). No more looking things up." : "Look up more if you need to, or write it now."}` });
+      const then = last ? "Now write it (or open a card, or decline). No more looking things up." : "Look up more if you need to, or write it now.";
+      // An answer with nothing usable in it goes back, said what was wrong, rather than failing: the model gets to
+      // look things up and write it properly.
+      if (!asked.length) {
+        talk.push({ role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `${wrote ? patch : "That was neither something written nor a look-up."} ${then}` });
+        continue;
+      }
+      const got = (await Promise.all(asked.map((k) => look(k, raw[k])))).filter(Boolean);
+      talk.push({ role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `${got.join("\n\n")}\n\n${wrote ? `${patch} ` : ""}${then}` });
     }
-    const chosen = str(raw.shape) as ExtensionShape;
-    const shape = choosing && EXTENSION_SHAPES.includes(chosen) ? chosen : target;
-    const patch: Partial<Extension> = { shape, status: "done", label: str(raw.label).slice(0, 40) || undefined };
-    if (shape === "parts") {
-      patch.parts = (Array.isArray(raw.parts) ? raw.parts : [])
-        .map((p) => p as Record<string, unknown>)
-        .map((p) => ({ name: str(p.name ?? p.symbol).slice(0, 120), note: str(p.note ?? p.meaning).slice(0, 300) }))
-        .filter((p) => p.name)
-        .slice(0, 5);
-      patch.together = str(raw.together).slice(0, 400) || undefined;
-      if (!patch.parts.length) throw new Error("The answer had no parts");
-    } else if (shape === "split") {
-      patch.branches = (Array.isArray(raw.branches) ? raw.branches : [])
-        .map((b) => b as Record<string, unknown>)
-        .map((b) => ({ label: str(b.label).slice(0, 60), items: shortStrs(b.items, 4) }))
-        .filter((b) => b.label || b.items.length)
-        .slice(0, 2);
-      if (patch.branches.length < 2) throw new Error("The answer didn't split into two");
-    } else {
-      patch.items = shortStrs(raw.items, shape === "steps" ? 6 : 4);
-      if (!patch.items.length) throw new Error("The answer had nothing in it");
-    }
+    if (typeof patch === "string") throw new Error(`Couldn't write it after ${GROW_ROUNDS} rounds: ${patch}`);
     await save(patch);
   } catch (err) {
     await save({ status: "failed", error: (err instanceof Error ? err.message : String(err)).slice(0, 200) });
