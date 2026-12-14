@@ -165,6 +165,8 @@ async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number, 
 
 /** Endpoints that refused JSON mode (by base URL): asked plainly from then on. */
 const noJsonMode = new Set<string>();
+/** Servers that refused reasoning_effort: asked without it from then on. */
+const noEffort = new Set<string>();
 
 /**
  * One reply. `json` asks the endpoint for JSON mode (response_format), which keeps a model from
@@ -273,6 +275,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
   // only be {} on a server that holds it to its schema (every one, measured 2026-12-10). Without one, JSON mode.
   const toolMode = typeof json === "object" && !noToolMode.has(ep.baseUrl);
   const jsonMode = Boolean(json) && !toolMode && !noJsonMode.has(ep.baseUrl);
+  const effort = ep.effort && !noEffort.has(ep.baseUrl) ? ep.effort : undefined;
   const res = await send(`${ep.baseUrl}/chat/completions`, {
     method: "POST",
     headers: headers(ep),
@@ -286,10 +289,15 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       stream: true,
       ...(toolMode ? { tools: [answerTool((json as { schema: Record<string, unknown> }).schema)], tool_choice: { type: "function", function: { name: "answer" } } } : {}),
       ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+      ...(effort ? { reasoning_effort: effort } : {}),
     }),
   });
   if (!res.ok) {
     const body = await res.text();
+    if (effort && (res.status === 400 || res.status === 422) && /reasoning|effort/i.test(body)) {
+      noEffort.add(ep.baseUrl);
+      return streamAttempt(ep, messages, onText, json, watch);
+    }
     if (toolMode && (res.status === 400 || res.status === 422 || /tool|function/i.test(body))) {
       noToolMode.add(ep.baseUrl);
       return streamAttempt(ep, messages, onText, json, watch);

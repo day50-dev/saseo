@@ -25,11 +25,41 @@ export function ClusterView({ chart }: { chart: ClusterChart }) {
         const mine = chart.items.filter((it) => it.group === gi);
         const mid = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0.5;
         const [x, y] = at(mid(mine.map((it) => it.x)), mid(mine.map((it) => it.y)));
-        return { ...g, gi, x, y, n: mine.length };
+        return { ...g, gi, x, y: y - 12, n: mine.length };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [chart],
   );
+  // Labels that would overlap are moved apart, up and down, until none do (their widths estimated from their length).
+  const placedLabels = useMemo(() => {
+    const ls = labels
+      .filter((l) => l.n)
+      .map((l) => {
+        const w = (l.name.length + 5) * 9.8;
+        return { ...l, w, x: Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, l.x)) };
+      });
+    const LH = 26;
+    for (let pass = 0; pass < 300; pass++) {
+      let moved = false;
+      ls.sort((a, b) => a.y - b.y);
+      for (let i = 0; i < ls.length; i++)
+        for (let j = i + 1; j < ls.length; j++) {
+          const a = ls[i];
+          const b = ls[j];
+          const overlapX = Math.abs(a.x - b.x) < (a.w + b.w) / 2;
+          const dy = b.y - a.y;
+          if (overlapX && dy < LH) {
+            const push = (LH - dy) / 2 + 0.5;
+            a.y -= push;
+            b.y += push;
+            moved = true;
+          }
+        }
+      for (const l of ls) l.y = Math.min(H - 8, Math.max(24, l.y));
+      if (!moved) break;
+    }
+    return ls;
+  }, [labels]);
   const dim = (g: number) => (lit !== null && lit !== g ? " dim" : "");
   const thing = picked !== null ? chart.items[picked] : null;
 
@@ -58,13 +88,11 @@ export function ClusterView({ chart }: { chart: ClusterChart }) {
             </circle>
           );
         })}
-        {labels.map((l) =>
-          l.n ? (
-            <text key={l.gi} className={`cluster-label${dim(l.gi)}`} x={l.x} y={l.y - 12} textAnchor="middle" fill={colorOf(l.gi)}>
-              {l.name} · {l.n}
-            </text>
-          ) : null,
-        )}
+        {placedLabels.map((l) => (
+          <text key={l.gi} className={`cluster-label${dim(l.gi)}`} x={l.x} y={l.y} textAnchor="middle" fill={colorOf(l.gi)}>
+            {l.name} · {l.n}
+          </text>
+        ))}
         {thing && (() => {
           const [x, y] = at(thing.x, thing.y);
           return (

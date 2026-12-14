@@ -25,6 +25,11 @@ export interface Endpoint {
   timeoutSeconds: number;
   /** OpenAI's chat completions, or Anthropic's Messages API. */
   protocol: Protocol;
+  /**
+   * How hard it thinks, for a call that asks (sent as reasoning_effort; a server that doesn't take it is asked
+   * without). Set per call, not in Settings: copying names out of a text needs little, judging needs more.
+   */
+  effort?: "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 }
 
 /** Speaking aloud on a call (OpenAI-compatible POST /audio/speech). */

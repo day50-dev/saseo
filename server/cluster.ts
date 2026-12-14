@@ -7,10 +7,11 @@
 // the code does the mechanics (reading a long text in pieces, the embeddings, the layout).
 import type { ClusterChart } from "../shared/canvas.ts";
 import { loadConfig } from "./config.ts";
-import { chatJson } from "./llm.ts";
+import { chatJson, decideChoice, systemOneConfigured } from "./llm.ts";
 import { embed } from "./passages.ts";
 
-const PIECE = 40_000;
+// Small pieces: a model given a long one thinks at length before answering, and can run out of time.
+const PIECE = 15_000;
 
 const EXTRACT = `A reader on a study canvas asked for a cluster chart: many things, sorted into the kinds they fall into.
 You get part of the material, and what they asked. List every one of the things they mean that appears in this part (in a
@@ -20,12 +21,19 @@ For each: its name (what it's called; or, unnamed, a few words saying what it is
 and its link when the material gives one.
 Return JSON only: {"items": [{"name": "...", "what": "...", "url": "..." or null}]}`;
 
+// Naming the groups and putting each thing in one are separate questions: one large question (hundreds of
+// things, each placed) is one a model can think about for longer than anyone waits.
 const GROUP = `A reader on a study canvas asked for a cluster chart: many things, sorted into the kinds they fall into.
-You get what they asked, and the things, numbered. Divide them into the groups that answer it, by the lens they gave
-(what the things do, who they're for, how they're made...; when they gave none, what the things are). Between 4 and 12
-groups, each named in a few plain words by what puts its members together, with one sentence on what they share. Every
-thing in exactly one group. Also a short title for the chart, and a one-sentence caption saying what it shows.
-Return JSON only: {"title": "...", "caption": "...", "groups": [{"name": "...", "note": "...", "items": [numbers]}]}`;
+You get what they asked, and the things. Name the groups that divide them, by the lens they gave (what the things do,
+who they're for, how they're made...; when they gave none, what the things are): between 4 and 12 groups that between
+them take in every one of the things, each named in a few plain words by what puts its members together, with one
+sentence on what they share. Only the groups: the things are put in them afterwards. Also a short title for the chart,
+and a one-sentence caption saying what it shows.
+Return JSON only: {"title": "...", "caption": "...", "groups": [{"name": "...", "note": "..."}]}`;
+
+const ASSIGN = `Things are being sorted into groups for a reader. You get the groups, numbered, and some things, numbered.
+Put each thing in the group it fits best.
+Return JSON only: {"groups": [the group number for thing 1, for thing 2, ...]}`;
 
 interface Found {
   name: string;
@@ -71,8 +79,9 @@ export async function makeCluster(request: string, material: string, onStage?: (
   // The things, read out of the material a piece at a time, so a long thread is read whole.
   onStage?.("reading");
   const parts = pieces(material);
-  const said = await inTurns(parts, 4, (part, i) =>
-    chatJson<{ items?: unknown }>(config.llm, [
+  const said = await inTurns(parts, 6, (part, i) =>
+    // Copying names and a line on each out of the text: little thinking needed (long thinking here ran for minutes a piece).
+    chatJson<{ items?: unknown }>({ ...config.llm, effort: "low" }, [
       { role: "system", content: EXTRACT },
       { role: "user", content: `They asked for: ${request}\n\nPart ${i + 1} of ${parts.length} of the material:\n${part}` },
     ]).catch(() => ({ items: [] })),
@@ -93,24 +102,19 @@ export async function makeCluster(request: string, material: string, onStage?: (
   if (items.length < 3) throw new Error(`Found ${items.length ? `only ${items.length} things` : "nothing"} to cluster in it.`);
 
   onStage?.("writing");
-  const listing = items.map((it, i) => `${i + 1}. ${it.name}: ${it.what}`).join("\n");
+  const listing = items.map((it) => `- ${it.name}: ${it.what}`).join("\n");
   const g = await chatJson<{ title?: unknown; caption?: unknown; groups?: unknown }>(config.llm, [
     { role: "system", content: GROUP },
     { role: "user", content: `They asked for: ${request}\n\nThe things:\n${listing}` },
   ]);
   const groups: ClusterChart["groups"] = [];
-  const groupOf = new Array<number>(items.length).fill(-1);
   for (const raw of Array.isArray(g.groups) ? g.groups : []) {
     const o = (raw ?? {}) as Record<string, unknown>;
     const name = str(o.name);
-    if (!name) continue;
-    const gi = groups.length;
-    groups.push({ name, note: str(o.note) });
-    for (const n of Array.isArray(o.items) ? o.items : []) {
-      const i = Number(n) - 1;
-      if (Number.isInteger(i) && i >= 0 && i < items.length && groupOf[i] < 0) groupOf[i] = gi;
-    }
+    if (name && !groups.some((x) => x.name === name)) groups.push({ name, note: str(o.note) });
   }
+  if (!groups.length) throw new Error("The model named no groups for them.");
+  const groupOf = await assign(items, groups, request);
   // Anything the model left out of every group is still shown, as such.
   if (groupOf.some((x) => x < 0)) {
     groups.push({ name: "Not grouped", note: "Left out of every group." });
@@ -121,8 +125,19 @@ export async function makeCluster(request: string, material: string, onStage?: (
   const lens = `Instruct: Represent this for grouping it by: ${request}\nQuery: `;
   let at: [number, number][] | null = null;
   try {
-    const vecs = await inTurns(items, 8, (it) => embed(`${lens}${it.name}: ${it.what}`));
-    if (vecs.every((v): v is number[] => Array.isArray(v))) at = tsne(vecs as number[][]);
+    // One failure (the service down, or too slow) ends the try at once: it's laid out by group instead, without
+    // waiting out every other thing's timeout.
+    let down = false;
+    const vecs = await inTurns(items, 8, async (it) => {
+      if (down) return null;
+      try {
+        return await embed(`${lens}${it.name}: ${it.what}`);
+      } catch (e) {
+        down = true;
+        throw e;
+      }
+    });
+    if (vecs.every((v): v is number[] => Array.isArray(v))) at = tsne(withGroups(vecs as number[][], groupOf, groups.length));
   } catch (e) {
     console.warn("cluster embeddings:", (e as Error).message);
   }
@@ -135,6 +150,54 @@ export async function makeCluster(request: string, material: string, onStage?: (
     groups,
     items: items.map((it, i) => ({ ...it, group: groupOf[i], x: at![i][0], y: at![i][1] })),
   };
+}
+
+/**
+ * Each thing put in a group: by the decision model, one small choice each, many at once, where there is one;
+ * otherwise by the model, a few dozen things a question.
+ */
+async function assign(items: Found[], groups: ClusterChart["groups"], request: string): Promise<number[]> {
+  const config = await loadConfig();
+  const out = new Array<number>(items.length).fill(-1);
+  if (systemOneConfigured(config.systemOne)) {
+    const criteria = Object.fromEntries(groups.map((g) => [g.name, g.note || g.name]));
+    await inTurns(items, 8, async (it, i) => {
+      try {
+        const r = await decideChoice(config.systemOne, { thing: `${it.name}: ${it.what}`, asked: request }, "Which group does this thing belong in?", criteria);
+        out[i] = groups.findIndex((g) => g.name === r.choice);
+      } catch {
+        // Left for the model below.
+      }
+    });
+  }
+  const left = out.flatMap((g, i) => (g < 0 ? [i] : []));
+  const numbered = groups.map((g, gi) => `${gi + 1}. ${g.name}: ${g.note}`).join("\n");
+  const batches = Array.from({ length: Math.ceil(left.length / 40) }, (_, b) => left.slice(b * 40, b * 40 + 40));
+  await inTurns(batches, 4, async (batch) => {
+    const r = await chatJson<{ groups?: unknown }>({ ...config.llm, effort: "low" }, [
+      { role: "system", content: ASSIGN },
+      { role: "user", content: `The groups:\n${numbered}\n\nThe things:\n${batch.map((i, k) => `${k + 1}. ${items[i].name}: ${items[i].what}`).join("\n")}` },
+    ]).catch(() => ({ groups: [] }));
+    const picks = Array.isArray(r.groups) ? r.groups : [];
+    batch.forEach((i, k) => {
+      const gi = Number(picks[k]) - 1;
+      if (Number.isInteger(gi) && gi >= 0 && gi < groups.length) out[i] = gi;
+    });
+  });
+  return out;
+}
+
+/**
+ * Each thing's meaning with its group added, so each group gathers in a clump of its own: meaning alone, from a
+ * sentence each, rarely parts the groups the model drew. Where the clumps sit, and where things sit in them, is
+ * still by meaning.
+ */
+export function withGroups(vecs: number[][], groupOf: number[], n: number, weight = 0.9): number[][] {
+  return vecs.map((v, i) => {
+    const len = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
+    const tag = Array.from({ length: n }, (_, g) => (g === groupOf[i] ? weight : 0));
+    return [...v.map((x) => x / len), ...tag];
+  });
 }
 
 /** A small seeded random, so the same things are laid out the same way each time. */
