@@ -3,7 +3,7 @@
 // the canvas as its own page (as stopping a video puts its frame there), to box and select on.
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PdfSheet } from "./PdfSheet.tsx";
 import { RefWay } from "./RefWay.tsx";
 import { withMath } from "./MathText.tsx";
@@ -179,16 +179,7 @@ export function PdfReader({
 }) {
   const d = item.doc!;
   const sheet = useRef<HTMLDivElement>(null);
-  // In the panel, the page is as wide as the panel is.
   const root = useRef<HTMLDivElement>(null);
-  const [panelW, setPanelW] = useState(0);
-  useEffect(() => {
-    const el = root.current;
-    if (!inPanel || !el) return;
-    const ro = new ResizeObserver(() => setPanelW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [inPanel]);
   // A selection that starts on the page's words, wherever the mouse is let go (as on a page taken out).
   const select = useRef(onSelectText);
   select.current = onSelectText;
@@ -198,14 +189,16 @@ export function PdfReader({
     const up = () =>
       setTimeout(() => {
         const sel = window.getSelection();
-        const el = sheet.current;
-        if (!sel || !el?.querySelector(".textLayer")?.contains(sel.anchorNode)) return;
+        const node = sel?.anchorNode;
+        const at = node instanceof Element ? node : node?.parentElement;
+        const el = at?.closest<HTMLElement>(".doc-sheet");
+        if (!sel || !el || !root.current?.contains(el) || !at?.closest(".textLayer")) return;
         const words = !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
         if (!words) return select.current?.("", null, null);
         const r = sel.getRangeAt(0).getBoundingClientRect();
         const s = el.getBoundingClientRect();
         const f = (v: number, a: number, len: number) => Math.min(1, Math.max(0, (v - a) / len));
-        select.current?.(words, r, { page: pageNow.current, x0: f(r.left, s.left, s.width), y0: f(r.top, s.top, s.height), x1: f(r.right, s.left, s.width), y1: f(r.bottom, s.top, s.height) });
+        select.current?.(words, r, { page: Number(el.dataset.page) || pageNow.current, x0: f(r.left, s.left, s.width), y0: f(r.top, s.top, s.height), x1: f(r.right, s.left, s.width), y1: f(r.bottom, s.top, s.height) });
       });
     document.addEventListener("mouseup", up);
     return () => document.removeEventListener("mouseup", up);
@@ -213,8 +206,11 @@ export function PdfReader({
   // The paper's pointers on the page showing: a reference opens what it cites, "Table 1" turns to its page.
   const refsNow = useRef(new Map<number, string>());
   refsNow.current = new Map(Object.entries(references ?? {}).map(([k, v]) => [Number(k), v]));
-  const [cited, setCited] = useState<{ entry: string; text: string; x: number; y: number } | null>(null);
-  useEffect(() => setCited(null), [page]);
+  const [cited, setCited] = useState<{ entry: string; text: string; x: number; y: number; page: number } | null>(null);
+  // Turning the page closes it; scrolling past it in the panel doesn't.
+  useEffect(() => {
+    if (!inPanel) setCited(null);
+  }, [page, inPanel]);
   const layerNow = useRef<HTMLElement | null>(null);
   const pointed = (layer: HTMLElement) => {
     layerNow.current = layer;
@@ -240,8 +236,9 @@ export function PdfReader({
     e.stopPropagation();
     if (a.dataset.page) return go(Number(a.dataset.page));
     const r = a.getBoundingClientRect();
-    const s = sheet.current!.getBoundingClientRect();
-    setCited({ entry: a.dataset.entry!, text: a.textContent ?? "", x: (r.left - s.left) / (s.width || 1), y: (r.bottom - s.top) / (s.height || 1) });
+    const on = a.closest<HTMLElement>(".doc-sheet") ?? sheet.current!;
+    const s = on.getBoundingClientRect();
+    setCited({ entry: a.dataset.entry!, text: a.textContent ?? "", x: (r.left - s.left) / (s.width || 1), y: (r.bottom - s.top) / (s.height || 1), page: Number(on.dataset.page) || page });
   };
   const [drawn, setDrawn] = useState(false);
   // The PDF, and the page showing's shape (width over height), to fit it inside the frame.
@@ -303,11 +300,11 @@ export function PdfReader({
     };
   }, [pdf, page]);
   // Fitted inside the frame (pages needn't share a shape).
-  const fitW = !shape ? 0 : inPanel ? panelW : Math.min(item.w, item.h * shape);
+  const fitW = shape ? Math.min(item.w, item.h * shape) : 0;
 
   // What's being found, marked on the page's words.
   const markFound = () => {
-    for (const el of sheet.current?.querySelectorAll(".textLayer span") ?? []) el.classList.toggle("doc-hit", !!mark && squash(el.textContent ?? "").includes(mark));
+    for (const el of root.current?.querySelectorAll(".textLayer span") ?? []) el.classList.toggle("doc-hit", !!mark && squash(el.textContent ?? "").includes(mark));
   };
   useEffect(markFound);
 
@@ -321,6 +318,19 @@ export function PdfReader({
       setBusy(false);
     }
   };
+
+  const citedPop = (n: number) =>
+    cited?.page === n && (
+              <span className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>
+                <span className="paper-ref-entry">{cited.entry}</span>
+                <span className="paper-ref-actions">
+                  <RefWay entry={cited.entry} href={referenceHref(cited.entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setCited(null)) : undefined} />
+                  <button type="button" className="link small" aria-label="Close" onClick={() => setCited(null)}>
+                    <i className="bi bi-x" aria-hidden />
+                  </button>
+                </span>
+              </span>
+    );
 
   return (
     <div
@@ -356,26 +366,23 @@ export function PdfReader({
           )}
         </div>
       )}
+      {inPanel ? (
+        pdf ? (
+          <PdfScroll pdf={pdf} page={page} onPage={go} onText={pointed} onDrawn={markFound} overlay={citedPop} onClickCapture={follow} />
+        ) : (
+          <div className="doc-scroll-wrap">{failed ? <p className="fail small doc-failed">Couldn't open this PDF: {failed}</p> : <span className="spinner" />}</div>
+        )
+      ) : (
       <div
         className="doc-frame"
-        style={{ height: inPanel ? (fitW ? fitW / shape! : 480) : item.h }}
+        style={{ height: item.h }}
         // The wheel is always the canvas's: pages turn with the arrows under it, or the arrow keys once clicked into.
       >
         {/* The first page as the server drew it, until pdf.js has drawn the one asked for. */}
         {!drawn && <img className="doc-cover" src={assetUrl(item.asset)} alt="" draggable={false} />}
         {pdf && fitW > 0 && (
           <div ref={sheet} className="doc-sheet" style={{ width: fitW, height: fitW / shape!, opacity: drawn ? 1 : 0, position: drawn ? "relative" : "absolute" }} onClickCapture={follow}>
-            {cited && (
-              <span className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>
-                <span className="paper-ref-entry">{cited.entry}</span>
-                <span className="paper-ref-actions">
-                  <RefWay entry={cited.entry} href={referenceHref(cited.entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setCited(null)) : undefined} />
-                  <button type="button" className="link small" aria-label="Close" onClick={() => setCited(null)}>
-                    <i className="bi bi-x" aria-hidden />
-                  </button>
-                </span>
-              </span>
-            )}
+            {citedPop(page)}
             <PdfSheet
               onText={pointed}
               doc={pdf}
@@ -393,6 +400,7 @@ export function PdfReader({
         )}
         {failed && <p className="fail small doc-failed">Couldn't draw this page: {failed}</p>}
       </div>
+      )}
       <div className="doc-bar" style={{ height: PAGER_BAR }}>
         <button type="button" className="secondary doc-turn" disabled={page <= 1} onClick={() => go(page - 1)} title="Previous page (←)">
           ‹
@@ -422,11 +430,6 @@ export function PdfReader({
         >
           {busy ? <span className="spinner" /> : <i className="bi bi-box-arrow-up-right" aria-hidden />}
         </button>
-        {onPanel && !inPanel && (
-          <button type="button" className="doc-icon doc-panel" onClick={onPanel} title="Read this PDF in the panel, beside the canvas" aria-label="Read in the panel">
-            <i className="bi bi-layout-sidebar" aria-hidden />
-          </button>
-        )}
         {onMap && (
           <button
             type="button"
@@ -470,6 +473,160 @@ export function PdfReader({
       </div>
       {!inPanel && <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
       {!inPanel && <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
+    </div>
+  );
+}
+
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 4;
+
+/**
+ * A PDF in the panel, the way a PDF viewer shows one: every page, one under the next, scrolled through; each
+ * drawn as it comes near. Zoomed by its buttons, or a pinch (Ctrl and the wheel); 100% is the panel's width.
+ * The page across the top third of the view is the page read, so the pager, Find and the canvas follow it.
+ */
+function PdfScroll({
+  pdf,
+  page,
+  onPage,
+  onText,
+  onDrawn,
+  overlay,
+  onClickCapture,
+}: {
+  pdf: PDFDocumentProxy;
+  page: number;
+  onPage: (n: number) => void;
+  onText: (layer: HTMLElement) => void;
+  onDrawn: () => void;
+  /** Anything shown over page n (a reference's pop-up). */
+  overlay: (n: number) => ReactNode;
+  onClickCapture: (e: React.MouseEvent) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0);
+  const [scale, setScale] = useState(1);
+  const [shapes, setShapes] = useState<Record<number, number>>({});
+  const [near, setNear] = useState<Set<number>>(() => new Set([page]));
+  const reported = useRef(0);
+  const n = pdf.numPages;
+
+  useEffect(() => {
+    const el = box.current!;
+    const ro = new ResizeObserver(() => setFit(Math.max(160, el.clientWidth - 24)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Pages are drawn at the first page's shape until their own is known.
+  const shapeOf = (k: number) => shapes[k] ?? shapes[1] ?? 8.5 / 11;
+  const learn = (k: number) =>
+    void pdf.getPage(k).then((pg) => {
+      const v = pg.getViewport({ scale: 1 });
+      setShapes((s) => (s[k] ? s : { ...s, [k]: v.width / v.height }));
+    });
+  useEffect(() => learn(1), [pdf]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    for (const k of near) if (shapes[k] === undefined) learn(k);
+  }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Which pages are near enough the view to draw.
+  useEffect(() => {
+    const el = box.current!;
+    const io = new IntersectionObserver(
+      (es) =>
+        setNear((was) => {
+          const next = new Set(was);
+          for (const e of es) {
+            const k = Number((e.target as HTMLElement).dataset.page);
+            if (e.isIntersecting) next.add(k);
+            else next.delete(k);
+          }
+          return next;
+        }),
+      { root: el, rootMargin: "1200px 0px" },
+    );
+    for (const p of el.querySelectorAll(".doc-scroll-page")) io.observe(p);
+    return () => io.disconnect();
+  }, [n]);
+
+  const pageEl = (k: number) => box.current?.querySelector<HTMLElement>(`.doc-scroll-page[data-page="${k}"]`) ?? null;
+  const onScroll = () => {
+    const el = box.current!;
+    const line = el.getBoundingClientRect().top + el.clientHeight / 3;
+    let at = 1;
+    for (const p of el.querySelectorAll<HTMLElement>(".doc-scroll-page")) {
+      if (p.getBoundingClientRect().top > line) break;
+      at = Number(p.dataset.page);
+    }
+    if (at !== reported.current) {
+      reported.current = at;
+      onPage(at);
+    }
+  };
+  // Turned to from elsewhere (the pager, Find, a link in the paper): scrolled to.
+  useEffect(() => {
+    if (!fit || page === reported.current) return;
+    reported.current = page;
+    const p = pageEl(page);
+    if (p) box.current!.scrollTop = p.offsetTop - 12;
+  }, [page, fit]);
+
+  // Zooming keeps the same part of the same page in view.
+  const anchor = useRef<{ k: number; f: number; x: number } | null>(null);
+  const zoomTo = (to: number) => {
+    const el = box.current!;
+    const k = reported.current || page;
+    const p = pageEl(k);
+    if (p) anchor.current = { k, f: (el.scrollTop - p.offsetTop) / (p.offsetHeight || 1), x: (el.scrollLeft + el.clientWidth / 2) / (el.scrollWidth || 1) };
+    setScale(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, to)));
+  };
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = null;
+    const el = box.current;
+    const p = a && pageEl(a.k);
+    if (!a || !el || !p) return;
+    el.scrollTop = p.offsetTop + a.f * p.offsetHeight;
+    el.scrollLeft = a.x * el.scrollWidth - el.clientWidth / 2;
+  }, [scale]);
+  const zoomNow = useRef({ scale, zoomTo });
+  zoomNow.current = { scale, zoomTo };
+  // A pinch on a trackpad (or Ctrl and the wheel) zooms the pages, not the whole window.
+  useEffect(() => {
+    const el = box.current!;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomNow.current.zoomTo(zoomNow.current.scale * Math.exp(-e.deltaY / 300));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+
+  const w = Math.round(fit * scale);
+  return (
+    <div className="doc-scroll-wrap">
+      <div ref={box} className="doc-scroll" onScroll={onScroll} onClickCapture={onClickCapture}>
+        <div className="doc-scroll-pages">
+          {Array.from({ length: n }, (_, i) => i + 1).map((k) => (
+            <div key={k} className="doc-scroll-page doc-sheet" data-page={k} style={{ width: w, height: w ? w / shapeOf(k) : 0 }}>
+              {overlay(k)}
+              {near.has(k) && w > 0 && <PdfSheet doc={pdf} page={k} width={w} zoom={1} onPage={onPage} onText={onText} onDrawn={onDrawn} />}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="doc-zoom">
+        <button type="button" onClick={() => zoomTo(scale / 1.25)} disabled={scale <= ZOOM_MIN} title="Zoom out (pinch, or Ctrl and the wheel)" aria-label="Zoom out">
+          <i className="bi bi-zoom-out" aria-hidden />
+        </button>
+        <button type="button" className="doc-zoom-fit" onClick={() => zoomTo(1)} title="Fit the page to the panel's width" aria-label="Fit to width">
+          {Math.round(scale * 100)}%
+        </button>
+        <button type="button" onClick={() => zoomTo(scale * 1.25)} disabled={scale >= ZOOM_MAX} title="Zoom in (pinch, or Ctrl and the wheel)" aria-label="Zoom in">
+          <i className="bi bi-zoom-in" aria-hidden />
+        </button>
+      </div>
     </div>
   );
 }

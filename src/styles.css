@@ -2261,11 +2261,23 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* What only means something on the canvas: its circles, its width grip, the far-out box. */
 .max-page .port, .max-page .card-resize, .max-page .card-resize-grip, .max-page .far-box { display: none !important; }
 .max-btn.on { color: var(--accent); }
-/* A PDF in the panel: as wide as the panel, its title above and its page controls below, both staying in view. */
-.max-page .doc-item { position: relative; width: 100%; border-radius: 0; box-shadow: none; overflow: visible; }
-.max-page .doc-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; background: var(--card); padding: 14px 0 10px; }
+/* A PDF in the panel, as a PDF viewer shows one: its title on top, its pages scrolling between, its pager below. */
+.max-page:has(> .max-page-body > .doc-item) { overflow: hidden; display: flex; flex-direction: column; }
+.max-page-body:has(> .doc-item) { flex: 1; min-height: 0; padding: 0; }
+.max-page .doc-item { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; border-radius: 0; box-shadow: none; overflow: hidden; }
+.max-page .doc-head { flex: none; display: flex; align-items: center; gap: 8px; background: var(--card); padding: 14px 20px 10px 28px; border-bottom: 1px solid var(--line); }
 .max-page .doc-head-title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.max-page .doc-bar { position: sticky; bottom: 0; z-index: 5; background: var(--card); }
+.max-page .doc-bar { flex: none; }
+.doc-scroll-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); }
+.doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+.doc-scroll-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; width: max-content; min-width: 100%; box-sizing: border-box; }
+.doc-scroll-page { position: relative; flex: none; }
+.doc-zoom { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.doc-zoom button { min-width: 30px; height: 30px; padding: 0 6px; border: none; border-radius: 999px; background: none; color: var(--text); cursor: pointer; font-size: 14px; }
+.doc-zoom button:hover:not(:disabled) { color: var(--accent); }
+.doc-zoom button:disabled { opacity: 0.4; cursor: default; }
+.doc-zoom-fit { font-variant-numeric: tabular-nums; font-size: 12px !important; min-width: 46px !important; }
+.image-grip .grip-panel { margin-left: auto; flex: none; padding: 0 4px; color: inherit; }
 /* On a phone the panel is a sheet over the bottom of the canvas, pulled taller to read. */
 @media (max-width: 640px) {
   .max-page {

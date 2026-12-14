@@ -3854,9 +3854,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 );
               })()}{" "}
               {img.doc ? (
-                <span className="image-name" title={img.doc.title}>
-                  {withMath(img.doc.title)} · {img.doc.pages} pages
-                </span>
+                <>
+                  <span className="image-name" title={img.doc.title}>
+                    {withMath(img.doc.title)} · {img.doc.pages} pages
+                  </span>
+                  {/* Read in the panel, from the top, where a card keeps the same button. */}
+                  {!img.collapsed && (
+                    <button
+                      type="button"
+                      className={`link max-btn grip-panel${maxed === img.id ? " on" : ""}`}
+                      onClick={() => (maxed === img.id ? setMaxed(null) : openPanel(img.id))}
+                      title={maxed === img.id ? "Close the panel (Esc)" : "Read this PDF in the panel, beside the canvas"}
+                      aria-label={maxed === img.id ? "Close the panel" : "Read in the panel"}
+                    >
+                      <i className={`bi ${maxed === img.id ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
+                    </button>
+                  )}
+                </>
               ) : img.pdf?.doc && byId.has(img.pdf.doc) ? (
                 // A page taken out is also a bookmark: it takes the PDF back to this page.
                 <>

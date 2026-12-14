@@ -2005,27 +2005,31 @@ describe("F-PDF-WHEEL: the wheel over a PDF always moves the canvas, never its p
   });
 });
 
-describe("F-PDF-PANEL: a PDF reads in the panel, like a card", () => {
-  test("its panel button opens it there, as wide as the panel, its spot marked; it turns pages; Esc closes; a click on its title bar opens it again", async () => {
+describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
+  test("its top-bar button opens it there; its pages scroll, the page number following; it zooms; Esc closes; a click on its title bar opens it again", async () => {
     const p = await open("/c/pexp0001", 1400, 1000);
     try {
-      await p.locator('.doc-item[data-image-id="edoc"] .doc-panel').click();
+      await p.locator(".image-grip .grip-panel").first().click();
       const panel = p.locator(".max-page");
-      const sheet = panel.locator(".doc-sheet");
-      await sheet.waitFor({ timeout: 10000 });
+      const pages = panel.locator(".doc-scroll-page");
+      await until(async () => ((await pages.count()) >= 2 ? true : undefined), 10000, "every page, one under the next");
       const pb = (await panel.boundingBox())!;
-      const sb = (await sheet.boundingBox())!;
+      const first = (await pages.first().boundingBox())!;
       assert.ok(pb.x < 1 && pb.width >= 380 && pb.width <= 640, `docked left: ${JSON.stringify(pb)}`);
-      assert.ok(Math.abs(sb.width - (pb.width - 56)) < 20, `the page fills the panel: ${sb.width} of ${pb.width}`);
+      assert.ok(Math.abs(first.width - (pb.width - 24)) < 20, `a page fills the panel: ${first.width} of ${pb.width}`);
       assert.equal(await p.locator(".stage .panel-spot").count(), 1, "its place on the canvas marked");
       assert.equal(await p.locator('.stage .doc-item[data-image-id="edoc"]').count(), 0, "not drawn twice");
-      await panel.locator('.doc-bar button[title^="Next page"]').click();
-      await until(async () => ((await panel.locator(".doc-pageno input").inputValue()) === "2" ? true : undefined), 5000, "page 2 in the panel");
+      // Scrolled to the second page, the page number follows.
+      await panel.locator(".doc-scroll").evaluate((el) => (el.scrollTop = (el.querySelector('[data-page="2"]') as HTMLElement).offsetTop));
+      await until(async () => ((await panel.locator(".doc-pageno input").inputValue()) === "2" ? true : undefined), 5000, "page 2 as it's scrolled to");
+      // Zoomed in, the pages are wider than the panel.
+      await panel.locator('button[aria-label="Zoom in"]').click();
+      assert.equal(await panel.locator(".doc-zoom-fit").innerText(), "125%");
+      assert.ok((await pages.first().boundingBox())!.width > first.width * 1.2, "zoomed in");
       await p.keyboard.press("Escape");
       await panel.waitFor({ state: "detached", timeout: 3000 });
       assert.equal(await p.locator('.stage .doc-item[data-image-id="edoc"] .doc-pageno input').inputValue(), "2", "the canvas keeps the page read");
-      const name = p.locator(".image-name", { hasText: /pages/ }).first();
-      await name.click();
+      await p.locator(".image-name", { hasText: /pages/ }).first().click();
       await panel.locator(".doc-item").waitFor({ timeout: 5000 });
     } finally {
       await p.context().close();
