@@ -6,7 +6,7 @@ import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeCluster } from "./cluster.ts";
 import { makeGallery } from "./gallery.ts";
-import { besideFree, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { besideFree, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
@@ -14,7 +14,8 @@ import { execFile } from "node:child_process";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { assetPath, type CanvasStore, getCanvasInfo, newId, onResume } from "./canvas.ts";
+import { actor, assetPath, type CanvasStore, getCanvasInfo, newId, onResume } from "./canvas.ts";
+import { spellSource } from "./spelling.ts";
 import { diagramEndpoint, loadConfig } from "./config.ts";
 import { logCourses } from "./curriculum.ts";
 import { snap } from "./snap.ts";
@@ -1784,10 +1785,11 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "note" | "concepts" | "edit" | "redraw" | ObjectKind;
+export type Intent = "answer" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "A question to be answered in words.",
+  shapemap: "A request for a map of ideas, laid out on the canvas: something explained, compared or worked through as a map (do that in a map, map it out, map how these differ). Not a map of places on the earth.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
   redraw: "A request to change a diagram already drawn on the canvas: add something to it, take something out, relabel or correct it. It may name the diagram by number (diagram 2) or as the diagram.",
   edit: "A request to change the card itself: correct, reword, simplify, remove or replace something in its explanation or one of its numbered sources (a mistake, a confusing step, a dead or wrong link).",
@@ -1810,7 +1812,7 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for pages others have made: to read (articles, notes, chapters) or to use (interactive examples,
   demos, visualizations people have built).
@@ -1825,6 +1827,9 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | 
   a simulation, something interactive ("let me play with this", "what happens if I change r", "can I try the bridges").
 - "graph": they ask for nodes and edges: a graph in graph theory, a tree, a network, a map of how things connect.
 - "map": they ask for a geographic map, or where places are on the earth: cities, battles, routes, countries.
+- "shapemap": they ask for a map of ideas, not places: something explained, compared or worked through, laid out as a
+  map on the canvas ("do that in a map", "map it out", "map how these two differ"). A map of places is "map"; nodes and
+  edges in graph theory are "graph"; a drawing or sketch is "diagram".
 - "set": they ask for a collection to look through: the top, main, best-known or notable people, bands, works, books,
   places or things of a subject ("who were the big names", "list the key albums", "show me some of them").
   ("graph y = x^2" is a plot; "draw K4" or "how are these ideas connected" is a graph; a picture or sketch is a diagram.)
@@ -2486,6 +2491,59 @@ const PAPER_QUERY = `Write an arXiv search for research papers on what the reade
 Use 2-5 precise technical keywords that would appear in paper titles or abstracts (names of equations, objects, methods).
 Return JSON only: {"query": "..."}`;
 
+const WRITE_MAP = `A reader studying something asked, on a card about it, for a map: what they want laid out is below,
+with the card and the conversation. There's no page to map, so you write the piece that will be mapped. Say what it
+is, what its parts are and how they connect, in the structure the content itself has, as one would explain it to this
+reader. Where it compares things, compare them; don't set them up as two sides. Plain prose in paragraphs, no headings or
+lists, about 300 to 900 words, math as LaTeX between \\( and \\).
+Return JSON only: {"title": "a short title, by what it shows", "text": "the piece"}`;
+
+/**
+ * A map asked for in a card's conversation ("do that in a map"): the model writes the piece, and it's mapped as a
+ * page would be (server/spelling.ts), beside the card it was asked on, which is its source.
+ */
+async function mapRequest(store: CanvasStore, card: CardItem, request: string) {
+  const say = (text: string, objectId?: string) => store.record({ type: "chat", id: card.id, message: { role: "assistant", text, at: new Date().toISOString(), ...(objectId ? { objectId } : {}) } });
+  const { items } = await store.getState();
+  const at = besideFree(items, card, (i) => (i.kind === "card" ? (i.h ?? expectedHeight(i)) : likelyHeight(i)), { w: CHUNK_MAP_WIDTH, h: 900 });
+  // On the canvas at once, mapping, so it's plain something is coming and where.
+  const map: OutlineItem = {
+    kind: "outline",
+    id: newId(),
+    sourceId: card.id,
+    unit: "para",
+    span: { from: 0, to: -1, atFrom: 0 },
+    title: request,
+    x: at.x,
+    y: at.y,
+    w: CHUNK_MAP_WIDTH,
+    outlineState: "mapping",
+    ...(actor.getStore() ? { author: actor.getStore() } : {}),
+    at: new Date().toISOString(),
+  };
+  await store.add(map);
+  await say(`Mapping it: ${request}`, map.id);
+  await store.update(card.id, { chatPending: false });
+  try {
+    const about = [
+      `The card is about: ${card.subject ?? card.selection ?? ""}`,
+      card.sem ? `What the card says:\n${semText(card.sem)}` : "",
+      `The conversation so far:\n${(card.chat ?? []).slice(-6).map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text.slice(0, 800)}`).join("\n")}`,
+      `What they want mapped: ${request}`,
+    ].filter(Boolean).join("\n\n");
+    const r = await chatJson<{ title?: unknown; text?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: WRITE_MAP },
+      { role: "user", content: about },
+    ]);
+    const text = str(r.text);
+    if (!text) throw new Error("The model wrote nothing to map.");
+    await store.update(map.id, { written: { asked: request, text }, ...(str(r.title) ? { title: str(r.title) } : {}) });
+    await spellSource(store, map.id);
+  } catch (err) {
+    await store.update(map.id, { outlineState: "failed", outlineError: err instanceof Error ? err.message : String(err) });
+  }
+}
+
 /** Handles the latest message in a card's conversation: answers it, or makes what it asks for. */
 export async function handleChat(store: CanvasStore, cardId: string, decided?: { kind: Intent; request: string }) {
   const found = await store.findItem(cardId);
@@ -2509,6 +2567,7 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   if (kind === "concepts") return openConcepts(store, card, request);
   if (kind === "edit") return editCard(store, card, request, last.text);
   if (kind === "redraw") return redrawDiagram(store, card, request, last.text);
+  if (kind === "shapemap") return mapRequest(store, card, request);
   if (kind === "note") {
     const note = await addNote(store, { text: request, by: "librarian", via: "chat", on: { id: cardId }, said: last.text });
     await store.record({ type: "chat", id: cardId, message: { role: "assistant", text: `Noted beside the card: ${request}`, at: new Date().toISOString(), ...(note ? { objectId: note.id } : {}) } });
@@ -2544,7 +2603,7 @@ async function mapChat(store: CanvasStore, mapId: string, decided?: { kind: Inte
     await store.update(mapId, { chatPending: false });
     return;
   }
-  if (kind === "answer" || kind === "edit" || kind === "redraw" || kind === "concepts" || !reading) return chatAbout(store, mapId);
+  if (kind === "answer" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || !reading) return chatAbout(store, mapId);
   const object = await addObject(store, reading, kind, request);
   await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id } });
   await store.update(mapId, { chatPending: false });
@@ -2777,7 +2836,7 @@ async function openShape(store: CanvasStore, answerId: string, input: string, sh
     await store.update(answerId, { selection: parts[0], subject: parts[0] });
     await explainSelection(store, answerId).catch(() => {});
     const now = await store.findItem(answerId);
-    if (now?.kind === "card" && !now.hidden) await findFor(store, now, kind as ObjectKind, make || input);
+    if (now?.kind === "card" && !now.hidden) await (kind === "shapemap" ? mapRequest(store, now, make || input) : findFor(store, now, kind as ObjectKind, make || input));
     return true;
   }
   const what = shape === "compare" ? "the two things compared" : shape === "relate" ? "the two things connected" : "the things named";
@@ -2821,6 +2880,14 @@ export async function startStatement(store: CanvasStore, answerId: string, input
     if (split && (await openShape(store, answerId, input, shape, split.parts, split.make, decided?.kind))) return;
   }
   const kind = decided?.kind;
+  // A map asked for at the start: the card explains it, and the map is made from that card.
+  if (kind === "shapemap") {
+    await store.update(answerId, { selection: input });
+    await explainSelection(store, answerId);
+    const now = await store.findItem(answerId);
+    if (now?.kind === "card" && !now.hidden) await mapRequest(store, now, decided!.request || input);
+    return;
+  }
   if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note") {
     const request = decided!.request || input;
     await store.update(answerId, { objectKind: kind, request, subject: request, ...(kind === "set" || kind === "gallery" ? { w: SOURCE_WIDTH } : {}) });

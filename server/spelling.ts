@@ -519,6 +519,8 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
   try {
     const item = await store.findItem(id);
     if (item?.kind !== "outline" || item.facetOf) return;
+    // Asked for in a conversation: what the model wrote for it is what's mapped.
+    if (item.written) return void (await spellText(store, item, item.title, item.written.text));
     const source = await store.findItem(item.sourceId);
     const pdf = source?.kind === "image" && source.doc ? await readPdf(source.doc) : null;
     // A video is read from what was said, each stretch with its time, so the map can place things in time.
@@ -554,6 +556,25 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
   } catch (err) {
     await fail(err instanceof Error ? err.message : String(err));
   }
+}
+
+/** A map of text with no page behind it (what the model wrote when a map was asked for): spelled the same way. */
+async function spellText(store: CanvasStore, item: OutlineItem, title: string, text: string): Promise<void> {
+  const fail = (why: string) => store.update(item.id, { outlineState: "failed", outlineError: why, spelled: undefined });
+  const already = await kept(text);
+  if (already) return void (await settle(store, item, already));
+  const llm = (await loadConfig()).llm;
+  const started = new Date().toISOString();
+  await store.update(item.id, { mapProgress: { done: 0, of: 1, at: started, started, words: text.split(/\s+/).length } });
+  const s = await spell(llm, title, text, async (p) => {
+    const now = await store.findItem(item.id);
+    if (now?.kind !== "outline" || now.outlineState !== "mapping") return;
+    await store.update(item.id, { mapProgress: { ...now.mapProgress, done: p.done, of: p.of, at: new Date().toISOString(), started, phase: p.phase, parts: p.parts, agreed: p.agreed, drawing: p.drawing }, ...(p.sketch ? { spelled: p.sketch } : {}) });
+  });
+  if (!s) return void (await fail("Couldn't find its shape. Try again?"));
+  await keep(text, s);
+  const ids = await settle(store, item, s);
+  void connectLoose(llm, store, ids, s, text, title).catch((e) => console.warn("connecting loose boxes failed:", (e as Error).message));
 }
 
 /**

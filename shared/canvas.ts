@@ -116,7 +116,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "ext" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -1064,6 +1064,12 @@ export interface OutlineItem extends ItemState {
   chunked?: ChunkMap;
   /** A page or PDF spelled in the shape letters (docs/SHAPES.md): what Map it makes now. */
   spelled?: Spelling;
+  /**
+   * What's mapped when a reader asked for a map in a card's conversation ("do that in a map"): there's no page to
+   * read, so the model writes the piece, and that is spelled as a page would be. Its source is the card it was
+   * asked on.
+   */
+  written?: { asked: string; text: string };
   /** Shapes grown from its boxes, as on a card (a map is a card, with the same rules). */
   ext?: Extension[];
   /** Pages found while growing it. */
