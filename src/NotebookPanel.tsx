@@ -8,7 +8,7 @@ import "prismjs/components/prism-r";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { CardItem, NotebookCell } from "../shared/canvas.ts";
 import { withMath } from "./MathText.tsx";
-import { type CellOutput, onPythonStatus, restartPython, runPython, warmPython } from "./python.ts";
+import { type CellOutput, restartPython, runPython } from "./python.ts";
 
 const STAGES: Record<string, string> = {
   reading: "Getting started…",
@@ -171,9 +171,9 @@ export function NotebookPanel(props: {
 }) {
   const { card } = props;
   const nb = card.object?.type === "notebook" ? card.object : null;
-  // Python runs here and Julia on the server; other languages (R…) show what they showed their author.
+  // Python and Julia run on the server, in its sandbox; other languages (R…) show what they showed their author.
   const language = nb?.language ?? "python";
-  const remote = language === "julia";
+  const remote = language === "julia" || language === "python";
   const live = language === "python" || remote;
   const langName = language.replace(/^./, (c) => c.toUpperCase());
   const [cells, setCells] = useState<NotebookCell[]>(nb?.cells ?? []);
@@ -188,10 +188,6 @@ export function NotebookPanel(props: {
   const cellsRef = useRef(cells);
   cellsRef.current = cells;
 
-  useEffect(() => onPythonStatus(setStatus), []);
-  useEffect(() => {
-    if (language === "python") warmPython();
-  }, [language]);
 
   // The notebook arrives (or changes on the server) while the panel is open: take it, unless
   // you've edited it here since.

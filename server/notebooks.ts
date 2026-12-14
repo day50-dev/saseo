@@ -10,7 +10,7 @@ import { loadConfig } from "./config.ts";
 import { chatJson } from "./llm.ts";
 import { runSearch } from "./providers.ts";
 
-/** Packages Python in the browser (Pyodide) can load; a notebook needing others mostly won't run. */
+/** Packages the sandbox's Python has; a notebook needing others mostly won't run. */
 const RUNNABLE = new Set(
   "numpy scipy matplotlib sympy pandas sklearn networkx statsmodels PIL math cmath random itertools collections functools fractions decimal statistics time re json string textwrap operator heapq bisect copy typing dataclasses enum datetime pprint mpl_toolkits".split(
     " ",
@@ -29,7 +29,7 @@ interface Candidate {
   language: string;
 }
 
-/** Python 3 runs in the browser and Julia on the server (sandbox.ts); other languages show their author's saved outputs. */
+/** Python 3 and Julia run on the server (sandbox.ts); other languages show their author's saved outputs. */
 export const runsHere = (language: string) => language === "python" || language === "julia";
 
 /** Julia's standard library, which the server's Julia has; any other package it doesn't. */
@@ -169,8 +169,8 @@ If none of them fits what they asked for, pick -1.
 Return JSON only: {"pick": 0, "cells": [0, 1, 2], "title": "a short title for the example", "why": "one sentence: what it shows"}`;
 
 const WRITE = `A reader studying a topic asked for an example notebook and none could be found online. Write a short one:
-4 to 10 cells alternating short markdown explanations and Python code that runs top to bottom in a browser
-(Pyodide). Use only the standard library, numpy, scipy, matplotlib, sympy, pandas, scikit-learn or networkx. No
+4 to 10 cells alternating short markdown explanations and Python code that runs top to bottom in a sandbox
+(Python 3, no network). Use only the standard library, numpy, scipy, matplotlib, sympy, pandas, scikit-learn or networkx. No
 files, no network, no installs. Show results: print them, or plot with matplotlib.
 Return JSON only: {"title": "...", "why": "one sentence: what it shows", "cells": [{"kind": "markdown" | "code", "source": "..."}]}`;
 

@@ -1,7 +1,7 @@
-// Running Python and Julia on the server, for notebooks in languages the browser can't run and for
+// Running Python and Julia on the server, for notebooks and for
 // the model to compute or check something. Each session is its own container (sandbox/Dockerfile):
 // no network, a read-only system, 768 MB of memory, one CPU, a few processes, and nothing of the
-// host's. Cells go in on stdin and answers come back on stdout, one JSON line each, so variables a
+// host's. Python's runner also has the kernel refuse it starting any program at all (no shell to be had). Cells go in on stdin and answers come back on stdout, one JSON line each, so variables a
 // cell defines stay for the next, as in a notebook. A session idle for ten minutes is stopped, and
 // only a few run at once (the oldest idle one gives way).
 import { type ChildProcessWithoutNullStreams, execFile, spawn } from "node:child_process";
@@ -51,7 +51,8 @@ class Session {
     this.child = LOCAL ? spawn(cmd, args.map((a) => a.replace("/sandbox", HERE))) : spawn("docker", [
       "run", "-i", "--rm", "--name", this.name,
       "--network", "none",
-      "--read-only", "--tmpfs", "/tmp:rw,exec,size=256m",
+      // Julia compiles code into /tmp and runs it; Python has no need to run anything from there.
+      "--read-only", "--tmpfs", `/tmp:rw,${language === "julia" ? "exec" : "noexec"},nosuid,size=256m`,
       "--memory", "768m", "--memory-swap", "768m", "--cpus", "1", "--pids-limit", "128",
       "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
       "--user", "65534:65534",
@@ -101,7 +102,7 @@ class Session {
           this.stop();
           return { stdout: "", stderr: `Stopped after ${Math.round(ms / 1000)} seconds; everything it had defined is gone.`, images: [], error: true };
         }
-        if (line === null) return { stdout: "", stderr: "It stopped (out of memory, most likely); everything it had defined is gone.", images: [], error: true };
+        if (line === null) return { stdout: "", stderr: "It stopped (it ran out of memory, or crashed); everything it had defined is gone.", images: [], error: true };
         try {
           const o = JSON.parse(line) as RunOutput;
           return { stdout: String(o.stdout ?? ""), stderr: String(o.stderr ?? ""), result: o.result ?? null, images: Array.isArray(o.images) ? o.images : [], error: Boolean(o.error) };
