@@ -221,6 +221,9 @@ and don't explain them back as if new.
     it to get it. If it wants to open up a new card or thinks the answer is more complex it should be allowed."
     Growing a piece offers look-ups (where it came from, the canvas's PDFs and cards, the web, the sandbox) and a
     new card of its own; code doesn't decide for it. (2026-12-11)
+    "A crucial part of success here is that these expansion nodes have a battery of tools to find out how to
+    faithfully expand based on the parts of the page, doing proper internet searches, query the documents." A map's
+    boxes grow the same way, starting from where in the paper the box was drawn from. (2026-12-14)
 21. **Design for tomorrow.** "This is a very token heavy application but that's fine. Costs will continue to go
     down while performance will continue to go up. Taking 10 minutes is a good sign." Don't trim context, cap
     rounds or skip steps to save tokens or time; build for the models that are coming. (2026-12-11)

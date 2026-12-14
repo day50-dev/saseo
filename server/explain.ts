@@ -782,9 +782,10 @@ function growTools(canOpen: boolean): string {
   return [
     `Before you write, you can look things up, several at once, round after round; you'll be given what comes back:`,
     `- {"source": true}: what this came from: the page or PDF the reader was reading there, and the cards on the way down to this one.`,
-    `- {"pdf": {"id": "..."}}, with "page": n for a page, or "find": "words" for the passages with them; with neither, its headings and how it opens.`,
+    `- {"pdf": {"id": "..."}}, with "page": n for a page, "find": "words" for the passages with them, or "ask": "a question" for the passages that best answer it, by meaning; with none, its headings and how it opens.`,
     `- {"card": "id"}: what another card on the canvas says.`,
-    `- {"search": "query"}: the web.`,
+    `- {"search": "query"}: the web: titles and snippets of what's found.`,
+    `- {"read": "url"}: the whole of a web page (one found by a search, a paper a source cites, an arXiv abstract page); it becomes a source you can cite.`,
     `- {"run": {"language": "python", "code": "..."}}: a sandbox (numpy, scipy, sympy; no internet; print what you need) for anything to be worked out: a number, a worked example, an integral, a matrix.`,
     canOpen
       ? `- {"open": {"kind": one of ${openKinds().map((k) => `"${k}"`).join(", ")}, "request": "what it's for, in a few words"}}: when what answers this is more than a few lines beside the piece, a card of its own, hung from the piece, instead of growing here. "explain" is a full explanation of a subject on its own card.`
@@ -997,11 +998,34 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         const d = pdfs.find((x) => x.id === str(o.id)) ?? (pdfs.length === 1 ? pdfs[0] : undefined);
         if (!d) return pdfs.length ? `No PDF "${str(o.id)}": the PDFs are listed above.` : "There's no PDF on the canvas.";
         const read = await readPdf(d.doc).catch(() => null);
-        return read ? pdfLookup(d.doc.title, read, o) : `Couldn't read the text of "${d.doc.title}".`;
+        if (!read) return `Couldn't read the text of "${d.doc.title}".`;
+        const question = str(o.ask).trim();
+        if (question && !o.page && !o.find) {
+          const hits = await searchPassages(passagesOf(read.text, read.pageOf), question, 8);
+          return `"${d.doc.title}", the passages that best answer "${question}":\n\n${passageText(hits)}`;
+        }
+        return pdfLookup(d.doc.title, read, o);
       }
       if (key === "card") {
         const c = items.find((i): i is CardItem => i.kind === "card" && !i.hidden && i.id === str(v));
         return c ? cardContent(c) : `No card "${str(v)}": the cards are listed above.`;
+      }
+      if (key === "read") {
+        const url = str(v).trim();
+        if (!/^https?:\/\//.test(url)) return "To read a page, give its full address.";
+        try {
+          const page = await readWebPage(url);
+          let n = sources.find((x) => x.url === page.url)?.n;
+          if (!n) {
+            n = ++next;
+            const found: FoundSource = { n, url: page.url, title: page.title, snippet: clip(page.text, 300), searcher: "read" };
+            known.add(page.url);
+            await store.edit(cardId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), found] } : null));
+          }
+          return `You read [${n}] "${page.title}" (${page.site}):\n${page.text.slice(0, 40_000)}`;
+        } catch (e) {
+          return `Couldn't read ${url}: ${e instanceof Error ? e.message : String(e)}`;
+        }
       }
       if (key === "search") {
         const query = str(v).trim().slice(0, 200);
@@ -1022,7 +1046,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       }
       return "";
     };
-    const LOOKS = ["source", "pdf", "card", "search", "run"];
+    const LOOKS = ["source", "pdf", "card", "search", "read", "run"];
     let raw: Record<string, unknown> = {};
     for (let round = 0; ; round++) {
       raw = await chatJson<Record<string, unknown>>(llm, talk);
