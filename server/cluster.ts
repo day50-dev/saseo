@@ -192,7 +192,7 @@ async function assign(items: Found[], groups: ClusterChart["groups"], request: s
  * sentence each, rarely parts the groups the model drew. Where the clumps sit, and where things sit in them, is
  * still by meaning.
  */
-export function withGroups(vecs: number[][], groupOf: number[], n: number, weight = 0.9): number[][] {
+export function withGroups(vecs: number[][], groupOf: number[], n: number, weight = 0.5): number[][] {
   return vecs.map((v, i) => {
     const len = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
     const tag = Array.from({ length: n }, (_, g) => (g === groupOf[i] ? weight : 0));

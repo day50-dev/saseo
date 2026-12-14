@@ -1207,7 +1207,7 @@ function ObjectView({
   if (o.type === "plot") return <PlotView title={o.title} caption={o.caption} plot={o.plot} />;
   if (o.type === "playground") return <PlaygroundView p={o} onRepair={onRepairPicture} />;
   if (o.type === "graph") return <GraphView graph={o} />;
-  if (o.type === "cluster") return <ClusterView chart={o} />;
+  if (o.type === "cluster") return <ClusterView chart={o} onExplain={onExplain} />;
   if (o.type === "map")
     return (
       <Suspense fallback={<p className="muted small">Loading the map…</p>}>

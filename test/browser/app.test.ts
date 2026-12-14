@@ -26,6 +26,7 @@ const sem = explained("eig", "Eigenvectors", 0, 0);
 before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
+    { id: "clus0001", name: "Cluster", items: [objectCard("cl", { type: "cluster", title: "Projects", placed: "meaning", groups: [{ name: "Games", note: "Things to play" }, { name: "Tools for building things", note: "Made for makers" }, { name: "Health", note: "For the body" }], items: [{ name: "Thing 0", what: "something made", group: 0, x: 0.150, y: 0.300 }, { name: "Thing 1", what: "something made", group: 1, x: 0.500, y: 0.700 }, { name: "Thing 2", what: "something made", group: 2, x: 0.870, y: 0.320 }, { name: "Thing 3", what: "something made", group: 0, x: 0.180, y: 0.330 }, { name: "Thing 4", what: "a browser tool", group: 1, x: 0.540, y: 0.740 }, { name: "Thing 5", what: "something made", group: 2, x: 0.850, y: 0.350 }, { name: "Thing 6", what: "something made", group: 0, x: 0.160, y: 0.360 }, { name: "Tidepool 7", what: "something made", group: 1, x: 0.520, y: 0.700, url: "https://example.org/t7" }, { name: "Thing 8", what: "something made", group: 2, x: 0.880, y: 0.310 }, { name: "Thing 9", what: "something made", group: 0, x: 0.190, y: 0.320 }, { name: "Thing 10", what: "something made", group: 1, x: 0.500, y: 0.730 }, { name: "Thing 11", what: "something made", group: 2, x: 0.860, y: 0.340 }, { name: "Thing 12", what: "something made", group: 0, x: 0.170, y: 0.350 }, { name: "Thing 13", what: "a browser tool", group: 1, x: 0.530, y: 0.760 }, { name: "Thing 14", what: "something made", group: 2, x: 0.890, y: 0.300 }, { name: "Thing 15", what: "something made", group: 0, x: 0.150, y: 0.310 }, { name: "Thing 16", what: "something made", group: 1, x: 0.510, y: 0.720 }, { name: "Thing 17", what: "something made", group: 2, x: 0.870, y: 0.330 }, { name: "Thing 18", what: "something made", group: 0, x: 0.180, y: 0.340 }, { name: "Thing 19", what: "something made", group: 1, x: 0.540, y: 0.750 }, { name: "Thing 20", what: "something made", group: 2, x: 0.850, y: 0.360 }, { name: "Thing 21", what: "something made", group: 0, x: 0.160, y: 0.300 }, { name: "Thing 22", what: "something made", group: 1, x: 0.520, y: 0.710 }, { name: "Thing 23", what: "something made", group: 2, x: 0.880, y: 0.320 }, { name: "Thing 24", what: "something made", group: 0, x: 0.190, y: 0.330 }, { name: "Thing 25", what: "something made", group: 1, x: 0.500, y: 0.740 }, { name: "Thing 26", what: "something made", group: 2, x: 0.860, y: 0.350 }, { name: "Thing 27", what: "something made", group: 0, x: 0.170, y: 0.360 }, { name: "Thing 28", what: "something made", group: 1, x: 0.530, y: 0.700 }, { name: "Thing 29", what: "something made", group: 2, x: 0.890, y: 0.310 }] })] },
     { id: "plot0001", name: "Plot", items: [objectCard("p", { type: "plot", title: "Sine", plot: { x: { min: -6, max: 6 }, y: {}, series: [{ label: "sin", fn: "sin(x)" }, { label: "1/x", fn: "1/x" }], marks: [{ x: 0, y: 0, label: "origin" }] } })] },
     { id: "tabl0001", name: "Table", items: [objectCard("t", { type: "table", title: "Populations", columns: ["year", "people"], rows: [[1900, 5], [1950, 9], [2000, 14]], sources: [{ title: "Census", url: "https://example.org/census" }] })] },
     { id: "nbok0001", name: "Notebook", items: [objectCard("nb", { type: "notebook", title: "Circuits", cells: [{ id: "c1", kind: "code", source: "import networkx as nx\n# a comment\nG = nx.DiGraph()" }] })] },
@@ -2866,6 +2867,52 @@ describe("F-FIG: figures on the canvas", () => {
     await p.waitForSelector(`${cardSel("p")} .figure-readout`);
     assert.match((await p.textContent(`${cardSel("p")} .figure-readout`))!, /x = /);
     assert.match((await svg.getAttribute("data-f")) ?? "", /plot/);
+    await p.context().close();
+  });
+
+  test("a cluster chart: every dot apart and clickable, names clear of dots, Find marks and lists, zoom and pan, a picked thing offers Explain", async () => {
+    const p = await open("/c/clus0001", 1400, 1000);
+    const fig = p.locator(`${cardSel("cl")} .figure-cluster`).first();
+    const svg = fig.locator(".cluster-svg");
+    await svg.waitFor();
+    const dots = await svg.locator(".cluster-dot").evaluateAll((cs) => cs.map((c) => ({ x: Number(c.getAttribute("cx")), y: Number(c.getAttribute("cy")), r: Number(c.getAttribute("r")) })));
+    assert.equal(dots.length, 30);
+    let closest = Infinity;
+    for (let i = 0; i < dots.length; i++) for (let j = i + 1; j < dots.length; j++) closest = Math.min(closest, Math.hypot(dots[i].x - dots[j].x, dots[i].y - dots[j].y));
+    assert.ok(closest >= 2 * dots[0].r, `no dot covers another (closest ${closest.toFixed(1)})`);
+    const covered = await svg.evaluate((s) => {
+      const ds = [...s.querySelectorAll(".cluster-dot")].map((c) => ({ x: Number(c.getAttribute("cx")), y: Number(c.getAttribute("cy")), r: Number(c.getAttribute("r")) }));
+      let n = 0;
+      for (const t of s.querySelectorAll<SVGTextElement>(".cluster-label")) {
+        const b = t.getBBox();
+        for (const d of ds) if (d.x + d.r > b.x && d.x - d.r < b.x + b.width && d.y + d.r > b.y && d.y - d.r < b.y + b.height) n++;
+      }
+      return n;
+    });
+    assert.equal(covered, 0, "no group's name covers a dot");
+    // Find: by description too; the list shows only what's found.
+    await fig.locator(".cluster-find input").fill("browser tool");
+    assert.match(await fig.locator(".cluster-find").innerText(), /2 found/);
+    assert.equal(await fig.locator(".cluster-member").count(), 2);
+    await fig.locator(".cluster-find input").fill("");
+    // Zoom in, then a drag moves the view.
+    await fig.locator('[aria-label="Zoom in"]').click();
+    const zoomed = await svg.getAttribute("viewBox");
+    assert.notEqual(zoomed, "0 0 1000 640");
+    const b = (await svg.boundingBox())!;
+    await p.mouse.move(b.x + 200, b.y + 200);
+    await p.mouse.down();
+    await p.mouse.move(b.x + 260, b.y + 240, { steps: 4 });
+    await p.mouse.up();
+    assert.notEqual(await svg.getAttribute("viewBox"), zoomed, "dragged");
+    await fig.locator('[aria-label="See it all"]').click();
+    // Picked from the list: what it is, Explain, and its link.
+    await fig.locator(".cluster-member", { hasText: "Tidepool 7" }).click();
+    const thing = fig.locator(".cluster-thing");
+    await thing.waitFor();
+    assert.match(await thing.innerText(), /Tidepool 7/);
+    assert.equal(await thing.locator("button", { hasText: "Explain" }).count(), 1);
+    assert.equal(await thing.locator('a[href="https://example.org/t7"]').count(), 1);
     await p.context().close();
   });
 
