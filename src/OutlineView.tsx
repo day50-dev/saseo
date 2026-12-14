@@ -1,6 +1,7 @@
 // A map of a source on the canvas: its shape among plain labels, drawn with the same shapes as a
 // card's (category tags, a bus into the steps, story arrows for their order, a Y into where it
 // lands). The reader's cards light the labels they came from; a step opens onto its own map.
+import { CheckMarks } from "./CheckMarks.tsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { OutlineItem, OutlineLabel, Tint } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
@@ -65,6 +66,8 @@ export function OutlineView(props: {
   /** A map is a card: its boxes grow shapes as a card's pieces do. */
   onGrow?: (r: GrowRequest) => void;
   onUngrow?: (extId: string) => void;
+  /** Takes or sets aside a cross-check's fix. */
+  onCheck?: (checkId: string, action: "add" | "dismiss") => Promise<unknown>;
   /** Asking the map, as a card is asked. */
   onAsk?: (text: string) => void;
   /** A map is a card: its circle, dragged to a card or picture, asks how they're related. */
@@ -244,6 +247,7 @@ export function OutlineView(props: {
       )}
       {/* While it's made, its sketch is drawn as it's written; its boxes are worked once it's done (their ids can still change). */}
       {item.spelled && (item.outlineState === "mapping" ? <SpellingView spelling={item.spelled} /> : <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} onPortDown={props.onNodePortDown} onSourceAt={props.onSourceAt} />)}
+      {item.spelled && item.outlineState !== "mapping" && props.onCheck && <CheckMarks checks={item.checks} root={root} render={withMath} onAct={props.onCheck} />}
       {item.spelled && item.outlineState !== "mapping" && props.onPortDown && (
         <div className="port port-right" title="Drag to a card, a picture or another map to ask how they are related" onPointerDown={props.onPortDown} />
       )}

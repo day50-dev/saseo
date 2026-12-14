@@ -770,15 +770,16 @@ Rules:
 Return JSON only, no prose.`;
 
 /** Rounds of looking things up a grow may take before it must write (or open a card)… */
-const GROW_ROUNDS = 20;
+export const GROW_ROUNDS = 20;
 /** …or until what it has read comes to this, about 50k tokens: contexts near 50k are fine, near 200k trouble (AXIOMS 21). */
-const GROW_CHARS = 200_000;
+export const GROW_CHARS = 200_000;
 
 /** What a grow may open on a card of its own instead of growing in place: an explanation, or one of the things made for a request. */
 const openKinds = (): string[] => ["explain", ...Object.keys(MADE)];
 
 /** What it can do besides write: look things up, open a card, or say the shape doesn't fit. */
-function growTools(canOpen: boolean): string {
+/** The look-ups, said for the model; a grow can also open a card of its own, or decline. */
+export function growTools(canOpen: boolean, grow = true): string {
   return [
     `Before you write, you can look things up, several at once, round after round; you'll be given what comes back:`,
     `- {"source": true}: what this came from: the page or PDF the reader was reading there, and the cards on the way down to this one.`,
@@ -787,11 +788,11 @@ function growTools(canOpen: boolean): string {
     `- {"search": "query"}: the web: titles and snippets of what's found.`,
     `- {"read": "url"}: the whole of a web page (one found by a search, a paper a source cites, an arXiv abstract page); it becomes a source you can cite.`,
     `- {"run": {"language": "python", "code": "..."}}: a sandbox (numpy, scipy, sympy; no internet; print what you need) for anything to be worked out: a number, a worked example, an integral, a matrix.`,
-    canOpen
+    canOpen && grow
       ? `- {"open": {"kind": one of ${openKinds().map((k) => `"${k}"`).join(", ")}, "request": "what it's for, in a few words"}}: when what answers this is more than a few lines beside the piece, a card of its own, hung from the piece, instead of growing here. "explain" is a full explanation of a subject on its own card.`
       : "",
-    `- {"decline": "why, in a sentence"}: when the shape asked for doesn't fit this piece and nothing would make it fit.`,
-    `What you write must rest on something: the explanation, its sources, or what you look up. When you have what you need, write it.`,
+    grow ? `- {"decline": "why, in a sentence"}: when the shape asked for doesn't fit this piece and nothing would make it fit.` : "",
+    grow ? `What you write must rest on something: the explanation, its sources, or what you look up. When you have what you need, write it.` : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -805,6 +806,19 @@ function pieceAt(sem: Sem, ext: Extension[], key: string): string {
 }
 
 /** A piece of a grown shape (null when the key isn't one): x<id>.<n> a line, .p<n> a part, .t what the parts add up to, .b<j> a branch's heading, .b<j>.<n> a line in it. */
+/** Every piece of what's been grown, by key, with its words. */
+export function extPieces(ext: Extension[]): [string, string][] {
+  return ext
+    .filter((e) => e.status === "done" && !e.made)
+    .flatMap((e): [string, string][] => [
+      ...(e.items ?? []).map((t, i): [string, string] => [`x${e.id}.${i}`, t]),
+      ...(e.parts ?? []).map((p, i): [string, string] => [`x${e.id}.p${i}`, `${p.name}: ${p.note}`]),
+      ...(e.together ? [[`x${e.id}.t`, e.together] as [string, string]] : []),
+      ...(e.branches ?? []).flatMap((b, j): [string, string][] => [[`x${e.id}.b${j}`, b.label], ...b.items.map((t, i): [string, string] => [`x${e.id}.b${j}.${i}`, t])]),
+    ])
+    .filter(([, t]) => t.trim());
+}
+
 function extPieceAt(ext: Extension[], key: string): string | null {
   const x = /^x([^.]+)\.(?:(\d+)|p(\d+)|(t)|b(\d+)(?:\.(\d+))?)$/.exec(key);
   if (x) {
@@ -867,6 +881,8 @@ export interface GrowHost {
   card: CardItem | undefined;
   /** For a map: the paper's own words where a box was drawn from, by the box's key. */
   drawnFrom?: (key: string) => string;
+  /** Every piece, by key, with its words: what can be grown from, or cross-checked. */
+  pieces: [string, string][];
 }
 
 export async function growHost(store: CanvasStore, id: string): Promise<GrowHost | null> {
@@ -875,7 +891,7 @@ export async function growHost(store: CanvasStore, id: string): Promise<GrowHost
     const sem = item.sem;
     // Pieces of the restructured page can be grown from like any other.
     const all = [...(item.ext ?? []), ...(item.sections ?? []).flatMap((sec) => sec.blocks ?? [])];
-    return { id, subject: item.subject ?? item.selection ?? "", whole: semText(sem), piece: (k) => pieceAt(sem, all, k), ext: all, sources: item.sources ?? [], card: item };
+    return { id, subject: item.subject ?? item.selection ?? "", whole: semText(sem), piece: (k) => pieceAt(sem, all, k), ext: all, sources: item.sources ?? [], card: item, pieces: [...semPieces(sem), ...extPieces(item.ext ?? [])] };
   }
   if (item?.kind === "outline" && item.spelled) {
     const sp = item.spelled;
@@ -904,9 +920,90 @@ export async function growHost(store: CanvasStore, id: string): Promise<GrowHost
       sources: item.sources ?? [],
       card: reading,
       drawnFrom,
+      pieces: [...sp.nodes.map((n): [string, string] => [n.id, `${n.name}: ${n.says}`]), ...extPieces(ext)],
     };
   }
   return null;
+}
+
+/** What every look-up can ask for, by its key (growTools says how). */
+export const LOOKS = ["source", "pdf", "card", "search", "read", "run"];
+
+/**
+ * The look-ups a model gets while it works on something on the canvas (a grow, a cross-check): where it came from,
+ * the canvas's PDFs and cards, the web (searched, and pages read whole), and the sandbox. What's found on the web
+ * becomes a numbered source of `hostId`, so it can be cited.
+ */
+export function lookups(store: CanvasStore, hostId: string, card: CardItem | undefined, items: Item[], had: FoundSource[], about: string) {
+  const sources = [...had];
+  const pdfs = items.filter((i): i is ImageItem & { doc: NonNullable<ImageItem["doc"]> } => i.kind === "image" && Boolean(i.doc) && !i.hidden);
+  // Known pages, so a search brings only new ones: not one the card has, nor the same page at another address.
+  const name = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const known = new Set([...sources.map((x) => x.url), ...sources.map((x) => name(x.title)).filter(Boolean)]);
+  let next = Math.max(0, ...sources.map((x) => x.n));
+  /** One look-up, by what was asked for: what came back, said plainly. */
+  const look = async (key: string, v: unknown): Promise<string> => {
+    const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+    if (key === "source") {
+      if (!card) return "What this came from: nothing further to read.";
+      const here = pdfReading(card) ? await pdfContext(card, about, 20) : card.pageText ? `The page it reads:\n${excerpt(card.pageText, about)}` : "";
+      return `What this came from:\n${[here, await trail(store, card)].filter(Boolean).join("\n\n") || "nothing further to read."}`;
+    }
+    if (key === "pdf") {
+      const d = pdfs.find((x) => x.id === str(o.id)) ?? (pdfs.length === 1 ? pdfs[0] : undefined);
+      if (!d) return pdfs.length ? `No PDF "${str(o.id)}": the PDFs are listed above.` : "There's no PDF on the canvas.";
+      const read = await readPdf(d.doc).catch(() => null);
+      if (!read) return `Couldn't read the text of "${d.doc.title}".`;
+      const question = str(o.ask).trim();
+      if (question && !o.page && !o.find) {
+        const hits = await searchPassages(passagesOf(read.text, read.pageOf), question, 8);
+        return `"${d.doc.title}", the passages that best answer "${question}":\n\n${passageText(hits)}`;
+      }
+      return pdfLookup(d.doc.title, read, o);
+    }
+    if (key === "card") {
+      const c = items.find((i): i is CardItem => i.kind === "card" && !i.hidden && i.id === str(v));
+      return c ? cardContent(c) : `No card "${str(v)}": the cards are listed above.`;
+    }
+    if (key === "read") {
+      const url = str(v).trim();
+      if (!/^https?:\/\//.test(url)) return "To read a page, give its full address.";
+      try {
+        const page = await readWebPage(url);
+        let n = sources.find((x) => x.url === page.url)?.n;
+        if (!n) {
+          n = ++next;
+          const found: FoundSource = { n, url: page.url, title: page.title, snippet: clip(page.text, 300), searcher: "read" };
+          known.add(page.url);
+          sources.push(found);
+          await store.edit(hostId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), found] } : null));
+        }
+        return `You read [${n}] "${page.title}" (${page.site}):\n${page.text.slice(0, 40_000)}`;
+      } catch (e) {
+        return `Couldn't read ${url}: ${e instanceof Error ? e.message : String(e)}`;
+      }
+    }
+    if (key === "search") {
+      const query = str(v).trim().slice(0, 200);
+      const found = (await search(query).catch(() => [] as FoundSource[]))
+        .filter((f) => !known.has(f.url) && !known.has(name(f.title)) && (known.add(f.url), name(f.title) && known.add(name(f.title)), true))
+        .slice(0, 5);
+      const fresh = found.map((f) => ({ ...f, n: ++next }));
+      sources.push(...fresh);
+      if (fresh.length) await store.edit(hostId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
+      return fresh.length
+        ? `You searched the web for "${query}" and found:\n${fresh.map((s) => `[${s.n}] ${s.title}: ${s.snippet}`).join("\n")}`
+        : `You searched the web for "${query}" and found nothing new.`;
+    }
+    if (key === "run") {
+      const lang = languageOf(o.language ?? "python");
+      const code = str(o.code).slice(0, 20_000);
+      if (!lang || !code.trim()) return "To run code, give a language (python or julia) and code.";
+      return `You ran:\n${code}\nIt gave:\n${outputText(await runOnce(lang, code, 30_000))}`;
+    }
+    return "";
+  };
+  return look;
 }
 
 /** Writes one extension: the shape the reader picked (or the one their words call for) at a piece. */
@@ -982,71 +1079,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
       { role: "system", content: EXTEND },
       { role: "user", content: `${lines.join("\n\n")}\n\n${growTools(Boolean(card))}` },
     ];
-    // Known pages, so a search brings only new ones: not one the card has, nor the same page at another address.
-    const name = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
-    const known = new Set([...sources.map((x) => x.url), ...sources.map((x) => name(x.title)).filter(Boolean)]);
-    let next = Math.max(0, ...sources.map((x) => x.n));
-    /** One look-up, by what was asked for: what came back, said plainly. */
-    const look = async (key: string, v: unknown): Promise<string> => {
-      const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-      if (key === "source") {
-        if (!card) return "What this came from: nothing further to read.";
-        const here = pdfReading(card) ? await pdfContext(card, ext.focus || piece, 20) : card.pageText ? `The page it reads:\n${excerpt(card.pageText, ext.focus || piece)}` : "";
-        return `What this came from:\n${[here, await trail(store, card)].filter(Boolean).join("\n\n") || "nothing further to read."}`;
-      }
-      if (key === "pdf") {
-        const d = pdfs.find((x) => x.id === str(o.id)) ?? (pdfs.length === 1 ? pdfs[0] : undefined);
-        if (!d) return pdfs.length ? `No PDF "${str(o.id)}": the PDFs are listed above.` : "There's no PDF on the canvas.";
-        const read = await readPdf(d.doc).catch(() => null);
-        if (!read) return `Couldn't read the text of "${d.doc.title}".`;
-        const question = str(o.ask).trim();
-        if (question && !o.page && !o.find) {
-          const hits = await searchPassages(passagesOf(read.text, read.pageOf), question, 8);
-          return `"${d.doc.title}", the passages that best answer "${question}":\n\n${passageText(hits)}`;
-        }
-        return pdfLookup(d.doc.title, read, o);
-      }
-      if (key === "card") {
-        const c = items.find((i): i is CardItem => i.kind === "card" && !i.hidden && i.id === str(v));
-        return c ? cardContent(c) : `No card "${str(v)}": the cards are listed above.`;
-      }
-      if (key === "read") {
-        const url = str(v).trim();
-        if (!/^https?:\/\//.test(url)) return "To read a page, give its full address.";
-        try {
-          const page = await readWebPage(url);
-          let n = sources.find((x) => x.url === page.url)?.n;
-          if (!n) {
-            n = ++next;
-            const found: FoundSource = { n, url: page.url, title: page.title, snippet: clip(page.text, 300), searcher: "read" };
-            known.add(page.url);
-            await store.edit(cardId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), found] } : null));
-          }
-          return `You read [${n}] "${page.title}" (${page.site}):\n${page.text.slice(0, 40_000)}`;
-        } catch (e) {
-          return `Couldn't read ${url}: ${e instanceof Error ? e.message : String(e)}`;
-        }
-      }
-      if (key === "search") {
-        const query = str(v).trim().slice(0, 200);
-        const found = (await search(query).catch(() => [] as FoundSource[]))
-          .filter((f) => !known.has(f.url) && !known.has(name(f.title)) && (known.add(f.url), name(f.title) && known.add(name(f.title)), true))
-          .slice(0, 5);
-        const fresh = found.map((f) => ({ ...f, n: ++next }));
-        if (fresh.length) await store.edit(cardId, (now) => (now?.kind === "card" || now?.kind === "outline" ? { sources: [...(now.sources ?? []), ...fresh] } : null));
-        return fresh.length
-          ? `You searched the web for "${query}" and found:\n${fresh.map((s) => `[${s.n}] ${s.title}: ${s.snippet}`).join("\n")}`
-          : `You searched the web for "${query}" and found nothing new.`;
-      }
-      if (key === "run") {
-        const lang = languageOf(o.language ?? "python");
-        const code = str(o.code).slice(0, 20_000);
-        if (!lang || !code.trim()) return "To run code, give a language (python or julia) and code.";
-        return `You ran:\n${code}\nIt gave:\n${outputText(await runOnce(lang, code, 30_000))}`;
-      }
-      return "";
-    };
-    const LOOKS = ["source", "pdf", "card", "search", "read", "run"];
+    const look = lookups(store, cardId, card, items, sources, ext.focus || piece);
     const chosenShape = (raw: Record<string, unknown>) => {
       const chosen = str(raw.shape) as ExtensionShape;
       return choosing && EXTENSION_SHAPES.includes(chosen) ? chosen : target;

@@ -2405,3 +2405,21 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tb-menu-list .stacking button { padding: 0 8px; }
 .tb-menu-list a { font-size: 14px; }
 .tb-menu-list .tb-item.add-btn { font-weight: 500; }
+
+/* A cross-check's mark on a piece (AXIOMS 27), and what it found, opened over everything. */
+.check-spot { display: inline; }
+.check-mark {
+  display: inline-flex; align-items: center; justify-content: center; margin-right: 4px; padding: 0 3px; vertical-align: baseline;
+  border: 0; border-radius: 4px; background: transparent; color: var(--fail); font-size: 0.95em; line-height: 1; cursor: pointer;
+}
+.check-mark:hover { background: color-mix(in srgb, var(--fail) 14%, transparent); }
+.check-pop {
+  position: fixed; width: min(380px, calc(100vw - 16px)); max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 12px 14px;
+  background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--card-shadow);
+  font-size: 14px; line-height: 1.45; text-align: left; font-weight: 400;
+}
+.check-pop-head { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--fail); margin-bottom: 6px; }
+.check-pop p { margin: 0 0 8px; }
+.check-fix { border-left: 3px solid var(--accent); padding-left: 10px; margin: 8px 0 10px; }
+.check-fix p { margin: 4px 0; }
+.check-actions { display: flex; gap: 8px; }

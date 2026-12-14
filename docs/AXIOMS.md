@@ -234,6 +234,9 @@ and don't explain them back as if new.
     rounds or skip steps to save tokens or time; build for the models that are coming. (2026-12-11)
     "We don't have to keep things at 8 or 16k. I mean 200 is trouble but 50 is on": a context near 50k tokens
     is fine, near 200k is trouble. (2026-12-11)
+    "Part of the axioms of the project is really the token budget. We make a hard claim 'unlimited'. If you can't
+    hook this up unmetered or aren't willing to pay real money for an accurate canvas, then sorry, this isn't for
+    you." Nothing is held back to save tokens; the only limits are what the model can handle well. (2026-12-14)
 
 ## Platforms and interfaces (guidelines for now)
 

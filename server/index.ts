@@ -30,6 +30,7 @@ import { findReference, type FoundRef, freeCopy, isReference } from "./findref.t
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
+import { asked, crossCheck, startCrossChecks } from "./crosscheck.ts";
 import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
 import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
@@ -153,6 +154,8 @@ const onCanvas = async (c: Context<{ Variables: { user: User } }>, next: Next) =
   const role = info ? roleOf(info, user, AUTH_ON) : null;
   if (!info || !role) return next();
   if (role === "viewer" && c.req.method !== "GET") return c.json({ error: "you can only view this canvas" }, 403);
+  // Asked for something: its cross-checks wait until it's quiet again.
+  if (c.req.method !== "GET") asked(info.id);
   return actor.run({ id: user.id, name: nameOn(info, user) }, next);
 };
 app.use("/api/canvases/:cid", onCanvas);
@@ -968,6 +971,34 @@ app.post("/api/canvases/:cid/cards/:id/extend", async (c) => {
 });
 
 // Takes a grown shape away, with everything grown from its pieces.
+// A cross-check's fix taken: added beside its piece as something grown from it (the piece stays as it was). Or set aside.
+app.post("/api/canvases/:cid/cards/:id/checks/:checkId", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const { action } = (await c.req.json().catch(() => ({}))) as { action?: string };
+  if (action !== "add" && action !== "dismiss") return c.json({ error: "add or dismiss" }, 400);
+  const checkId = c.req.param("checkId");
+  let added: Extension | undefined;
+  await store.edit(c.req.param("id"), (now) => {
+    if (!(now?.kind === "card" || now?.kind === "outline")) return null;
+    const check = now.checks?.find((k) => k.id === checkId && k.status === "open");
+    if (!check) return null;
+    const checks = now.checks!.map((k) => (k.id === checkId ? { ...k, status: action === "add" ? ("added" as const) : ("dismissed" as const) } : k));
+    if (action === "dismiss") return { checks };
+    added = { id: newId(), at: check.at, shape: "aside", label: "Cross-check", items: check.fix, status: "done" };
+    return { checks, ext: [...(now.ext ?? []), added] };
+  });
+  return c.json({ ok: true, ext: added });
+});
+
+// Checks a card's or map's pieces now (all of them, a pass at a time), rather than waiting for the canvas to go quiet.
+app.post("/api/canvases/:cid/cards/:id/checks", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  void crossCheck(store, c.req.param("id")).catch((e) => console.warn("cross-check", e));
+  return c.json({ ok: true });
+});
+
 app.post("/api/canvases/:cid/cards/:id/extend/:extId/remove", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
@@ -2350,6 +2381,7 @@ app.get("*", async (c) => {
 await initAuth();
 const port = Number(process.env.PORT ?? 8787);
 void recoverMailJobs().catch((err) => console.error(`mail jobs: ${(err as Error).message}`));
+startCrossChecks();
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
   console.log(`librarian API on http://127.0.0.1:${port} (config: ${CONFIG_PATH}; accounts ${AUTH_ON ? "on" : "off"})`);
 });

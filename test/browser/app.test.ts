@@ -26,6 +26,16 @@ const sem = explained("eig", "Eigenvectors", 0, 0);
 before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
+    {
+      id: "xchk0001",
+      name: "Cross-checked",
+      items: [
+        explained("xc", "Bridges", 0, 0, {
+          checks: [{ id: "k1", at: "why-0", problem: "The need came later than it says.", evidence: "The source dates it to 1820 [1].", fix: ["Bridges of this kind were first needed around 1820."], status: "open", when: "2026-12-14T00:00:00Z" }],
+          checked: ["why-0"],
+        }),
+      ],
+    },
     { id: "clus0001", name: "Cluster", items: [objectCard("cl", { type: "cluster", title: "Projects", placed: "meaning", groups: [{ name: "Games", note: "Things to play" }, { name: "Tools for building things", note: "Made for makers" }, { name: "Health", note: "For the body" }], items: [{ name: "Thing 0", what: "something made", group: 0, x: 0.150, y: 0.300 }, { name: "Thing 1", what: "something made", group: 1, x: 0.500, y: 0.700 }, { name: "Thing 2", what: "something made", group: 2, x: 0.870, y: 0.320 }, { name: "(unnamed) machine-building game about unreliable components and other long words", what: "something made", group: 0, x: 0.180, y: 0.330 }, { name: "Thing 4", what: "a browser tool", group: 1, x: 0.540, y: 0.740 }, { name: "Thing 5", what: "something made", group: 2, x: 0.850, y: 0.350 }, { name: "Thing 6", what: "something made", group: 0, x: 0.160, y: 0.360 }, { name: "Tidepool 7", what: "something made", group: 1, x: 0.520, y: 0.700, url: "https://example.org/t7" }, { name: "Thing 8", what: "something made", group: 2, x: 0.880, y: 0.310 }, { name: "Thing 9", what: "something made", group: 0, x: 0.190, y: 0.320 }, { name: "Thing 10", what: "something made", group: 1, x: 0.500, y: 0.730 }, { name: "Thing 11", what: "something made", group: 2, x: 0.860, y: 0.340 }, { name: "Thing 12", what: "something made", group: 0, x: 0.170, y: 0.350 }, { name: "Thing 13", what: "a browser tool", group: 1, x: 0.530, y: 0.760 }, { name: "Thing 14", what: "something made", group: 2, x: 0.890, y: 0.300 }, { name: "Thing 15", what: "something made", group: 0, x: 0.150, y: 0.310 }, { name: "Thing 16", what: "something made", group: 1, x: 0.510, y: 0.720 }, { name: "Thing 17", what: "something made", group: 2, x: 0.870, y: 0.330 }, { name: "Thing 18", what: "something made", group: 0, x: 0.180, y: 0.340 }, { name: "Thing 19", what: "something made", group: 1, x: 0.540, y: 0.750 }, { name: "Thing 20", what: "something made", group: 2, x: 0.850, y: 0.360 }, { name: "Thing 21", what: "something made", group: 0, x: 0.160, y: 0.300 }, { name: "Thing 22", what: "something made", group: 1, x: 0.520, y: 0.710 }, { name: "Thing 23", what: "something made", group: 2, x: 0.880, y: 0.320 }, { name: "Thing 24", what: "something made", group: 0, x: 0.190, y: 0.330 }, { name: "Thing 25", what: "something made", group: 1, x: 0.500, y: 0.740 }, { name: "Thing 26", what: "something made", group: 2, x: 0.860, y: 0.350 }, { name: "Thing 27", what: "something made", group: 0, x: 0.170, y: 0.360 }, { name: "Thing 28", what: "something made", group: 1, x: 0.530, y: 0.700 }, { name: "Thing 29", what: "something made", group: 2, x: 0.890, y: 0.310 }], splits: { "2": { groups: [{ name: "Running", note: "" }, { name: "Sleep", note: "" }], of: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1] }, "2.0": { groups: [{ name: "Trail", note: "" }, { name: "Road", note: "" }], of: [0, 1, 0, 1, 0] } } })] },
     { id: "plot0001", name: "Plot", items: [objectCard("p", { type: "plot", title: "Sine", plot: { x: { min: -6, max: 6 }, y: {}, series: [{ label: "sin", fn: "sin(x)" }, { label: "1/x", fn: "1/x" }], marks: [{ x: 0, y: 0, label: "origin" }] } })] },
     { id: "tabl0001", name: "Table", items: [objectCard("t", { type: "table", title: "Populations", columns: ["year", "people"], rows: [[1900, 5], [1950, 9], [2000, 14]], sources: [{ title: "Census", url: "https://example.org/census" }] })] },
@@ -4514,6 +4524,33 @@ describe("F-VIDEO-BAR: a video's map is an icon in its own bar", () => {
       assert.equal(await p.locator(".video-stop i.bi-chat-left-text").count(), 1, "Stop here and ask shows a speech bubble: what it does, not a pause");
       assert.equal((await p.locator(".video-stop").innerText()).trim(), "", "an icon like the map's beside it, no words");
       assert.equal(await p.locator(".video-stop").getAttribute("aria-label"), "Stop here and ask");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-CROSSCHECK: a background cross-check marks a piece and offers its fix (AXIOMS 27)", () => {
+  test("the mark opens what's wrong, the evidence and the fix; Add the fix grows it beside the piece, which stays as it was", async () => {
+    const p = await open("/c/xchk0001", 1400, 1000);
+    try {
+      const piece = p.locator('.card-item[data-card-id="xc"] [data-a="why-0"]');
+      const mark = piece.locator(".check-mark");
+      await mark.waitFor({ timeout: 5000 });
+      const before = await piece.innerText();
+      await mark.click();
+      const pop = p.locator(".check-pop");
+      await pop.waitFor();
+      assert.match(await pop.innerText(), /came later/);
+      assert.match(await pop.innerText(), /first needed around 1820/);
+      await pop.getByRole("button", { name: /Add the fix/ }).click();
+      await pop.waitFor({ state: "detached", timeout: 3000 });
+      await mark.waitFor({ state: "detached", timeout: 3000 });
+      await p.locator('.card-item[data-card-id="xc"] .grown', { hasText: "first needed around 1820" }).waitFor({ timeout: 5000 });
+      assert.equal((await piece.innerText()).split("\n")[0], before.split("\n")[0], "the piece itself unchanged");
+      const card = (await state("xchk0001")).find((i) => i.id === "xc") as CardItem;
+      assert.equal(card.checks?.[0].status, "added");
+      assert.equal(card.sem?.why[0], "People needed Bridges", "the record kept");
     } finally {
       await p.context().close();
     }

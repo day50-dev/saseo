@@ -3676,6 +3676,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               }}
               mapLit={mapLit.get(m.id)}
               onGrow={(r) => api.extend(m.id, r).then(({ ext }) => (grewStep(m.id, ext.id), refresh()), (e) => setError(`Couldn't grow that: ${e}`))}
+              onCheck={viewOnly ? undefined : (id, action) => api.check(m.id, id, action).then(refresh, (e) => setError(`Couldn't do that: ${e}`))}
               onUngrow={(extId) => api.unextend(m.id, extId).then(({ taken }) => (ungrewStep(m.id, extId, taken), refresh()), (e) => setError(`Couldn't take that away: ${e}`))}
               onAsk={async (text) => {
                 try {
@@ -4277,6 +4278,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               lookImage={c.lookImage ? (byId.get(c.lookImage) as ImageItem | undefined) : undefined}
               onPeek={setPeek}
               onGrow={(r) => api.extend(c.id, r).then(({ ext }) => (grewStep(c.id, ext.id), refresh()), (e) => setError(`Couldn't grow that: ${e}`))}
+              onCheck={viewOnly || copy ? undefined : (id, action) => api.check(c.id, id, action).then(refresh, (e) => setError(`Couldn't do that: ${e}`))}
               onUngrow={(extId) => api.unextend(c.id, extId).then(({ taken }) => (ungrewStep(c.id, extId, taken), refresh()), (e) => setError(`Couldn't take that away: ${e}`))}
               onRetrySections={viewOnly ? undefined : () => void api.sections(c.id).then(refresh, (e) => setError(`Couldn't draw those sections again: ${e}`))}
               explained={explainedIn.get(c.id) ?? NONE}

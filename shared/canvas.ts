@@ -116,7 +116,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "checks" | "checked" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -304,6 +304,26 @@ export interface Extension {
   from?: number[];
   /** When the ask was for a thing (videos, reading, a diagram…), not words: the card made for it. */
   made?: string;
+}
+
+/**
+ * A cross-check of a piece, made in the background once a canvas is quiet (AXIOMS 27): the model, with the same
+ * look-ups as a grow, asked whether what the piece says (and how it's connected) is true. Kept only when it comes
+ * back with a suggested improvement. The piece itself is never rewritten (AXIOMS 3): the fix is offered, and if the
+ * reader takes it, it's added beside the piece as something grown from it.
+ */
+export interface CrossCheck {
+  id: string;
+  /** The piece's key, as a grow's `at`. */
+  at: string;
+  /** What's wrong with it, in a sentence. */
+  problem: string;
+  /** What shows it: the passages or pages found, citing sources as [n]. */
+  evidence: string;
+  /** The improvement, as one or a few short lines to add beside the piece. */
+  fix: string[];
+  status: "open" | "added" | "dismissed";
+  when: string;
 }
 
 /**
@@ -930,6 +950,9 @@ export interface CardItem extends ItemState {
   looks?: Record<string, Rect>;
   /** Shapes the reader grew from pieces of the explanation, oldest first. */
   ext?: Extension[];
+  /** Cross-checks of its pieces, and which pieces have been checked (AXIOMS 27). */
+  checks?: CrossCheck[];
+  checked?: string[];
   /** For a linked page: the whole page, section by section, restructured into shapes without loss. */
   sections?: PageSection[];
   /** Explains a typed question: its last section is how it unfolds, not how a page uses it. */
@@ -1072,6 +1095,9 @@ export interface OutlineItem extends ItemState {
   written?: { asked: string; text: string };
   /** Shapes grown from its boxes, as on a card (a map is a card, with the same rules). */
   ext?: Extension[];
+  /** Cross-checks of its pieces, and which pieces have been checked (AXIOMS 27). */
+  checks?: CrossCheck[];
+  checked?: string[];
   /** Pages found while growing it. */
   sources?: FoundSource[];
   /** Its conversation, as a card's: asked about, it answers from the map and its source. */

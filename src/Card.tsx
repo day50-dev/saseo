@@ -1,4 +1,5 @@
 import { texText } from "./texText.ts";
+import { CheckMarks } from "./CheckMarks.tsx";
 import { OnTop } from "./OnTop.tsx";
 import { ClusterView } from "./ClusterView.tsx";
 import { PanelPad } from "./PanelPad.tsx";
@@ -248,6 +249,8 @@ export function Card(props: {
   onGrow: (r: GrowRequest) => void;
   /** Take a grown shape away. */
   onUngrow: (extId: string) => void;
+  /** Takes or sets aside a cross-check's fix. */
+  onCheck?: (checkId: string, action: "add" | "dismiss") => Promise<unknown>;
   /** Draws again the sections of a read page that were kept as written (the model failed them). */
   onRetrySections?: () => void;
   /** The image this card's explanation points into, for `card.looks`. */
@@ -605,6 +608,7 @@ export function Card(props: {
       )}
 
       <div ref={explainRef} className="card-explanation">
+      {props.onCheck && <CheckMarks checks={card.checks} root={explainRef} render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))} onAct={props.onCheck} />}
       {card.gdoc && props.onGdocCheck && props.onGdocDraft && props.onGdocWrite && (
         <GdocBar card={card} onCheck={props.onGdocCheck} onDraft={props.onGdocDraft} onWrite={props.onGdocWrite} onRedraw={props.onRetry} />
       )}

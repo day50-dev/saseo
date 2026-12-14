@@ -164,6 +164,8 @@ export function canvasApi(cid: string) {
     /** Grows a shape from a piece of a card's diagram. */
     extend: (cardId: string, body: { at: string; shape?: string; ask?: string; focus?: string }) =>
       post(`${base}/cards/${cardId}/extend`, body).then((r) => json<{ ext: Extension }>(r)),
+    /** Takes a cross-check's fix (added beside its piece) or sets it aside. */
+    check: (cardId: string, checkId: string, action: "add" | "dismiss") => post(`${base}/cards/${cardId}/checks/${checkId}`, { action }).then((r) => json<{ ok: true }>(r)),
     unextend: (cardId: string, extId: string) => post(`${base}/cards/${cardId}/extend/${extId}/remove`, {}).then((r) => json<{ removed: string[]; taken: Extension[] }>(r)),
     /** Brings back what an object card held before it was redone (swapping, so it can go again). */
     /** Answers your latest message again (the reply it replaces is kept in the card's history). */
