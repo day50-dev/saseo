@@ -3919,6 +3919,15 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await pad.locator(".pad-down").click();
     await until(async () => (await subject()) === "Below it");
     assert.ok(await pad.locator(".pad-down").isDisabled(), "nothing below the last");
+    // Alt and the arrow keys do the same, without the browser going Back.
+    const url = p.url();
+    await p.keyboard.press("Alt+ArrowUp");
+    await until(async () => (await subject()) === "Middle");
+    await p.keyboard.press("Alt+ArrowRight");
+    await until(async () => (await subject()) === "Right of it");
+    await p.keyboard.press("Alt+ArrowLeft");
+    await until(async () => (await subject()) === "Middle");
+    assert.equal(p.url(), url, "still on the canvas");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

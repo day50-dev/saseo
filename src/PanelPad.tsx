@@ -1,7 +1,7 @@
 // A pad in the panel's top row, as on a game controller: ‹ and › on either side, up and down stacked between. Each
 // goes to the nearest thing that way on the canvas and opens it in the panel, so reading moves across the canvas
-// without going back to it.
-import { createContext, useContext } from "react";
+// without going back to it. Alt and the arrow keys do the same (not while typing, where Alt-arrows move by words).
+import { createContext, useContext, useEffect, useRef } from "react";
 
 export type Way = "left" | "up" | "down" | "right";
 export const PanelNav = createContext<{ can: (w: Way) => boolean; go: (w: Way) => void } | null>(null);
@@ -10,9 +10,23 @@ const ICON: Record<Way, string> = { left: "bi-caret-left-fill", up: "bi-caret-up
 
 export function PanelPad() {
   const nav = useContext(PanelNav);
+  const now = useRef(nav);
+  now.current = nav;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const way = ({ ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" } as const)[e.key as "ArrowLeft"];
+      if (!way || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if ((e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable]")) return;
+      // Alt-left and Alt-right are otherwise the browser's Back and Forward.
+      e.preventDefault();
+      if (now.current?.can(way)) now.current.go(way);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   if (!nav) return null;
   const b = (w: Way) => (
-    <button type="button" className={`pad-${w}`} disabled={!nav.can(w)} onClick={() => nav.go(w)} title={`The next thing ${w === "left" || w === "right" ? `to the ${w}` : w === "up" ? "above" : "below"}`} aria-label={`Go ${w}`}>
+    <button type="button" className={`pad-${w}`} disabled={!nav.can(w)} onClick={() => nav.go(w)} title={`The next thing ${w === "left" || w === "right" ? `to the ${w}` : w === "up" ? "above" : "below"} (Alt+${{ left: "←", right: "→", up: "↑", down: "↓" }[w]})`} aria-label={`Go ${w}`}>
       <i className={`bi ${ICON[w]}`} aria-hidden />
     </button>
   );
