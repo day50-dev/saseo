@@ -3972,6 +3972,9 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     const card = (await p.locator(cardSel("pd")).boundingBox())!;
     assert.ok(card.y >= tb.y + tb.height - 2, "brought into view below the tree, not under it");
     assert.equal(await tree.count(), 1, "the tree stays open");
+    assert.equal(await tree.locator("header").count(), 0, "just the tree, no preamble");
+    await tree.locator(".tree-tl-close").click();
+    await tree.waitFor({ state: "detached" });
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

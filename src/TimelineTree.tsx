@@ -51,13 +51,10 @@ export function TimelineTree(props: {
 
   return (
     <div className="tree-tl" role="dialog" aria-label="The timeline as a tree" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
-      <header>
-        <strong>Timeline as a tree</strong>
-        <span className="muted small">one row for each thing made, in order; each under what it came from. Click one to go to it below.</span>
-        <button type="button" className="link" onClick={props.onClose}>
-          Close
-        </button>
-      </header>
+      {/* Just the tree: closed by this, by Esc, or from the clock's menu. */}
+      <button type="button" className="tree-tl-close" onClick={props.onClose} title="Close the tree (Esc)" aria-label="Close the tree">
+        <i className="bi bi-x-lg" aria-hidden />
+      </button>
       {rows.length === 0 ? (
         <p className="muted small tl-empty">Nothing has been made here yet.</p>
       ) : (
