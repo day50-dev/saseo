@@ -251,6 +251,7 @@ export function ClusterView({
   const [find, setFind] = useState("");
   const [view, setView] = useState<View | null>(null);
   const [open, setOpen] = useState<Set<number>>(new Set());
+  const [chosen, setChosen] = useState<{ u: number; k?: number } | null>(null);
   const [peek, setPeek] = useState<{ u: number; k: number; x: number; y: number } | null>(null);
   const fig = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<Set<number>>(new Set());
@@ -295,6 +296,7 @@ export function ClusterView({
     setLit(null);
     setOpen(new Set());
     setPeek(null);
+    setChosen(null);
   }, [focus, split]);
 
   // Each unit's color, from where it sits; the groups' colors kept from the top, for the way back in.
@@ -362,15 +364,24 @@ export function ClusterView({
     if (p) zoomTo({ x0: p.x - 60, y0: p.y - 40, x1: p.x + 60, y1: p.y + 40 });
     svg.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
-  /** A click on a unit's name: at the top, into that group; inside a group, zoomed to that kind. */
+  /** A click on a kind's name picks it, and it stays picked: lit on the chart, alone in the list, till let go. */
+  const choose = (u: number, k?: number) => setChosen((c) => (c && c.u === u && c.k === k ? null : { u, k }));
+  /** A click on a unit's name: at the top, into that group; inside a group, that kind picked. */
   const openUnit = (ui: number) => {
     if (focus === null) setFocus(units[ui].color);
-    else zoomTo(boxOf(units[ui].ids));
+    else choose(ui);
   };
+  const chosenUnit = chosen ? (chosen.k !== undefined ? units[chosen.u]?.parts?.[chosen.k] : units[chosen.u]) : undefined;
+  // What's picked, narrowed by Find when both are in play.
+  const sel = useMemo(() => {
+    if (!chosenUnit) return hits;
+    const ids = new Set(chosenUnit.ids);
+    return hits ? new Set([...hits].filter((i) => ids.has(i))) : ids;
+  }, [chosenUnit, hits]);
   // Hovering a kind's name: its things lit, the rest dimmed, and their names listed beside it.
   const peekIds = peek ? new Set(units[peek.u]?.parts?.[peek.k]?.ids ?? []) : null;
   const dim = (ui: number, i?: number) =>
-    peekIds ? (i !== undefined && peekIds.has(i) ? "" : " dim") : hits ? (i !== undefined && hits.has(i) ? "" : " dim") : lit !== null && lit !== ui ? " dim" : "";
+    peekIds ? (i !== undefined && peekIds.has(i) ? "" : " dim") : sel ? (i !== undefined && sel.has(i) ? "" : " dim") : lit !== null && lit !== ui ? " dim" : "";
   const thing = picked !== null ? chart.items[picked] : null;
   const showName = (i: number) => picked === i || (hits !== null && hits.size <= 12 && hits.has(i));
   /** A group being split, by this reader or another. */
@@ -486,7 +497,7 @@ export function ClusterView({
           const label = under?.closest("[data-u]");
           if (dot) setPicked(Number(dot.getAttribute("data-i")));
           else if (pill) askSplit(units[Number(pill.getAttribute("data-split"))].color);
-          else if (kind) zoomTo(boxOf(units[Number(kind.getAttribute("data-u"))].parts?.[Number(kind.getAttribute("data-k"))]?.ids ?? []));
+          else if (kind) choose(Number(kind.getAttribute("data-u")), Number(kind.getAttribute("data-k")));
           else if (label) openUnit(Number(label.getAttribute("data-u")));
           else setPicked(null);
         }}
@@ -523,7 +534,7 @@ export function ClusterView({
                 key={`${l.u}.${l.kind}`}
                 data-u={l.u}
                 data-k={l.kind}
-                className={`cluster-label cluster-kind${hits ? " dim" : off}`}
+                className={`cluster-label cluster-kind${chosen?.u === l.u && chosen.k === l.kind ? " chosen" : hits ? " dim" : off}`}
                 onPointerEnter={(e) => {
                   const r = e.currentTarget.getBoundingClientRect();
                   const f = fig.current!.getBoundingClientRect();
@@ -535,7 +546,7 @@ export function ClusterView({
                 textAnchor="middle"
                 style={{ fontSize: SUB_FONT, strokeWidth: 2.5 }}
               >
-                <title>Zoom to these</title>
+                <title>Pick these; click again to let go</title>
                 {l.lines.map((line, n) => (
                   <tspan key={n} x={l.x} dy={n ? SUB_FONT * 1.2 : 0}>
                     {line}
@@ -551,14 +562,14 @@ export function ClusterView({
             <g key={l.u}>
               <text
                 data-u={l.u}
-                className={`cluster-label${hits ? " dim" : off}`}
+                className={`cluster-label${focus !== null && chosen?.u === l.u && chosen.k === undefined ? " chosen" : hits ? " dim" : off}`}
                 x={tx}
                 y={l.y}
                 textAnchor="middle"
                 fill={colorOf(hue[l.u])}
                 style={{ fontSize: FONT, strokeWidth: 5 }}
               >
-                <title>{focus === null ? "Go into this group" : "Zoom to these"}</title>
+                <title>{focus === null ? "Go into this group" : "Pick these; click again to let go"}</title>
                 {l.lines.map((line, n) => (
                   <tspan key={n} x={tx} dy={n ? FONT * 1.2 : 0}>
                     {line}
@@ -624,7 +635,7 @@ export function ClusterView({
             </button>
           </div>
         </div>
-      ) : (
+      ) : chosenUnit ? null : (
         <p className="small muted figure-caption">
           {focus === null
             ? `${chart.caption ? `${chart.caption} ` : ""}Click a group's name to go into it; click a point to see what it is.`
@@ -633,13 +644,21 @@ export function ClusterView({
               : "Click a point to see what it is."}
         </p>
       )}
+      {chosenUnit && (
+        <p className="small figure-caption cluster-chosen-bar">
+          Picked: <strong>{chosenUnit.name}</strong> <span className="muted">{sel?.size ?? chosenUnit.ids.length}</span>
+          <button type="button" className="link small" onClick={() => setChosen(null)}>
+            Show all
+          </button>
+        </p>
+      )}
       <div className="cluster-groups">
         {units.map((u, ui) => {
-          const shown = hits ? u.ids.filter((i) => hits.has(i)) : u.ids;
+          const shown = sel ? u.ids.filter((i) => sel.has(i)) : u.ids;
           if (!shown.length) return null;
-          const list = open.has(ui) || hits ? shown : shown.slice(0, 8);
+          const list = open.has(ui) || sel ? shown : shown.slice(0, 8);
           return (
-            <section key={ui} className={hits ? "" : dim(ui).trim()} onPointerEnter={() => setLit(ui)} onPointerLeave={() => setLit(null)}>
+            <section key={ui} className={sel ? "" : dim(ui).trim()} onPointerEnter={() => setLit(ui)} onPointerLeave={() => setLit(null)}>
               <h4>
                 {swatch(hue[ui])}
                 {focus === null ? (
@@ -649,7 +668,7 @@ export function ClusterView({
                 ) : (
                   u.name
                 )}{" "}
-                <span className="muted small">{hits ? `${shown.length} of ${u.ids.length}` : u.ids.length}</span>
+                <span className="muted small">{sel ? `${shown.length} of ${u.ids.length}` : u.ids.length}</span>
                 {focus === null && u.pill && (
                   <button type="button" className="link small cluster-split" disabled={splittingOf(u.color)} onClick={() => askSplit(u.color)} title="Have the model divide this group into the kinds among its things">
                     {splittingOf(u.color) ? (

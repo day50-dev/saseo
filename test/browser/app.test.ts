@@ -2954,7 +2954,7 @@ describe("F-FIG: figures on the canvas", () => {
     assert.equal(await svg.locator(".cluster-kind").count(), 0, "kinds' names wait for a zoom");
     const health = (await svg.locator(".cluster-label", { hasText: "Health" }).boundingBox())!;
     for (let n = 0; n < 4 && !(await svg.locator(".cluster-kind").count()); n++) await svg.dblclick({ position: { x: health.x - (await svg.boundingBox())!.x + health.width / 2, y: health.y - (await svg.boundingBox())!.y + health.height + 30 } });
-    assert.deepEqual((await svg.locator(".cluster-kind").allTextContents()).map((t) => t.replace(/Zoom to these/, "")).sort(), ["Running · 5", "Sleep · 5"]);
+    assert.deepEqual((await svg.locator(".cluster-kind").allTextContents()).map((t) => t.replace(/Pick these; click again to let go/, "")).sort(), ["Running · 5", "Sleep · 5"]);
     // Hovering a kind's name lists its things and dims the rest.
     await svg.locator(".cluster-kind", { hasText: "Running" }).hover();
     const peek = fig.locator(".cluster-peek");
@@ -2963,6 +2963,14 @@ describe("F-FIG: figures on the canvas", () => {
     assert.ok((await svg.locator(".cluster-dot:not(.dim)").count()) === 5, "only its things stay lit");
     await p.mouse.move(0, 0);
     await peek.waitFor({ state: "detached" });
+    // A click on it picks it, and it stays picked once the pointer leaves: lit on the chart, alone in the list.
+    await svg.locator(".cluster-kind", { hasText: "Running" }).click();
+    await p.mouse.move(0, 0);
+    assert.equal(await svg.locator(".cluster-dot:not(.dim)").count(), 5, "still lit after leaving");
+    assert.equal(await fig.locator(".cluster-member").count(), 5, "the list shows just those");
+    assert.match(await fig.locator(".cluster-chosen-bar").innerText(), /Running/);
+    await fig.locator(".cluster-chosen-bar button", { hasText: "Show all" }).click();
+    assert.equal(await svg.locator(".cluster-dot.dim").count(), 0);
     await fig.locator('[aria-label="See it all"]').click();
     // A group's name goes into it: only its things, with Split; back to all of them.
     await fig.locator(".cluster-open", { hasText: "Tools for building things" }).click();

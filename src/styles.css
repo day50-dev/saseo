@@ -1311,6 +1311,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .cluster-peek { position: absolute; transform: translate(-50%, calc(-100% - 6px)); z-index: 5; max-width: 320px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); pointer-events: none; font-size: 13px; line-height: 1.35; }
 .cluster-peek ul { list-style: none; margin: 4px 0; padding: 0; }
 .cluster-peek li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cluster-label.chosen { text-decoration: underline; text-underline-offset: 2px; }
+.cluster-chosen-bar { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .cluster-split { margin-left: 4px; font-weight: 400; white-space: nowrap; }
 .cluster-name { fill: var(--text); paint-order: stroke; stroke: var(--card); stroke-linejoin: round; pointer-events: none; font-weight: 600; }
 .cluster-thing { margin: 8px 0 4px; line-height: 1.45; }
