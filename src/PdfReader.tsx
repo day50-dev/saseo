@@ -266,15 +266,35 @@ export function PdfReader({
       setFound({ q, pages });
       // A new search starts from the page showing (this one, if it has them).
       const here = pages.find((n) => n >= page) ?? pages[0];
-      if (here) go(here);
+      if (here) {
+        if (inPanel) seek.current = here;
+        go(here);
+      }
       return;
     }
     if (!pages.length) return;
     // Again: on to the next page that has them, or back to the one before; round at the ends.
     const next = back ? ([...pages].reverse().find((n) => n < page) ?? pages[pages.length - 1]) : (pages.find((n) => n > page) ?? pages[0]);
+    if (inPanel) seek.current = next;
     go(next);
   };
   const mark = found?.pages.length ? found.q : "";
+  const findBox = useRef<HTMLFormElement>(null);
+  // In the panel, Ctrl+F (⌘F) is this PDF's Find: the browser's own can't see pages not drawn yet.
+  useEffect(() => {
+    if (!inPanel) return;
+    const key = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "f") return;
+      e.preventDefault();
+      const input = findBox.current?.querySelector("input");
+      input?.focus();
+      input?.select();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [inPanel]);
+  // In the panel, a page found is scrolled to the words on it, once that page's words are drawn.
+  const seek = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -305,6 +325,11 @@ export function PdfReader({
   // What's being found, marked on the page's words.
   const markFound = () => {
     for (const el of root.current?.querySelectorAll(".textLayer span") ?? []) el.classList.toggle("doc-hit", !!mark && squash(el.textContent ?? "").includes(mark));
+    const hit = seek.current && root.current?.querySelector(`.doc-scroll-page[data-page="${seek.current}"] .doc-hit`);
+    if (hit) {
+      seek.current = null;
+      hit.scrollIntoView({ block: "center", inline: "nearest" });
+    }
   };
   useEffect(markFound);
 
@@ -319,6 +344,40 @@ export function PdfReader({
     }
   };
 
+  // Find: in the bar under the page on the canvas; at the top in the panel, where a PDF viewer has it.
+  const findForm = (
+      <form
+        ref={findBox}
+          className="doc-find"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void look(false);
+          }}
+        >
+          <input
+            value={find}
+            onChange={(e) => {
+              setFind(e.target.value);
+              if (!e.target.value.trim()) setFound(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.shiftKey) (e.preventDefault(), void look(true));
+              // Esc clears it and leaves the box: Esc again closes the panel.
+              if (e.key === "Escape") (setFind(""), setFound(null), e.currentTarget.blur());
+            }}
+            placeholder="Find"
+            aria-label="Find in this PDF"
+            title="Find in this PDF: Enter for the next page with it, Shift+Enter for the one before"
+          />
+          {finding ? (
+            <span className="spinner" />
+          ) : found ? (
+            <span className="muted small doc-found">
+              {found.pages.length ? `${found.pages.includes(page) ? found.pages.indexOf(page) + 1 : "–"}/${found.pages.length} ${found.pages.length === 1 ? "page" : "pages"}` : "Not found"}
+            </span>
+          ) : null}
+        </form>
+  );
   const citedPop = (n: number) =>
     cited?.page === n && (
               <span className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>
@@ -359,6 +418,7 @@ export function PdfReader({
           <span className="doc-head-title" title={d.title}>
             {withMath(d.title)}
           </span>
+          {findForm}
           {onPanel && (
             <button type="button" className="link max-btn on" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
               <i className="bi bi-layout-sidebar-inset" aria-hidden />
@@ -441,35 +501,7 @@ export function PdfReader({
             <i className="bi bi-diagram-3" aria-hidden />
           </button>
         )}
-        <form
-          className="doc-find"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void look(false);
-          }}
-        >
-          <input
-            value={find}
-            onChange={(e) => {
-              setFind(e.target.value);
-              if (!e.target.value.trim()) setFound(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && e.shiftKey) (e.preventDefault(), void look(true));
-              if (e.key === "Escape") (setFind(""), setFound(null));
-            }}
-            placeholder="Find"
-            aria-label="Find in this PDF"
-            title="Find in this PDF: Enter for the next page with it, Shift+Enter for the one before"
-          />
-          {finding ? (
-            <span className="spinner" />
-          ) : found ? (
-            <span className="muted small doc-found">
-              {found.pages.length ? `${found.pages.includes(page) ? found.pages.indexOf(page) + 1 : "–"}/${found.pages.length} ${found.pages.length === 1 ? "page" : "pages"}` : "Not found"}
-            </span>
-          ) : null}
-        </form>
+        {!inPanel && findForm}
       </div>
       {!inPanel && <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
       {!inPanel && <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}

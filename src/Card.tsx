@@ -841,8 +841,57 @@ export function PanelSpot({ x, y, w, h, z, title }: { x: number; y: number; w: n
  * place's details beside the map. The canvas stays live beside it (below it on a phone): move around it, and
  * pick something else to read it here instead. Everything on the page still works.
  */
+const PANEL_KEY = "saseo.panelWidth";
+const PANEL_MIN = 320;
+/** The widest the panel goes: the canvas keeps at least this much beside it. */
+const panelMax = () => Math.max(PANEL_MIN, innerWidth - 240);
+/** The panel's width as dragged, remembered on this browser; none until it's dragged. */
+let panelSet: number | null = (() => {
+  try {
+    return Number(localStorage.getItem(PANEL_KEY)) || null;
+  } catch {
+    return null;
+  }
+})();
+const applyPanel = () => {
+  if (panelSet) document.documentElement.style.setProperty("--panel-w", `${Math.min(panelMax(), Math.max(PANEL_MIN, panelSet))}px`);
+};
+applyPanel();
+/** The panel's width on a desktop: as dragged, or by default a share of the window. */
+export const panelWidth = () => (panelSet ? Math.min(panelMax(), Math.max(PANEL_MIN, panelSet)) : Math.min(640, Math.max(380, innerWidth * 0.4)));
+
 export function MaxPage({ title, onRestore, children }: { title: string; onRestore?: () => void; children: ReactNode }) {
   const [tall, setTall] = useState(false);
+  // Its right edge drags it wider or narrower, as a side panel in a map app does.
+  const resize = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    document.body.classList.add("panel-resizing");
+    const move = (m: PointerEvent) => {
+      panelSet = Math.round(m.clientX);
+      applyPanel();
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      document.body.classList.remove("panel-resizing");
+      try {
+        if (panelSet) localStorage.setItem(PANEL_KEY, String(panelSet));
+      } catch {
+        // Kept for this visit only.
+      }
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  useEffect(() => {
+    window.addEventListener("resize", applyPanel);
+    return () => window.removeEventListener("resize", applyPanel);
+  }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !(e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable]")) onRestore?.();
@@ -855,6 +904,23 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
       {/* On a phone the panel is a sheet over the canvas: taller to read, shorter to see the canvas. */}
       <button type="button" className="sheet-grip" aria-label={tall ? "Show more of the canvas" : "Show more of this"} onClick={() => setTall(!tall)} />
       <div className="max-page-body">{children}</div>
+      <div
+        className="panel-resize"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Panel width"
+        title="Drag to make the panel wider or narrower (double-click for its usual width)"
+        onPointerDown={resize}
+        onDoubleClick={() => {
+          panelSet = null;
+          document.documentElement.style.removeProperty("--panel-w");
+          try {
+            localStorage.removeItem(PANEL_KEY);
+          } catch {
+            // Nothing kept.
+          }
+        }}
+      />
     </div>,
     document.body,
   );

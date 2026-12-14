@@ -2232,12 +2232,17 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* ---- The panel: a card or map read as a page beside the canvas (below it on a phone), scrolled like any web page ---- */
 /* The panel: what's being read, on a layer over the canvas's left side, the way a map app shows a place. */
 .max-page {
-  position: fixed; top: var(--stage-top, 0px); left: 0; bottom: 0; width: clamp(380px, 40vw, 640px); box-sizing: border-box;
+  position: fixed; top: var(--stage-top, 0px); left: 0; bottom: 0; width: var(--panel-w, clamp(380px, 40vw, 640px)); box-sizing: border-box;
   z-index: 2000000; overflow-y: auto; overscroll-behavior: contain; background: var(--card);
   border-right: 1px solid var(--line); box-shadow: var(--panel-shadow);
 }
 .max-page-body { box-sizing: border-box; padding: 0 28px 96px; }
 .sheet-grip { display: none; }
+/* The panel's right edge: dragged to make it wider or narrower. It sits on the border, half over the canvas. */
+.panel-resize { position: fixed; top: var(--stage-top, 0px); bottom: 0; left: calc(var(--panel-w, clamp(380px, 40vw, 640px)) - 4px); width: 8px; cursor: ew-resize; z-index: 2000001; }
+.panel-resize:hover, .panel-resizing .panel-resize { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+/* While dragging, nothing under the pointer (a PDF's words) takes a selection. */
+.panel-resizing, .panel-resizing * { user-select: none !important; cursor: ew-resize !important; }
 /* The canvas, seen through a window in what sits over it. */
 .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1999999; box-shadow: var(--window-edge); }
 /* Where the thing in the panel sits on the canvas: marked, like the place picked on a map. */
@@ -2268,6 +2273,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .max-page .doc-head { flex: none; display: flex; align-items: center; gap: 8px; background: var(--card); padding: 14px 20px 10px 28px; border-bottom: 1px solid var(--line); }
 .max-page .doc-head-title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .max-page .doc-bar { flex: none; }
+/* Find, at the top in the panel, where a PDF viewer has it; never folded away there. */
+.max-page .doc-head .doc-find { flex: 0 1 240px; margin: 0; }
 .doc-scroll-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); }
 .doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
 .doc-scroll-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; width: max-content; min-width: 100%; box-sizing: border-box; }
@@ -2285,6 +2292,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
     border-radius: 14px 14px 0 0; box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.18); transition: height 0.25s ease;
   }
   .max-page.tall { height: calc(100dvh - var(--stage-top, 0px) - 12px); }
+  .panel-resize { display: none; }
   .sheet-grip { display: block; position: sticky; top: 0; z-index: 6; width: 100%; height: 24px; padding: 0; border: none; background: var(--card); cursor: pointer; }
   .sheet-grip::before { content: ""; display: block; width: 40px; height: 4px; margin: 10px auto; border-radius: 2px; background: var(--muted); opacity: 0.5; }
   .max-page .card-head, .max-page .ol-head { top: 24px; }

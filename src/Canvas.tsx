@@ -13,7 +13,7 @@ import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
 import { OutlineView } from "./OutlineView.tsx";
 import { Note } from "./Note.tsx";
-import { Card, MaxPage, PanelSpot, type Side } from "./Card.tsx";
+import { Card, MaxPage, PanelSpot, panelWidth, type Side } from "./Card.tsx";
 import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
 import { CameraView } from "./CameraView.tsx";
 import { PAGER_BAR, PdfReader } from "./PdfReader.tsx";
@@ -64,7 +64,6 @@ const inPanelBox = (e: KeyboardEvent) => Boolean((e.target as HTMLElement | null
 /** A key meant for the panel: pressed in it, or with the pointer over it (reading, nothing focused). */
 const inPanel = (e: KeyboardEvent) => inPanelBox(e) || Boolean(document.querySelector(".max-page:hover"));
 /** The panel's width on a desktop, as styles.css gives it (.max-page): what it covers of the canvas. */
-const panelWidth = () => Math.min(640, Math.max(380, innerWidth * 0.4));
 const NO_LIT: Record<string, string[]> = {}; // below this zoom a card's words are too small to read: a hover box offers Move or Select text
 const MAX_IMAGE_WIDTH = 900;
 /** The snapping grid, in canvas units: the dots' spacing at 100%. */

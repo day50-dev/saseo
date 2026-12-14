@@ -2026,6 +2026,21 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
       await panel.locator('button[aria-label="Zoom in"]').click();
       assert.equal(await panel.locator(".doc-zoom-fit").innerText(), "125%");
       assert.ok((await pages.first().boundingBox())!.width > first.width * 1.2, "zoomed in");
+      // Find is at the top, and Ctrl+F goes to it.
+      await p.keyboard.press("Control+f");
+      assert.ok(await panel.locator(".doc-head .doc-find input").evaluate((el) => el === document.activeElement), "Ctrl+F is the PDF's Find");
+      // Its right edge drags it wider; the pages follow.
+      const edge = (await panel.locator(".panel-resize").boundingBox())!;
+      await p.mouse.move(edge.x + 4, 400);
+      await p.mouse.down();
+      await p.mouse.move(edge.x + 204, 400, { steps: 5 });
+      await p.mouse.up();
+      assert.ok(Math.abs((await panel.boundingBox())!.width - (pb.width + 200)) < 6, "dragged 200px wider");
+      await p.locator(".panel-resize").dblclick();
+      assert.ok(Math.abs((await panel.boundingBox())!.width - pb.width) < 2, "double-click: its usual width again");
+      // Esc in Find clears it and leaves it; Esc again closes the panel.
+      await panel.locator(".doc-head .doc-find input").focus();
+      await p.keyboard.press("Escape");
       await p.keyboard.press("Escape");
       await panel.waitFor({ state: "detached", timeout: 3000 });
       assert.equal(await p.locator('.stage .doc-item[data-image-id="edoc"] .doc-pageno input').inputValue(), "2", "the canvas keeps the page read");
