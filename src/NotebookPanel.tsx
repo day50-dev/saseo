@@ -113,7 +113,8 @@ function Output({ out }: { out: CellOutput | "running" | undefined }) {
       {out.stdout && <pre>{out.stdout.replace(/\n$/, "")}</pre>}
       {out.result && <pre className="nb-result">{out.result}</pre>}
       {out.images.map((img, i) => (
-        <img key={i} src={`data:image/png;base64,${img}`} alt="Plot" />
+        // A GIF (an animation) begins "R0lGOD" in base64; everything else is a PNG.
+        <img key={i} src={`data:image/${img.startsWith("R0lGOD") ? "gif" : "png"};base64,${img}`} alt={img.startsWith("R0lGOD") ? "Animation" : "Plot"} />
       ))}
       {out.stderr && <pre className={out.error ? "nb-error" : "nb-warn"}>{out.stderr.replace(/\n$/, "")}</pre>}
     </div>

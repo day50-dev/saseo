@@ -12,7 +12,7 @@ export interface CellOutput {
   stderr: string;
   /** The value of its last line, as Python shows it. */
   result?: string;
-  /** Plots it drew, as PNG data. */
+  /** Plots it drew, as PNG data; an animation as GIF data. */
   images: string[];
   error?: boolean;
 }
@@ -27,6 +27,46 @@ import ast, sys, io, base64, traceback, json, warnings
 # plt.show() has nowhere to show here; the figures are collected after each cell instead.
 warnings.filterwarnings("ignore", message=".*non-interactive.*")
 G = {"__name__": "__main__"}
+# Animations: there's no ffmpeg here, so each one made in a cell plays as an animated GIF under it (drawn with
+# Pillow). to_html5_video and to_jshtml give nothing to show instead of failing, and IPython's display, where it's
+# missing, is a stand-in that shows nothing itself: the animation is shown all the same.
+__anims = []
+def __animations():
+    import matplotlib.animation as A
+    if getattr(A.Animation, "_saseo", False):
+        return
+    init = A.Animation.__init__
+    def keep(self, *a, **k):
+        init(self, *a, **k)
+        __anims.append(self)
+    A.Animation.__init__ = keep
+    A.Animation.to_html5_video = lambda self, *a, **k: ""
+    A.Animation.to_jshtml = lambda self, *a, **k: ""
+    A.Animation._repr_html_ = lambda self: ""
+    A.Animation._saseo = True
+    try:
+        import IPython.display
+    except ImportError:
+        import types
+        class Shown:
+            def __init__(self, *a, **k):
+                pass
+            def __repr__(self):
+                return ""
+        ip = types.ModuleType("IPython")
+        d = types.ModuleType("IPython.display")
+        d.HTML = d.Image = d.Video = d.Markdown = d.Math = Shown
+        d.display = lambda *a, **k: None
+        ip.display = d
+        sys.modules["IPython"] = ip
+        sys.modules["IPython.display"] = d
+def __gif(anim):
+    import matplotlib.animation as A
+    path = "/tmp/__anim.gif"
+    fps = max(1, min(30, round(1000 / (getattr(anim, "_interval", 100) or 100))))
+    anim.save(path, writer=A.PillowWriter(fps=fps), dpi=80)
+    with open(path, "rb") as f:
+        return base64.b64encode(f.read()).decode()
 def __run(src):
     out, err = io.StringIO(), io.StringIO()
     old = sys.stdout, sys.stderr
@@ -36,6 +76,7 @@ def __run(src):
         if "matplotlib" in sys.modules or "matplotlib" in src or "pyplot" in src:
             import matplotlib
             matplotlib.use("Agg")
+            __animations()
         tree = ast.parse(src)
         last = None
         if tree.body and isinstance(tree.body[-1], ast.Expr):
@@ -43,7 +84,8 @@ def __run(src):
         exec(compile(tree, "<cell>", "exec"), G)
         if last is not None:
             v = eval(compile(last, "<cell>", "eval"), G)
-            if v is not None:
+            # IPython's display objects (HTML(...) and the like) have nothing to show here as text.
+            if v is not None and repr(v) != "" and not type(v).__module__.startswith("IPython"):
                 result = repr(v)
     except BaseException:
         failed = True
@@ -54,9 +96,19 @@ def __run(src):
     finally:
         sys.stdout, sys.stderr = old
     images = []
+    shown = set()
+    while __anims:
+        anim = __anims.pop(0)
+        try:
+            images.append(__gif(anim))
+            shown.add(id(anim._fig))
+        except BaseException as e:
+            err.write("Couldn't play the animation: " + str(e))
     if "matplotlib.pyplot" in sys.modules:
         import matplotlib.pyplot as plt
         for n in plt.get_fignums():
+            if id(plt.figure(n)) in shown:
+                continue
             buf = io.BytesIO()
             plt.figure(n).savefig(buf, format="png", bbox_inches="tight", dpi=96)
             images.append(base64.b64encode(buf.getvalue()).decode())
