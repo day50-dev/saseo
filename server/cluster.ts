@@ -5,7 +5,7 @@
 //
 // The model does the judging (which things the reader means, and how they divide, by the reader's lens);
 // the code does the mechanics (reading a long text in pieces, the embeddings, the layout).
-import type { ClusterChart } from "../shared/canvas.ts";
+import { clusterGroupAt, clusterIds, type ClusterChart } from "../shared/canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson, decideChoice, systemOneConfigured } from "./llm.ts";
 import { embed } from "./passages.ts";
@@ -161,15 +161,15 @@ Only the groups: the things are put in them afterwards.
 Return JSON only: {"groups": [{"name": "...", "note": "..."}]}`;
 
 /** One group of a chart split into the kinds that matter among its things, each thing put in one. */
-export async function splitGroup(chart: ClusterChart, group: number): Promise<{ groups: ClusterChart["groups"]; of: number[] }> {
+export async function splitGroup(chart: ClusterChart, path: string): Promise<{ groups: ClusterChart["groups"]; of: number[] }> {
   const config = await loadConfig();
-  const g = chart.groups[group];
+  const g = clusterGroupAt(chart, path);
   if (!g) throw new Error("No such group.");
-  const items = chart.items.filter((it) => it.group === group);
+  const items = clusterIds(chart, path).map((i) => chart.items[i]);
   if (items.length < 4) throw new Error("Too few in this group to split.");
   const r = await chatJson<{ groups?: unknown }>(config.llm, [
     { role: "system", content: SPLIT },
-    { role: "user", content: `The chart: ${chart.title}${chart.caption ? ` (${chart.caption})` : ""}\n\nThe group: ${g.name}: ${g.note}\n\nIts things:\n${items.map((it) => `- ${it.name}: ${it.what}`).join("\n")}` },
+    { role: "user", content: `The chart: ${chart.title}${chart.caption ? ` (${chart.caption})` : ""}\n\nThe group: ${[...g.within, g.name].join(" › ")}: ${g.note}\n\nIts things:\n${items.map((it) => `- ${it.name}: ${it.what}`).join("\n")}` },
   ]);
   const groups: ClusterChart["groups"] = [];
   for (const raw of Array.isArray(r.groups) ? r.groups : []) {
@@ -178,7 +178,7 @@ export async function splitGroup(chart: ClusterChart, group: number): Promise<{ 
     if (name && !groups.some((x) => x.name === name)) groups.push({ name, note: str(o.note) });
   }
   if (groups.length < 2) throw new Error("The model didn't find kinds to split it into.");
-  const of = await assign(items, groups, `${chart.title}: ${g.name}`);
+  const of = await assign(items, groups, `${chart.title}: ${[...g.within, g.name].join(" › ")}`);
   // Anything not placed goes with the rest.
   if (of.some((x) => x < 0)) {
     let rest = groups.findIndex((x) => /^everything else$/i.test(x.name));

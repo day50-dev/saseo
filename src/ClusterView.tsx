@@ -29,8 +29,12 @@ const NEAR = 120;
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type View = { x: number; y: number; w: number };
-type Unit = { name: string; note: string; ids: number[]; parts?: Unit[]; pill?: boolean };
-type Label = { x: number; y: number; lines: string[]; u: number; w: number; kind?: number };
+/** A group, or a kind it was split into, at any depth; its path is "2", "2.1", "2.1.0", ... */
+type Unit = { name: string; note: string; ids: number[]; path: string; parts?: Unit[]; pill?: boolean };
+/** A name on the chart: `u` the outermost unit it's in, `depth` how far down (0 for a group's own name). */
+type Label = { x: number; y: number; lines: string[]; u: number; w: number; path: string; depth: number };
+/** A name's size: a group's; its kinds' smaller, and theirs smaller again, each shown once zoomed in to read. */
+const fontAt = (depth: number) => (depth ? SUB_FONT * 0.6 ** (depth - 1) : FONT);
 type Laid = { at: Map<number, { x: number; y: number }>; labels: Label[]; W: number; H: number };
 
 /** A name on one line, or on two when long, split at the space nearest its middle. */
@@ -57,21 +61,22 @@ function hexSpots(n: number): { x: number; y: number }[] {
  * A unit that has been split is a clump of its kinds' clumps, laid out the same way at a smaller size, their names
  * small, to be read once zoomed in.
  */
-function layout(units: Unit[], items: ClusterChart["items"], top = true): Laid {
-  const font = top ? FONT : SUB_FONT;
+function layout(units: Unit[], items: ClusterChart["items"], depth = 0): Laid {
+  const top = depth === 0;
+  const font = fontAt(depth);
   const pad = top ? PAD : 0;
   const boxes = units.map((u) => {
     const lines = linesOf(`${u.name} · ${u.ids.length}`);
-    const lw = Math.max(...lines.map((l) => l.length)) * font * 0.6 + (u.pill ? PILL_W + 8 : 0);
+    const lw = Math.max(...lines.map((l) => l.length)) * font * 0.6 + (u.pill ? ((PILL_W + 8) * font) / FONT : 0);
     const lh = lines.length * font * 1.2;
     const cx = u.ids.reduce((s, i) => s + items[i].x, 0) / (u.ids.length || 1);
     const cy = u.ids.reduce((s, i) => s + items[i].y, 0) / (u.ids.length || 1);
-    const inner = u.parts ? layout(u.parts, items, false) : null;
+    const inner = u.parts ? layout(u.parts, items, depth + 1) : null;
     const spots = inner ? [] : hexSpots(u.ids.length);
     const rc = inner ? 0 : Math.max(0, ...spots.map((s) => Math.hypot(s.x, s.y))) + R + 2;
     const cw = inner ? inner.W : 2 * rc;
     const ch = inner ? inner.H : 2 * rc;
-    const m = top ? 24 : 8;
+    const m = top ? 24 : (8 * font) / SUB_FONT;
     return { spots, rc, inner, lines, lw, lh, cw, ch, w: Math.max(cw, lw) + m, h: lh + 8 + ch + m, x: cx, y: cy, m };
   });
   // A group's kinds: packed in rows, biggest first, about as wide as tall, so they read as one clump.
@@ -170,13 +175,13 @@ function layout(units: Unit[], items: ClusterChart["items"], top = true): Laid {
   boxes.forEach((b, u) => {
     const top_ = b.y - b.h / 2 + dy + b.m / 2;
     const cx = b.x + dx;
-    labels.push({ x: cx, y: top_ + font, lines: b.lines, u, w: b.lw });
+    labels.push({ x: cx, y: top_ + font, lines: b.lines, u, w: b.lw, path: units[u].path, depth });
     if (b.inner) {
       // Its kinds' clumps, below its name.
       const ox = cx - b.inner.W / 2;
       const oy = top_ + b.lh + 8;
       for (const [i, p] of b.inner.at) at.set(i, { x: ox + p.x, y: oy + p.y });
-      for (const l of b.inner.labels) labels.push({ ...l, x: ox + l.x, y: oy + l.y, u, kind: l.u });
+      for (const l of b.inner.labels) labels.push({ ...l, x: ox + l.x, y: oy + l.y, u });
       return;
     }
     const cy = top_ + b.lh + 8 + b.rc;
@@ -217,7 +222,7 @@ function paint(laid: Laid, n: number, unitOf: Map<number, number>): number[] {
     const b = box[u];
     (b.x0 = Math.min(b.x0, x0)), (b.y0 = Math.min(b.y0, y0)), (b.x1 = Math.max(b.x1, x1)), (b.y1 = Math.max(b.y1, y1));
   };
-  for (const l of laid.labels) if (l.kind === undefined) grow(l.u, l.x - l.w / 2, l.y - FONT, l.x + l.w / 2, l.y + (l.lines.length - 1) * FONT * 1.2);
+  for (const l of laid.labels) if (!l.depth) grow(l.u, l.x - l.w / 2, l.y - FONT, l.x + l.w / 2, l.y + (l.lines.length - 1) * FONT * 1.2);
   const near = (a: (typeof box)[number], b: (typeof box)[number]) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1) < NEAR;
   for (const [i, p] of laid.at) {
     const u = unitOf.get(i);
@@ -243,7 +248,7 @@ export function ClusterView({
 }: {
   chart: ClusterChart;
   onExplain?: (text: string, context: string, clientY: number) => void;
-  onSplit?: (group: number) => Promise<void>;
+  onSplit?: (path: string) => Promise<void>;
 }) {
   const [focus, setFocus] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -251,10 +256,10 @@ export function ClusterView({
   const [find, setFind] = useState("");
   const [view, setView] = useState<View | null>(null);
   const [open, setOpen] = useState<Set<number>>(new Set());
-  const [chosen, setChosen] = useState<{ u: number; k?: number } | null>(null);
-  const [peek, setPeek] = useState<{ u: number; k: number; x: number; y: number } | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [peek, setPeek] = useState<{ path: string; x: number; y: number } | null>(null);
   const fig = useRef<HTMLDivElement>(null);
-  const [asked, setAsked] = useState<Set<number>>(new Set());
+  const [asked, setAsked] = useState<Set<string>>(new Set());
   const svg = useRef<SVGSVGElement>(null);
   const [px, setPx] = useState(W);
   useEffect(() => {
@@ -264,23 +269,27 @@ export function ClusterView({
     return () => ro.disconnect();
   }, []);
 
-  // What's shown: every group; or, gone into one, its things, as its split's kinds once it has been split.
-  const split = focus !== null ? chart.splits?.[focus] : undefined;
+  // What's shown: every group; or, gone into one, its things, as the kinds it was split into. A split group (or
+  // kind) holds its kinds, at any depth; one not yet split has Split beside its name.
+  const split = focus !== null ? chart.splits?.[String(focus)] : undefined;
   const units: (Unit & { color: number })[] = useMemo(() => {
-    if (focus === null)
-      return chart.groups
-        .map((g, gi) => {
-          const ids = chart.items.flatMap((it, i) => (it.group === gi ? [i] : []));
-          const sp = chart.splits?.[gi];
-          // Split: its kinds, each a clump inside it. Not yet: Split beside its name.
-          const parts = sp?.groups.map((k, si) => ({ ...k, ids: ids.filter((_, n) => sp.of[n] === si) })).filter((k) => k.ids.length);
-          return { ...g, color: gi, ids, parts: parts && parts.length > 1 ? parts : undefined, pill: !sp && Boolean(onSplit) && ids.length >= 4 };
-        })
-        .filter((u) => u.ids.length);
-    const ids = chart.items.flatMap((it, i) => (it.group === focus ? [i] : []));
-    if (!split) return [{ ...chart.groups[focus], color: focus, ids }];
-    return split.groups.map((g, si) => ({ ...g, color: si, ids: ids.filter((_, n) => split.of[n] === si) })).filter((u) => u.ids.length);
-  }, [chart, focus, split, onSplit]);
+    const build = (path: string, name: string, note: string, ids: number[]): Unit => {
+      const sp = chart.splits?.[path];
+      const parts = sp?.groups.map((g, si) => build(`${path}.${si}`, g.name, g.note, ids.filter((_, n) => sp.of[n] === si))).filter((u) => u.ids.length);
+      return { name, note, ids, path, parts: parts && parts.length > 1 ? parts : undefined, pill: !sp && Boolean(onSplit) && ids.length >= 4 };
+    };
+    const tree = chart.groups.map((g, gi) => ({ ...build(String(gi), g.name, g.note, chart.items.flatMap((it, i) => (it.group === gi ? [i] : []))), color: gi })).filter((u) => u.ids.length);
+    if (focus === null) return tree;
+    const t = tree.find((u) => u.color === focus);
+    if (!t) return [];
+    return t.parts ? t.parts.map((p) => ({ ...p, color: focus })) : [t];
+  }, [chart, focus, onSplit]);
+  const byPath = useMemo(() => {
+    const m = new Map<string, Unit>();
+    const walk = (u: Unit) => (m.set(u.path, u), u.parts?.forEach(walk));
+    units.forEach(walk);
+    return m;
+  }, [units]);
   const laid = useMemo(() => layout(units, chart.items), [units, chart.items]);
   const H = laid.H;
   const v = view ?? { x: 0, y: 0, w: W };
@@ -351,9 +360,10 @@ export function ClusterView({
       const line = g.previousElementSibling?.lastElementChild as SVGTSpanElement | null;
       if (!line?.getBBox) continue;
       const b = line.getBBox();
-      const x = b.x + b.width + 6;
+      const sc = Number(g.dataset.scale) || 1;
+      const x = b.x + b.width + 6 * sc;
       g.querySelector("rect")?.setAttribute("x", String(x));
-      g.querySelector("text")?.setAttribute("x", String(x + PILL_W / 2));
+      g.querySelector("text")?.setAttribute("x", String(x + (PILL_W * sc) / 2));
     }
   });
 
@@ -365,13 +375,13 @@ export function ClusterView({
     svg.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
   /** A click on a kind's name picks it, and it stays picked: lit on the chart, alone in the list, till let go. */
-  const choose = (u: number, k?: number) => setChosen((c) => (c && c.u === u && c.k === k ? null : { u, k }));
+  const choose = (path: string) => setChosen((c) => (c === path ? null : path));
   /** A click on a unit's name: at the top, into that group; inside a group, that kind picked. */
   const openUnit = (ui: number) => {
     if (focus === null) setFocus(units[ui].color);
-    else choose(ui);
+    else choose(units[ui].path);
   };
-  const chosenUnit = chosen ? (chosen.k !== undefined ? units[chosen.u]?.parts?.[chosen.k] : units[chosen.u]) : undefined;
+  const chosenUnit = chosen ? byPath.get(chosen) : undefined;
   // What's picked, narrowed by Find when both are in play.
   const sel = useMemo(() => {
     if (!chosenUnit) return hits;
@@ -379,28 +389,26 @@ export function ClusterView({
     return hits ? new Set([...hits].filter((i) => ids.has(i))) : ids;
   }, [chosenUnit, hits]);
   // Hovering a kind's name: its things lit, the rest dimmed, and their names listed beside it.
-  const peekIds = peek ? new Set(units[peek.u]?.parts?.[peek.k]?.ids ?? []) : null;
+  const peekIds = peek ? new Set(byPath.get(peek.path)?.ids ?? []) : null;
   const dim = (ui: number, i?: number) =>
     peekIds ? (i !== undefined && peekIds.has(i) ? "" : " dim") : sel ? (i !== undefined && sel.has(i) ? "" : " dim") : lit !== null && lit !== ui ? " dim" : "";
   const thing = picked !== null ? chart.items[picked] : null;
   const showName = (i: number) => picked === i || (hits !== null && hits.size <= 12 && hits.has(i));
-  /** A group being split, by this reader or another. */
-  const splittingOf = (g: number) => [chart.splitting ?? []].flat().includes(g) || asked.has(g);
-  const splitting = focus !== null && splittingOf(focus);
-  const askSplit = (g: number) => {
-    if (!onSplit || splittingOf(g)) return;
-    setAsked((s) => new Set(s).add(g));
-    void onSplit(g).finally(() =>
+  /** A group or kind being split, by this reader or another. */
+  const splittingOf = (path: string) => (chart.splitting ?? []).map(String).includes(path) || asked.has(path);
+  const askSplit = (path: string) => {
+    if (!onSplit || splittingOf(path)) return;
+    setAsked((s) => new Set(s).add(path));
+    void onSplit(path).finally(() =>
       setAsked((s) => {
         const n = new Set(s);
-        n.delete(g);
+        n.delete(path);
         return n;
       }),
     );
   };
-  // A kind's name in a split group shows once it would be big enough on screen to read.
-  const kindsShown = SUB_FONT * k * (px / W) >= 10.5;
-  const canSplit = focus !== null && !split && Boolean(onSplit) && (units[0]?.ids.length ?? 0) >= 4;
+  // A kind's name shows once it would be big enough on screen to read.
+  const readable = (depth: number) => !depth || fontAt(depth) * k * (px / W) >= 10.5;
   const swatch = (c: number) => <span className="cluster-swatch" style={{ background: ringed(c) ? "transparent" : colorOf(c), borderColor: colorOf(c) }} />;
 
   return (
@@ -413,23 +421,6 @@ export function ClusterView({
           {swatch(groupHue.current.get(focus) ?? focus)}
           <strong>{chart.groups[focus].name}</strong>
           <span className="muted small">{chart.items.filter((it) => it.group === focus).length}</span>
-          {canSplit && (
-            <button
-              type="button"
-              className="secondary small"
-              disabled={splitting}
-              title="Have the model divide this group into the kinds among its things"
-              onClick={() => askSplit(focus)}
-            >
-              {splitting ? (
-                <>
-                  <span className="spinner" /> Splitting…
-                </>
-              ) : (
-                "Split"
-              )}
-            </button>
-          )}
         </div>
       )}
       <div className="cluster-tools">
@@ -493,12 +484,11 @@ export function ClusterView({
           const under = document.elementFromPoint(e.clientX, e.clientY);
           const dot = under?.closest("[data-i]");
           const pill = under?.closest("[data-split]");
-          const kind = under?.closest("[data-k]");
-          const label = under?.closest("[data-u]");
+          const label = under?.closest("[data-path]");
           if (dot) setPicked(Number(dot.getAttribute("data-i")));
-          else if (pill) askSplit(units[Number(pill.getAttribute("data-split"))].color);
-          else if (kind) choose(Number(kind.getAttribute("data-u")), Number(kind.getAttribute("data-k")));
-          else if (label) openUnit(Number(label.getAttribute("data-u")));
+          else if (pill) askSplit(pill.getAttribute("data-split")!);
+          else if (label?.getAttribute("data-depth") === "0") openUnit(Number(label.getAttribute("data-u")));
+          else if (label) choose(label.getAttribute("data-path")!);
           else setPicked(null);
         }}
         onDoubleClick={(e) => zoomBy(2, toChart(e.clientX, e.clientY))}
@@ -526,61 +516,49 @@ export function ClusterView({
           );
         })}
         {laid.labels.map((l) => {
-          const u = units[l.u];
+          if (!readable(l.depth)) return null;
+          const u = byPath.get(l.path)!;
           const off = lit !== null && lit !== l.u ? " dim" : "";
-          if (l.kind !== undefined)
-            return kindsShown ? (
+          const font = fontAt(l.depth);
+          const sc = font / FONT;
+          // The Split button just after the count, on the name's last line; the name centred with it.
+          const pill = u.pill;
+          const tx = pill ? l.x - ((PILL_W + 8) * sc) / 2 : l.x;
+          const busy = pill && splittingOf(l.path);
+          const lastY = l.y + (l.lines.length - 1) * font * 1.2;
+          const goesIn = focus === null && l.depth === 0;
+          return (
+            <g key={l.path}>
               <text
-                key={`${l.u}.${l.kind}`}
                 data-u={l.u}
-                data-k={l.kind}
-                className={`cluster-label cluster-kind${chosen?.u === l.u && chosen.k === l.kind ? " chosen" : hits ? " dim" : off}`}
+                data-path={l.path}
+                data-depth={l.depth}
+                className={`cluster-label${l.depth ? " cluster-kind" : ""}${chosen === l.path ? " chosen" : hits ? " dim" : off}`}
                 onPointerEnter={(e) => {
+                  if (goesIn) return;
                   const r = e.currentTarget.getBoundingClientRect();
                   const f = fig.current!.getBoundingClientRect();
-                  setPeek({ u: l.u, k: l.kind!, x: r.left + r.width / 2 - f.left, y: r.top - f.top });
+                  setPeek({ path: l.path, x: r.left + r.width / 2 - f.left, y: r.top - f.top });
                 }}
                 onPointerLeave={() => setPeek(null)}
-                x={l.x}
-                y={l.y}
-                textAnchor="middle"
-                style={{ fontSize: SUB_FONT, strokeWidth: 2.5 }}
-              >
-                <title>Pick these; click again to let go</title>
-                {l.lines.map((line, n) => (
-                  <tspan key={n} x={l.x} dy={n ? SUB_FONT * 1.2 : 0}>
-                    {line}
-                  </tspan>
-                ))}
-              </text>
-            ) : null;
-          // The Split button takes the right end of the name's first line; the name, the rest.
-          const pill = focus === null && u.pill;
-          const tx = pill ? l.x - (PILL_W + 8) / 2 : l.x;
-          const busy = pill && splittingOf(u.color);
-          return (
-            <g key={l.u}>
-              <text
-                data-u={l.u}
-                className={`cluster-label${focus !== null && chosen?.u === l.u && chosen.k === undefined ? " chosen" : hits ? " dim" : off}`}
                 x={tx}
                 y={l.y}
                 textAnchor="middle"
-                fill={colorOf(hue[l.u])}
-                style={{ fontSize: FONT, strokeWidth: 5 }}
+                fill={l.depth ? undefined : colorOf(hue[l.u])}
+                style={{ fontSize: font, strokeWidth: 5 * Math.max(sc, 0.5) }}
               >
-                <title>{focus === null ? "Go into this group" : "Pick these; click again to let go"}</title>
+                <title>{goesIn ? "Go into this group" : "Pick these; click again to let go"}</title>
                 {l.lines.map((line, n) => (
-                  <tspan key={n} x={tx} dy={n ? FONT * 1.2 : 0}>
+                  <tspan key={n} x={tx} dy={n ? font * 1.2 : 0}>
                     {line}
                   </tspan>
                 ))}
               </text>
               {pill && (
-                <g data-split={l.u} className={`cluster-pill${busy ? " busy" : ""}${hits ? " dim" : off}`} role="button" aria-label={`Split ${u.name}`}>
-                  <title>{busy ? "Splitting…" : "Have the model divide this group into the kinds among its things"}</title>
-                  <rect x={l.x + l.w / 2 - PILL_W} y={l.y + (l.lines.length - 1) * FONT * 1.2 - FONT + 1} width={PILL_W} height={FONT + 3} rx={(FONT + 3) / 2} />
-                  <text x={l.x + l.w / 2 - PILL_W / 2} y={l.y + (l.lines.length - 1) * FONT * 1.2 - 1.5} textAnchor="middle">
+                <g data-split={l.path} data-scale={sc} className={`cluster-pill${busy ? " busy" : ""}${hits ? " dim" : off}`} role="button" aria-label={`Split ${u.name}`}>
+                  <title>{busy ? "Splitting…" : "Have the model divide these into the kinds among them"}</title>
+                  <rect x={l.x + l.w / 2 - PILL_W * sc} y={lastY - font + sc} width={PILL_W * sc} height={(FONT + 3) * sc} rx={((FONT + 3) * sc) / 2} style={{ strokeWidth: sc }} />
+                  <text x={l.x + l.w / 2 - (PILL_W * sc) / 2} y={lastY - 1.5 * sc} textAnchor="middle" style={{ fontSize: 11 * sc }}>
                     {busy ? "…" : "Split"}
                   </text>
                 </g>
@@ -598,7 +576,7 @@ export function ClusterView({
       </svg>
       {peek &&
         (() => {
-          const kind = units[peek.u]?.parts?.[peek.k];
+          const kind = byPath.get(peek.path);
           if (!kind) return null;
           const shown = kind.ids.slice(0, 14);
           return (
@@ -609,7 +587,7 @@ export function ClusterView({
                   <li key={i}>{chart.items[i].name}</li>
                 ))}
               </ul>
-              {kind.ids.length > shown.length && <span className="muted small">and {kind.ids.length - shown.length} more; click the name to zoom to them</span>}
+              {kind.ids.length > shown.length && <span className="muted small">and {kind.ids.length - shown.length} more; click the name to pick them</span>}
             </div>
           );
         })()}
@@ -669,9 +647,9 @@ export function ClusterView({
                   u.name
                 )}{" "}
                 <span className="muted small">{sel ? `${shown.length} of ${u.ids.length}` : u.ids.length}</span>
-                {focus === null && u.pill && (
-                  <button type="button" className="link small cluster-split" disabled={splittingOf(u.color)} onClick={() => askSplit(u.color)} title="Have the model divide this group into the kinds among its things">
-                    {splittingOf(u.color) ? (
+                {u.pill && (
+                  <button type="button" className="link small cluster-split" disabled={splittingOf(u.path)} onClick={() => askSplit(u.path)} title="Have the model divide these into the kinds among them">
+                    {splittingOf(u.path) ? (
                       <>
                         <span className="spinner" /> Splitting…
                       </>

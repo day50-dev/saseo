@@ -502,13 +502,42 @@ export interface ClusterChart {
   groups: { name: string; note: string }[];
   items: { name: string; what: string; url?: string; group: number; x: number; y: number }[];
   /**
-   * Groups split further at the reader's ask, by group number: the kinds the model divided it into (often with
-   * "Everything else"), and for each of the group's things, in their order in `items`, which of those it's in.
+   * Groups split further at the reader's ask, at any depth, by path: "2" is group 2, "2.1" the second kind it was
+   * split into, and so on. Each holds the kinds the model divided it into (often with "Everything else"), and for
+   * each of its things, in their order in `items`, which of those it's in.
    */
   splits?: Record<string, { groups: { name: string; note: string }[]; of: number[] }>;
-  /** A group being split right now. */
-  /** The groups being split now. */
-  splitting?: number[];
+  /** The paths being split now. */
+  splitting?: (string | number)[];
+}
+
+/** The things (by their place in `items`) in a group or kind of a cluster chart, by its path ("2", "2.1", ...). */
+export function clusterIds(chart: ClusterChart, path: string): number[] {
+  const [g, ...rest] = path.split(".").map(Number);
+  let ids = chart.items.flatMap((it, i) => (it.group === g ? [i] : []));
+  let at = String(g);
+  for (const k of rest) {
+    const sp = chart.splits?.[at];
+    if (!sp) return [];
+    ids = ids.filter((_, n) => sp.of[n] === k);
+    at += `.${k}`;
+  }
+  return ids;
+}
+
+/** A group or kind of a cluster chart, by its path, with the names of those it's inside, outermost first. */
+export function clusterGroupAt(chart: ClusterChart, path: string): { name: string; note: string; within: string[] } | undefined {
+  const [g, ...rest] = path.split(".").map(Number);
+  let cur: { name: string; note: string } | undefined = chart.groups[g];
+  const within: string[] = [];
+  let at = String(g);
+  for (const k of rest) {
+    if (!cur) return undefined;
+    within.push(cur.name);
+    cur = chart.splits?.[at]?.groups[k];
+    at += `.${k}`;
+  }
+  return cur && { ...cur, within };
 }
 
 /**

@@ -208,7 +208,7 @@ export function Card(props: {
   /** A playground's picture failed in this browser. */
   onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => Promise<boolean>;
   /** Splits a group of a cluster chart into the kinds among its things. */
-  onSplitCluster?: (group: number) => Promise<void>;
+  onSplitCluster?: (path: string) => Promise<void>;
   /** Opens this card's notebook in the panel beside the canvas. */
   onOpenNotebook: () => void;
   /** Pointer down on the header: start moving this card and the cards below it. */
@@ -1197,7 +1197,7 @@ function ObjectView({
   card: CardItem;
   onRepairPicture?: (view: string, error: string, knobs: Record<string, unknown>) => Promise<boolean>;
   /** Splits a group of a cluster chart into the kinds among its things. */
-  onSplitCluster?: (group: number) => Promise<void>;
+  onSplitCluster?: (path: string) => Promise<void>;
   onPlayVideo?: (videoId: string, url: string) => void;
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   onAddPaper: (paper: Paper) => Promise<void>;

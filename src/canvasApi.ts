@@ -173,7 +173,7 @@ export function canvasApi(cid: string) {
     /** Stops what a card's conversation is doing: its reply, and the cards it opened that are still being written. */
     stopChat: (cardId: string) => post(`${base}/cards/${cardId}/chat/stop`, {}).then((r) => json<{ ok: true }>(r)),
     /** A playground's picture failed here: asks for its script to be rewritten from the error (once). */
-    splitCluster: (cardId: string, group: number) => post(`${base}/cards/${cardId}/cluster/split`, { group }).then((r) => json<{ ok: true; already?: boolean }>(r)),
+    splitCluster: (cardId: string, path: string) => post(`${base}/cards/${cardId}/cluster/split`, { path }).then((r) => json<{ ok: true; already?: boolean }>(r)),
     repairPicture: (cardId: string, view: string, error: string, knobs: Record<string, unknown>) =>
       post(`${base}/cards/${cardId}/playground/repair`, { view, error, knobs }).then((r) => json<{ ok: true; already?: boolean }>(r)),
     /** Turns a picture a quarter turn (1 clockwise, -1 counterclockwise); its boxes turn with it. */
