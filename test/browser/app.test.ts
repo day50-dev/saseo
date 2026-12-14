@@ -113,6 +113,7 @@ before(async () => {
       ],
     },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
+    { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700), explained("pf", "Far right, up", 2600, 0)] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
     { id: "turn0001", name: "Turned", items: [] },
@@ -3893,6 +3894,31 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     const after = await state("mark0001");
     const was = before.find((i) => i.id === "m1") as CardItem, now = after.find((i) => i.id === "m1") as CardItem;
     assert.ok(!now.hidden && now.x === was.x && now.y === was.y, "back where it was on the canvas");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("the panel's pad goes to the nearest card each way, and opens it in the panel", async () => {
+    const p = await open("/c/padd0001", 1500, 1000);
+    await p.locator(cardSel("pc")).locator(".max-btn").click();
+    const page = p.locator(".max-page");
+    const pad = page.locator(".panel-pad");
+    await pad.waitFor();
+    const names: Record<string, string> = { pc: "Middle", pr: "Right of it", pu: "Above it", pd: "Below it", pf: "Far right, up" };
+    const subject = async () => names[(await page.locator("[data-card-id]").first().getAttribute("data-card-id"))!];
+    assert.equal(await subject(), "Middle");
+    assert.ok(await pad.locator(".pad-left").isDisabled(), "nothing to the left");
+    await pad.locator(".pad-right").click();
+    await until(async () => (await subject()) === "Right of it");
+    await pad.locator(".pad-left").click();
+    await until(async () => (await subject()) === "Middle");
+    await pad.locator(".pad-up").click();
+    await until(async () => (await subject()) === "Above it");
+    await pad.locator(".pad-down").click();
+    await until(async () => (await subject()) === "Middle");
+    await pad.locator(".pad-down").click();
+    await until(async () => (await subject()) === "Below it");
+    assert.ok(await pad.locator(".pad-down").isDisabled(), "nothing below the last");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

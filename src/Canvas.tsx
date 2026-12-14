@@ -1,4 +1,5 @@
 import { FindBar } from "./FindBar.tsx";
+import { nextWay, PanelNav, type Way } from "./PanelPad.tsx";
 import { GoalsPanel } from "./GoalsPanel.tsx";
 import type { MarkFor } from "./marks.ts";
 import { Logo } from "./Logo.tsx";
@@ -2368,6 +2369,24 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!inView) glideTo(id, true);
   };
 
+  // The pad in the panel's top row: the nearest thing that reads in the panel, each way from what's open there.
+  const panelBoxes = () =>
+    items.flatMap((i) => {
+      if (i.kind === "card") return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: drawnHeight(i) }];
+      if (i.kind === "image" && i.doc) return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h }];
+      if (i.kind === "outline") {
+        const el = document.querySelector<HTMLElement>(`[data-outline-id="${CSS.escape(i.id)}"]`);
+        return [{ id: i.id, x: i.x, y: i.y, w: el?.offsetWidth ?? i.w, h: el?.offsetHeight ?? 600 }];
+      }
+      return [];
+    });
+  const nextFrom = (way: Way) => {
+    const all = panelBoxes();
+    const from = all.find((b) => b.id === maxed);
+    return from && nextWay(from, all, way);
+  };
+  const panelNav = maxed ? { can: (w: Way) => Boolean(nextFrom(w)), go: (w: Way) => { const n = nextFrom(w); if (n) openPanel(n.id); } } : null;
+
   /** Like focusOn, but the view glides there, so it's plain where it went (a call finding something). */
   const glideTo = (id: string, withPanel = Boolean(maxed)) => {
     const item = byId.get(id);
@@ -3075,6 +3094,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   );
 
   return (
+    <PanelNav.Provider value={panelNav}>
     <div className="canvas-page">
       <div className="toolbar">
         <a className="brand" {...linkTo("/")} title="All canvases" aria-label="Saseo: all canvases">
@@ -4403,6 +4423,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       {pickingCanvas && <CanvasPicker here={canvasId} onPick={(c) => addCanvasCard(c)} onClose={() => setPickingCanvas(false)} />}
       {arxivOpen !== false && <ArxivPanel initial={arxivOpen} onAdd={(paper) => startFrom(paperLink(paper)).then(() => {})} onClose={() => setArxivOpen(false)} />}
     </div>
+    </PanelNav.Provider>
   );
 }
 

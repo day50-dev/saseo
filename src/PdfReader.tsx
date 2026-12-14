@@ -6,6 +6,7 @@ import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PdfSheet } from "./PdfSheet.tsx";
 import { RefWay } from "./RefWay.tsx";
+import { PanelPad } from "./PanelPad.tsx";
 import { withMath } from "./MathText.tsx";
 import type { ImageItem } from "../shared/canvas.ts";
 import { citedEntry, pointersIn, referenceHref } from "../shared/paperrefs.ts";
@@ -419,6 +420,7 @@ export function PdfReader({
             {withMath(d.title)}
           </span>
           {findForm}
+          <PanelPad />
           {onPanel && (
             <button type="button" className="link max-btn on" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
               <i className="bi bi-layout-sidebar-inset" aria-hidden />

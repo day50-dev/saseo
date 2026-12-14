@@ -1,5 +1,6 @@
 import { texText } from "./texText.ts";
 import { ClusterView } from "./ClusterView.tsx";
+import { PanelPad } from "./PanelPad.tsx";
 import { AddToZotero } from "./Zotero.tsx";
 import { GdocBar } from "./Gdoc.tsx";
 import { cardMarkdown } from "./cardText.ts";
@@ -2367,6 +2368,7 @@ export function HeadTools(props: {
           <i className={`bi ${props.maximized ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
         </button>
       )}
+      {props.maximized && <PanelPad />}
     </>
   );
 }

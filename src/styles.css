@@ -2357,3 +2357,16 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   .max-page .card-head, .max-page .ol-head { top: 24px; }
   .max-page-body { padding: 0 12px 72px; }
 }
+
+/* The pad in the panel's top row: ‹ and › either side, up and down stacked between, as on a game controller. */
+.panel-pad { display: inline-flex; align-items: center; gap: 1px; margin-left: 10px; vertical-align: middle; }
+.panel-pad button { display: grid; place-items: center; padding: 0; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font-size: 10px; line-height: 1; }
+.panel-pad .pad-left, .panel-pad .pad-right { width: 22px; height: 26px; }
+.panel-pad .pad-left { border-radius: 6px 0 0 6px; }
+.panel-pad .pad-right { border-radius: 0 6px 6px 0; }
+.panel-pad .pad-mid { display: flex; flex-direction: column; gap: 1px; }
+.panel-pad .pad-mid button { width: 24px; height: 12.5px; font-size: 9px; }
+.panel-pad .pad-up { border-radius: 4px 4px 0 0; }
+.panel-pad .pad-down { border-radius: 0 0 4px 4px; }
+.panel-pad button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.panel-pad button:disabled { opacity: 0.35; cursor: default; }
