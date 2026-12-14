@@ -28,8 +28,7 @@ import ast, sys, io, base64, traceback, json, warnings
 warnings.filterwarnings("ignore", message=".*non-interactive.*")
 G = {"__name__": "__main__"}
 # Animations: there's no ffmpeg here, so each one made in a cell plays as an animated GIF under it (drawn with
-# Pillow). to_html5_video and to_jshtml give nothing to show instead of failing, and IPython's display, where it's
-# missing, is a stand-in that shows nothing itself: the animation is shown all the same.
+# Pillow). to_html5_video and to_jshtml give nothing to show instead of failing: the animation is shown all the same.
 __anims = []
 def __animations():
     import matplotlib.animation as A
@@ -44,22 +43,49 @@ def __animations():
     A.Animation.to_jshtml = lambda self, *a, **k: ""
     A.Animation._repr_html_ = lambda self: ""
     A.Animation._saseo = True
+    __ipython()
+__shown = []
+def __ipython():
+    # display(): an image passed to it is shown under the cell; anything else IPython would draw as HTML has
+    # nothing to show here, rather than its "<... object>" text; plain values print, as a notebook shows them.
     try:
-        import IPython.display
+        import IPython.display as d
     except ImportError:
-        import types
-        class Shown:
-            def __init__(self, *a, **k):
+        d = None
+    if d is not None and getattr(d, "_saseo", False):
+        return
+    def display(*objs, **k):
+        for o in objs:
+            if d is not None and isinstance(o, d.Image) and isinstance(getattr(o, "data", None), bytes):
+                __shown.append(base64.b64encode(o.data).decode())
+            elif type(o).__module__.startswith("IPython") or type(o).__module__.startswith("matplotlib"):
                 pass
-            def __repr__(self):
-                return ""
-        ip = types.ModuleType("IPython")
-        d = types.ModuleType("IPython.display")
-        d.HTML = d.Image = d.Video = d.Markdown = d.Math = Shown
-        d.display = lambda *a, **k: None
-        ip.display = d
-        sys.modules["IPython"] = ip
-        sys.modules["IPython.display"] = d
+            elif repr(o):
+                print(repr(o))
+    if d is not None:
+        d.display = display
+        d._saseo = True
+        try:
+            import IPython.core.display_functions as f
+            f.display = display
+        except ImportError:
+            pass
+        return
+    # No IPython at all: a stand-in, so a cell written for Jupyter still runs.
+    import types
+    class Shown:
+        def __init__(self, *a, **k):
+            pass
+        def __repr__(self):
+            return ""
+    ip = types.ModuleType("IPython")
+    d = types.ModuleType("IPython.display")
+    d.HTML = d.Image = d.Video = d.Markdown = d.Math = Shown
+    d.display = display
+    d._saseo = True
+    ip.display = d
+    sys.modules["IPython"] = ip
+    sys.modules["IPython.display"] = d
 def __gif(anim):
     import matplotlib.animation as A
     path = "/tmp/__anim.gif"
@@ -77,6 +103,8 @@ def __run(src):
             import matplotlib
             matplotlib.use("Agg")
             __animations()
+        if "IPython" in sys.modules or "IPython" in src:
+            __ipython()
         tree = ast.parse(src)
         last = None
         if tree.body and isinstance(tree.body[-1], ast.Expr):
@@ -95,7 +123,8 @@ def __run(src):
         err.write("\\\\n".join(keep))
     finally:
         sys.stdout, sys.stderr = old
-    images = []
+    images = list(__shown)
+    __shown.clear()
     shown = set()
     while __anims:
         anim = __anims.pop(0)
