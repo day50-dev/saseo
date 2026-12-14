@@ -3667,7 +3667,7 @@ describe("F-PHONE: it works on a phone", () => {
     const r0 = (await add.boundingBox())!;
     assert.ok(r0.x >= 0 && r0.x + r0.width <= 375, `Add on screen: ${JSON.stringify(r0)}`);
     await add.click();
-    for (const b of [p.locator(".toolbar .photo-btn"), p.locator(".toolbar .camera-btn")]) {
+    for (const b of [p.locator(".tb-menu-list .photo-btn"), p.locator(".tb-menu-list .camera-btn")]) {
       const r = (await b.boundingBox())!;
       assert.ok(r.x >= 0 && r.x + r.width <= 375, `on screen: ${JSON.stringify(r)}`);
       // Really seen there, not clipped by the toolbar (which scrolls sideways on a phone).
@@ -3975,6 +3975,42 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     assert.equal(await tree.locator("header").count(), 0, "just the tree, no preamble");
     await tree.locator(".tree-tl-close").click();
     await tree.waitFor({ state: "detached" });
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("what's put on top stacks by when it was opened: the latest is on top, whatever it is", async () => {
+    const p = await open("/c/padd0001", 1500, 1000);
+    const onTop = (sel: string) =>
+      p.evaluate((sel) => {
+        const el = document.querySelector(sel)!;
+        const r = el.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + Math.min(r.width / 2, 60), r.top + Math.min(r.height / 2, 60));
+        return Boolean(at && el.contains(at));
+      }, sel);
+    // The tree, then the side panel over the same corner: the panel on top.
+    await p.locator(".timeline-btn .tb-menu-toggle").click();
+    await p.locator(".tl-toggle-tree").click();
+    await p.locator(".tree-tl-box").first().waitFor();
+    await p.locator(".timeline-btn .tb-menu-toggle").click();
+    await p.locator(cardSel("pc")).locator(".max-btn").click({ force: true });
+    await p.locator(".max-page").waitFor();
+    assert.ok(await onTop(".max-page"), "the panel, opened after, is over the tree");
+    // The tree opened again: now it's over the panel.
+    await p.locator(".timeline-btn .tb-menu-toggle").click();
+    await p.locator(".tl-toggle-tree").click();
+    await p.locator(".tl-toggle-tree").click();
+    await p.locator(".timeline-btn .tb-menu-toggle").click();
+    await p.locator(".tree-tl-box").first().waitFor();
+    assert.ok(await onTop(".tree-tl"), "the tree, opened after, is over the panel");
+    // The menu itself is above them all while it's open.
+    await p.locator(".timeline-btn .tb-menu-toggle").click();
+    assert.ok(await onTop(".tb-menu-list"), "a menu is over every pane");
+    await p.locator(".timeline-btn .tb-menu-toggle").click();
+    // Goals (a pane like Share, opened the same way), opened last, is over the tree.
+    await p.getByRole("button", { name: /^Goals/ }).click();
+    await p.locator(".goals-panel").waitFor();
+    assert.ok(await onTop(".goals-panel"), "opened last, over the tree");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

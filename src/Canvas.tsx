@@ -1,4 +1,6 @@
+import { createPortal } from "react-dom";
 import { FindBar } from "./FindBar.tsx";
+import { OnTop } from "./OnTop.tsx";
 import { TimelineTree } from "./TimelineTree.tsx";
 import { nextWay, PanelNav, type Way } from "./PanelPad.tsx";
 import { GoalsPanel } from "./GoalsPanel.tsx";
@@ -4342,6 +4344,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         </div>
       )}
       {notebook && byId.get(notebook.id)?.kind === "card" && (
+        <OnTop>
         <NotebookPanel
           card={byId.get(notebook.id) as CardItem}
           autoRun={notebook.autoRun}
@@ -4351,6 +4354,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onShowCard={() => focusOn(notebook.id)}
           onClose={() => setNotebook(null)}
         />
+        </OnTop>
       )}
       {calling && <CallBar canvasId={canvasId} onCamera={addCamera} onShow={(id, blink) => {
             if (blink) glideTo(id);
@@ -4368,6 +4372,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             void refresh();
           }} onClose={() => setCalling(false)} />}
       {reviewing && changes && (
+        <OnTop>
         <ChangesPanel
           changes={changes}
           onShow={(c) => focusOn(c.id)}
@@ -4375,6 +4380,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onKeep={keepChange}
           onDone={doneReviewing}
         />
+        </OnTop>
       )}
       {picked.size > 0 && (
         <div className="picked-bar" role="toolbar">
@@ -4391,6 +4397,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       )}
       {relAsk && <RelationMenu at={relAsk} onPick={relateAs} onCancel={() => setRelAsk(null)} />}
       {shareOpen && (
+        <OnTop>
         <ShareDialog
           name={name}
           links={links}
@@ -4414,8 +4421,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           }}
           onClose={() => setShareOpen(false)}
         />
+        </OnTop>
       )}
       {timelineOpen && (
+        <OnTop>
         <TimelinePanel
           belowTree={treeOpen}
           steps={steps}
@@ -4429,8 +4438,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             setPast(null);
           }}
         />
+        </OnTop>
       )}
       {treeOpen && steps && (
+        <OnTop>
         <TimelineTree
           steps={steps}
           present={(id) => items.some((i) => i.id === id)}
@@ -4442,8 +4453,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onShowPast={showStep}
           onClose={() => setTreeOpen(false)}
         />
+        </OnTop>
       )}
       {goalsOpen && (
+        <OnTop>
         <GoalsPanel
           goals={goals}
           cards={cardsById}
@@ -4483,10 +4496,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             } catch {}
           }}
         />
+        </OnTop>
       )}
-      {mailingIn && me?.mailIn && <MailIn address={me.mailIn} canvasId={canvasId} onClose={() => setMailingIn(false)} />}
-      {pickingCanvas && <CanvasPicker here={canvasId} onPick={(c) => addCanvasCard(c)} onClose={() => setPickingCanvas(false)} />}
-      {arxivOpen !== false && <ArxivPanel initial={arxivOpen} onAdd={(paper) => startFrom(paperLink(paper)).then(() => {})} onClose={() => setArxivOpen(false)} />}
+      {mailingIn && me?.mailIn && <OnTop><MailIn address={me.mailIn} canvasId={canvasId} onClose={() => setMailingIn(false)} /></OnTop>}
+      {pickingCanvas && <OnTop><CanvasPicker here={canvasId} onPick={(c) => addCanvasCard(c)} onClose={() => setPickingCanvas(false)} /></OnTop>}
+      {arxivOpen !== false && <OnTop><ArxivPanel initial={arxivOpen} onAdd={(paper) => startFrom(paperLink(paper)).then(() => {})} onClose={() => setArxivOpen(false)} /></OnTop>}
     </div>
     </PanelNav.Provider>
   );
@@ -5160,6 +5174,7 @@ function Tutorials({ onPick }: { onPick?: (videoId: string) => void }) {
 function ToolMenu({ label, title, className = "", align = "left", children }: { label: ReactNode; title: string; className?: string; align?: "left" | "right"; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement | null>(null);
   // Placed on the screen under its button: on a phone the toolbar scrolls sideways, which would
   // clip a list hanging below it.
   const [at, setAt] = useState<React.CSSProperties>({});
@@ -5172,7 +5187,7 @@ function ToolMenu({ label, title, className = "", align = "left", children }: { 
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      if (!ref.current?.contains(e.target as Node) && !list.current?.contains(e.target as Node)) setOpen(false);
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("pointerdown", away);
@@ -5188,9 +5203,21 @@ function ToolMenu({ label, title, className = "", align = "left", children }: { 
         {label}
       </button>
       {open && (
-        <div className={`tb-menu-list ${align}`} role="menu" style={at} ref={keepOnScreen}>
-          {children(() => setOpen(false))}
-        </div>
+        // On the page itself, over every pane, wherever its button is.
+        createPortal(
+          <div
+            className={`tb-menu-list ${align}${className ? ` ${className.split(" ")[0]}-list` : ""}`}
+            role="menu"
+            style={at}
+            ref={(el) => {
+              list.current = el;
+              keepOnScreen(el);
+            }}
+          >
+            {children(() => setOpen(false))}
+          </div>,
+          document.body,
+        )
       )}
     </div>
   );

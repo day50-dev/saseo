@@ -1,4 +1,5 @@
 import { texText } from "./texText.ts";
+import { OnTop } from "./OnTop.tsx";
 import { ClusterView } from "./ClusterView.tsx";
 import { PanelPad } from "./PanelPad.tsx";
 import { AddToZotero } from "./Zotero.tsx";
@@ -903,7 +904,8 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onRestore]);
-  return createPortal(
+  return (
+    <OnTop>
     <div className={`max-page${tall ? " tall" : ""}`} role="complementary" aria-label={title} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       {/* On a phone the panel is a sheet over the canvas: taller to read, shorter to see the canvas. */}
       <button type="button" className="sheet-grip" aria-label={tall ? "Show more of the canvas" : "Show more of this"} onClick={() => setTall(!tall)} />
@@ -925,8 +927,8 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
           }
         }}
       />
-    </div>,
-    document.body,
+    </div>
+    </OnTop>
   );
 }
 

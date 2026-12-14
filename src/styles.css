@@ -1927,7 +1927,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Toolbar menus (Add, Arrange, ?): a button with a short list under it. */
 .tb-menu { position: relative; flex-shrink: 0; }
 .tb-menu-list {
-  position: fixed; z-index: 2000010; min-width: 240px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow-y: auto;
+  position: fixed; z-index: 3000000; min-width: 240px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow-y: auto;
   background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column;
 }
@@ -1962,7 +1962,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .home-links .profile-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-section { margin: 4px 8px 4px; }
 .tutorial-item span:first-child { white-space: normal; }
-.help-menu .tb-menu-list { max-width: min(360px, calc(100vw - 16px)); min-width: min(300px, calc(100vw - 16px)); }
+.help-menu-list { max-width: min(360px, calc(100vw - 16px)); min-width: min(300px, calc(100vw - 16px)); }
 .forgot-link { display: block; margin-top: 10px; padding: 0; }
 .image-turn + .image-close { margin-left: 6px; }
 
@@ -2396,3 +2396,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 .timeline-panel.below-tree { top: calc(var(--stage-top, 52px) + 33.3vh); }
 .timeline-btn.lit > .tb-menu-toggle:not(.on) { color: var(--accent); border-color: var(--accent); }
+/* Menus sit on the page itself (over every pane), not inside the toolbar: what they took from it, given directly. */
+.tb-menu-list button { font-size: 13px; font-weight: 500; height: 30px; padding: 0 10px; line-height: 1; }
+.tb-menu-list .stacking button { padding: 0 8px; }
+.tb-menu-list a { font-size: 14px; }
+.tb-menu-list .tb-item.add-btn { font-weight: 500; }
