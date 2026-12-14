@@ -5,6 +5,8 @@
   --muted: #6b6a64;
   --line: #dddbd3;
   --accent: #2f5fb3;
+  /* A link already followed, as on any web page. */
+  --visited: #6b3fa0;
   --accent-text: #ffffff;
   --ok: #2d7a46;
   --fail: #b3362f;
@@ -39,6 +41,7 @@
     --muted: #9c9a92;
     --line: #3a3935;
     --accent: #7aa2e8;
+    --visited: #b598e6;
     --accent-text: #10131a;
     --ok: #6cc28a;
     --fail: #ef7a72;
@@ -154,6 +157,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 .result-col li p { margin: 2px 0 0; }
 .url { overflow-wrap: anywhere; }
 a { color: var(--accent); }
+/* Followed links in their own color, as on any web page; at a link's own priority, so a link styled as a button or icon keeps its look. */
+a:where(:visited) { color: var(--visited); }
 
 /* ---- Canvas ---- */
 
@@ -1336,6 +1341,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   --line: #d9bd55;
   --card: #fdf0bf;
   --accent: #2f5fb3;
+  --visited: #6b3fa0;
   --accent-text: #ffffff;
   --on: #f3dc84;
   position: absolute; background: var(--note); color: var(--text); border: none; border-radius: 2px;
