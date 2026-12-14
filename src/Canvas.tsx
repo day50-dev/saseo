@@ -2941,7 +2941,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       d = `M${from.x} ${from.y} C${from.x} ${my} ${to.x} ${my} ${to.x} ${to.y}`;
       bez = [from, { x: from.x, y: my }, { x: to.x, y: my }, to];
     }
-    // Zoomed out, arrows at its thirds say which way it went: what led to what.
+    // Zoomed out, arrows at its thirds say which way it went: what led to what. They're drawn with the line, under
+    // the cards, so where a card covers the line it covers its arrows too: line and arrows, or neither.
+    const heads: React.JSX.Element[] = [];
     if (spot) {
       const size = 9 / view.scale;
       for (const t of [1 / 3, 2 / 3]) {
@@ -2952,13 +2954,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         const dx = 3 * u * u * (b.x - a.x) + 6 * u * t * (e.x - b.x) + 3 * t * t * (f.x - e.x);
         const dy = 3 * u * u * (b.y - a.y) + 6 * u * t * (e.y - b.y) + 3 * t * t * (f.y - e.y);
         const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
-        sourceSpots.push(
+        heads.push(
           <path key={`${c.id}-arrow-${t.toFixed(2)}`} data-arrow={c.id} d={`M${size} 0 L${-size * 0.8} ${-size * 0.8} L${-size * 0.8} ${size * 0.8} Z`} transform={`translate(${px} ${py}) rotate(${ang})`} className={`source-arrow${lit ? " lit" : ""}`} />,
         );
       }
     }
     // Which card a line leads to, for tests and for recordings that reveal a card with its line.
-    return [<path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />];
+    return [<path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />, ...heads];
   };
   const connectors = visibleCards.flatMap(connectorsOf);
   // The lines among what a collapsed card folds, drawn with it, out of sight, for its miniature: the

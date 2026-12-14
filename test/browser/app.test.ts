@@ -1358,6 +1358,8 @@ describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () =
     const arrows = await p.locator('.source-arrow[data-arrow="s2"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().x));
     assert.equal(arrows.length, 2);
     assert.ok(arrows[0] < arrows[1], "toward the card it led to");
+    // Drawn with the line, on its layer: where a card covers the line, it covers the arrows too.
+    assert.ok(await p.evaluate(() => document.querySelector('.source-arrow[data-arrow="s2"]')!.closest("svg") === document.querySelector('.connector.from-spot[data-card="s2"]')!.closest("svg")), "arrows on the line's layer");
     // Close up, the words show where: no patches.
     await p.evaluate(() => localStorage.setItem("librarian.view.spot0001", JSON.stringify({ x: 0, y: 0, scale: 1 })));
     await p.reload();
