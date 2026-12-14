@@ -341,6 +341,18 @@ to accept or reject; Proposal 6 is research notes for a need, with nothing drawn
   need, 0.87 for effort. Every term graded aside scored need 0 or 1. The user: aside needs no label of its own; it's
   the low end of need, so the score answers it. The fast decision model's yes/no on need ran the wrong way (-0.55: it
   answered how specialist the term is), so need is the main model's call; its effort ran with the hand order (0.78).
+- **Difficulty is a line's, not a box's (the user, 2026-12-13):** "line difficulty = arbitrary difficulty - fluency
+  in related things": Taiwanese in Han characters is hard, but not for someone fluent in Chinese; "the 4th language is
+  easier to learn than the 2nd". What a thing costs depends on where the reader starts, so the cost belongs to the step
+  from what they know, and lacking what comes before it compounds along the route. Need stays with the pair (topic,
+  term), the same for every reader. Both can be distance, from two places, as a map gives distance to the destination
+  and distance from you: need, from the topic; cost, from the reader. Tested the same day: 12 terms, three readers (a
+  humanities reader, a Mandarin reader from Taiwan who is a nurse, a software engineer). Scored one reader a call, the
+  costs drifted between calls and a reader sometimes cost more than someone who knew nothing. Scored together (from
+  nothing, then each reader, in one call), the reader with what carries over came out cheapest in all 9 cases it
+  should (Japanese kanji 10 to 6 for the Mandarin reader, recursion 6 to 0 for the engineer, Kant 6 to 3 for the
+  humanities reader), and it found carry-over that hadn't been planned (the nurse and the Calvin cycle). Costs to
+  compare are judged in one call.
 - **Abstract, not skeuomorphic (the user, 2026-12-13):** too literal destroys universality and flexibility; the
   slump and the bulges risk it. A heavy box isn't distorted, it's hard to move or lift: perhaps a thicker bottom
   border, more foundation. Maps went the same way, from little pictured hills to hachures and contour lines.
