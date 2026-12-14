@@ -244,3 +244,9 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
 25. **Links are read, whatever is around them.** "The model should be able to read links, of course." A link
     inside a request is material to read, and the rest of the words are how to read it: "I need to understand
     [link] with respect to some lens ... that's totally valid." (2026-12-13)
+26. **The timeline is a tree and a journal at once.** "A hybrid tree/timeline so you can look at the journal
+    temporally and hierarchically and hopefully find what you are looking for." Down is "a non-constant timeline
+    where the unit is 'action'": one row for each thing made. Across is the tree, and it's drawn as trees are:
+    "every diagram ever has the root of a tree where? ... in the center." Children cascade, each starting about
+    halfway along the one before ("line 1,2 1,7", not "1,5 1,10"), and "things can stack and columns can overlap"
+    wherever times don't, which "makes the horizontal less sparse." (2026-12-14)
