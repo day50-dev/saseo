@@ -276,6 +276,8 @@ a:where(:visited) { color: var(--visited); }
   font-size: 14px; line-height: 1.5;
 }
 .card-item.lit { border-color: var(--accent); }
+/* Pointed at in the timeline's tree: ringed where it is on the canvas. */
+[data-tl-hover] { outline: calc(3px / var(--zoom, 1)) solid var(--accent); outline-offset: calc(3px / var(--zoom, 1)); box-shadow: 0 0 calc(24px / var(--zoom, 1)) color-mix(in srgb, var(--accent) 55%, transparent); }
 .card-head { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
 .card-head h3 { margin: 0; font-size: 16px; }
 .card-head .badge { white-space: nowrap; }

@@ -30,6 +30,8 @@ export function TimelineTree(props: {
   /** Show the canvas as it was at a step (for something taken off since). */
   onShowPast: (step: TimelineStep) => void;
   onClose: () => void;
+  /** The pointer over something here (null when it leaves), so its counterpart on the canvas can be lit. */
+  onHover?: (id: string | null) => void;
 }) {
   // Pen strokes aren't things made; everything else is.
   const rows = useMemo(() => layTree(props.steps.filter((s) => s.kind !== "ink"), BOX_W, GAP), [props.steps]);
@@ -96,6 +98,8 @@ export function TimelineTree(props: {
                   style={{ left: left(r), top: top(r), width: BOX_W, height: BOX_H }}
                   title={`${r.step.label}${here ? "" : " (taken off since: click to see the canvas as it was then)"}`}
                   onClick={() => (here ? props.onGo(r.id) : props.onShowPast(r.step))}
+                  onPointerEnter={() => props.onHover?.(here ? r.id : null)}
+                  onPointerLeave={() => props.onHover?.(null)}
                 >
                   <span className="tree-tl-kind">{KIND[r.step.kind ?? "card"] ?? r.step.kind}</span>
                   <span className="tree-tl-name">{withMath(r.step.label)}</span>

@@ -3995,6 +3995,12 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     // The top third of the window, like a waterfall; the canvas live below.
     const tb = (await tree.boundingBox())!;
     assert.ok(Math.abs(tb.height - 1000 / 3) < 4, `a third of the window high (${tb.height})`);
+    // Hovered, its card is ringed on the canvas; left, no longer.
+    await tree.locator('.tree-tl-box[data-id="pc"]').hover();
+    await p.locator(`${cardSel("pc")}[data-tl-hover]`).waitFor({ timeout: 2000 });
+    assert.equal(await p.locator("[data-tl-hover]").count(), 1, "just that one");
+    await p.mouse.move(5, 990);
+    await p.locator("[data-tl-hover]").waitFor({ state: "detached", timeout: 2000 });
     await tree.locator('.tree-tl-box[data-id="pd"]').click();
     assert.equal(new URL(p.url()).hash, "#pd", "gone to it");
     await tree.locator('.tree-tl-box[data-id="pd"].on').waitFor();

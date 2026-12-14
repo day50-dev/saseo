@@ -205,6 +205,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [steps, setSteps] = useState<TimelineStep[] | null>(null);
   const [pointed, setPointed] = useState<TimelineStep | null>(null);
   const [treeOpen, setTreeOpen] = useState(false);
+  // What the pointer is over in the timeline's tree, lit where it is on the canvas. Marked by an attribute React
+  // doesn't manage, so it's the same for every kind of thing and nothing re-rendered drops it.
+  const treeHover = (id: string | null) => {
+    for (const el of document.querySelectorAll("[data-tl-hover]")) el.removeAttribute("data-tl-hover");
+    if (!id) return;
+    const sel = ["data-card-id", "data-note-id", "data-image-id", "data-outline-id"].map((a) => `[${a}="${CSS.escape(id)}"]`).join(", ");
+    stageRef.current?.querySelector(sel)?.setAttribute("data-tl-hover", "");
+  };
   // The canvas as it was at a step of the timeline, shown in place of now until you come back.
   const [past, setPast] = useState<{ step: TimelineStep; seq: number; at?: string; items: Item[] } | null>(null);
   const viewOnly = role === "viewer" || past !== null;
@@ -4451,7 +4459,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             follow(id);
           }}
           onShowPast={showStep}
-          onClose={() => setTreeOpen(false)}
+          onClose={() => {
+            treeHover(null);
+            setTreeOpen(false);
+          }}
+          onHover={treeHover}
         />
         </OnTop>
       )}
