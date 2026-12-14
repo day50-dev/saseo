@@ -227,6 +227,8 @@ and don't explain them back as if new.
     "We aren't trying to be slow intentionally but if this can't be an accurate information retrieval system with
     the appropriate resources and tool calls to faithfully and accurately answer questions then this is just a
     waste of time." Accuracy comes first; speed is never bought with it. (2026-12-14)
+    The user's analogy: "imagine an efficient and quick route mapping algorithm that invents roads, sends you down
+    one-way streets, and over bridges that collapsed 20 years ago." (2026-12-14)
 21. **Design for tomorrow.** "This is a very token heavy application but that's fine. Costs will continue to go
     down while performance will continue to go up. Taking 10 minutes is a good sign." Don't trim context, cap
     rounds or skip steps to save tokens or time; build for the models that are coming. (2026-12-11)
