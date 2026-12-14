@@ -1536,6 +1536,9 @@ export interface TimelineStep {
   by?: Actor;
   /** Done by whoever is looking. */
   mine?: boolean;
+  /** For something added: what kind of thing it is ("card", "map", "pdf", "videos"...) and what it came from. */
+  kind?: string;
+  from?: string;
 }
 
 export interface LoggedEvent {

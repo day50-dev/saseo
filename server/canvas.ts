@@ -308,7 +308,8 @@ function labelOf(item: Item | undefined): string {
   const cut = (t: string) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
   if (item.kind === "card") return cut(item.subject ?? item.selection ?? item.origin?.title ?? "a card");
   if (item.kind === "note") return cut(`note: ${item.text}`);
-  if (item.kind === "image") return cut(item.video?.title ?? item.source?.title ?? item.name ?? "an image");
+  if (item.kind === "image") return cut(item.doc?.title ?? item.video?.title ?? item.source?.title ?? item.name ?? "an image");
+  if (item.kind === "outline") return cut(item.title || "a map");
   return "a box";
 }
 
@@ -367,6 +368,8 @@ export function timeline(events: LoggedEvent[], items: Item[], me: string): Time
   /** Each thing's latest step, to fold follow-on work into. */
   const last = new Map<string, TimelineStep>();
   const goalsSeen = new Map<string, Goal>();
+  /** Boxes drawn on a picture or PDF, by what they're drawn on. */
+  const regionOn = new Map<string, string>();
   const name = (ids: string[]) => (ids.length > 1 ? `${labelOf(byId.get(ids[0]))} and ${ids.length - 1} more` : labelOf(byId.get(ids[0])));
   const ms = (iso: string) => Date.parse(iso);
   const sameBy = (a?: Actor, b?: Actor) => (a?.id ?? "") === (b?.id ?? "");
@@ -378,7 +381,26 @@ export function timeline(events: LoggedEvent[], items: Item[], me: string): Time
   for (const e of events) {
     const ev = e.event;
     if (ev.type === "add") {
-      if (ev.item.kind !== "region") push(e, "added", [ev.item.id]);
+      const it = ev.item;
+      // A box drawn on a picture or PDF isn't a step of its own: what's made from it came from the picture.
+      if (it.kind === "region") regionOn.set(it.id, it.imageId);
+      else {
+        push(e, "added", [it.id]);
+        const raw =
+          it.kind === "card" ? it.parentId || it.foundBy || (it.origin?.kind === "page" ? it.origin.doc : undefined)
+          : it.kind === "outline" ? (it.under?.outlineId ?? it.sourceId)
+          : it.kind === "note" || it.kind === "ink" ? it.on?.id
+          : it.foundBy;
+        const from = raw && regionOn.has(raw) ? regionOn.get(raw) : raw;
+        // What it is now (a PDF read after it was added is a PDF).
+        const now = byId.get(it.id) ?? it;
+        const kind =
+          now.kind === "card" ? (now.objectKind ?? (now.origin?.kind === "page" ? "page" : "card"))
+          : now.kind === "outline" ? "map"
+          : now.kind === "image" ? (now.doc ? "pdf" : now.video ? "video" : "picture")
+          : now.kind;
+        Object.assign(steps.at(-1)!, { kind, ...(from ? { from } : {}) });
+      }
     } else if (ev.type === "hide" || ev.type === "show") {
       const ids = ev.ids.filter((id) => byId.get(id)?.kind !== "region");
       if (ids.length) push(e, ev.type === "hide" ? "removed" : "restored", ids);

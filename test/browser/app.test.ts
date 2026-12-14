@@ -113,7 +113,7 @@ before(async () => {
       ],
     },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
-    { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700), explained("pf", "Far right, up", 2600, 0)] },
+    { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850, { parentId: "pc" }), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700, { parentId: "pc" }), explained("pf", "Far right, up", 2600, 0)] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
     { id: "turn0001", name: "Turned", items: [] },
@@ -3940,6 +3940,26 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await until(async () => (await subject()) === "Middle");
     await p.goForward();
     await until(async () => (await subject()) === "Right of it");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("the timeline as a tree: one row per thing made, each under what it came from; a click goes to it", async () => {
+    const p = await open("/c/padd0001", 1500, 1000);
+    await p.locator(".timeline-btn").first().click();
+    await p.locator(".tl-tree-btn").click();
+    const tree = p.locator(".tree-tl");
+    await tree.waitFor();
+    const boxes = await tree.locator(".tree-tl-box").evaluateAll((bs) => bs.map((b) => ({ id: (b as HTMLElement).dataset.id, x: (b as HTMLElement).offsetLeft, y: (b as HTMLElement).offsetTop, w: (b as HTMLElement).offsetWidth })));
+    assert.deepEqual(boxes.map((b) => b.id), ["pc", "pr", "pu", "pd", "pf"], "one row each, in the order they were made");
+    assert.ok(boxes.every((b, i) => i === 0 || b.y > boxes[i - 1].y), "each on its own row, down");
+    const at = Object.fromEntries(boxes.map((b) => [b.id, b]));
+    assert.ok(at.pr.x < at.pd.x, "pc's children left to right in the order they were made");
+    assert.equal(Math.round(at.pc.x + at.pc.w / 2), Math.round((at.pr.x + at.pd.x + at.pd.w) / 2), "pc centred over them");
+    assert.equal(await tree.locator(".tree-tl-lines path").count(), 2, "a line to each from what it came from");
+    await tree.locator('.tree-tl-box[data-id="pd"]').click();
+    await tree.waitFor({ state: "detached" });
+    assert.equal(new URL(p.url()).hash, "#pd", "gone to it");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

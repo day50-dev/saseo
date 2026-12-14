@@ -1,0 +1,105 @@
+// The timeline as a tree, over the whole window: down, one row for each thing made, in the order it was made; across,
+// a tree, each thing centred over what came from it, its children left to right (src/treeTimeline.ts). New days and long
+// pauses are marked at the left. A click on something still on the canvas goes to it; on something taken off since, it
+// shows the canvas as it was when that was made.
+import { useEffect, useMemo } from "react";
+import type { TimelineStep } from "../shared/canvas.ts";
+import { withMath } from "./MathText.tsx";
+import { layTree } from "./treeTimeline.ts";
+
+const BOX_W = 240;
+const BOX_H = 34;
+const ROW = 42;
+const GAP = 18;
+const TIMES = 112;
+const PAD = 16;
+
+const KIND: Record<string, string> = { card: "card", page: "page", map: "map", pdf: "PDF", video: "video", picture: "picture", note: "note" };
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const dayOf = (iso: string) => new Date(iso).toDateString();
+const dayName = (iso: string) => new Date(iso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+
+export function TimelineTree(props: {
+  steps: TimelineStep[];
+  /** Whether a thing is on the canvas now. */
+  present: (id: string) => boolean;
+  /** Go to something on the canvas. */
+  onGo: (id: string) => void;
+  /** Show the canvas as it was at a step (for something taken off since). */
+  onShowPast: (step: TimelineStep) => void;
+  onClose: () => void;
+}) {
+  // Pen strokes aren't things made; everything else is.
+  const rows = useMemo(() => layTree(props.steps.filter((s) => s.kind !== "ink"), BOX_W, GAP), [props.steps]);
+  const at = new Map(rows.map((r) => [r.id, r]));
+  const left = (r: { x: number }) => TIMES + PAD + r.x - BOX_W / 2;
+  const top = (r: { row: number }) => PAD + r.row * ROW;
+  const width = TIMES + PAD * 2 + Math.max(0, ...rows.map((r) => r.x + BOX_W / 2));
+  const height = PAD * 2 + rows.length * ROW;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && props.onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [props]);
+
+  return (
+    <div className="tree-tl" role="dialog" aria-label="The timeline as a tree" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <header>
+        <strong>Timeline as a tree</strong>
+        <span className="muted small">one row for each thing made, in order; each under what it came from. Click one to go to it.</span>
+        <button type="button" className="link" onClick={props.onClose}>
+          Close
+        </button>
+      </header>
+      {rows.length === 0 ? (
+        <p className="muted small tl-empty">Nothing has been made here yet.</p>
+      ) : (
+        <div className="tree-tl-scroll">
+          <div className="tree-tl-sheet" style={{ width, height }}>
+            <svg className="tree-tl-lines" width={width} height={height} aria-hidden>
+              {rows.map((r) => {
+                const p = r.from ? at.get(r.from) : undefined;
+                if (!p) return null;
+                const x1 = left(p) + BOX_W / 2;
+                const y1 = top(p) + BOX_H;
+                const x2 = left(r) + BOX_W / 2;
+                const y2 = top(r);
+                const my = Math.max(y1 + 10, y2 - ROW / 2);
+                // A map's line to its source is broken, as on the canvas; anything else came from it.
+                return <path key={r.id} className={r.step.kind === "map" || r.step.kind === "note" ? "broken" : undefined} d={`M${x1} ${y1} V${my} C${x1} ${my + 10} ${x2} ${my} ${x2} ${y2}`} />;
+              })}
+            </svg>
+            {rows.map((r, i) => {
+              const prev = rows[i - 1]?.step;
+              const newDay = !prev || dayOf(prev.at) !== dayOf(r.step.at);
+              const pause = !newDay && prev && Date.parse(r.step.at) - Date.parse(prev.at) > 3 * 3600_000;
+              return (
+                <div key={`t${r.id}`} className="tree-tl-time" style={{ top: top(r) }}>
+                  {newDay ? <strong>{dayName(r.step.at)}</strong> : pause ? <em>{Math.round((Date.parse(r.step.at) - Date.parse(prev!.at)) / 3600_000)} h later</em> : null}
+                  <span>{clock(r.step.at)}</span>
+                </div>
+              );
+            })}
+            {rows.map((r) => {
+              const here = props.present(r.id);
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`tree-tl-box k-${r.step.kind ?? "card"}${here ? "" : " gone"}`}
+                  data-id={r.id}
+                  style={{ left: left(r), top: top(r), width: BOX_W, height: BOX_H }}
+                  title={`${r.step.label}${here ? "" : " (taken off since: click to see the canvas as it was then)"}`}
+                  onClick={() => (here ? props.onGo(r.id) : props.onShowPast(r.step))}
+                >
+                  <span className="tree-tl-kind">{KIND[r.step.kind ?? "card"] ?? r.step.kind}</span>
+                  <span className="tree-tl-name">{withMath(r.step.label)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

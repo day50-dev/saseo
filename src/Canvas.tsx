@@ -1,4 +1,5 @@
 import { FindBar } from "./FindBar.tsx";
+import { TimelineTree } from "./TimelineTree.tsx";
 import { nextWay, PanelNav, type Way } from "./PanelPad.tsx";
 import { GoalsPanel } from "./GoalsPanel.tsx";
 import type { MarkFor } from "./marks.ts";
@@ -201,6 +202,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [timelineOpen, setTimelineOpen] = useState(false);
   const [steps, setSteps] = useState<TimelineStep[] | null>(null);
   const [pointed, setPointed] = useState<TimelineStep | null>(null);
+  const [treeOpen, setTreeOpen] = useState(false);
   // The canvas as it was at a step of the timeline, shown in place of now until you come back.
   const [past, setPast] = useState<{ step: TimelineStep; seq: number; at?: string; items: Item[] } | null>(null);
   const viewOnly = role === "viewer" || past !== null;
@@ -2311,6 +2313,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   }, [steps]);
   const later = pointed ? [...cameAt].filter(([, at]) => at > pointed.seq).map(([id]) => id) : [];
 
+  /** Shows the canvas as it was at a step of the timeline: a removal just before it happened, with what went still there. */
+  const showStep = (step: TimelineStep) => {
+    const seq = step.what === "removed" ? step.seq - 1 : step.seq;
+    api.at(seq).then((t) => {
+      setPast({ step, seq, at: t.at ?? step.at, items: t.items });
+      setSelected(null);
+      focusPast.current = step.ids.find((i) => t.items.some((x) => x.id === i)) ?? null;
+    }, (e) => setError(`Couldn't show the canvas as it was: ${e}`));
+  };
+
   // Once the canvas as it was is drawn, go to what the step touched.
   const focusPast = useRef<string | null>(null);
   useEffect(() => {
@@ -4373,26 +4385,36 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onClose={() => setShareOpen(false)}
         />
       )}
-      {timelineOpen && (
+      {timelineOpen && !treeOpen && (
         <TimelinePanel
           steps={steps}
           present={(id) => items.some((i) => i.id === id)}
           opened={past?.step.seq}
           onPoint={setPointed}
-          onShow={(step) => {
-            // A removal is seen just before it happened, with what went still there.
-            const seq = step.what === "removed" ? step.seq - 1 : step.seq;
-            api.at(seq).then((t) => {
-              setPast({ step, seq, at: t.at ?? step.at, items: t.items });
-              setSelected(null);
-              focusPast.current = step.ids.find((i) => t.items.some((x) => x.id === i)) ?? null;
-            }, (e) => setError(`Couldn't show the canvas as it was: ${e}`));
-          }}
+          onShow={showStep}
+          onTree={() => setTreeOpen(true)}
           onClose={() => {
             setTimelineOpen(false);
+            setTreeOpen(false);
             setPointed(null);
             setPast(null);
           }}
+        />
+      )}
+      {timelineOpen && treeOpen && steps && (
+        <TimelineTree
+          steps={steps}
+          present={(id) => items.some((i) => i.id === id)}
+          onGo={(id) => {
+            setTreeOpen(false);
+            setPast(null);
+            follow(id);
+          }}
+          onShowPast={(step) => {
+            setTreeOpen(false);
+            showStep(step);
+          }}
+          onClose={() => setTreeOpen(false)}
         />
       )}
       {goalsOpen && (

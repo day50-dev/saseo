@@ -34,6 +34,8 @@ export function TimelinePanel(props: {
   onShow: (step: TimelineStep) => void;
   /** The step whose canvas is being shown. */
   opened?: number;
+  /** Shows it as a tree, over the whole window. */
+  onTree?: () => void;
   onClose: () => void;
 }) {
   const { steps } = props;
@@ -68,6 +70,11 @@ export function TimelinePanel(props: {
       <header>
         <strong>Timeline</strong>
         <span className="muted small">click a step to see the canvas as it was then</span>
+        {props.onTree && (
+          <button type="button" className="link tl-tree-btn" onClick={props.onTree} title="The timeline as a tree: one row for each thing made, each under what it came from">
+            Tree
+          </button>
+        )}
         <button type="button" className="link" onClick={props.onClose}>
           Close
         </button>
