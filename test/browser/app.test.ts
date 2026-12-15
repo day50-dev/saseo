@@ -1085,7 +1085,7 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     await p.getByRole("button", { name: "Reset" }).click();
     await until(async () => (await readout(p, "Answers").textContent()) === "−1 and 3", 5000, "back as it was");
     // Ctrl+scroll over the picture zooms the canvas, as anywhere else: the picture's frame passes it up.
-    const zoom = () => p.getByTitle("Reset zoom").textContent();
+    const zoom = () => p.locator(".zoom-drop > button").textContent();
     const before = await zoom();
     const box = (await p.locator(".play-view iframe").first().boundingBox())!;
     await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -2716,6 +2716,39 @@ describe("F-PICK-MENU: picked words in a piece open its + menu", () => {
     await menu.locator(".grow-ask input").press("Enter");
     const asked = await until(async () => ((await state("link0002")).find((i) => i.id === "t1") as CardItem).chat?.find((m) => m.role === "user"), 5000, "asked in the conversation");
     assert.equal(asked.text, "About “Measure”: what does this mean?");
+    await p.context().close();
+  });
+});
+
+describe("F-ZOOM-DROP: the zoom's percent drops down a slider", () => {
+  test("up zooms in about the middle, down out; Reset goes back to 100%", async () => {
+    const p = await open("/c/padd0001", 1500, 1000);
+    const pct = p.locator(".zoom-drop > button");
+    await pct.click();
+    const slider = p.getByRole("dialog", { name: "Zoom" }).getByRole("slider", { name: "Zoom" });
+    await slider.waitFor();
+    assert.equal(await slider.evaluate((e) => getComputedStyle(e).writingMode), "vertical-lr", "standing up");
+    if (process.env.SHOT) await p.getByRole("dialog", { name: "Zoom" }).screenshot({ path: process.env.SHOT });
+    // The middle of the stage stays where it is as the zoom changes.
+    const stage = (await p.locator(".stage").boundingBox())!;
+    const mid = { x: stage.x + stage.width / 2, y: stage.y + stage.height / 2 };
+    const card = p.locator(cardSel("pc"));
+    const offset = async () => {
+      const b = (await card.boundingBox())!;
+      return { x: b.x - mid.x, y: b.y - mid.y, w: b.width };
+    };
+    const o1 = await offset();
+    await slider.fill(String(Math.log(2)));
+    await until(async () => (await pct.textContent()) === "200%", 3000, "200%");
+    const o2 = await offset();
+    assert.ok(Math.abs(o2.x - o1.x * 2) < 3 && Math.abs(o2.y - o1.y * 2) < 3, `about the middle: ${JSON.stringify({ o1, o2 })}`);
+    await slider.press("ArrowDown");
+    assert.notEqual(await pct.textContent(), "200%", "the keys move it too");
+    await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Reset" }).click();
+    await until(async () => (await pct.textContent()) === "100%", 3000, "back to 100%");
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog", { name: "Zoom" }).waitFor({ state: "detached" });
+    assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
 });
