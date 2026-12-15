@@ -611,3 +611,55 @@ purpose is part of the method, as it is in a dojo.
   "the base", and how that's shown (shapes, not lists).
 - What happens when the base for a goal is genuinely large and the time is short: said early, kindly, with a
   route.
+
+## Sources matched to the reader, not ranked by quality
+
+*Status: idea (2026-12-15). Came out of the Mizohata–Takeuchi canvas, where the starting card restructured English
+Wikipedia and hit the jargon wall again.*
+
+### Not quality: audience
+
+The user: English math Wikipedia is "good and correct... The audience is just someone already in mathematics,
+already in that branch, already in that sub branch, who keeps up with the literature and teaches classes on it.
+Which is fine for the 4 people on the planet that have those traits." The user goes to the foreign-language
+articles every time and machine-translates them back. "But who knows, maybe somebody finds it perfectly reasonable
+and a great resource."
+
+So the ranking is fit, not quality:
+
+- **Correctness is a floor** every source has to clear.
+- **Above it, who the source is written for**, read off what it explains and what it takes for granted (the same
+  signal as the fundamentals step above), **against where the reader stands** (the heat map; AXIOMS 13b, distance
+  decides the kind of knowing).
+
+"Quality here isn't measured by how many abstractions you can pack in a sentence but by how useful something is
+generally to learn from." Someone already in the sub-branch is a good match for English math Wikipedia; nothing
+special-cases them.
+
+### Other languages
+
+"Once you switch languages... articles are written normally"; "Chinese and Russian are particularly good."
+Technical translation of descriptive material is "relatively solved". Checked 2026-12-15:
+
+- Cauchy problem: Russian opens with a process, its law of change and its starting state (data at t=0, the solution
+  for t>0), then the four questions (exists? how far? unique? continuous in the data?). English opens with
+  "conditions given on a hypersurface in the domain".
+- Determinant: Russian and Chinese open with the stretching or squeezing of space; English with "a scalar-valued
+  function of the entries", the meaning in its fifth paragraph.
+- Chinese was sometimes the English translated (Cauchy problem, well-posed problem), so editions are judged, not
+  ranked by a fixed language order.
+- Frontier topics have none: the Mizohata–Takeuchi article exists in English and one other language. The hack serves
+  the base underneath, not the frontier.
+
+Wikipedia is read in one place (server/pages.ts). It rate-limits quickly (HTTP 429), so fetch politely.
+
+### How it might work
+
+- **Side by side, not scored alone.** The model compares candidates (three editions of one article; lecture notes, a
+  survey and a blog post on one topic) for this reader, rather than giving each a number.
+- **The unit is narrower than a domain:** a source in a subject (en.wikipedia for math is not en.wikipedia for
+  history), and language editions apart.
+- **The reader's own preference** on top of the default: learned from what they open, replace or go and find
+  themselves, and said where a card's sources are listed ("less of this kind"). "We didn't have a UX for it but we can
+  certainly rank things and can certainly store domains."
+- **Always said:** a card drawn from Russian Wikipedia, translated, says so and links the English one too.
