@@ -48,6 +48,8 @@ export async function fakeLlm() {
   // A stand-in Wikipedia: article summaries by title, and what a search finds.
   const wiki = new Map<string, object>();
   const wikiSearch = new Map<string, string>();
+  // Other languages' editions of an article, by its English title: each language's title and opening ("en" is the English one's).
+  const editions = new Map<string, Record<string, { title: string; text: string }>>();
   // A stand-in Wikimedia Commons: what an image search finds, and the pictures themselves (PNG headers of a size).
   let commons: { file: string; description: string; date?: string; w: number; h: number }[] = [];
   // A stand-in arXiv search and Crossref: what any search finds.
@@ -152,6 +154,21 @@ export async function fakeLlm() {
         { title: "A Smaller Paper", paper: { id: "2612.00002", title: "A Smaller Paper", summary: "Abstract two.", upvotes: 3, authors: [] } },
       ]);
     }
+    // An edition's opening, or an English article's languages: "/ru/w/api.php" is the Russian edition.
+    const ed = req.url?.match(/^\/(?:([a-z-]+)\/)?w\/api\.php/);
+    const edq = ed ? new URL(req.url!, "http://x").searchParams : null;
+    if (ed && edq && /extracts|langlinks/.test(edq.get("prop") ?? "")) {
+      const lang = ed[1] ?? "en";
+      const asked = edq.get("titles") ?? "";
+      if (/langlinks/.test(edq.get("prop")!)) {
+        const e = editions.get(asked);
+        if (!e) return json(200, { query: { pages: { "-1": { title: asked, missing: "" } } } });
+        const langlinks = Object.entries(e).filter(([l]) => l !== "en").map(([l, v]) => ({ lang: l, url: `https://${l}.wikipedia.org/wiki/${encodeURIComponent(v.title)}`, "*": v.title }));
+        return json(200, { query: { pages: { "1": { title: asked, fullurl: `https://en.wikipedia.org/wiki/${encodeURIComponent(asked)}`, langlinks } } } });
+      }
+      const found = [...editions.values()].map((e) => e[lang]).find((v) => v?.title === asked);
+      return json(200, { query: { pages: { "1": { title: asked, extract: found?.text ?? "" } } } });
+    }
     if (req.url?.startsWith("/w/api.php")) {
       const q = new URL(req.url, "http://x").searchParams.get("srsearch") ?? "";
       const hit = [...wikiSearch].find(([k]) => q.toLowerCase().includes(k.toLowerCase()))?.[1];
@@ -235,6 +252,11 @@ export async function fakeLlm() {
     wikiPage(title: string, page: object, foundBy?: string) {
       wiki.set(title, { type: "standard", title, ...page });
       if (foundBy) wikiSearch.set(foundBy, title);
+    },
+    /** An article in several languages: its English title, found by `foundBy`, and each language's title and opening. */
+    wikiEditions(title: string, byLang: Record<string, { title: string; text: string }>, foundBy: string) {
+      editions.set(title, byLang);
+      wikiSearch.set(foundBy, title);
     },
     /** What the stand-in Commons finds for any image search. */
     commonsImages(list: typeof commons) {

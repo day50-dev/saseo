@@ -882,7 +882,14 @@ export interface CardItem extends ItemState {
    * Explained from outside the card it was asked from (AXIOMS 13c): the reader said they don't know what it is, so
    * it's written from other sources for someone meeting it for the first time, not inside that card's page.
    */
-  outside?: { asked: string; from: string };
+  outside?: {
+    asked: string;
+    from: string;
+    /** Where it sits, widest first, the last saying what kind of thing it is: found before it's explained. */
+    frames?: { name: string; line: string }[];
+    /** What it takes for granted: the ideas it can't be understood without. */
+    premises?: { name: string; means: string; line: string }[];
+  };
   /** Kept to come back to: listed under Bookmarks on the canvas. */
   bookmarked?: boolean;
   /** A Google Doc this card reads and follows (its text is in pageText, as a linked page's is). */

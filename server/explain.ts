@@ -8,6 +8,7 @@ import { makeCluster } from "./cluster.ts";
 import { makeGallery } from "./gallery.ts";
 import { besideFree, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
+import { editionSources, wikiEditions } from "./wikieditions.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 import { unescapeTwice } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
@@ -366,6 +367,8 @@ async function write(
   flow = false,
   /** The question is answered by these approaches, each on a card of its own: this card frames it. */
   framing?: Survey,
+  /** Explained from outside: where it sits and what it takes for granted, found first. They are the card's opening. */
+  outside?: OutsideFrame,
 ) {
   const config = await loadConfig();
   const told = await readerNotes(store, card);
@@ -381,12 +384,19 @@ async function write(
     sources.length
       ? `Sources found:\n${sources.map((s) => `[${s.n}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n")}`
       : "No sources were found; rely on standard knowledge.",
+    outside
+      ? `Where it sits, widest first (shown above your explanation, so don't repeat it):\n${outside.frames.map((f, i) => `${i + 1}. ${f.name}: ${f.line}`).join("\n")}\n\nWhat it takes for granted (shown beside it):\n${outside.premises.map((p) => `- ${p.name}: ${p.line}`).join("\n")}\n\nWrite inside those frames, leaning on what they take for granted by name.`
+      : "",
     framing
       ? `This card only frames the question. Each of these approaches gets a card of its own beside it, so don't explain them here: ${framing.approaches.map((a) => a.name).join("; ")}. Say why the question is hard and what kind of answer it has. Name each approach once where it fits, written exactly as given here: the reader goes from those words to its card.`
       : "",
   ].filter(Boolean);
   // A typed question has no page for "how it's used here"; that slot holds how it unfolds instead.
-  const system = framing
+  const system = outside
+    ? EXPLAIN.replace("- For a concept, start with why: the question or problem the idea answers, so it doesn't feel arbitrary.\n", "")
+        .replace(' "why": ["2 to 4 steps forming a chain: the problem, then each step following from the one before"],', ' "why": [],')
+        .replace(' "here": ["1 to 3 steps: how it is used on this page specifically"],', ' "here": [],')
+    : framing
     ? EXPLAIN.replace(' "here": ["1 to 3 steps: how it is used on this page specifically"],', ' "here": [],')
     : flow
     ? EXPLAIN.replace(
@@ -436,6 +446,9 @@ async function write(
       // The check is advisory; a failure leaves the draft as written.
     }
   }
+  // From outside, the frames open it and what it takes for granted are its parts: placed as found, not rewritten.
+  if (outside)
+    sem = { ...sem, shape: "concept", sections: undefined, why: outside.frames.map((f) => f.line), parts: outside.premises.map((p) => ({ symbol: p.name, meaning: p.means, note: p.line })), together: "", here: [] };
   // Shown at once; then, if its math fails the formal check, mended where the reader can see it happening.
   const fixing = hasMathFault(sem);
   await store.update(card.id, { stage: "done", sem, sources, climb, rewritten, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
@@ -1412,10 +1425,21 @@ async function finishSelection(store: CanvasStore, cardId: string) {
     searchFor(cardId, survey ? selection : (card.searchQuery ?? `${selection} explained introduction`)),
   ]);
   // Words that are a link in the Wikipedia article they were picked from lead to that article first.
-  const sources = linked ? [linked, ...found.filter((f) => f.url !== linked.url)].map((s, i) => ({ ...s, n: i + 1 })) : found;
+  let sources = linked ? [linked, ...found.filter((f) => f.url !== linked.url)].map((s, i) => ({ ...s, n: i + 1 })) : found;
+  // From outside (AXIOMS 13c): its Wikipedia article in other languages too, then where it sits and what it takes
+  // for granted, found from all of them before a word of the explanation is written.
+  let frame: OutsideFrame | undefined;
+  if (card.outside) {
+    const editions = await wikiEditions(card.subject ?? selection).catch(() => []);
+    const seen = new Set(sources.map((x) => x.url));
+    sources = [...sources, ...editionSources(editions.filter((e) => !seen.has(e.url)), sources.length + 1)];
+    await store.update(cardId, { sources });
+    frame = await frameOutside(card.subject ?? selection, outsideNote(card), sources);
+    if (frame) await store.update(cardId, { outside: { ...card.outside, ...frame } });
+  }
   await store.update(cardId, { stage: "writing", sources });
   const guidance = register ? `${REGISTER_GUIDANCE[register.register]}${register.means ? ` (${register.means})` : ""}` : "";
-  await write(store, card, survey ? selection : (card.subject ?? selection), quoted, topic, path, sources, [context, guidance].filter(Boolean).join("\n\n"), flow, survey || undefined);
+  await write(store, card, survey ? selection : (card.subject ?? selection), quoted, topic, path, sources, [context, guidance].filter(Boolean).join("\n\n"), flow, survey || undefined, frame);
   void pointAt(store, cardId);
   if (survey) void openSurvey(store, cardId, survey);
 }
@@ -2731,6 +2755,35 @@ Return JSON only: {"concepts": [{"name": "the concept, named as the field names 
   "quote": "the sentence from the text where it appears, copied exactly"}]}`;
 
 /** Opens a card on each of a few concepts in what a card is about (for a PDF, found in its passages), hung from it. */
+export type OutsideFrame = { frames: { name: string; line: string }[]; premises: { name: string; means: string; line: string }[] };
+
+const FRAMES = `A reader met something they don't know at all. Before anything is explained, say where it sits and what it
+takes for granted, from the sources found. Some are in other languages: read them all, and write in English.
+Return JSON only:
+{"frames": [{"name": "the frame, in a few words", "line": "one plain sentence, at most about 20 words, saying what this frame is"}],
+ "premises": [{"name": "something it takes for granted, as it is usually called", "means": "2 to 6 plain words", "line": "one plain sentence on it"}]}
+"frames" go from the widest, which anyone knows, to the narrowest: 3 to 6 of them, the last saying what kind of thing the
+subject itself is. "premises" are the ideas it can't be understood without: 2 to 6. Math as LaTeX between \\( and \\).`;
+
+/** Where a subject sits and what it takes for granted, from the sources: none when the model gives too little to stand on. */
+async function frameOutside(subject: string, asked: string, sources: FoundSource[]): Promise<OutsideFrame | undefined> {
+  try {
+    const r = await chatJson<{ frames?: unknown; premises?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: FRAMES },
+      {
+        role: "user",
+        content: [`Subject: ${subject}`, asked, sources.length ? `Sources found:\n${sources.map((x) => `[${x.n}] ${x.title} (${x.url})\n${x.snippet}`).join("\n\n")}` : "No sources were found."].filter(Boolean).join("\n\n"),
+      },
+    ]);
+    const rows = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}));
+    const frames = rows(r.frames).map((f) => ({ name: str(f.name).slice(0, 80), line: str(f.line).slice(0, 300) })).filter((f) => f.name && f.line).slice(0, 6);
+    const premises = rows(r.premises).map((p) => ({ name: str(p.name).slice(0, 80), means: str(p.means).slice(0, 80), line: str(p.line).slice(0, 300) })).filter((p) => p.name && p.line).slice(0, 6);
+    return frames.length >= 2 ? { frames, premises } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * The reader doesn't know what a card is about at all (AXIOMS 13c: the soap opera magazine). Rewording it from the same
  * page keeps them inside it, so a new card opens beside it, written from sources found outside that page, for someone

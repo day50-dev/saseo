@@ -9,7 +9,7 @@ import { startServer, type TestServer } from "../helpers/server.ts";
 import type { CardItem, CanvasState } from "../../shared/canvas.ts";
 
 const llm = await fakeLlm();
-const env = testEnv(llm.url, { LIBRARIAN_TTS_URL: llm.url, LIBRARIAN_STT_URL: llm.url });
+const env = testEnv(llm.url, { LIBRARIAN_TTS_URL: llm.url, LIBRARIAN_STT_URL: llm.url, LIBRARIAN_WIKIPEDIA: llm.url, LIBRARIAN_WIKIPEDIA_EDITION: `${llm.url}/{lang}` });
 let s: TestServer;
 
 before(async () => {
@@ -27,6 +27,7 @@ before(async () => {
           ],
         }),
         explained("wiki", "Mizohata–Takeuchi conjecture", 2000, 0, { h: 400, origin: { kind: "page", title: "Mizohata–Takeuchi conjecture", url: "https://en.wikipedia.org/wiki/Mizohata%E2%80%93Takeuchi_conjecture" }, pageText: "Takeuchi studied the Cauchy problem for a perturbed Schrodinger equation, PAGEMARKER." }),
+        explained("cauchy", "Cauchy problem", 4000, 0, { h: 400 }),
         objectCard("g1", { type: "graph", title: "K4", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 3000, { h: 300 }),
         explained("g1kid", "Complete graphs", 900, 3000, { parentId: "g1", h: 300 }),
         objectCard("g2", { type: "graph", title: "Petersen", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 4000, { h: 300 }),
@@ -178,6 +179,37 @@ describe("F-EDIT: the card changed from its conversation", () => {
     await until(async () => { const k = await card(kid.id); return k.stage === "done" || k.stage === "failed" || k.stage === "asking" ? k : null; }, 15000, "the card written");
     const after = llm.asked.filter((a) => a.user.includes("I still have no idea what this is") || a.user.includes("Mizohata"));
     assert.ok(after.some((a) => /I still have no idea what this is/.test(a.user)), "their words go with it");
+  });
+
+  test("F-OUTSIDE: it opens with where it sits, widest first, and what it takes for granted, found from other languages' Wikipedia too", async () => {
+    llm.wikiEditions(
+      "Cauchy problem",
+      { en: { title: "Cauchy problem", text: "conditions given on a hypersurface in the domain" }, ru: { title: "Задача Коши", text: "процесс, закон эволюции и начальное состояние RUSSIANMARK" }, zh: { title: "柯西问题", text: "柯西问题 CHINESEMARK" } },
+      "Cauchy problem",
+    );
+    llm.on(/conversation box on a card/, { kind: "outside", request: "what it is" });
+    llm.on(/A reader met something they don't know at all/, {
+      frames: [
+        { name: "Mathematics", line: "Mathematics studies quantities, shapes and change." },
+        { name: "Differential equations", line: "Differential equations describe how something changes from moment to moment." },
+        { name: "A kind of question", line: "A Cauchy problem is a question: given the start, what happens next?" },
+      ],
+      premises: [{ name: "Derivative", means: "rate of change", line: "How fast a quantity changes." }],
+    });
+    llm.on(/research librarian with unlimited time/, { shape: "concept", why: ["SHOULD NOT SHOW"], what: { gist: "Start a process in a known state and follow its law of change.", details: [] }, parts: [{ symbol: "x", meaning: "nope", note: "" }], together: "", here: ["nope"], name: "" });
+    llm.on(/about to explain something/, { ask: false });
+    await chat("cauchy", "I don't know what that is");
+    const kid = await until(async () => { const k = (await items()).find((i) => i.outside && i.subject === "Cauchy problem"); return k?.stage === "done" ? k : null; }, 15000, "the card from outside");
+    assert.deepEqual(kid.sem!.why, ["Mathematics studies quantities, shapes and change.", "Differential equations describe how something changes from moment to moment.", "A Cauchy problem is a question: given the start, what happens next?"], "opens with where it sits, widest first, as found");
+    assert.deepEqual(kid.sem!.parts.map((p) => p.symbol), ["Derivative"], "what it takes for granted, as its parts");
+    assert.deepEqual(kid.sem!.here, []);
+    assert.equal(kid.outside!.frames!.length, 3);
+    const framing = llm.askedFor(/A reader met something they don't know at all/)[0].user;
+    assert.match(framing, /RUSSIANMARK/, "the Russian edition is read");
+    assert.match(framing, /CHINESEMARK/, "and the Chinese");
+    assert.ok(kid.sources!.some((x) => /Russian Wikipedia, read in translation/.test(x.title)), "and cited as what it is");
+    const writing = llm.askedFor(/research librarian with unlimited time/).at(-1)!.user;
+    assert.match(writing, /Where it sits, widest first[\s\S]*1\. Mathematics/, "the writing is handed the frames");
     const leak = llm.asked.filter((a) => a.user.includes("PAGEMARKER") && !/conversation box on a card/.test(a.system));
     assert.deepEqual(leak.map((a) => a.system.slice(0, 80)), [], "not the page it was asked from");
   });
