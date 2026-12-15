@@ -205,6 +205,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [steps, setSteps] = useState<TimelineStep[] | null>(null);
   const [pointed, setPointed] = useState<TimelineStep | null>(null);
   const [treeOpen, setTreeOpen] = useState(false);
+  // The tree's height, as dragged (0: a third of the window).
+  const [treeDragged, setTreeDragged] = useState(() => {
+    try {
+      return Number(localStorage.getItem("librarian.treeHeight")) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const treeHeight = () => (treeDragged ? Math.min(treeDragged, innerHeight * 0.85) : innerHeight / 3);
   // What the pointer is over in the timeline's tree, lit where it is on the canvas. Marked by an attribute React
   // doesn't manage, so it's the same for every kind of thing and nothing re-rendered drops it.
   const treeHover = (id: string | null) => {
@@ -2362,7 +2371,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    */
   const windowOf = (r: DOMRect, withPanel = Boolean(maxed)) => {
     // The timeline's tree, open, takes the top third: what's gone to is shown below it.
-    const tree = treeOpen ? innerHeight / 3 : 0;
+    const tree = treeOpen ? treeHeight() : 0;
     if (!withPanel) return { left: 0, width: r.width, top: 80 + tree };
     if (innerWidth <= 640) return { left: 0, width: r.width, top: 24 + tree };
     const covered = Math.max(0, panelWidth() - r.left);
@@ -2374,6 +2383,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const top = stageRef.current?.getBoundingClientRect().top ?? 0;
     document.documentElement.style.setProperty("--stage-top", `${Math.max(0, top)}px`);
   }, [maxed, treeOpen]);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--tree-h", `${treeHeight()}px`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [treeDragged, treeOpen]);
   // Something read in the panel that's taken off the canvas closes the panel.
   useEffect(() => {
     if (maxed && loaded && !byId.has(maxed)) setMaxed(null);
@@ -4468,6 +4481,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             setTreeOpen(false);
           }}
           onHover={treeHover}
+          height={treeHeight()}
+          onResize={(h, done) => {
+            setTreeDragged(h);
+            if (done)
+              try {
+                localStorage.setItem("librarian.treeHeight", String(h));
+              } catch {
+                /* kept for this visit only */
+              }
+          }}
         />
         </OnTop>
       )}

@@ -2384,9 +2384,14 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .panel-pad button:disabled { opacity: 0.35; cursor: default; }
 
 /* The timeline as a tree, over the whole window below the toolbar: one row per thing made, each under what it came from. */
-.tree-tl { position: fixed; left: 0; right: 0; top: var(--stage-top, 52px); height: 33.3vh; z-index: 1000000; border-bottom: 2px solid var(--line); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); background: var(--bg); display: flex; flex-direction: column; }
-.tree-tl-close { position: absolute; top: 6px; right: 10px; z-index: 3; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); cursor: pointer; }
-.tree-tl-close:hover { color: var(--accent); border-color: var(--accent); }
+.tree-tl { position: fixed; left: 0; right: 0; top: var(--stage-top, 52px); height: var(--tree-h, 33.3vh); z-index: 1000000; border-bottom: 2px solid var(--line); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); background: var(--bg); display: flex; flex-direction: column; }
+.tree-tl-tools { position: absolute; top: 6px; right: 10px; z-index: 3; display: flex; gap: 4px; }
+.tree-tl-tools button { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); cursor: pointer; }
+.tree-tl-tools button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.tree-tl-tools button:disabled { opacity: 0.4; cursor: default; }
+/* Its bottom edge, dragged up or down. */
+.tree-tl-grip { position: absolute; left: 0; right: 0; bottom: -5px; height: 10px; cursor: ns-resize; z-index: 4; touch-action: none; }
+.tree-tl-grip:hover, .tree-tl-grip:active { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .tree-tl-scroll { flex: 1; overflow: auto; }
 .tree-tl-sheet { position: relative; }
 .tree-tl-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -2405,7 +2410,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tree-tl-kind { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); line-height: 1; }
 .tree-tl-name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.25; }
 
-.timeline-panel.below-tree { top: calc(var(--stage-top, 52px) + 33.3vh); }
+.timeline-panel.below-tree { top: calc(var(--stage-top, 52px) + var(--tree-h, 33.3vh)); }
 .timeline-btn.lit > .tb-menu-toggle:not(.on) { color: var(--accent); border-color: var(--accent); }
 /* Menus sit on the page itself (over every pane), not inside the toolbar: what they took from it, given directly. */
 .tb-menu-list button { font-size: 13px; font-weight: 500; height: 30px; padding: 0 10px; line-height: 1; }

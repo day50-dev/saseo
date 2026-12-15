@@ -4129,6 +4129,22 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     assert.ok(card.y >= tb.y + tb.height - 2, "brought into view below the tree, not under it");
     assert.equal(await tree.count(), 1, "the tree stays open");
     assert.equal(await tree.locator("header").count(), 0, "just the tree, no preamble");
+    // + and − zoom the tree; each step stays when it's opened again.
+    const boxW = () => tree.locator('.tree-tl-box[data-id="pc"]').evaluate((b) => b.getBoundingClientRect().width);
+    const w1 = await boxW();
+    await tree.getByRole("button", { name: "Zoom the tree in" }).click();
+    assert.ok(Math.abs((await boxW()) - w1 * 1.25) < 2, "zoomed in");
+    await tree.getByRole("button", { name: "Zoom the tree out" }).click();
+    await tree.getByRole("button", { name: "Zoom the tree out" }).click();
+    assert.ok(Math.abs((await boxW()) - w1 * 0.8) < 2, "zoomed out");
+    // Its bottom edge drags it taller; the canvas takes what's left.
+    const grip = (await tree.locator(".tree-tl-grip").boundingBox())!;
+    await p.mouse.move(grip.x + 300, grip.y + grip.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(grip.x + 300, grip.y + grip.height / 2 + 150, { steps: 5 });
+    await p.mouse.up();
+    const taller = (await tree.boundingBox())!;
+    assert.ok(Math.abs(taller.height - (tb.height + 150)) < 4, `taller by the drag (${taller.height})`);
     await tree.locator(".tree-tl-close").click();
     await tree.waitFor({ state: "detached" });
     assert.deepEqual(errorsOf(p), []);
