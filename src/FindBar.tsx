@@ -85,7 +85,6 @@ export function FindBar({
   stage,
   view,
   setView,
-  changed,
   onClose,
   search,
   onGo,
@@ -96,8 +95,6 @@ export function FindBar({
   stage: () => HTMLElement | null;
   view: View;
   setView: (v: View) => void;
-  /** Changes when the canvas does, so the places are found again. */
-  changed: unknown;
   onClose: () => void;
   /** Everything on the canvas by kind, narrowed to what has the words where it's asked to look. */
   search: (words: string, scopes: FindScope[], signal: AbortSignal) => Promise<{ groups: FindGroup[] }>;
@@ -179,16 +176,19 @@ export function FindBar({
     return () => window.removeEventListener("keydown", again);
   }, []);
 
-  // Found again as the words change (a moment after typing stops) and when the canvas changes.
+  // The words marked where they're drawn on the canvas: a sweep through every card's text, so only when Cards is
+  // ticked (the ticks are what keep a search quick). Found again as the words change (a moment after typing stops)
+  // and when the canvas does.
+  const sweep = scopes.includes("cards");
   useEffect(() => {
     const t = window.setTimeout(() => {
-      const all = words.trim() ? inOrder(findAll([world()], words).filter(reachable)) : [];
+      const all = words.trim() && sweep ? inOrder(findAll([world()], words).filter(reachable)) : [];
       setFound(all);
       setAt((i) => (i >= all.length ? all.length - 1 : i));
     }, 120);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [words, changed]);
+  }, [words, sweep, version]);
   // A new search starts before its first place.
   useEffect(() => setAt(-1), [words]);
 
@@ -237,12 +237,28 @@ export function FindBar({
     });
   };
 
+  // Without the sweep, Enter and the arrows go through what's listed instead, each gone to in turn.
+  const hits = (words.trim() && groups?.flatMap((g) => g.hits)) || [];
+  const [hitAt, setHitAt] = useState(-1);
+  useEffect(() => setHitAt(-1), [words, scopes]);
+  useEffect(() => {
+    if (hitAt >= 0) root.current?.querySelector(".find-hit.on")?.scrollIntoView({ block: "nearest" });
+  }, [hitAt]);
+  const steps = sweep ? found.length : hits.length;
   const go = (by: 1 | -1) => {
-    if (!found.length) return;
-    const i = at < 0 ? (by > 0 ? 0 : found.length - 1) : (at + by + found.length) % found.length;
-    setAt(i);
-    show(found[i]);
+    if (sweep) {
+      if (!found.length) return;
+      const i = at < 0 ? (by > 0 ? 0 : found.length - 1) : (at + by + found.length) % found.length;
+      setAt(i);
+      show(found[i]);
+      return;
+    }
+    if (!hits.length) return;
+    const i = hitAt < 0 ? (by > 0 ? 0 : hits.length - 1) : (hitAt + by + hits.length) % hits.length;
+    setHitAt(i);
+    onGo(hits[i]);
   };
+  const now = sweep ? at : hitAt;
 
   const n = groups?.reduce((k, g) => k + g.hits.length, 0) ?? 0;
   return (
@@ -264,12 +280,12 @@ export function FindBar({
           }}
         />
         <span className="find-count muted small" aria-live="polite">
-          {!words.trim() ? "" : !found.length ? "None" : at < 0 ? `${found.length} found` : `${at + 1} of ${found.length}`}
+          {!words.trim() ? "" : !steps ? (busy ? "" : "None") : now < 0 ? `${steps} found` : `${now + 1} of ${steps}`}
         </span>
-        <button type="button" className="icon-btn" title="The one before (Shift+Enter)" aria-label="Previous" disabled={!found.length} onClick={() => go(-1)}>
+        <button type="button" className="icon-btn" title="The one before (Shift+Enter)" aria-label="Previous" disabled={!steps} onClick={() => go(-1)}>
           ↑
         </button>
-        <button type="button" className="icon-btn" title="The next one (Enter)" aria-label="Next" disabled={!found.length} onClick={() => go(1)}>
+        <button type="button" className="icon-btn" title="The next one (Enter)" aria-label="Next" disabled={!steps} onClick={() => go(1)}>
           ↓
         </button>
         <button type="button" className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={onClose}>
@@ -300,7 +316,7 @@ export function FindBar({
               <ul>
                 {g.hits.map((h) => (
                   <li key={h.id}>
-                    <button type="button" className="find-hit" onClick={() => onGo(h)} title={h.page ? `Go to it, at page ${h.page}` : h.t !== undefined ? `Go to it (said at ${clockOf(h.t)})` : "Go to it"}>
+                    <button type="button" className={`find-hit${!sweep && hits[hitAt] === h ? " on" : ""}`} onClick={() => (setHitAt(hits.indexOf(h)), onGo(h))} title={h.page ? `Go to it, at page ${h.page}` : h.t !== undefined ? `Go to it (said at ${clockOf(h.t)})` : "Go to it"}>
                       <span className="find-hit-title">{h.in === "titles" ? marked(h.title, words) : withMath(h.title)}</span>
                       {h.snippet && (
                         <span className="find-hit-snippet muted small">

@@ -3572,7 +3572,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             stage={() => stageRef.current}
             view={view}
             setView={setView}
-            changed={items}
             version={seq}
             belowTree={treeOpen}
             onClose={() => setFinding(false)}

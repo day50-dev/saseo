@@ -2787,6 +2787,13 @@ describe("F-FIND-PANEL: / lists what's on the canvas by kind", () => {
     await until(async () => (await cards.locator(".find-hit").count()) === 2, 5000, "both say it");
     await panel.getByRole("checkbox", { name: "Cards" }).uncheck();
     await until(async () => (await cards.locator(".find-hit").count()) === 1, 5000, "only by its title");
+    // Without Cards, the canvas's text isn't swept: nothing marked there, and Enter goes through what's listed.
+    await until(async () => !(await p.evaluate(() => (CSS as unknown as { highlights: Map<string, unknown> }).highlights.has("find"))), 3000, "no marks on the canvas");
+    assert.equal(await panel.locator(".find-count").textContent(), "1 found");
+    await panel.locator(".find-bar input").press("Enter");
+    assert.equal(await panel.locator(".find-count").textContent(), "1 of 1");
+    await until(async () => /selected/.test((await p.locator(cardSel("t2")).getAttribute("class")) ?? ""), 3000, "Enter went to it");
+    await panel.locator(".find-hit.on").waitFor();
     if (process.env.SHOT) {
       await p.emulateMedia({ colorScheme: "dark" });
       await p.screenshot({ path: process.env.SHOT });
