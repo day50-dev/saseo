@@ -2776,7 +2776,13 @@ describe("F-FIND-PANEL: / lists what's on the canvas by kind", () => {
     await until(async () => (await cards.locator(".find-hit").count()) === 2, 5000, "both say it");
     await panel.getByRole("checkbox", { name: "Cards" }).uncheck();
     await until(async () => (await cards.locator(".find-hit").count()) === 1, 5000, "only by its title");
-    if (process.env.SHOT) await panel.screenshot({ path: process.env.SHOT });
+    if (process.env.SHOT) {
+      await p.emulateMedia({ colorScheme: "dark" });
+      await p.screenshot({ path: process.env.SHOT });
+      await p.emulateMedia({ colorScheme: "light" });
+    }
+    // Nothing runs off the side: long names wrap.
+    assert.ok(await panel.locator(".find-groups").evaluate((g) => g.scrollWidth <= g.clientWidth), "no sideways scrolling");
     await cards.locator(".find-hit").first().click();
     await until(async () => /selected/.test((await p.locator(cardSel("t2")).getAttribute("class")) ?? ""), 3000, "went to it");
     assert.equal(await panel.count(), 1, "still open, for the next");
