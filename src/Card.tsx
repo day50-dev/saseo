@@ -667,9 +667,13 @@ export function Card(props: {
           )}
           extra={(key) => (
             <>
-              {!key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} />}
-              {/* Its own words first, on its line: what grows from it comes after. */}
-              {pageCard && <FromPage card={card} anchorKey={key} onOpenPage={() => setView("page")} />}
+              {/* Its own words first, on its line: what grows from it comes after. The + hangs past the ¶ when
+                  there is one, rather than over it. */}
+              {pageCard && card.anchors?.[key]?.length ? (
+                <FromPage card={card} anchorKey={key} onOpenPage={() => setView("page")} grow={!key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} />} />
+              ) : (
+                !key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} />
+              )}
               {/* A part's box is narrow: what grows from it is drawn under the row instead (belowParts). */}
               {!key.startsWith("part-") && (
                 <Grown ext={card.ext ?? []} at={key} render={(t) => withRegister(t, card.sem!, sources)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
@@ -1325,12 +1329,12 @@ function ObjectView({
 }
 
 /** Under a piece of a page's shapes: the page's own words it came from, opened on demand. */
-function FromPage({ card, anchorKey, onOpenPage }: { card: CardItem; anchorKey: string; onOpenPage: () => void }) {
+function FromPage({ card, anchorKey, onOpenPage, grow }: { card: CardItem; anchorKey: string; onOpenPage: () => void; grow?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const paras = paragraphs(card.pageText ?? "");
   // Figures show by themselves (PageFigures); this quotes the words.
   const ns = card.anchors?.[anchorKey]?.filter((n) => !/^!\[/.test(paras[n] ?? ""));
-  if (!ns?.length) return null;
+  if (!ns?.length) return <>{grow}</>;
   return (
     <span className="from-page">
       <button
@@ -1342,6 +1346,7 @@ function FromPage({ card, anchorKey, onOpenPage }: { card: CardItem; anchorKey: 
       >
         ¶
       </button>
+      {grow}
       {open && (
         <span className="from-quote">
           {ns.map((n) => (

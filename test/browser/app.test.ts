@@ -218,6 +218,17 @@ before(async () => {
       items: [explained("fa", "Closure phases", 0, 0), explained("fb", "Van Cittert–Zernike theorem", 1000, 0, { foundBy: "fa" })],
     },
     {
+      id: "pgsh0001",
+      name: "Page shapes",
+      items: [
+        explained("ps", "A paper", 0, 0, {
+          origin: { kind: "page", title: "A paper", url: "https://example.org/paper" },
+          pageText: "Why the paper was written, in its own words.\n\nWhat it shows.",
+          anchors: { "why-0": [0] },
+        }),
+      ],
+    },
+    {
       id: "blks0001",
       name: "Page blocks",
       items: [
@@ -2688,6 +2699,22 @@ describe("F-FIND: / finds words on the canvas", () => {
     await bar.press("Escape");
     await p.locator(".find-bar").waitFor({ state: "detached" });
     assert.ok(!(await p.evaluate(() => (CSS as unknown as { highlights: Map<string, unknown> }).highlights.has("find"))), "marks gone");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-PAGE-SHAPES-PARA: a piece with its ¶ and its +", () => {
+  test("the + hangs past the ¶, not over it", async () => {
+    const p = await open("/c/pgsh0001");
+    const toggle = p.locator(`${cardSel("ps")} .from-toggle`).first();
+    await toggle.waitFor();
+    await toggle.hover();
+    const plus = p.locator(`${cardSel("ps")} .from-page .grow-btn`).first();
+    await until(async () => (await plus.evaluate((e) => getComputedStyle(e).opacity)) === "1", 2000, "its + shows while the piece is pointed at");
+    const t = (await toggle.boundingBox())!;
+    const g = (await plus.boundingBox())!;
+    assert.ok(g.x >= t.x + t.width, `the + starts past the ¶: ${JSON.stringify({ t, g })}`);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
