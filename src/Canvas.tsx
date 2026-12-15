@@ -336,6 +336,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   // Find on the canvas, opened with /.
   const [finding, setFinding] = useState(false);
+  // Find and the timeline's list both sit down the right: one at a time.
+  useEffect(() => {
+    if (!finding) return;
+    setTimelineOpen(false);
+    setPointed(null);
+    setPast(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finding]);
   // While it's open, closed sections are built so their words can be found.
   useEffect(() => setFindingOpen(finding), [finding]);
   // Holding Space pans from anywhere, even over a slide (where a drag draws a box).
@@ -2372,10 +2380,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const windowOf = (r: DOMRect, withPanel = Boolean(maxed)) => {
     // The timeline's tree, open, takes the top third: what's gone to is shown below it.
     const tree = treeOpen ? treeHeight() : 0;
-    if (!withPanel) return { left: 0, width: r.width, top: 80 + tree };
+    // A pane down the right (find, the timeline's list) covers that side: what's gone to is shown left of it.
+    const side = document.querySelector(".find-panel, .timeline-panel")?.getBoundingClientRect();
+    const right = side && innerWidth > 640 ? Math.max(0, r.right - side.left) : 0;
+    if (!withPanel) return { left: 0, width: r.width - right, top: 80 + tree };
     if (innerWidth <= 640) return { left: 0, width: r.width, top: 24 + tree };
     const covered = Math.max(0, panelWidth() - r.left);
-    return { left: covered, width: r.width - covered, top: 80 + tree };
+    return { left: covered, width: r.width - covered - right, top: 80 + tree };
   };
 
   // The panel sits over the canvas from the canvas's top edge down, under the bar above it.
@@ -3131,7 +3142,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // panels for someone who can only look.
   // Two views of it, each on or off on its own: the list beside the canvas, and the tree across its top third.
   const findButton = (
-    <button type="button" className={finding ? "on find-open" : "secondary find-open"} title="Find on this canvas (/)" aria-label="Find on this canvas" aria-pressed={finding} onClick={() => setFinding(!finding)}>
+    <button type="button" className={finding ? "on find-open" : "secondary find-open"} title={finding ? "Back to the search (/)" : "Find on this canvas (/)"} aria-label="Find on this canvas" aria-pressed={finding} onClick={() => (finding ? document.querySelector<HTMLInputElement>(".find-bar input")?.focus() : setFinding(true))}>
       <i className="bi bi-search" aria-hidden />
     </button>
   );
@@ -3159,6 +3170,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               setTimelineOpen(!timelineOpen);
               setPointed(null);
               if (timelineOpen) setPast(null);
+              else setFinding(false);
             }}
           >
             <i className={`bi ${timelineOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
@@ -3561,6 +3573,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             view={view}
             setView={setView}
             changed={items}
+            belowTree={treeOpen}
             onClose={() => setFinding(false)}
             search={(q, scopes, signal) => api.find(q, scopes, signal)}
             onGo={(hit) => {

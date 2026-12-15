@@ -2768,8 +2768,19 @@ describe("F-FIND-PANEL: / lists what's on the canvas by kind", () => {
   test("opened by the magnifying glass; narrowed as typed, where ticked; a click goes to it", async () => {
     const p = await open("/c/link0002");
     await p.locator(cardSel("t1")).waitFor();
+    // A slow answer: said at once, and a second press doesn't close it.
+    await p.route("**/find?**", async (r) => {
+      await new Promise((ok) => setTimeout(ok, 800));
+      await r.continue();
+    });
     await p.getByRole("button", { name: "Find on this canvas" }).click();
     const panel = p.locator(".find-panel");
+    await panel.getByRole("status").filter({ hasText: "Looking through the canvas" }).waitFor({ timeout: 300 });
+    await p.getByRole("button", { name: "Find on this canvas" }).click();
+    assert.equal(await panel.count(), 1, "pressed again, still open");
+    await until(async () => (await p.evaluate(() => document.activeElement?.closest(".find-bar") !== null)), 2000, "back in the search");
+    await panel.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+    await p.unroute("**/find?**");
     const cards = panel.getByRole("region", { name: "Cards" });
     await until(async () => (await cards.locator(".find-hit").count()) === 2, 5000, "everything, by kind");
     await panel.locator(".find-bar input").fill("wave height");
@@ -2808,13 +2819,15 @@ describe("F-FIND: / finds words on the canvas", () => {
     await bar.press("Enter");
     await until(async () => Math.abs((await zoom()) - 1.25) < 0.01, 3000, "zoomed to read");
     assert.equal(await p.locator(".find-count").textContent(), `1 of ${n}`);
-    // The place it went to is in the middle of the screen.
+    // The place it went to is in the middle of what the find pane leaves showing, not under it.
     const mid = await p.evaluate(() => {
       const h = (CSS as unknown as { highlights: Map<string, Set<Range>> }).highlights.get("find-now")!;
       const r = [...h][0].getBoundingClientRect();
       const s = document.querySelector(".stage")!.getBoundingClientRect();
-      return { dx: r.left + r.width / 2 - (s.left + s.width / 2), dy: r.top + r.height / 2 - (s.top + s.height / 2) };
+      const pane = document.querySelector(".find-panel")!.getBoundingClientRect();
+      return { dx: r.left + r.width / 2 - (s.left + (pane.left - s.left) / 2), dy: r.top + r.height / 2 - (s.top + s.height / 2), under: r.right > pane.left };
     });
+    assert.equal(mid.under, false, "not under the pane");
     assert.ok(Math.abs(mid.dx) < 4 && Math.abs(mid.dy) < 4, JSON.stringify(mid));
     await bar.press("Enter");
     assert.equal(await p.locator(".find-count").textContent(), `2 of ${n}`);

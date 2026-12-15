@@ -1849,19 +1849,22 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .chat-edit-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
 /* ---- Find on the canvas (/) ---- */
+/* Down the right, as the timeline's list is: what it goes to is shown in the canvas left of it. The app's own, not a
+   thing on the canvas: edged in its color, the search tinted like a field. */
 .find-panel {
-  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40; width: min(560px, calc(100% - 32px));
-  display: flex; flex-direction: column; max-height: calc(100% - 40px); overflow: hidden;
-  /* The app's own, not a thing on the canvas: ringed in its color, lifted well above, the search tinted like a field. */
-  background: var(--bg); border: 1.5px solid var(--accent); border-radius: 12px;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent), 0 18px 48px rgba(0, 0, 0, 0.45);
+  position: fixed; top: var(--stage-top, 52px); right: 0; bottom: 0; z-index: 1999999; width: min(380px, 92vw);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg); border-left: 2px solid var(--accent); box-shadow: -10px 0 32px rgba(0, 0, 0, 0.35);
 }
+.find-panel.below-tree { top: calc(var(--stage-top, 52px) + var(--tree-h, 33.3vh)); }
 .find-bar { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
 .find-glass { font-size: 14px; margin-right: 4px; }
 .find-scopes { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px; font-size: 13px; border-bottom: 1px solid var(--line); }
 .find-scopes label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-.find-groups { overflow-y: auto; overflow-x: hidden; max-height: 40vh; padding: 4px 0 8px; }
+.find-groups { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 8px; }
 .find-none { margin: 10px 12px; }
+.find-busy { display: flex; align-items: center; gap: 8px; }
+.find-groups.stale { opacity: 0.55; }
 .find-group h3 { margin: 10px 12px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
 .find-group h3 .muted { font-weight: 400; margin-left: 4px; }
 .find-group ul { list-style: none; margin: 0; padding: 0; }

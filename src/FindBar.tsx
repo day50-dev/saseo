@@ -89,6 +89,7 @@ export function FindBar({
   onClose,
   search,
   onGo,
+  belowTree,
 }: {
   world: () => Element | null;
   stage: () => HTMLElement | null;
@@ -101,11 +102,16 @@ export function FindBar({
   search: (words: string, scopes: FindScope[], signal: AbortSignal) => Promise<{ groups: FindGroup[] }>;
   /** Goes to a thing found (at its page or moment, when the words were there). */
   onGo: (hit: FindHit) => void;
+  /** Under the timeline's tree, when that's open across the top. */
+  belowTree?: boolean;
 }) {
   const [words, setWords] = useState("");
   const [scopes, setScopes] = useState<FindScope[]>(savedScopes);
   const [groups, setGroups] = useState<FindGroup[] | null>(null);
   const [failed, setFailed] = useState("");
+  // Asked and not yet answered: said at once, so the press is plainly taken.
+  const [busy, setBusy] = useState(true);
+  const first = useRef(true);
   const toggle = (k: FindScope) =>
     setScopes((was) => {
       const next = was.includes(k) ? was.filter((x) => x !== k) : SCOPES.map(([x]) => x).filter((x) => x === k || was.includes(x));
@@ -119,14 +125,25 @@ export function FindBar({
   // What's on the canvas by kind, found again as the words, where to look, or the canvas change.
   useEffect(() => {
     const stop = new AbortController();
-    const t = window.setTimeout(() => {
-      search(words, scopes, stop.signal)
-        .then((r) => {
-          setGroups(r.groups);
-          setFailed("");
-        })
-        .catch((err) => !stop.signal.aborted && setFailed(`Couldn't search: ${err instanceof Error ? err.message : err}`));
-    }, 200);
+    setBusy(true);
+    // The first look goes at once; later ones wait for typing to pause.
+    const t = window.setTimeout(
+      () => {
+        search(words, scopes, stop.signal)
+          .then((r) => {
+            setGroups(r.groups);
+            setFailed("");
+            setBusy(false);
+          })
+          .catch((err) => {
+            if (stop.signal.aborted) return;
+            setFailed(`Couldn't search: ${err instanceof Error ? err.message : err}`);
+            setBusy(false);
+          });
+      },
+      first.current ? 0 : 200,
+    );
+    first.current = false;
     return () => {
       window.clearTimeout(t);
       stop.abort();
@@ -139,6 +156,7 @@ export function FindBar({
   const viewNow = useRef(view);
   viewNow.current = view;
   const gliding = useRef(0);
+  const root = useRef<HTMLDivElement>(null);
 
   // / again while it's open: back to the words, selected.
   useEffect(() => {
@@ -188,10 +206,13 @@ export function FindBar({
       const b = r.getBoundingClientRect();
       if (!el || (!b.width && !b.height)) return;
       const s = el.getBoundingClientRect();
+      // In the middle of what this panel leaves showing, not under it.
+      const covered = Math.max(0, s.right - (root.current?.getBoundingClientRect().left ?? s.right));
+      const midX = (s.width - covered) / 2;
       const from = viewNow.current;
       const wx = (b.left + b.width / 2 - s.left - from.x) / from.scale;
       const wy = (b.top + b.height / 2 - s.top - from.y) / from.scale;
-      const to = { scale: READ_AT, x: s.width / 2 - wx * READ_AT, y: s.height / 2 - wy * READ_AT };
+      const to = { scale: READ_AT, x: midX - wx * READ_AT, y: s.height / 2 - wy * READ_AT };
       // A short glide, so it's clear which way it went.
       cancelAnimationFrame(gliding.current);
       const start = performance.now();
@@ -200,7 +221,7 @@ export function FindBar({
         const e = 1 - (1 - k) ** 3;
         // The place stays where it's headed on screen while the zoom changes.
         const scale = from.scale + (to.scale - from.scale) * e;
-        const sx = b.left + b.width / 2 - s.left + (s.width / 2 - (b.left + b.width / 2 - s.left)) * e;
+        const sx = b.left + b.width / 2 - s.left + (midX - (b.left + b.width / 2 - s.left)) * e;
         const sy = b.top + b.height / 2 - s.top + (s.height / 2 - (b.top + b.height / 2 - s.top)) * e;
         setView({ scale, x: sx - wx * scale, y: sy - wy * scale });
         if (k < 1) gliding.current = requestAnimationFrame(step);
@@ -218,7 +239,7 @@ export function FindBar({
 
   const n = groups?.reduce((k, g) => k + g.hits.length, 0) ?? 0;
   return (
-    <div className="find-panel" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+    <div className={`find-panel${belowTree ? " below-tree" : ""}`} ref={root} role="complementary" aria-label="Find" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="find-bar" role="search">
         <i className="bi bi-search muted find-glass" aria-hidden />
         <input
@@ -255,10 +276,15 @@ export function FindBar({
           </label>
         ))}
       </div>
+      {busy && (
+        <p className="muted small find-none find-busy" role="status">
+          <span className="spinner" /> {groups ? "Searching…" : "Looking through the canvas…"}
+        </p>
+      )}
       {failed && <p className="fail small find-none">{failed}</p>}
       {groups && !failed && (
-        <div className="find-groups" aria-label="Found, by kind">
-          {!n && <p className="muted small find-none">{words.trim() ? (scopes.length ? "Nothing here says that." : "Pick where to look.") : "Nothing on this canvas yet."}</p>}
+        <div className={`find-groups${busy ? " stale" : ""}`} aria-label="Found, by kind">
+          {!n && !busy && <p className="muted small find-none">{words.trim() ? (scopes.length ? "Nothing here says that." : "Pick where to look.") : "Nothing on this canvas yet."}</p>}
           {groups.map((g) => (
             <section key={g.kind} className="find-group" aria-label={g.label}>
               <h3>
