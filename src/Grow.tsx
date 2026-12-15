@@ -78,6 +78,7 @@ export function GrowMenu({
   lead,
   onAsk,
   autoFocus = true,
+  render,
 }: {
   focus?: string;
   onGrow: (r: Omit<GrowRequest, "at">) => void;
@@ -86,13 +87,15 @@ export function GrowMenu({
   onAsk?: (question: string) => void;
   /** Off for picked words: taking the focus would drop the selection they're shown on. */
   autoFocus?: boolean;
+  /** Draws the words (their math) as the card does. */
+  render?: Render;
 }) {
   const [ask, setAsk] = useState("");
   return (
     <span className="grow-menu" role="menu">
       {focus && (
         <span className="grow-focus">
-          About <span className="grow-circle">{focus.length > 40 ? `${focus.slice(0, 40)}…` : focus}</span>
+          About <span className="grow-circle">{aboutWords(focus, render)}</span>
         </span>
       )}
       <span className="grow-shapes">
@@ -160,7 +163,7 @@ export function Grown({
           </button>
           {e.focus && (
             <div className="grown-about">
-              About <span className="grow-circle">{e.focus}</span>
+              About <span className="grow-circle">{aboutWords(e.focus, render)}</span>
             </div>
           )}
           {from && (
@@ -444,6 +447,31 @@ export function ForkArrow() {
 }
 
 // ---- The palette's icons ----
+
+/** The words something is about: shortened unless they hold math (cut, it wouldn't draw), drawn as the card draws them. */
+function aboutWords(words: string, render?: Render) {
+  const math = /\\[([]|\$/.test(words);
+  const short = !math && words.length > 40 ? `${words.slice(0, 40)}…` : words;
+  return render ? render(short) : short;
+}
+
+/** A card of its own, in the shapes' hand: for Add card beside them. */
+export function AddCardIcon() {
+  return (
+    <svg className="grow-icon" viewBox="0 0 20 16" aria-hidden>
+      <path d="M3 2 H17 V14 H3 z M10 5 V11 M7 8 H13" />
+    </svg>
+  );
+}
+
+/** The way to a card that's already there. */
+export function GoToCardIcon() {
+  return (
+    <svg className="grow-icon" viewBox="0 0 20 16" aria-hidden>
+      <path d="M3 2 H11 M3 2 V14 H17 V9 M9 9 L17 2 M12 2 H17 V7" />
+    </svg>
+  );
+}
 
 function AsideIcon() {
   return (

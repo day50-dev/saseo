@@ -49,7 +49,7 @@ import { MARK_PIECE,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
-import { type GrowRequest, GrowButton, GrowMenu, Grown, ShapeBlock } from "./Grow.tsx";
+import { AddCardIcon, GoToCardIcon, type GrowRequest, GrowButton, GrowMenu, Grown, ShapeBlock } from "./Grow.tsx";
 import { assetUrl } from "./canvasApi.ts";
 import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
@@ -613,7 +613,7 @@ export function Card(props: {
       )}
 
       <div ref={explainRef} className="card-explanation">
-      {props.onCheck && <CheckMarks checks={card.checks} root={explainRef} render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))} onAct={props.onCheck} />}
+      {props.onCheck && <CheckMarks checks={card.checks} root={explainRef} render={withMath} onAct={props.onCheck} />}
       {card.gdoc && props.onGdocCheck && props.onGdocDraft && props.onGdocWrite && (
         <GdocBar card={card} onCheck={props.onGdocCheck} onDraft={props.onGdocDraft} onWrite={props.onGdocWrite} onRedraw={props.onRetry} />
       )}
@@ -821,6 +821,7 @@ export function Card(props: {
                 <GrowMenu
                   focus={picked.text}
                   autoFocus={false}
+                  render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))}
                   onGrow={(r) => {
                     props.onGrow({ at, focus: picked.text, ...r });
                     setPicked(null);
@@ -835,13 +836,13 @@ export function Card(props: {
                   lead={
                     haveCard(picked.text) ? (
                       <button type="button" role="menuitem" title="These words have a card: go to it" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
-                        <i className="bi bi-box-arrow-up-right" aria-hidden />
+                        <GoToCardIcon />
                         Go to its card
                       </button>
                     ) : (
                       <button type="button" role="menuitem" title="Explain these words on a card of their own" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
-                        <i className="bi bi-plus-square" aria-hidden />
-                        Add card
+                        <AddCardIcon />
+                        Explain
                       </button>
                     )
                   }

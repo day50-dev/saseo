@@ -966,7 +966,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 }
 /* Offered on picked words, the menu sits where the Explain button would. */
 .descend-wrap > .grow-menu { position: static; }
-.grow-shapes button i.bi { font-size: 14px; }
 .grow-shapes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .grow-shapes button {
   display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; font-size: 13px; text-align: left;

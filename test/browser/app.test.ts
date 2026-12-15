@@ -1223,7 +1223,7 @@ describe("F-LINK: words that have a card of their own", () => {
       return null;
     });
     await p.mouse.dblclick(word!.x, word!.y);
-    await p.locator(cardSel("p1")).getByRole("menuitem", { name: "Add card" }).click();
+    await p.locator(cardSel("p1")).getByRole("menuitem", { name: "Explain" }).click();
     const made = await until(async () => (await state("link0001")).find((i) => i.kind === "card" && i.parentId === "p1" && (i as CardItem).selection === "line") as CardItem | undefined, 5000, "the new card");
     assert.deepEqual(made.mark, { piece: "what-0", text: "line" }, "the piece it was picked in, not the first place the word appears");
     assert.deepEqual(errorsOf(p), []);
@@ -2661,7 +2661,7 @@ describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
     // Other words still offer an explanation.
     const pt2 = await select(`${cardSel("t1")} [data-a="here-0"]`, "coast");
     await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt2.x, clientY: pt2.y });
-    await p.getByRole("menuitem", { name: "Add card" }).waitFor();
+    await p.getByRole("menuitem", { name: "Explain" }).waitFor();
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
@@ -2696,7 +2696,14 @@ describe("F-PICK-MENU: picked words in a piece open its + menu", () => {
     const menu = p.locator(`${cardSel("t1")} .descend-wrap .grow-menu`);
     await menu.waitFor();
     assert.match(await menu.locator(".grow-focus").innerText(), /coast/, "about the picked words");
-    await menu.getByRole("menuitem", { name: "Add card" }).waitFor();
+    await menu.getByRole("menuitem", { name: "Explain" }).waitFor();
+    // Drawn like the shapes beside it: the same kind of icon, in the same place.
+    const iconAt = (name: string) => menu.getByRole("menuitem", { name }).evaluate((b) => {
+      const i = b.querySelector("svg.grow-icon")!;
+      return { stroke: getComputedStyle(i).stroke, gap: i.getBoundingClientRect().left - b.getBoundingClientRect().left };
+    });
+    assert.deepEqual(await iconAt("Explain"), await iconAt("Say more"));
+    if (process.env.SHOT) await menu.screenshot({ path: process.env.SHOT });
     await menu.getByRole("menuitem", { name: "Say more" }).click();
     const grown = await until(async () => ((await state("link0002")).find((i) => i.id === "t1") as CardItem).ext?.find((e) => e.at === "here-0"), 5000, "grown at the piece");
     assert.equal(grown.shape, "aside");
