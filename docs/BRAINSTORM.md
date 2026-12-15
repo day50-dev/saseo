@@ -551,3 +551,63 @@ Ramanujan wrote to Hardy cold and was answered. Anyone can still do that, and al
 - What it learns from: whether something they listened to, skipped or put on the canvas changes what
   comes next.
 
+
+## Fundamentals: the base under a goal, found rather than guessed
+
+*Status: idea (2026-12-15). The user has a way to place the reader on the map (the "you are here" heat map,
+2026-12-13), but it only works if the fundamentals can be mapped first. This is that gate.*
+
+### The martial arts picture
+
+The user, from years of it: there's a lot of nuance in kodokai or roppokai, "but within a few hours someone
+could absolutely do a lousy version of the techniques," and the same with Kyokushin karate. "Nobody is breaking
+ice blocks on day 1": realistically a few weeks. "There's certainly a base people need and if they aren't
+garbage then they can access it in a day or so."
+
+So there are two clocks:
+
+- **The base**: small and finite, reachable in days or weeks. A lousy but real version.
+- **The nuance**: unbounded. "Being less than garbage after 15 years is somewhat aspirational."
+
+"Learn anything. Fast." holds when it promises the first and keeps company through the second.
+
+### Transfer, not known/unknown
+
+"A judoka doesn't know karate stances but after that most things are pretty transferable." The heat map isn't
+two colors: it's what they know, what carries over (balance, distance, timing, falling), and the specific holes.
+In math: someone who multiplies matrices in code but has never heard of the determinant has one named hole, not
+an empty map.
+
+"If a concept requires linear algebra and the person has never heard of the determinant, it narrows our path to
+success, it lowers the bar of expectation and it increases the perceived difficulty for the learner."
+
+### Two steps
+
+"Really there's like fundamental identification and then some check to see what's going on."
+
+1. **Identify the fundamentals** of the goal. "That's where the challenge is. There needs to be empirical
+   foundations based on web searching. I don't really trust the model's guess necessarily." (See
+   references over recall.) Places where people have already said what comes first:
+   - syllabi and their "prerequisites" lines
+   - textbook prefaces ("we assume the reader knows…")
+   - what a paper's introduction doesn't bother to explain
+   - grading syllabi in martial arts, which list what comes before what
+
+   The course map above (Taught in / Assumed known in) is the start of this: "assumed known in" is a vote on
+   what's fundamental.
+2. **Check where they are** against those fundamentals: watched, not graded, the way a teacher watches someone
+   move for a minute. Never ✓/✗ (research assistant, not a grader).
+
+### Goals first, and revisited
+
+"Every now and then someone walks off the street and is like 'hey I've got a month to know this' and we gotta say
+'alright what are you trying to do'." The goal decides which clock they're asking about, so revisiting goals and
+purpose is part of the method, as it is in a dojo.
+
+### Open questions
+
+- The user's idea for placing the reader: to hear once the fundamentals can be mapped.
+- How fundamentals are mapped from sources: what counts as evidence, how many sources agree before something is
+  "the base", and how that's shown (shapes, not lists).
+- What happens when the base for a goal is genuinely large and the time is short: said early, kindly, with a
+  route.
