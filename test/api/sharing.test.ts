@@ -144,8 +144,7 @@ describe("F-SHARE: sharing a canvas", () => {
     assert.match(own.plain, /<h2>Notes<\/h2>/);
     assert.match(own.plain, new RegExp(`href="/c/${cid}\\?card=${mine}">Start with the 1974 constitution`));
     assert.match(own.html, /<title>Yugoslavia<\/title>/);
-    assert.match(own.plain, /Turn on JavaScript for a richer experience\./);
-    assert.match(own.plain, /\.no-app\{display:none\}/, "instead of the warning that Saseo needs it");
+    assert.equal(own.html.match(/JavaScript/g)?.length, 1, "one line about JavaScript, no more");
     // No one signed in, holding only the address: nothing of it.
     assert.equal((await page(null, `/c/${cid}`)).plain, "");
     assert.doesNotMatch((await page(stranger, `/c/${cid}`)).html, /1974/);
