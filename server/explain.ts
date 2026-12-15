@@ -385,7 +385,7 @@ async function write(
       ? `Sources found:\n${sources.map((s) => `[${s.n}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n")}`
       : "No sources were found; rely on standard knowledge.",
     outside
-      ? `Where it sits, widest first (shown above your explanation, so don't repeat it):\n${outside.frames.map((f, i) => `${i + 1}. ${f.name}: ${f.line}`).join("\n")}\n\nWhat it takes for granted (shown beside it):\n${outside.premises.map((p) => `- ${p.name}: ${p.line}`).join("\n")}\n\nWrite inside those frames, leaning on what they take for granted by name.`
+      ? `What kind of thing it is: ${outside.kind}. Its opening line, shown first (don't repeat it): ${outside.line}\n\nWhat it takes for granted (shown beside it):\n${outside.premises.map((p) => `- ${p.name}: ${p.line}`).join("\n")}\n\nWrite from there, leaning on what it takes for granted by name.`
       : "",
     framing
       ? `This card only frames the question. Each of these approaches gets a card of its own beside it, so don't explain them here: ${framing.approaches.map((a) => a.name).join("; ")}. Say why the question is hard and what kind of answer it has. Name each approach once where it fits, written exactly as given here: the reader goes from those words to its card.`
@@ -446,9 +446,9 @@ async function write(
       // The check is advisory; a failure leaves the draft as written.
     }
   }
-  // From outside, the frames open it and what it takes for granted are its parts: placed as found, not rewritten.
+  // From outside, what kind of thing it is opens it and what it takes for granted are its parts: placed as found.
   if (outside)
-    sem = { ...sem, shape: "concept", sections: undefined, why: outside.frames.map((f) => f.line), parts: outside.premises.map((p) => ({ symbol: p.name, meaning: p.means, note: p.line })), together: "", here: [] };
+    sem = { ...sem, shape: "concept", sections: undefined, why: [], what: { gist: outside.line, details: [sem.what.gist, ...sem.what.details].filter(Boolean).slice(0, 4) }, parts: outside.premises.map((p) => ({ symbol: p.name, meaning: p.means, note: p.line })), together: "", here: [] };
   // Shown at once; then, if its math fails the formal check, mended where the reader can see it happening.
   const fixing = hasMathFault(sem);
   await store.update(card.id, { stage: "done", sem, sources, climb, rewritten, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
@@ -2755,20 +2755,21 @@ Return JSON only: {"concepts": [{"name": "the concept, named as the field names 
   "quote": "the sentence from the text where it appears, copied exactly"}]}`;
 
 /** Opens a card on each of a few concepts in what a card is about (for a PDF, found in its passages), hung from it. */
-export type OutsideFrame = { frames: { name: string; line: string }[]; premises: { name: string; means: string; line: string }[] };
+export type OutsideFrame = { kind: string; line: string; premises: { name: string; means: string; line: string }[] };
 
-const FRAMES = `A reader met something they don't know at all. Before anything is explained, say where it sits and what it
-takes for granted, from the sources found. Some are in other languages: read them all, and write in English.
+const FRAMES = `A reader met something they don't know at all, and can't yet tell whether it's an animal, a food, a place, a
+person, a dance, a question or a tool. Before anything is explained, say what kind of thing it is and what it takes for
+granted, from the sources found. Some are in other languages: read them all, and write in English.
 Return JSON only:
-{"frames": [{"name": "the frame, in a few words", "line": "one plain sentence, at most about 20 words, saying what this frame is"}],
+{"kind": "the one everyday kind of thing it is, in a few words: the broadest that settles what sort of thing it is",
+ "line": "one plain sentence, at most about 20 words: what it is, as that kind, and the familiar thing it's basically like or a version of",
  "premises": [{"name": "something it takes for granted, as it is usually called", "means": "2 to 6 plain words", "line": "one plain sentence on it"}]}
-"frames" go from the widest, which anyone knows, to the narrowest: 3 to 6 of them, the last saying what kind of thing the
-subject itself is. "premises" are the ideas it can't be understood without: 2 to 6. Math as LaTeX between \\( and \\).`;
+"premises" are the ideas it can't be understood without: 2 to 6. Math as LaTeX between \\( and \\).`;
 
-/** Where a subject sits and what it takes for granted, from the sources: none when the model gives too little to stand on. */
+/** What kind of thing a subject is and what it takes for granted, from the sources: none when the model gives too little to stand on. */
 async function frameOutside(subject: string, asked: string, sources: FoundSource[]): Promise<OutsideFrame | undefined> {
   try {
-    const r = await chatJson<{ frames?: unknown; premises?: unknown }>((await loadConfig()).llm, [
+    const r = await chatJson<{ kind?: unknown; line?: unknown; premises?: unknown }>((await loadConfig()).llm, [
       { role: "system", content: FRAMES },
       {
         role: "user",
@@ -2776,9 +2777,10 @@ async function frameOutside(subject: string, asked: string, sources: FoundSource
       },
     ]);
     const rows = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}));
-    const frames = rows(r.frames).map((f) => ({ name: str(f.name).slice(0, 80), line: str(f.line).slice(0, 300) })).filter((f) => f.name && f.line).slice(0, 6);
+    const kind = str(r.kind).slice(0, 80);
+    const line = str(r.line).slice(0, 300);
     const premises = rows(r.premises).map((p) => ({ name: str(p.name).slice(0, 80), means: str(p.means).slice(0, 80), line: str(p.line).slice(0, 300) })).filter((p) => p.name && p.line).slice(0, 6);
-    return frames.length >= 2 ? { frames, premises } : undefined;
+    return kind && line ? { kind, line, premises } : undefined;
   } catch {
     return undefined;
   }

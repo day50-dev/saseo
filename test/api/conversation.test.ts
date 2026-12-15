@@ -181,7 +181,7 @@ describe("F-EDIT: the card changed from its conversation", () => {
     assert.ok(after.some((a) => /I still have no idea what this is/.test(a.user)), "their words go with it");
   });
 
-  test("F-OUTSIDE: it opens with where it sits, widest first, and what it takes for granted, found from other languages' Wikipedia too", async () => {
+  test("F-OUTSIDE: it opens with the one kind of thing it is and what it's basically like, and what it takes for granted, found from other languages' Wikipedia too", async () => {
     llm.wikiEditions(
       "Cauchy problem",
       { en: { title: "Cauchy problem", text: "conditions given on a hypersurface in the domain" }, ru: { title: "Задача Коши", text: "процесс, закон эволюции и начальное состояние RUSSIANMARK" }, zh: { title: "柯西问题", text: "柯西问题 CHINESEMARK" } },
@@ -189,27 +189,26 @@ describe("F-EDIT: the card changed from its conversation", () => {
     );
     llm.on(/conversation box on a card/, { kind: "outside", request: "what it is" });
     llm.on(/A reader met something they don't know at all/, {
-      frames: [
-        { name: "Mathematics", line: "Mathematics studies quantities, shapes and change." },
-        { name: "Differential equations", line: "Differential equations describe how something changes from moment to moment." },
-        { name: "A kind of question", line: "A Cauchy problem is a question: given the start, what happens next?" },
-      ],
+      kind: "a kind of math question",
+      line: "A Cauchy problem is a math question: given how something starts and the rule it changes by, what happens next?",
       premises: [{ name: "Derivative", means: "rate of change", line: "How fast a quantity changes." }],
     });
     llm.on(/research librarian with unlimited time/, { shape: "concept", why: ["SHOULD NOT SHOW"], what: { gist: "Start a process in a known state and follow its law of change.", details: [] }, parts: [{ symbol: "x", meaning: "nope", note: "" }], together: "", here: ["nope"], name: "" });
     llm.on(/about to explain something/, { ask: false });
     await chat("cauchy", "I don't know what that is");
     const kid = await until(async () => { const k = (await items()).find((i) => i.outside && i.subject === "Cauchy problem"); return k?.stage === "done" ? k : null; }, 15000, "the card from outside");
-    assert.deepEqual(kid.sem!.why, ["Mathematics studies quantities, shapes and change.", "Differential equations describe how something changes from moment to moment.", "A Cauchy problem is a question: given the start, what happens next?"], "opens with where it sits, widest first, as found");
+    assert.equal(kid.sem!.what.gist, "A Cauchy problem is a math question: given how something starts and the rule it changes by, what happens next?", "opens with what kind of thing it is, as found");
+    assert.deepEqual(kid.sem!.what.details, ["Start a process in a known state and follow its law of change."], "the writing goes on from there");
+    assert.deepEqual(kid.sem!.why, [], "no chain of categories, no history");
     assert.deepEqual(kid.sem!.parts.map((p) => p.symbol), ["Derivative"], "what it takes for granted, as its parts");
     assert.deepEqual(kid.sem!.here, []);
-    assert.equal(kid.outside!.frames!.length, 3);
+    assert.equal(kid.outside!.kind, "a kind of math question");
     const framing = llm.askedFor(/A reader met something they don't know at all/)[0].user;
     assert.match(framing, /RUSSIANMARK/, "the Russian edition is read");
     assert.match(framing, /CHINESEMARK/, "and the Chinese");
     assert.ok(kid.sources!.some((x) => /Russian Wikipedia, read in translation/.test(x.title)), "and cited as what it is");
     const writing = llm.askedFor(/research librarian with unlimited time/).at(-1)!.user;
-    assert.match(writing, /Where it sits, widest first[\s\S]*1\. Mathematics/, "the writing is handed the frames");
+    assert.match(writing, /What kind of thing it is: a kind of math question/, "the writing is handed what kind of thing it is");
     const leak = llm.asked.filter((a) => a.user.includes("PAGEMARKER") && !/conversation box on a card/.test(a.system));
     assert.deepEqual(leak.map((a) => a.system.slice(0, 80)), [], "not the page it was asked from");
   });

@@ -77,8 +77,8 @@ const LOOK_TEXT: Partial<Record<CardStage, string>> = {
 };
 const stageText = (card: CardItem) => (card.look ? (LOOK_TEXT[card.stage] ?? STAGE_TEXT[card.stage]) : STAGE_TEXT[card.stage]);
 
-/** A card explained from outside (AXIOMS 13c): it opens with where it sits, and its parts are what it takes for granted. */
-const OUTSIDE_LABELS = { why: "Where it sits", parts: "What it takes for granted" };
+/** A card explained from outside (AXIOMS 13c): it opens with what kind of thing it is; its parts are what it takes for granted. */
+const OUTSIDE_LABELS = { parts: "What it takes for granted" };
 
 const FACETS = [
   ["why", "Why it exists"],
@@ -666,7 +666,7 @@ export function Card(props: {
           sem={card.sem}
           render={(t) => withRegister(t, card.sem!, sources)}
           onTitlePointerDown={props.onGrab}
-          labels={pageCard ? { here: "Where the page goes" } : card.outside?.frames ? OUTSIDE_LABELS : card.flow ? { here: "How it unfolds" } : card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined}
+          labels={pageCard ? { here: "Where the page goes" } : card.outside?.line ? OUTSIDE_LABELS : card.flow ? { here: "How it unfolds" } : card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined}
           layout={card.relates ? RELATION_LAYOUT[card.relKind ?? "relates"] : undefined}
           sides={props.relatesNames}
           head={(key) => <GrowButton at={key} onGrow={props.onGrow} title="Grow more here" />}

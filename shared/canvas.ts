@@ -885,8 +885,12 @@ export interface CardItem extends ItemState {
   outside?: {
     asked: string;
     from: string;
-    /** Where it sits, widest first, the last saying what kind of thing it is: found before it's explained. */
-    frames?: { name: string; line: string }[];
+    /**
+     * The one everyday kind of thing it is ("an animal", not a taxonomy: AXIOMS 13c), and a sentence saying so with
+     * the familiar thing it's basically like. Found before it's explained; the card opens with it.
+     */
+    kind?: string;
+    line?: string;
     /** What it takes for granted: the ideas it can't be understood without. */
     premises?: { name: string; means: string; line: string }[];
   };
