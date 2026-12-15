@@ -504,6 +504,12 @@ authors it leans on), and where those people are speaking soon, especially onlin
 Hearing the author explain their own work, and maybe asking them a question, is something no recording
 gives.
 
+The user, who has been to these: "there's usually like 10 people max they're really small". So it's less
+like a lecture and more like a room: there's room to ask a question, and a reader who comes prepared (the
+canvas's own open questions in hand) can get an answer from the person who knows best. The feed could
+offer the questions they've been stuck on, as things to bring. The Zoom link is often given only on
+request, by writing to the organizer, which the reader does themselves.
+
 - Where talks are listed, for free: researchseminars.org (seminars across fields, many online, with
   calendar feeds), department seminar pages and their calendars, conference programs, and authors' own
   pages, which often list upcoming talks.
