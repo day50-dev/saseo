@@ -3573,6 +3573,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             view={view}
             setView={setView}
             changed={items}
+            version={seq}
             belowTree={treeOpen}
             onClose={() => setFinding(false)}
             search={(q, scopes, signal) => api.find(q, scopes, signal)}

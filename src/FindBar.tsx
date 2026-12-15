@@ -90,6 +90,7 @@ export function FindBar({
   search,
   onGo,
   belowTree,
+  version,
 }: {
   world: () => Element | null;
   stage: () => HTMLElement | null;
@@ -104,6 +105,8 @@ export function FindBar({
   onGo: (hit: FindHit) => void;
   /** Under the timeline's tree, when that's open across the top. */
   belowTree?: boolean;
+  /** The canvas's count of changes: what's listed is looked for again, quietly, only when it moves. */
+  version: number;
 }) {
   const [words, setWords] = useState("");
   const [scopes, setScopes] = useState<FindScope[]>(savedScopes);
@@ -112,6 +115,7 @@ export function FindBar({
   // Asked and not yet answered: said at once, so the press is plainly taken.
   const [busy, setBusy] = useState(true);
   const first = useRef(true);
+  const lastAsked = useRef<string | null>(null);
   const toggle = (k: FindScope) =>
     setScopes((was) => {
       const next = was.includes(k) ? was.filter((x) => x !== k) : SCOPES.map(([x]) => x).filter((x) => x === k || was.includes(x));
@@ -125,7 +129,10 @@ export function FindBar({
   // What's on the canvas by kind, found again as the words, where to look, or the canvas change.
   useEffect(() => {
     const stop = new AbortController();
-    setBusy(true);
+    // Said only for what the reader asked (the words, where to look); a change to the canvas refreshes quietly.
+    const asked = `${words}\n${scopes.join(",")}`;
+    if (asked !== lastAsked.current) setBusy(true);
+    lastAsked.current = asked;
     // The first look goes at once; later ones wait for typing to pause.
     const t = window.setTimeout(
       () => {
@@ -149,7 +156,7 @@ export function FindBar({
       stop.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [words, scopes, changed]);
+  }, [words, scopes, version]);
   const [found, setFound] = useState<Range[]>([]);
   const [at, setAt] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
