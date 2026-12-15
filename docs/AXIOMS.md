@@ -160,6 +160,13 @@ user settles something new of this weight, add it here, in their terms, with the
     Answer from the outermost frame first. Asked "who's Carla?", the inside answer is "she's the person in apartment
     2F" ("what?"), then "well she was in 1B but then they had that fire" ("what? Fire? Huh?"), as opposed to "she's a
     fictional character in the soap opera Summertime." (2026-12-15)
+    One kind, once: not a taxonomy. Cards on top of cards were ruled out because it's easy to draw ten layers that tell
+    no one anything; onion diagrams are like that, and species taxonomies are the classic example. A guanaco is a
+    camelid, so an artiodactyl, a mammal, a chordate: "trivial to draw", and no help with "it's basically a different
+    kind of llama." What helps is one cross-categorization, done once: "animal", and the person goes "great. I didn't
+    know if it was a food, a place, some guy, a traditional dance." Usually that comes from context clues: "a
+    domesticated guanaco is so and so big and eats such and such" is fine, but "guanacos are a close cousin of
+    vicuñas, coined by Müller in 1776" leaves nothing to go on. Plants? Religion? Textile pattern? (2026-12-15)
 
 ## Scale
 
