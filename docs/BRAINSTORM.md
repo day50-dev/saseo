@@ -14,6 +14,7 @@ Topics:
 - [Email the librarian](#email-the-librarian)
 - [Measuring comprehension, unattended](#measuring-comprehension-unattended)
 - [Knowing the reader: a profile built over time](#knowing-the-reader-a-profile-built-over-time)
+- [A feed of long listens and watches](#a-feed-of-long-listens-and-watches)
 
 ---
 
@@ -451,3 +452,60 @@ their canvases, and it moves with them when they sign up.
 - On a shared canvas, whose profile writes the explanation: the one who asked.
 - How it's shown on the profile page: a list, or drawn with the shape language (what they know as
   a map).
+
+---
+
+## A feed of long listens and watches
+
+Raised 2026-12-14. The user: "getting a feed together for a user to subscribe to. Conceptually the goal is
+to recommend longer form audio and video content that could be relevant to what they've been digging
+into".
+
+### What it's for
+
+Someone working through a hard paper has hours away from the desk: a commute, a walk, the gym. A lecture
+or a long conversation about exactly what they're stuck on can turn that time into progress, but finding
+one is its own research project. The feed does that research for them.
+
+### What it reads from
+
+What they've been digging into is already on their canvases: the papers, the questions they asked, their
+goals (which orient everything, AXIOMS 15), and where they got stuck: what they grew, asked again, or
+descended into. That's the "you are here" heat map read the other way: not what they know, but where the
+ground runs out. A feed shaped by goals and sticking points finds someone explaining wave packets in the
+setting of the paper they're reading, not "harmonic analysis podcasts".
+
+### Where things come from
+
+Nothing metered, so free sources:
+
+- YouTube: yt-dlp and caption pulling are already in server/video.ts and server/call.ts. That's where long
+  lectures live: institute and university channels, conference talks, recorded courses.
+- Podcasts: the iTunes search API (free, keyless) and Podcast Index (free with a key).
+
+### Checked, not guessed
+
+This is AXIOMS 20 again: recommending from a title is the route planner that invents roads. Each
+candidate is checked against what it actually says, its transcript: captions for a video, the speech
+recognizer on vastie for podcast audio (heavy, which AXIOMS 21 says is fine). That also lets an item point
+at the part that matters, "34:10 to 41:00 builds the wave packet you got stuck on in step 2", which is
+what makes a two-hour lecture worth starting. It would run in the background when things are quiet, like
+the cross-checks (AXIOMS 27).
+
+### Subscribing
+
+- A private RSS feed per person, which drops into whatever podcast app or reader they already use: no
+  lock-in, and it connects their setup rather than replacing it. Each item's notes carry why it's there
+  and where to start.
+- Inside Saseo, an item can go onto the canvas as a video card (already supported), so what they heard
+  joins the work it was for.
+
+### Open questions
+
+- Where it lives: an RSS feed in their own apps, a shelf in Saseo, or both.
+- Scope: one feed across everything they're working on, or one per canvas or goal.
+- Grain: whole episodes, or always a stretch with a reason.
+- Audio: transcribe podcasts on vastie to check them, or start with YouTube, whose captions come free.
+- What it learns from: whether something they listened to, skipped or put on the canvas changes what
+  comes next.
+
