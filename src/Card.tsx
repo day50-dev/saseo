@@ -49,7 +49,7 @@ import { MARK_PIECE,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
-import { type GrowRequest, GrowButton, Grown, ShapeBlock } from "./Grow.tsx";
+import { type GrowRequest, GrowButton, GrowMenu, Grown, ShapeBlock } from "./Grow.tsx";
 import { assetUrl } from "./canvasApi.ts";
 import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
@@ -264,7 +264,7 @@ export function Card(props: {
 }) {
   const { card, onHeight } = props;
   const ref = useRef<HTMLDivElement>(null);
-  const [picked, setPicked] = useState<{ text: string; context: string; top: number; left: number; clientY: number; plain?: string; piece?: string } | null>(null);
+  const [picked, setPicked] = useState<{ text: string; context: string; top: number; left: number; clientY: number; plain?: string; piece?: string; growAt?: string } | null>(null);
   // Explanations asked for from this card that haven't landed yet: the button stays where it was,
   // turned into a working chip, so a press shows something at once.
   // Zoomed far out, Select text was chosen: the hover box steps aside until the pointer leaves.
@@ -372,6 +372,8 @@ export function Card(props: {
   }, []);
   const offerSelection = () => {
     if (selectedAll.current) return;
+    // Typing a question in the menu offered on the words: the selection goes, the menu stays.
+    if ((document.activeElement as HTMLElement | null)?.closest?.(".descend-wrap")) return;
     const sel = window.getSelection();
     const text = sel ? selectedText(sel).replace(/\s+/g, " ").trim() : "";
     const el = ref.current;
@@ -397,7 +399,10 @@ export function Card(props: {
     // Which piece of the card the words are in, so the mark goes there and nowhere else.
     const key = node?.closest<HTMLElement>("[data-a]")?.dataset.a;
     const piece = key && MARK_PIECE.test(key) ? key : undefined;
-    setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece });
+    // Words in a piece that can grow: what grows from them is offered there too, a card of their own among it.
+    const host = node?.closest<HTMLElement>("[data-x], [data-a]");
+    const growAt = host?.querySelector(":scope > .grow, :scope > .from-page > .grow") ? (host.dataset.x ?? host.dataset.a) : undefined;
+    setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece, growAt });
   };
 
   // Words picked to explain somewhere else that shows this card (the phone's reader): explained as if
@@ -793,27 +798,14 @@ export function Card(props: {
         // A stand-in shows its plain words above the offer to explain the real term.
         <div key={`${picked.top}:${picked.left}`} className="descend-wrap" ref={keepInside} style={{ top: picked.top, left: picked.left }}>
           {picked.plain && <div className="descend-plain">“{picked.plain}”</div>}
-          {haveCard(picked.text) ? (
-            // Words that already have a card: the way there, not a second card on the same words.
-            <button
-              type="button"
-              className="descend"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                const id = haveCard(picked.text)!;
-                setPicked(null);
-                window.getSelection()?.removeAllRanges();
-                props.onFocus(id);
-              }}
-            >
-              Go to its card
-            </button>
-          ) : (
-          <button
-            type="button"
-            className="descend"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
+          {(() => {
+            const goTo = () => {
+              const id = haveCard(picked.text)!;
+              setPicked(null);
+              window.getSelection()?.removeAllRanges();
+              props.onFocus(id);
+            };
+            const explain = () => {
               const key = Date.now() + Math.random();
               setSent((all) => [...all, { key, text: picked.text, top: picked.top, left: picked.left }]);
               void props
@@ -821,11 +813,52 @@ export function Card(props: {
                 .then((cardId) => setSent((all) => (cardId ? all.map((x) => (x.key === key ? { ...x, cardId } : x)) : all.filter((x) => x.key !== key))));
               setPicked(null);
               window.getSelection()?.removeAllRanges();
-            }}
-          >
-            Explain “{picked.text.length > 60 && !/\\[(\[]|\$/.test(picked.text) ? `${picked.text.slice(0, 60)}…` : withMath(picked.text)}”
-          </button>
-          )}
+            };
+            if (picked.growAt) {
+              const at = picked.growAt;
+              // One menu for what to do with the words: grow something from them right here, or give them a card.
+              return (
+                <GrowMenu
+                  focus={picked.text}
+                  autoFocus={false}
+                  onGrow={(r) => {
+                    props.onGrow({ at, focus: picked.text, ...r });
+                    setPicked(null);
+                    window.getSelection()?.removeAllRanges();
+                  }}
+                  // A question about the words goes to the card's conversation, at its foot.
+                  onAsk={(q) => {
+                    props.onAsk(`About “${picked.text}”: ${q}`);
+                    setPicked(null);
+                    window.getSelection()?.removeAllRanges();
+                  }}
+                  lead={
+                    haveCard(picked.text) ? (
+                      <button type="button" role="menuitem" title="These words have a card: go to it" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
+                        <i className="bi bi-box-arrow-up-right" aria-hidden />
+                        Go to its card
+                      </button>
+                    ) : (
+                      <button type="button" role="menuitem" title="Explain these words on a card of their own" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
+                        <i className="bi bi-plus-square" aria-hidden />
+                        Add card
+                      </button>
+                    )
+                  }
+                />
+              );
+            }
+            return haveCard(picked.text) ? (
+              // Words that already have a card: the way there, not a second card on the same words.
+              <button type="button" className="descend" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
+                Go to its card
+              </button>
+            ) : (
+              <button type="button" className="descend" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
+                Explain “{picked.text.length > 60 && !/\\[(\[]|\$/.test(picked.text) ? `${picked.text.slice(0, 60)}…` : withMath(picked.text)}”
+              </button>
+            );
+          })()}
         </div>
       )}
     </div>

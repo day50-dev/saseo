@@ -28,7 +28,6 @@ const SHAPES: { shape: ExtensionShape; label: string; hint: string; icon: ReactN
 /** The + on a piece: opens the palette of shapes to grow from it. */
 export function GrowButton({ at, onGrow, title = "Grow more from this" }: { at: string; onGrow: (r: GrowRequest) => void; title?: string }) {
   const [open, setOpen] = useState(false);
-  const [ask, setAsk] = useState("");
   const [focus, setFocus] = useState("");
   const box = useRef<HTMLSpanElement>(null);
 
@@ -44,7 +43,6 @@ export function GrowButton({ at, onGrow, title = "Grow more from this" }: { at: 
   const grow = (r: Omit<GrowRequest, "at">) => {
     onGrow({ at, ...r, ...(focus ? { focus } : {}) });
     setOpen(false);
-    setAsk("");
   };
 
   return (
@@ -57,7 +55,7 @@ export function GrowButton({ at, onGrow, title = "Grow more from this" }: { at: 
         onMouseDown={(e) => {
           e.preventDefault();
           const sel = window.getSelection();
-          const piece = box.current?.parentElement;
+          const piece = box.current?.closest("[data-a], [data-x]");
           const text = sel && !sel.isCollapsed && piece?.contains(sel.anchorNode) ? sel.toString().replace(/\s+/g, " ").trim() : "";
           setFocus(text.slice(0, 200));
         }}
@@ -65,32 +63,58 @@ export function GrowButton({ at, onGrow, title = "Grow more from this" }: { at: 
       >
         +
       </button>
-      {open && (
-        <span className="grow-menu" role="menu">
-          {focus && (
-            <span className="grow-focus">
-              About <span className="grow-circle">{focus.length > 40 ? `${focus.slice(0, 40)}…` : focus}</span>
-            </span>
-          )}
-          <span className="grow-shapes">
-            {SHAPES.map((s) => (
-              <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => grow({ shape: s.shape })}>
-                {s.icon}
-                {s.label}
-              </button>
-            ))}
-          </span>
-          <form
-            className="grow-ask"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (ask.trim()) grow({ ask: ask.trim() });
-            }}
-          >
-            <input autoFocus value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Or say what you want here…" />
-          </form>
+      {open && <GrowMenu focus={focus} onGrow={grow} />}
+    </span>
+  );
+}
+
+/**
+ * What can grow from a piece: the shapes, or what the reader says they want. With words picked in the piece, it's
+ * about those words; `lead` goes first among the choices (a card of their own, from a selection).
+ */
+export function GrowMenu({
+  focus,
+  onGrow,
+  lead,
+  onAsk,
+  autoFocus = true,
+}: {
+  focus?: string;
+  onGrow: (r: Omit<GrowRequest, "at">) => void;
+  lead?: ReactNode;
+  /** Given, what's typed is a question for the librarian in the card's conversation, not something to grow. */
+  onAsk?: (question: string) => void;
+  /** Off for picked words: taking the focus would drop the selection they're shown on. */
+  autoFocus?: boolean;
+}) {
+  const [ask, setAsk] = useState("");
+  return (
+    <span className="grow-menu" role="menu">
+      {focus && (
+        <span className="grow-focus">
+          About <span className="grow-circle">{focus.length > 40 ? `${focus.slice(0, 40)}…` : focus}</span>
         </span>
       )}
+      <span className="grow-shapes">
+        {lead}
+        {SHAPES.map((s) => (
+          <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => onGrow({ shape: s.shape })}>
+            {s.icon}
+            {s.label}
+          </button>
+        ))}
+      </span>
+      <form
+        className="grow-ask"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!ask.trim()) return;
+          if (onAsk) onAsk(ask.trim());
+          else onGrow({ ask: ask.trim() });
+        }}
+      >
+        <input autoFocus={autoFocus} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={onAsk ? "Or ask about it…" : "Or say what you want here…"} />
+      </form>
     </span>
   );
 }

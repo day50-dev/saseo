@@ -1223,7 +1223,7 @@ describe("F-LINK: words that have a card of their own", () => {
       return null;
     });
     await p.mouse.dblclick(word!.x, word!.y);
-    await p.locator(cardSel("p1")).locator(".descend").click();
+    await p.locator(cardSel("p1")).getByRole("menuitem", { name: "Add card" }).click();
     const made = await until(async () => (await state("link0001")).find((i) => i.kind === "card" && i.parentId === "p1" && (i as CardItem).selection === "line") as CardItem | undefined, 5000, "the new card");
     assert.deepEqual(made.mark, { piece: "what-0", text: "line" }, "the piece it was picked in, not the first place the word appears");
     assert.deepEqual(errorsOf(p), []);
@@ -1889,7 +1889,8 @@ describe("F-TOUCH-EXPLAIN: on a touch screen, words selected by a long press are
         s.removeAllRanges();
         s.addRange(r);
       });
-      await card.locator(".descend").first().waitFor({ timeout: 3000 });
+      // In a piece that can grow, the words open its menu, a card of their own among it.
+      await card.locator(".descend, .descend-wrap .grow-menu").first().waitFor({ timeout: 3000 });
     } finally {
       await p.context().close();
     }
@@ -2655,13 +2656,59 @@ describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
     await p.mouse.move(pt.x, pt.y);
     await p.mouse.up();
     await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });
-    await p.getByRole("button", { name: "Go to its card" }).click();
+    await p.getByRole("menuitem", { name: "Go to its card" }).click();
     await until(async () => /selected/.test((await p.locator(cardSel("t2")).getAttribute("class")) ?? ""), 3000, "went to its card");
     // Other words still offer an explanation.
     const pt2 = await select(`${cardSel("t1")} [data-a="here-0"]`, "coast");
     await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt2.x, clientY: pt2.y });
-    await p.getByRole("button", { name: /Explain/ }).waitFor();
+    await p.getByRole("menuitem", { name: "Add card" }).waitFor();
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-PICK-MENU: picked words in a piece open its + menu", () => {
+  test("grow about them, add a card, or ask about them in the card's conversation", async () => {
+    const p = await open("/c/link0002");
+    await p.locator(cardSel("t1")).waitFor();
+    const pick = (words: string) =>
+      p.evaluate(
+        ([sel, w]) => {
+          const el = document.querySelector(sel)!;
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const i = n.textContent!.indexOf(w);
+            if (i < 0) continue;
+            const r = document.createRange();
+            r.setStart(n, i);
+            r.setEnd(n, i + w.length);
+            getSelection()!.removeAllRanges();
+            getSelection()!.addRange(r);
+            const b = r.getBoundingClientRect();
+            return { x: b.right - 2, y: b.top + b.height / 2 };
+          }
+          return null;
+        },
+        [`${cardSel("t1")} [data-a="here-0"]`, words] as const,
+      );
+    let pt = (await pick("coast"))!;
+    await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });
+    const menu = p.locator(`${cardSel("t1")} .descend-wrap .grow-menu`);
+    await menu.waitFor();
+    assert.match(await menu.locator(".grow-focus").innerText(), /coast/, "about the picked words");
+    await menu.getByRole("menuitem", { name: "Add card" }).waitFor();
+    await menu.getByRole("menuitem", { name: "Say more" }).click();
+    const grown = await until(async () => ((await state("link0002")).find((i) => i.id === "t1") as CardItem).ext?.find((e) => e.at === "here-0"), 5000, "grown at the piece");
+    assert.equal(grown.shape, "aside");
+    assert.equal(grown.focus, "coast", "about the picked words");
+    // The box at the foot asks the librarian, in the card's conversation.
+    pt = (await pick("Measure"))!;
+    await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });
+    await menu.waitFor();
+    await menu.locator(".grow-ask input").fill("what does this mean?");
+    await menu.locator(".grow-ask input").press("Enter");
+    const asked = await until(async () => ((await state("link0002")).find((i) => i.id === "t1") as CardItem).chat?.find((m) => m.role === "user"), 5000, "asked in the conversation");
+    assert.equal(asked.text, "About “Measure”: what does this mean?");
     await p.context().close();
   });
 });
