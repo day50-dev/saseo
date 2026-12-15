@@ -516,7 +516,7 @@ watch beyond a paper's authors to anyone speaking on the topic, a PhD student in
 
 And the people giving them are reachable. The user: "these spaces and people are generally very
 accessible they're just live a life where nobody understands or cares what they're working on. It's like
-\"oh you publish math stuff\"". Someone who shows up having actually worked through their kind of problem
+"oh you publish math stuff"". Someone who shows up having actually worked through their kind of problem
 is welcome, not an intrusion. So the feed isn't only a listening list: it puts a reader in the room, and
 in touch, with the few people who care about the same thing they do.
 

@@ -25,7 +25,7 @@ import { bestRead, editVersion, hashText, pageVersion, READ_FORMAT, readOf, reme
 import { sectionsOf, statementOf } from "../shared/outline.ts";
 import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
-import { matchWikiLink, pageHead, Permanent, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
+import { matchWikiLink, pageHead, Permanent, unescapeHtml, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
 import { embedPassages, passagesOf, passageText, searchPassages } from "./passages.ts";
 import { readPdf } from "./pdftext.ts";
 import { runSearch } from "./providers.ts";
@@ -2287,7 +2287,7 @@ export async function judgePages(found: FoundSource[], request: string, subject:
   const judged = await Promise.all(
     found.map(async (f) => {
       const head = await pageHead(f.url).catch(() => null);
-      const page: FoundSource = { ...f, ...(head ? { url: head.url, title: head.title || f.title, site: head.site, description: head.description, ...(head.image ? { image: head.image } : {}) } : {}) };
+      const page: FoundSource = { ...f, title: unescapeHtml(f.title), snippet: unescapeHtml(f.snippet), ...(head ? { url: head.url, title: head.title || f.title, site: head.site, description: head.description, ...(head.image ? { image: head.image } : {}) } : {}) };
       try {
         const r = await chatJson<{ fits?: unknown; score?: unknown }>(
           config.llm,
