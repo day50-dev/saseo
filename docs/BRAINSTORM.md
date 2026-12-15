@@ -519,6 +519,8 @@ accessible they're just live a life where nobody understands or cares what they'
 "oh you publish math stuff"". Someone who shows up having actually worked through their kind of problem
 is welcome, not an intrusion. So the feed isn't only a listening list: it puts a reader in the room, and
 in touch, with the few people who care about the same thing they do.
+The user: "it's like your aren't Ramanujan but you probably do have his level of access by default".
+Ramanujan wrote to Hardy cold and was answered. Anyone can still do that, and almost nobody knows it.
 
 - Where talks are listed, for free: researchseminars.org (seminars across fields, many online, with
   calendar feeds), department seminar pages and their calendars, conference programs, and authors' own
