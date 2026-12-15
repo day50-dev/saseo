@@ -4,6 +4,7 @@
 // It goes in the page's <noscript>, so the app, once running, never shows it.
 import { cardMarkdown } from "../shared/cardText.ts";
 import type { Item } from "../shared/canvas.ts";
+import { type SpellNode, spellingJoins } from "../shared/spelling.ts";
 import { findOnCanvas, kindOf, ownWords, titleOf } from "./find.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -83,10 +84,13 @@ function thingMarkdown(i: Item): string {
     const o = i.outline;
     const label = (l: { name: string; words: string }) => `- **${l.name}**: ${l.words}`;
     const c = i.chunked;
+    const sp = i.spelled;
+    const where = (n: SpellNode) => (n.at?.page ? ` (p. ${n.at.page})` : n.at?.t !== undefined ? ` (${Math.floor(n.at.t / 60)}:${String(Math.floor(n.at.t % 60)).padStart(2, "0")})` : "");
     return [
       `# ${i.title}`,
       "",
       ...(o ? [...(o.why.length ? ["## Why", ...o.why.map(label), ""] : []), "## What", label(o.what), "", "## Steps", ...o.steps.map(label), ...(o.lands ? ["", "## Where it lands", label(o.lands)] : [])] : []),
+      ...(sp ? [...(sp.purpose ? [`*${sp.purpose}*`, ""] : []), ...(sp.glance ? [sp.glance, ""] : []), "## What's in it", ...sp.nodes.map((n) => `- **${n.name}**: ${n.says}${where(n)}`), "", ...(sp.letters.length ? ["## How they connect", ...spellingJoins(sp).map((j) => `- ${j}`)] : [])] : []),
       ...(c ? [`## ${c.what.name}`, c.what.words, "", ...c.chunks.map((k) => label({ name: k.title, words: k.gist }))] : []),
     ].join("\n");
   }
@@ -101,11 +105,12 @@ export async function plainCanvas(name: string, items: Item[], base: string, car
   if (card) {
     const i = shown.find((x) => x.id === card);
     if (!i) return null;
-    const from = "parentId" in i && i.parentId && shown.some((x) => x.id === i.parentId) ? [i.parentId] : [];
+    const up = i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : "parentId" in i ? i.parentId : undefined;
+    const from = up && shown.some((x) => x.id === up) ? [up] : [];
     const rel = i.kind === "card" && i.relates ? i.relates.filter((r) => shown.some((x) => x.id === r)) : [];
     const leads = shown.filter((x) => x.id !== i.id && (("parentId" in x && x.parentId === i.id) || (x.kind === "card" && x.relates?.includes(i.id)) || (x.kind === "outline" && x.sourceId === i.id)));
     const around = [
-      ...(from.length && !rel.length ? [`<p>Explains part of: ${from.map(link).join(", ")}</p>`] : []),
+      ...(from.length && !rel.length ? [`<p>${i.kind === "outline" ? "A map of" : "Explains part of"}: ${from.map(link).join(", ")}</p>`] : []),
       ...(rel.length ? [`<p>How these relate: ${rel.map(link).join(" and ")}</p>`] : []),
       ...(leads.length ? [`<h2>Leads to</h2><ul>${leads.map((x) => `<li>${link(x.id)}</li>`).join("")}</ul>`] : []),
     ];

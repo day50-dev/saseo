@@ -853,8 +853,8 @@ function shiftPath(d: string, dx: number, dy: number): string {
   return out.join(" ");
 }
 
-/** A map in words, for the model: its boxes, then how they're joined, letter by letter. */
-export function spellingText(sp: Spelling): string {
+/** How a map's boxes are joined, letter by letter, in words. */
+export function spellingJoins(sp: Spelling): string[] {
   const nm = new Map(sp.nodes.map((n) => [n.id, n.name]));
   const of = (id: string) => `“${nm.get(id) ?? id}”`;
   const all = (ids: string[]) => ids.map(of).join(", ");
@@ -874,5 +874,10 @@ export function spellingText(sp: Spelling): string {
       case "hole": return l.says;
     }
   });
-  return [sp.glance, ...sp.nodes.map((n) => `- ${n.name}: ${n.says}`), ...joined.map((j) => `  ${j}`)].filter(Boolean).join("\n");
+  return joined.filter((j): j is string => Boolean(j));
+}
+
+/** A map in words, for the model: its boxes, then how they're joined, letter by letter. */
+export function spellingText(sp: Spelling): string {
+  return [sp.glance, ...sp.nodes.map((n) => `- ${n.name}: ${n.says}`), ...spellingJoins(sp).map((j) => `  ${j}`)].filter(Boolean).join("\n");
 }
