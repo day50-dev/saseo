@@ -169,6 +169,9 @@ user settles something new of this weight, add it here, in their terms, with the
     vicuñas, coined by Müller in 1776" leaves nothing to go on. Plants? Religion? Textile pattern? (2026-12-15)
     So grouping by kind isn't in violation of 14c: "it's basic categorization and grouping. The admonition was about
     it just being more weeds, this time in an onion shape." (2026-12-15)
+    The kind is what a thing is in itself, not how it relates to what's being studied: grouping a canvas's cards as
+    "the claim", "where it came from", "neighboring papers" was wrong. For math, more like "functions", "theorems",
+    "topics": the cookbook's ingredients, tools and actions. (2026-12-15)
 
 ## Scale
 
