@@ -172,6 +172,10 @@ user settles something new of this weight, add it here, in their terms, with the
     The kind is what a thing is in itself, not how it relates to what's being studied: grouping a canvas's cards as
     "the claim", "where it came from", "neighboring papers" was wrong. For math, more like "functions", "theorems",
     "topics": the cookbook's ingredients, tools and actions. (2026-12-15)
+    And by what it's about, never by what kind of card holds it: "saying something is a playground ... that's just
+    telling us what kind of card we were using, it's not useful. It would be like taking our cookbook and
+    categorizing it into paper, ink, diagrams as opposed to ... ingredients, techniques, stuff that's actually
+    relevant to the act of cooking." (2026-12-15)
 
 ## Scale
 

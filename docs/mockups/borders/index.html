@@ -23,22 +23,20 @@
 <div id="stage"><canvas id="land"></canvas><svg id="names"></svg></div>
 <script>
 // The canvas's own cards, by title, sorted by what kind of thing each one is in itself (a theorem, an equation, a
-// function), not by how it relates to the conjecture: the cookbook's ingredients, tools and actions, here.
+// function), not by how it relates to the conjecture, and never by the kind of card that holds it: the cookbook's ingredients, tools and actions, here.
 const COUNTRIES = [
   { name: "Equations", cards: ["Schrödinger equation", "Linear Schrödinger equation", "Perturbed linear Schrödinger equation"] },
-  { name: "Conjectures", cards: ["Mizohata–Takeuchi conjecture"] },
-  { name: "Problems", cards: ["Cauchy problem", "initial value problem for PDEs"] },
+  { name: "Conjectures", cards: ["Mizohata–Takeuchi conjecture", "A Counterexample to the Mizohata-Takeuchi Conjecture", "Papers: PDFs about the Mizohata–Takeuchi conjecture"] },
+  { name: "Problems", cards: ["Cauchy problem", "initial value problem for PDEs", "Perturbed linear Schrödinger IVP examples", "Notebook: Heat equation initial value problem"] },
   { name: "Properties", cards: ["Well-posedness", "Well-posedness of partial differential equations", "Sufficient condition"] },
-  { name: "Functions", cards: ["Wave function", "Potential term", "Free Schrödinger evolution"] },
+  { name: "Functions", cards: ["Wave function", "Potential term", "Free Schrödinger evolution", "Notebook: Exploring wave functions and their Wigner functions"] },
   { name: "Spaces and sizes", cards: ["L^2 space of square-integrable functions", "Weighted L2 norm"] },
   { name: "Shapes", cards: ["smooth hypersurface", "Smooth hypersurface in Euclidean space"] },
-  { name: "Papers", cards: ["A Counterexample to the Mizohata-Takeuchi Conjecture", "Papers: PDFs about the Mizohata–Takeuchi conjecture", "arXiv 1809.02449: Multilinear Duality and Factorisation for Brascamp-Lieb-type Inequalities", "arXiv 1809.02449 (its reading)", "arXiv 2501.10133v1: A priori estimates of Mizohata-Takeuchi type for the Navier-Lamé operator", "arXiv 2501.10133v1 (its reading)"] },
-  { name: "Examples", cards: ["Perturbed linear Schrödinger IVP examples"] },
-  { name: "To try", cards: ["Mizohata–Takeuchi weighted extension toy", "The extension estimate: the wave, the tube, and the constant", "Notebook: Exploring wave functions and their Wigner functions", "Notebook: Heat equation initial value problem"] },
+  { name: "Inequalities", cards: ["Mizohata–Takeuchi weighted extension toy", "The extension estimate: the wave, the tube, and the constant", "arXiv 1809.02449: Multilinear Duality and Factorisation for Brascamp-Lieb-type Inequalities", "arXiv 1809.02449 (its reading)", "arXiv 2501.10133v1: A priori estimates of Mizohata-Takeuchi type for the Navier-Lamé operator", "arXiv 2501.10133v1 (its reading)"] },
 ];
 const COLORS = ["#6f8fd6", "#c98a5a", "#b98bc9", "#6fb38f", "#d0b25b", "#7fb1b8", "#d07a8a", "#8fa86a", "#a58fd0", "#cf9f6f"];
 // Where each country's capital sits in world units (0..1000 × 0..700): placed so neighbors share borders.
-const SEATS = [[170, 160], [420, 130], [680, 150], [890, 230], [160, 400], [420, 360], [660, 400], [880, 520], [270, 610], [560, 600]];
+const SEATS = [[190, 170], [450, 150], [720, 170], [190, 430], [450, 400], [720, 420], [330, 620], [610, 640]];
 const GAP = 52;
 
 // Cities: each country's cards packed round its seat (a hexagonal lattice, nearest first).

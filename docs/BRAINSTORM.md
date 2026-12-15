@@ -685,6 +685,8 @@ this time for the cards."
 
 - **What each thing is in itself** (AXIOMS 13c): for math, more like functions, theorems, topics. Not its relation to
   the subject: a first try grouped by "the claim", "where it came from", "neighboring papers", and that was wrong.
+- **By what it's about, never by the kind of card.** A playground, a notebook, a PDF or a paper list goes where its
+  subject goes: "paper, ink, diagrams" is the wrong cut for a cookbook.
 - **Coarse, on purpose.** "We make an effort to give category terms but we don't try to necessarily pinpoint things."
   One categorization, once; not a taxonomy (the guanaco).
 - **A partition, never nested** (AXIOMS 14c): side by side like countries; zooming in, a country's name gives way to
