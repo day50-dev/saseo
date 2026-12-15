@@ -167,6 +167,8 @@ user settles something new of this weight, add it here, in their terms, with the
     know if it was a food, a place, some guy, a traditional dance." Usually that comes from context clues: "a
     domesticated guanaco is so and so big and eats such and such" is fine, but "guanacos are a close cousin of
     vicuñas, coined by Müller in 1776" leaves nothing to go on. Plants? Religion? Textile pattern? (2026-12-15)
+    So grouping by kind isn't in violation of 14c: "it's basic categorization and grouping. The admonition was about
+    it just being more weeds, this time in an onion shape." (2026-12-15)
 
 ## Scale
 
