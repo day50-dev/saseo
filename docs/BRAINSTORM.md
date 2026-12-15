@@ -492,6 +492,29 @@ at the part that matters, "34:10 to 41:00 builds the wave packet you got stuck o
 what makes a two-hour lecture worth starting. It would run in the background when things are quiet, like
 the cross-checks (AXIOMS 27).
 
+### Talks coming up, not only recordings
+
+The user: "If somebody is really looking into a paper maybe one of the lead authors has a seminar coming
+up that's on zoom somewhere let's say at UCLA or who knows University of Chicago And so the person can be
+like oh great I can just listen to that person talk maybe it'll give me some insights and into what's
+going on".
+
+So the feed also looks ahead: the people behind what they're reading (a paper's authors first, then the
+authors it leans on), and where those people are speaking soon, especially online and open to anyone.
+Hearing the author explain their own work, and maybe asking them a question, is something no recording
+gives.
+
+- Where talks are listed, for free: researchseminars.org (seminars across fields, many online, with
+  calendar feeds), department seminar pages and their calendars, conference programs, and authors' own
+  pages, which often list upcoming talks.
+- Checked like everything else: the talk is really by that person (names collide), and its title or
+  abstract bears on what the reader is working on, said in a line ("a talk on the method of the paper
+  you're reading, by its second author, Thursday 3pm your time, Zoom link on the page").
+- Times are shown in the reader's own time zone. A talk is only worth knowing about before it happens,
+  so these come early and drop off once it's over, pointing at the recording afterward if one goes up.
+- A calendar feed (iCal) beside the RSS one would put the talk in whatever calendar they use, the same
+  no-lock-in way.
+
 ### Subscribing
 
 - A private RSS feed per person, which drops into whatever podcast app or reader they already use: no
@@ -506,6 +529,8 @@ the cross-checks (AXIOMS 27).
 - Scope: one feed across everything they're working on, or one per canvas or goal.
 - Grain: whole episodes, or always a stretch with a reason.
 - Audio: transcribe podcasts on vastie to check them, or start with YouTube, whose captions come free.
+- Upcoming talks: only the paper's own authors, or also people the reader keeps running into across
+  their canvases; and whether in-person talks nearby count, which needs to know where they are.
 - What it learns from: whether something they listened to, skipped or put on the canvas changes what
   comes next.
 
