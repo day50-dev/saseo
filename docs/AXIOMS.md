@@ -148,6 +148,16 @@ user settles something new of this weight, add it here, in their terms, with the
     the proof or specialized cases but may need to understand the general shape of the thing." Close to it, work
     through it; far from it, its shape, and what near them is like it. Not everyone has to arrive. (2026-12-13)
 
+13c. **Restructure, not summarize: and to go up, go outside the source.** Not summarizing is the 2013 document's
+    dictum, kept "to keep ourselves honest and make sure we aren't making things up." There is a tendency to cliff-note
+    a source, and a model would do it naturally: the wrong direction. "You want the advanced details and not JUST the
+    overview but oftentimes the overview is also needed." But "if the user is like I don't know what this is, we have
+    to go beyond source." The soap opera magazine at the checkout: "Carla won't go back" is written for people who
+    watch the show. It won't say what show it is or who Carla is; it goes in ("she doesn't trust Bob, not after the
+    car incident"), and an outsider reasonably asks what this is. So the going-up problem goes outside the content,
+    to other sources through some kind of harvesting, "but it can't just stay in that checkout magazine."
+    (2026-12-15)
+
 ## Scale
 
 14. **Views at different scales show different features, like cartography.** A zoomed-out map isn't the same
