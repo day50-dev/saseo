@@ -26,6 +26,7 @@ before(async () => {
             { n: 2, url: "http://127.0.0.1:9/nothing-listens", title: "Unreachable", snippet: "", searcher: "keenable" },
           ],
         }),
+        explained("wiki", "Mizohata–Takeuchi conjecture", 2000, 0, { h: 400, origin: { kind: "page", title: "Mizohata–Takeuchi conjecture", url: "https://en.wikipedia.org/wiki/Mizohata%E2%80%93Takeuchi_conjecture" }, pageText: "Takeuchi studied the Cauchy problem for a perturbed Schrodinger equation, PAGEMARKER." }),
         objectCard("g1", { type: "graph", title: "K4", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 3000, { h: 300 }),
         explained("g1kid", "Complete graphs", 900, 3000, { parentId: "g1", h: 300 }),
         objectCard("g2", { type: "graph", title: "Petersen", nodes: [{ id: "a", label: "A" }], edges: [] }, 0, 4000, { h: 300 }),
@@ -161,6 +162,24 @@ describe("F-EDIT: the card changed from its conversation", () => {
     assert.match(llm.askedFor(/asked for a change to a card/)[0].user, /why-0: /, "the pieces go with their keys");
     assert.deepEqual(c.versions!.at(-1)!.sem, before);
     assert.match(c.chat!.at(-1)!.text, /fixed it/);
+  });
+
+  test("F-OUTSIDE: not knowing what it is opens a card beside it, written from outside its page; the card stays", async () => {
+    llm.on(/conversation box on a card/, { kind: "outside", request: "what the conjecture is" });
+    const before = (await card("wiki")).sem!;
+    await chat("wiki", "The why it exists is just history. I still have no idea what this is");
+    const c = await settled("wiki");
+    assert.deepEqual(c.sem, before, "the card it was asked from is as it was");
+    assert.match(c.chat!.at(-1)!.text, /from sources outside this page/);
+    const kid = await until(async () => (await items()).find((i) => i.outside && i.parentId === "wiki") ?? null, 15000, "the card from outside");
+    assert.equal(kid.subject, "Mizohata–Takeuchi conjecture");
+    assert.equal(c.chat!.at(-1)!.objectId, kid.id);
+    assert.ok(kid.x > c.x + c.w, "beside it, not on it");
+    await until(async () => { const k = await card(kid.id); return k.stage === "done" || k.stage === "failed" || k.stage === "asking" ? k : null; }, 15000, "the card written");
+    const after = llm.asked.filter((a) => a.user.includes("I still have no idea what this is") || a.user.includes("Mizohata"));
+    assert.ok(after.some((a) => /I still have no idea what this is/.test(a.user)), "their words go with it");
+    const leak = llm.asked.filter((a) => a.user.includes("PAGEMARKER") && !/conversation box on a card/.test(a.system));
+    assert.deepEqual(leak.map((a) => a.system.slice(0, 80)), [], "not the page it was asked from");
   });
 
   test("when the card was right, nothing changes and no version is kept", async () => {

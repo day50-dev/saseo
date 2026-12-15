@@ -1042,7 +1042,7 @@ export async function extendPiece(store: CanvasStore, cardId: string, extId: str
         await store.edit(cardId, (now) => ((now?.kind === "card" || now?.kind === "outline") && now.ext ? { ext: now.ext.filter((e) => e.id !== extId) } : null));
         return;
       }
-      if (kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw") return void (await open(kind, request, ext.focus || piece));
+      if (kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "outside") return void (await open(kind, request, ext.focus || piece));
     }
     // A map's box rests on the paper: where it was drawn from, and the passages that bear on it, given from the start.
     let root = ext.at;
@@ -1355,7 +1355,8 @@ export function explainSelection(store: CanvasStore, cardId: string) {
     const card = (await store.findItem(cardId)) as CardItem;
     const selection = card.selection ?? "";
     const { path, topic } = await ancestry(store, card);
-    const context = await trail(store, card);
+    // From outside (AXIOMS 13c): not the page it was asked from, only that it was asked there and how.
+    const context = card.outside ? outsideNote(card) : await trail(store, card);
 
     // First work out what the words mean where they were selected: the literal words of a plain
     // gloss ("invisible push") find nothing, while the page topic pulls the search back toward the
@@ -1392,7 +1393,7 @@ async function finishSelection(store: CanvasStore, cardId: string) {
   const card = (await store.findItem(cardId)) as CardItem;
   const selection = card.selection ?? "";
   const { path, topic } = await ancestry(store, card);
-  const context = [await momentNote(store, card), await trail(store, card)].filter(Boolean).join("\n\n");
+  const context = card.outside ? outsideNote(card) : [await momentNote(store, card), await trail(store, card)].filter(Boolean).join("\n\n");
   const quoted = card.context ? `“${selection}” in: ${card.context}` : selection;
   const register = card.register;
   await store.update(cardId, { stage: "searching" });
@@ -1407,7 +1408,7 @@ async function finishSelection(store: CanvasStore, cardId: string) {
   const survey = answering ? (card.survey ?? (await surveyOf(selection, context))) : false;
   if (answering && card.survey === undefined) await store.update(cardId, { survey, ...(survey ? { subject: selection } : {}) });
   const [linked, found] = await Promise.all([
-    linkedArticle(store, card).catch(() => null),
+    card.outside ? null : linkedArticle(store, card).catch(() => null),
     searchFor(cardId, survey ? selection : (card.searchQuery ?? `${selection} explained introduction`)),
   ]);
   // Words that are a link in the Wikipedia article they were picked from lead to that article first.
@@ -1581,7 +1582,7 @@ async function askFirst(store: CanvasStore, cardId: string): Promise<boolean> {
     `What the reader selected or asked: ${card.transcription ?? card.selection ?? ""}`,
     card.topic ? `The page is about: ${card.topic}` : "",
     path.length ? `They got here by asking about: ${path.join(" → ")}` : "",
-    (card.pageText ?? root?.pageText) ? `The page begins:\n${(card.pageText ?? root?.pageText ?? "").slice(0, 1500)}` : "",
+    card.outside ? outsideNote(card) : (card.pageText ?? root?.pageText) ? `The page begins:\n${(card.pageText ?? root?.pageText ?? "").slice(0, 1500)}` : "",
     (await readerNotes(store, card)) || "They haven't told you anything about themselves or their goal yet.",
   ].filter(Boolean);
   try {
@@ -1884,7 +1885,7 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | ObjectKind;
+export type Intent = "answer" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "A question to be answered in words.",
@@ -1892,6 +1893,7 @@ const INTENT_CRITERIA: Record<Intent, string> = {
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
   redraw: "A request to change a diagram already drawn on the canvas: add something to it, take something out, relabel or correct it. It may name the diagram by number (diagram 2) or as the diagram.",
   edit: "A request to change the card itself: correct, reword, simplify, remove or replace something in its explanation or one of its numbered sources (a mistake, a confusing step, a dead or wrong link).",
+  outside: "The reader doesn't know what the card's subject is at all, or the card reads as written for insiders: they need it from outside, for someone meeting it for the first time, not reworded from the same page.",
   concepts: "A request to open cards on several of the concepts, ideas, methods or terms in what the card is about, or on each item of a list, each explained on its own card. Not a message that says not to open anything, or asks for a plan or a list first.",
   videos: "A request for videos, lectures or talks to watch.",
   links: "A request for pages others have made, to read or to use: articles, notes, textbook chapters, or interactive examples, demos and visualizations someone has built.",
@@ -1911,7 +1913,7 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "note" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for pages others have made: to read (articles, notes, chapters) or to use (interactive examples,
   demos, visualizations people have built).
@@ -1941,6 +1943,9 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "edit" | "redraw" | 
   up a few cards on the concepts in this paper", "explain the main ideas separately"), or a card for each item of a list
   ("a card for each of these museums", "look them all up"). "request" is what to pick them by ("the key concepts", "every
   item in the list").
+- "outside": they don't know what this is at all, or it reads as written for insiders ("I still have no idea what this
+  is", "this is all jargon", "what even is this", "the why is just history, I don't know what it is"). Rewording the same
+  page won't do: they need it from outside it. "request" restates what they want to understand.
 - "edit": they want the card itself changed: something in it is wrong, unclear or unwanted (a step, a claim, a term, the
   name), or one of its numbered sources doesn't work or is no good (a 404, a dead or wrong page, off topic). "request"
   restates the change they want.
@@ -2664,6 +2669,7 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   const { kind, request } = decided ?? (await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6)));
   if (kind === "answer") return chatAbout(store, cardId);
   if (kind === "concepts") return openConcepts(store, card, request);
+  if (kind === "outside") return openOutside(store, card, request, last.text);
   if (kind === "edit") return editCard(store, card, request, last.text);
   if (kind === "redraw") return redrawDiagram(store, card, request, last.text);
   if (kind === "shapemap") return mapRequest(store, card, request);
@@ -2702,7 +2708,7 @@ async function mapChat(store: CanvasStore, mapId: string, decided?: { kind: Inte
     await store.update(mapId, { chatPending: false });
     return;
   }
-  if (kind === "answer" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || !reading) return chatAbout(store, mapId);
+  if (kind === "answer" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || kind === "outside" || !reading) return chatAbout(store, mapId);
   const object = await addObject(store, reading, kind, request);
   await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id } });
   await store.update(mapId, { chatPending: false });
@@ -2725,6 +2731,27 @@ Return JSON only: {"concepts": [{"name": "the concept, named as the field names 
   "quote": "the sentence from the text where it appears, copied exactly"}]}`;
 
 /** Opens a card on each of a few concepts in what a card is about (for a PDF, found in its passages), hung from it. */
+/**
+ * The reader doesn't know what a card is about at all (AXIOMS 13c: the soap opera magazine). Rewording it from the same
+ * page keeps them inside it, so a new card opens beside it, written from sources found outside that page, for someone
+ * meeting the subject for the first time. The card it was asked from stays as it is (the canvas is a record).
+ */
+async function openOutside(store: CanvasStore, card: CardItem, request: string, said: string) {
+  const subject = card.subject ?? card.selection ?? request;
+  const from = card.origin && "title" in card.origin ? card.origin.title : subject;
+  const at = await placeBeside(store, card);
+  const child: CardItem = { kind: "card", id: newId(), parentId: card.id, selection: subject, subject, outside: { asked: said, from }, x: at.x, y: at.y, w: CARD_WIDTH, stage: "reading" };
+  await store.add(child);
+  await store.record({ type: "chat", id: card.id, message: { role: "assistant", text: `Opened a card on what ${subject} is, from sources outside this page.`, at: new Date().toISOString(), objectId: child.id } });
+  await store.update(card.id, { chatPending: false });
+  void explainSelection(store, child.id).catch(() => {});
+}
+
+/** What a card explained from outside knows of how it was asked for: where the reader was, and their words. Not that page. */
+function outsideNote(card: CardItem): string {
+  return card.outside ? `The reader was reading "${card.outside.from}" and said: "${card.outside.asked}"` : "";
+}
+
 async function openConcepts(store: CanvasStore, card: CardItem, request: string) {
   const say = (text: string) => store.record({ type: "chat", id: card.id, message: { role: "assistant", text, at: new Date().toISOString() } });
   const made: CardItem[] = [];
@@ -2931,7 +2958,7 @@ const NO_ASKING = { clarify: { question: "", options: [], answer: "" } };
 async function openShape(store: CanvasStore, answerId: string, input: string, shape: Exclude<StartShape, "one">, parts: string[], make: string, kind?: Intent): Promise<boolean> {
   const answer = (await store.findItem(answerId)) as CardItem;
   if (shape === "explain_and_make") {
-    if (!kind || ["answer", "concepts", "edit", "redraw", "note"].includes(kind)) return false;
+    if (!kind || ["answer", "concepts", "edit", "redraw", "note", "outside"].includes(kind)) return false;
     await store.update(answerId, { selection: parts[0], subject: parts[0] });
     await explainSelection(store, answerId).catch(() => {});
     const now = await store.findItem(answerId);
@@ -2987,7 +3014,7 @@ export async function startStatement(store: CanvasStore, answerId: string, input
     if (now?.kind === "card" && !now.hidden) await mapRequest(store, now, decided!.request || input);
     return;
   }
-  if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note") {
+  if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note" && kind !== "outside") {
     const request = decided!.request || input;
     await store.update(answerId, { objectKind: kind, request, subject: request, ...(kind === "set" || kind === "gallery" ? { w: SOURCE_WIDTH } : {}) });
     return makeObject(store, answerId);
