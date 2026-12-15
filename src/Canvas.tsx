@@ -3268,8 +3268,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           </div>
         </div>
         )}
-        {/* Moving around: the zoom. */}
+        {/* Moving around: finding things, and the zoom. */}
         <div className="tb-group" role="group" aria-label="View">
+          <button type="button" className={finding ? "on find-open" : "secondary find-open"} title="Find on this canvas (/)" aria-label="Find on this canvas" aria-pressed={finding} onClick={() => setFinding(!finding)}>
+            <i className="bi bi-search" aria-hidden />
+          </button>
           <ZoomDrop
             scale={view.scale}
             onZoom={(scale) => {
@@ -3554,6 +3557,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             setView={setView}
             changed={items}
             onClose={() => setFinding(false)}
+            search={(q, scopes, signal) => api.find(q, scopes, signal)}
+            onGo={(hit) => {
+              // A PDF opens at the page the words were on.
+              if (hit.page) turnTo(hit.id, hit.page);
+              setPast(null);
+              follow(hit.id);
+            }}
           />
         )}
         {tapAsk && !inkOn && (

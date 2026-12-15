@@ -23,6 +23,8 @@ import { sendMail } from "./mail.ts";
 import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
+import { findOnCanvas } from "./find.ts";
+import type { FindScope } from "../shared/canvas.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
 import { pdfReferences, readPdf } from "./pdftext.ts";
@@ -708,6 +710,15 @@ app.post("/api/speech/say", async (c) => {
 // One turn of a call: what they said, what they're pointing at; the librarian answers and may act.
 // What a video on the canvas says, as far as it's known: on a call, the page drops the video's own
 // voice from what the microphone hears, as it does the librarian's.
+// Find (/): everything on the canvas by kind, narrowed to what has the words, in titles, cards' own words, or
+// their sources (PDFs, videos, linked pages), as asked.
+app.get("/api/canvases/:cid/find", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const scopes = (c.req.query("in") ?? "titles,cards,media").split(",").filter((s): s is FindScope => s === "titles" || s === "cards" || s === "media");
+  return c.json({ groups: await findOnCanvas((await store.getState()).items, c.req.query("q") ?? "", scopes) });
+});
+
 app.get("/api/canvases/:cid/videos/:id/transcript", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);

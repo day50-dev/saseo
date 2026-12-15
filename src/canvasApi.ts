@@ -1,7 +1,7 @@
 import type { CellOutput } from "./python.ts";
 import { unreachable } from "./api.ts";
 export type { NoteHistory } from "../shared/canvas.ts";
-import type { Item, Move, Change, Role, ShareLink, NoteHistory, NoteItem, InkItem, OutlineItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
+import type { Item, Move, Change, Role, ShareLink, NoteHistory, NoteItem, InkItem, OutlineItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, Extension, FindGroup, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (res.status === 401) location.reload();
@@ -165,6 +165,8 @@ export function canvasApi(cid: string) {
     extend: (cardId: string, body: { at: string; shape?: string; ask?: string; focus?: string }) =>
       post(`${base}/cards/${cardId}/extend`, body).then((r) => json<{ ext: Extension }>(r)),
     /** Takes a cross-check's fix (added beside its piece) or sets it aside. */
+    find: (q: string, scopes: string[], signal?: AbortSignal) =>
+      fetch(`${base}/find?q=${encodeURIComponent(q)}&in=${scopes.join(",")}`, { signal }).then((r) => json<{ groups: FindGroup[] }>(r)),
     check: (cardId: string, checkId: string, action: "add" | "dismiss") => post(`${base}/cards/${cardId}/checks/${checkId}`, { action }).then((r) => json<{ ok: true }>(r)),
     unextend: (cardId: string, extId: string) => post(`${base}/cards/${cardId}/extend/${extId}/remove`, {}).then((r) => json<{ removed: string[]; taken: Extension[] }>(r)),
     /** Brings back what an object card held before it was redone (swapping, so it can go again). */

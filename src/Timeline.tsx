@@ -69,9 +69,8 @@ export function TimelinePanel(props: {
     <aside className={`timeline-panel${props.belowTree ? " below-tree" : ""}`} aria-label="Timeline">
       <header>
         <strong>Timeline</strong>
-        <span className="muted small">click a step to see the canvas as it was then</span>
-        <button type="button" className="link" onClick={props.onClose}>
-          Close
+        <button type="button" className="panel-close" onClick={props.onClose} title="Close (Esc)" aria-label="Close">
+          <i className="bi bi-x-lg" aria-hidden />
         </button>
       </header>
       {!steps ? (

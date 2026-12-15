@@ -2753,6 +2753,27 @@ describe("F-ZOOM-DROP: the zoom's percent drops down a slider", () => {
   });
 });
 
+describe("F-FIND-PANEL: / lists what's on the canvas by kind", () => {
+  test("opened by the magnifying glass; narrowed as typed, where ticked; a click goes to it", async () => {
+    const p = await open("/c/link0002");
+    await p.locator(cardSel("t1")).waitFor();
+    await p.getByRole("button", { name: "Find on this canvas" }).click();
+    const panel = p.locator(".find-panel");
+    const cards = panel.getByRole("region", { name: "Cards" });
+    await until(async () => (await cards.locator(".find-hit").count()) === 2, 5000, "everything, by kind");
+    await panel.locator(".find-bar input").fill("wave height");
+    await until(async () => (await cards.locator(".find-hit").count()) === 2, 5000, "both say it");
+    await panel.getByRole("checkbox", { name: "Cards" }).uncheck();
+    await until(async () => (await cards.locator(".find-hit").count()) === 1, 5000, "only by its title");
+    if (process.env.SHOT) await panel.screenshot({ path: process.env.SHOT });
+    await cards.locator(".find-hit").first().click();
+    await until(async () => /selected/.test((await p.locator(cardSel("t2")).getAttribute("class")) ?? ""), 3000, "went to it");
+    assert.equal(await panel.count(), 1, "still open, for the next");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-FIND: / finds words on the canvas", () => {
   test("marks every place as it's typed, and Enter goes to each one zoomed in to read", async () => {
     const p = await open("/c/link0002");

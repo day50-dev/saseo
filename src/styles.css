@@ -1736,7 +1736,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   display: flex; flex-direction: column; padding: 10px 0 0;
 }
 .timeline-panel header { display: flex; align-items: baseline; gap: 8px; padding: 0 12px 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
-.timeline-panel header .link { margin-left: auto; }
+.timeline-panel header { align-items: center; }
+.timeline-panel header .panel-close { margin-left: auto; }
 .tl-empty { padding: 0 12px; }
 .tl-list { list-style: none; margin: 0; padding: 4px 0 16px; overflow-y: auto; flex: 1; outline: none; }
 .tl-day { position: sticky; top: 0; z-index: 1; background: var(--card); padding: 8px 12px 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -1848,12 +1849,26 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .chat-edit-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
 /* ---- Find on the canvas (/) ---- */
-.find-bar {
-  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40;
-  display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 10px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+.find-panel {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40; width: min(560px, calc(100% - 32px));
+  display: flex; flex-direction: column; max-height: calc(100% - 40px);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
 }
-.find-bar input { width: min(280px, 50vw); border: none; background: transparent; color: var(--text); font: inherit; outline: none; }
+.find-bar { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--line); }
+.find-glass { font-size: 14px; margin-right: 4px; }
+.find-scopes { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px; font-size: 13px; border-bottom: 1px solid var(--line); }
+.find-scopes label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.find-groups { overflow-y: auto; max-height: 40vh; padding: 4px 0 8px; }
+.find-none { margin: 10px 12px; }
+.find-group h3 { margin: 10px 12px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+.find-group h3 .muted { font-weight: 400; margin-left: 4px; }
+.find-group ul { list-style: none; margin: 0; padding: 0; }
+.find-hit { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 5px 12px; border: none; border-radius: 0; background: none; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.find-hit:hover, .find-hit:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.find-hit-title { font-weight: 600; }
+.find-hit-snippet { line-height: 1.4; }
+.find-hit mark { background: color-mix(in srgb, #e0b000 45%, transparent); color: inherit; border-radius: 2px; }
+.find-bar input { flex: 1; min-width: 0; width: auto; border: none; background: transparent; color: var(--text); font: inherit; outline: none; }
 .find-count { min-width: 64px; text-align: right; margin-right: 4px; white-space: nowrap; }
 ::highlight(find) { background-color: color-mix(in srgb, #e0b000 35%, transparent); }
 ::highlight(find-now) { background-color: #f0a000; color: #000; }
@@ -2392,8 +2407,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* The timeline as a tree, over the whole window below the toolbar: one row per thing made, each under what it came from. */
 .tree-tl { position: fixed; left: 0; right: 0; top: var(--stage-top, 52px); height: var(--tree-h, 33.3vh); z-index: 1000000; border-bottom: 2px solid var(--line); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); background: var(--bg); display: flex; flex-direction: column; }
 .tree-tl-tools { position: absolute; top: 6px; right: 10px; z-index: 3; display: flex; gap: 4px; }
-.tree-tl-tools button { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); cursor: pointer; }
-.tree-tl-tools button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.tree-tl-tools button, .panel-close { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); cursor: pointer; }
+.panel-close:hover, .tree-tl-tools button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .tree-tl-tools button:disabled { opacity: 0.4; cursor: default; }
 /* Its bottom edge, dragged up or down. */
 .tree-tl-grip { position: absolute; left: 0; right: 0; bottom: -5px; height: 10px; cursor: ns-resize; z-index: 4; touch-action: none; }

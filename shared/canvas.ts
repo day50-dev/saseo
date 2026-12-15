@@ -1645,3 +1645,23 @@ export function mapBox(item: Item | undefined, node: string | undefined): { name
 export const DOC_WIDTH = 620;
 export const PAGE_WIDTH = 480;
 
+/** Find on a canvas (/): where to look, and what was found, by kind of thing. */
+export type FindScope = "titles" | "cards" | "media";
+export interface FindHit {
+  id: string;
+  title: string;
+  /** Where the words were found: the title, the thing's own words, or its source. */
+  in?: FindScope;
+  /** The words around the first place found. */
+  snippet?: string;
+  /** How many places. */
+  count?: number;
+  /** In a PDF: the page of the first place. In a video: its second. */
+  page?: number;
+  t?: number;
+}
+export interface FindGroup {
+  kind: string;
+  label: string;
+  hits: FindHit[];
+}

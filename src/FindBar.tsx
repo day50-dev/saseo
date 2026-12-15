@@ -1,8 +1,45 @@
-// Find on the canvas, opened with /. Every place the words appear is marked as they're typed; Enter (or
+// Find on the canvas, opened with /. Below the words, everything on the canvas by its kind (playgrounds, maps, PDFs…),
+// narrowed as they're typed to what has them, in titles, cards, or PDFs and videos, as ticked. Every place the
+// words appear on the canvas is marked too; Enter (or
 // the arrows) goes to the next one, zoomed in to read, and Shift+Enter to the one before. Places in a
 // closed section count too: going to one opens it.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import type { FindGroup, FindHit, FindScope } from "../shared/canvas.ts";
 import { findAll } from "./marks";
+import { withMath } from "./MathText.tsx";
+
+/** Where to look, as the reader names it. */
+const SCOPES: [FindScope, string][] = [
+  ["titles", "Titles"],
+  ["cards", "Cards"],
+  ["media", "PDFs and videos"],
+];
+const SCOPES_KEY = "librarian.findIn";
+const savedScopes = (): FindScope[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(SCOPES_KEY) ?? "") as FindScope[];
+    if (Array.isArray(v) && v.every((x) => SCOPES.some(([k]) => k === x))) return v;
+  } catch {
+    /* all of them */
+  }
+  return SCOPES.map(([k]) => k);
+};
+const clockOf = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+
+/** The words around a place, the searched-for words marked in them. */
+function marked(text: string, words: string) {
+  const q = words.trim().toLowerCase();
+  if (!q) return text;
+  const out: React.ReactNode[] = [];
+  const low = text.toLowerCase();
+  let from = 0;
+  for (let i = low.indexOf(q); i >= 0; i = low.indexOf(q, i + q.length)) {
+    out.push(text.slice(from, i), <mark key={i}>{text.slice(i, i + q.length)}</mark>);
+    from = i + q.length;
+  }
+  out.push(text.slice(from));
+  return out;
+}
 
 interface View {
   x: number;
@@ -50,6 +87,8 @@ export function FindBar({
   setView,
   changed,
   onClose,
+  search,
+  onGo,
 }: {
   world: () => Element | null;
   stage: () => HTMLElement | null;
@@ -58,8 +97,42 @@ export function FindBar({
   /** Changes when the canvas does, so the places are found again. */
   changed: unknown;
   onClose: () => void;
+  /** Everything on the canvas by kind, narrowed to what has the words where it's asked to look. */
+  search: (words: string, scopes: FindScope[], signal: AbortSignal) => Promise<{ groups: FindGroup[] }>;
+  /** Goes to a thing found (at its page or moment, when the words were there). */
+  onGo: (hit: FindHit) => void;
 }) {
   const [words, setWords] = useState("");
+  const [scopes, setScopes] = useState<FindScope[]>(savedScopes);
+  const [groups, setGroups] = useState<FindGroup[] | null>(null);
+  const [failed, setFailed] = useState("");
+  const toggle = (k: FindScope) =>
+    setScopes((was) => {
+      const next = was.includes(k) ? was.filter((x) => x !== k) : SCOPES.map(([x]) => x).filter((x) => x === k || was.includes(x));
+      try {
+        localStorage.setItem(SCOPES_KEY, JSON.stringify(next));
+      } catch {
+        /* for this visit only */
+      }
+      return next;
+    });
+  // What's on the canvas by kind, found again as the words, where to look, or the canvas change.
+  useEffect(() => {
+    const stop = new AbortController();
+    const t = window.setTimeout(() => {
+      search(words, scopes, stop.signal)
+        .then((r) => {
+          setGroups(r.groups);
+          setFailed("");
+        })
+        .catch((err) => !stop.signal.aborted && setFailed(`Couldn't search: ${err instanceof Error ? err.message : err}`));
+    }, 200);
+    return () => {
+      window.clearTimeout(t);
+      stop.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [words, scopes, changed]);
   const [found, setFound] = useState<Range[]>([]);
   const [at, setAt] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
@@ -143,34 +216,74 @@ export function FindBar({
     show(found[i]);
   };
 
+  const n = groups?.reduce((k, g) => k + g.hits.length, 0) ?? 0;
   return (
-    <div className="find-bar" role="search" onPointerDown={(e) => e.stopPropagation()}>
-      <input
-        ref={input}
-        autoFocus
-        value={words}
-        placeholder="Find on this canvas"
-        aria-label="Find on this canvas"
-        onChange={(e) => setWords(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            go(e.shiftKey ? -1 : 1);
-          } else if (e.key === "Escape") onClose();
-        }}
-      />
-      <span className="find-count muted small" aria-live="polite">
-        {!words.trim() ? "" : !found.length ? "None" : at < 0 ? `${found.length} found` : `${at + 1} of ${found.length}`}
-      </span>
-      <button type="button" className="icon-btn" title="The one before (Shift+Enter)" aria-label="Previous" disabled={!found.length} onClick={() => go(-1)}>
-        ↑
-      </button>
-      <button type="button" className="icon-btn" title="The next one (Enter)" aria-label="Next" disabled={!found.length} onClick={() => go(1)}>
-        ↓
-      </button>
-      <button type="button" className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={onClose}>
-        ×
-      </button>
+    <div className="find-panel" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <div className="find-bar" role="search">
+        <i className="bi bi-search muted find-glass" aria-hidden />
+        <input
+          ref={input}
+          autoFocus
+          value={words}
+          placeholder="Find on this canvas"
+          aria-label="Find on this canvas"
+          onChange={(e) => setWords(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              go(e.shiftKey ? -1 : 1);
+            } else if (e.key === "Escape") onClose();
+          }}
+        />
+        <span className="find-count muted small" aria-live="polite">
+          {!words.trim() ? "" : !found.length ? "None" : at < 0 ? `${found.length} found` : `${at + 1} of ${found.length}`}
+        </span>
+        <button type="button" className="icon-btn" title="The one before (Shift+Enter)" aria-label="Previous" disabled={!found.length} onClick={() => go(-1)}>
+          ↑
+        </button>
+        <button type="button" className="icon-btn" title="The next one (Enter)" aria-label="Next" disabled={!found.length} onClick={() => go(1)}>
+          ↓
+        </button>
+        <button type="button" className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      <div className="find-scopes" role="group" aria-label="Where to look">
+        {SCOPES.map(([k, label]) => (
+          <label key={k}>
+            <input type="checkbox" checked={scopes.includes(k)} onChange={() => toggle(k)} /> {label}
+          </label>
+        ))}
+      </div>
+      {failed && <p className="fail small find-none">{failed}</p>}
+      {groups && !failed && (
+        <div className="find-groups" aria-label="Found, by kind">
+          {!n && <p className="muted small find-none">{words.trim() ? (scopes.length ? "Nothing here says that." : "Pick where to look.") : "Nothing on this canvas yet."}</p>}
+          {groups.map((g) => (
+            <section key={g.kind} className="find-group" aria-label={g.label}>
+              <h3>
+                {g.label} <span className="muted">{g.hits.length}</span>
+              </h3>
+              <ul>
+                {g.hits.map((h) => (
+                  <li key={h.id}>
+                    <button type="button" className="find-hit" onClick={() => onGo(h)} title={h.page ? `Go to it, at page ${h.page}` : h.t !== undefined ? `Go to it (said at ${clockOf(h.t)})` : "Go to it"}>
+                      <span className="find-hit-title">{h.in === "titles" ? marked(h.title, words) : withMath(h.title)}</span>
+                      {h.snippet && (
+                        <span className="find-hit-snippet muted small">
+                          {h.page ? <Fragment>p. {h.page} · </Fragment> : h.t !== undefined ? <Fragment>{clockOf(h.t)} · </Fragment> : null}
+                          {marked(h.snippet, words)}
+                          {h.count && h.count > 1 ? <span className="find-hit-more"> · {h.count} places</span> : null}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
