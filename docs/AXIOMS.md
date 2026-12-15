@@ -157,6 +157,9 @@ user settles something new of this weight, add it here, in their terms, with the
     car incident"), and an outsider reasonably asks what this is. So the going-up problem goes outside the content,
     to other sources through some kind of harvesting, "but it can't just stay in that checkout magazine."
     (2026-12-15)
+    Answer from the outermost frame first. Asked "who's Carla?", the inside answer is "she's the person in apartment
+    2F" ("what?"), then "well she was in 1B but then they had that fire" ("what? Fire? Huh?"), as opposed to "she's a
+    fictional character in the soap opera Summertime." (2026-12-15)
 
 ## Scale
 
