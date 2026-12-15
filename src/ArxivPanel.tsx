@@ -86,14 +86,14 @@ export function PaperRow({ paper, onAdd }: { paper: Paper; onAdd: (paper: Paper)
       <div className="muted small">
         {authors} · {paper.published} · {paper.category} · {paper.id}
       </div>
-      {open ? (
-        <p className="small paper-abstract">{withMath(paper.summary)}</p>
-      ) : (
-        <button type="button" className="link small" onClick={() => setOpen(true)}>
-          Abstract
-        </button>
-      )}
+      {open && <p className="small paper-abstract">{withMath(paper.summary)}</p>}
+      {/* What to do with it, on one line: read its abstract, put it on the canvas, add it to Zotero. */}
       <div className="row paper-add">
+        {!open && (
+          <button type="button" className="link small" onClick={() => setOpen(true)}>
+            Abstract
+          </button>
+        )}
         <button
           type="button"
           className="secondary"
@@ -110,9 +110,9 @@ export function PaperRow({ paper, onAdd }: { paper: Paper; onAdd: (paper: Paper)
         >
           {state === "adding" ? "Adding…" : state === "added" ? "Added ✓" : "Add to canvas"}
         </button>
+        <AddToZotero item={{ url: paper.url, title: paper.title, authors: paper.authors, date: paper.published, abstract: paper.summary, arxiv: paper.id }} />
       </div>
       {state && state !== "adding" && state !== "added" && <p className="fail small">{state}</p>}
-      <AddToZotero item={{ url: paper.url, title: paper.title, authors: paper.authors, date: paper.published, abstract: paper.summary, arxiv: paper.id }} />
     </li>
   );
 }

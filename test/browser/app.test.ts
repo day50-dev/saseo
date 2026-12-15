@@ -3642,6 +3642,14 @@ describe("F-START: arXiv from Add", () => {
     await p.getByRole("dialog", { name: "Add from arXiv" }).getByText("BPS monopoles", { exact: false }).first().waitFor();
     await until(() => asked === "BPS monopoles", 5000, "the search");
     assert.equal(await p.locator(".start-dock").count(), 0, "Add closed behind it");
+    // What to do with a paper sits on one line.
+    const row = p.locator(".paper .paper-add").first();
+    const mid = async (name: string) => {
+      const b = (await row.getByRole("button", { name }).boundingBox())!;
+      return Math.round(b.y + b.height / 2);
+    };
+    assert.ok(Math.abs((await mid("Abstract")) - (await mid("Add to canvas"))) <= 2, "Abstract beside Add to canvas");
+    if (process.env.SHOT) await p.locator(".paper").first().screenshot({ path: process.env.SHOT });
     await p.context().close();
   });
 });
