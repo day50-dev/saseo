@@ -39,6 +39,17 @@ before(async () => {
     { id: "clus0001", name: "Cluster", items: [objectCard("cl", { type: "cluster", title: "Projects", placed: "meaning", groups: [{ name: "Games", note: "Things to play" }, { name: "Tools for building things", note: "Made for makers" }, { name: "Health", note: "For the body" }], items: [{ name: "Thing 0", what: "something made", group: 0, x: 0.150, y: 0.300 }, { name: "Thing 1", what: "something made", group: 1, x: 0.500, y: 0.700 }, { name: "Thing 2", what: "something made", group: 2, x: 0.870, y: 0.320 }, { name: "(unnamed) machine-building game about unreliable components and other long words", what: "something made", group: 0, x: 0.180, y: 0.330 }, { name: "Thing 4", what: "a browser tool", group: 1, x: 0.540, y: 0.740 }, { name: "Thing 5", what: "something made", group: 2, x: 0.850, y: 0.350 }, { name: "Thing 6", what: "something made", group: 0, x: 0.160, y: 0.360 }, { name: "Tidepool 7", what: "something made", group: 1, x: 0.520, y: 0.700, url: "https://example.org/t7" }, { name: "Thing 8", what: "something made", group: 2, x: 0.880, y: 0.310 }, { name: "Thing 9", what: "something made", group: 0, x: 0.190, y: 0.320 }, { name: "Thing 10", what: "something made", group: 1, x: 0.500, y: 0.730 }, { name: "Thing 11", what: "something made", group: 2, x: 0.860, y: 0.340 }, { name: "Thing 12", what: "something made", group: 0, x: 0.170, y: 0.350 }, { name: "Thing 13", what: "a browser tool", group: 1, x: 0.530, y: 0.760 }, { name: "Thing 14", what: "something made", group: 2, x: 0.890, y: 0.300 }, { name: "Thing 15", what: "something made", group: 0, x: 0.150, y: 0.310 }, { name: "Thing 16", what: "something made", group: 1, x: 0.510, y: 0.720 }, { name: "Thing 17", what: "something made", group: 2, x: 0.870, y: 0.330 }, { name: "Thing 18", what: "something made", group: 0, x: 0.180, y: 0.340 }, { name: "Thing 19", what: "something made", group: 1, x: 0.540, y: 0.750 }, { name: "Thing 20", what: "something made", group: 2, x: 0.850, y: 0.360 }, { name: "Thing 21", what: "something made", group: 0, x: 0.160, y: 0.300 }, { name: "Thing 22", what: "something made", group: 1, x: 0.520, y: 0.710 }, { name: "Thing 23", what: "something made", group: 2, x: 0.880, y: 0.320 }, { name: "Thing 24", what: "something made", group: 0, x: 0.190, y: 0.330 }, { name: "Thing 25", what: "something made", group: 1, x: 0.500, y: 0.740 }, { name: "Thing 26", what: "something made", group: 2, x: 0.860, y: 0.350 }, { name: "Thing 27", what: "something made", group: 0, x: 0.170, y: 0.360 }, { name: "Thing 28", what: "something made", group: 1, x: 0.530, y: 0.700 }, { name: "Thing 29", what: "something made", group: 2, x: 0.890, y: 0.310 }], splits: { "2": { groups: [{ name: "Running", note: "" }, { name: "Sleep", note: "" }], of: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1] }, "2.0": { groups: [{ name: "Trail", note: "" }, { name: "Road", note: "" }], of: [0, 1, 0, 1, 0] } } })] },
     { id: "plot0001", name: "Plot", items: [objectCard("p", { type: "plot", title: "Sine", plot: { x: { min: -6, max: 6 }, y: {}, series: [{ label: "sin", fn: "sin(x)" }, { label: "1/x", fn: "1/x" }], marks: [{ x: 0, y: 0, label: "origin" }] } })] },
     { id: "tabl0001", name: "Table", items: [objectCard("t", { type: "table", title: "Populations", columns: ["year", "people"], rows: [[1900, 5], [1950, 9], [2000, 14]], sources: [{ title: "Census", url: "https://example.org/census" }] })] },
+    {
+      id: "nbmd0001",
+      name: "Notebook text",
+      items: [
+        objectCard("nm", {
+          type: "notebook",
+          title: "Wigner functions",
+          cells: [{ id: "m1", kind: "markdown", source: "They are labelled by $n \\ge 0$, with <a href=https://en.wikipedia.org/wiki/Quantum_harmonic_oscillator>wavefunctions</a> $\\psi_n(x)$, in <a href=\"https://en.wikipedia.org/wiki/Bra–ket_notation\">Dirac notation</a>, H<sub>2</sub>O and <b>bold</b>; <a href=javascript:alert(1)>not a link</a>." }],
+        }),
+      ],
+    },
     { id: "nbok0001", name: "Notebook", items: [objectCard("nb", { type: "notebook", title: "Circuits", cells: [{ id: "c1", kind: "code", source: "import networkx as nx\n# a comment\nG = nx.DiGraph()" }] })] },
     { id: "size0001", name: "Resize", items: [explained("r1", "Width", 0, 0)] },
     {
@@ -3203,6 +3214,22 @@ describe("F-FIG: figures on the canvas", () => {
     assert.equal(await svg.locator('[aria-label="Split Tools for building things"]').count(), 1, "Split beside its name inside too");
     await fig.locator(".cluster-trail button", { hasText: "All groups" }).click();
     assert.equal(await svg.locator(".cluster-dot").count(), 30);
+    await p.context().close();
+  });
+
+  test("a notebook's text draws the HTML links and tags notebooks write, beside its math", async () => {
+    const p = await open("/c/nbmd0001");
+    await p.locator(cardSel("nm")).getByRole("button", { name: /Open the notebook/ }).click();
+    const md = p.locator(".nb-md").first();
+    await md.waitFor();
+    assert.equal(await md.getByRole("link", { name: "Dirac notation" }).getAttribute("href"), "https://en.wikipedia.org/wiki/Bra–ket_notation");
+    assert.equal(await md.getByRole("link", { name: "wavefunctions" }).getAttribute("href"), "https://en.wikipedia.org/wiki/Quantum_harmonic_oscillator");
+    assert.equal(await md.getByRole("link", { name: "not a link" }).count(), 0, "only web links are links");
+    assert.equal(await md.locator("sub").textContent(), "2");
+    assert.equal(await md.locator("strong").textContent(), "bold");
+    assert.ok((await md.locator(".katex").count()) >= 2, "its math drawn");
+    assert.doesNotMatch((await md.textContent()) ?? "", /<a |<\/a>|<sub>|<b>/, "no tags shown as words");
+    assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
 

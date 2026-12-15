@@ -18,10 +18,11 @@ const STAGES: Record<string, string> = {
 
 const newCellId = () => Math.random().toString(36).slice(2, 10);
 
-/** Inline markdown: `code`, **bold**, *italic*, [links](url), and math. */
+/** Inline markdown: `code`, **bold**, *italic*, [links](url), and math; and the HTML notebooks also write inline
+ * (<a href=…>, <b>, <i>, <em>, <strong>, <code>, <sub>, <sup>). */
 function inline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\([^)\s]+\))/g;
+  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\([^)\s]+\))|(<a\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a\s*>)|(<(b|strong|i|em|code|sub|sup)>([\s\S]*?)<\/\11\s*>)/gi;
   let last = 0;
   let k = 0;
   const math = (t: string) => <span key={k++}>{withMath(t)}</span>;
@@ -31,7 +32,22 @@ function inline(text: string): ReactNode[] {
     if (m[1]) out.push(<code key={k++}>{t.slice(1, -1)}</code>);
     else if (m[2]) out.push(<strong key={k++}>{withMath(t.slice(2, -2))}</strong>);
     else if (m[3]) out.push(<em key={k++}>{withMath(t.slice(1, -1))}</em>);
-    else {
+    else if (m[5]) {
+      const href = m[6] ?? m[7] ?? m[8] ?? "";
+      out.push(
+        /^(https?:|mailto:|#)/i.test(href) ? (
+          <a key={k++} href={href} target="_blank" rel="noreferrer">
+            {inline(m[9])}
+          </a>
+        ) : (
+          <span key={k++}>{inline(m[9])}</span>
+        ),
+      );
+    } else if (m[10]) {
+      const tag = m[11].toLowerCase();
+      const Tag = (tag === "b" ? "strong" : tag === "i" ? "em" : tag) as "strong";
+      out.push(<Tag key={k++}>{tag === "code" ? m[12] : inline(m[12])}</Tag>);
+    } else {
       const [, label, href] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t)!;
       out.push(
         <a key={k++} href={href} target="_blank" rel="noreferrer">
@@ -46,7 +62,7 @@ function inline(text: string): ReactNode[] {
 }
 
 /** Enough markdown for notebooks: headings, lists, code blocks, paragraphs, math. */
-function Markdown({ source }: { source: string }) {
+export function Markdown({ source }: { source: string }) {
   const blocks: ReactNode[] = [];
   const lines = source.replace(/<br\s*\/?>/gi, "\n").split("\n");
   let para: string[] = [];

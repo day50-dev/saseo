@@ -84,6 +84,9 @@ def prepare(src):
 
         ip = types.ModuleType("IPython")
         ip.get_ipython = lambda: None
+        # matplotlib asks which IPython it is (for a figure's backend); a recent one, with no shell running.
+        ip.version_info = (8, 30, 0, "")
+        ip.__version__ = "8.30.0"
         d = types.ModuleType("IPython.display")
         d.HTML = d.Image = d.Video = d.Markdown = d.Math = d.Latex = d.SVG = Shown
         d.display = display
