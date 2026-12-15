@@ -19,6 +19,9 @@ before(async () => {
       name: "Found by kind",
       items: [
         explained("eig", "Eigenvectors", 0, 0),
+        explained("ab", "adjoint", 0, 1200),
+        explained("zz", "Zeros of 10 polynomials", 0, 1600),
+        explained("z2", "Zeros of 9 polynomials", 0, 2000),
         explained("pg", "A page", 0, 400, { origin: { kind: "page", title: "A page", url: "https://example.org/p" }, pageText: "Here the spectral theorem is proved in full." }),
         objectCard("st", { type: "set", title: "Matrices", entries: [{ title: "Hermitian", subtitle: "kind", note: "Equal to its own conjugate transpose" }] }, 0, 800),
         objectCard("pl", { type: "playground", title: "Spin a vector", caption: "Turn it and watch", code: "draw()" } as never, 900, 0),
@@ -37,8 +40,8 @@ const find = async (q: string, scopes = "titles,cards,media") => ((await s.api("
 const kinds = (g: FindGroup[]) => Object.fromEntries(g.map((x) => [x.label, x.hits.map((h) => h.id)]));
 
 describe("F-FIND-KINDS: what's on a canvas, by kind", () => {
-  test("with no words, everything, each under its kind", async () => {
-    assert.deepEqual(kinds(await find("")), { Cards: ["eig"], Playgrounds: ["pl"], Pages: ["pg"], Notes: ["n1"], Sets: ["st"] });
+  test("with no words, everything, each under its kind, alphabetically (case aside, numbers as numbers)", async () => {
+    assert.deepEqual(kinds(await find("")), { Cards: ["ab", "eig", "z2", "zz"], Playgrounds: ["pl"], Pages: ["pg"], Notes: ["n1"], Sets: ["st"] });
   });
   test("titles, cards' own words, and sources each count only when ticked", async () => {
     const t = await find("eigenv", "titles");

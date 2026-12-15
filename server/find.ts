@@ -145,7 +145,7 @@ export async function findOnCanvas(items: Item[], words: string, scopes: FindSco
       if (hit) by.set(kind, [...(by.get(kind) ?? []), hit]);
     }),
   );
-  // Each kind's things in the canvas's own order.
-  const order = new Map(items.map((i, n) => [i.id, n]));
-  return KINDS.filter(([k]) => by.has(k)).map(([kind, label]) => ({ kind, label, hits: by.get(kind)!.sort((a, b) => order.get(a.id)! - order.get(b.id)!) }));
+  // Each kind's things alphabetically, as a reader looks down a list for a name: case aside, numbers in order (9 before 10).
+  const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  return KINDS.filter(([k]) => by.has(k)).map(([kind, label]) => ({ kind, label, hits: by.get(kind)!.sort((a, b) => byName.compare(a.title, b.title) || a.id.localeCompare(b.id)) }));
 }
