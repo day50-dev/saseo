@@ -144,6 +144,8 @@ describe("F-SHARE: sharing a canvas", () => {
     assert.match(own.plain, /<h2>Notes<\/h2>/);
     assert.match(own.plain, new RegExp(`href="/c/${cid}\\?card=${mine}">Start with the 1974 constitution`));
     assert.match(own.html, /<title>Yugoslavia<\/title>/);
+    assert.match(own.plain, /Turn on JavaScript for a richer experience\./);
+    assert.match(own.plain, /\.no-app\{display:none\}/, "instead of the warning that Saseo needs it");
     // No one signed in, holding only the address: nothing of it.
     assert.equal((await page(null, `/c/${cid}`)).plain, "");
     assert.doesNotMatch((await page(stranger, `/c/${cid}`)).html, /1974/);
@@ -155,6 +157,8 @@ describe("F-SHARE: sharing a canvas", () => {
     assert.match(one.plain, /Yugoslavia<\/a>, a canvas on/);
     await owner.send("DELETE", `/api/canvases/${cid}/links/${link}`);
     assert.equal((await page(null, `/s/${link}/yugoslavia`)).plain, "", "a removed link shows nothing");
+    // Whoever it's shared with sees who shared it.
+    assert.equal((await viewer.send("GET", `/api/canvases/${cid}`)).body.ownerName, "Olive");
   });
 
   test("a removed link stops working; whoever joined with it stays until taken off", async () => {

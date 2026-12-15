@@ -92,6 +92,7 @@ describe("F-SHARE: sharing in the page", () => {
     await vp.getByRole("button", { name: "Join and open it" }).click();
     await vp.waitForURL(`**/c/${cid}`);
     await vp.locator(".role-chip").getByText("Shared with you").waitFor();
+    assert.match((await vp.locator(".role-chip").getAttribute("title")) ?? "", /^Shared with you by Olive:/, "hovering says who shared it");
     assert.equal(await vp.getByRole("button", { name: /^Share/ }).count(), 0, "only the owner shares");
     // They add a note and move the owner's.
     const vreq = (path: string, data: unknown) => vp.request.post(`${s.url}${path}`, { data, headers: { origin: s.url } });

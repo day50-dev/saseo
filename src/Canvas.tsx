@@ -191,6 +191,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [trashedAt, setTrashedAt] = useState<string | undefined>();
   // Sharing: what you can do here, who else is on it, and (for its owner) the links to it.
   const [role, setRole] = useState<Role>("owner");
+  const [ownerName, setOwnerName] = useState<string | undefined>();
   const [members, setMembers] = useState<Member[]>([]);
   const [links, setLinks] = useState<ShareLink[]>([]);
   const [requests, setRequests] = useState<AccessRequest[]>([]);
@@ -390,6 +391,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       setName(s.name);
       setTrashedAt(s.trashedAt);
       setRole(s.role ?? "owner");
+      setOwnerName(s.ownerName);
       setMembers(s.members ?? []);
       setLinks(s.links ?? []);
       setRequests(s.requests ?? []);
@@ -3204,7 +3206,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <CanvasName name={name} onRename={rename} />
         <CanvasSwitcher currentId={canvasId} />
         {role !== "owner" && (
-          <span className="role-chip" title={viewOnly ? "Shared with you to look at" : "Shared with you: what you change is marked as yours"}>
+          <span className="role-chip" title={`Shared with you${ownerName ? ` by ${ownerName}` : ""}${viewOnly ? " to look at" : ": what you change is marked as yours"}`}>
             {viewOnly ? "View only" : "Shared with you"}
           </span>
         )}

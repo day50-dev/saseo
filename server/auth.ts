@@ -96,6 +96,13 @@ export function emailOf(id: string): string | null {
   return row?.email || null;
 }
 
+/** The name an account goes by, if it gave one. */
+export function nameOf(id: string): string | null {
+  if (!AUTH_ON) return null;
+  const row = authDb().prepare(`select name from "user" where id = ? limit 1`).get(id) as { name: string } | undefined;
+  return row?.name?.trim() || null;
+}
+
 /** Whether this account is a visitor's, never signed up: their canvases are open to anyone who has the address. */
 export function isAnonymousUser(id: string): boolean {
   if (!AUTH_ON) return false;

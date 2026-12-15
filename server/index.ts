@@ -16,7 +16,7 @@ import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
 import { forgetProfile, getProfile, judge, noteEvidence } from "./profile.ts";
 import { answerRequest, requestAccess, goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
-import { AUTH_ON, auth, currentUser, initAuth, emailOf, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
+import { AUTH_ON, auth, currentUser, initAuth, emailOf, nameOf, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
 import { jobInThread, readThreadReply, type MailJob, startJob, unfinishedJobs, updateJob } from "./mailjobs.ts";
 import { type Candidate, candidates, fileKind, type InboundMail, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
 import { sendMail } from "./mail.ts";
@@ -143,7 +143,9 @@ const canOpen = (info: CanvasInfo, user: User) => roleOf(info, user, AUTH_ON) !=
 /** A canvas's details as someone with this role may see them: links only for its owner, nobody's read marks. */
 function infoFor(info: CanvasInfo, role: Role) {
   const { links, seen, requests, ...rest } = info;
-  return { ...rest, role, ...(role === "owner" ? { links: links ?? [], requests: requests ?? [] } : {}) };
+  // Who shared it, for whoever it's shared with: the name the owner last shared it under, or their account's.
+  const ownerName = rest.ownerName || (rest.owner ? nameOf(rest.owner) : null) || undefined;
+  return { ...rest, ownerName, role, ...(role === "owner" ? { links: links ?? [], requests: requests ?? [] } : {}) };
 }
 
 /** The name someone goes by on a canvas: what they gave when they joined, or their account's. */

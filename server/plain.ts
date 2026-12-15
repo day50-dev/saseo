@@ -123,6 +123,6 @@ export async function plainCanvas(name: string, items: Item[], base: string, car
 
 /** The app's page with a canvas's plain pages in its <noscript>, and its title. */
 export function withPlain(html: string, plain: { title: string; body: string }): string {
-  const noscript = `<noscript><style>.no-app{display:none}</style><main style="font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 16px">\n${plain.body}\n</main></noscript>`;
+  const noscript = `<noscript><style>.no-app{display:none}</style><main style="font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 16px">\n<p><em>Turn on JavaScript for a richer experience.</em></p>\n${plain.body}\n</main></noscript>`;
   return html.replace(/<title>[^<]*<\/title>/, `<title>${esc(plain.title)}</title>`).replace("</body>", `${noscript}\n</body>`);
 }
