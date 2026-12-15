@@ -3130,6 +3130,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // Everything that happened, in order: beside undo and redo (which step through it), or with the
   // panels for someone who can only look.
   // Two views of it, each on or off on its own: the list beside the canvas, and the tree across its top third.
+  const findButton = (
+    <button type="button" className={finding ? "on find-open" : "secondary find-open"} title="Find on this canvas (/)" aria-label="Find on this canvas" aria-pressed={finding} onClick={() => setFinding(!finding)}>
+      <i className="bi bi-search" aria-hidden />
+    </button>
+  );
   const timelineButton = (
     <ToolMenu
       className={`timeline-btn${timelineOpen || treeOpen ? " lit" : ""}`}
@@ -3265,14 +3270,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               ↷
             </button>
             {timelineButton}
+            {findButton}
           </div>
         </div>
         )}
-        {/* Moving around: finding things, and the zoom. */}
+        {/* Moving around: the zoom. */}
         <div className="tb-group" role="group" aria-label="View">
-          <button type="button" className={finding ? "on find-open" : "secondary find-open"} title="Find on this canvas (/)" aria-label="Find on this canvas" aria-pressed={finding} onClick={() => setFinding(!finding)}>
-            <i className="bi bi-search" aria-hidden />
-          </button>
+          {/* Find sits with the timeline; where that's not shown (looking only), beside the zoom. */}
+          {viewOnly && findButton}
           <ZoomDrop
             scale={view.scale}
             onZoom={(scale) => {
