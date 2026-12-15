@@ -504,11 +504,15 @@ authors it leans on), and where those people are speaking soon, especially onlin
 Hearing the author explain their own work, and maybe asking them a question, is something no recording
 gives.
 
-The user, who has been to these: "there's usually like 10 people max they're really small". So it's less
-like a lecture and more like a room: there's room to ask a question, and a reader who comes prepared (the
-canvas's own open questions in hand) can get an answer from the person who knows best. The feed could
-offer the questions they've been stuck on, as things to bring. The Zoom link is often given only on
-request, by writing to the organizer, which the reader does themselves.
+The user, who has been to these: "there's usually like 10 people max they're really small", and then:
+"I'm not saying there's 10 slots available what I'm saying is that not many people attend you know, some
+analysis of the cauchy inequality by a Berkeley phd student".
+
+So the point is that these talks are obscure. They're narrow, often given by graduate students and
+postdocs, announced on a department page and attended by a handful. Almost nobody who would get
+something out of one ever hears it exists, which is exactly why a feed that knows what someone is working
+on is worth having: it finds the one talk out there on the thing they're stuck on. That widens who to
+watch beyond a paper's authors to anyone speaking on the topic, a PhD student included.
 
 - Where talks are listed, for free: researchseminars.org (seminars across fields, many online, with
   calendar feeds), department seminar pages and their calendars, conference programs, and authors' own
@@ -535,8 +539,7 @@ request, by writing to the organizer, which the reader does themselves.
 - Scope: one feed across everything they're working on, or one per canvas or goal.
 - Grain: whole episodes, or always a stretch with a reason.
 - Audio: transcribe podcasts on vastie to check them, or start with YouTube, whose captions come free.
-- Upcoming talks: only the paper's own authors, or also people the reader keeps running into across
-  their canvases; and whether in-person talks nearby count, which needs to know where they are.
+- Upcoming talks: whether in-person talks nearby count, which needs to know where they are.
 - What it learns from: whether something they listened to, skipped or put on the canvas changes what
   comes next.
 
