@@ -5,7 +5,7 @@ import { ClusterView } from "./ClusterView.tsx";
 import { PanelPad } from "./PanelPad.tsx";
 import { AddToZotero } from "./Zotero.tsx";
 import { GdocBar } from "./Gdoc.tsx";
-import { cardMarkdown } from "./cardText.ts";
+import { cardMarkdown } from "../shared/cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";

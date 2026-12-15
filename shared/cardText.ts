@@ -1,6 +1,6 @@
 // A card as plain text (Markdown), for copying out: what was asked, the explanation section by
 // section in the card's own order, what was made, and where it came from.
-import type { CardItem, Sem } from "../shared/canvas.ts";
+import type { CardItem, Sem } from "./canvas.ts";
 
 const REGISTER = { term: "Term of art", idiom: "Idiom", casual: "Informal", notation: "Loosened notation" } as const;
 

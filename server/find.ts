@@ -31,7 +31,7 @@ const KINDS: [string, string][] = [
   ["canvas", "Other canvases"],
 ];
 
-function kindOf(i: Item): string | null {
+export function kindOf(i: Item): string | null {
   if (i.kind === "image") return i.doc ? "pdf" : i.video ? "video" : i.pdf ? "pdf" : "picture";
   if (i.kind === "outline") return "map";
   if (i.kind === "note") return "note";
@@ -42,7 +42,7 @@ function kindOf(i: Item): string | null {
   return "card";
 }
 
-function titleOf(i: Item): string {
+export function titleOf(i: Item): string {
   const t =
     i.kind === "image"
       ? (i.doc?.title ?? i.video?.title ?? (i.pdf ? `${i.pdf.title}, page ${i.pdf.page}` : undefined) ?? i.topic ?? i.name)
@@ -59,7 +59,7 @@ function titleOf(i: Item): string {
 /** Not words: ids, files, places, drawings. */
 const SKIP = new Set(["id", "parentId", "asset", "file", "url", "svg", "image", "at", "when", "x", "y", "w", "h", "z", "pageText", "paraPages", "anchors", "looks", "tint", "checked", "sourceId"]);
 /** A thing's own words: everything it says, however it's shaped. */
-function ownWords(v: unknown, out: string[] = [], key = ""): string[] {
+export function ownWords(v: unknown, out: string[] = [], key = ""): string[] {
   if (SKIP.has(key)) return out;
   if (typeof v === "string") out.push(v);
   else if (Array.isArray(v)) for (const x of v) ownWords(x, out);

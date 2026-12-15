@@ -1,0 +1,123 @@
+// A canvas as plain pages, for whatever reads it without running it: a browser with scripts off, or an
+// assistant (ChatGPT, Claude) handed the link. The canvas's page lists its things by kind, each a link to a
+// page of its own with its words, its conversation, and links to the things it hangs from and leads to.
+// It goes in the page's <noscript>, so the app, once running, never shows it.
+import { cardMarkdown } from "../shared/cardText.ts";
+import type { Item } from "../shared/canvas.ts";
+import { findOnCanvas, kindOf, ownWords, titleOf } from "./find.ts";
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Inline Markdown (links, bold) in escaped text. Single stars stay: they are as often math (A^*) as italics. */
+function inline(s: string): string {
+  return esc(s)
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (_, t, u) => `<a href="${u}">${t}</a>`)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+
+/** The little Markdown a card's text uses, as HTML: headings, lists, quotes, tables and code kept as written. */
+export function markdownHtml(md: string): string {
+  const out: string[] = [];
+  let list: "ul" | "ol" | null = null;
+  let pre: string[] | null = null;
+  const close = () => {
+    if (list) out.push(`</${list}>`);
+    list = null;
+  };
+  for (const line of md.split("\n")) {
+    if (pre) {
+      if (line.startsWith("```")) {
+        out.push(`<pre>${esc(pre.join("\n"))}</pre>`);
+        pre = null;
+      } else pre.push(line);
+      continue;
+    }
+    if (line.startsWith("```")) {
+      close();
+      pre = [];
+      continue;
+    }
+    const h = line.match(/^(#{1,4}) (.*)$/);
+    const ul = line.match(/^- (.*)$/);
+    const ol = line.match(/^\d+\. (.*)$/);
+    if (ul || ol) {
+      const want = ul ? "ul" : "ol";
+      if (list !== want) {
+        close();
+        out.push(`<${want}>`);
+        list = want;
+      }
+      out.push(`<li>${inline((ul ?? ol)![1])}</li>`);
+      continue;
+    }
+    close();
+    if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
+    else if (line.startsWith("> ")) out.push(`<blockquote>${inline(line.slice(2))}</blockquote>`);
+    else if (line.startsWith("|")) out.push(`<pre>${esc(line)}</pre>`);
+    else if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+  }
+  close();
+  if (pre) out.push(`<pre>${esc((pre as string[]).join("\n"))}</pre>`);
+  return out.join("\n");
+}
+
+/** A thing's own words as Markdown, whatever it is. */
+function thingMarkdown(i: Item): string {
+  if (i.kind === "card") {
+    const out = [cardMarkdown(i)];
+    const o = i.object;
+    if (o?.type === "notebook") {
+      if (o.why) out.push(o.why, "");
+      for (const c of o.cells) out.push(...(c.kind === "markdown" ? [c.source] : ["```", c.source, "```"]), "");
+    } else if (o && !["links", "papers", "videos", "set", "gallery", "cluster", "table"].includes(o.type)) out.push(...ownWords(o).filter((t) => t.length > 1));
+    if (i.origin?.kind === "page") out.push("", `Source: [${i.origin.title}](${i.origin.url})`);
+    if (i.chat?.length) out.push("", "## Conversation", ...i.chat.flatMap((m) => [`**${m.role === "user" ? "Reader" : "Librarian"}:** ${m.text}`, ""]));
+    return out.join("\n");
+  }
+  if (i.kind === "note") return i.text;
+  if (i.kind === "image") {
+    const src = i.doc?.url ?? (i.video ? `https://www.youtube.com/watch?v=${i.video.videoId}` : undefined) ?? i.pdf?.url ?? i.source?.url;
+    return [`# ${titleOf(i)}`, ...(src ? ["", `Source: [${src}](${src})`] : []), ...(i.pageText ? ["", i.pageText] : [])].join("\n");
+  }
+  if (i.kind === "outline") {
+    const o = i.outline;
+    const label = (l: { name: string; words: string }) => `- **${l.name}**: ${l.words}`;
+    const c = i.chunked;
+    return [
+      `# ${i.title}`,
+      "",
+      ...(o ? [...(o.why.length ? ["## Why", ...o.why.map(label), ""] : []), "## What", label(o.what), "", "## Steps", ...o.steps.map(label), ...(o.lands ? ["", "## Where it lands", label(o.lands)] : [])] : []),
+      ...(c ? [`## ${c.what.name}`, c.what.words, "", ...c.chunks.map((k) => label({ name: k.title, words: k.gist }))] : []),
+    ].join("\n");
+  }
+  return "";
+}
+
+/** The plain pages of a canvas: its list (no `card`), or one thing on it. `base` is the address its pages hang from. */
+export async function plainCanvas(name: string, items: Item[], base: string, card?: string): Promise<{ title: string; body: string } | null> {
+  const shown = items.filter((i) => !i.hidden && kindOf(i));
+  const link = (id: string) => `<a href="${esc(base)}?card=${encodeURIComponent(id)}">${esc(titleOf(shown.find((x) => x.id === id)!))}</a>`;
+  const top = `<p><a href="${esc(base)}">${esc(name)}</a>, a canvas on <a href="https://saseo.app/">Saseo</a></p>`;
+  if (card) {
+    const i = shown.find((x) => x.id === card);
+    if (!i) return null;
+    const from = "parentId" in i && i.parentId && shown.some((x) => x.id === i.parentId) ? [i.parentId] : [];
+    const rel = i.kind === "card" && i.relates ? i.relates.filter((r) => shown.some((x) => x.id === r)) : [];
+    const leads = shown.filter((x) => x.id !== i.id && (("parentId" in x && x.parentId === i.id) || (x.kind === "card" && x.relates?.includes(i.id)) || (x.kind === "outline" && x.sourceId === i.id)));
+    const around = [
+      ...(from.length && !rel.length ? [`<p>Explains part of: ${from.map(link).join(", ")}</p>`] : []),
+      ...(rel.length ? [`<p>How these relate: ${rel.map(link).join(" and ")}</p>`] : []),
+      ...(leads.length ? [`<h2>Leads to</h2><ul>${leads.map((x) => `<li>${link(x.id)}</li>`).join("")}</ul>`] : []),
+    ];
+    return { title: `${titleOf(i)} · ${name}`, body: [top, `<article>${markdownHtml(thingMarkdown(i))}</article>`, ...around].join("\n") };
+  }
+  const groups = await findOnCanvas(shown, "", []);
+  const body = [`<h1>${esc(name)}</h1>`, ...groups.map((g) => `<h2>${esc(g.label)}</h2>\n<ul>${g.hits.map((h) => `<li>${link(h.id)}</li>`).join("")}</ul>`)];
+  return { title: name, body: [`<p>A canvas on <a href="https://saseo.app/">Saseo</a></p>`, ...body].join("\n") };
+}
+
+/** The app's page with a canvas's plain pages in its <noscript>, and its title. */
+export function withPlain(html: string, plain: { title: string; body: string }): string {
+  const noscript = `<noscript><style>.no-app{display:none}</style><main style="font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 16px">\n${plain.body}\n</main></noscript>`;
+  return html.replace(/<title>[^<]*<\/title>/, `<title>${esc(plain.title)}</title>`).replace("</body>", `${noscript}\n</body>`);
+}

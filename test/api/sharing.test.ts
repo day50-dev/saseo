@@ -132,6 +132,31 @@ describe("F-SHARE: sharing a canvas", () => {
     assert.equal((await viewer.send("POST", `/api/canvases/${cid}/move`, { moves: [{ id: mine, x: 9, y: 9 }] })).status, 403);
   });
 
+  test("F-PLAIN: the canvas as plain pages, for an assistant handed the link, only for whoever could open it", async () => {
+    const page = async (who: ReturnType<typeof person> | null, path: string) => {
+      const r = who ? await who.send("GET", path) : { body: await (await fetch(`${s.url}${path}`)).text() };
+      const html = String(r.body);
+      return { html, plain: html.match(/<noscript>[\s\S]*<\/noscript>/)?.[0] ?? "" };
+    };
+    const link = (await owner.send("POST", `/api/canvases/${cid}/links`, { role: "viewer" })).body.token as string;
+    const own = await page(owner, `/c/${cid}`);
+    assert.match(own.plain, /<h1>Yugoslavia<\/h1>/);
+    assert.match(own.plain, /<h2>Notes<\/h2>/);
+    assert.match(own.plain, new RegExp(`href="/c/${cid}\\?card=${mine}">Start with the 1974 constitution`));
+    assert.match(own.html, /<title>Yugoslavia<\/title>/);
+    // No one signed in, holding only the address: nothing of it.
+    assert.equal((await page(null, `/c/${cid}`)).plain, "");
+    assert.doesNotMatch((await page(stranger, `/c/${cid}`)).html, /1974/);
+    // Holding a share link, as ChatGPT would be: the list, and each thing's own page under the link.
+    const viaLink = await page(null, `/s/${link}/yugoslavia`);
+    assert.match(viaLink.plain, new RegExp(`href="/s/${link}/yugoslavia\\?card=${mine}"`));
+    const one = await page(null, `/s/${link}/yugoslavia?card=${mine}`);
+    assert.match(one.plain, /<p>Start with the 1974 constitution<\/p>/);
+    assert.match(one.plain, /Yugoslavia<\/a>, a canvas on/);
+    await owner.send("DELETE", `/api/canvases/${cid}/links/${link}`);
+    assert.equal((await page(null, `/s/${link}/yugoslavia`)).plain, "", "a removed link shows nothing");
+  });
+
   test("a removed link stops working; whoever joined with it stays until taken off", async () => {
     assert.equal((await owner.send("DELETE", `/api/canvases/${cid}/links/${editLink}`)).status, 200);
     assert.equal((await stranger.send("POST", `/api/join/${editLink}`, {})).status, 404);

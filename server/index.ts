@@ -24,6 +24,7 @@ import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { findOnCanvas } from "./find.ts";
+import { plainCanvas, withPlain } from "./plain.ts";
 import type { FindScope } from "../shared/canvas.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
@@ -2382,11 +2383,28 @@ app.post("/api/zotero/items", async (c) => {
 app.use("/*", serveStatic({ root: "./dist" }));
 app.get("*", async (c) => {
   if (c.req.path.startsWith("/api/")) return c.notFound();
+  let html: string;
   try {
-    return c.html(await readFile("./dist/index.html", "utf8"));
+    html = await readFile("./dist/index.html", "utf8");
   } catch {
     return c.notFound();
   }
+  // A canvas's address, or a share link to it, carries the canvas as plain pages for whatever reads it
+  // without running scripts (an assistant handed the link): only for whoever could open it anyway.
+  const path = c.req.path;
+  const own = path.match(/^\/c\/([A-Za-z0-9_-]+)\/?$/);
+  const shared = path.match(/^\/s\/([A-Za-z0-9_-]+)(?:\/[^/]*)?\/?$/);
+  let info: CanvasInfo | undefined;
+  if (own) {
+    const found = await getCanvasInfo(own[1]);
+    const user = await currentUser(c.req.raw).catch(() => null);
+    if (found && !found.trashedAt && user && canOpen(found, user)) info = found;
+  } else if (shared) info = (await listCanvases()).find((x) => !x.trashedAt && x.links?.some((l) => l.token === shared[1]));
+  if (info) {
+    const plain = await plainCanvas(info.name, (await (await canvasStore(info.id))?.view())?.items ?? [], path, c.req.query("card") || undefined).catch(() => null);
+    if (plain) html = withPlain(html, plain);
+  }
+  return c.html(html);
 });
 
 await initAuth();
