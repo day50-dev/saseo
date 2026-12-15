@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borders</title>
+<style>
+  /* Mockup, 2026-12-15: the cards of a real canvas ("Copy of Mizohata–Takeuchi conjecture") sorted into countries by
+     what kind of thing each is, relative to what's being studied. Sorted by hand here; the model would do it. Zoomed out:
+     countries and how many cards each holds. In: the cards, as cities. Borders partition, never nest (AXIOMS 14c). */
+  :root { --bg: #14161b; --ink: #e8e8ea; --muted: #8b8f98; --line: #2a2e36; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, sans-serif; }
+  .bar { position: fixed; left: 0; right: 0; top: 0; display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #1b1e24; border-bottom: 1px solid var(--line); z-index: 2; }
+  .bar b { font-weight: 600; }
+  .bar input { flex: 1; max-width: 260px; }
+  .bar span { color: var(--muted); font-size: 13px; }
+  #stage { position: fixed; inset: 49px 0 0 0; overflow: hidden; }
+  canvas, svg { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div class="bar"><b>Copy of Mizohata–Takeuchi conjecture</b><span>out</span><input id="zoom" type="range" min="0" max="100" value="0" aria-label="Zoom"><span>in</span></div>
+<div id="stage"><canvas id="land"></canvas><svg id="names"></svg></div>
+<script>
+// The canvas's own cards, by title, sorted by what kind of thing each one is in itself (a theorem, an equation, a
+// function), not by how it relates to the conjecture: the cookbook's ingredients, tools and actions, here.
+const COUNTRIES = [
+  { name: "Equations", cards: ["Schrödinger equation", "Linear Schrödinger equation", "Perturbed linear Schrödinger equation"] },
+  { name: "Conjectures", cards: ["Mizohata–Takeuchi conjecture"] },
+  { name: "Problems", cards: ["Cauchy problem", "initial value problem for PDEs"] },
+  { name: "Properties", cards: ["Well-posedness", "Well-posedness of partial differential equations", "Sufficient condition"] },
+  { name: "Functions", cards: ["Wave function", "Potential term", "Free Schrödinger evolution"] },
+  { name: "Spaces and sizes", cards: ["L^2 space of square-integrable functions", "Weighted L2 norm"] },
+  { name: "Shapes", cards: ["smooth hypersurface", "Smooth hypersurface in Euclidean space"] },
+  { name: "Papers", cards: ["A Counterexample to the Mizohata-Takeuchi Conjecture", "Papers: PDFs about the Mizohata–Takeuchi conjecture", "arXiv 1809.02449: Multilinear Duality and Factorisation for Brascamp-Lieb-type Inequalities", "arXiv 1809.02449 (its reading)", "arXiv 2501.10133v1: A priori estimates of Mizohata-Takeuchi type for the Navier-Lamé operator", "arXiv 2501.10133v1 (its reading)"] },
+  { name: "Examples", cards: ["Perturbed linear Schrödinger IVP examples"] },
+  { name: "To try", cards: ["Mizohata–Takeuchi weighted extension toy", "The extension estimate: the wave, the tube, and the constant", "Notebook: Exploring wave functions and their Wigner functions", "Notebook: Heat equation initial value problem"] },
+];
+const COLORS = ["#6f8fd6", "#c98a5a", "#b98bc9", "#6fb38f", "#d0b25b", "#7fb1b8", "#d07a8a", "#8fa86a", "#a58fd0", "#cf9f6f"];
+// Where each country's capital sits in world units (0..1000 × 0..700): placed so neighbors share borders.
+const SEATS = [[170, 160], [420, 130], [680, 150], [890, 230], [160, 400], [420, 360], [660, 400], [880, 520], [270, 610], [560, 600]];
+const GAP = 52;
+
+// Cities: each country's cards packed round its seat (a hexagonal lattice, nearest first).
+function spots(n) {
+  const out = [];
+  for (let r = -4; r <= 4; r++) for (let c = -4; c <= 4; c++) out.push({ x: (c + (r % 2 ? 0.5 : 0)) * GAP, y: r * GAP * 0.866 });
+  return out.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)).slice(0, n);
+}
+const cities = COUNTRIES.flatMap((c, g) => spots(c.cards.length).map((p, i) => ({ g, title: c.cards[i], x: SEATS[g][0] + p.x, y: SEATS[g][1] + p.y })));
+
+const stage = document.getElementById("stage");
+const land = document.getElementById("land");
+const names = document.getElementById("names");
+const zoom = document.getElementById("zoom");
+
+function draw() {
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const t = zoom.value / 100; // 0 out, 1 in
+  const scale = Math.min(W / 1000, H / 700) * (1 + 1.6 * t);
+  const cx = 500, cy = 330 + 40 * t;
+  const X = (x) => W / 2 + (x - cx) * scale, Y = (y) => H / 2 + (y - cy) * scale;
+  // The land: each spot belongs to the country of its nearest city, out to a coast; borders where that changes.
+  const dpr = window.devicePixelRatio || 1;
+  land.width = W * dpr; land.height = H * dpr; land.style.width = W + "px"; land.style.height = H + "px";
+  const ctx = land.getContext("2d");
+  const step = 3 * dpr;
+  const cols = Math.ceil(land.width / step), rows = Math.ceil(land.height / step);
+  const owner = new Int8Array(cols * rows).fill(-1);
+  const coast = 105 * scale * dpr;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const px = i * step, py = j * step;
+    let best = -1, bd = Infinity;
+    for (const c of cities) { const d = Math.hypot(X(c.x) * dpr - px, Y(c.y) * dpr - py); if (d < bd) { bd = d; best = c.g; } }
+    if (bd < coast) owner[j * cols + i] = best;
+  }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const o = owner[j * cols + i];
+    if (o < 0) continue;
+    const edge = (i > 0 && owner[j * cols + i - 1] !== o) || (j > 0 && owner[(j - 1) * cols + i] !== o) || (i < cols - 1 && owner[j * cols + i + 1] !== o) || (j < rows - 1 && owner[(j + 1) * cols + i] !== o);
+    ctx.fillStyle = COLORS[o] + (edge ? "ff" : "33");
+    ctx.fillRect(i * step, j * step, step, step);
+  }
+  // Names: zoomed out, each country's name and how many cards it holds; zoomed in, its cards as cities.
+  const out = Math.max(0, 1 - t * 2.2), inn = Math.max(0, Math.min(1, (t - 0.35) * 2.5));
+  let svg = "";
+  COUNTRIES.forEach((c, g) => {
+    const [sx, sy] = SEATS[g];
+    const fs = 20 * (1 + 0.4 * t);
+    svg += `<text x="${X(sx)}" y="${Y(sy) - 6}" text-anchor="middle" font-size="${fs}" font-weight="650" fill="#fff" opacity="${0.25 + 0.75 * out}" style="paint-order:stroke;stroke:#14161b;stroke-width:5px">${c.name}</text>`;
+    svg += `<text x="${X(sx)}" y="${Y(sy) + 18}" text-anchor="middle" font-size="14" fill="#c8cad0" opacity="${out}" style="paint-order:stroke;stroke:#14161b;stroke-width:4px">${c.cards.length} card${c.cards.length > 1 ? "s" : ""}</text>`;
+  });
+  for (const c of cities) {
+    const label = c.title.length > 34 ? c.title.slice(0, 32) + "…" : c.title;
+    svg += `<circle cx="${X(c.x)}" cy="${Y(c.y)}" r="${3 + 2 * t}" fill="${COLORS[c.g]}" stroke="#14161b" stroke-width="1.5" opacity="${0.5 + 0.5 * inn}"/>`;
+    svg += `<text x="${X(c.x)}" y="${Y(c.y) - 7}" text-anchor="middle" font-size="11.5" fill="#e8e8ea" opacity="${inn}" style="paint-order:stroke;stroke:#14161b;stroke-width:3px">${label.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`;
+  }
+  names.setAttribute("width", W); names.setAttribute("height", H);
+  names.innerHTML = svg;
+}
+zoom.addEventListener("input", draw);
+addEventListener("resize", draw);
+const z = new URLSearchParams(location.search).get("zoom");
+if (z) zoom.value = z;
+draw();
+</script>
+</body>
+</html>

@@ -663,3 +663,51 @@ Wikipedia is read in one place (server/pages.ts). It rate-limits quickly (HTTP 4
   themselves, and said where a card's sources are listed ("less of this kind"). "We didn't have a UX for it but we can
   certainly rank things and can certainly store domains."
 - **Always said:** a card drawn from Russian Wikipedia, translated, says so and links the English one too.
+
+## Borders: a canvas zoomed out, its cards as countries
+
+*Status: mocked up (2026-12-15), docs/mockups/borders, on the real "Copy of Mizohata–Takeuchi conjecture" canvas.
+Not built.*
+
+### Why
+
+Zoomed out, the canvas was a spider: every line meant "I selected words here and opened a card", the record of the
+order things were clicked, not how the ideas relate. "This cloud of cards isn't telling me anything useful and I was
+hoping to get more information from the structure. That's what the semantic shapes promises at least - that just a
+group of labeled boxes with lines isn't helpful and here we are doing it."
+
+The cookbook: someone who has never cooked asks "what's eggs?", "what's a balloon whisk?", "what's sauté?", and
+gets cards. Zoomed back, a "national boundaries" view: eggs and butter are ingredients, whisk and pan prepare food,
+sautéing and whisking are actions done to the ingredients. "It's basically the clustering system we already built but
+this time for the cards."
+
+### What the countries are
+
+- **What each thing is in itself** (AXIOMS 13c): for math, more like functions, theorems, topics. Not its relation to
+  the subject: a first try grouped by "the claim", "where it came from", "neighboring papers", and that was wrong.
+- **Coarse, on purpose.** "We make an effort to give category terms but we don't try to necessarily pinpoint things."
+  One categorization, once; not a taxonomy (the guanaco).
+- **A partition, never nested** (AXIOMS 14c): side by side like countries; zooming in, a country's name gives way to
+  its cards, as a state's name gives way to its cities.
+
+### Split by what's useful to them
+
+"We can start there and then people can go into the details if they want to." The gross categories are a start; the
+reader subdivides them by what matters to them. Of the ingredients, someone might want:
+
+- how they're stored (which need refrigeration)
+- their seasonality (can the dish be made right now)
+- cost, or whether they're vegan
+
+So: "some kind of facility where the user can subdivide the gross categories into specifics that are useful for them."
+The cluster chart's Split already has the model divide a group into the kinds among its things; here the reader says
+by what ("by how they're stored"), and that is the lens (goals are the lens).
+
+### Open questions
+
+- Where the view lives: the canvas past a zoom threshold (the sticky detent from "zoom out is the way up"), or a
+  view of its own.
+- What a card's kind is read from: an outside card already records the one kind it is; other cards would be sorted
+  by the model.
+- The zoomed-in level: in the mockup, card names collide with each other and with the country names.
+- Whether the reader's splits are kept, and whether they're the heat map's layer (what they know, by country).
