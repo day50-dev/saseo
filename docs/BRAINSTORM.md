@@ -559,7 +559,7 @@ Ramanujan wrote to Hardy cold and was answered. Anyone can still do that, and al
 
 ### The martial arts picture
 
-The user, from years of it: there's a lot of nuance in kodakai or roppokai, "but within a few hours someone
+The user, from years of it: there's a lot of nuance in Kodokai or Roppokai, "but within a few hours someone
 could absolutely do a lousy version of the techniques," and the same with Kyokushin karate. "Nobody is breaking
 ice blocks on day 1": realistically a few weeks. "There's certainly a base people need and if they aren't
 garbage then they can access it in a day or so."
