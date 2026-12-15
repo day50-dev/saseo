@@ -18,4 +18,9 @@ describe("the notebook's runner", () => {
     assert.equal(fig.error, false, fig.stderr);
     assert.equal(fig.images.length, 1);
   });
+  test("a last line ending in ; isn't shown, as in Jupyter", () => {
+    const [shown, hidden] = run("1 + 1", "1 + 1;");
+    assert.equal((shown as unknown as { result: string }).result, "2");
+    assert.equal((hidden as unknown as { result: string | null }).result, null);
+  });
 });

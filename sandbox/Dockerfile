@@ -3,7 +3,7 @@
 FROM julia:1.11-bookworm
 # python3-seccomp: the Python runner tells the kernel to refuse it starting any program (no shells), first thing.
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip python3-seccomp fonts-dejavu-core \
- && pip3 install --break-system-packages --no-cache-dir numpy scipy sympy matplotlib pandas mpmath networkx scikit-learn statsmodels pillow \
+ && pip3 install --break-system-packages --no-cache-dir numpy scipy sympy matplotlib pandas mpmath networkx scikit-learn statsmodels pillow qutip \
  && rm -rf /var/lib/apt/lists/*
 COPY runner.py runner.jl /sandbox/
 ENV SASEO_LOCKDOWN=1 MPLBACKEND=Agg MPLCONFIGDIR=/tmp HOME=/tmp JULIA_DEPOT_PATH=/tmp/julia:/usr/local/julia/share/julia PYTHONDONTWRITEBYTECODE=1

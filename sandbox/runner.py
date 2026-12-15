@@ -121,7 +121,9 @@ for line in sys.stdin:
     try:
         prepare(src)
         tree = ast.parse(src)
-        last = ast.Expression(tree.body.pop().value) if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+        # A cell's last line is its value, shown, unless it ends in ";" (as in Jupyter, where that hides it).
+        quiet = src.rstrip().endswith(";")
+        last = ast.Expression(tree.body.pop().value) if tree.body and isinstance(tree.body[-1], ast.Expr) and not quiet else None
         exec(compile(tree, "<cell>", "exec"), G)
         if last is not None:
             v = eval(compile(last, "<cell>", "eval"), G)
