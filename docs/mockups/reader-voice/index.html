@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reader's voice</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lora:wght@400;600&family=Nunito:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* Mockup: the reader's words in a separate font, beside what they ask about. Same size, weight and color as Saseo's. */
+:root { --bg: #f4f3ef; --card: #fff; --text: #1f2328; --muted: #646b75; --line: #d8dbe0; --sem: #2b5797; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+.page { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; font: 14px/1.55 Georgia, serif; }
+.sel { outline: 2px solid var(--sem); outline-offset: 1px; border-radius: 2px; }
+.you { font-size: 15px; font-weight: 400; color: var(--text); }
+.inq { margin: 8px 0 0 18px; padding-left: 10px; border-left: 1px solid var(--line); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 10px 0 0 28px; }
+.card .title { font-weight: 600; color: var(--sem); margin-bottom: 6px; }
+.card p { margin: 0 0 8px; }
+.chat { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: 13.5px; }
+.chat .q { margin-bottom: 6px; }
+.chat .q .you { font-size: 13.5px; }
+.f1 .you { font-family: "Source Serif 4", serif; }
+.f2 .you { font-family: "Atkinson Hyperlegible", sans-serif; }
+.f3 .you { font-family: "Lora", serif; }
+.f4 .you { font-family: "Nunito", sans-serif; }
+</style>
+<main>
+<h1>The reader's voice in a separate font</h1>
+<p class="lede">Your words (the question beside the selection, and the follow-up in the card) are in the named font; everything Saseo wrote is in the app's own. Same size, weight and color.</p>
+<div class="cols">
+<script>
+const cols = [["f1","Source Serif 4"],["f2","Atkinson Hyperlegible"],["f3","Lora"],["f4","Nunito"]];
+for (const [c, name] of cols) document.write(`
+<section class="col ${c}">
+  <h2>${name}</h2>
+  <div class="page">We compute the dot products of the query with all keys, divide each by <span class="sel">&radic;d<sub>k</sub></span>, and apply a softmax function to obtain the weights on the values.</div>
+  <div class="inq"><span class="you">why divide by the square root of d_k and not just d_k?</span></div>
+  <div class="card">
+    <div class="title">Scaling by &radic;d<sub>k</sub></div>
+    <p>A dot product adds up d<sub>k</sub> terms, so its spread grows like &radic;d<sub>k</sub>. Dividing by &radic;d<sub>k</sub> brings it back to about one.</p>
+    <p>Dividing by d<sub>k</sub> would shrink it too far: the scores would bunch together and the softmax would weigh every value almost the same.</p>
+    <div class="chat">
+      <div class="q"><span class="you">so what goes wrong if you don't scale at all?</span></div>
+      <div>The scores get large, the softmax puts nearly all its weight on one key, and its gradients become tiny, so learning stalls.</div>
+    </div>
+  </div>
+</section>`);
+</script>
+</div>
+</main>

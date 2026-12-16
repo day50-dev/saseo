@@ -774,9 +774,11 @@ differently. I mean we kind of do with the italics but not enough that I immedia
 - **Two voices, told apart at a glance:** what the reader wrote and what Saseo made, interleaved on the canvas, never
   confused. Italics can't carry it: Saseo's own text is italic too (asides, "told", the "via" line, peeks,
   `src/styles.css`), so italic means nothing about who wrote it.
-- **A candidate, not a decision:** the reader already has one reserved look, the ink (PenPoint, not GoodNotes: one
-  look, no palette). Their typed words could take the same look, so the reader's voice is one thing whether written
-  with a pen or typed. A mark never touches the label (AXIOMS 9f): whatever marks the voice, everything stays legible.
+- **A separate font:** "choosing a separate font is a reasonable attempt, it signifies without emphasizing" (the
+  user, 2026-12-16), rather than the ink's look, which is loud. Same size, weight and color as Saseo's text; only the
+  family differs, so nothing the reader wrote shouts. Which font is open: a mockup compares four on one
+  piece of a paper (docs/mockups/reader-voice, 2026-12-16). The sans faces (Atkinson Hyperlegible, Nunito) are too
+  close to Saseo's own to register; the serifs (Source Serif 4, Lora) register but sit near the paper's own type. Georgia is already Saseo's for a source's own words (`.cm-words`), so it's out.
 
 ### What's kept today
 
