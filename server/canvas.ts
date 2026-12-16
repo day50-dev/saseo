@@ -814,7 +814,8 @@ export class CanvasStore {
    * Applies a set of moves if no card sits on what it explains. Any side is fine (left, right,
    * above, below), and a branch grows whichever way its first card was put.
    */
-  async moveItems(moves: Move[], auto = false): Promise<{ ok: true } | { ok: false; error: string }> {
+  /** `free`: placed as asked (a categorized country dragged by its name), no check against what a card explains. */
+  async moveItems(moves: Move[], auto = false, free = false): Promise<{ ok: true } | { ok: false; error: string }> {
     const { items } = await this.getState();
     const moved = new Map(moves.map((m) => [m.id, m]));
     for (const m of moves) {
@@ -824,7 +825,7 @@ export class CanvasStore {
       if (m.w !== undefined && ((item.kind === "image" && !resizeBounds(item)) || !Number.isFinite(m.w))) return { ok: false, error: "only a card's, a note's, a video's or a PDF's width can be set" };
     }
     // Check every visible card whose own position or whose parent's position changes.
-    for (const card of items) {
+    for (const card of free ? [] : items) {
       if (card.kind !== "card" || card.hidden || card.relates) continue;
       const parent = items.find((i) => i.id === card.parentId);
       const parentMoved = parent && (moved.has(parent.id) || (parent.kind === "region" && moved.has(parent.imageId)));

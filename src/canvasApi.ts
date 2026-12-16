@@ -152,8 +152,9 @@ export function canvasApi(cid: string) {
       post(`${base}/collapse`, { ids, collapsed }).then((r) => json<{ ok: true }>(r)),
 
     /** Moves things; `auto` when it's the machine placing them (they stay free to be placed again). */
-    move: (moves: { id: string; x: number; y: number; h?: number }[], auto = false) =>
-      post(`${base}/move`, { moves, ...(auto ? { auto: true } : {}) }).then((r) => json<{ ok: true }>(r)),
+    /** `free`: put exactly where asked (a categorized country dragged by its name). */
+    move: (moves: { id: string; x: number; y: number; h?: number }[], auto = false, free = false) =>
+      post(`${base}/move`, { moves, ...(auto ? { auto: true } : {}), ...(free ? { free: true } : {}) }).then((r) => json<{ ok: true }>(r)),
 
     /** Answers the librarian's question on a card; "" skips it. */
     /** Restructures the whole of a linked page, section by section. */

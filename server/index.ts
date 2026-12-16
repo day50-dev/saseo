@@ -1291,9 +1291,9 @@ app.post("/api/canvases/:cid/cards/:id/answer", async (c) => {
 app.post("/api/canvases/:cid/move", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
-  const { moves, auto } = (await c.req.json()) as { moves: Move[]; auto?: boolean };
+  const { moves, auto, free } = (await c.req.json()) as { moves: Move[]; auto?: boolean; free?: boolean };
   if (!Array.isArray(moves) || !moves.length) return c.json({ error: "moves is required" }, 400);
-  const result = await store.moveItems(moves, auto === true);
+  const result = await store.moveItems(moves, auto === true, free === true);
   return result.ok ? c.json(result) : c.json(result, 409);
 });
 

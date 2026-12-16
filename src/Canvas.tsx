@@ -259,6 +259,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   });
   const [drag, setDrag] = useState<{
+    /** A categorized country dragged by its name: saved where it's dropped, unchecked. */
+    free?: boolean;
     ids: string[];
     start: { x: number; y: number };
     orig: Record<string, { x: number; y: number }>;
@@ -1644,6 +1646,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, shift: e.shiftKey,
       ...(!only && ((farOut && kind === "card") || kind === "ink") ? { pickOnClick: rootId } : {}),
       ...(!only && (kind === "card" || kind === "outline" || doc) ? { open: rootId } : {}),
+      ...(only ? { free: true } : {}),
     });
     stageRef.current?.setPointerCapture(e.pointerId);
   };
@@ -1874,9 +1877,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const to = Object.entries(d.orig).map(([id, p]) => ({ id, x: Math.round(p.x + d.dx), y: Math.round(p.y + d.dy), h: h(id) }));
     const from = Object.entries(d.orig).map(([id, p]) => ({ id, x: p.x, y: p.y, h: h(id) }));
     // Show the new place at once; the refresh confirms it.
-    setItems((all) => all.map((i) => (d.orig[i.id] && i.kind !== "region" ? { ...i, x: i.x + d.dx, y: i.y + d.dy } : i)));
+    // From where it was picked up (for a country spread apart far out, where it was drawn, not where it's kept).
+    setItems((all) => all.map((i) => (d.orig[i.id] && i.kind !== "region" ? { ...i, x: d.orig[i.id].x + d.dx, y: d.orig[i.id].y + d.dy } : i)));
     try {
-      await api.move(to);
+      await api.move(to, false, d.free);
       pushStep({ label: "move", undo: () => api.move(from), redo: () => api.move(to) });
     } catch (e) {
       setError(`Couldn't move: ${e}`);
