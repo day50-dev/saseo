@@ -15,7 +15,7 @@ import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/prov
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
 import { forgetProfile, getProfile, judge, noteEvidence } from "./profile.ts";
-import { answerRequest, requestAccess, goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
+import { answerRequest, noteAiReader, requestAccess, goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, currentUser, initAuth, emailOf, nameOf, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
 import { jobInThread, readThreadReply, type MailJob, startJob, unfinishedJobs, updateJob } from "./mailjobs.ts";
@@ -143,10 +143,10 @@ const canOpen = (info: CanvasInfo, user: User) => roleOf(info, user, AUTH_ON) !=
 
 /** A canvas's details as someone with this role may see them: links only for its owner, nobody's read marks. */
 function infoFor(info: CanvasInfo, role: Role) {
-  const { links, seen, requests, ...rest } = info;
+  const { links, seen, requests, aiReaders, ...rest } = info;
   // Who shared it, for whoever it's shared with: the name the owner last shared it under, or their account's.
   const ownerName = rest.ownerName || (rest.owner ? nameOf(rest.owner) : null) || undefined;
-  return { ...rest, ownerName, role, ...(role === "owner" ? { links: links ?? [], requests: requests ?? [] } : {}) };
+  return { ...rest, ownerName, role, ...(role === "owner" ? { links: links ?? [], requests: requests ?? [], aiReaders: aiReaders ?? [] } : {}) };
 }
 
 /** The name someone goes by on a canvas: what they gave when they joined, or their account's. */
@@ -2434,6 +2434,30 @@ app.post("/api/zotero/items", async (c) => {
   }
 });
 
+/** Assistants by their user agents; link previews (Slack, Discord…) and search crawlers aren't readers. */
+const AI_AGENTS: [RegExp, string][] = [
+  [/ChatGPT|OAI-SearchBot|GPTBot/i, "ChatGPT"],
+  [/Claude|anthropic/i, "Claude"],
+  [/Perplexity/i, "Perplexity"],
+  [/DeepSeek/i, "DeepSeek"],
+  [/Gemini|Google-Extended/i, "Gemini"],
+  [/MistralAI/i, "Mistral"],
+  [/meta-external/i, "Meta AI"],
+  [/cohere/i, "Cohere"],
+  [/Grok|xAI/i, "Grok"],
+  [/Kimi|Moonshot/i, "Kimi"],
+  [/Qwen|Alibaba/i, "Qwen"],
+  [/YouBot/i, "You.com"],
+  [/DuckAssistBot/i, "DuckDuckGo's assistant"],
+];
+const NOT_READERS = /Slackbot|facebookexternalhit|Twitterbot|Discordbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Applebot\/|curl\/|Wget/i;
+function aiReader(ua: string, cardPage: boolean): string | null {
+  const named = AI_AGENTS.find(([re]) => re.test(ua));
+  if (named) return named[1];
+  if (NOT_READERS.test(ua)) return null;
+  return cardPage || !/Mozilla/.test(ua) ? "An AI" : null;
+}
+
 // In production, serve the built panel too; app paths like /c/<id> get the page and route there.
 app.use("/*", serveStatic({ root: "./dist" }));
 app.get("*", async (c) => {
@@ -2455,6 +2479,12 @@ app.get("*", async (c) => {
     const user = await currentUser(c.req.raw).catch(() => null);
     if (found && !found.trashedAt && user && canOpen(found, user)) info = found;
   } else if (shared) info = (await listCanvases()).find((x) => !x.trashedAt && x.links?.some((l) => l.token === shared[1]));
+  // An assistant handed the share link: named by its user agent when it says (ChatGPT, Claude, DeepSeek…), else, the
+  // lazy way, anything asking for a card's plain page (only what can't run the page follows those links).
+  if (info && shared) {
+    const who = aiReader(c.req.header("user-agent") ?? "", Boolean(c.req.query("card")));
+    if (who) void noteAiReader(info.id, who).catch(() => {});
+  }
   if (info) {
     const plain = await plainCanvas(info.name, (await (await canvasStore(info.id))?.view())?.items ?? [], path, c.req.query("card") || undefined).catch(() => null);
     if (plain) html = withPlain(html, plain);

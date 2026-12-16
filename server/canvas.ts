@@ -268,6 +268,18 @@ export const requestAccess = (id: string, who: Actor) =>
   });
 
 /** The owner answers a request: let them in to edit or to look, or not (null). */
+/** An assistant read the canvas's plain pages through a share link: noted by name, with when and how many pages. */
+export const noteAiReader = (id: string, name: string) =>
+  changeIndex((list) => {
+    const info = list.find((c) => c.id === id);
+    if (!info) return;
+    const readers = (info.aiReaders ??= []);
+    const r = readers.find((x) => x.name === name);
+    const at = new Date().toISOString();
+    if (r) Object.assign(r, { at, pages: r.pages + 1 });
+    else readers.push({ name, at, pages: 1 });
+  });
+
 export const answerRequest = (id: string, userId: string, role: "editor" | "viewer" | null) =>
   changeIndex((list) => {
     const info = list.find((c) => c.id === id);

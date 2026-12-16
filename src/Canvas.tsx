@@ -13,7 +13,7 @@ import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { useLongWorkNotices } from "./notify.ts";
 import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasInfo, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -197,6 +197,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [role, setRole] = useState<Role>("owner");
   const [ownerName, setOwnerName] = useState<string | undefined>();
   const [members, setMembers] = useState<Member[]>([]);
+  const [aiReaders, setAiReaders] = useState<NonNullable<CanvasInfo["aiReaders"]>>([]);
   const [links, setLinks] = useState<ShareLink[]>([]);
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
@@ -417,6 +418,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       setRole(s.role ?? "owner");
       setOwnerName(s.ownerName);
       setMembers(s.members ?? []);
+      setAiReaders(s.aiReaders ?? []);
       setLinks(s.links ?? []);
       setRequests(s.requests ?? []);
       setSeq(s.seq);
@@ -4805,6 +4807,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           name={name}
           links={links}
           members={members}
+          aiReaders={aiReaders}
           onAddLink={async (r) => {
             await api.addLink(r);
             await refresh();

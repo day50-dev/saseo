@@ -44,6 +44,8 @@ export function ShareDialog(props: {
   name: string;
   links: ShareLink[];
   members: Member[];
+  /** Assistants that read it through a share link. */
+  aiReaders?: { name: string; at: string; pages: number }[];
   onAddLink: (role: ShareLink["role"]) => Promise<void>;
   onRemoveLink: (token: string) => Promise<void>;
   onRemoveMember: (id: string) => Promise<void>;
@@ -165,11 +167,21 @@ export function ShareDialog(props: {
             </ul>
           </>
         )}
-        <h3>People</h3>
-        {props.members.length === 0 ? (
+        <h3>People and AI</h3>
+        {props.members.length === 0 && !props.aiReaders?.length ? (
           <p className="muted small">Nobody has joined yet.</p>
         ) : (
           <ul className="share-members">
+            {props.aiReaders?.map((r) => (
+              <li key={`ai-${r.name}`}>
+                <i className="bi bi-robot ai-dot" aria-hidden />
+                <b>{r.name}</b>{" "}
+                <span className="muted small">
+                  read it · {when(r.at)}
+                  {r.pages > 1 ? ` · ${r.pages} pages` : ""}
+                </span>
+              </li>
+            ))}
             {props.members.map((m) => (
               <li key={m.id}>
                 <span className="who-dot" style={{ background: colourFor(m.id) }} />

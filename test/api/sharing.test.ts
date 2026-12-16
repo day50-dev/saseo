@@ -154,6 +154,16 @@ describe("F-SHARE: sharing a canvas", () => {
     const one = await page(null, `/s/${link}/yugoslavia?card=${mine}`);
     assert.match(one.plain, /<p>Start with the 1974 constitution<\/p>/);
     assert.match(one.plain, /Yugoslavia<\/a>, a canvas on/);
+    // Who read it through the link, for its owner: assistants by name when their user agent says, else "An AI" (the
+    // plain fetches above, with no browser's); a person's browser, or a link preview, isn't counted.
+    const get = (ua: string, path = `/s/${link}/yugoslavia`) => fetch(`${s.url}${path}`, { headers: { "user-agent": ua } });
+    await get("Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36");
+    await get("Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)");
+    await get("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot");
+    await get("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot", `/s/${link}/yugoslavia?card=${mine}`);
+    const readers = ((await owner.send("GET", `/api/canvases/${cid}`)).body.aiReaders as { name: string; pages: number }[]).map((r) => `${r.name} ${r.pages}`).sort();
+    assert.deepEqual(readers, ["An AI 2", "ChatGPT 2"]);
+    assert.equal((await viewer.send("GET", `/api/canvases/${cid}`)).body.aiReaders, undefined, "only its owner sees who read it");
     await owner.send("DELETE", `/api/canvases/${cid}/links/${link}`);
     assert.equal((await page(null, `/s/${link}/yugoslavia`)).plain, "", "a removed link shows nothing");
     // Whoever it's shared with sees who shared it.

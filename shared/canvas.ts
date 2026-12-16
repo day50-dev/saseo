@@ -1509,6 +1509,11 @@ export interface CanvasInfo {
   seen?: Record<string, number>;
   /** People who asked to be let in (a link to it led them here), waiting for its owner. Only the owner sees these. */
   requests?: AccessRequest[];
+  /**
+   * Assistants that read it through a share link (its plain pages, docs: "People and AI"), by name when their
+   * user agent says (ChatGPT, Claude…), else "An AI": when last, and how many pages. Only the owner sees these.
+   */
+  aiReaders?: { name: string; at: string; pages: number }[];
 }
 
 /** What someone can do on a canvas: everything (its owner), add and change things, or only look. */
