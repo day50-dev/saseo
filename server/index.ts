@@ -2502,7 +2502,8 @@ app.get("*", async (c) => {
   }
   if (info) {
     const plain = await plainCanvas(info.name, (await (await canvasStore(info.id))?.view())?.items ?? [], path, c.req.query("card") || undefined).catch(() => null);
-    if (plain) html = withPlain(html, plain);
+    const link = shared ? info.links?.find((l) => l.token === shared[1]) : undefined;
+    if (plain) html = withPlain(html, plain, link ? { url: `${new URL(c.req.url).origin}/mcp/${link.token}`, canWrite: link.role === "editor" } : undefined);
   }
   return c.html(html);
 });

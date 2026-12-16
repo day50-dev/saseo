@@ -151,6 +151,11 @@ describe("F-SHARE: sharing a canvas", () => {
     // Holding a share link, as ChatGPT would be: the list, and each thing's own page under the link.
     const viaLink = await page(null, `/s/${link}/yugoslavia`);
     assert.match(viaLink.plain, new RegExp(`href="/s/${link}/yugoslavia\\?card=${mine}"`));
+    // An assistant reading it through the link is told it's also a connector for it, and what that lets it do.
+    assert.match(viaLink.plain, new RegExp(`MCP server, at <a href="[^"]*/mcp/${link}">`));
+    assert.doesNotMatch(viaLink.plain, /leave notes/, "a link to look only reads");
+    assert.match(viaLink.html, new RegExp(`<link rel="mcp" href="[^"]*/mcp/${link}"`));
+    assert.doesNotMatch(own.html, /rel="mcp"/, "not on the canvas's own address");
     const one = await page(null, `/s/${link}/yugoslavia?card=${mine}`);
     assert.match(one.plain, /<p>Start with the 1974 constitution<\/p>/);
     assert.match(one.plain, /Yugoslavia<\/a>, a canvas on/);

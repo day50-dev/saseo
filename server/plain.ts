@@ -122,7 +122,12 @@ export async function plainCanvas(name: string, items: Item[], base: string, car
 }
 
 /** The app's page with a canvas's plain pages in its <noscript>, and its title. */
-export function withPlain(html: string, plain: { title: string; body: string }): string {
-  const noscript = `<noscript><main style="font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 16px">\n${plain.body}\n</main></noscript>`;
-  return html.replace(/<title>[^<]*<\/title>/, `<title>${esc(plain.title)}</title>`).replace("</body>", `${noscript}\n</body>`);
+export function withPlain(html: string, plain: { title: string; body: string }, mcp?: { url: string; canWrite: boolean }): string {
+  // Through a share link, an assistant is told the canvas is also a connector for it (MCP), and what that lets it do.
+  const forAi = mcp
+    ? `\n<p><small>For AI assistants: this canvas is also an MCP server, at <a href="${esc(mcp.url)}">${esc(mcp.url)}</a> (streamable HTTP), to read it${mcp.canWrite ? ", leave notes on its cards and add documents to it" : ""}.</small></p>`
+    : "";
+  const noscript = `<noscript><main style="font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 16px">\n${plain.body}${forAi}\n</main></noscript>`;
+  const head = mcp ? `<link rel="mcp" href="${esc(mcp.url)}" />\n</head>` : "</head>";
+  return html.replace(/<title>[^<]*<\/title>/, `<title>${esc(plain.title)}</title>`).replace("</head>", head).replace("</body>", `${noscript}\n</body>`);
 }
