@@ -79,18 +79,6 @@ export function ShareDialog(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, link]);
   const url = link ? linkUrl(link.token, props.name) : "";
-  // The same link for an assistant, as a connector (MCP): it reads the canvas, and with a link to edit, adds to it.
-  const aiUrl = link ? `${location.origin}/mcp/${link.token}` : "";
-  const [aiCopied, setAiCopied] = useState(false);
-  const copyAi = async () => {
-    try {
-      await navigator.clipboard.writeText(aiUrl);
-      setAiCopied(true);
-      setTimeout(() => setAiCopied(false), 1500);
-    } catch {
-      // Selectable in its box.
-    }
-  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -132,19 +120,6 @@ export function ShareDialog(props: {
                 Make a link
               </button>
             )
-          )}
-          {link && (
-            <>
-              <p className="muted small share-ai-say">
-                For an AI assistant, add this as a connector (MCP): it can read the canvas{role === "editor" ? ", and leave notes and add documents to it" : ""}.
-              </p>
-              <div className="share-link-row">
-                <input readOnly value={aiUrl} onFocus={(e) => e.target.select()} aria-label="Link for an AI assistant" />
-                <button type="button" className="secondary" onClick={copyAi}>
-                  {aiCopied ? "Copied ✓" : "Copy"}
-                </button>
-              </div>
-            </>
           )}
           {link && (
             <button type="button" className="link share-remove" title="Whoever joined with it stays" onClick={() => props.onRemoveLink(link.token)}>

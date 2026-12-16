@@ -2519,7 +2519,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* A band along each line, unseen, wide enough to point at from far out: pointed at, the line and its two cards light. */
 .connector-hit { fill: none; stroke: transparent; stroke-width: calc(16px / var(--zoom, 1)); pointer-events: stroke; cursor: default; }
 .share-members .ai-dot { width: 10px; flex-shrink: 0; display: flex; justify-content: center; font-size: 12px; line-height: 1; color: var(--muted); }
-.share-ai-say { margin: 10px 0 4px; }
 /* A country's name is a handle (drag it to move its cards), never text to select: on a phone a long press would
    select it and open the browser's copy menu instead of moving anything. */
 .country-head, .country-sub { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

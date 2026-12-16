@@ -2503,7 +2503,10 @@ app.get("*", async (c) => {
   if (info) {
     const plain = await plainCanvas(info.name, (await (await canvasStore(info.id))?.view())?.items ?? [], path, c.req.query("card") || undefined).catch(() => null);
     const link = shared ? info.links?.find((l) => l.token === shared[1]) : undefined;
-    if (plain) html = withPlain(html, plain, link ? { url: `${new URL(c.req.url).origin}/mcp/${link.token}`, canWrite: link.role === "editor" } : undefined);
+    // Behind the proxy the request reads as http: the address offered is the one people reach, https.
+    const here = new URL(c.req.url);
+    const origin = /^(localhost|127\.|\[::1\])/.test(here.hostname) ? here.origin : `https://${here.host}`;
+    if (plain) html = withPlain(html, plain, link ? { url: `${origin}/mcp/${link.token}`, canWrite: link.role === "editor" } : undefined);
   }
   return c.html(html);
 });
