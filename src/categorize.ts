@@ -8,11 +8,11 @@ export type Move = { id: string; x: number; y: number };
 
 export const GAP = 60;
 export const PAD = 70;
-export const HEAD = 120;
+export const HEAD = 50;
 export const SUB_HEAD = 70;
 export const LINK_W = 340;
 export const LINK_H = 52;
-const REGION_GAP = 260;
+const REGION_GAP = 420;
 const PER_ROW = 4;
 
 /** A kind's members on the canvas now, by id, in the order sorted; split into its kinds when it's been split. */
