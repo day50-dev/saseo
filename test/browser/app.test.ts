@@ -376,6 +376,16 @@ explained("op2", "Another paper", 1200, 0, {
           },
         }),
         explained("w2", "Real roots", 900, 0, { parentId: "w1", selection: "no real square root", mark: { piece: "s1-1", text: "no real square root" } }),
+        explained("k1", "holomorphic", 0, 1400, {
+          sem: {
+            shape: "kind",
+            why: [], what: { gist: "A function with a complex derivative at every point around each point where it's defined.", details: ["Near each point it's a power series."] },
+            parts: [{ symbol: "Entire", meaning: "holomorphic on the whole plane", note: "e^z" }, { symbol: "Meromorphic", meaning: "holomorphic except at isolated poles", note: "1/z" }],
+            together: "", here: [], name: "",
+            examples: { is: ["z² + c", "e^z", "1/z, everywhere but 0"], isnt: ["the conjugate z̄", "|z|²"] },
+            tell: ["Write f as u + iv.", "Check the Cauchy–Riemann equations.", "If they hold, it's holomorphic there."],
+          },
+        }),
       ],
     },
     { id: "play0001", name: "Quadratic", items: [objectCard("q", { type: "playground", ...quadratic })] },
@@ -1085,6 +1095,22 @@ describe("F-SHAPE: an explanation in sections", () => {
     assert.ok((await card.locator("path.sem-edge").count()) >= 3, "arrows into the pieces");
     if (process.env.SHAPE_SHOTS) await card.screenshot({ path: `${process.env.SHAPE_SHOTS}/worked.png` });
     await until(async () => (await p.evaluate(() => [...((CSS as unknown as { highlights: Map<string, Set<Range>> }).highlights.get("explained") ?? [])].map((r) => String(r)))).includes("no real square root"), 5000, "the words link to their card");
+    await p.context().close();
+  });
+});
+
+describe("F-KIND: a category card, for a kind of thing", () => {
+  test("what makes one, examples and near-misses under their labels, how to tell by numerals, its neighbors side by side", async () => {
+    const p = await open("/c/shap0001");
+    const card = p.locator(cardSel("k1"));
+    await card.waitFor();
+    assert.deepEqual(await card.locator(".sem-cat").allTextContents(), ["What makes one", "Examples, and near-misses", "How to tell", "Its neighbors"]);
+    assert.deepEqual(await card.locator(".sem-label").allTextContents(), ["Is one", "Looks like one, isn't"], "a Label names each group");
+    await until(async () => (await card.locator("path.sem-aside-bend").count()) === 5, 5000, "a dotted aside into each of the five");
+    assert.equal(await card.locator(".sem-numeral").count(), 3, "a numeral per step");
+    assert.equal(await card.locator('[data-a^="part-"]').count(), 2, "its neighbors");
+    assert.notEqual(await card.locator("path.sem-aside-bend").first().evaluate((e) => getComputedStyle(e).strokeDasharray), "none", "asides are dotted");
+    if (process.env.SHAPE_SHOTS) await card.screenshot({ path: `${process.env.SHAPE_SHOTS}/kind.png` });
     await p.context().close();
   });
 });

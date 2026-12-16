@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Category card</title>
+<style>
+/* The app's dark palette (src/styles.css), so this reads beside the real card. */
+:root {
+  --bg: #161615; --card: #20201e; --text: #ecebe6; --muted: #9c9a92; --line: #3a3936;
+  --sem-line: #a9c2ea; --sem-why: #3d6aa6; --sem-what: #6a5799; --sem-parts: #2b7470; --sem-here: #4f5f78;
+  --link: #8ab4f8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Noto Sans", system-ui, sans-serif; }
+main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 40px; }
+.note { color: var(--muted); font-size: 13px; max-width: 980px; margin: 0 0 14px; }
+.note b { color: var(--text); font-weight: 600; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 24px 22px; }
+.box-reads { background: #2a2c31; border-left: 4px solid #4a7fc1; padding: 10px 18px; margin-bottom: 12px; }
+.box-reads .k { font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.box-reads .v { font-size: 19px; font-weight: 600; }
+.told { font-style: italic; color: var(--muted); font-size: 14px; margin: 4px 0 8px; }
+
+/* The title: the kind itself. */
+.sem-title { display: inline-block; font-size: 20px; font-weight: 600; color: var(--link); padding: 0 28px 3px 0; border-bottom: 3px solid var(--sem-line); }
+.name { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+
+/* The spine down the left, an arrow into each tag. */
+.body { position: relative; margin-left: 14px; padding-left: 26px; border-left: 2px solid var(--sem-line); margin-top: 6px; }
+.facet { position: relative; padding-top: 18px; }
+.facet::before { content: ""; position: absolute; left: -26px; top: 31px; width: 18px; border-top: 2px solid var(--sem-line); }
+.facet::after { content: ""; position: absolute; left: -10px; top: 26px; border: 6px solid transparent; border-left: 8px solid var(--sem-line); border-right: 0; }
+.facet:last-child { background: linear-gradient(transparent 32px, var(--card) 32px); margin-left: -28px; padding-left: 28px; } /* the spine ends at the last tag */
+.facet:last-child::before { left: 2px; } .facet:last-child::after { left: 18px; }
+.sem-cat { display: inline-block; padding: 3px 12px; font-size: 14px; font-weight: 600; color: #fff; background: var(--c); border-bottom: 3px solid color-mix(in srgb, var(--c) 55%, #000); }
+
+/* Description bend: an angular stroke off the tag, then a bus with an arrow to each line. */
+.desc { position: relative; margin: 0 0 0 14px; padding: 14px 0 0 0; }
+.desc::before { content: ""; position: absolute; left: 30px; top: -2px; width: 2px; height: 20px; background: var(--sem-line); transform: skewX(-30deg); transform-origin: top; }
+.desc-col { border-left: 2px solid var(--sem-line); margin-left: 4px; padding-left: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+.desc-line { position: relative; padding-left: 22px; }
+.desc-line::before { content: ""; position: absolute; left: 0; top: 11px; width: 12px; border-top: 2px solid var(--sem-line); }
+.desc-line::after { content: ""; position: absolute; left: 11px; top: 6px; border: 5px solid transparent; border-left: 7px solid var(--sem-line); border-right: 0; }
+.desc-line:last-child { background: var(--card); margin-left: -2px; padding-left: 24px; }
+.desc-line:last-child::before { left: 2px; }
+.desc-line:last-child::after { left: 13px; }
+
+/* Label: the one place words name a connection. */
+.label { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .03em; color: var(--sem-line); border: 1.5px solid var(--sem-line); border-radius: 99px; padding: 0 9px; }
+
+/* Aside bend: dotted, curving in, entering travelling right (AXIOMS 9a). */
+.asides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 34px; margin: 12px 0 0 14px; }
+.aside-col { display: flex; flex-direction: column; gap: 6px; }
+.aside-row { display: flex; align-items: flex-start; gap: 4px; }
+.aside-row svg { width: 24px; height: 20px; flex: none; margin-top: -4px; }
+.aside-row svg path.l { fill: none; stroke: var(--sem-line); stroke-width: 1.6; stroke-dasharray: 2 2.6; }
+.aside-row svg path.h { fill: var(--sem-line); }
+.isnt .piece { color: #d9d6cc; }
+.strike { text-decoration: none; }
+
+/* Numeral: do in order, a curved numeral per step on the angular bend. */
+.steps { margin: 14px 0 0 14px; border-left: 2px solid var(--sem-line); padding-left: 10px; display: flex; flex-direction: column; gap: 7px; }
+.step { display: flex; align-items: flex-start; gap: 8px; }
+.num { flex: none; font-size: 1.3em; font-weight: 700; line-height: 1; color: var(--sem-line); padding: .05em .5em .25em .25em; border: solid var(--sem-line); border-width: 0 2px 2px 0; border-radius: 0 0 999px 0; }
+.step-aside { margin: 2px 0 0 38px; }
+
+/* Category, horizontal: a bus from the tag, a leading arrow into each, side by side, of equal standing. */
+.parts { margin: 12px 0 0 14px; }
+.parts-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; border-top: 2px solid var(--sem-line); padding-top: 12px; position: relative; }
+.parts-row::before { content: ""; position: absolute; left: 0; top: -12px; height: 10px; border-left: 2px solid var(--sem-line); }
+.part { position: relative; padding: 7px 9px; font-size: 14px; background: color-mix(in srgb, var(--sem-parts) 16%, transparent); }
+.part::before { content: ""; position: absolute; left: 50%; top: -12px; height: 6px; border-left: 2px solid var(--sem-line); }
+.part::after { content: ""; position: absolute; left: calc(50% - 4px); top: -7px; border: 5px solid transparent; border-top: 6px solid var(--sem-line); border-bottom: 0; }
+.part b { display: block; font-size: 14.5px; }
+.part span { color: #cfccc3; font-size: 13.5px; }
+
+.term { border-bottom: 1.5px dotted #b9b6ac; }
+.src { color: var(--link); font-size: 12px; vertical-align: super; }
+.sources { margin-top: 20px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+.sources a { color: var(--link); }
+i.m { font-family: "Latin Modern Math", "STIX Two Math", Cambria, serif; font-style: italic; }
+@media (max-width: 720px) {
+  .asides { grid-template-columns: 1fr; }
+  .parts-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+<p class="note"><b>Mockup: a category card</b>, for a kind of thing (a property, a class, a field among its neighbors), drawn on
+the box from <a style="color:var(--link)" href="https://saseo.app/c/d3c83e10">d3c83e10</a> where the concept card was given.
+Only catalogued letters: the Description bend (what makes one), dotted Aside bends with a Label on each group (examples,
+and near-misses), Numerals (how to tell), and a horizontal Category (its neighbors, side by side). No new letter.</p>
+
+<div class="card">
+  <div class="box-reads"><div class="k">YOUR BOX READS</div><div class="v">Holomorphic Dynamics</div></div>
+  <div class="told">You told the librarian: General curiosity</div>
+
+  <div class="sem-title">holomorphic</div>
+  <div class="name">A kind of function. Holomorphic dynamics takes one of them, such as <i class="m">z</i>² + <i class="m">c</i>, and applies it again and again.<span class="src">[2]</span></div>
+
+  <div class="body">
+    <div class="facet" style="--c: var(--sem-what)">
+      <div class="sem-cat">What makes one</div>
+      <div class="desc"><div class="desc-col">
+        <div class="desc-line">A function of a complex number that has a <span class="term">derivative</span> at every point around each point where it's defined.<span class="src">[1]</span></div>
+        <div class="desc-line">That derivative comes out the same from whichever direction in the plane you approach the point.</div>
+        <div class="desc-line">Near each point it's a <span class="term">power series</span>, so these are the complex-analytic functions.<span class="src">[1]</span></div>
+      </div></div>
+    </div>
+
+    <div class="facet" style="--c: var(--sem-parts)">
+      <div class="sem-cat">Examples, and near-misses</div>
+      <div class="asides">
+        <div class="aside-col">
+          <div><span class="label">Is one</span></div>
+          <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span class="piece"><i class="m">z</i>² + <i class="m">c</i>, and every polynomial in <i class="m">z</i></span></div>
+          <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span class="piece"><i class="m">e<sup>z</sup></i>, sin <i class="m">z</i>, cos <i class="m">z</i>: holomorphic everywhere</span></div>
+          <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span class="piece">1/<i class="m">z</i>, everywhere but 0<span class="src">[1]</span></span></div>
+        </div>
+        <div class="aside-col isnt">
+          <div><span class="label">Looks like one, isn't</span></div>
+          <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span class="piece"><i class="m">z̄</i>, the conjugate: <i class="m">x</i> − <i class="m">iy</i></span></div>
+          <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span class="piece">|<i class="m">z</i>|, Re <i class="m">z</i>, Im <i class="m">z</i></span></div>
+          <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span class="piece">|<i class="m">z</i>|²: it has a derivative at 0, and nowhere else<span class="src">[1]</span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="facet" style="--c: var(--sem-why)">
+      <div class="sem-cat">How to tell</div>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><span>Write <i class="m">f</i> as <i class="m">u</i> + <i class="m">iv</i>: its real part and its imaginary part.</span></div>
+        <div class="step"><span class="num">2</span><span>Check <i class="m">u<sub>x</sub></i> = <i class="m">v<sub>y</sub></i> and <i class="m">u<sub>y</sub></i> = −<i class="m">v<sub>x</sub></i>, the <span class="term">Cauchy–Riemann equations</span>.</span></div>
+        <div class="step-aside aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span>For <i class="m">z̄</i>: <i class="m">u</i> = <i class="m">x</i>, <i class="m">v</i> = −<i class="m">y</i>, so <i class="m">u<sub>x</sub></i> = 1 but <i class="m">v<sub>y</sub></i> = −1. It fails.</span></div>
+        <div class="step"><span class="num">3</span><span>If they hold, with continuous partial derivatives, on an open set, <i class="m">f</i> is holomorphic there.<span class="src">[1]</span></span></div>
+      </div>
+    </div>
+
+    <div class="facet" style="--c: var(--sem-here)">
+      <div class="sem-cat">Its neighbors</div>
+      <div class="parts"><div class="parts-row">
+        <div class="part"><b>Entire</b><span>holomorphic on the whole plane, like <i class="m">e<sup>z</sup></i></span></div>
+        <div class="part"><b>Meromorphic</b><span>holomorphic except at isolated poles, like 1/<i class="m">z</i></span></div>
+        <div class="part"><b>Analytic</b><span>the same class for complex functions; a wider word elsewhere<span class="src">[1]</span></span></div>
+        <div class="part"><b>Harmonic</b><span>what the real and imaginary parts of one always are</span></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="sources">[1] Holomorphic function: Wikipedia, <a href="https://en.wikipedia.org/wiki/Holomorphic_function">en</a>, <a href="https://ru.wikipedia.org/wiki/%D0%93%D0%BE%D0%BB%D0%BE%D0%BC%D0%BE%D1%80%D1%84%D0%BD%D0%B0%D1%8F_%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D1%8F">ru</a>, <a href="https://zh.wikipedia.org/wiki/%E5%85%A8%E7%BA%AF%E5%87%BD%E6%95%B0">zh</a> · [2] <a href="https://en.wikipedia.org/wiki/Complex_dynamics">Complex dynamics</a>, Wikipedia</div>
+</div>
+</main>
+</body>
+</html>

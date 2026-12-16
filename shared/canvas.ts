@@ -202,11 +202,13 @@ export interface SemSection {
 /**
  * How an explanation is shaped, chosen by the model for its subject. "concept" is why / what /
  * parts / here; the others are titled sections: "worked" reads what's there and works it through,
- * "formula" gives a formula, each symbol and when it holds, "free" is whatever sections fit.
+ * "formula" gives a formula, each symbol and when it holds, "free" is whatever sections fit. "kind" is a kind of thing
+ * (a property, a class, a field among its neighbors): what makes something one (in `what`), examples and near-misses,
+ * how to tell, and its neighbors (in `parts`: each one's name, how it differs, an example).
  * Cards from before the choice have no shape, and are concepts.
  */
-export type SemShape = "concept" | "worked" | "formula" | "free";
-export const SEM_SHAPES: SemShape[] = ["concept", "worked", "formula", "free"];
+export type SemShape = "concept" | "worked" | "formula" | "free" | "kind";
+export const SEM_SHAPES: SemShape[] = ["concept", "worked", "formula", "free", "kind"];
 
 export interface Sem {
   shape?: SemShape;
@@ -217,6 +219,10 @@ export interface Sem {
   parts: { symbol: string; meaning: string; note: string }[];
   together: string;
   here: string[];
+  /** For a kind: things that are one, and things that look like one but aren't (piece keys is-<i>, isnt-<i>). */
+  examples?: { is: string[]; isnt: string[] };
+  /** For a kind: how to tell whether something is one, in order (piece keys tell-<i>). */
+  tell?: string[];
   name: string;
   /** Terms of art the explanation itself uses, as written: drawn so they read as strict terms. */
   terms?: string[];
@@ -235,6 +241,9 @@ export function semPieces(sem: Sem): [string, string][] {
     ...sem.parts.map((p, i): [string, string] => [`part-${i}`, `${p.symbol}: ${p.meaning}. ${p.note}`]),
     ...(sem.together ? [["together", sem.together] as [string, string]] : []),
     ...sem.here.map((t, i): [string, string] => [`here-${i}`, t]),
+    ...(sem.examples?.is ?? []).map((t, i): [string, string] => [`is-${i}`, t]),
+    ...(sem.examples?.isnt ?? []).map((t, i): [string, string] => [`isnt-${i}`, t]),
+    ...(sem.tell ?? []).map((t, i): [string, string] => [`tell-${i}`, t]),
   ];
 }
 
@@ -252,6 +261,9 @@ export function editSem(sem: Sem, key: string, text: string | null): Sem {
   else if ((m = /^s(\d+)-(\d+)$/.exec(key)) && out.sections?.[+m[1]]?.items[+m[2]] !== undefined) at(out.sections[+m[1]].items, +m[2]);
   else if ((m = /^why-(\d+)$/.exec(key)) && out.why[+m[1]] !== undefined) at(out.why, +m[1]);
   else if ((m = /^here-(\d+)$/.exec(key)) && out.here[+m[1]] !== undefined) at(out.here, +m[1]);
+  else if ((m = /^is-(\d+)$/.exec(key)) && out.examples?.is[+m[1]] !== undefined) at(out.examples.is, +m[1]);
+  else if ((m = /^isnt-(\d+)$/.exec(key)) && out.examples?.isnt[+m[1]] !== undefined) at(out.examples.isnt, +m[1]);
+  else if ((m = /^tell-(\d+)$/.exec(key)) && out.tell?.[+m[1]] !== undefined) at(out.tell, +m[1]);
   else if ((m = /^part-(\d+)\.(symbol|meaning|note)$/.exec(key)) && out.parts[+m[1]]) {
     const field = m[2] as "symbol" | "meaning" | "note";
     // A part keeps its name and meaning; only its note can go.

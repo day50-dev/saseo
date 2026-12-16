@@ -119,6 +119,18 @@ The marks the letters are drawn with:
   spacing and bend length to be decided.
 - **Code:** `src/SemShapes.tsx` ("Category with Descriptions"); the `facts` extension in `src/Grow.tsx`.
 
+### Category card (a kind of thing)
+- **Means:** a kind of thing, not a single idea: a property or class things have or belong to (holomorphic, a
+  prime number, a parliamentary system), or a field among its neighbors (epidemiology beside virology). Asked
+  what holomorphic dynamics was, the reader wanted "holomorphic refers to…", some examples, and how to tell
+  (the user, 2026-12-16); a concept's "Why it exists" is the wrong type for a kind (AXIOMS 2b).
+- **Spelling:** no new letter. Four tags off the title's bus, in order: *What makes one*, a Description;
+  *Examples, and near-misses*, a Label on each group ("Is one", "Looks like one, isn't") with a dotted Aside bend
+  into each; *How to tell*, the angular bend and a Numeral per step; *Its neighbors*, a horizontal Category,
+  each neighbor with how it differs and an example. Comparison, not dichotomy (AXIOMS 10b).
+- **Mockup:** [docs/mockups/category-card](mockups/category-card/index.html), on the holomorphic card.
+- **Code:** the "kind" shape: `cleanSem` in `server/explain.ts`, `KIND_SECTIONS` in `src/SemShapes.tsx`.
+
 ### Intro
 - **Means:** an opening that orients before the parts: a center bus from the title, with the
   first-depth lines along it, then the categories below.

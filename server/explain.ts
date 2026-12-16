@@ -71,6 +71,10 @@ First choose the shape that fits the subject and what the reader is looking at:
   your values back in gives exactly what they see.
 - "formula": a general formula, law or equation, not filled in: what it gives, the formula set out, what each symbol
   is, and when it holds.
+- "kind": a kind of thing more than a single idea: a property or class that things have or belong to (holomorphic, a
+  prime number, a parliamentary system), or a field or system among its neighbors (epidemiology beside virology,
+  socialism beside communism). Say what makes something one, show things that are and things that look like one but
+  aren't, how to tell, and what it's set beside and how it differs.
 - "free": anything that fits none of these: 2 to 5 sections, titled by you.
 Return JSON only, no prose. For "concept":
 {"shape": "concept",
@@ -83,6 +87,14 @@ Return JSON only, no prose. For "concept":
  "terms": [{"term": "every technical term of art you used above, copied exactly as you wrote it", "means": "what it means, in a few plain words, any math as LaTeX between \\( and \\)"}],
  "standIns": [{"phrase": "an everyday phrase you used above in place of a technical term, copied exactly", "concept": "the technical term it stands for"}],
  "good": [the numbers of the sources found that are on point and worth the reader's time]}
+For "kind":
+{"shape": "kind",
+ "what": {"gist": "what makes something one, one sentence in familiar terms", "details": ["0 to 2 more: what that means in practice"]},
+ "examples": {"is": ["2 to 4 things that are one, each with a few words on why"], "isnt": ["1 to 3 things that look like one but aren't, each with what fails"]},
+ "tell": ["2 to 4 steps in order: how to tell whether something is one"],
+ "neighbors": [{"name": "a kind it's set beside or confused with", "differs": "how it differs, one short sentence", "example": "one of those, in a few words"}],
+ "name": "what the words of its name mean, or an empty string",
+ "terms": [...as above], "standIns": [...as above], "good": [...as above]}
 For any other shape:
 {"shape": "worked" | "formula" | "free",
  "sections": [{"title": "a short heading", "kind": "steps" | "list" | "math", "items": ["one sentence, or one formula, each"]}],
@@ -288,6 +300,35 @@ function cleanSem(reply: Record<string, unknown>, maxHere = 3, shapes = true): S
   const raw = reply.sections || reply.shape ? reply : unwrapSem(reply);
   // Shaped other than as a concept: titled sections, and nothing in the concept's slots.
   const shape = SEM_SHAPES.find((k) => k === raw.shape);
+  // A kind of thing: what makes one, examples and near-misses, how to tell, its neighbors (as its parts).
+  if (shapes && shape === "kind") {
+    const w = (raw.what ?? {}) as Record<string, unknown>;
+    const ex = (raw.examples ?? {}) as Record<string, unknown>;
+    const neighbors = (Array.isArray(raw.neighbors) ? raw.neighbors : [])
+      .map((p) => (p ?? {}) as Record<string, unknown>)
+      .map((p) => ({ symbol: str(p.name), meaning: str(p.differs), note: str(p.example) }))
+      .filter((p) => p.symbol && p.meaning)
+      .slice(0, 5);
+    const gist = typeof raw.what === "string" ? str(raw.what) : str(w.gist);
+    if (gist)
+      return {
+        shape,
+        why: [],
+        what: { gist, details: strs(w.details, 2) },
+        parts: neighbors.length >= 2 ? neighbors : [],
+        together: "",
+        here: [],
+        examples: { is: strs(ex.is, 4), isnt: strs(ex.isnt, 3) },
+        tell: strs(raw.tell, 4),
+        name: str(raw.name),
+        ...semTerms(raw.terms),
+        standIns: (Array.isArray(raw.standIns) ? raw.standIns : [])
+          .map((x) => x as Record<string, unknown>)
+          .map((x) => ({ phrase: str(x.phrase), concept: str(x.concept) }))
+          .filter((x) => x.phrase && x.concept)
+          .slice(0, 8),
+      };
+  }
   const sections = shapes && shape && shape !== "concept" ? cleanSections(raw.sections) : [];
   if (sections.length)
     return {
@@ -852,8 +893,10 @@ function extPieceAt(ext: Extension[], key: string): string | null {
 function semPieceAt(sem: Sem, key: string): string {
   const sections: Record<string, string> = {
     "cat-why": `Why it exists:\n${sem.why.join("\n")}`,
-    "cat-what": `What it is:\n${[sem.what.gist, ...sem.what.details].join("\n")}`,
-    "cat-parts": `Its parts:\n${sem.parts.map((p) => `${p.symbol}: ${p.meaning}`).join("\n")}`,
+    "cat-what": `${sem.shape === "kind" ? "What makes one" : "What it is"}:\n${[sem.what.gist, ...sem.what.details].join("\n")}`,
+    "cat-parts": `${sem.shape === "kind" ? "Its neighbors" : "Its parts"}:\n${sem.parts.map((p) => `${p.symbol}: ${p.meaning}`).join("\n")}`,
+    "cat-ex": `Examples:\n${(sem.examples?.is ?? []).join("\n")}\nLooks like one, isn't:\n${(sem.examples?.isnt ?? []).join("\n")}`,
+    "cat-tell": `How to tell:\n${(sem.tell ?? []).join("\n")}`,
     "cat-here": `How it's used:\n${sem.here.join("\n")}`,
   };
   if (sections[key]) return sections[key];
@@ -2063,7 +2106,10 @@ async function editCard(store: CanvasStore, card: CardItem, request: string, sai
     const sec = /^s(\d+)-/.exec(k);
     if (sec) return card.sem?.sections?.[Number(sec[1])]?.title ?? "";
     if (k.startsWith("why-")) return "Why it exists";
-    if (k.startsWith("what-")) return "What it is";
+    if (k.startsWith("what-")) return "What it is (for a kind: what makes something one)";
+    if (k.startsWith("is-")) return "Examples: things that are one";
+    if (k.startsWith("isnt-")) return "Near-misses: things that look like one but aren't";
+    if (k.startsWith("tell-")) return "How to tell, a step";
     if (k.startsWith("part-")) return "Its parts (each part: its name, what it means, and a note under it)";
     if (k === "together") return "Its parts, the line under them";
     if (k.startsWith("here-")) return "How it's used here";

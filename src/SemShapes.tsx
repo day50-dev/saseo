@@ -8,7 +8,7 @@ import type { Sem } from "../shared/canvas.ts";
 type Render = (text: string) => ReactNode;
 
 interface Section {
-  key: "why" | "what" | "parts" | "here";
+  key: "why" | "what" | "parts" | "here" | "ex" | "tell";
   label: string;
 }
 
@@ -17,6 +17,14 @@ const SECTIONS: Section[] = [
   { key: "what", label: "What it is" },
   { key: "parts", label: "Its parts" },
   { key: "here", label: "How it's used here" },
+];
+
+/** A kind of thing: what makes one, examples and near-misses, how to tell, and its neighbors side by side. */
+const KIND_SECTIONS: Section[] = [
+  { key: "what", label: "What makes one" },
+  { key: "ex", label: "Examples, and near-misses" },
+  { key: "tell", label: "How to tell" },
+  { key: "parts", label: "Its neighbors" },
 ];
 
 /** A formula on its own line, set large: bare LaTeX gets display delimiters; delimited text is left as it is. */
@@ -40,6 +48,7 @@ interface Drawn {
   thin: string[]; // description-level lines with arrowheads
   plain: string[]; // lines without arrowheads (bus segments)
   story: string[]; // filled story-arrow polygons
+  dotted: string[]; // aside bends: dotted, with arrowheads (AXIOMS 9a)
 }
 
 export function SemShapes({
@@ -81,13 +90,23 @@ export function SemShapes({
   onTitlePointerDown?: (e: React.PointerEvent) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<Drawn>({ thick: [], thin: [], plain: [], story: [] });
+  const [drawn, setDrawn] = useState<Drawn>({ thick: [], thin: [], plain: [], story: [], dotted: [] });
   const marker = `sem-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
   // A sectioned explanation (worked, formula, free) is drawn first: its sections in order.
   const secs = sem.sections ?? [];
-  const present = SECTIONS.filter((s) =>
-    s.key === "why" ? sem.why.length : s.key === "what" ? sem.what.gist : s.key === "parts" ? sem.parts.length : sem.here.length,
+  const present = (sem.shape === "kind" ? KIND_SECTIONS : SECTIONS).filter((s) =>
+    s.key === "why"
+      ? sem.why.length
+      : s.key === "what"
+        ? sem.what.gist
+        : s.key === "parts"
+          ? sem.parts.length
+          : s.key === "ex"
+            ? (sem.examples?.is.length ?? 0) + (sem.examples?.isnt.length ?? 0)
+            : s.key === "tell"
+              ? sem.tell?.length
+              : sem.here.length,
   );
 
   useLayoutEffect(() => {
@@ -105,7 +124,7 @@ export function SemShapes({
       const all = (prefix: string) =>
         Array.from(el.querySelectorAll<HTMLElement>(`[data-a^="${prefix}"]`)).map((n) => box(n.dataset.a!)!);
 
-      const d: Drawn = { thick: [], thin: [], plain: [], story: [] };
+      const d: Drawn = { thick: [], thin: [], plain: [], story: [], dotted: [] };
       const title = box("title");
       const cats = [...secs.map((_, i) => `s${i}`), ...present.map((s) => s.key)].map((k) => box(`cat-${k}`)).filter((b): b is Box => !!b);
       const aside = box("aside");
@@ -188,6 +207,21 @@ export function SemShapes({
           const top = cat.y + cat.h;
           d.plain.push(`M${busX + 12} ${top} L${busX} ${top + 12} V${descs[descs.length - 1].y + LINE_MID}`);
           for (const t of descs) d.thin.push(`M${busX} ${t.y + LINE_MID} H${Math.max(busX + 6, t.x - 3 - ARROW)}`);
+        } else if (s.key === "ex") {
+          // Examples, and near-misses: under each group's Label, a dotted aside bend into each, entering travelling right.
+          for (const t of [...all("is-"), ...all("isnt-")]) {
+            const y = t.y + LINE_MID;
+            const end = t.x - 3 - ARROW;
+            const x0 = end - 14;
+            d.dotted.push(`M${x0} ${t.y - 6} Q${x0} ${y} ${end} ${y}`);
+          }
+        } else if (s.key === "tell") {
+          // How to tell: the angular bend into a line down the numerals, one per step.
+          const steps = all("tell-");
+          if (!steps.length) continue;
+          const busX = cat.x + 10;
+          const top = cat.y + cat.h;
+          d.plain.push(`M${busX + 12} ${top} L${busX} ${top + 12} V${steps[steps.length - 1].y + steps[steps.length - 1].h - 4}`);
         } else if (s.key === "parts" && layout === "compare") {
           // Bifurcation: the category into what both share, which forks into the two columns; each
           // column is a category with descriptions, a bus down its side and an arrow to each cell.
@@ -263,7 +297,7 @@ export function SemShapes({
   }, [sem, layout]);
 
   return (
-    <div className="sem" ref={root}>
+    <div className={`sem${sem.shape === "kind" ? " sem-kind" : ""}`} ref={root}>
       <svg className="sem-lines" aria-hidden>
         <defs>
           <marker id={marker} viewBox="0 0 10 10" refX="0" refY="5" markerUnits="userSpaceOnUse" markerWidth={ARROW} markerHeight={ARROW} orient="auto-start-reverse">
@@ -281,6 +315,9 @@ export function SemShapes({
         ))}
         {drawn.story.map((p, i) => (
           <polygon key={`s${i}`} points={p} className="sem-story" />
+        ))}
+        {drawn.dotted.map((p, i) => (
+          <path key={`d${i}`} d={p} className="sem-edge sem-aside-bend" markerEnd={`url(#${marker})`} />
         ))}
       </svg>
 
@@ -338,6 +375,34 @@ export function SemShapes({
                   <div key={i} className={`sem-desc ${i === 0 ? "gist" : ""}`} data-a={`what-${i}`}>
                     {render(t)}
                     {extra?.(`what-${i}`)}
+                  </div>
+                ))}
+              {s.key === "ex" && (
+                <div className="sem-ex">
+                  {(["is", "isnt"] as const).map((g) =>
+                    sem.examples?.[g].length ? (
+                      <div key={g} className={`sem-ex-col sem-ex-${g}`}>
+                        {/* A Label: the one place words name a connection. */}
+                        <span className="sem-label">{g === "is" ? "Is one" : "Looks like one, isn't"}</span>
+                        {sem.examples[g].map((t, i) => (
+                          <div key={i} className="sem-ex-item" data-a={`${g}-${i}`}>
+                            {render(t)}
+                            {extra?.(`${g}-${i}`)}
+                          </div>
+                        ))}
+                      </div>
+                    ) : null,
+                  )}
+                </div>
+              )}
+              {s.key === "tell" &&
+                (sem.tell ?? []).map((t, i) => (
+                  <div key={i} className="sem-tell-step" data-a={`tell-${i}`}>
+                    <span className="sem-numeral">{i + 1}</span>
+                    <span className="sem-tell-words">
+                      {render(t)}
+                      {extra?.(`tell-${i}`)}
+                    </span>
                   </div>
                 ))}
               {s.key === "parts" && layout === "compare" && (

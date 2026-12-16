@@ -2528,3 +2528,19 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .peer-pointer svg { display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
 .peer-pointer path { fill: var(--peer); stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; }
 .peer-name { position: absolute; left: 14px; top: 18px; padding: 1px 7px; border-radius: 4px; background: var(--peer); color: #fff; font-size: 12px; line-height: 18px; white-space: nowrap; }
+
+/* A kind of thing: examples and near-misses under their Labels, a numeral per step of how to tell. */
+.facet-ex { --sem-c: var(--sem-parts); }
+.facet-tell { --sem-c: var(--sem-why); }
+.sem-kind .facet-parts { --sem-c: var(--sem-here); }
+.sem-ex { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 30px; }
+.sem-ex-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sem-ex-item { line-height: 20px; padding-left: 4px; }
+.sem-label { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0.03em; color: var(--sem-line); border: 1.5px solid var(--sem-line); border-radius: 99px; padding: 0 9px; margin-bottom: 4px; }
+.sem-aside-bend { stroke-dasharray: 2 2.6; }
+.sem-tell-step { display: flex; align-items: flex-start; gap: 8px; line-height: 20px; }
+.sem-tell-step + .sem-tell-step { margin-top: 8px; }
+.sem-numeral {
+  flex: none; font-size: 1.25em; font-weight: 700; line-height: 1; color: var(--sem-line);
+  padding: 0.05em 0.5em 0.25em 0.25em; border: solid var(--sem-line); border-width: 0 2px 2px 0; border-radius: 0 0 999px 0;
+}

@@ -13,12 +13,19 @@ function semMarkdown(sem: Sem, labels: Partial<Record<keyof typeof SECTION, stri
     out.push(`## ${sec.title}`, ...sec.items.map((t, i) => (sec.kind === "steps" ? `${i + 1}. ${t}` : sec.kind === "math" ? t : `- ${t}`)), "");
   if (sem.why.length) out.push(head("why"), ...sem.why.map((s, i) => `${i + 1}. ${s}`), "");
   if (sem.what.gist) out.push(head("what"), sem.what.gist, ...sem.what.details.map((d) => `- ${d}`), "");
-  if (sem.parts.length) {
+  const parts = () => {
+    if (!sem.parts.length) return;
     out.push(head("parts"), ...sem.parts.map((p) => `- **${p.symbol}**: ${p.meaning}${p.note ? ` (${p.note})` : ""}`));
     if (sem.together) out.push("", sem.together);
     out.push("");
-  }
+  };
+  // A kind reads as it's drawn: what makes one, examples, how to tell, then its neighbors.
+  if (sem.shape !== "kind") parts();
   if (sem.here.length) out.push(head("here"), ...sem.here.map((s, i) => `${i + 1}. ${s}`), "");
+  if (sem.examples?.is.length) out.push("## Examples", ...sem.examples.is.map((t) => `- ${t}`), "");
+  if (sem.examples?.isnt.length) out.push("## Looks like one, isn't", ...sem.examples.isnt.map((t) => `- ${t}`), "");
+  if (sem.tell?.length) out.push("## How to tell", ...sem.tell.map((t, i) => `${i + 1}. ${t}`), "");
+  if (sem.shape === "kind") parts();
   if (sem.name) out.push(`**The name:** ${sem.name}`, "");
   return out;
 }
@@ -28,7 +35,7 @@ export function cardMarkdown(card: CardItem, labels?: Partial<Record<keyof typeo
   if (card.selection) out.push(`> ${card.selection.replace(/\n/g, "\n> ")}`, "");
   else if (card.transcription) out.push(`> ${card.transcription.replace(/\n/g, "\n> ")}`, "");
   if (card.register) out.push(`*${REGISTER[card.register.register]}:* ${card.register.means}`, "");
-  if (card.sem) out.push(...semMarkdown(card.sem, labels ?? (card.outside?.line ? { parts: "What it takes for granted" } : undefined)));
+  if (card.sem) out.push(...semMarkdown(card.sem, labels ?? (card.outside?.line ? { parts: "What it takes for granted" } : card.sem.shape === "kind" ? { what: "What makes one", parts: "Its neighbors" } : undefined)));
   else if (card.facets) out.push(...[card.facets.why, card.facets.what, card.facets.how].filter(Boolean).flatMap((t) => [t!, ""]));
   if (card.origin && !card.sem && card.pageText) out.push(card.pageText, "");
   if (card.work?.lines) {
