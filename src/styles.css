@@ -241,7 +241,7 @@ a:where(:visited) { color: var(--visited); }
 
 .connectors { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 .connector { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.6; }
-.connector.lit { stroke: var(--accent); opacity: 1; stroke-width: 2; }
+.connector.lit { stroke: var(--accent); opacity: 1; stroke-width: max(2px, calc(3px / var(--zoom, 1))); }
 /* Zoomed out: where on its source a card came from. Kept a few pixels thick on screen at any zoom
    (--zoom is the world's scale; SVG's own non-scaling stroke doesn't see a CSS transform). */
 .connectors.source-spots { z-index: 99999; }
@@ -2500,5 +2500,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tb-item.classic kbd { font: inherit; font-size: 12px; color: var(--muted); opacity: 1; background: none; border: none; padding: 0 0 0 16px; }
 .country-head:has(.split-menu) { opacity: 1; }
 /* Categorized, the lines between cards step back: under the countries' names and buttons, quieter, still there. */
-.world.categorized .connectors:not(.source-spots) { opacity: 0.45; filter: saturate(0.45); }
+.world.categorized .connector:not(.lit), .world.categorized .source-arrow:not(.lit) { opacity: 0.45; filter: saturate(0.45); }
 .country-head, .country-sub { z-index: 100000; }
+/* A band along each line, unseen, wide enough to point at from far out: pointed at, the line and its two cards light. */
+.connector-hit { fill: none; stroke: transparent; stroke-width: calc(16px / var(--zoom, 1)); pointer-events: stroke; cursor: default; }

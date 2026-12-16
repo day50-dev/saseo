@@ -272,6 +272,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     upDown?: { minDy: number };
   } | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  // A line pointed at: the card it leads to. It's lit, with both the cards it joins.
+  const [lineHover, setLineHover] = useState<string | null>(null);
   // The image or card the stacking buttons act on.
   const [selected, setSelected] = useState<string | null>(null);
   // Several things chosen at once by Shift-dragging a box round them, to delete together.
@@ -3149,7 +3151,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const s = sourceBox(c);
     if (!s) return [];
     const dir = dirOf(c);
-    const lit = hover === c.id || hover === c.parentId;
+    const lit = hover === c.id || hover === c.parentId || lineHover === c.id;
     // Connect the facing edges: side to side for left and right, bottom to top for above and below.
     const parent = byId.get(c.parentId);
     let midY = parent?.kind === "card" ? s.top + 28 : (s.top + s.bottom) / 2;
@@ -3205,7 +3207,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       }
     }
     // Which card a line leads to, for tests and for recordings that reveal a card with its line.
-    return [<path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />, ...heads];
+    // A wide band along it, unseen, to point at: the line lights, and the cards at both its ends.
+    const hit = (
+      <path key={`${c.id}-hit`} d={d} className="connector-hit" data-pan="1" onPointerEnter={() => setLineHover(c.id)} onPointerLeave={() => setLineHover((h) => (h === c.id ? null : h))} />
+    );
+    return [hit, <path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />, ...heads];
   };
   const connectors = visibleCards.flatMap(connectorsOf);
   // The lines among what a collapsed card folds, drawn with it, out of sight, for its miniature: the
@@ -4577,7 +4583,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               peek={!copy && miniPeek?.of === c.id ? miniPeek.label : undefined}
               foldedCount={c.collapsed ? cardsBelow(c.id) : 0}
               onToggleCollapse={() => toggleCollapse(c.id)}
-              lit={hover === c.id || hover === c.parentId || goalLit.has(c.id)}
+              lit={hover === c.id || hover === c.parentId || goalLit.has(c.id) || (lineHover !== null && (lineHover === c.id || (byId.get(lineHover) as CardItem | undefined)?.parentId === c.id))}
               onHover={(on) => setHover(on ? c.id : null)}
               onHeight={(h) => (copy ? (copyHeights.current[c.id] = h) : setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h })))}
               onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}

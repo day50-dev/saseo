@@ -454,7 +454,7 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
-      id: "link0003",
+      id: "kind0001",
       name: "Kinds with links",
       items: [explained("t1", "Tsunamis", 0, 0), explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height" })],
     },
@@ -2838,7 +2838,7 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Waves", note: "About waves" }, { name: "Measures", note: "Sizes" }] });
     llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map((l) => (/height/i.test(l) ? 2 : 1)) }));
     llm.on(/Categories aren't exclusive/, (a) => ({ also: a.user.split("The things:\n")[1].split("\n").map((l) => (/height/i.test(l) ? [1] : [])) }));
-    const p = await open("/c/link0003");
+    const p = await open("/c/kind0001");
     await p.locator(cardSel("t1")).waitFor();
     await p.getByRole("button", { name: "Arrange" }).click();
     await p.getByRole("menuitemcheckbox", { name: "Categorize" }).click();
@@ -2852,6 +2852,25 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     await until(async () => (await page.locator("[data-card-id]").first().getAttribute("data-card-id")) === "t2", 3000, "down, into the card its link stands in for");
     await page.locator(".panel-pad .pad-up").click();
     await until(async () => (await page.locator("[data-card-id]").first().getAttribute("data-card-id")) === "t1", 3000, "and up again from where its link is");
+    assert.deepEqual(errorsOf(p), []);
+  });
+});
+
+describe("F-LINE-HOVER: pointing at a line", () => {
+  test("lights the line and the cards at both its ends, zoomed out too", async () => {
+    const p = await open("/c/kind0001");
+    await p.locator(cardSel("t2")).waitFor();
+    const mid = await p.evaluate(() => {
+      const path = document.querySelector<SVGPathElement>('.connectors path.connector[data-card="t2"]')!;
+      const pt = path.getPointAtLength(path.getTotalLength() / 2);
+      const m = path.getScreenCTM()!;
+      return { x: pt.x * m.a + pt.y * m.c + m.e, y: pt.x * m.b + pt.y * m.d + m.f };
+    });
+    await p.mouse.move(mid.x, mid.y + 4);
+    await until(async () => /\blit\b/.test((await p.locator('.connectors path.connector[data-card="t2"]').getAttribute("class")) ?? ""), 3000, "the line lit");
+    for (const id of ["t1", "t2"]) assert.match((await p.locator(cardSel(id)).getAttribute("class")) ?? "", /\blit\b/, `${id} lit`);
+    await p.mouse.move(5, 300);
+    await until(async () => !/\blit\b/.test((await p.locator('.connectors path.connector[data-card="t2"]').getAttribute("class")) ?? ""), 3000, "unlit once away");
     assert.deepEqual(errorsOf(p), []);
   });
 });
