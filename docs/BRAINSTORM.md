@@ -761,6 +761,23 @@ It belongs to the core, not to an interface (AXIOMS 23): the canvas, cards, maps
 it, and every interface (AXIOMS 22, 24) would show it its own way. The places listed under Open are ways of showing
 one layer, not alternatives to choose between.
 
+### Beside the material, in the reader's own look
+
+"My feeling is they should live in proximity to the material being interrogated, and right now it doesn't."
+"Imagine if we had user generated and Saseo generated content interplaying and we stylize the user generated
+differently. I mean we kind of do with the italics but not enough that I immediately realized it." (the user,
+2026-12-16)
+
+- **Proximity:** an inquiry sits next to what it asks about (a phrase on a page, a piece of a card, a box of a map),
+  the way a question in handwritten notes sits under its line. Near is related (SHAPES.md, Proposal 6), so where it
+  sits already says what it's about.
+- **Two voices, told apart at a glance:** what the reader wrote and what Saseo made, interleaved on the canvas, never
+  confused. Italics can't carry it: Saseo's own text is italic too (asides, "told", the "via" line, peeks,
+  `src/styles.css`), so italic means nothing about who wrote it.
+- **A candidate, not a decision:** the reader already has one reserved look, the ink (PenPoint, not GoodNotes: one
+  look, no palette). Their typed words could take the same look, so the reader's voice is one thing whether written
+  with a pen or typed. A mark never touches the label (AXIOMS 9f): whatever marks the voice, everything stays legible.
+
 ### What's kept today
 
 - A + grown from the reader's own words shows them in quotes above what grew (`ask` on an extension,
