@@ -719,11 +719,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // While dragging, draw the dragged items at their new place; the log changes only on release.
   // Categorized and zoomed far out: countries in a row drawn apart sideways, only as far as their names (the same size
   // at any zoom) need to sit side by side. Only where they're drawn; where they're kept is as is.
+  const spreadShift = useRef<Map<string, number> | null>(null);
   const spreadAt = cat?.on && view.scale < 0.4 ? Math.round(view.scale * 100) / 100 : 0;
   const shown = useMemo(() => {
     const moving = new Set(drag?.ids ?? []);
     let moved = past ? past.items : !drag ? items : items.map((i) => (moving.has(i.id) && i.kind !== "region" ? { ...i, x: drag.orig[i.id].x + drag.dx, y: drag.orig[i.id].y + drag.dy } : i));
-    if (spreadAt && cat) {
+    // While something's being dragged, the countries stay drawn apart as they were when it was picked up: worked out
+    // again only once it's dropped.
+    if (spreadAt && cat && drag && spreadShift.current) {
+      const by = spreadShift.current;
+      moved = moved.map((i) => {
+        const dx = by.get(i.id);
+        return dx && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + dx } : i;
+      });
+    } else if (spreadAt && cat) {
       const boxes = new Map<string, ThingBox>();
       for (const i of moved) if ((i.kind === "card" || i.kind === "image" || i.kind === "outline" || i.kind === "note") && !i.hidden) boxes.set(i.id, { x: i.x, y: i.y, w: i.w, h: i.kind === "image" ? i.h : (heights[i.id] ?? i.h ?? 400) });
       const cs = countriesOf(cat.chart, boxes).sort((p, q) => p.y - q.y || p.x - q.x);
@@ -747,11 +756,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           end = x + Math.max(c.w, (c.name.length * 12.5 + 110) / spreadAt) + 30 / spreadAt;
         }
       }
+      spreadShift.current = by;
       moved = moved.map((i) => {
         const dx = by.get(i.id);
         return dx && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + dx } : i;
       });
-    }
+    } else spreadShift.current = null;
     // Ink drawn on something is shown where that thing is now (being dragged, even).
     if (!moved.some((i) => i.kind === "ink" && i.on)) return moved;
     const at = new Map(moved.map((i) => [i.id, i]));
