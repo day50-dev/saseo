@@ -1110,6 +1110,8 @@ describe("F-KIND: a category card, for a kind of thing", () => {
     assert.equal(await card.locator(".sem-numeral").count(), 3, "a numeral per step");
     assert.equal(await card.locator('[data-a^="part-"]').count(), 2, "its neighbors");
     assert.notEqual(await card.locator("path.sem-aside-bend").first().evaluate((e) => getComputedStyle(e).strokeDasharray), "none", "asides are dotted");
+    assert.equal(await card.getByRole("button", { name: "Make it an idea card instead" }).count(), 1, "it can be switched, said plainly");
+    assert.equal(await p.locator(cardSel("w1")).getByRole("button", { name: /Make it an? (idea|category) card/ }).count(), 0, "a worked example isn't switched");
     if (process.env.SHAPE_SHOTS) await card.screenshot({ path: `${process.env.SHAPE_SHOTS}/kind.png` });
     await p.context().close();
   });

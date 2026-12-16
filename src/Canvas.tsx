@@ -2343,6 +2343,30 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
+  /** The crop of a box a card came from, drawn here: a box on a picture or a diagram is explained from it. */
+  const boxImages = (card: CardItem): { marked: string; crop: string } | undefined => {
+    const parent = byId.get(card.parentId);
+    if (parent?.kind !== "region") return undefined;
+    const on = byId.get(parent.imageId);
+    if (on?.kind === "card") {
+      const el = diagramEl(on.id);
+      if (!el) throw new Error("its diagram isn't showing");
+      return renderDiagramRegion(el, parent.rect);
+    }
+    const el = imgRefs.current[parent.imageId];
+    if (!el) throw new Error("its image isn't on the canvas");
+    return renderRegion(el, parent.rect, on?.kind === "image" ? turnsOf(on) : 0);
+  };
+  /** The card explained again in the other form: one idea, or a kind of thing. */
+  const switchForm = async (card: CardItem, form: "idea" | "kind") => {
+    try {
+      await api.form(card.id, form, boxImages(card));
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't remake it: ${e}`);
+    }
+  };
+
   const retry = async (card: CardItem, auto = false) => {
     try {
       const parent = byId.get(card.parentId);
@@ -4820,6 +4844,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onHeight={(h) => (copy ? (copyHeights.current[c.id] = h) : setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h })))}
               onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}
               onRetry={() => retry(c)}
+              onSwitchForm={(form) => void switchForm(c, form)}
               onReshape={() => api.reshape(c.id).then(refresh, (e) => setError(`Couldn't draw its shapes: ${e}`))}
               onAnswer={(text) => answer(c, text)}
               onFocus={follow}

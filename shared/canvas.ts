@@ -794,7 +794,12 @@ export interface Clarify {
   options: string[];
   /** What they answered; "" when they chose to skip. Absent while waiting. */
   answer?: string;
+  /** "form": asking which kind of card they want (the options are KIND_OF_CARD, in order), not about them. */
+  about?: "form";
 }
+
+/** Asked when it isn't clear whether a subject is one idea or a kind of thing: the card's two forms, said plainly. */
+export const KIND_OF_CARD = { question: "What kind of card do you want?", idea: "Explain the idea", kind: "Category card: what makes one, examples, how to tell" } as const;
 
 /** Something the reader told the librarian about themselves or their goal, kept for the canvas. */
 /** Something Saseo assumes about a reader, from what they've explored: shown on their profile, theirs to correct. */
@@ -967,6 +972,8 @@ export interface CardItem extends ItemState {
   stage: CardStage;
   /** A question asked before explaining; the card waits at stage "asking" until it's answered. */
   clarify?: Clarify;
+  /** The form it's explained in, when decided (by the librarian, or the reader asked or switched): one idea, or a kind of thing. */
+  form?: "idea" | "kind";
   /**
    * For a linked page: which paragraphs each piece of its shapes (sem) came from, by the piece's
    * key ("why-0", "what-0", "part-1", "together", "here-2") and paragraph number in pageText.

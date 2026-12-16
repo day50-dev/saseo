@@ -181,6 +181,8 @@ export function Card(props: {
   farOut?: boolean;
   onRemove: () => void;
   onRetry: () => void;
+  /** Explains the card again as one idea, or as a kind of thing (a category card). */
+  onSwitchForm?: (form: "idea" | "kind") => void;
   /** A linked page's shapes drawn again, from the text already read. */
   onReshape?: () => void;
   /** Answers the librarian's question; "" means just explain. */
@@ -698,6 +700,15 @@ export function Card(props: {
         <RetrySections.Provider value={props.onRetrySections ?? null}>
         <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} />
         </RetrySections.Provider>
+      )}
+
+      {/* The other form, said plainly: a category card for a kind of thing, or the idea explained. */}
+      {props.onSwitchForm && card.sem && card.stage === "done" && !card.origin && !card.objectKind && !card.relates && !card.outside && (!card.sem.shape || card.sem.shape === "concept" || card.sem.shape === "kind") && (
+        <div className="card-form-switch">
+          <button type="button" className="link small" onClick={() => props.onSwitchForm!(card.sem!.shape === "kind" ? "idea" : "kind")}>
+            {card.sem.shape === "kind" ? "Make it an idea card instead" : "Make it a category card instead"}
+          </button>
+        </div>
       )}
 
       {!card.sem &&

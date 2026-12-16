@@ -6,7 +6,7 @@ import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeCluster } from "./cluster.ts";
 import { makeGallery } from "./gallery.ts";
-import { besideFree, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { besideFree, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { editionSources, wikiEditions } from "./wikieditions.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
@@ -449,7 +449,14 @@ async function write(
     { role: "system", content: system },
     { role: "user", content: lines.join("\n\n") },
   ];
-  const first = await chatJson<Record<string, unknown>>(config.llm, messages);
+  // The form decided for it (by the librarian before, or the reader's choice): asked for, and held to once.
+  const form = !framing && !outside ? card.form : undefined;
+  if (form) messages[1].content += form === "kind" ? `\n\nExplain it as a kind of thing: the "kind" shape.` : `\n\nExplain it as one idea: not the "kind" shape.`;
+  let first = await chatJson<Record<string, unknown>>(config.llm, messages);
+  if (form && (first.shape === "kind") !== (form === "kind")) {
+    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: form === "kind" ? 'Use the "kind" shape, as asked. Same JSON rules.' : 'Use a shape other than "kind", as asked. Same JSON rules.' });
+    first = await chatJson<Record<string, unknown>>(config.llm, messages);
+  }
   const maxHere = framing ? 0 : flow ? 6 : 3;
   let sem = cleanSem(first, maxHere, !framing);
   if (!sem.why.length && !sem.what.gist && !sem.sections?.length) {
@@ -1604,8 +1611,13 @@ If they haven't told you anything about themselves yet, a question about their g
 it decides where the explanation starts. Once you know those, ask again only when what they asked is genuinely ambiguous.
 Do NOT ask when they have already told you (see below), when the page or their words make it clear, or when the explanation
 would come out about the same either way. Never ask about something you could look up.
+Also say what the subject is: "one idea" (a concept, method, result, event, person, place: something with its own reasons
+and workings), "a kind of thing" (a property or class that things have or belong to, like holomorphic or a parliamentary
+system, or a field among its neighbors, like epidemiology beside virology: what you'd want is what makes something one,
+examples, and how to tell), or "unsure" when it could fairly be either.
 Return JSON only, no prose:
-{"ask": true or false,
+{"form": "one idea" | "a kind of thing" | "unsure",
+ "ask": true or false,
  "question": "if asking: one short, friendly question in plain words",
  "options": ["if asking: 2 to 4 likely answers, a few words each, that the reader can click"]}`;
 
@@ -1642,7 +1654,8 @@ async function askFirst(store: CanvasStore, cardId: string): Promise<boolean> {
   const card = (await store.findItem(cardId)) as CardItem;
   if (card.clarify) return false; // asked already: answered, skipped, or being retried
   const notes = (await getCanvasInfo(store.id))?.reader ?? [];
-  if (notes.length >= 4) return false; // enough is known; stop asking
+  // Enough is known about the reader to stop asking about them; which kind of card it is can still be asked.
+  const enough = notes.length >= 4;
   const { path, root } = await ancestry(store, card);
   const lines = [
     `Subject: ${card.subject ?? card.selection ?? "?"}`,
@@ -1653,12 +1666,19 @@ async function askFirst(store: CanvasStore, cardId: string): Promise<boolean> {
     (await readerNotes(store, card)) || "They haven't told you anything about themselves or their goal yet.",
   ].filter(Boolean);
   try {
-    const r = await chatJson<{ ask?: unknown; question?: unknown; options?: unknown }>((await loadConfig()).llm, [
+    const r = await chatJson<{ form?: unknown; ask?: unknown; question?: unknown; options?: unknown }>((await loadConfig()).llm, [
       { role: "system", content: CLARIFY },
       { role: "user", content: lines.join("\n\n") },
     ]);
+    // One idea or a kind of thing: decided, it's kept for the explanation; if the librarian can't tell, the reader is asked.
+    const form = str(r.form).toLowerCase();
+    if (!card.form && form === "unsure") {
+      await store.update(cardId, { stage: "asking", clarify: { question: KIND_OF_CARD.question, options: [KIND_OF_CARD.idea, KIND_OF_CARD.kind], about: "form" } });
+      return true;
+    }
+    if (!card.form && (form === "one idea" || form === "a kind of thing")) await store.update(cardId, { form: form === "one idea" ? "idea" : "kind" });
     const question = str(r.question).slice(0, 300);
-    if (r.ask !== true || !question) return false;
+    if (enough || r.ask !== true || !question) return false;
     const options = strs(r.options, 4).map((o) => o.slice(0, 80));
     await store.update(cardId, { stage: "asking", clarify: { question, options } });
     return true;

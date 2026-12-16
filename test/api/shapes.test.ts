@@ -138,4 +138,43 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     for (const t of ["## What makes one", "## Examples", "## Looks like one, isn't", "## How to tell", "## Its neighbors"]) assert.ok(at(t) >= 0, `${t} in the plain text`);
     assert.ok(at("## What makes one") < at("## Examples") && at("## Examples") < at("## How to tell") && at("## How to tell") < at("## Its neighbors"), "in the order it's drawn");
   });
+
+  test("not sure if it's one idea or a kind of thing: the reader is asked which card they want, plainly", async () => {
+    llm.on(/decide whether ONE short question/, { form: "unsure", ask: false });
+    const kindReply = { shape: "kind", what: { gist: "A function with a complex derivative everywhere near each point.", details: [] }, examples: { is: ["z²"], isnt: ["z̄"] }, tell: ["Check Cauchy–Riemann."], neighbors: [{ name: "Entire", differs: "everywhere" }, { name: "Meromorphic", differs: "but poles" }], name: "" };
+    llm.on(/unlimited time/, (a) => (/Explain it as a kind of thing/.test(a.user) ? kindReply : { shape: "concept", why: ["x"], what: { gist: "An idea.", details: [] }, parts: [], here: [], name: "" }));
+    const { answer } = await ask("holomorphic", 12000);
+    const asking = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "asking"), 20000, "the question");
+    assert.equal(asking.clarify!.question, "What kind of card do you want?");
+    assert.deepEqual(asking.clarify!.options, ["Explain the idea", "Category card: what makes one, examples, how to tell"]);
+    const notesBefore = ((await s.api("GET", "/api/canvases/shap0001")).body as { reader?: unknown[] }).reader?.length ?? 0;
+    assert.equal((await s.api("POST", `/api/canvases/shap0001/cards/${answer.id}/answer`, { answer: "Category card: what makes one, examples, how to tell" })).status, 200);
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the card");
+    assert.equal(c.form, "kind");
+    assert.equal(c.sem!.shape, "kind", "made as a category card");
+    assert.equal(((await s.api("GET", "/api/canvases/shap0001")).body as { reader?: unknown[] }).reader?.length ?? 0, notesBefore, "which card they wanted isn't kept as something about them");
+  });
+
+  test("decided it's a kind: no question, and held to it once if the explanation strays", async () => {
+    llm.on(/decide whether ONE short question/, { form: "a kind of thing", ask: false });
+    let n = 0;
+    llm.on(/unlimited time/, () => (n++ === 0 ? { shape: "concept", why: ["x"], what: { gist: "An idea.", details: [] }, parts: [], here: [], name: "" } : { shape: "kind", what: { gist: "What makes a system parliamentary.", details: [] }, examples: { is: ["UK"], isnt: ["US"] }, tell: ["Who picks the leader?"], neighbors: [{ name: "Presidential", differs: "separate election" }, { name: "Semi-presidential", differs: "both" }], name: "" }));
+    const { answer } = await ask("a parliamentary system", 15000);
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the card");
+    assert.equal(c.form, "kind");
+    assert.equal(c.sem!.shape, "kind");
+    assert.equal(n, 2, "asked again, once, for the kind shape");
+  });
+
+  test("a finished card can be switched to the other form", async () => {
+    llm.on(/decide whether ONE short question/, { form: "one idea", ask: false });
+    llm.on(/unlimited time/, (a) => (/Explain it as a kind of thing/.test(a.user) ? { shape: "kind", what: { gist: "What makes a field epidemiology.", details: [] }, examples: { is: ["tracking flu"], isnt: ["growing a virus"] }, tell: ["Is it about populations?"], neighbors: [{ name: "Virology", differs: "the virus itself" }, { name: "Public health", differs: "acting on it" }], name: "" } : { shape: "concept", why: ["x"], what: { gist: "The study of disease in populations.", details: [] }, parts: [], here: [], name: "" }));
+    const { answer } = await ask("epidemiology", 18000);
+    const first = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the card");
+    assert.equal(first.sem!.shape, "concept");
+    assert.equal((await s.api("POST", `/api/canvases/shap0001/cards/${answer.id}/form`, { form: "kind" })).status, 200);
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done" && x.sem?.shape === "kind"), 20000, "remade as a category card");
+    assert.equal(c.form, "kind");
+    assert.equal((await s.api("POST", `/api/canvases/shap0001/cards/${answer.id}/form`, { form: "nope" })).status, 400);
+  });
 });

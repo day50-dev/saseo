@@ -2544,3 +2544,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   flex: none; font-size: 1.25em; font-weight: 700; line-height: 1; color: var(--sem-line);
   padding: 0.05em 0.5em 0.25em 0.25em; border: solid var(--sem-line); border-width: 0 2px 2px 0; border-radius: 0 0 999px 0;
 }
+.card-form-switch { margin: 6px 0 0; text-align: right; }

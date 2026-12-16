@@ -227,6 +227,8 @@ export function canvasApi(cid: string) {
     look: (cardId: string) => post(`${base}/cards/${cardId}/look`, {}).then((r) => json<{ ok: true }>(r)),
     answer: (cardId: string, answer: string) => post(`${base}/cards/${cardId}/answer`, { answer }).then((r) => json<{ ok: true }>(r)),
     /** `auto`: the page trying again by itself (a box on a slide), which keeps the count of tries. */
+    /** Explains a card again as one idea or as a kind of thing (a box on a picture sends its crop, as for a retry). */
+    form: (cardId: string, form: "idea" | "kind", images?: { marked: string; crop: string }) => post(`${base}/cards/${cardId}/form`, { form, ...images }).then((r) => json<{ ok: true }>(r)),
     retry: (cardId: string, images?: { marked: string; crop: string }, auto = false) =>
       post(`${base}/cards/${cardId}/retry`, { ...(images ?? {}), ...(auto ? { auto } : {}) }).then((r) => json<{ ok: true }>(r)),
 
