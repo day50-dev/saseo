@@ -364,6 +364,23 @@ describe("F-CALL over HTTP", () => {
     assert.equal((await call({ text: "uh", context: { picked: 1, marks: [{ n: 1, cardId: "g1", label: "K4" }] } })).body.say, "That one.");
   });
 
+  test("categorized, the call knows the kinds the cards are sorted into, as they see them", async () => {
+    llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Function spaces", note: "Spaces whose points are functions." }, { name: "Graphs", note: "Nodes and edges." }] });
+    llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map((l) => (/K4|Petersen|Complete/.test(l) ? 2 : 1)) }));
+    llm.on(/Categories aren't exclusive/, (a) => ({ also: a.user.split("The things:\n")[1].split("\n").map(() => []) }));
+    assert.equal((await s.api("GET", "/api/canvases/talk0001/borders")).status, 200);
+    await s.api("POST", "/api/canvases/talk0001/borders/categorized", { on: true, before: {} });
+    llm.on(/voice call/, { say: "It's the region of spaces whose points are functions.", actions: [] });
+    await call({ text: "what's a function space" });
+    const asked = llm.askedFor(/voice call/).at(-1)!.user;
+    assert.match(asked, /The canvas is categorized/);
+    assert.match(asked, /- Function spaces: Spaces whose points are functions\. Cards: [^\n]*"Eigenvectors"/);
+    assert.match(asked, /- Graphs: [^\n]*"K4"/);
+    await s.api("POST", "/api/canvases/talk0001/borders/categorized", { on: false });
+    await call({ text: "and now" });
+    assert.doesNotMatch(llm.askedFor(/voice call/).at(-1)!.user, /The canvas is categorized/, "not once it's turned off");
+  });
+
   test("removing on a call hides the cards; showing undoes it", async () => {
     llm.on(/voice call/, { say: "I'll take it off.", actions: [{ kind: "remove", ids: ["g2"] }] });
     const r = (await call({ text: "get rid of the Petersen graph" })).body;

@@ -2,6 +2,7 @@
 // and changes the canvas as it goes (grows a piece, opens a deeper card). Speech runs on
 // OpenAI-compatible servers you point it at: Kokoro for speaking, a /transcribe endpoint
 // (faster-whisper) for listening. See docs/DESIGN.md, "A call with the librarian".
+import { kept } from "./borders.ts";
 import { besideFree, CARD_WIDTH, paragraphs, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type Item, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
@@ -508,6 +509,20 @@ export async function callTurn(
   const placesVideo = ctx.places ? videos.find((v) => v.id === ctx.places!.video) : undefined;
   const pdfs = state.items.filter((i): i is ImageItem & { doc: NonNullable<ImageItem["doc"]> } => i.kind === "image" && Boolean(i.doc) && !i.hidden);
 
+  // Categorized: the kinds its cards are sorted into, as they see them (names, what each holds, how a kind was split).
+  const sorted = await kept(store.id).catch(() => null);
+  const kinds = sorted?.on
+    ? sorted.chart.groups
+        .map((g, gi) => {
+          const members = sorted.chart.items.filter((it) => it.group === gi).map((it) => `"${it.name}"`);
+          const also = sorted.chart.items.filter((it) => it.also?.includes(gi)).map((it) => `"${it.name}"`);
+          const split = sorted.chart.splits?.[String(gi)]?.groups.map((k) => k.name);
+          return members.length ? `- ${g.name}: ${g.note} Cards: ${members.join(", ")}${also.length ? `; also linked here: ${also.join(", ")}` : ""}${split ? `. Split into: ${split.join(", ")}` : ""}` : "";
+        })
+        .filter(Boolean)
+        .join("\n")
+    : "";
+
   // The glance: only what nearly every turn needs.
   const distinct = said.filter((d, i) => said.findIndex((e) => e.p.cardId === d.p.cardId && e.p.key === d.p.key && e.p.figure === d.p.figure) === i);
   const lines = [
@@ -533,6 +548,7 @@ export async function callTurn(
           .join("\n")}`
       : "",
     `On the canvas: ${onCanvas(state.items)}. (Everything on it, as data: {"tool": "canvas"}.)`,
+    kinds ? `The canvas is categorized: its cards sit in labeled regions by the kind of thing each is, which they can see and may ask about ("what's a function space?" can mean the region, and what its cards share):\n${kinds}` : "",
     videos.length
       ? `Videos on the canvas (read what's said in one, with times, with {"tool": "transcript", "id": "..."}):\n${videos
           .map((v) => {
