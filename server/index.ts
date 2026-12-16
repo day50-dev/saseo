@@ -2440,7 +2440,8 @@ const AI_AGENTS: [RegExp, string][] = [
   [/Claude|anthropic/i, "Claude"],
   [/Perplexity/i, "Perplexity"],
   [/DeepSeek/i, "DeepSeek"],
-  [/Gemini|Google-Extended/i, "Gemini"],
+  // Gemini reading a link it was given: "GoogleAgent-URLContext" (seen 2026-12-15).
+  [/Gemini|Google-Extended|GoogleAgent/i, "Gemini"],
   [/MistralAI/i, "Mistral"],
   [/meta-external/i, "Meta AI"],
   [/cohere/i, "Cohere"],
@@ -2450,7 +2451,8 @@ const AI_AGENTS: [RegExp, string][] = [
   [/YouBot/i, "You.com"],
   [/DuckAssistBot/i, "DuckDuckGo's assistant"],
 ];
-const NOT_READERS = /Slackbot|facebookexternalhit|Twitterbot|Discordbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Applebot\/|curl\/|Wget/i;
+// Text browsers (Links, Lynx, w3m) are people without scripts, reading the plain pages themselves.
+const NOT_READERS = /Slackbot|facebookexternalhit|Twitterbot|Discordbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Applebot\/|curl\/|Wget|^Links \(|ELinks|Lynx|w3m/i;
 function aiReader(ua: string, cardPage: boolean): string | null {
   const named = AI_AGENTS.find(([re]) => re.test(ua));
   if (named) return named[1];
