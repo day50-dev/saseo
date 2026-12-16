@@ -3264,19 +3264,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       <i className="bi bi-search" aria-hidden />
     </button>
   );
-  const bordersButton = (
-    <button
-      type="button"
-      className={cat?.on ? "on borders-open" : "secondary borders-open"}
-      title={cat?.on ? "Categorized: click to put the cards back where they were" : "Categorize: move the cards into countries of the kinds of thing they are"}
-      aria-label="Categorize"
-      aria-pressed={Boolean(cat?.on)}
-      disabled={Boolean(catSay)}
-      onClick={() => void categorize()}
-    >
-      <i className="bi bi-globe2" aria-hidden />
-    </button>
-  );
   const timelineButton = (
     <ToolMenu
       className={`timeline-btn${timelineOpen || treeOpen ? " lit" : ""}`}
@@ -3414,7 +3401,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             </button>
             {timelineButton}
             {findButton}
-            {bordersButton}
           </div>
         </div>
         )}
@@ -3443,6 +3429,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 <button type="button" role="menuitem" className="tb-item untangle" title="Push overlapping cards down so nothing overlaps (Ctrl+Z undoes it)" onClick={() => (void untangle(), close())}>
                   <MenuIcon name="untangle" />
                   <span>Untangle overlapping cards</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={Boolean(cat?.on)}
+                  className="tb-item categorize"
+                  disabled={Boolean(catSay)}
+                  title={cat?.on ? "Put the cards back where they were" : "Move the cards into countries of the kinds of thing they are; turned off, they go back"}
+                  onClick={() => (void categorize(), close())}
+                >
+                  <i className={`bi ${cat?.on ? "bi-check-square" : "bi-square"}`} aria-hidden />
+                  <span>Categorize</span>
                 </button>
                 <button
                   type="button"

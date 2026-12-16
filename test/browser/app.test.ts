@@ -2777,11 +2777,17 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       await new Promise((ok) => setTimeout(ok, 600));
       await r.continue();
     });
-    await p.getByRole("button", { name: "Categorize" }).click();
+    const toggle = async () => {
+      await p.getByRole("button", { name: "Arrange" }).click();
+      await p.getByRole("menuitemcheckbox", { name: "Categorize" }).click();
+    };
+    await toggle();
     await p.getByRole("status").filter({ hasText: "Sorting the cards by what they are" }).waitFor({ timeout: 300 });
     await p.locator(".country-name", { hasText: "Waves" }).waitFor({ timeout: 8000 });
     await p.unroute("**/borders");
-    assert.equal(await p.getByRole("button", { name: "Categorize" }).getAttribute("aria-pressed"), "true");
+    await p.getByRole("button", { name: "Arrange" }).click();
+    assert.equal(await p.getByRole("menuitemcheckbox", { name: "Categorize" }).getAttribute("aria-checked"), "true");
+    await p.keyboard.press("Escape");
     await until(async () => JSON.stringify(await where()) !== JSON.stringify(was), 5000, "the cards moved");
     await p.locator(".country-head button", { hasText: "Split" }).first().click();
     await p.getByLabel(/Split Waves by/).fill("their height");
@@ -2795,7 +2801,7 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       await p.emulateMedia({ colorScheme: "light" });
     }
     await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
-    await p.getByRole("button", { name: "Categorize" }).click();
+    await toggle();
     await until(async () => JSON.stringify(await where()) === JSON.stringify(was), 8000, "put back where they were");
     assert.equal(await p.locator(".country").count(), 0, "no borders once off");
     assert.deepEqual(errorsOf(p), []);
