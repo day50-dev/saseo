@@ -2516,6 +2516,24 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return () => window.removeEventListener("pointerdown", away);
   }, [splitAsk]);
 
+  /** Categorized, tidying up lays the countries out afresh: lined up, the dead space gone, what was moved by hand too. */
+  const tidyKinds = async () => {
+    if (!cat?.on || catBusy.current) return;
+    catBusy.current = true;
+    setCatSay("Tidying up…");
+    try {
+      const moves = itemMoves(categorizeLayout(cat.chart, laidBoxes()));
+      if (moves.length) await api.move(moves, false, true);
+      handPlaced.current.clear();
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't tidy up: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setCatSay("");
+      catBusy.current = false;
+    }
+  };
+
   /** A kind split by what the reader says (or into the kinds among it), and laid out again. */
   const splitKind = async (by: string) => {
     if (!splitAsk || !cat || catBusy.current) return;
@@ -3628,9 +3646,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <ToolMenu label="Arrange" className="arrange-menu" title="What's in front of what, and pulling apart what overlaps">
             {(close) => (
               <>
-                <button type="button" role="menuitem" className="tb-item untangle" title="Push overlapping cards down so nothing overlaps (Ctrl+Z undoes it)" onClick={() => (void untangle(), close())}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-item untangle"
+                  title={cat?.on ? "Line the cards up in their countries again, with no dead space" : "Push overlapping cards down so nothing overlaps (Ctrl+Z undoes it)"}
+                  onClick={() => (void (cat?.on ? tidyKinds() : untangle()), close())}
+                >
                   <MenuIcon name="untangle" />
-                  <span>Untangle overlapping cards</span>
+                  <span>Tidy up</span>
                 </button>
                 <button
                   type="button"

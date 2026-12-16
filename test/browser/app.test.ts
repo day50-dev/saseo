@@ -2834,6 +2834,22 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       const ds = Object.keys(sorted).map((id) => shift(now[id], sorted[id]));
       return ds.every((d) => d === ds[0]) && ds[0] !== "0,0";
     }, 5000, "both moved by the same amount");
+    // One card pushed out of line by hand...
+    const nudged = (await p.locator(cardSel("t2")).boundingBox())!;
+    await p.mouse.move(nudged.x + 40, nudged.y + 12);
+    await p.mouse.down();
+    for (let i = 1; i <= 6; i++) await p.mouse.move(nudged.x + 40 + 30 * i, nudged.y + 12 + 40 * i);
+    await p.mouse.up();
+    await until(async () => JSON.stringify((await where()).t2) !== JSON.stringify(sorted.t2), 3000, "pushed out of line");
+    // Tidy up lines them up in their country again: back where categorizing put them.
+    await p.getByRole("button", { name: "Arrange" }).click();
+    await p.getByRole("menuitem", { name: "Tidy up" }).click();
+    // Lined up as categorizing laid them out, from wherever they now start.
+    const shape = (w: Record<string, string>) => {
+      const [x0, y0] = w.t1.split(",").map(parseFloat);
+      return Object.fromEntries(Object.entries(w).map(([id, v]) => [id, v.split(",").map((n, i) => parseFloat(n) - (i ? y0 : x0)).join(",")]));
+    };
+    await until(async () => JSON.stringify(shape(await where())) === JSON.stringify(shape(sorted)), 5000, "tidied into the same arrangement");
     await toggle();
     await until(async () => JSON.stringify(await where()) === JSON.stringify(was), 8000, "put back where they were");
     assert.equal(await p.locator(".country").count(), 0, "no borders once off");
