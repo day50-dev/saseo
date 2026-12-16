@@ -2764,47 +2764,40 @@ describe("F-ZOOM-DROP: the zoom's percent drops down a slider", () => {
   });
 });
 
-describe("F-BORDERS: the canvas by kind, its cards as countries", () => {
-  test("says it's sorting at once; countries by kind; a kind split by what they say; a card gone to from it", async () => {
-    llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Waves", note: "About waves" }, { name: "Other things", note: "The rest" }] });
+describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back", () => {
+  test("says it's sorting; the cards go into their kinds inside borders; split by what they say; off puts them back", async () => {
+    llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Waves", note: "About waves" }, { name: "Measures", note: "Sizes" }] });
     llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map(() => 1) }));
     llm.on(/wants it split up/, { groups: [{ name: "Tall ones", note: "Big" }, { name: "Short ones", note: "Small" }] });
     const p = await open("/c/link0002");
     await p.locator(cardSel("t1")).waitFor();
+    const where = async () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>(".world [data-card-id]")].map((el) => [el.dataset.cardId, `${el.style.left},${el.style.top}`])));
+    const was = await where();
     await p.route("**/borders", async (r) => {
       await new Promise((ok) => setTimeout(ok, 600));
       await r.continue();
     });
-    await p.getByRole("button", { name: "By kind" }).click();
-    const panel = p.getByRole("region", { name: "By kind" });
-    await panel.getByRole("status").filter({ hasText: "Sorting this canvas's cards" }).waitFor({ timeout: 300 });
-    await panel.locator(".cluster-label", { hasText: "Waves" }).waitFor({ timeout: 8000 });
-    assert.ok((await panel.locator(".cluster-land").count()) >= 1, "drawn as countries");
+    await p.getByRole("button", { name: "Categorize" }).click();
+    await p.getByRole("status").filter({ hasText: "Sorting the cards by what they are" }).waitFor({ timeout: 300 });
+    await p.locator(".country-name", { hasText: "Waves" }).waitFor({ timeout: 8000 });
     await p.unroute("**/borders");
-    const pill = panel.locator("[data-split]").first();
-    const box = (await pill.boundingBox())!;
-    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await p.mouse.down();
-    await p.mouse.up();
-    const ask = panel.getByLabel(/Split Waves by/);
-    await ask.fill("their height");
-    await panel.getByRole("button", { name: "Split", exact: true }).click();
+    assert.equal(await p.getByRole("button", { name: "Categorize" }).getAttribute("aria-pressed"), "true");
+    await until(async () => JSON.stringify(await where()) !== JSON.stringify(was), 5000, "the cards moved");
+    await p.locator(".country-head button", { hasText: "Split" }).first().click();
+    await p.getByLabel(/Split Waves by/).fill("their height");
+    await p.locator(".cat-split").getByRole("button", { name: "Split", exact: true }).click();
     await until(async () => llm.askedFor(/wants it split up/).some((a) => /Split it by: their height/.test(a.user)), 8000, "split by what they said");
-    await panel.locator(".borders-split").waitFor({ state: "detached", timeout: 8000 });
-    if (process.env.SHOT_BORDERS) {
+    if (process.env.SHOT_CAT) {
       await p.emulateMedia({ colorScheme: "dark" });
-      await p.waitForTimeout(300);
-      await p.screenshot({ path: process.env.SHOT_BORDERS });
+      await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+      await p.waitForTimeout(400);
+      await p.screenshot({ path: process.env.SHOT_CAT });
       await p.emulateMedia({ colorScheme: "light" });
     }
-    const dot = panel.locator("circle[data-i]").first();
-    const d = (await dot.boundingBox())!;
-    await p.mouse.move(d.x + d.width / 2, d.y + d.height / 2);
-    await p.mouse.down();
-    await p.mouse.up();
-    await panel.getByRole("button", { name: "Go to it" }).click();
-    await panel.waitFor({ state: "detached" });
-    await until(async () => (await p.locator(".card.selected, .selected").count()) > 0, 3000, "went to it");
+    await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+    await p.getByRole("button", { name: "Categorize" }).click();
+    await until(async () => JSON.stringify(await where()) === JSON.stringify(was), 8000, "put back where they were");
+    assert.equal(await p.locator(".country").count(), 0, "no borders once off");
     assert.deepEqual(errorsOf(p), []);
   });
 });

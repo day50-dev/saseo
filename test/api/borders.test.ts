@@ -64,4 +64,29 @@ describe("F-BORDERS: the canvas by kind", () => {
     assert.match(llm.askedFor(/wants it split up/)[0].user, /Split it by: how they're stored/);
     assert.ok((await borders()).chart.splits?.["0"], "kept");
   });
+
+  test("categorized on keeps where things were; off hands it back; peeking sorts nothing", async () => {
+    const before = { egg: { x: 0, y: 0 }, but: { x: 0, y: 600 } };
+    const on = await s.api("POST", "/api/canvases/bord0001/borders/categorized", { on: true, before });
+    assert.equal(on.status, 200);
+    const peek = (await s.api("GET", "/api/canvases/bord0001/borders?peek=1")).body as { on: boolean; before: object };
+    assert.equal(peek.on, true);
+    assert.deepEqual(peek.before, before);
+    const off = (await s.api("POST", "/api/canvases/bord0001/borders/categorized", { on: false })).body as { on: boolean; before: object };
+    assert.equal(off.on, false);
+    assert.deepEqual(off.before, before, "where to put them back");
+  });
+
+  test("a card added later goes into the kinds already there: nothing sorted again, the splits kept", async () => {
+    const sorts = llm.askedFor(/wants to see what kinds of things are on it/).length;
+    llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map(() => 1) }));
+    await s.api("POST", "/api/canvases/bord0001/notes", { text: "Cream", x: 0, y: 3000 });
+    const { chart } = await borders();
+    assert.equal(llm.askedFor(/wants to see what kinds of things are on it/).length, sorts, "not sorted again");
+    assert.deepEqual(chart.groups.map((g) => g.name), ["Ingredients", "Tools", "Techniques"]);
+    const cream = chart.items.find((it) => it.name === "Cream")!;
+    assert.equal(chart.groups[cream.group].name, "Ingredients");
+    assert.equal(chart.splits!["0"].of.length, 3, "the split now holds it too");
+    assert.equal(chart.items.find((it) => it.ref === "egg")!.group, 0, "what was sorted stays");
+  });
 });

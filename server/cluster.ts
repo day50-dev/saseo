@@ -181,8 +181,36 @@ export async function makeBorders(things: { ref: string; name: string; what: str
     groups.push({ name: "Not sorted", note: "Left out of every kind." });
     for (let i = 0; i < groupOf.length; i++) if (groupOf[i] < 0) groupOf[i] = groups.length - 1;
   }
+  const also = await alsoIn(things, groupOf, groups).catch(() => things.map(() => []));
   const at = byGroup(groupOf, groups.length);
-  return { title: "By kind", placed: "group", groups, items: things.map((t, i) => ({ name: t.name, what: t.what, ref: t.ref, group: groupOf[i], x: at[i][0], y: at[i][1] })) };
+  return { title: "By kind", placed: "group", groups, items: things.map((t, i) => ({ name: t.name, what: t.what, ref: t.ref, ...(also[i].length ? { also: also[i] } : {}), group: groupOf[i], x: at[i][0], y: at[i][1] })) };
+}
+
+const ALSO = `Things have been sorted into groups for a reader, each into the one it fits best. Categories aren't exclusive:
+some things clearly belong to another group too. You get the groups, numbered, and some things, numbered, each with
+the group it's in. For each thing, the other groups it clearly belongs to as well, if any: most have none.
+Return JSON only: {"also": [[group numbers for thing 1], [for thing 2], ...]}`;
+
+/** For each thing, the other groups it clearly belongs to as well (most: none). */
+export async function alsoIn(items: Found[], groupOf: number[], groups: ClusterChart["groups"]): Promise<number[][]> {
+  const config = await loadConfig();
+  const out: number[][] = items.map(() => []);
+  if (groups.length < 2) return out;
+  const numbered = groups.map((g, gi) => `${gi + 1}. ${g.name}: ${g.note}`).join("\n");
+  const idx = items.map((_, i) => i);
+  const batches = Array.from({ length: Math.ceil(idx.length / 40) }, (_, b) => idx.slice(b * 40, b * 40 + 40));
+  await inTurns(batches, 4, async (batch) => {
+    const r = await chatJson<{ also?: unknown }>({ ...config.llm, effort: "low" }, [
+      { role: "system", content: ALSO },
+      { role: "user", content: `The groups:\n${numbered}\n\nThe things:\n${batch.map((i, k) => `${k + 1}. ${items[i].name}: ${items[i].what} (in ${groupOf[i] + 1})`).join("\n")}` },
+    ]).catch(() => ({ also: [] }));
+    const lists = Array.isArray(r.also) ? r.also : [];
+    batch.forEach((i, k) => {
+      const l = Array.isArray(lists[k]) ? (lists[k] as unknown[]) : [];
+      out[i] = [...new Set(l.map((n) => Number(n) - 1).filter((g) => Number.isInteger(g) && g >= 0 && g < groups.length && g !== groupOf[i]))];
+    });
+  });
+  return out;
 }
 
 const SPLIT = `A reader is looking at a cluster chart, at one of its groups, and wants it split up: it has too many things
@@ -226,7 +254,7 @@ export async function splitGroup(chart: ClusterChart, path: string, by = "", lea
  * Each thing put in a group: by the decision model, one small choice each, many at once, where there is one;
  * otherwise by the model, a few dozen things a question.
  */
-async function assign(items: Found[], groups: ClusterChart["groups"], request: string): Promise<number[]> {
+export async function assign(items: Found[], groups: ClusterChart["groups"], request: string): Promise<number[]> {
   const config = await loadConfig();
   const out = new Array<number>(items.length).fill(-1);
   if (systemOneConfigured(config.systemOne)) {

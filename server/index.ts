@@ -1,6 +1,6 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
 import { splitGroup } from "./cluster.ts";
-import { bordersOf, splitBorder } from "./borders.ts";
+import { bordersOf, kept, setCategorized, splitBorder } from "./borders.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -1402,9 +1402,30 @@ app.get("/api/canvases/:cid/borders", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   try {
-    return c.json({ chart: await bordersOf(store.id, (await store.view()).items) });
+    // Only what's kept, without sorting: whether it's categorized, for a page opening.
+    if (c.req.query("peek")) {
+      const k = await kept(store.id);
+      return c.json(k ? { chart: k.chart, on: Boolean(k.on), before: k.before ?? {} } : { chart: null, on: false, before: {} });
+    }
+    const k = await bordersOf(store.id, (await store.view()).items);
+    return c.json({ chart: k.chart, on: Boolean(k.on), before: k.before ?? {} });
   } catch (err) {
     return c.json({ error: (err as Error).message }, 502);
+  }
+});
+
+// Categorized on (with where things were, to put them back) or off (handing back where they were). The page moves
+// the cards: it knows their sizes.
+app.post("/api/canvases/:cid/borders/categorized", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const { on, before } = (await c.req.json().catch(() => ({}))) as { on?: boolean; before?: Record<string, { x: number; y: number }> };
+  const clean = before && typeof before === "object" ? Object.fromEntries(Object.entries(before).filter(([, p]) => p && Number.isFinite(p.x) && Number.isFinite(p.y)).map(([id, p]) => [id, { x: Math.round(p.x), y: Math.round(p.y) }])) : undefined;
+  try {
+    const k = await setCategorized(store.id, on === true, clean);
+    return c.json({ on: Boolean(k.on), before: k.before ?? {} });
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, 409);
   }
 });
 

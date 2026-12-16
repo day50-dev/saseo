@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { FindBar } from "./FindBar.tsx";
-import { Borders } from "./Borders.tsx";
+import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W } from "./categorize.ts";
+import type { Categorized } from "./canvasApi.ts";
 import { OnTop } from "./OnTop.tsx";
 import { TimelineTree } from "./TimelineTree.tsx";
 import { nextWay, PanelNav, type Way } from "./PanelPad.tsx";
@@ -338,8 +339,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   // Find on the canvas, opened with /.
   const [finding, setFinding] = useState(false);
-  // The canvas by kind: its cards as countries (Borders).
-  const [bordering, setBordering] = useState(false);
+  // Categorize: the cards moved into countries of their kinds, and back again (src/categorize.ts). What's said while
+  // it sorts or moves them; and a kind being split by what the reader says.
+  const [cat, setCat] = useState<Categorized | null>(null);
+  const [catSay, setCatSay] = useState("");
+  const [splitAsk, setSplitAsk] = useState<{ g: number; name: string } | null>(null);
+  const [splitBy, setSplitBy] = useState("");
+  const catBusy = useRef(false);
   // Find and the timeline's list both sit down the right: one at a time.
   useEffect(() => {
     if (!finding) return;
@@ -2287,6 +2293,113 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (root && !liveMini.has(root)) return null;
     return root ? <div key={`mini-${id}`} className="mini-source" {...{ [MINI_OF]: root }}>{el}</div> : <Fragment key={id}>{el}</Fragment>;
   };
+  // What categorize moves: each thing on the canvas not folded away, with its size as drawn.
+  const thingBoxes = useMemo(() => {
+    const m = new Map<string, ThingBox>();
+    for (const i of shown) {
+      if (i.hidden || folded.has(i.id) || (i.kind !== "card" && i.kind !== "image" && i.kind !== "outline" && i.kind !== "note")) continue;
+      const h = i.kind === "card" ? cardHeight(i) : i.kind === "image" ? i.h : (heights[i.id] ?? i.h ?? 70);
+      m.set(i.id, { x: i.x, y: i.y, w: i.w, h });
+    }
+    return m;
+    // `cardHeight` reads `heights`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, folded, heights]);
+  const countries = useMemo(() => (cat?.on ? countriesOf(cat.chart, thingBoxes) : []), [cat, thingBoxes]);
+  // Opening a canvas that's categorized: its borders, without sorting anything.
+  useEffect(() => {
+    let live = true;
+    api
+      .bordersPeek()
+      .then((k) => live && k.chart && k.on && setCat(k as Categorized))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [api]);
+  // Kept categorized, it decides where new things go: each into its kind, below what's there; where it was put first
+  // is where it goes back to when categorize is turned off.
+  useEffect(() => {
+    if (!cat?.on || viewOnly || catBusy.current) return;
+    const known = new Set(cat.chart.items.map((it) => it.ref));
+    if (![...thingBoxes.keys()].some((id) => !known.has(id))) return;
+    catBusy.current = true;
+    void (async () => {
+      try {
+        const k = await api.borders();
+        const fresh = [...thingBoxes.keys()].filter((id) => !(id in k.before) && !known.has(id));
+        const before = { ...k.before, ...Object.fromEntries(fresh.map((id) => [id, { x: thingBoxes.get(id)!.x, y: thingBoxes.get(id)!.y }])) };
+        const moves = fresh.flatMap((id) => {
+          const it = k.chart.items.find((x) => x.ref === id);
+          if (!it) return [];
+          const mates = k.chart.items.filter((x) => x.group === it.group && x.ref && x.ref !== id && !fresh.includes(x.ref) && thingBoxes.has(x.ref)).map((x) => thingBoxes.get(x.ref!)!);
+          if (!mates.length) return [];
+          return [{ id, x: Math.min(...mates.map((b) => b.x)), y: Math.max(...mates.map((b) => b.y + b.h)) + 60 }];
+        });
+        if (moves.length) await api.move(moves);
+        await api.categorized(true, before);
+        setCat({ ...k, before });
+        if (moves.length) await refresh();
+      } catch {
+        // Left where it was put; tried again when the canvas next changes.
+      } finally {
+        catBusy.current = false;
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cat, thingBoxes, viewOnly]);
+
+  /** Categorize on: the cards sorted (once) and moved into their kinds, where they were kept. Off: put back. */
+  const categorize = async () => {
+    if (catBusy.current) return;
+    catBusy.current = true;
+    try {
+      if (cat?.on) {
+        setCatSay("Putting the cards back…");
+        const r = await api.categorized(false);
+        const moves = Object.entries(r.before).filter(([id]) => thingBoxes.has(id)).map(([id, p]) => ({ id, x: p.x, y: p.y }));
+        if (moves.length) await api.move(moves);
+        setCat((c) => c && { ...c, on: false });
+      } else {
+        setCatSay("Sorting the cards by what they are…");
+        const k = await api.borders();
+        const before = Object.fromEntries([...thingBoxes].map(([id, b]) => [id, { x: b.x, y: b.y }]));
+        setCatSay("Moving them into their kinds…");
+        const moves = categorizeLayout(k.chart, thingBoxes);
+        if (moves.length) await api.move(moves);
+        await api.categorized(true, before);
+        setCat({ ...k, on: true, before });
+      }
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't categorize: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setCatSay("");
+      catBusy.current = false;
+    }
+  };
+
+  /** A kind split by what the reader says (or into the kinds among it), and laid out again. */
+  const splitKind = async () => {
+    if (!splitAsk || !cat || catBusy.current) return;
+    catBusy.current = true;
+    const { g } = splitAsk;
+    setSplitAsk(null);
+    setCatSay("Splitting…");
+    try {
+      const r = await api.splitBorder(String(g), splitBy);
+      const moves = categorizeLayout(r.chart, thingBoxes);
+      if (moves.length) await api.move(moves);
+      setCat({ ...cat, chart: r.chart });
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't split it: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setCatSay("");
+      catBusy.current = false;
+    }
+  };
+
   const bookmarked: (CardItem | OutlineItem)[] = shown.filter((i): i is CardItem | OutlineItem => (i.kind === "card" || i.kind === "outline") && Boolean(i.bookmarked));
   const cardsBelow = (id: string) => subtree(id).filter((d) => d !== id && byId.get(d)?.kind === "card").length;
 
@@ -3152,7 +3265,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     </button>
   );
   const bordersButton = (
-    <button type="button" className={bordering ? "on borders-open" : "secondary borders-open"} title="What's on this canvas, by kind" aria-label="By kind" aria-pressed={bordering} onClick={() => setBordering((b) => !b)}>
+    <button
+      type="button"
+      className={cat?.on ? "on borders-open" : "secondary borders-open"}
+      title={cat?.on ? "Categorized: click to put the cards back where they were" : "Categorize: move the cards into countries of the kinds of thing they are"}
+      aria-label="Categorize"
+      aria-pressed={Boolean(cat?.on)}
+      disabled={Boolean(catSay)}
+      onClick={() => void categorize()}
+    >
       <i className="bi bi-globe2" aria-hidden />
     </button>
   );
@@ -3374,7 +3495,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         {/* The panel on the side. */}
         <div className="tb-group" role="group" aria-label="Goals">
           {viewOnly && timelineButton}
-          {viewOnly && bordersButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
           <button
             type="button"
@@ -3596,18 +3716,28 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             }}
           />
         )}
-        {bordering && (
-          <Borders
-            load={() => api.borders()}
-            split={(path, by) => api.splitBorder(path, by)}
-            belowTree={treeOpen}
-            onClose={() => setBordering(false)}
-            onGo={(ref) => {
-              setBordering(false);
-              setPast(null);
-              follow(ref);
+        {catSay && (
+          <div className="cat-status" role="status">
+            {catSay}
+          </div>
+        )}
+        {splitAsk && (
+          <form
+            className="cat-split"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void splitKind();
             }}
-          />
+          >
+            <label>
+              Split {splitAsk.name} by
+              <input autoFocus value={splitBy} onChange={(e) => setSplitBy(e.target.value)} placeholder="anything useful to you, or leave blank" />
+            </label>
+            <button type="submit">Split</button>
+            <button type="button" className="link" onClick={() => setSplitAsk(null)}>
+              Cancel
+            </button>
+          </form>
         )}
         {tapAsk && !inkOn && (
           <div className="tap-ask" style={{ left: tapAsk.x, top: tapAsk.y }} onPointerDown={(e) => e.stopPropagation()}>
@@ -3687,6 +3817,39 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 <svg className="connectors">{lines}</svg>
               </div>
             </div>
+          ))}
+          {countries.map((c) => (
+            <Fragment key={`country-${c.g}`}>
+              <div className="country" style={{ left: c.x, top: c.y, width: c.w, height: c.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
+                <div className="country-head">
+                  <span className="country-name">{c.name}</span>
+                  <span className="country-count">{c.count}</span>
+                  {!viewOnly && !c.split && c.count >= 2 && (
+                    <button type="button" className="secondary" onClick={() => (setSplitBy(""), setSplitAsk({ g: c.g, name: c.name }))}>
+                      Split
+                    </button>
+                  )}
+                </div>
+              </div>
+              {c.subs.map((sub) => (
+                <div key={sub.name} className="country-sub" style={{ left: sub.x, top: sub.y, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
+                  {sub.name}
+                </div>
+              ))}
+              {c.links.map((l) => (
+                <button
+                  key={l.ref}
+                  type="button"
+                  className="country-link"
+                  title={`Also one of these; its place is with the others of its kind. Go to it`}
+                  style={{ left: l.x, top: l.y, width: LINK_W, height: LINK_H, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}
+                  onClick={() => follow(l.ref)}
+                >
+                  <i className="bi bi-arrow-return-right" aria-hidden />
+                  <span>{l.name}</span>
+                </button>
+              ))}
+            </Fragment>
           ))}
           <svg className="connectors">
             {connectors}

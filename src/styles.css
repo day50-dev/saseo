@@ -2463,18 +2463,21 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .check-fix p { margin: 4px 0; }
 .check-actions { display: flex; gap: 8px; }
 
-/* Borders: the canvas by kind, over the whole stage (src/Borders.tsx). */
-.borders-panel {
-  position: fixed; top: var(--stage-top, 52px); left: 0; right: 0; bottom: 0; z-index: 1999998;
-  display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+/* Categorize: the cards in countries of their kinds, the borders drawn round them (src/categorize.ts). */
+.country {
+  position: absolute; pointer-events: none; border: 3px solid var(--country); border-radius: 36px;
+  background: color-mix(in srgb, var(--country) 7%, transparent);
 }
-.borders-panel.below-tree { top: calc(var(--stage-top, 52px) + var(--tree-h, 33.3vh)); }
-.borders-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--line); }
-.borders-head .panel-close { margin-left: auto; }
-.borders-split { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
-.borders-split input { min-width: min(320px, 70vw); margin-left: 6px; }
-.borders-busy { padding: 24px 16px; }
-.borders-panel .error { padding: 0 16px; }
-.borders-chart { flex: 1; overflow: auto; padding: 8px 16px 24px; }
-.borders-chart > * { max-width: 1100px; margin: 0 auto; }
-.cluster-land { pointer-events: none; }
+.country-head { position: absolute; left: 40px; top: 26px; display: flex; align-items: baseline; gap: 14px; pointer-events: auto; }
+.country-name { font-size: 44px; font-weight: 700; color: var(--country); line-height: 1; }
+.country-count { font-size: 26px; color: var(--muted); }
+.country-head button { font-size: 18px; padding: 4px 14px; }
+.country-sub { position: absolute; font-size: 28px; font-weight: 650; color: var(--country); pointer-events: none; white-space: nowrap; }
+.country-link {
+  position: absolute; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 18px; text-align: left;
+  border: 2px dashed var(--country); border-radius: 12px; background: var(--card); color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.country-link span { overflow: hidden; text-overflow: ellipsis; }
+.cat-status { position: fixed; left: 50%; top: calc(var(--stage-top, 52px) + 12px); transform: translateX(-50%); z-index: 1999998; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--accent); font-size: 13px; }
+.cat-split { position: fixed; left: 50%; top: calc(var(--stage-top, 52px) + 12px); transform: translateX(-50%); z-index: 1999998; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); max-width: calc(100vw - 32px); }
+.cat-split input { min-width: min(300px, 60vw); margin-left: 6px; }

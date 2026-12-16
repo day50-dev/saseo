@@ -17,6 +17,9 @@ async function json<T>(res: Response): Promise<T> {
 const send = (method: string, path: string, body: unknown) =>
   fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const post = (path: string, body: unknown) => send("POST", path, body);
+
+/** A canvas's sort by kind, whether it's categorized now, and where its things were before it was. */
+export type Categorized = { chart: ClusterChart; on: boolean; before: Record<string, { x: number; y: number }> };
 /** A reply whose error is a sentence to show as it is (`{"error": "..."}`). */
 async function said<T>(res: Response): Promise<T> {
   if (res.ok) return res.json() as Promise<T>;
@@ -166,7 +169,12 @@ export function canvasApi(cid: string) {
       post(`${base}/cards/${cardId}/extend`, body).then((r) => json<{ ext: Extension }>(r)),
     /** Takes a cross-check's fix (added beside its piece) or sets it aside. */
     /** The canvas's cards as countries of the kinds of thing they are; and a kind split by what the reader says. */
-    borders: () => fetch(`${base}/borders`).then((r) => json<{ chart: ClusterChart }>(r)),
+    borders: () => fetch(`${base}/borders`).then((r) => json<Categorized>(r)),
+    /** What's kept, without sorting: whether the canvas is categorized now. */
+    bordersPeek: () => fetch(`${base}/borders?peek=1`).then((r) => json<Categorized | { chart: null; on: false; before: Record<string, never> }>(r)),
+    /** Categorized on (with where things were) or off (handing back where they were). */
+    categorized: (on: boolean, before?: Record<string, { x: number; y: number }>) =>
+      post(`${base}/borders/categorized`, { on, ...(before ? { before } : {}) }).then((r) => json<{ on: boolean; before: Record<string, { x: number; y: number }> }>(r)),
     splitBorder: (path: string, by: string) => post(`${base}/borders/split`, { path, by }).then((r) => json<{ chart: ClusterChart }>(r)),
     find: (q: string, scopes: string[], signal?: AbortSignal) =>
       fetch(`${base}/find?q=${encodeURIComponent(q)}&in=${scopes.join(",")}`, { signal }).then((r) => json<{ groups: FindGroup[] }>(r)),
