@@ -67,6 +67,8 @@ const INK_IDLE = 5000;
 /** Ink's strokes as one SVG path, in its own coordinates. */
 const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s.slice(2).map((n, i) => (i % 2 ? `,${n}` : ` L${n}`)).join("")}`).join(" ");
 const FAR_OUT = 0.6;
+/** How wide a categorized country's name may be on screen before it wraps: less on a narrow screen. */
+const NAME_MAX = () => Math.min(280, Math.round(window.innerWidth * 0.42));
 /** A key pressed in the panel (something there has the focus). */
 const inPanelBox = (e: KeyboardEvent) => Boolean((e.target as HTMLElement | null)?.closest?.(".max-page"));
 /** A key meant for the panel: pressed in it, or with the pointer over it (reading, nothing focused). */
@@ -768,7 +770,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           const x = Math.max(c.x + shift, end);
           shift = x - c.x;
           for (const id of c.ids) by.set(id, shift);
-          end = x + Math.max(c.w, (c.name.length * 12.5 + 110) / spreadAt) + 30 / spreadAt;
+          // A name wraps at a share of the screen (a phone's is narrow), so only that much room is needed.
+          end = x + Math.max(c.w, Math.min(c.name.length * 12.5 + 110, NAME_MAX()) / spreadAt) + 30 / spreadAt;
         }
       }
       spreadShift.current = by;

@@ -2857,6 +2857,34 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
   });
 });
 
+describe("F-CATEGORIZE-PHONE", () => {
+  test("on a phone, far out, countries' names wrap and the countries stay near", async () => {
+    llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Problems and well-posedness", note: "" }, { name: "Estimates and inequalities", note: "" }] });
+    llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map((l) => (/height/i.test(l) ? 2 : 1)) }));
+    llm.on(/Categories aren't exclusive/, (a) => ({ also: a.user.split("The things:\n")[1].split("\n").map(() => []) }));
+    const p = await open("/c/kind0001", 390, 844);
+    await p.locator(cardSel("t1")).waitFor();
+    await p.getByRole("button", { name: "Arrange" }).click();
+    await p.getByRole("menuitemcheckbox", { name: "Categorize" }).click();
+    await p.locator(".country-name", { hasText: "Estimates" }).waitFor({ timeout: 8000 });
+    await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+    await p.mouse.move(200, 400);
+    await p.keyboard.down("Control");
+    for (let i = 0; i < 10; i++) await p.mouse.wheel(0, 300);
+    await p.keyboard.up("Control");
+    await p.waitForTimeout(600);
+    const names = await p.locator(".country-head").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, w: r.width })));
+    if (process.env.SHOT_MOBILE) {
+      await p.emulateMedia({ colorScheme: "dark" });
+      await p.screenshot({ path: process.env.SHOT_MOBILE });
+    }
+    for (const n of names) assert.ok(n.w <= 390 * 0.42 + 2, `a name no wider than its share of the screen (${n.w})`);
+    const [a, b] = names.sort((x, y) => x.x - y.x);
+    assert.ok(b.x - (a.x + a.w) < 120, `the next country close by (${b.x - (a.x + a.w)})`);
+    assert.ok(b.x >= a.x + a.w - 2, "and not on top of it");
+  });
+});
+
 describe("F-LINE-HOVER: pointing at a line", () => {
   test("zoomed out, lights the line and the cards at both its ends; closer in than about 70%, nothing", async () => {
     const p = await open("/c/kind0001");
