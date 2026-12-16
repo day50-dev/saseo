@@ -1216,10 +1216,34 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 
+  /** A PDF dropped on the canvas: its pages where it was dropped (or the nearest clear room), its reading beside it. */
+  const dropPdf = async (file: File, at: { x: number; y: number }) => {
+    const { x, y } = freeSpot([...taken, ...promised.current], { x: Math.round(at.x), y: Math.round(at.y), w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 }, 60, 1400, "down");
+    const done = expect({ x, y, label: "", text: `Opening ${file.name}…` });
+    try {
+      const res = await api.addPdf(file, x, y);
+      added("add a PDF", [res.image.id, res.card.id]);
+      await refresh();
+      setSelected(res.image.id);
+    } catch (e) {
+      setError(`Couldn't open ${file.name}: ${e}`);
+    } finally {
+      done();
+    }
+  };
+
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const at = toWorld(e.clientX, e.clientY);
-    Array.from(e.dataTransfer.files).forEach((f, i) => placeImage(f, { x: at.x + i * 40, y: at.y + i * 40 }));
+    const files = Array.from(e.dataTransfer.files);
+    const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+    const other = files.filter((f) => !isPdf(f) && !f.type.startsWith("image/"));
+    if (other.length) setError(`Only pictures and PDFs go on the canvas: ${other.map((f) => f.name).join(", ")} ${other.length > 1 ? "aren't" : "isn't"} one.`);
+    files.forEach((f, i) => {
+      const p = { x: at.x + i * 40, y: at.y + i * 40 };
+      if (isPdf(f)) void dropPdf(f, p);
+      else if (f.type.startsWith("image/")) void placeImage(f, p);
+    });
   };
 
   useEffect(() => {

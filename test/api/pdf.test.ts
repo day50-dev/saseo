@@ -94,4 +94,27 @@ describe("F-PDF: reading a PDF and taking pages out", () => {
     assert.equal((await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 0, x: 0, y: 0 })).status, 400);
     assert.equal((await s.api("POST", "/api/canvases/pdfs0001/docs/nothere/pages", { page: 1, x: 0, y: 0 })).status, 404);
   });
+
+  test("a PDF dropped on the canvas opens where it was dropped, with its reading beside it", async () => {
+    const form = new FormData();
+    form.append("file", new File([new Uint8Array(pdf)], "dropped.pdf", { type: "application/pdf" }));
+    form.append("x", "3000");
+    form.append("y", "40");
+    const r = await fetch(`${s.url}/api/canvases/pdfs0001/pdfs`, { method: "POST", body: form, headers: { origin: s.url } });
+    const body = await r.json();
+    assert.equal(r.status, 200, JSON.stringify(body));
+    assert.equal(body.image.doc.pages, 3);
+    assert.equal(body.image.x, 3000);
+    assert.equal(body.card.origin.doc, body.image.id);
+  });
+
+  test("a file that isn't a PDF is turned away, saying so", async () => {
+    const form = new FormData();
+    form.append("file", new File(["just words"], "notes.pdf", { type: "application/pdf" }));
+    form.append("x", "0");
+    form.append("y", "0");
+    const r = await fetch(`${s.url}/api/canvases/pdfs0001/pdfs`, { method: "POST", body: form, headers: { origin: s.url } });
+    assert.equal(r.status, 400);
+    assert.match((await r.json()).error, /notes\.pdf isn't a PDF/);
+  });
 });

@@ -138,6 +138,7 @@ before(async () => {
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
     { id: "turn0001", name: "Turned", items: [] },
+    { id: "drop0001", name: "Dropped", items: [] },
     {
       id: "grow0001",
       name: "Grow",
@@ -4733,6 +4734,31 @@ describe("F-PDF-READING-LINE: a PDF and its reading are joined", () => {
       await p.locator('.image-grip[data-image-id="rdoc"] .fold-btn').click();
       await until(async () => (await p.locator(cardSel("rcard")).count()) === 0, 6000, "the reading folded into the PDF's icon");
       assert.ok((await p.locator(".image-mini .mini .card-item").count()) >= 1, "drawn in the icon");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PDF-DROP: a PDF dropped on the canvas", () => {
+  test("opens where it was dropped, its reading beside it; a file that's neither a picture nor a PDF is said", async () => {
+    const p = await open("/c/drop0001");
+    try {
+      const bytes = [...makePdf(["Dropped page one", "Dropped page two"])];
+      const drop = (name: string, type: string, data: number[]) =>
+        p.evaluate(([name, type, data]) => {
+          const dt = new DataTransfer();
+          dt.items.add(new File([new Uint8Array(data as number[])], name as string, { type: type as string }));
+          const stage = document.querySelector(".stage")!;
+          const r = stage.getBoundingClientRect();
+          stage.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 300, clientY: r.top + 200 }));
+        }, [name, type, data] as const);
+      await drop("notes.pdf", "application/pdf", bytes);
+      const doc = await until(async () => (await state("drop0001")).find((i) => i.kind === "image" && i.doc) as ImageItem | undefined, 20000, "the PDF on the canvas");
+      assert.equal(doc.doc!.pages, 2);
+      assert.ok((await state("drop0001")).some((i) => i.kind === "card" && (i.origin as { doc?: string } | undefined)?.doc === doc.id), "its reading beside it");
+      await drop("notes.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", [1, 2, 3]);
+      await p.getByText(/Only pictures and PDFs go on the canvas: notes\.docx isn't one/).waitFor({ timeout: 5000 });
     } finally {
       await p.context().close();
     }

@@ -563,6 +563,25 @@ app.post("/api/canvases/:cid/camera", async (c) => {
   return c.json({ image: item });
 });
 
+// A PDF dropped on the canvas: opened as an emailed one is, its reading beside it, where it was dropped.
+app.post("/api/canvases/:cid/pdfs", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const body = await c.req.parseBody();
+  const file = body.file;
+  if (!(file instanceof File)) return c.json({ error: "file is required" }, 400);
+  const x = Number(body.x), y = Number(body.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return c.json({ error: "x and y are required" }, 400);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (new TextDecoder().decode(bytes.subarray(0, 1024)).indexOf("%PDF") < 0) return c.json({ error: `${file.name || "That file"} isn't a PDF` }, 400);
+  try {
+    const opened = await openPdf({ url: file.name || "document.pdf" }, bytes);
+    return c.json(await placePdf(store, opened, file.name || "document.pdf", { x: Math.round(x), y: Math.round(y) }));
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, 502);
+  }
+});
+
 app.post("/api/canvases/:cid/images", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
