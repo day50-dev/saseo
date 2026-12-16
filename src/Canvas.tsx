@@ -792,7 +792,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           shift = x - c.x;
           for (const id of c.ids) by.set(id, { dx: shift, dy });
           // A name wraps at a share of the screen (a phone's is narrow), so only that much room is needed.
-          end = x + Math.max(c.w, Math.min(c.name.length * 12.5 + 110, cap) / spreadAt) + 30 / spreadAt;
+          end = x + Math.max(c.w, (Math.min(c.name.length * 12.5, cap) + 60) / spreadAt) + 30 / spreadAt;
         }
         lastBottom = Math.max(...row.map((c) => c.y + c.h)) + dy + 20 / spreadAt;
       }

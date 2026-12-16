@@ -2878,7 +2878,7 @@ describe("F-CATEGORIZE-PHONE", () => {
     for (let i = 0; i < 10; i++) await p.mouse.wheel(0, 300);
     await p.keyboard.up("Control");
     await p.waitForTimeout(600);
-    const names = await p.locator(".country-head").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, w: r.width })));
+    const names = await p.locator(".country-name").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, w: r.width })));
     if (process.env.SHOT_MOBILE) {
       await p.emulateMedia({ colorScheme: "dark" });
       await p.screenshot({ path: process.env.SHOT_MOBILE });
