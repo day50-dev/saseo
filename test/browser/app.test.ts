@@ -454,6 +454,11 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
+      id: "link0003",
+      name: "Kinds with links",
+      items: [explained("t1", "Tsunamis", 0, 0), explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height" })],
+    },
+    {
       id: "set00001",
       name: "Set",
       items: [
@@ -2826,6 +2831,27 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     await toggle();
     await until(async () => JSON.stringify(await where()) === JSON.stringify(was), 8000, "put back where they were");
     assert.equal(await p.locator(".country").count(), 0, "no borders once off");
+    assert.deepEqual(errorsOf(p), []);
+  });
+
+  test("a card's link in another kind stands in for it there: the panel's arrows go to it, and carry on from there", async () => {
+    llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Waves", note: "About waves" }, { name: "Measures", note: "Sizes" }] });
+    llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map((l) => (/height/i.test(l) ? 2 : 1)) }));
+    llm.on(/Categories aren't exclusive/, (a) => ({ also: a.user.split("The things:\n")[1].split("\n").map((l) => (/height/i.test(l) ? [1] : [])) }));
+    const p = await open("/c/link0003");
+    await p.locator(cardSel("t1")).waitFor();
+    await p.getByRole("button", { name: "Arrange" }).click();
+    await p.getByRole("menuitemcheckbox", { name: "Categorize" }).click();
+    const link = p.locator(".country-link", { hasText: "Wave height" });
+    await link.waitFor({ timeout: 8000 });
+    await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+    await p.locator(cardSel("t1")).locator(".max-btn").click();
+    const page = p.locator(".max-page");
+    await page.locator(".panel-pad").waitFor();
+    await page.locator(".panel-pad .pad-down").click();
+    await until(async () => (await page.locator("[data-card-id]").first().getAttribute("data-card-id")) === "t2", 3000, "down, into the card its link stands in for");
+    await page.locator(".panel-pad .pad-up").click();
+    await until(async () => (await page.locator("[data-card-id]").first().getAttribute("data-card-id")) === "t1", 3000, "and up again from where its link is");
     assert.deepEqual(errorsOf(p), []);
   });
 });

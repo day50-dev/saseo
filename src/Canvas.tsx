@@ -2617,12 +2617,27 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       }
       return [];
     });
+  // Categorized, a link in a country stands in for its card there: the arrows go to it as to the card itself, and
+  // from that card the next step starts where its link is (the card would be there, if it weren't kept elsewhere).
+  const panelAt = useRef<{ id: string; box: { x: number; y: number; w: number; h: number } } | null>(null);
   const nextFrom = (way: Way) => {
-    const all = panelBoxes();
-    const from = all.find((b) => b.id === maxed);
-    return from && nextWay(from, all, way);
+    const links = countries.flatMap((c) => c.links.map((l) => ({ id: `link:${c.g}:${l.ref}`, ref: l.ref, x: l.x, y: l.y, w: LINK_W, h: LINK_H })));
+    const all: { id: string; ref?: string; x: number; y: number; w: number; h: number }[] = [...panelBoxes(), ...links];
+    const at = panelAt.current?.id === maxed ? panelAt.current.box : undefined;
+    const from = at ? { id: "here", ...at } : all.find((b) => b.id === maxed);
+    return from && nextWay(from, all.filter((b) => b.id !== maxed && b.ref !== maxed), way);
   };
-  const panelNav = maxed ? { can: (w: Way) => Boolean(nextFrom(w)), go: (w: Way) => { const n = nextFrom(w); if (n) openPanel(n.id); } } : null;
+  const panelNav = maxed
+    ? {
+        can: (w: Way) => Boolean(nextFrom(w)),
+        go: (w: Way) => {
+          const n = nextFrom(w);
+          if (!n) return;
+          panelAt.current = n.ref ? { id: n.ref, box: { x: n.x, y: n.y, w: n.w, h: n.h } } : null;
+          openPanel(n.ref ?? n.id);
+        },
+      }
+    : null;
 
   /** Like focusOn, but the view glides there, so it's plain where it went (a call finding something). */
   const glideTo = (id: string, withPanel = Boolean(maxed)) => {
@@ -3953,7 +3968,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   className="country-link"
                   title={`Also one of these; its place is with the others of its kind. Go to it`}
                   style={{ left: l.x, top: l.y, width: LINK_W, height: LINK_H, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}
-                  onClick={() => follow(l.ref)}
+                  onClick={() => {
+                    // Gone to from its link: the panel's arrows carry on from here, where it stands in.
+                    panelAt.current = { id: l.ref, box: { x: l.x, y: l.y, w: LINK_W, h: LINK_H } };
+                    follow(l.ref);
+                  }}
                 >
                   <i className="bi bi-arrow-return-right" aria-hidden />
                   <span>{l.name}</span>
