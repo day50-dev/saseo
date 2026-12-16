@@ -2464,8 +2464,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .check-actions { display: flex; gap: 8px; }
 
 /* Categorize: the cards in countries of their kinds, the borders drawn round them (src/categorize.ts). */
-.country {
-  position: absolute; pointer-events: none; border: calc(3px / var(--zoom, 1)) solid var(--country); border-radius: 36px;
+.country { position: absolute; pointer-events: none; }
+/* The border and the land drawn apart from the name, so fading them leaves the name (and what opens from it) on top. */
+.country::before {
+  content: ""; position: absolute; inset: 0; border: calc(3px / var(--zoom, 1)) solid var(--country); border-radius: 36px;
   background: color-mix(in srgb, var(--country) 7%, transparent);
 }
 /* The names read the same at any zoom: a categorized canvas is mostly looked at zoomed out, like a map's country names. */
@@ -2483,11 +2485,14 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 }
 .country-link span { overflow: hidden; text-overflow: ellipsis; }
 .cat-status { position: fixed; left: 50%; top: calc(var(--stage-top, 52px) + 12px); transform: translateX(-50%); z-index: 1999998; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--accent); font-size: 13px; }
-.cat-split { position: fixed; left: 50%; top: calc(var(--stage-top, 52px) + 12px); transform: translateX(-50%); z-index: 1999998; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); max-width: calc(100vw - 32px); }
-.cat-split input { min-width: min(300px, 60vw); margin-left: 6px; }
+.split-at { position: relative; display: inline-block; }
+.country-head .split-menu { position: absolute; left: 0; top: calc(100% + 6px); white-space: normal; text-align: left; }
+.split-menu .split-kinds { padding: 6px 8px; border-radius: 6px; font-size: 13px; text-align: left; background: transparent; border: 1px solid var(--line); color: var(--text); }
+.split-menu .split-kinds:hover { border-color: var(--sem-line); background: color-mix(in srgb, var(--sem-line) 8%, transparent); }
 /* Zoomed in past about 70%, the cards take center stage: the countries fade back (full below 70%, faint by 100%). */
-.country, .country-head, .country-sub { opacity: clamp(0.25, calc(1 - (var(--zoom, 1) - 0.7) * 2.5), 1); transition: opacity 0.15s; }
+.country::before, .country-head, .country-sub { opacity: clamp(0.25, calc(1 - (var(--zoom, 1) - 0.7) * 2.5), 1); transition: opacity 0.15s; }
 .country-head:hover { opacity: 1; }
 /* Edit: undo and redo above the timeline, with a rule between. */
 .tb-menu-rule { height: 1px; margin: 4px 6px; background: var(--line); }
 .tb-item-glyph { display: inline-block; width: 16px; text-align: center; }
+.country-head:has(.split-menu) { opacity: 1; }

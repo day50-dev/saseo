@@ -2790,8 +2790,17 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     await p.keyboard.press("Escape");
     await until(async () => JSON.stringify(await where()) !== JSON.stringify(was), 5000, "the cards moved");
     await p.locator(".country-head button", { hasText: "Split" }).first().click();
+    // Asked where it was pressed, as the + asks: under the Split button.
+    const at = (await p.locator(".country-head button", { hasText: "Split" }).first().boundingBox())!;
+    const menu = (await p.locator(".split-menu").boundingBox())!;
+    assert.ok(Math.abs(menu.x - at.x) < 40 && menu.y > at.y && menu.y - (at.y + at.height) < 30, "the ask opens under its button");
+    if (process.env.SHOT_SPLIT) {
+      await p.emulateMedia({ colorScheme: "dark" });
+      await p.screenshot({ path: process.env.SHOT_SPLIT, clip: { x: Math.max(0, at.x - 200), y: Math.max(0, at.y - 80), width: 700, height: 300 } });
+      await p.emulateMedia({ colorScheme: "light" });
+    }
     await p.getByLabel(/Split Waves by/).fill("their height");
-    await p.locator(".cat-split").getByRole("button", { name: "Split", exact: true }).click();
+    await p.getByLabel(/Split Waves by/).press("Enter");
     await until(async () => llm.askedFor(/wants it split up/).some((a) => /Split it by: their height/.test(a.user)), 8000, "split by what they said");
     if (process.env.SHOT_CAT) {
       await p.emulateMedia({ colorScheme: "dark" });

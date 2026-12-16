@@ -2425,15 +2425,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
+  // The split ask closes when anything else is pressed.
+  useEffect(() => {
+    if (!splitAsk) return;
+    const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".split-at") && setSplitAsk(null);
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [splitAsk]);
+
   /** A kind split by what the reader says (or into the kinds among it), and laid out again. */
-  const splitKind = async () => {
+  const splitKind = async (by: string) => {
     if (!splitAsk || !cat || catBusy.current) return;
     catBusy.current = true;
     const { g } = splitAsk;
     setSplitAsk(null);
     setCatSay("Splitting…");
     try {
-      const r = await api.splitBorder(String(g), splitBy);
+      const r = await api.splitBorder(String(g), by);
       const moves = itemMoves(categorizeLayout(r.chart, thingBoxes));
       if (moves.length) await api.move(moves);
       setCat({ ...cat, chart: r.chart });
@@ -3781,24 +3789,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {catSay}
           </div>
         )}
-        {splitAsk && (
-          <form
-            className="cat-split"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void splitKind();
-            }}
-          >
-            <label>
-              Split {splitAsk.name} by
-              <input autoFocus value={splitBy} onChange={(e) => setSplitBy(e.target.value)} placeholder="anything useful to you, or leave blank" />
-            </label>
-            <button type="submit">Split</button>
-            <button type="button" className="link" onClick={() => setSplitAsk(null)}>
-              Cancel
-            </button>
-          </form>
-        )}
         {tapAsk && !inkOn && (
           <div className="tap-ask" style={{ left: tapAsk.x, top: tapAsk.y }} onPointerDown={(e) => e.stopPropagation()}>
             <button type="button" className="tap-draw" onClick={startInk}>
@@ -3887,9 +3877,29 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   </span>
                   <span className="country-count">{c.count}</span>
                   {!viewOnly && !c.split && c.count >= 2 && (
-                    <button type="button" className="secondary" onClick={() => (setSplitBy(""), setSplitAsk({ g: c.g, name: c.name }))}>
-                      Split
-                    </button>
+                    <span className="split-at">
+                      <button type="button" className={splitAsk?.g === c.g ? "on" : "secondary"} aria-expanded={splitAsk?.g === c.g} onClick={() => (setSplitBy(""), setSplitAsk(splitAsk?.g === c.g ? null : { g: c.g, name: c.name }))}>
+                        Split
+                      </button>
+                      {splitAsk?.g === c.g && (
+                        // Where it was asked for, as the + offers its shapes: the kinds among them, or what to split by.
+                        <span className="grow-menu split-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+                          <span className="grow-focus">Split {c.name.toLowerCase()}</span>
+                          <button type="button" role="menuitem" className="split-kinds" onClick={() => (setSplitBy(""), void splitKind(""))}>
+                            Into the kinds among them
+                          </button>
+                          <form
+                            className="grow-ask"
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              if (splitBy.trim()) void splitKind(splitBy);
+                            }}
+                          >
+                            <input autoFocus value={splitBy} onChange={(e) => setSplitBy(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setSplitAsk(null)} placeholder="Or by what? (how they're used, when…)" aria-label={`Split ${c.name} by`} />
+                          </form>
+                        </span>
+                      )}
+                    </span>
                   )}
                 </div>
               </div>
