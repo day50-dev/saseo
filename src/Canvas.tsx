@@ -515,11 +515,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (sent) void api.pointer(clientId, { gone: true });
       sent = null;
     };
+    // A finger has no pointer between touches: where it last touched shows, until it goes quiet.
+    const left = (e: PointerEvent) => e.pointerType !== "touch" && gone();
     el.addEventListener("pointermove", send);
-    el.addEventListener("pointerleave", gone);
+    el.addEventListener("pointerdown", send);
+    el.addEventListener("pointerleave", left);
     return () => {
       el.removeEventListener("pointermove", send);
-      el.removeEventListener("pointerleave", gone);
+      el.removeEventListener("pointerdown", send);
+      el.removeEventListener("pointerleave", left);
       gone();
     };
   }, [viewers, api, clientId]);

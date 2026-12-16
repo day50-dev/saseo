@@ -185,6 +185,22 @@ describe("F-SHARE: sharing in the page", () => {
       const b = await peer.boundingBox();
       return Boolean(b && Math.abs(b.x - (nOwner.x + 10)) < 6 && Math.abs(b.y - (nOwner.y + 10)) < 6);
     }, 5000, "on the note on his screen too");
+    // On a phone, a tap shows where it touched, and stays after the finger lifts.
+    const phone = await browser.newContext({ viewport: { width: 400, height: 800 }, hasTouch: true, isMobile: true });
+    const pp = await phone.newPage();
+    await pp.goto(`${s.url}/s/${token}`);
+    await pp.getByLabel("Your name, as others will see it").fill("Pat");
+    await pp.getByRole("button", { name: "Join and open it" }).click();
+    await pp.waitForURL(`**/c/${cid}`);
+    await pp.locator(".note-item").waitFor();
+    const ps = (await pp.locator(".stage").boundingBox())!;
+    await until(async () => {
+      await pp.touchscreen.tap(ps.x + 200, ps.y + 500);
+      return (await op.locator(".peer-pointer").filter({ hasText: "Pat" }).count()) === 1;
+    }, 10000, "the tap on his canvas");
+    await op.waitForTimeout(1000);
+    assert.equal(await op.locator(".peer-pointer").filter({ hasText: "Pat" }).count(), 1, "still there after the finger lifts");
+    await phone.close();
     // She leaves: her pointer goes.
     await visitor.close();
     await until(async () => (await peer.count()) === 0, 5000, "her pointer gone");
