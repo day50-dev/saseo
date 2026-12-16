@@ -3381,16 +3381,44 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     <ToolMenu label="Edit" className={`timeline-btn edit-menu${timelineOpen || treeOpen ? " lit" : ""}`} title="Undo, redo, and what happened here, in order">
       {(close) => (
         <>
-          <button type="button" role="menuitem" className="tb-item" disabled={!nextUndo} title="Ctrl+Z" onClick={() => (undo(), close())}>
-            <span className="tb-item-glyph" aria-hidden>↶</span>
-            <span>{nextUndo ? `Undo ${nextUndo.label}` : "Nothing to undo"}</span>
+          <button type="button" role="menuitem" className="tb-item classic" disabled={!nextUndo} onClick={() => (undo(), close())}>
+            <span className="classic-check" aria-hidden />
+            <span>{nextUndo ? `Undo ${nextUndo.label}` : "Undo"}</span>
+            <kbd>Ctrl+Z</kbd>
           </button>
-          <button type="button" role="menuitem" className="tb-item" disabled={!nextRedo} title="Ctrl+Shift+Z" onClick={() => (redo(), close())}>
-            <span className="tb-item-glyph" aria-hidden>↷</span>
-            <span>{nextRedo ? `Redo ${nextRedo.label}` : "Nothing to redo"}</span>
+          <button type="button" role="menuitem" className="tb-item classic" disabled={!nextRedo} onClick={() => (redo(), close())}>
+            <span className="classic-check" aria-hidden />
+            <span>{nextRedo ? `Redo ${nextRedo.label}` : "Redo"}</span>
+            <kbd>Ctrl+Shift+Z</kbd>
           </button>
           <div className="tb-menu-rule" role="separator" />
-          {timelineItems}
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={timelineOpen}
+            className="tb-item classic tl-toggle-list"
+            title="Everything that happened here, in order, beside the canvas. Point at a step to see it on the canvas"
+            onClick={() => {
+              setTimelineOpen(!timelineOpen);
+              setPointed(null);
+              if (timelineOpen) setPast(null);
+              else setFinding(false);
+            }}
+          >
+            <span className="classic-check" aria-hidden>{timelineOpen ? "✓" : ""}</span>
+            <span>Timeline</span>
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={treeOpen}
+            className="tb-item classic tl-toggle-tree"
+            title="The timeline as a tree, across the top of the canvas: one row for each thing made, each under what it came from"
+            onClick={() => setTreeOpen(!treeOpen)}
+          >
+            <span className="classic-check" aria-hidden>{treeOpen ? "✓" : ""}</span>
+            <span>Tree</span>
+          </button>
         </>
       )}
     </ToolMenu>

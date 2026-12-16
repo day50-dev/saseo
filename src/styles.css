@@ -2494,7 +2494,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .country-head:hover { opacity: 1; }
 /* Edit: undo and redo above the timeline, with a rule between. */
 .tb-menu-rule { height: 1px; margin: 4px 6px; background: var(--line); }
-.tb-item-glyph { display: inline-block; width: 16px; text-align: center; }
+/* Edit reads as menus always have: a column for the check, the name, the shortcut greyed at the right. */
+.tb-menu-list .tb-item.classic { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 8px; min-width: 240px; text-align: left; }
+.tb-item.classic .classic-check { text-align: center; }
+.tb-item.classic kbd { font: inherit; font-size: 12px; color: var(--muted); opacity: 1; background: none; border: none; padding: 0 0 0 16px; }
 .country-head:has(.split-menu) { opacity: 1; }
 /* Categorized, the lines between cards step back: under the countries' names and buttons, quieter, still there. */
 .world.categorized .connectors:not(.source-spots) { opacity: 0.45; filter: saturate(0.45); }

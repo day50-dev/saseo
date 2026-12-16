@@ -4034,6 +4034,12 @@ describe("F-PICK: Shift-drag a box round things to delete them together", () => 
     // The server has them hidden a moment before the page has the undo step: wait for that.
     await p.getByRole("button", { name: "Edit" }).click();
     await p.getByRole("menuitem", { name: /^Undo delete/ }).waitFor();
+    if (process.env.SHOT_EDIT) {
+      await p.emulateMedia({ colorScheme: "dark" });
+      const m = (await p.locator(".tb-menu-list").boundingBox())!;
+      await p.screenshot({ path: process.env.SHOT_EDIT, clip: { x: m.x - 120, y: 0, width: m.width + 240, height: m.y + m.height + 20 } });
+      await p.emulateMedia({ colorScheme: "light" });
+    }
     await p.keyboard.press("Escape");
     await p.keyboard.press("Control+z");
     await until(async () => (await state("pick0001")).every((i) => !i.hidden), 5000, "undo brings them back");
