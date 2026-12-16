@@ -784,8 +784,15 @@ differently. I mean we kind of do with the italics but not enough that I immedia
   once against both the paper and Saseo, without being bigger or bolder. Kalam slants, and so reads close to italic,
   which Saseo uses; the loose faces (Indie Flower, Architects Daughter) need more line height, or their descenders
   touch the line below.
-  Chosen (the user, 2026-12-16): Indie Flower, with a line height of 1.5rem. Built the same day for the reader's words
-  that already show (a typed +, their messages in a card's conversation, their side of a call), self-hosted. Georgia is already Saseo's for a source's own words (`.cm-words`), so it's out.
+  Chosen (the user, 2026-12-16): Indie Flower, with a line height of 1.5rem, self-hosted. Not for the conversation
+  window or a call, which keep the normal font: "This is more about in a card. Imagine in our shapes some of them are
+  questions and notes from the user." Built for the one place the reader's words show in a card today, a typed +.
+- **The reader's pieces in the shapes:** a card's shapes holding the reader's own questions and notes as pieces,
+  in their hand, among Saseo's: a question under the line it asks about, a note beside a part. Where such a piece
+  sits matters: a question about one line goes under it; one that follows from a whole group, like the friend's
+  "→ thread discussion in realtime?" off the bottom of a bracketed list, goes after the group's last item. A + today
+  always grows right under the piece, before whatever is drawn beneath it (on a section's heading it already goes
+  after the section's lines). Not built. Georgia is already Saseo's for a source's own words (`.cm-words`), so it's out.
 
 ### What's kept today
 

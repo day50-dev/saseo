@@ -2546,11 +2546,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 }
 .card-form-switch { margin: 6px 0 0; text-align: right; }
 
-/* The reader's own words, in a hand of their own: what they typed on a +, said in a card's conversation, and said on a
-   call. A separate font signifies without emphasizing (BRAINSTORM, "The inquiry is lost"): the same color and weight,
-   the x-height matched to the rest, so it's no bigger or bolder; only whose words they are shows. */
-.grown-ask, .chat-user .chat-text, .call-turn.you {
-  font-family: "Indie Flower", cursive; font-size-adjust: 0.54; line-height: 1.5rem;
-}
-.call-turn.you .call-who { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size-adjust: none; }
+/* The reader's own words inside a card, in a hand of their own: what they typed on a +. A separate font signifies
+   without emphasizing (BRAINSTORM, "The inquiry is lost"): the same color and weight, the x-height matched to the
+   rest, so it's no bigger or bolder; only whose words they are shows. A conversation or a call keeps the normal font. */
+.grown-ask { font-family: "Indie Flower", cursive; font-size-adjust: 0.54; line-height: 1.5rem; }
 
