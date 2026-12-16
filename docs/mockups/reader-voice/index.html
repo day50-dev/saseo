@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reader's voice</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lora:wght@400;600&family=Nunito:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Indie+Flower&family=Patrick+Hand&family=Kalam&family=Architects+Daughter&display=swap">
 <style>
 /* Mockup: the reader's words in a separate font, beside what they ask about. Same size, weight and color as Saseo's. */
 :root { --bg: #f4f3ef; --card: #fff; --text: #1f2328; --muted: #646b75; --line: #d8dbe0; --sem: #2b5797; }
@@ -23,17 +23,19 @@ h1 { font-size: 20px; margin: 0 0 4px; }
 .chat { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: 13.5px; }
 .chat .q { margin-bottom: 6px; }
 .chat .q .you { font-size: 13.5px; }
-.f1 .you { font-family: "Source Serif 4", serif; }
-.f2 .you { font-family: "Atkinson Hyperlegible", sans-serif; }
-.f3 .you { font-family: "Lora", serif; }
-.f4 .you { font-family: "Nunito", sans-serif; }
+.f1 .you { font-family: "Indie Flower", cursive; }
+.f2 .you { font-family: "Patrick Hand", cursive; }
+.f3 .you { font-family: "Kalam", cursive; }
+.f4 .you { font-family: "Architects Daughter", cursive; }
+/* Handwriting faces run small for their size: match the x-height of Saseo's text, so they're no bigger or smaller to the eye. */
+.you { font-size-adjust: 0.54; }
 </style>
 <main>
-<h1>The reader's voice in a separate font</h1>
-<p class="lede">Your words (the question beside the selection, and the follow-up in the card) are in the named font; everything Saseo wrote is in the app's own. Same size, weight and color.</p>
+<h1>The reader's voice by hand</h1>
+<p class="lede">Your words (the question beside the selection, and the follow-up in the card) are in the named font; everything Saseo wrote is in the app's own. Same x-height, weight and color.</p>
 <div class="cols">
 <script>
-const cols = [["f1","Source Serif 4"],["f2","Atkinson Hyperlegible"],["f3","Lora"],["f4","Nunito"]];
+const cols = [["f1","Indie Flower"],["f2","Patrick Hand"],["f3","Kalam"],["f4","Architects Daughter"]];
 for (const [c, name] of cols) document.write(`
 <section class="col ${c}">
   <h2>${name}</h2>

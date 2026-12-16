@@ -778,7 +778,12 @@ differently. I mean we kind of do with the italics but not enough that I immedia
   user, 2026-12-16), rather than the ink's look, which is loud. Same size, weight and color as Saseo's text; only the
   family differs, so nothing the reader wrote shouts. Which font is open: a mockup compares four on one
   piece of a paper (docs/mockups/reader-voice, 2026-12-16). The sans faces (Atkinson Hyperlegible, Nunito) are too
-  close to Saseo's own to register; the serifs (Source Serif 4, Lora) register but sit near the paper's own type. Georgia is already Saseo's for a source's own words (`.cm-words`), so it's out.
+  close to Saseo's own to register; the serifs (Source Serif 4, Lora) register but sit near the paper's own type.
+  Then the user: "try something like this", Indie Flower, a handwriting face. Compared the same way, with the
+  x-height matched to Saseo's text: Indie Flower, Patrick Hand, Kalam, Architects Daughter. Handwriting registers at
+  once against both the paper and Saseo, without being bigger or bolder. Kalam slants, and so reads close to italic,
+  which Saseo uses; the loose faces (Indie Flower, Architects Daughter) need more line height, or their descenders
+  touch the line below. Georgia is already Saseo's for a source's own words (`.cm-words`), so it's out.
 
 ### What's kept today
 
