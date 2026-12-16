@@ -737,22 +737,30 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // Categorized and zoomed far out: countries in a row drawn apart sideways, only as far as their names (the same size
   // at any zoom) need to sit side by side. Only where they're drawn; where they're kept is as is.
   const spreadShift = useRef<Map<string, { dx: number; dy: number }> | null>(null);
+  // Countries moved by hand (by their name): kept where they were put, left out of the spreading from then on, so
+  // neither they nor the others jump about once one is dropped. Forgotten when categorize is turned off.
+  const handPlaced = useRef(new Set<string>());
+  /** The zoom the countries were last spread apart for. */
+  const spreadScale = useRef(0);
   const spreadAt = cat?.on && view.scale < 0.4 ? Math.round(view.scale * 100) / 100 : 0;
   const shown = useMemo(() => {
     const moving = new Set(drag?.ids ?? []);
     let moved = past ? past.items : !drag ? items : items.map((i) => (moving.has(i.id) && i.kind !== "region" ? { ...i, x: drag.orig[i.id].x + drag.dx, y: drag.orig[i.id].y + drag.dy } : i));
     // While something's being dragged, the countries stay drawn apart as they were when it was picked up: worked out
     // again only once it's dropped.
-    if (spreadAt && cat && drag && spreadShift.current) {
+    // Once a country has been moved by hand, the rest stay as they're drawn too: worked out again only at another zoom.
+    if (spreadAt && cat && spreadShift.current && (drag || (handPlaced.current.size > 0 && spreadScale.current === spreadAt))) {
       const by = spreadShift.current;
       moved = moved.map((i) => {
-        const d = by.get(i.id);
+        const d = handPlaced.current.has(i.id) ? undefined : by.get(i.id);
         return d && (d.dx || d.dy) && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + d.dx, y: i.y + d.dy } : i;
       });
     } else if (spreadAt && cat) {
       const boxes = new Map<string, ThingBox>();
       for (const i of moved) if ((i.kind === "card" || i.kind === "image" || i.kind === "outline" || i.kind === "note") && !i.hidden) boxes.set(i.id, { x: i.x, y: i.y, w: i.w, h: i.kind === "image" ? i.h : (heights[i.id] ?? i.h ?? 400) });
-      const cs = countriesOf(cat.chart, boxes).sort((p, q) => p.y - q.y || p.x - q.x);
+      const cs = countriesOf(cat.chart, boxes)
+        .filter((c) => !c.ids.some((id) => handPlaced.current.has(id)))
+        .sort((p, q) => p.y - q.y || p.x - q.x);
       // Rows: countries whose tops are close. In each, left to right, each pushed right of the one before until the
       // one before's name (about 12px a letter, with its count and Split) has room.
       const by = new Map<string, { dx: number; dy: number }>();
@@ -789,6 +797,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         lastBottom = Math.max(...row.map((c) => c.y + c.h)) + dy + 20 / spreadAt;
       }
       spreadShift.current = by;
+      spreadScale.current = spreadAt;
       moved = moved.map((i) => {
         const d = by.get(i.id);
         return d && (d.dx || d.dy) && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + d.dx, y: i.y + d.dy } : i;
@@ -1607,6 +1616,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const group = Boolean(only) || (picked.has(rootId) && picked.size > 1);
     if (!group) setSelected(rootId);
     const all = only ? [...new Set([...only, ...shown.filter((i) => i.kind === "ink" && i.on && only.includes(i.on.id)).map((i) => i.id)])] : group ? [...new Set([...picked].flatMap((id) => subtree(id)))] : subtree(rootId);
+    // A country moved by hand: from where it's drawn (spread apart, maybe), and kept where it's put from now on.
+    if (only) for (const id of only) handPlaced.current.add(id);
     // Ink on something that's moving follows it by itself.
     const ids = all.filter((id) => {
       const i = byId.get(id);
@@ -1615,7 +1626,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const orig: Record<string, { x: number; y: number }> = {};
     for (const id of ids) {
       // Where it's kept, not where it's shown: ink on something is kept where it was drawn.
-      const i = items.find((it) => it.id === id) ?? byId.get(id);
+      const i = only ? (byId.get(id) ?? items.find((it) => it.id === id)) : (items.find((it) => it.id === id) ?? byId.get(id));
       if (i && i.kind !== "region") orig[id] = { x: i.x, y: i.y };
     }
     // A card can sit on any side of what it explains, but not on it: a drag that lands on the
@@ -2464,6 +2475,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         const moves = Object.entries(r.before).filter(([id]) => thingBoxes.has(id)).map(([id, p]) => ({ id, x: p.x, y: p.y }));
         if (moves.length) await api.move(moves);
         setCat((c) => c && { ...c, on: false });
+        handPlaced.current.clear();
       } else {
         setCatSay("Sorting the cards by what they are…");
         // Counted off as the model's calls come back: "4 of 10".
@@ -2480,6 +2492,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         if (moves.length) await api.move(moves);
         await api.categorized(true, before);
         setCat({ ...k, on: true, before });
+        handPlaced.current.clear();
       }
       await refresh();
     } catch (e) {
@@ -2510,6 +2523,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const moves = itemMoves(categorizeLayout(r.chart, laidBoxes()));
       if (moves.length) await api.move(moves);
       setCat({ ...cat, chart: r.chart });
+      handPlaced.current.clear();
       await refresh();
     } catch (e) {
       setError(`Couldn't split it: ${e instanceof Error ? e.message : e}`);

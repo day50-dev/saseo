@@ -2884,6 +2884,19 @@ describe("F-CATEGORIZE-PHONE", () => {
       await p.screenshot({ path: process.env.SHOT_MOBILE });
     }
     for (const n of names) assert.ok(n.w <= 390 * 0.42 + 2, `a name no wider than its share of the screen (${n.w})`);
+    // Moved by hand, far out: it stays where it's dropped, and the other country doesn't move.
+    const heads = async () => p.locator(".country-name").evaluateAll((els) => els.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().x), Math.round(e.getBoundingClientRect().y)] as const));
+    const was = await heads();
+    const first = (await p.locator(".country-name").first().boundingBox())!;
+    await p.mouse.move(first.x + 10, first.y + 8);
+    await p.mouse.down();
+    for (let i = 1; i <= 6; i++) await p.mouse.move(first.x + 10 + 5 * i, first.y + 8 + 25 * i);
+    await p.mouse.up();
+    await p.waitForTimeout(800);
+    const now = await heads();
+    const dragged = now.find((h) => h[0] === was[0][0])!;
+    assert.ok(Math.abs(dragged[1] - (was[0][1] + 30)) <= 3 && Math.abs(dragged[2] - (was[0][2] + 150)) <= 3, `stays where it's dropped (${JSON.stringify({ was: was[0], now: dragged })})`);
+    for (const h of was.slice(1)) assert.deepEqual(now.find((x) => x[0] === h[0]), h, `${h[0]} didn't move`);
     const [a, b] = names.sort((x, y) => x.x - y.x);
     assert.ok(b.x - (a.x + a.w) < 120, `the next country close by (${b.x - (a.x + a.w)})`);
     assert.ok(b.x >= a.x + a.w - 2, "and not on top of it");
