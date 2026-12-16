@@ -52,7 +52,9 @@ function pack(ids: string[], boxes: Map<string, Box>) {
  */
 export function categorizeLayout(chart: ClusterChart, boxes: Map<string, Box>): Move[] {
   if (!boxes.size) return [];
-  const all = [...boxes.values()];
+  // Where the sorted things are now (a note going along with its card doesn't count).
+  const sorted = chart.items.flatMap((it) => (it.ref && boxes.has(it.ref) ? [boxes.get(it.ref)!] : []));
+  const all = sorted.length ? sorted : [...boxes.values()];
   const x0 = Math.min(...all.map((b) => b.x));
   const y0 = Math.min(...all.map((b) => b.y));
   const moves: Move[] = [];

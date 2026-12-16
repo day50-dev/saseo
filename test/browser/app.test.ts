@@ -2781,6 +2781,8 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Waves", note: "About waves" }, { name: "Measures", note: "Sizes" }] });
     llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map(() => 1) }));
     llm.on(/wants it split up/, { groups: [{ name: "Tall ones", note: "Big" }, { name: "Short ones", note: "Small" }] });
+    // A note left on a card: it goes with its card, and isn't sorted on its own (nor asked about again and again).
+    await s.api("POST", "/api/canvases/link0002/notes", { text: "Check the tall one", x: 0, y: -160, on: { id: "t1" } });
     const p = await open("/c/link0002");
     await p.locator(cardSel("t1")).waitFor();
     const where = async () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>(".world [data-card-id]")].map((el) => [el.dataset.cardId, `${el.style.left},${el.style.top}`])));
@@ -2801,6 +2803,12 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     assert.equal(await p.getByRole("menuitemcheckbox", { name: "Categorize" }).getAttribute("aria-checked"), "true");
     await p.keyboard.press("Escape");
     await until(async () => JSON.stringify(await where()) !== JSON.stringify(was), 5000, "the cards moved");
+    let asked = 0;
+    const count = (r: { url: () => string }) => void (/\/borders/.test(r.url()) && asked++);
+    p.on("request", count);
+    await p.waitForTimeout(2000);
+    p.off("request", count);
+    assert.ok(asked <= 2, `settled, not asking for its borders again and again (${asked} in 2 s)`);
     await p.locator(".country-head .split-btn").first().click();
     // Asked where it was pressed, as the + asks: under the Split button.
     const at = (await p.locator(".country-head .split-btn").first().boundingBox())!;

@@ -2508,12 +2508,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   useEffect(() => {
     if (!cat?.on || viewOnly || catBusy.current) return;
     const known = new Set(cat.chart.items.map((it) => it.ref));
-    if (![...thingBoxes.keys()].some((id) => !known.has(id))) return;
+    // A note left on a card isn't sorted (it goes with its card), as the server has it: never counted as new.
+    const sortable = (id: string) => {
+      const it = byId.get(id);
+      return !(it?.kind === "note" && it.on && thingBoxes.has(it.on.id));
+    };
+    if (![...thingBoxes.keys()].some((id) => sortable(id) && !known.has(id))) return;
     catBusy.current = true;
     void (async () => {
       try {
         const k = await api.borders();
-        const fresh = [...thingBoxes.keys()].filter((id) => !(id in k.before) && !known.has(id));
+        const fresh = [...thingBoxes.keys()].filter((id) => sortable(id) && !(id in k.before) && !known.has(id));
         const now = keptAt();
         const before = { ...k.before, ...Object.fromEntries(fresh.filter((id) => now[id]).map((id) => [id, now[id]])) };
         const moves = fresh.flatMap((id) => {
