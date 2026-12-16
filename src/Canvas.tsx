@@ -736,7 +736,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // While dragging, draw the dragged items at their new place; the log changes only on release.
   // Categorized and zoomed far out: countries in a row drawn apart sideways, only as far as their names (the same size
   // at any zoom) need to sit side by side. Only where they're drawn; where they're kept is as is.
-  const spreadShift = useRef<Map<string, number> | null>(null);
+  const spreadShift = useRef<Map<string, { dx: number; dy: number }> | null>(null);
   const spreadAt = cat?.on && view.scale < 0.4 ? Math.round(view.scale * 100) / 100 : 0;
   const shown = useMemo(() => {
     const moving = new Set(drag?.ids ?? []);
@@ -746,8 +746,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (spreadAt && cat && drag && spreadShift.current) {
       const by = spreadShift.current;
       moved = moved.map((i) => {
-        const dx = by.get(i.id);
-        return dx && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + dx } : i;
+        const d = by.get(i.id);
+        return d && (d.dx || d.dy) && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + d.dx, y: i.y + d.dy } : i;
       });
     } else if (spreadAt && cat) {
       const boxes = new Map<string, ThingBox>();
@@ -755,29 +755,43 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const cs = countriesOf(cat.chart, boxes).sort((p, q) => p.y - q.y || p.x - q.x);
       // Rows: countries whose tops are close. In each, left to right, each pushed right of the one before until the
       // one before's name (about 12px a letter, with its count and Split) has room.
-      const by = new Map<string, number>();
+      const by = new Map<string, { dx: number; dy: number }>();
       const rows: (typeof cs)[] = [];
       for (const c of cs) {
         const row = rows.find((r) => Math.abs(r[0].y - c.y) < 400);
         if (row) row.push(c);
         else rows.push([c]);
       }
+      // A name's lines once it wraps at its share of the screen, and how tall it stands above its country: on a
+      // phone, names that wrap need room from the row above, as well as from their neighbors.
+      const cap = NAME_MAX();
+      const tall = (c: (typeof cs)[number]) => {
+        const lines = Math.max(1, Math.ceil((c.name.length * 12.5) / (cap - 20)));
+        return lines * 26 + 14;
+      };
+      let dy = 0;
+      let lastBottom = -Infinity;
       for (const row of rows) {
         row.sort((p, q) => p.x - q.x);
+        // Down only as far as this row's tallest name needs below the row above.
+        const top = Math.min(...row.map((c) => c.y)) + dy;
+        const need = Math.max(...row.map(tall)) / spreadAt;
+        if (top - need < lastBottom) dy += lastBottom - (top - need);
         let shift = 0;
         let end = -Infinity;
         for (const c of row) {
           const x = Math.max(c.x + shift, end);
           shift = x - c.x;
-          for (const id of c.ids) by.set(id, shift);
+          for (const id of c.ids) by.set(id, { dx: shift, dy });
           // A name wraps at a share of the screen (a phone's is narrow), so only that much room is needed.
-          end = x + Math.max(c.w, Math.min(c.name.length * 12.5 + 110, NAME_MAX()) / spreadAt) + 30 / spreadAt;
+          end = x + Math.max(c.w, Math.min(c.name.length * 12.5 + 110, cap) / spreadAt) + 30 / spreadAt;
         }
+        lastBottom = Math.max(...row.map((c) => c.y + c.h)) + dy + 20 / spreadAt;
       }
       spreadShift.current = by;
       moved = moved.map((i) => {
-        const dx = by.get(i.id);
-        return dx && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + dx } : i;
+        const d = by.get(i.id);
+        return d && (d.dx || d.dy) && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + d.dx, y: i.y + d.dy } : i;
       });
     } else spreadShift.current = null;
     // Ink drawn on something is shown where that thing is now (being dragged, even).
@@ -2363,7 +2377,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const m = new Map<string, ThingBox>();
     for (const i of shown) {
       if (i.hidden || folded.has(i.id) || (i.kind !== "card" && i.kind !== "image" && i.kind !== "outline" && i.kind !== "note")) continue;
-      const h = i.kind === "card" ? cardHeight(i) : i.kind === "image" ? i.h : (heights[i.id] ?? i.h ?? 70);
+      // A PDF's page bar hangs below the size it's kept at: as drawn, when it has been.
+      const drawn = i.kind === "image" ? (stageRef.current?.querySelector<HTMLElement>(`.world [data-image-id="${CSS.escape(i.id)}"]`)?.offsetHeight ?? 0) : 0;
+      const h = i.kind === "card" ? cardHeight(i) : i.kind === "image" ? Math.max(i.h, drawn) : (heights[i.id] ?? i.h ?? 70);
       // A PDF's or picture's bar sits above its box: room kept for it too.
       const top = i.kind === "image" ? ABOVE_IMAGE : 0;
       m.set(i.id, { x: i.x, y: i.y - top, w: i.w, h: h + top });
@@ -2418,6 +2434,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat, thingBoxes, viewOnly]);
 
+  /**
+   * The boxes to lay out, a PDF or picture measured as it's drawn: a PDF's page bar hangs below the size it's kept at,
+   * and would otherwise sit on whatever is placed under it.
+   */
+  const laidBoxes = () => {
+    const m = new Map(thingBoxes);
+    for (const [id, b] of m) {
+      if (byId.get(id)?.kind !== "image") continue;
+      const el = stageRef.current?.querySelector<HTMLElement>(`.world [data-image-id="${CSS.escape(id)}"]`);
+      if (el?.offsetHeight) m.set(id, { ...b, h: Math.max(b.h, el.offsetHeight + ABOVE_IMAGE) });
+      // (Fresh: what's kept in thingBoxes may be from before the PDF finished drawing.)
+    }
+    return m;
+  };
   /** Where a thing goes, from where its box (with the room above a picture) goes. */
   const itemMoves = (moves: { id: string; x: number; y: number }[]) => moves.map((m) => (byId.get(m.id)?.kind === "image" ? { ...m, y: m.y + ABOVE_IMAGE } : m));
   /** Where each thing is kept now. */
@@ -2446,7 +2476,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         const k = await api.borders().finally(() => clearInterval(count));
         const before = keptAt();
         setCatSay("Moving them into their kinds…");
-        const moves = itemMoves(categorizeLayout(k.chart, thingBoxes));
+        const moves = itemMoves(categorizeLayout(k.chart, laidBoxes()));
         if (moves.length) await api.move(moves);
         await api.categorized(true, before);
         setCat({ ...k, on: true, before });
@@ -2477,7 +2507,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     setCatSay("Splitting…");
     try {
       const r = await api.splitBorder(String(g), by);
-      const moves = itemMoves(categorizeLayout(r.chart, thingBoxes));
+      const moves = itemMoves(categorizeLayout(r.chart, laidBoxes()));
       if (moves.length) await api.move(moves);
       setCat({ ...cat, chart: r.chart });
       await refresh();
@@ -3954,15 +3984,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {countries.map((c) => (
             <Fragment key={`country-${c.g}`}>
               <div className="country" style={{ left: c.x, top: c.y, width: c.w, height: c.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
-                <div className="country-head">
+                <div className="country-head" onContextMenu={(e) => e.preventDefault()}>
                   <span className="country-name" title={viewOnly ? undefined : `Drag to move the ${c.name.toLowerCase()} together`} onPointerDown={viewOnly ? undefined : (e) => startMove(c.ids[0], e, c.ids)}>
                     {c.name}
                   </span>
                   <span className="country-count">{c.count}</span>
                   {!viewOnly && !c.split && c.count >= 2 && (
                     <span className="split-at">
-                      <button type="button" className={splitAsk?.g === c.g ? "on" : "secondary"} aria-expanded={splitAsk?.g === c.g} onClick={() => (setSplitBy(""), setSplitAsk(splitAsk?.g === c.g ? null : { g: c.g, name: c.name }))}>
-                        Split
+                      <button
+                        type="button"
+                        className={`split-btn ${splitAsk?.g === c.g ? "on" : "secondary"}`}
+                        aria-label="Split"
+                        title={`Split ${c.name.toLowerCase()}`}
+                        aria-expanded={splitAsk?.g === c.g}
+                        onClick={() => (setSplitBy(""), setSplitAsk(splitAsk?.g === c.g ? null : { g: c.g, name: c.name }))}
+                      >
+                        <i className="bi bi-arrows-angle-expand" aria-hidden />
                       </button>
                       {splitAsk?.g === c.g && (
                         // Where it was asked for, as the + offers its shapes: the kinds among them, or what to split by.

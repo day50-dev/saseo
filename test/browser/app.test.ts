@@ -459,6 +459,11 @@ explained("op2", "Another paper", 1200, 0, {
       items: [explained("t1", "Tsunamis", 0, 0), explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height" })],
     },
     {
+      id: "kind0002",
+      name: "Kinds on a phone",
+      items: [explained("t1", "Tsunamis", 0, 0), explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height" })],
+    },
+    {
       id: "set00001",
       name: "Set",
       items: [
@@ -2795,9 +2800,9 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     assert.equal(await p.getByRole("menuitemcheckbox", { name: "Categorize" }).getAttribute("aria-checked"), "true");
     await p.keyboard.press("Escape");
     await until(async () => JSON.stringify(await where()) !== JSON.stringify(was), 5000, "the cards moved");
-    await p.locator(".country-head button", { hasText: "Split" }).first().click();
+    await p.locator(".country-head .split-btn").first().click();
     // Asked where it was pressed, as the + asks: under the Split button.
-    const at = (await p.locator(".country-head button", { hasText: "Split" }).first().boundingBox())!;
+    const at = (await p.locator(".country-head .split-btn").first().boundingBox())!;
     const menu = (await p.locator(".split-menu").boundingBox())!;
     assert.ok(Math.abs(menu.x - at.x) < 40 && menu.y > at.y && menu.y - (at.y + at.height) < 30, "the ask opens under its button");
     if (process.env.SHOT_SPLIT) {
@@ -2862,7 +2867,7 @@ describe("F-CATEGORIZE-PHONE", () => {
     llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Problems and well-posedness", note: "" }, { name: "Estimates and inequalities", note: "" }] });
     llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map((l) => (/height/i.test(l) ? 2 : 1)) }));
     llm.on(/Categories aren't exclusive/, (a) => ({ also: a.user.split("The things:\n")[1].split("\n").map(() => []) }));
-    const p = await open("/c/kind0001", 390, 844);
+    const p = await open("/c/kind0002", 390, 844);
     await p.locator(cardSel("t1")).waitFor();
     await p.getByRole("button", { name: "Arrange" }).click();
     await p.getByRole("menuitemcheckbox", { name: "Categorize" }).click();
