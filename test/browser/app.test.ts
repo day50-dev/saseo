@@ -422,6 +422,7 @@ explained("op2", "Another paper", 1200, 0, {
     },
     { id: "link0003", name: "Connect here", items: [explained("h1", "Primes", 0, 0)] },
     { id: "link0005", name: "LittleBit: Ultra Low-Bit Quantization via Latent Factorization of Weights in Very Large Language Models", items: [] },
+    { id: "mtit0001", name: "Math in a title", items: [explained("mt1", "the \\(1/\\sqrt{d_k}\\) scaling factor", 0, 0)] },
     { id: "link0004", name: "Zeta things", items: [explained("y1", "Riemann zeta function", 0, 0), explained("y2", "Euler product", 0, 1200)] },
     {
       id: "crse0001",
@@ -1319,6 +1320,17 @@ describe("F-OWN-VIDEO: Saseo's own videos", () => {
     await until(async () => (await v.evaluate((el: HTMLVideoElement) => el.readyState)) >= 2, 8000, "its first frame drawn");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("Math in a card's title", () => {
+  test("A title with LaTeX in it draws the formula, not its source", async () => {
+    const p = await open("/c/mtit0001");
+    const title = p.locator(`${cardSel("mt1")} .sem-title`);
+    await title.waitFor();
+    assert.equal(await title.locator(".katex").count(), 1, "the formula drawn");
+    assert.doesNotMatch((await title.innerText())!, /\\\(|\\sqrt/, "no LaTeX showing");
+    assert.match((await title.innerText())!, /scaling factor/);
   });
 });
 
@@ -4756,7 +4768,7 @@ describe("F-MATH-EVERYWHERE: no TeX is ever shown as typed", () => {
         const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
           const el = n.parentElement;
-          if (!el || el.closest(".katex, textarea, input, code, pre, script, style, [contenteditable], .cm-editor")) continue;
+          if (!el || el.closest(".katex, textarea, input, code, pre, script, style, noscript, [contenteditable], .cm-editor")) continue;
           if (tex.test(n.textContent ?? "")) out.push((n.textContent ?? "").trim().slice(0, 80));
         }
         return out;

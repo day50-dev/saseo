@@ -322,7 +322,7 @@ export function SemShapes({
       </svg>
 
       <div className="sem-title" data-a="title" title="Drag to move this card" onPointerDown={onTitlePointerDown}>
-        {title}
+        {withMath(title)}
       </div>
       <div className="sem-body">
         {secs.map((sec, i) => (
