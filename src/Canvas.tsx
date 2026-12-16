@@ -66,7 +66,7 @@ const PENDING_HEIGHT = 900; // space reserved for a card that hasn't been writte
 const INK_IDLE = 5000;
 /** Ink's strokes as one SVG path, in its own coordinates. */
 const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s.slice(2).map((n, i) => (i % 2 ? `,${n}` : ` L${n}`)).join("")}`).join(" ");
-const FAR_OUT = 0.4;
+const FAR_OUT = 0.6;
 /** A key pressed in the panel (something there has the focus). */
 const inPanelBox = (e: KeyboardEvent) => Boolean((e.target as HTMLElement | null)?.closest?.(".max-page"));
 /** A key meant for the panel: pressed in it, or with the pointer over it (reading, nothing focused). */
@@ -274,6 +274,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [hover, setHover] = useState<string | null>(null);
   // A line pointed at: the card it leads to. It's lit, with both the cards it joins.
   const [lineHover, setLineHover] = useState<string | null>(null);
+  /** Each line that can be pointed at, by its key: what's at its ends, to light with it. */
+  const lineEnds = useRef(new Map<string, string[]>());
+  /** A wide band along a line, unseen, to point at from far out (to about 70%): the line lights, and what it joins. */
+  const hitBand = (key: string, d: string, ends: string[]) => {
+    lineEnds.current.set(key, ends);
+    if (view.scale > 0.7) return [];
+    return [<path key={`${key}-hit`} d={d} className="connector-hit" data-pan="1" onPointerEnter={() => setLineHover(key)} onPointerLeave={() => setLineHover((h) => (h === key ? null : h))} />];
+  };
+  /** Whether a thing is at an end of the line pointed at. */
+  const atLineEnd = (id: string) => lineHover !== null && (lineEnds.current.get(lineHover)?.includes(id) ?? false);
   if (lineHover && view.scale > 0.7) setLineHover(null);
   // The image or card the stacking buttons act on.
   const [selected, setSelected] = useState<string | null>(null);
@@ -3192,7 +3202,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // Zoomed out, arrows at its thirds say which way it went: what led to what. They're drawn with the line, under
     // the cards, so where a card covers the line it covers its arrows too: line and arrows, or neither.
     const heads: React.JSX.Element[] = [];
-    if (spot) {
+    // Every line a card came by, alike: the arrows on all of them zoomed out, not only on those from marked words.
+    if (farOut) {
       const size = 9 / view.scale;
       for (const t of [1 / 3, 2 / 3]) {
         const [a, b, e, f] = bez;
@@ -3208,12 +3219,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       }
     }
     // Which card a line leads to, for tests and for recordings that reveal a card with its line.
-    // A wide band along it, unseen, to point at from far out: the line lights, and the cards at both its ends.
-    const hit = (
-      <path key={`${c.id}-hit`} d={d} className="connector-hit" data-pan="1" onPointerEnter={() => setLineHover(c.id)} onPointerLeave={() => setLineHover((h) => (h === c.id ? null : h))} />
-    );
-    // Only zoomed out (to about 70%): closer in, the cards are what's being read, and lines lighting up distract.
-    return [...(view.scale <= 0.7 ? [hit] : []), <path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />, ...heads];
+    return [...hitBand(c.id, d, [c.id, c.parentId]), <path key={c.id} data-card={c.id} d={d} className={`connector descent${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />, ...heads];
   };
   const connectors = visibleCards.flatMap(connectorsOf);
   // The lines among what a collapsed card folds, drawn with it, out of sight, for its miniature: the
@@ -3243,14 +3249,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const from = { x: parent.x + (b.left - a.left + b.width / 2) * k, y: parent.y + (b.bottom - a.top) * k };
       const to = { x: m.x + 60, y: m.y };
       const my = (from.y + to.y) / 2;
-      return [<path key={`ol-${m.id}`} d={`M${from.x} ${from.y} C${from.x} ${my} ${to.x} ${my} ${to.x} ${to.y}`} className={`connector outline-line${lit ? " lit" : ""}`} />];
+      const d = `M${from.x} ${from.y} C${from.x} ${my} ${to.x} ${my} ${to.x} ${to.y}`;
+      return [...hitBand(`ol-${m.id}`, d, [m.id, m.under.outlineId]), <path key={`ol-${m.id}`} d={d} className={`connector outline-line${lit || lineHover === `ol-${m.id}` ? " lit" : ""}`} />];
     }
     const src = byId.get(m.sourceId);
     if (src?.kind !== "image" && src?.kind !== "card") return [];
     const from = { x: src.x + src.w, y: src.y + 40 };
     const to = { x: m.x, y: m.y + 22 };
     const mx = (from.x + to.x) / 2;
-    return [<path key={`ol-${m.id}`} d={`M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`} className={`connector outline-line${lit ? " lit" : ""}`} />];
+    const d = `M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`;
+    return [...hitBand(`ol-${m.id}`, d, [m.id, m.sourceId]), <path key={`ol-${m.id}`} d={d} className={`connector outline-line${lit || lineHover === `ol-${m.id}` ? " lit" : ""}`} />];
   });
 
   // A page or a video added from a card that found it: a line back to that card, from its nearer side.
@@ -3266,7 +3274,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const from = { x: right ? a.x + a.w : a.x, y: a.y + 40 };
     const to = { x: right ? b.x : b.x + b.w, y: b.y + 22 };
     const mx = (from.x + to.x) / 2;
-    return [<path key={`fb-${i.id}`} data-found={i.id} d={`M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`} className={`connector outline-line${hover === i.id || hover === by.id ? " lit" : ""}`} />];
+    const d = `M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`;
+    return [...hitBand(`fb-${i.id}`, d, [i.id, by.id]), <path key={`fb-${i.id}`} data-found={i.id} d={d} className={`connector outline-line${hover === i.id || hover === by.id || lineHover === `fb-${i.id}` ? " lit" : ""}`} />];
   });
 
   // A PDF and its reading, side by side: a line from the one to the other, so they read as one thing.
@@ -3281,7 +3290,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const from = { x: right ? a.x + a.w : a.x, y: a.y + 40 };
     const to = { x: right ? b.x : b.x + b.w, y: b.y + 40 };
     const mx = (from.x + to.x) / 2;
-    return [<path key={`rd-${c.id}`} data-reading={c.id} d={`M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`} className={`connector outline-line${hover === c.id || hover === doc.id ? " lit" : ""}`} />];
+    const d = `M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`;
+    return [...hitBand(`rd-${c.id}`, d, [c.id, doc.id]), <path key={`rd-${c.id}`} data-reading={c.id} d={d} className={`connector outline-line${hover === c.id || hover === doc.id || lineHover === `rd-${c.id}` ? " lit" : ""}`} />];
   });
 
   // A note hangs from what it's about by a dotted line, from that thing's nearer side.
@@ -4585,7 +4595,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               peek={!copy && miniPeek?.of === c.id ? miniPeek.label : undefined}
               foldedCount={c.collapsed ? cardsBelow(c.id) : 0}
               onToggleCollapse={() => toggleCollapse(c.id)}
-              lit={hover === c.id || hover === c.parentId || goalLit.has(c.id) || (lineHover !== null && (lineHover === c.id || (byId.get(lineHover) as CardItem | undefined)?.parentId === c.id))}
+              lit={hover === c.id || hover === c.parentId || goalLit.has(c.id) || atLineEnd(c.id)}
               onHover={(on) => setHover(on ? c.id : null)}
               onHeight={(h) => (copy ? (copyHeights.current[c.id] = h) : setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h })))}
               onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}

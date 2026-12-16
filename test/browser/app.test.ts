@@ -2230,8 +2230,9 @@ describe("F-FOUND-BY: a page added from a card has a line back to it", () => {
       const b = (await line.boundingBox())!;
       const fa = (await p.locator('[data-card-id="fa"]').boundingBox())!;
       const fb = (await p.locator('[data-card-id="fb"]').boundingBox())!;
-      assert.ok(Math.abs(b.x - (fa.x + fa.width)) < 4, "starts at the finder's right side");
-      assert.ok(Math.abs(b.x + b.width - fb.x) < 4, "ends at the added card");
+      // The box takes in the line's stroke, a few pixels wide on screen.
+      assert.ok(Math.abs(b.x - (fa.x + fa.width)) < 7, `starts at the finder's right side (${JSON.stringify({ b, fa, fb })})`);
+      assert.ok(Math.abs(b.x + b.width - fb.x) < 7, "ends at the added card");
     } finally {
       await p.context().close();
     }

@@ -107,6 +107,10 @@ user settles something new of this weight, add it here, in their terms, with the
    connected ... whatever, dashed. non-continuous. that's fine." Solid: a card's line to the card it came from, a
    map's arrows and bends. Broken, dotted or dashed alike: a note's line, a map's line to its source, a relation
    card's lines, the aside, the correspondence's rungs. A new line takes the style of what it means. (2026-12-11)
+    Kinds of line must be told apart at a glance: "they should certainly have geometric or visual affordances." The
+    dashed line was "way too subtle", and a thick and a thin solid line meant nothing anyone could tell (whether the
+    exact words a card came from were marked). So every solid line is one weight, broken lines are plainly broken at
+    any zoom, and thickness means nothing until it's given a meaning (weight is one of the four axes). (2026-12-15)
 9e. **A node's qualities come from adjectives people already use for ideas, never from a grab bag of shapes.**
    Ideas are big or small, deep or shallow, heavy or light, hard or soft, broad or narrow, bright or dim, sharp
    or fuzzy, dense or thin: spatial words every language repurposes for thought, so a drawing that uses them

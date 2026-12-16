@@ -245,10 +245,12 @@ a:where(:visited) { color: var(--visited); }
 /* Zoomed out: where on its source a card came from. Kept a few pixels thick on screen at any zoom
    (--zoom is the world's scale; SVG's own non-scaling stroke doesn't see a CSS transform). */
 .connectors.source-spots { z-index: 99999; }
-.connector.from-spot, .source-run { fill: none; stroke: var(--accent); stroke-width: calc(3px / var(--zoom, 1)); opacity: 0.8; }
+/* Solid: a card came from there (AXIOMS 9d). One weight for all of them, a few pixels on screen at any zoom: whether the
+   exact words were marked changes where the line starts, never how heavy it is (weight is kept free to mean something). */
+.connector.descent, .connector.from-spot, .source-run { fill: none; stroke: var(--accent); stroke-width: calc(2.5px / var(--zoom, 1)); opacity: 0.8; }
 .source-run { stroke-linecap: round; }
 .source-spot { fill: color-mix(in srgb, var(--accent) 45%, transparent); stroke: var(--accent); stroke-width: calc(2px / var(--zoom, 1)); }
-.connector.from-spot.lit, .source-run.lit { opacity: 1; stroke-width: calc(4.5px / var(--zoom, 1)); }
+.connector.descent.lit, .connector.from-spot.lit, .source-run.lit { opacity: 1; stroke-width: calc(4.5px / var(--zoom, 1)); }
 /* The arrows white with the line's blue edge: they stand out on it without a color that would seem
    to mean something. */
 .source-arrow { fill: var(--bg); stroke: var(--accent); stroke-width: calc(2px / var(--zoom, 1)); stroke-linejoin: round; }
@@ -2080,7 +2082,13 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol-thick { fill: none; stroke: var(--sem-line); stroke-width: 2.6; }
 .ol-thin { fill: none; stroke: var(--sem-line); stroke-width: 1.4; }
 .ol-headp { fill: var(--sem-line); }
-.connector.outline-line { stroke: var(--sem-line); opacity: 0.7; stroke-dasharray: 6 5; }
+/* Broken: connected, not come from (AXIOMS 9d). Long dashes with long gaps, measured on screen, so it reads as broken at
+   any zoom, the same weight as a solid line. */
+.connector.outline-line {
+  stroke: var(--sem-line); opacity: 0.9; stroke-width: calc(2.5px / var(--zoom, 1));
+  stroke-dasharray: calc(10px / var(--zoom, 1)) calc(8px / var(--zoom, 1));
+}
+.connector.outline-line.lit { stroke: var(--accent); opacity: 1; stroke-width: calc(4px / var(--zoom, 1)); }
 .card-map-btn i { font-size: 14px; line-height: 1; }
 .card-map-btn.on { color: var(--accent); }
 
