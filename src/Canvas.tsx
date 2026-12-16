@@ -792,7 +792,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           shift = x - c.x;
           for (const id of c.ids) by.set(id, { dx: shift, dy });
           // A name wraps at a share of the screen (a phone's is narrow), so only that much room is needed.
-          end = x + Math.max(c.w, (Math.min(c.name.length * 12.5, cap) + 60) / spreadAt) + 30 / spreadAt;
+          end = x + Math.max(c.w, (Math.min(c.name.length * 12.5, cap) + 30) / spreadAt) + 30 / spreadAt;
         }
         lastBottom = Math.max(...row.map((c) => c.y + c.h)) + dy + 20 / spreadAt;
       }
@@ -3999,42 +3999,59 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             <Fragment key={`country-${c.g}`}>
               <div className="country" style={{ left: c.x, top: c.y, width: c.w, height: c.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
                 <div className="country-head" onContextMenu={(e) => e.preventDefault()}>
-                  <span className="country-name" title={viewOnly ? undefined : `Drag to move the ${c.name.toLowerCase()} together`} onPointerDown={viewOnly ? undefined : (e) => startMove(c.ids[0], e, c.ids)}>
-                    {c.name}
-                  </span>
-                  <span className="country-count">{c.count}</span>
-                  {!viewOnly && !c.split && c.count >= 2 && (
-                    <span className="split-at">
-                      <button
-                        type="button"
-                        className={`split-btn ${splitAsk?.g === c.g ? "on" : "secondary"}`}
-                        aria-label="Split"
-                        title={`Split ${c.name.toLowerCase()}`}
-                        aria-expanded={splitAsk?.g === c.g}
-                        onClick={() => (setSplitBy(""), setSplitAsk(splitAsk?.g === c.g ? null : { g: c.g, name: c.name }))}
-                      >
-                        <i className="bi bi-arrows-angle-expand" aria-hidden />
-                      </button>
-                      {splitAsk?.g === c.g && (
-                        // Where it was asked for, as the + offers its shapes: the kinds among them, or what to split by.
-                        <span className="grow-menu split-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
-                          <span className="grow-focus">Split {c.name.toLowerCase()}</span>
-                          <button type="button" role="menuitem" className="split-kinds" onClick={() => (setSplitBy(""), void splitKind(""))}>
-                            Into the kinds among them
-                          </button>
-                          <form
-                            className="grow-ask"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              if (splitBy.trim()) void splitKind(splitBy);
-                            }}
+                  {(() => {
+                    // The name's last word carries Split with it, so it always sits just after the name.
+                    const words = c.name.split(" ");
+                    const last = words.pop() ?? "";
+                    const grab = viewOnly ? undefined : (e: React.PointerEvent) => startMove(c.ids[0], e, c.ids);
+                    const hint = viewOnly ? undefined : `Drag to move the ${c.name.toLowerCase()} together`;
+                    return (
+                      <>
+                        {words.length > 0 && (
+                          <span className="country-name" title={hint} onPointerDown={grab}>
+                            {words.join(" ")}{" "}
+                          </span>
+                        )}
+                        <span className="country-tail">
+                          <span className="country-name" title={hint} onPointerDown={grab}>
+                            {last}
+                          </span>
+                      {!viewOnly && !c.split && c.count >= 2 && (
+                        <span className="split-at">
+                          <button
+                            type="button"
+                            className={`split-btn ${splitAsk?.g === c.g ? "on" : "secondary"}`}
+                            aria-label="Split"
+                            title={`Split ${c.name.toLowerCase()}`}
+                            aria-expanded={splitAsk?.g === c.g}
+                            onClick={() => (setSplitBy(""), setSplitAsk(splitAsk?.g === c.g ? null : { g: c.g, name: c.name }))}
                           >
-                            <input autoFocus value={splitBy} onChange={(e) => setSplitBy(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setSplitAsk(null)} placeholder="Or by what? (how they're used, when…)" aria-label={`Split ${c.name} by`} />
-                          </form>
+                            <i className="bi bi-arrows-angle-expand" aria-hidden />
+                          </button>
+                          {splitAsk?.g === c.g && (
+                            // Where it was asked for, as the + offers its shapes: the kinds among them, or what to split by.
+                            <span className="grow-menu split-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+                              <span className="grow-focus">Split {c.name.toLowerCase()}</span>
+                              <button type="button" role="menuitem" className="split-kinds" onClick={() => (setSplitBy(""), void splitKind(""))}>
+                                Into the kinds among them
+                              </button>
+                              <form
+                                className="grow-ask"
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  if (splitBy.trim()) void splitKind(splitBy);
+                                }}
+                              >
+                                <input autoFocus value={splitBy} onChange={(e) => setSplitBy(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setSplitAsk(null)} placeholder="Or by what? (how they're used, when…)" aria-label={`Split ${c.name} by`} />
+                              </form>
+                            </span>
+                          )}
                         </span>
                       )}
-                    </span>
-                  )}
+                        </span>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
               {c.subs.map((sub) => (

@@ -2878,16 +2878,16 @@ describe("F-CATEGORIZE-PHONE", () => {
     for (let i = 0; i < 10; i++) await p.mouse.wheel(0, 300);
     await p.keyboard.up("Control");
     await p.waitForTimeout(600);
-    const names = await p.locator(".country-name").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, w: r.width })));
+    const names = await p.locator(".country-head").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, w: r.width })));
     if (process.env.SHOT_MOBILE) {
       await p.emulateMedia({ colorScheme: "dark" });
       await p.screenshot({ path: process.env.SHOT_MOBILE });
     }
     for (const n of names) assert.ok(n.w <= 390 * 0.42 + 2, `a name no wider than its share of the screen (${n.w})`);
     // Moved by hand, far out: it stays where it's dropped, and the other country doesn't move.
-    const heads = async () => p.locator(".country-name").evaluateAll((els) => els.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().x), Math.round(e.getBoundingClientRect().y)] as const));
+    const heads = async () => p.locator(".country-head").evaluateAll((els) => els.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().x), Math.round(e.getBoundingClientRect().y)] as const));
     const was = await heads();
-    const first = (await p.locator(".country-name").first().boundingBox())!;
+    const first = (await p.locator(".country-head .country-name").first().boundingBox())!;
     await p.mouse.move(first.x + 10, first.y + 8);
     await p.mouse.down();
     for (let i = 1; i <= 6; i++) await p.mouse.move(first.x + 10 + 5 * i, first.y + 8 + 25 * i);
