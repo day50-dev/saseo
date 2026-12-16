@@ -2485,3 +2485,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .cat-status { position: fixed; left: 50%; top: calc(var(--stage-top, 52px) + 12px); transform: translateX(-50%); z-index: 1999998; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--accent); font-size: 13px; }
 .cat-split { position: fixed; left: 50%; top: calc(var(--stage-top, 52px) + 12px); transform: translateX(-50%); z-index: 1999998; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); max-width: calc(100vw - 32px); }
 .cat-split input { min-width: min(300px, 60vw); margin-left: 6px; }
+/* Zoomed in past about 70%, the cards take center stage: the countries fade back (full below 70%, faint by 100%). */
+.country, .country-head, .country-sub { opacity: clamp(0.25, calc(1 - (var(--zoom, 1) - 0.7) * 2.5), 1); transition: opacity 0.15s; }
+.country-head:hover { opacity: 1; }
