@@ -13,7 +13,8 @@ import type { Extension, ExtensionShape } from "../shared/canvas.ts";
 
 type Render = (text: string) => ReactNode;
 
-export type GrowRequest = { at: string; shape?: ExtensionShape; ask?: string; focus?: string };
+/** `said`: the words a button stands for, kept on the card as what the reader asked. */
+export type GrowRequest = { at: string; shape?: ExtensionShape; ask?: string; said?: string; focus?: string };
 
 const SHAPES: { shape: ExtensionShape; label: string; hint: string; icon: ReactNode }[] = [
   { shape: "aside", label: "Say more", hint: "An aside: a few lines off to the side about this", icon: <AsideIcon /> },
@@ -25,16 +26,21 @@ const SHAPES: { shape: ExtensionShape; label: string; hint: string; icon: ReactN
   { shape: "example", label: "For example", hint: "One concrete example, worked through", icon: <ExampleIcon /> },
 ];
 
-/** The + on a piece: opens the palette of shapes to grow from it. */
-export function GrowButton({ at, onGrow, title = "Grow more from this" }: { at: string; onGrow: (r: GrowRequest) => void; title?: string }) {
+/**
+ * The + on a piece. Opened, it's a wide row under the piece's line, where what grows will go, pushing what follows
+ * down: a long box to say what you want, the shapes under it as shortcuts. It still goes away when you click
+ * elsewhere. `below` off (a map's box, a section's heading), it floats over the card instead.
+ */
+export function GrowButton({ at, onGrow, title = "Grow more from this", below = true }: { at: string; onGrow: (r: GrowRequest) => void; title?: string; below?: boolean }) {
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState("");
   const box = useRef<HTMLSpanElement>(null);
+  const row = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
+      if (!box.current?.contains(e.target as Node) && !row.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("pointerdown", away, true);
     return () => document.removeEventListener("pointerdown", away, true);
@@ -46,6 +52,7 @@ export function GrowButton({ at, onGrow, title = "Grow more from this" }: { at: 
   };
 
   return (
+    <>
     <span className={`grow ${open ? "open" : ""}`} ref={box} onPointerDown={(e) => e.stopPropagation()}>
       <button
         type="button"
@@ -63,8 +70,14 @@ export function GrowButton({ at, onGrow, title = "Grow more from this" }: { at: 
       >
         +
       </button>
-      {open && <GrowMenu focus={focus} onGrow={grow} />}
+      {open && !below && <GrowMenu focus={focus} onGrow={grow} />}
     </span>
+    {open && below && (
+      <div className="grow-row" ref={row} onPointerDown={(e) => e.stopPropagation()}>
+        <GrowMenu focus={focus} onGrow={grow} wide />
+      </div>
+    )}
+    </>
   );
 }
 
@@ -79,6 +92,7 @@ export function GrowMenu({
   onAsk,
   autoFocus = true,
   render,
+  wide = false,
 }: {
   focus?: string;
   onGrow: (r: Omit<GrowRequest, "at">) => void;
@@ -89,8 +103,48 @@ export function GrowMenu({
   autoFocus?: boolean;
   /** Draws the words (their math) as the card does. */
   render?: Render;
+  /** Laid out as a row under the piece: the long box first, in the reader's hand, the shapes after it. */
+  wide?: boolean;
 }) {
   const [ask, setAsk] = useState("");
+  const send = () => {
+    if (!ask.trim()) return;
+    if (onAsk) onAsk(ask.trim());
+    else onGrow({ ask: ask.trim() });
+  };
+  if (wide)
+    return (
+      <span className="grow-menu wide" role="menu">
+        {focus && (
+          <span className="grow-focus">
+            About <span className="grow-circle">{aboutWords(focus, render)}</span>
+          </span>
+        )}
+        <textarea
+          className="grow-say"
+          autoFocus={autoFocus}
+          rows={2}
+          value={ask}
+          onChange={(e) => setAsk(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          placeholder="Ask about this, or say what you want here…"
+        />
+        <span className="grow-shapes">
+          {lead}
+          {SHAPES.map((s) => (
+            <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => onGrow({ shape: s.shape, said: s.label })}>
+              {s.icon}
+              {s.label}
+            </button>
+          ))}
+        </span>
+      </span>
+    );
   return (
     <span className="grow-menu" role="menu">
       {focus && (
@@ -101,7 +155,7 @@ export function GrowMenu({
       <span className="grow-shapes">
         {lead}
         {SHAPES.map((s) => (
-          <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => onGrow({ shape: s.shape })}>
+          <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => onGrow({ shape: s.shape, said: s.label })}>
             {s.icon}
             {s.label}
           </button>
@@ -171,7 +225,8 @@ export function Grown({
               From <span className="grow-circle">{from}</span>
             </div>
           )}
-          {e.ask && <div className="grown-ask">“{e.ask}”</div>}
+          {/* What the reader asked of it, in their hand: their words, or the words the button they used stands for. */}
+          {(e.ask || e.said) && <div className="grown-ask">{e.ask ?? e.said}</div>}
           {e.status === "working" ? (
             <div className="grown-working">
               <span className="spinner" /> {e.ask ? "Working out how best to answer…" : `Growing ${SHAPES.find((s) => s.shape === e.shape)?.label.toLowerCase()}…`}
@@ -184,7 +239,7 @@ export function Grown({
                 className="link"
                 onClick={() => {
                   onRemove(e.id);
-                  onGrow({ at: e.at, shape: e.shape, ask: e.ask, focus: e.focus });
+                  onGrow({ at: e.at, shape: e.shape, ask: e.ask, said: e.said, focus: e.focus });
                 }}
               >
                 Try again

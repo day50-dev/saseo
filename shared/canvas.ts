@@ -299,6 +299,9 @@ export interface Extension {
   shape: ExtensionShape;
   /** What the reader typed, when they asked in their own words (the model then chose the shape). */
   ask?: string;
+  /** The words a button stands for, when the reader grew it with one ("Why?", "Break it down"): what they could have
+   *  typed. Kept, with `ask`, as the card's record of what the reader asked of it. Never set for what Saseo grew. */
+  said?: string;
   /** Words selected inside the piece: the extension is about those (a source connector's circle). */
   focus?: string;
   status: "working" | "done" | "failed";

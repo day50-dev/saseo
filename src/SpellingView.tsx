@@ -200,7 +200,7 @@ export function SpellingView({
           const node = byId.get(n.id)!;
           return (
             <div key={n.id} className={`sp-node${lit?.[n.id]?.length ? " lit" : ""}`} data-node={n.id} style={{ left: n.x, top: n.y, width: n.w }}>
-              {onGrow && <span className="sp-grow"><GrowButton at={n.id} onGrow={onGrow} /></span>}
+              {onGrow && <span className="sp-grow"><GrowButton at={n.id} onGrow={onGrow} below={false} /></span>}
               {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(n.id, e)} />}
               {n.when && <div className="sp-when">{n.when}</div>}
               <div className="sp-name">{nameOf(node)}</div>
@@ -218,7 +218,7 @@ export function SpellingView({
           const node = byId.get(l.id)!;
           return (
             <div key={l.id} className={`sp-line${lit?.[l.id]?.length ? " lit" : ""}`} data-line={l.id} style={{ left: l.x, top: l.y, width: LINE_W }}>
-              {onGrow && <span className="sp-grow"><GrowButton at={l.id} onGrow={onGrow} /></span>}
+              {onGrow && <span className="sp-grow"><GrowButton at={l.id} onGrow={onGrow} below={false} /></span>}
               {onPortDown && <div className="port sp-port" title="Drag to another box, a card or a picture to ask how they are related" onPointerDown={(e) => onPortDown(l.id, e)} />}
               <b>{nameOf(node)}</b>
               {node.says ? <>: {withMath(node.says)}</> : null}

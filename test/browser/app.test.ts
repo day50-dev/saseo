@@ -1308,6 +1308,28 @@ describe("F-GROW: the + after a piece", () => {
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
+
+  test("opens as a row under its line, pushing what follows down; a shape picked is kept as the words it stands for", async () => {
+    const p = await open("/c/chat0001");
+    const card = p.locator(cardSel("c1"));
+    const line = card.locator(".sem-step").first();
+    await line.waitFor();
+    const next = card.locator(".sem-desc").first();
+    const before = (await next.boundingBox())!;
+    await line.hover();
+    await line.locator(":scope > .grow .grow-btn").click();
+    const row = card.locator(".grow-row");
+    await row.waitFor();
+    const r = (await row.boundingBox())!;
+    const l = (await line.boundingBox())!;
+    assert.ok(r.y >= l.y, "under the line, not over it");
+    assert.ok((await next.boundingBox())!.y > before.y, "what follows moved down");
+    assert.equal(await row.locator("textarea.grow-say").evaluate((e) => e === document.activeElement), true, "ready to type");
+    await row.locator("button", { hasText: "Why?" }).click();
+    await card.locator(".grown-ask", { hasText: "Why?" }).waitFor();
+    assert.equal(await card.locator(".grow-row").count(), 0, "the row goes once used");
+    await p.context().close();
+  });
 });
 
 describe("F-OWN-VIDEO: Saseo's own videos", () => {

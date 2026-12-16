@@ -671,7 +671,7 @@ export function Card(props: {
           labels={pageCard ? { here: "Where the page goes" } : card.outside?.line ? OUTSIDE_LABELS : card.flow ? { here: "How it unfolds" } : card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined}
           layout={card.relates ? RELATION_LAYOUT[card.relKind ?? "relates"] : undefined}
           sides={props.relatesNames}
-          head={(key) => <GrowButton at={key} onGrow={props.onGrow} title="Grow more here" />}
+          head={(key) => <GrowButton at={key} onGrow={props.onGrow} title="Grow more here" below={false} />}
           belowParts={(key, name) => (
             <Grown ext={card.ext ?? []} at={key} from={name} render={(t) => withRegister(t, card.sem!, sources)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
           )}

@@ -178,7 +178,7 @@ export function canvasApi(cid: string) {
     sections: (cardId: string) => post(`${base}/cards/${cardId}/sections`, {}).then((r) => json<{ ok: true }>(r)),
     names: (cardId: string) => post(`${base}/cards/${cardId}/names`, {}).then((r) => json<{ ok: true }>(r)),
     /** Grows a shape from a piece of a card's diagram. */
-    extend: (cardId: string, body: { at: string; shape?: string; ask?: string; focus?: string }) =>
+    extend: (cardId: string, body: { at: string; shape?: string; ask?: string; said?: string; focus?: string }) =>
       post(`${base}/cards/${cardId}/extend`, body).then((r) => json<{ ext: Extension }>(r)),
     /** Takes a cross-check's fix (added beside its piece) or sets it aside. */
     /** The canvas's cards as countries of the kinds of thing they are; and a kind split by what the reader says. */

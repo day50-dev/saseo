@@ -1017,8 +1017,9 @@ app.post("/api/canvases/:cid/cards/:id/extend", async (c) => {
   const card = await store.findItem(c.req.param("id"));
   // A map is a card, with the same rules: its boxes grow like a card's pieces.
   if (!((card?.kind === "card" && card.sem) || (card?.kind === "outline" && card.spelled))) return c.json({ error: "not a card with a diagram" }, 409);
-  const body = (await c.req.json()) as { at?: string; shape?: string; ask?: string; focus?: string };
+  const body = (await c.req.json()) as { at?: string; shape?: string; ask?: string; said?: string; focus?: string };
   const at = typeof body.at === "string" ? body.at.slice(0, 80) : "";
+  const said = typeof body.said === "string" ? body.said.trim().slice(0, 80) : "";
   const ask = typeof body.ask === "string" ? body.ask.trim().slice(0, 500) : "";
   const shape = EXTENSION_SHAPES.find((s) => s === body.shape) ?? (ask ? "aside" : undefined);
   if (!at || !shape) return c.json({ error: "a piece and a shape (or a question) are required" }, 400);
@@ -1026,7 +1027,7 @@ app.post("/api/canvases/:cid/cards/:id/extend", async (c) => {
     id: newId(),
     at,
     shape,
-    ...(ask ? { ask } : {}),
+    ...(ask ? { ask } : said ? { said } : {}),
     ...(typeof body.focus === "string" && body.focus.trim() ? { focus: body.focus.trim().slice(0, 200) } : {}),
     status: "working",
   };
