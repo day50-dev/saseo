@@ -251,7 +251,7 @@ a:where(:visited) { color: var(--visited); }
 .connector.from-spot.lit, .source-run.lit { opacity: 1; stroke-width: calc(4.5px / var(--zoom, 1)); }
 /* The arrows white with the line's blue edge: they stand out on it without a color that would seem
    to mean something. */
-.source-arrow { fill: #ffffff; stroke: var(--accent); stroke-width: calc(2px / var(--zoom, 1)); stroke-linejoin: round; }
+.source-arrow { fill: var(--bg); stroke: var(--accent); stroke-width: calc(2px / var(--zoom, 1)); stroke-linejoin: round; }
 .source-spot.lit { fill: color-mix(in srgb, var(--accent) 70%, transparent); }
 
 .source-image {
