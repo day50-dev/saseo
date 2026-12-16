@@ -15,6 +15,7 @@ Topics:
 - [Measuring comprehension, unattended](#measuring-comprehension-unattended)
 - [Knowing the reader: a profile built over time](#knowing-the-reader-a-profile-built-over-time)
 - [A feed of long listens and watches](#a-feed-of-long-listens-and-watches)
+- [The inquiry is lost: Saseo keeps answers, not questions](#the-inquiry-is-lost-saseo-keeps-answers-not-questions)
 
 ---
 
@@ -730,3 +731,53 @@ where new ones go; the reader still moves things within it, and drags a whole co
   by the model.
 - The zoomed-in level: in the mockup, card names collide with each other and with the country names.
 - Whether the reader's splits are kept, and whether they're the heat map's layer (what they know, by country).
+
+---
+
+## The inquiry is lost: Saseo keeps answers, not questions
+
+*Status: open (2026-12-16). Not settled, nothing proposed for building. Probably a different interface (AXIOMS 24).*
+
+### The oversight
+
+"Saseo isn't a questions app, it's an answers app. The questions are still relegated to a conventional chat window."
+And: "Even in our + stuff the user selects or types and then that gets tossed in the transformer's context window and
+out spits a card as the only record; the inquiry is lost." (the user, 2026-12-16)
+
+The canvas is a record, but only of answers. A question asked on a card's conversation or on a call ends up in chat
+history; a selection or a + becomes a card. What was asked, why, what's still open, and what was never answered
+leave no mark.
+
+### What's kept today
+
+- A + grown from the reader's own words shows them in quotes above what grew (`ask` on an extension,
+  `src/Grow.tsx`). A caption on the answer, not the inquiry: a shape picked from the menu keeps nothing of why.
+- A card's conversation and a call keep their messages, in the conversation's own place, not on the canvas.
+- The home page opens with a question ("What's confusing you?"), and the question is gone once it's answered.
+
+### Where it came from
+
+A friend's handwritten meeting notes (two pages, 2026-12-16), read against the shape language. Their questions sit
+on the page under the thing they're about ("require in Airtable?" under the member directory form, "is this
+helping??" under sharing a month of data), stay there unanswered, and are part of the record. "??" is more open than
+"?". Most of the margins are the note-taker's own voice: questions and plans ("What data do I need? ↳ how is it
+going?", "MEASURE: joined = x, engaged = y"), set apart from what was said in the meeting.
+
+### Why it matters here
+
+- **You are here:** the heat map shows known ground and routes to the goal. Open questions are the edge of the
+  known ground; without them on the canvas, the frontier can't be shown.
+- **The reader's voice:** the asking side of the page is the reader's; the answers are the source's and the model's.
+  The canvas doesn't tell them apart.
+- **Goals are the lens:** a question is a small goal, and it can outlive its first answer.
+
+### Open
+
+- Where an inquiry lives: on the canvas in place, beside what it's about (as on paper); in the timeline (a tree and
+  a journal, AXIOMS 26), each ask a row; in a margin or notebook column of its own (the two-portrait setup,
+  docs/SETUPS.md); or an interface of its own over the same primitives (AXIOMS 23, 24).
+- What an inquiry holds: the words, what was selected, where, when, what it led to, whether it's still open.
+- One question, several answers; one answer, several questions.
+- Whether open and answered are the reader's to say or the model's (never a verdict: research assistant, not grader).
+- How it's drawn, if on the canvas: nothing in the shape language says "asked" yet; any mark comes in as a proposal.
+
