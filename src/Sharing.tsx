@@ -178,7 +178,7 @@ export function ShareDialog(props: {
                 <b>{r.name}</b>{" "}
                 <span className="muted small">
                   read it · {when(r.at)}
-                  {r.pages > 1 ? ` · ${r.pages} pages` : ""}
+                  {` · ${r.pages} page${r.pages === 1 ? "" : "s"}`}
                 </span>
               </li>
             ))}
