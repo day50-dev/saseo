@@ -1,3 +1,6 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Saseo Shape Language</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,7 +65,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.24 · working draft · 2026-12-11 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.25 · working draft · 2026-12-16 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -87,6 +90,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
       <dt>Leading arrow</dt><dd>a straight line ending in a head.</dd>
       <dt>Bended arrow</dt><dd>a curve entering its target traveling right.</dd>
       <dt>Solid, broken</dt><dd>solid is related: one is part of the other's meaning (story arrows, bends, a card's line to the card it came from). Broken, dotted or dashed alike, is connected: joined in passing (the aside, the correspondence's rungs, a note's line, a map's line to its source, a relation card's lines). The user, 2026-12-11.</dd>
+      <dt>Told apart</dt><dd>at a glance, by their look: "they should certainly have geometric or visual affordances." Between cards, every solid line is one weight and a broken line is plainly broken at any zoom; a thick and a thin solid line that meant something no one could see (whether a card's exact words were marked) are one line now. Thickness means nothing until it's given a meaning, like the bus's widths above. The user, 2026-12-15.</dd>
       <dt>Rotation, scaling</dt><dd><span class="open-mark">OPEN-6</span> which transformations are allowed isn't written down. Until it is, each is drawn as shown.</dd>
     </dl>
   </div>
@@ -204,6 +208,25 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
     <dl class="rows"><dt>Rule</dt><dd>one line, the size of what it leads to, the line's color</dd></dl>
   </div>
 </div>
+
+<h2>The boxes</h2>
+<p class="section-note">Every thing is the same box today, "as if the language had one word". The letters are nouns and verbs; what a box could carry is adjectives.</p>
+<ul class="principles">
+  <li><strong>From words people already use for ideas,</strong> never a grab bag of shapes. Ideas are big or small, deep or shallow, heavy or light, sharp or fuzzy, broad or narrow, so a drawing using them reads without a legend. "Nobody is like 'It's a very triangle concept, let me explain it to you rectangularly.'" (the user, 2026-12-13)</li>
+  <li><strong>Abstract, not skeuomorphic.</strong> A heavy box isn't a distorted one; it's one that's hard to move or lift: perhaps a thicker bottom border (an example, not a decision). The user, 2026-12-13.</li>
+  <li><strong>A mark never touches the label.</strong> Whatever a mark says, the words in the box read the same; brightness by fill is ruled out, since it reads as loud, not bright. The user, 2026-12-13.</li>
+  <li><strong>Difficulty is already drawn by position:</strong> plain on top, deeper below, as sediment settles (the user, 2026-12-13). A mark for it would say it twice.</li>
+  <li><strong>Cost has four levels:</strong> seconds, minutes, hours, days, a dimension to encode in the layout, not a menu of actions (the user, 2026-12-13). It belongs to the step from what a reader knows, not to the box.</li>
+  <li>Which qualities to draw, and how, is <span class="open-mark">OPEN-26</span>; emphasis, what's surprising or very important, is <span class="open-mark">OPEN-27</span>.</li>
+</ul>
+<p class="section-note" style="margin-top:12px"><strong>Never in the language:</strong> circles, diamonds or triangles as kinds of box (the Circle letter rings words, which is different); outlines drawn round things to show they're inside something, onion diagrams (containment is shown by zoom: what holds things shows zoomed out and gives way to what it holds zoomed in, the user, 2026-12-13); and clusters of a large population, which are a chart, "a matplotlib, gnuplot problem", not letters (the user, 2026-12-13).</p>
+
+<h2>Spellings</h2>
+<p class="section-note">Fixed arrangements of letters for a kind of material. A spelling adds no letter.</p>
+<div class="tablewrap"><table>
+  <tr><th>Spelling</th><th>For</th><th>Spelled</th></tr>
+  <tr><td>Category card <span class="code">kind · built 2026-12-16</span></td><td>A kind of thing, not a single idea: a property or class (holomorphic, a prime number, a parliamentary system), or a field among its neighbors. Asked what holomorphic dynamics was, the reader wanted what "holomorphic" refers to, some examples, and how to tell (the user, 2026-12-16).</td><td>Four tags off the title's bus, in order: <b>What makes one</b>, a Description; <b>Examples, and near-misses</b>, a Label on each group ("Is one", "Looks like one, isn't") with a dotted Aside into each; <b>How to tell</b>, the angular bend and a Numeral per step; <b>Its neighbors</b>, each with how it differs and an example. Comparison, not dichotomy: things set beside their neighbors, not a yes-or-no (the user, 2026-12-11). One kind, once, never a taxonomy (the user, 2026-12-15).</td></tr>
+</table></div>
 
 <h2>Where letters meet</h2>
 <p class="section-note">The grammar doesn't yet say which letters may share a box, or how. These happen in real maps; each needs a decision.</p>
@@ -386,6 +409,12 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="n">OPEN-18</td><td>The Axis</td>
   <td>The brace from the whole over its timeline, arrows only across (drawn above).</td></tr>
 
+  <tr><td class="n">OPEN-26</td><td>Adjectives for boxes: which qualities a box carries, and how they're drawn</td>
+  <td>Nothing to draw yet. Candidates, each with the visual variable that could carry it, and tests of whether the models can judge them, are in SHAPES.md, Proposal 6. Tested 2026-12-13: the main model ranks how much a topic needs a term in the hand order (0.86) and the effort to understand it (0.87); costs to compare are judged in one call. Likely two or three at once, not seven, each passing the test of a letter and keeping its silhouette when small.</td></tr>
+
+  <tr><td class="n">OPEN-27</td><td>Emphasis: what's surprising or very important</td>
+  <td>From a reader's handwritten notes (2026-12-16): a double underline "when something is surprising or very important. Kinda for emphasis", and stickers for what they really need to remember. The language has no emphasis yet. "Doing an emphasis pass is reasonable" (the user, 2026-12-16): a pass over a map or card that marks the few things that are surprising or matter most. To decide: whether the model or the reader marks them (or both), how few, and the mark. A double underline sits under the words; any mark must leave how they read unchanged (a mark never touches the label). Perhaps one of the adjectives of OPEN-26.</td></tr>
+
   <tr><td class="n">OPEN-20</td><td>A schema of the elements</td>
   <td>Each letter an element; a spelling a document of them. ECOS, written that way:
 <pre class="xml">&lt;spelling&gt;
@@ -424,6 +453,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.25</td><td>Lines told apart at a glance: between cards, solid lines one weight, broken lines plainly broken. The boxes: adjectives from words for ideas, abstract, never touching the label (OPEN-26). Emphasis, from a reader's double underline (OPEN-27). Never in the language: node shapes, enclosures, clusters. Spellings: the category card</td></tr>
   <tr><td class="code">0.24</td><td>Solid is related, broken (dotted or dashed) is connected</td></tr>
   <tr><td class="code">0.23</td><td>The aside dotted, leaving between the box's circle and its +; asides and descriptions have a box's circle and +, no hanging labels</td></tr>
   <tr><td class="code">0.22</td><td>OPEN-25, "needs"; loose boxes drawn at once and joined later in the background; a map drawn as it's written</td></tr>

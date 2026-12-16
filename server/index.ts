@@ -2548,6 +2548,9 @@ app.post("/mcp/:token", async (c) => {
 app.get("/mcp/:token", (c) => c.text("This is an MCP endpoint: add it to an assistant as a connector.", 405));
 app.delete("/mcp/:token", (c) => c.body(null, 200));
 
+// The shape language's specification, linked from the header, with the drawings it shows; nothing else in docs.
+for (const at of ["/docs/spec.html", "/docs/shapes/*", "/docs/language/figures/*"]) app.use(at, serveStatic({ root: "./" }));
+
 // In production, serve the built panel too; app paths like /c/<id> get the page and route there.
 app.use("/*", serveStatic({ root: "./dist" }));
 app.get("*", async (c) => {
