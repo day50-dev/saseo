@@ -525,7 +525,8 @@ export interface ClusterChart {
   /** "meaning": near on the chart is near in meaning; "group": only the clumps mean anything. */
   placed: "meaning" | "group";
   groups: { name: string; note: string }[];
-  items: { name: string; what: string; url?: string; group: number; x: number; y: number }[];
+  /** `ref`: the thing on the canvas it is, for a chart of a canvas's own cards (its borders). */
+  items: { name: string; what: string; url?: string; ref?: string; group: number; x: number; y: number }[];
   /**
    * Groups split further at the reader's ask, at any depth, by path: "2" is group 2, "2.1" the second kind it was
    * split into, and so on. Each holds the kinds the model divided it into (often with "Everything else"), and for

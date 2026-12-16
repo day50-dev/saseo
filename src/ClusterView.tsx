@@ -245,10 +245,19 @@ export function ClusterView({
   chart,
   onExplain,
   onSplit,
+  onGo,
+  land,
+  splitFrom = 4,
 }: {
   chart: ClusterChart;
   onExplain?: (text: string, context: string, clientY: number) => void;
   onSplit?: (path: string) => Promise<void>;
+  /** For a chart of the canvas's own cards: goes to the one picked. */
+  onGo?: (ref: string) => void;
+  /** Each group drawn as a country, its land round its things, its border its color (a canvas's borders). */
+  land?: boolean;
+  /** How many things a group needs before it can be split. */
+  splitFrom?: number;
 }) {
   const [focus, setFocus] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -276,14 +285,14 @@ export function ClusterView({
     const build = (path: string, name: string, note: string, ids: number[]): Unit => {
       const sp = chart.splits?.[path];
       const parts = sp?.groups.map((g, si) => build(`${path}.${si}`, g.name, g.note, ids.filter((_, n) => sp.of[n] === si))).filter((u) => u.ids.length);
-      return { name, note, ids, path, parts: parts && parts.length > 1 ? parts : undefined, pill: !sp && Boolean(onSplit) && ids.length >= 4 };
+      return { name, note, ids, path, parts: parts && parts.length > 1 ? parts : undefined, pill: !sp && Boolean(onSplit) && ids.length >= splitFrom };
     };
     const tree = chart.groups.map((g, gi) => ({ ...build(String(gi), g.name, g.note, chart.items.flatMap((it, i) => (it.group === gi ? [i] : []))), color: gi })).filter((u) => u.ids.length);
     if (focus === null) return tree;
     const t = tree.find((u) => u.color === focus);
     if (!t) return [];
     return t.parts ? t.parts.map((p) => ({ ...p, color: focus })) : [t];
-  }, [chart, focus, onSplit]);
+  }, [chart, focus, onSplit, splitFrom]);
   const byPath = useMemo(() => {
     const m = new Map<string, Unit>();
     const walk = (u: Unit) => (m.set(u.path, u), u.parts?.forEach(walk));
@@ -493,6 +502,23 @@ export function ClusterView({
         }}
         onDoubleClick={(e) => zoomBy(2, toChart(e.clientX, e.clientY))}
       >
+        {land &&
+          units.map((u, ui) => {
+            // A country: a disc round each of its things, merged; drawn twice, the border's color under the land's.
+            const pts = u.ids.flatMap((i) => (laid.at.has(i) ? [laid.at.get(i)!] : []));
+            const c = colorOf(hue[ui]);
+            const r = GAP * 1.2;
+            return (
+              <g key={`land${ui}`} className="cluster-land" aria-hidden>
+                {pts.map((p, n) => (
+                  <circle key={`b${n}`} cx={p.x} cy={p.y} r={r + 1.6 / k} fill={c} />
+                ))}
+                {pts.map((p, n) => (
+                  <circle key={`f${n}`} cx={p.x} cy={p.y} r={r} fill={`color-mix(in srgb, ${c} 16%, var(--bg))`} />
+                ))}
+              </g>
+            );
+          })}
         {[...laid.at.entries()].map(([i, p]) => {
           const ui = unitOf.get(i)!;
           const c = hue[ui];
@@ -598,6 +624,11 @@ export function ClusterView({
             <strong>{thing.name}</strong> <span className="muted">({chart.groups[thing.group]?.name})</span>: {thing.what}
           </div>
           <div className="cluster-thing-actions">
+            {onGo && thing.ref && (
+              <button type="button" className="small" onClick={() => onGo(thing.ref!)}>
+                Go to it
+              </button>
+            )}
             {onExplain && (
               <button type="button" className="secondary small" onClick={(e) => onExplain(thing.name, `${thing.name}: ${thing.what}`, e.clientY)}>
                 Explain

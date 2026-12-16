@@ -1,5 +1,6 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
 import { splitGroup } from "./cluster.ts";
+import { bordersOf, splitBorder } from "./borders.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -1394,6 +1395,30 @@ function answerChat(store: CanvasStore, cardId: string): boolean {
   });
   return true;
 }
+
+// Borders: the canvas's cards sorted into the basic kinds of thing they are, as a chart of countries; and a kind
+// split by what the reader says. Sorting can take a while: the page says it's sorting meanwhile.
+app.get("/api/canvases/:cid/borders", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  try {
+    return c.json({ chart: await bordersOf(store.id, (await store.view()).items) });
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, 502);
+  }
+});
+
+app.post("/api/canvases/:cid/borders/split", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const { path, by } = (await c.req.json().catch(() => ({}))) as { path?: string; by?: string };
+  if (typeof path !== "string" || !/^\d+(\.\d+)*$/.test(path)) return c.json({ error: "no such kind" }, 400);
+  try {
+    return c.json({ chart: await splitBorder(store.id, path, typeof by === "string" ? by : "") });
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, 502);
+  }
+});
 
 // A cluster chart's group split into the kinds among its things, at the reader's ask; kept on the chart.
 app.post("/api/canvases/:cid/cards/:id/cluster/split", async (c) => {

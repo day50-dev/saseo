@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { FindBar } from "./FindBar.tsx";
+import { Borders } from "./Borders.tsx";
 import { OnTop } from "./OnTop.tsx";
 import { TimelineTree } from "./TimelineTree.tsx";
 import { nextWay, PanelNav, type Way } from "./PanelPad.tsx";
@@ -337,6 +338,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   // Find on the canvas, opened with /.
   const [finding, setFinding] = useState(false);
+  // The canvas by kind: its cards as countries (Borders).
+  const [bordering, setBordering] = useState(false);
   // Find and the timeline's list both sit down the right: one at a time.
   useEffect(() => {
     if (!finding) return;
@@ -3148,6 +3151,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       <i className="bi bi-search" aria-hidden />
     </button>
   );
+  const bordersButton = (
+    <button type="button" className={bordering ? "on borders-open" : "secondary borders-open"} title="What's on this canvas, by kind" aria-label="By kind" aria-pressed={bordering} onClick={() => setBordering((b) => !b)}>
+      <i className="bi bi-globe2" aria-hidden />
+    </button>
+  );
   const timelineButton = (
     <ToolMenu
       className={`timeline-btn${timelineOpen || treeOpen ? " lit" : ""}`}
@@ -3285,6 +3293,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             </button>
             {timelineButton}
             {findButton}
+            {bordersButton}
           </div>
         </div>
         )}
@@ -3365,6 +3374,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         {/* The panel on the side. */}
         <div className="tb-group" role="group" aria-label="Goals">
           {viewOnly && timelineButton}
+          {viewOnly && bordersButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
           <button
             type="button"
@@ -3583,6 +3593,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               if (hit.page) turnTo(hit.id, hit.page);
               setPast(null);
               follow(hit.id);
+            }}
+          />
+        )}
+        {bordering && (
+          <Borders
+            load={() => api.borders()}
+            split={(path, by) => api.splitBorder(path, by)}
+            belowTree={treeOpen}
+            onClose={() => setBordering(false)}
+            onGo={(ref) => {
+              setBordering(false);
+              setPast(null);
+              follow(ref);
             }}
           />
         )}

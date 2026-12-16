@@ -152,8 +152,42 @@ export async function makeCluster(request: string, material: string, onStage?: (
   };
 }
 
+// A canvas's own cards in countries (docs/BRAINSTORM.md, "Borders"; AXIOMS 13c): what each is in itself, coarse.
+const BORDERS = `A reader zoomed out from their study canvas wants to see what kinds of things are on it. You get its
+cards: each one's title and what it says. Name the basic kinds they fall into by what each one is about, in itself: plain
+descriptive categories (in math, say, equations, functions, theorems, topics; in a cookbook, ingredients, tools,
+techniques). Never the kind of card that holds it (a playground, notebook, PDF, paper list or note goes where its subject
+goes), and never how it relates to what they're studying. Coarse on purpose: between 3 and 10 kinds that between them take
+in every card, each named in a word or two, with one sentence on what its members are. The reader can split a kind further.
+Return JSON only: {"groups": [{"name": "...", "note": "..."}]}`;
+
+/** A canvas's cards sorted into the basic kinds of thing they are: a cluster chart laid out by kind. */
+export async function makeBorders(things: { ref: string; name: string; what: string }[]): Promise<ClusterChart> {
+  const config = await loadConfig();
+  if (!things.length) throw new Error("Nothing on the canvas to sort.");
+  const g = await chatJson<{ groups?: unknown }>(config.llm, [
+    { role: "system", content: BORDERS },
+    { role: "user", content: `The cards:\n${things.map((t) => `- ${t.name}: ${t.what}`).join("\n")}` },
+  ]);
+  const groups: ClusterChart["groups"] = [];
+  for (const raw of Array.isArray(g.groups) ? g.groups : []) {
+    const o = (raw ?? {}) as Record<string, unknown>;
+    const name = str(o.name);
+    if (name && !groups.some((x) => x.name === name)) groups.push({ name, note: str(o.note) });
+  }
+  if (!groups.length) throw new Error("The model named no kinds for them.");
+  const groupOf = await assign(things, groups, "what kind of thing each card is about");
+  if (groupOf.some((x) => x < 0)) {
+    groups.push({ name: "Not sorted", note: "Left out of every kind." });
+    for (let i = 0; i < groupOf.length; i++) if (groupOf[i] < 0) groupOf[i] = groups.length - 1;
+  }
+  const at = byGroup(groupOf, groups.length);
+  return { title: "By kind", placed: "group", groups, items: things.map((t, i) => ({ name: t.name, what: t.what, ref: t.ref, group: groupOf[i], x: at[i][0], y: at[i][1] })) };
+}
+
 const SPLIT = `A reader is looking at a cluster chart, at one of its groups, and wants it split up: it has too many things
-to take in at once. You get what the chart is of, the group, and its things. Divide them into the few kinds that matter
+to take in at once. You get what the chart is of, the group, and its things, and sometimes what they want it split by
+(how the ingredients are stored, their season, their cost): then divide by that. Divide them into the few kinds that matter
 most among these: between 2 and 6, each named in a few plain words by what puts its members together, with one sentence on
 what they share. When a few kinds take most of them and the rest don't share one, the rest go together in a last group
 named "Everything else" (language apps mostly for Japanese, English or French: those three, and everything else).
@@ -161,15 +195,15 @@ Only the groups: the things are put in them afterwards.
 Return JSON only: {"groups": [{"name": "...", "note": "..."}]}`;
 
 /** One group of a chart split into the kinds that matter among its things, each thing put in one. */
-export async function splitGroup(chart: ClusterChart, path: string): Promise<{ groups: ClusterChart["groups"]; of: number[] }> {
+export async function splitGroup(chart: ClusterChart, path: string, by = "", least = 4): Promise<{ groups: ClusterChart["groups"]; of: number[] }> {
   const config = await loadConfig();
   const g = clusterGroupAt(chart, path);
   if (!g) throw new Error("No such group.");
   const items = clusterIds(chart, path).map((i) => chart.items[i]);
-  if (items.length < 4) throw new Error("Too few in this group to split.");
+  if (items.length < least) throw new Error("Too few in this group to split.");
   const r = await chatJson<{ groups?: unknown }>(config.llm, [
     { role: "system", content: SPLIT },
-    { role: "user", content: `The chart: ${chart.title}${chart.caption ? ` (${chart.caption})` : ""}\n\nThe group: ${[...g.within, g.name].join(" › ")}: ${g.note}\n\nIts things:\n${items.map((it) => `- ${it.name}: ${it.what}`).join("\n")}` },
+    { role: "user", content: `The chart: ${chart.title}${chart.caption ? ` (${chart.caption})` : ""}\n\nThe group: ${[...g.within, g.name].join(" › ")}: ${g.note}${by ? `\n\nSplit it by: ${by}` : ""}\n\nIts things:\n${items.map((it) => `- ${it.name}: ${it.what}`).join("\n")}` },
   ]);
   const groups: ClusterChart["groups"] = [];
   for (const raw of Array.isArray(r.groups) ? r.groups : []) {
