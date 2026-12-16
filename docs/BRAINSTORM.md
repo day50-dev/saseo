@@ -736,7 +736,7 @@ where new ones go; the reader still moves things within it, and drags a whole co
 
 ## The inquiry is lost: Saseo keeps answers, not questions
 
-*Status: open (2026-12-16). Not settled, nothing proposed for building. Probably a different interface (AXIOMS 24).*
+*Status: open (2026-12-16). Nothing proposed for building. "This isn't patchwork, this is a fundamental layer" (the user).*
 
 ### The oversight
 
@@ -747,6 +747,19 @@ out spits a card as the only record; the inquiry is lost." (the user, 2026-12-16
 The canvas is a record, but only of answers. A question asked on a card's conversation or on a call ends up in chat
 history; a selection or a + becomes a card. What was asked, why, what's still open, and what was never answered
 leave no mark.
+
+### A layer, not a feature
+
+"I mean this isn't patchwork, this is a fundamental layer." (the user, 2026-12-16)
+
+So no questions panel, no question card, no "keep the ask" field. Every way in is an inquiry: a selection, a +, a
+typed ask, a question on a call or in a card's conversation, the home page's first question. Today each is input,
+used once and dropped, and the answer is the only thing that persists. As a layer, the inquiry persists too, and
+answers hang from the inquiries that asked for them: the record is two layers, what was asked and what came back.
+
+It belongs to the core, not to an interface (AXIOMS 23): the canvas, cards, maps, growing and the record would gain
+it, and every interface (AXIOMS 22, 24) would show it its own way. The places listed under Open are ways of showing
+one layer, not alternatives to choose between.
 
 ### What's kept today
 
@@ -773,9 +786,9 @@ going?", "MEASURE: joined = x, engaged = y"), set apart from what was said in th
 
 ### Open
 
-- Where an inquiry lives: on the canvas in place, beside what it's about (as on paper); in the timeline (a tree and
-  a journal, AXIOMS 26), each ask a row; in a margin or notebook column of its own (the two-portrait setup,
-  docs/SETUPS.md); or an interface of its own over the same primitives (AXIOMS 23, 24).
+- How the layer is shown: on the canvas in place, beside what it's about (as on paper); in the timeline (a tree and
+  a journal, AXIOMS 26), each ask a row; in a margin or notebook column (the two-portrait setup, docs/SETUPS.md); or
+  an interface of its own (AXIOMS 24). Possibly all of these, over the one layer.
 - What an inquiry holds: the words, what was selected, where, when, what it led to, whether it's still open.
 - One question, several answers; one answer, several questions.
 - Whether open and answered are the reader's to say or the model's (never a verdict: research assistant, not grader).
