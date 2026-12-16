@@ -51,6 +51,8 @@ interface View {
 /** How far the canvas zooms: in to 1000%, far enough to read a collapsed card's miniature (an eighth); out to 10%. */
 const MAX_ZOOM = 10;
 const MIN_ZOOM = 0.1;
+/** How much room a picture or PDF needs above its box, for the bar drawn there. */
+const ABOVE_IMAGE = 64;
 /** A collapsed image's rectangle: its sides' padding, and where its miniature starts under its bar. */
 const FOLD_PAD = 14;
 const FOLD_HEAD = 44;
@@ -2334,7 +2336,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     for (const i of shown) {
       if (i.hidden || folded.has(i.id) || (i.kind !== "card" && i.kind !== "image" && i.kind !== "outline" && i.kind !== "note")) continue;
       const h = i.kind === "card" ? cardHeight(i) : i.kind === "image" ? i.h : (heights[i.id] ?? i.h ?? 70);
-      m.set(i.id, { x: i.x, y: i.y, w: i.w, h });
+      // A PDF's or picture's bar sits above its box: room kept for it too.
+      const top = i.kind === "image" ? ABOVE_IMAGE : 0;
+      m.set(i.id, { x: i.x, y: i.y - top, w: i.w, h: h + top });
     }
     return m;
     // `cardHeight` reads `heights`.
@@ -2363,7 +2367,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       try {
         const k = await api.borders();
         const fresh = [...thingBoxes.keys()].filter((id) => !(id in k.before) && !known.has(id));
-        const before = { ...k.before, ...Object.fromEntries(fresh.map((id) => [id, { x: thingBoxes.get(id)!.x, y: thingBoxes.get(id)!.y }])) };
+        const now = keptAt();
+        const before = { ...k.before, ...Object.fromEntries(fresh.filter((id) => now[id]).map((id) => [id, now[id]])) };
         const moves = fresh.flatMap((id) => {
           const it = k.chart.items.find((x) => x.ref === id);
           if (!it) return [];
@@ -2371,6 +2376,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           if (!mates.length) return [];
           return [{ id, x: Math.min(...mates.map((b) => b.x)), y: Math.max(...mates.map((b) => b.y + b.h)) + 60 }];
         });
+        moves.splice(0, moves.length, ...itemMoves(moves));
         if (moves.length) await api.move(moves);
         await api.categorized(true, before);
         setCat({ ...k, before });
@@ -2383,6 +2389,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat, thingBoxes, viewOnly]);
+
+  /** Where a thing goes, from where its box (with the room above a picture) goes. */
+  const itemMoves = (moves: { id: string; x: number; y: number }[]) => moves.map((m) => (byId.get(m.id)?.kind === "image" ? { ...m, y: m.y + ABOVE_IMAGE } : m));
+  /** Where each thing is kept now. */
+  const keptAt = () => Object.fromEntries([...thingBoxes.keys()].flatMap((id) => { const i = items.find((x) => x.id === id); return i && i.kind !== "region" ? [[id, { x: i.x, y: i.y }]] : []; }));
 
   /** Categorize on: the cards sorted (once) and moved into their kinds, where they were kept. Off: put back. */
   const categorize = async () => {
@@ -2398,9 +2409,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       } else {
         setCatSay("Sorting the cards by what they are…");
         const k = await api.borders();
-        const before = Object.fromEntries([...thingBoxes].map(([id, b]) => [id, { x: b.x, y: b.y }]));
+        const before = keptAt();
         setCatSay("Moving them into their kinds…");
-        const moves = categorizeLayout(k.chart, thingBoxes);
+        const moves = itemMoves(categorizeLayout(k.chart, thingBoxes));
         if (moves.length) await api.move(moves);
         await api.categorized(true, before);
         setCat({ ...k, on: true, before });
@@ -2423,7 +2434,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     setCatSay("Splitting…");
     try {
       const r = await api.splitBorder(String(g), splitBy);
-      const moves = categorizeLayout(r.chart, thingBoxes);
+      const moves = itemMoves(categorizeLayout(r.chart, thingBoxes));
       if (moves.length) await api.move(moves);
       setCat({ ...cat, chart: r.chart });
       await refresh();
