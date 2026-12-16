@@ -4744,6 +4744,7 @@ describe("F-PDF-DROP: a PDF dropped on the canvas", () => {
   test("opens where it was dropped, its reading beside it; a file that's neither a picture nor a PDF is said", async () => {
     const p = await open("/c/drop0001");
     try {
+      await p.locator(".stage").waitFor({ timeout: 15000 });
       const bytes = [...makePdf(["Dropped page one", "Dropped page two"])];
       const drop = (name: string, type: string, data: number[]) =>
         p.evaluate(([name, type, data]) => {
