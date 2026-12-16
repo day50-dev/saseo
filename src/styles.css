@@ -989,7 +989,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 }
 .grown:hover > .grown-remove { opacity: 1; }
 .grown-made { display: flex; align-items: baseline; gap: 10px; font-size: 13px; color: var(--muted); margin-left: 10px; }
-.grown-ask { font-size: 12px; color: var(--muted); font-style: italic; margin-bottom: 2px; }
+.grown-ask { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
 .grown-working, .grown-failed { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .grown-failed { color: var(--fail); }
 .grown-label { font-size: 12px; font-weight: 600; color: var(--sem-line); letter-spacing: 0.02em; }
@@ -2545,3 +2545,12 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   padding: 0.05em 0.5em 0.25em 0.25em; border: solid var(--sem-line); border-width: 0 2px 2px 0; border-radius: 0 0 999px 0;
 }
 .card-form-switch { margin: 6px 0 0; text-align: right; }
+
+/* The reader's own words, in a hand of their own: what they typed on a +, said in a card's conversation, and said on a
+   call. A separate font signifies without emphasizing (BRAINSTORM, "The inquiry is lost"): the same color and weight,
+   the x-height matched to the rest, so it's no bigger or bolder; only whose words they are shows. */
+.grown-ask, .chat-user .chat-text, .call-turn.you {
+  font-family: "Indie Flower", cursive; font-size-adjust: 0.54; line-height: 1.5rem;
+}
+.call-turn.you .call-who { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size-adjust: none; }
+

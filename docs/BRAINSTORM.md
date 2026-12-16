@@ -783,7 +783,9 @@ differently. I mean we kind of do with the italics but not enough that I immedia
   x-height matched to Saseo's text: Indie Flower, Patrick Hand, Kalam, Architects Daughter. Handwriting registers at
   once against both the paper and Saseo, without being bigger or bolder. Kalam slants, and so reads close to italic,
   which Saseo uses; the loose faces (Indie Flower, Architects Daughter) need more line height, or their descenders
-  touch the line below. Georgia is already Saseo's for a source's own words (`.cm-words`), so it's out.
+  touch the line below.
+  Chosen (the user, 2026-12-16): Indie Flower, with a line height of 1.5rem. Built the same day for the reader's words
+  that already show (a typed +, their messages in a card's conversation, their side of a call), self-hosted. Georgia is already Saseo's for a source's own words (`.cm-words`), so it's out.
 
 ### What's kept today
 
