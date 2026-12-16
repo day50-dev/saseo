@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
-import { testEnv } from "../helpers/env.ts";
+import { testEnv, until } from "../helpers/env.ts";
 import { explained, objectCard, seed } from "../helpers/seed.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
 import type { ClusterChart, NoteItem } from "../../shared/canvas.ts";
@@ -50,10 +50,13 @@ describe("F-BORDERS: the canvas by kind", () => {
   });
 
   test("while it sorts, how far along it is, counted in model calls", async () => {
-    llm.on(/wants to see what kinds of things are on it/, () => new Promise((r) => setTimeout(() => r({ groups: [{ name: "Ingredients", note: "" }, { name: "Tools", note: "" }] }), 800)));
+    llm.on(/wants to see what kinds of things are on it/, () => new Promise((r) => setTimeout(() => r({ groups: [{ name: "Ingredients", note: "" }, { name: "Tools", note: "" }] }), 2000)));
     const sorting = s.api("GET", "/api/canvases/bord0002/borders");
-    await new Promise((r) => setTimeout(r, 300));
-    assert.deepEqual((await s.api("GET", "/api/canvases/bord0002/borders/progress")).body, { done: 0, of: 3 }, "naming the kinds, then one batch to sort, one for what else");
+    const seen = await until(async () => {
+      const p = (await s.api("GET", "/api/canvases/bord0002/borders/progress")).body as { of?: number };
+      return p.of ? p : null;
+    }, 1500, "the count");
+    assert.deepEqual(seen, { done: 0, of: 3 }, "naming the kinds, then one batch to sort, one for what else");
     await sorting;
     assert.deepEqual((await s.api("GET", "/api/canvases/bord0002/borders/progress")).body, {}, "nothing once it's done");
   });

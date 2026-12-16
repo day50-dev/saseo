@@ -63,7 +63,7 @@ export function markdownHtml(md: string): string {
 }
 
 /** A thing's own words as Markdown, whatever it is. */
-function thingMarkdown(i: Item): string {
+export function thingMarkdown(i: Item): string {
   if (i.kind === "card") {
     const out = [cardMarkdown(i)];
     const o = i.object;

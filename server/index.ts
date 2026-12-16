@@ -26,6 +26,7 @@ import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { findOnCanvas } from "./find.ts";
 import { plainCanvas, withPlain } from "./plain.ts";
+import { mcpPost } from "./mcp.ts";
 import type { FindScope } from "../shared/canvas.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
@@ -2459,6 +2460,18 @@ function aiReader(ua: string, cardPage: boolean): string | null {
   if (NOT_READERS.test(ua)) return null;
   return cardPage || !/Mozilla/.test(ua) ? "An AI" : null;
 }
+
+// The bridge for assistants (MCP): a share link's canvas, read and added to through tools (server/mcp.ts). Answers
+// with JSON only; there's no event stream to open.
+app.post("/mcp/:token", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  if (body === null) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Not JSON." } }, 400);
+  const r = await mcpPost(c.req.param("token"), body, { session: c.req.header("mcp-session-id") ?? null, ua: c.req.header("user-agent") ?? "" });
+  if (r.session) c.header("Mcp-Session-Id", r.session);
+  return r.json === undefined ? c.body(null, r.status as 202) : c.json(r.json, r.status as 200);
+});
+app.get("/mcp/:token", (c) => c.text("This is an MCP endpoint: add it to an assistant as a connector.", 405));
+app.delete("/mcp/:token", (c) => c.body(null, 200));
 
 // In production, serve the built panel too; app paths like /c/<id> get the page and route there.
 app.use("/*", serveStatic({ root: "./dist" }));

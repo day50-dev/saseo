@@ -8,7 +8,7 @@ import { useMe } from "./session.ts";
 import { canvasesApi } from "./canvasApi.ts";
 import { linkTo } from "./router.ts";
 
-const VIA = { canvas: "on the canvas", call: "on a call", chat: "in a card's conversation", email: "by email" } as const;
+const VIA = { canvas: "on the canvas", call: "on a call", chat: "in a card's conversation", email: "by email", ai: "through a share link" } as const;
 
 /** "3:12 pm", or "Nov 21, 3:12 pm" on another day. */
 export function when(iso: string): string {

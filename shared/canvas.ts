@@ -153,7 +153,7 @@ export interface NoteItem extends ItemState {
   link?: { canvas: string; back?: true };
 }
 
-export type NoteVia = "canvas" | "call" | "chat" | "email";
+export type NoteVia = "canvas" | "call" | "chat" | "email" | "ai";
 
 /** A note's story, for looking into it. */
 export interface NoteHistory {

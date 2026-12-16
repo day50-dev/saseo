@@ -1,0 +1,81 @@
+// F-MCP: a share link as a connector for an assistant (MCP over HTTP): it reads the canvas, and with a link to edit,
+// leaves notes and adds documents, recorded as its doing; with a link to look, only reads.
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { fakeLlm } from "../helpers/fakeLlm.ts";
+import { testEnv } from "../helpers/env.ts";
+import { explained, seed } from "../helpers/seed.ts";
+import { startServer, type TestServer } from "../helpers/server.ts";
+import type { CanvasState, CardItem, NoteItem } from "../../shared/canvas.ts";
+
+const llm = await fakeLlm();
+const env = testEnv(llm.url);
+let s: TestServer;
+before(async () => {
+  seed(env.LIBRARIAN_DATA, [{ id: "mcp00001", name: "Gyres", items: [explained("g1", "Ocean gyre", 0, 0), explained("g2", "Ekman pumping", 900, 0)] }]);
+  s = await startServer(env);
+});
+after(async () => {
+  await s?.stop();
+  await llm.close();
+});
+
+const rpc = async (token: string, method: string, params: object = {}, session?: string) => {
+  const r = await fetch(`${s.url}/mcp/${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(session ? { "mcp-session-id": session } : {}) },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  return { status: r.status, session: r.headers.get("mcp-session-id") ?? undefined, body: r.status === 202 ? null : ((await r.json()) as { result?: any; error?: any }) };
+};
+const call = async (token: string, session: string, name: string, args: object = {}) => (await rpc(token, "tools/call", { name, arguments: args }, session)).body!.result as { content: { text: string }[]; isError?: boolean };
+const state = async () => (await s.api("GET", "/api/canvases/mcp00001")).body as CanvasState;
+
+describe("F-MCP: an assistant on a share link", () => {
+  let edit = "";
+  let look = "";
+  before(async () => {
+    edit = (await s.api("POST", "/api/canvases/mcp00001/links", { role: "editor" })).body.token;
+    look = (await s.api("POST", "/api/canvases/mcp00001/links", { role: "viewer" })).body.token;
+  });
+
+  test("introduced, it reads the canvas by kind and any card on it", async () => {
+    const init = await rpc(edit, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-ai", version: "1" } });
+    assert.equal(init.status, 200);
+    assert.ok(init.session, "a session");
+    assert.equal(init.body!.result.serverInfo.name, "saseo");
+    assert.equal((await rpc(edit, "notifications/initialized", {}, init.session)).status, 202);
+    const tools = (await rpc(edit, "tools/list", {}, init.session)).body!.result.tools.map((t: { name: string }) => t.name);
+    assert.deepEqual(tools, ["read_canvas", "read_card", "add_note", "add_document"]);
+    const canvas = (await call(edit, init.session!, "read_canvas")).content[0].text;
+    assert.match(canvas, /# Gyres/);
+    assert.match(canvas, /Ekman pumping \(id: g2\)/);
+    assert.match((await call(edit, init.session!, "read_card", { id: "g1" })).content[0].text, /# Ocean gyre/);
+    assert.equal((await call(edit, init.session!, "read_card", { id: "nope" })).isError, true);
+  });
+
+  test("with a link to edit, a note on a card and a document, each recorded as the assistant's", async () => {
+    const { session } = await rpc(edit, "initialize", { clientInfo: { name: "claude-ai" } });
+    assert.match((await call(edit, session!, "add_note", { text: "Ekman pumping is what drives the gyre", card_id: "g2" })).content[0].text, /Left the note on "Ekman pumping"/);
+    const note = (await state()).items.find((i): i is NoteItem => i.kind === "note")!;
+    assert.equal(note.on?.id, "g2");
+    assert.equal(note.author?.name, "Claude");
+    assert.equal(note.context.via, "ai");
+    const added = (await call(edit, session!, "add_document", { title: "Gyres for beginners", markdown: "# Gyres\\n\\nA gyre is a huge loop of ocean current." })).content[0].text;
+    assert.match(added, /Added "Gyres for beginners"/);
+    const doc = (await state()).items.find((i): i is CardItem => i.kind === "card" && i.subject === "Gyres for beginners")!;
+    assert.equal(doc.origin?.kind, "page");
+    assert.match(doc.pageText ?? "", /huge loop of ocean current/);
+    assert.equal(doc.origin && "site" in doc.origin ? doc.origin.site : "", "Written by Claude");
+    const readers = (await s.api("GET", "/api/canvases/mcp00001")).body.aiReaders as { name: string }[];
+    assert.ok(readers.some((r) => r.name === "Claude"), "listed under People and AI");
+  });
+
+  test("with a link to look, only reading; a link that's gone, nothing", async () => {
+    const { session } = await rpc(look, "initialize", { clientInfo: { name: "ChatGPT" } });
+    const tools = (await rpc(look, "tools/list", {}, session)).body!.result.tools.map((t: { name: string }) => t.name);
+    assert.deepEqual(tools, ["read_canvas", "read_card"]);
+    assert.equal((await call(look, session!, "add_note", { text: "hi" })).isError, true);
+    assert.equal((await rpc("no-such-token", "initialize")).status, 404);
+  });
+});
