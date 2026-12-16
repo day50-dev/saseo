@@ -2431,7 +2431,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         setCat((c) => c && { ...c, on: false });
       } else {
         setCatSay("Sorting the cards by what they are…");
-        const k = await api.borders();
+        // Counted off as the model's calls come back: "4 of 10".
+        const count = setInterval(() => {
+          void api
+            .bordersProgress()
+            .then((p) => p.of && setCatSay((now) => (now.startsWith("Sorting") ? `Sorting the cards by what they are… ${p.done} of ${p.of}` : now)))
+            .catch(() => {});
+        }, 500);
+        const k = await api.borders().finally(() => clearInterval(count));
         const before = keptAt();
         setCatSay("Moving them into their kinds…");
         const moves = itemMoves(categorizeLayout(k.chart, thingBoxes));

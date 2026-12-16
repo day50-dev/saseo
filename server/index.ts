@@ -1,6 +1,6 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
 import { splitGroup } from "./cluster.ts";
-import { bordersOf, kept, setCategorized, splitBorder } from "./borders.ts";
+import { bordersOf, kept, setCategorized, sortingProgress, splitBorder } from "./borders.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -1412,6 +1412,13 @@ app.get("/api/canvases/:cid/borders", async (c) => {
   } catch (err) {
     return c.json({ error: (err as Error).message }, 502);
   }
+});
+
+// How far along sorting this canvas is (model calls made, of how many), for the page to say while it waits.
+app.get("/api/canvases/:cid/borders/progress", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  return c.json(sortingProgress(store.id) ?? {});
 });
 
 // Categorized on (with where things were, to put them back) or off (handing back where they were). The page moves

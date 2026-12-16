@@ -25,6 +25,7 @@ before(async () => {
         { kind: "note", id: "n1", x: 0, y: 1400, w: 200, h: 80, text: "Buy more butter" } as NoteItem,
       ],
     },
+    { id: "bord0002", name: "Counted", items: [explained("a1", "Flour", 0, 0), explained("a2", "Sieve", 900, 0)] },
   ]);
   s = await startServer(env);
 });
@@ -46,6 +47,15 @@ describe("F-BORDERS: the canvas by kind", () => {
     const asked = llm.askedFor(/wants to see what kinds of things are on it/)[0];
     assert.match(asked.system, /Never the kind of card that holds it/);
     assert.match(asked.user, /Whisk speed and foam: Turn the speed, watch the foam/, "each card with what it says");
+  });
+
+  test("while it sorts, how far along it is, counted in model calls", async () => {
+    llm.on(/wants to see what kinds of things are on it/, () => new Promise((r) => setTimeout(() => r({ groups: [{ name: "Ingredients", note: "" }, { name: "Tools", note: "" }] }), 800)));
+    const sorting = s.api("GET", "/api/canvases/bord0002/borders");
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual((await s.api("GET", "/api/canvases/bord0002/borders/progress")).body, { done: 0, of: 3 }, "naming the kinds, then one batch to sort, one for what else");
+    await sorting;
+    assert.deepEqual((await s.api("GET", "/api/canvases/bord0002/borders/progress")).body, {}, "nothing once it's done");
   });
 
   test("kept while its cards are the same: asked again, the model isn't", async () => {

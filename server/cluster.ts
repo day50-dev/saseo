@@ -35,6 +35,12 @@ const ASSIGN = `Things are being sorted into groups for a reader. You get the gr
 Put each thing in the group it fits best.
 Return JSON only: {"groups": [the group number for thing 1, for thing 2, ...]}`;
 
+/** Counting model calls as they're made, to say how far along something is ("4 of 10"). */
+export interface Steps {
+  add: (n: number) => void;
+  done: () => void;
+}
+
 interface Found {
   name: string;
   what: string;
@@ -162,9 +168,13 @@ in every card, each named in a word or two, with one sentence on what its member
 Return JSON only: {"groups": [{"name": "...", "note": "..."}]}`;
 
 /** A canvas's cards sorted into the basic kinds of thing they are: a cluster chart laid out by kind. */
-export async function makeBorders(things: { ref: string; name: string; what: string }[]): Promise<ClusterChart> {
+export async function makeBorders(things: { ref: string; name: string; what: string }[], steps?: Steps): Promise<ClusterChart> {
   const config = await loadConfig();
   if (!things.length) throw new Error("Nothing on the canvas to sort.");
+  // Counted as they go: naming the kinds, then putting the cards in them, then what else each belongs to (in batches
+  // of 40, so a canvas's count is known once its cards are).
+  const batches = Math.ceil(things.length / 40);
+  steps?.add(1 + (systemOneConfigured(config.systemOne) ? things.length : batches) + batches);
   const g = await chatJson<{ groups?: unknown }>(config.llm, [
     { role: "system", content: BORDERS },
     { role: "user", content: `The cards:\n${things.map((t) => `- ${t.name}: ${t.what}`).join("\n")}` },
@@ -175,13 +185,14 @@ export async function makeBorders(things: { ref: string; name: string; what: str
     const name = str(o.name);
     if (name && !groups.some((x) => x.name === name)) groups.push({ name, note: str(o.note) });
   }
+  steps?.done();
   if (!groups.length) throw new Error("The model named no kinds for them.");
-  const groupOf = await assign(things, groups, "what kind of thing each card is about");
+  const groupOf = await assign(things, groups, "what kind of thing each card is about", steps && { add: () => {}, done: steps.done });
   if (groupOf.some((x) => x < 0)) {
     groups.push({ name: "Not sorted", note: "Left out of every kind." });
     for (let i = 0; i < groupOf.length; i++) if (groupOf[i] < 0) groupOf[i] = groups.length - 1;
   }
-  const also = await alsoIn(things, groupOf, groups).catch(() => things.map(() => []));
+  const also = await alsoIn(things, groupOf, groups, steps && { add: () => {}, done: steps.done }).catch(() => things.map(() => []));
   const at = byGroup(groupOf, groups.length);
   return { title: "By kind", placed: "group", groups, items: things.map((t, i) => ({ name: t.name, what: t.what, ref: t.ref, ...(also[i].length ? { also: also[i] } : {}), group: groupOf[i], x: at[i][0], y: at[i][1] })) };
 }
@@ -192,13 +203,14 @@ the group it's in. For each thing, the other groups it clearly belongs to as wel
 Return JSON only: {"also": [[group numbers for thing 1], [for thing 2], ...]}`;
 
 /** For each thing, the other groups it clearly belongs to as well (most: none). */
-export async function alsoIn(items: Found[], groupOf: number[], groups: ClusterChart["groups"]): Promise<number[][]> {
+export async function alsoIn(items: Found[], groupOf: number[], groups: ClusterChart["groups"], steps?: Steps): Promise<number[][]> {
   const config = await loadConfig();
   const out: number[][] = items.map(() => []);
   if (groups.length < 2) return out;
   const numbered = groups.map((g, gi) => `${gi + 1}. ${g.name}: ${g.note}`).join("\n");
   const idx = items.map((_, i) => i);
   const batches = Array.from({ length: Math.ceil(idx.length / 40) }, (_, b) => idx.slice(b * 40, b * 40 + 40));
+  steps?.add(batches.length);
   await inTurns(batches, 4, async (batch) => {
     const r = await chatJson<{ also?: unknown }>({ ...config.llm, effort: "low" }, [
       { role: "system", content: ALSO },
@@ -209,6 +221,7 @@ export async function alsoIn(items: Found[], groupOf: number[], groups: ClusterC
       const l = Array.isArray(lists[k]) ? (lists[k] as unknown[]) : [];
       out[i] = [...new Set(l.map((n) => Number(n) - 1).filter((g) => Number.isInteger(g) && g >= 0 && g < groups.length && g !== groupOf[i]))];
     });
+    steps?.done();
   });
   return out;
 }
@@ -254,23 +267,27 @@ export async function splitGroup(chart: ClusterChart, path: string, by = "", lea
  * Each thing put in a group: by the decision model, one small choice each, many at once, where there is one;
  * otherwise by the model, a few dozen things a question.
  */
-export async function assign(items: Found[], groups: ClusterChart["groups"], request: string): Promise<number[]> {
+export async function assign(items: Found[], groups: ClusterChart["groups"], request: string, steps?: Steps): Promise<number[]> {
   const config = await loadConfig();
   const out = new Array<number>(items.length).fill(-1);
   if (systemOneConfigured(config.systemOne)) {
     const criteria = Object.fromEntries(groups.map((g) => [g.name, g.note || g.name]));
+    steps?.add(items.length);
     await inTurns(items, 8, async (it, i) => {
       try {
         const r = await decideChoice(config.systemOne, { thing: `${it.name}: ${it.what}`, asked: request }, "Which group does this thing belong in?", criteria);
         out[i] = groups.findIndex((g) => g.name === r.choice);
       } catch {
         // Left for the model below.
+      } finally {
+        steps?.done();
       }
     });
   }
   const left = out.flatMap((g, i) => (g < 0 ? [i] : []));
   const numbered = groups.map((g, gi) => `${gi + 1}. ${g.name}: ${g.note}`).join("\n");
   const batches = Array.from({ length: Math.ceil(left.length / 40) }, (_, b) => left.slice(b * 40, b * 40 + 40));
+  steps?.add(batches.length);
   await inTurns(batches, 4, async (batch) => {
     const r = await chatJson<{ groups?: unknown }>({ ...config.llm, effort: "low" }, [
       { role: "system", content: ASSIGN },
@@ -281,6 +298,7 @@ export async function assign(items: Found[], groups: ClusterChart["groups"], req
       const gi = Number(picks[k]) - 1;
       if (Number.isInteger(gi) && gi >= 0 && gi < groups.length) out[i] = gi;
     });
+    steps?.done();
   });
   return out;
 }

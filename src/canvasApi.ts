@@ -170,6 +170,8 @@ export function canvasApi(cid: string) {
     /** Takes a cross-check's fix (added beside its piece) or sets it aside. */
     /** The canvas's cards as countries of the kinds of thing they are; and a kind split by what the reader says. */
     borders: () => fetch(`${base}/borders`).then((r) => json<Categorized>(r)),
+    /** How far along sorting the canvas is: model calls made, of how many (none while nothing's being sorted). */
+    bordersProgress: () => fetch(`${base}/borders/progress`).then((r) => json<{ done?: number; of?: number }>(r)),
     /** What's kept, without sorting: whether the canvas is categorized now. */
     bordersPeek: () => fetch(`${base}/borders?peek=1`).then((r) => json<Categorized | { chart: null; on: false; before: Record<string, never> }>(r)),
     /** Categorized on (with where things were) or off (handing back where they were). */

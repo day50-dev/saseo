@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type ClusterChart, clusterGroupAt, clusterIds, type Item, semGist } from "../shared/canvas.ts";
 import { DATA_DIR } from "./canvas.ts";
-import { alsoIn, assign, makeBorders, splitGroup } from "./cluster.ts";
+import { alsoIn, assign, makeBorders, splitGroup, type Steps } from "./cluster.ts";
 import { kindOf, titleOf } from "./find.ts";
 
 const DIR = path.join(DATA_DIR, "borders");
@@ -46,6 +46,14 @@ export type Kept = { key: string; chart: ClusterChart; on?: boolean; before?: Re
 type Thing = { ref: string; name: string; what: string };
 const keyOf = (things: { ref: string; name: string }[]) => JSON.stringify(things.map((t) => [t.ref, t.name]).sort());
 const working = new Map<string, Promise<ClusterChart>>();
+/** How far along sorting a canvas is: model calls made, of how many. */
+const progress = new Map<string, { done: number; of: number }>();
+export const sortingProgress = (cid: string) => progress.get(cid) ?? null;
+function stepsFor(cid: string) {
+  const p = { done: 0, of: 0 };
+  progress.set(cid, p);
+  return { add: (n: number) => void (p.of += n), done: () => void (p.done = Math.min(p.of, p.done + 1)) };
+}
 
 export async function kept(cid: string): Promise<Kept | null> {
   try {
@@ -63,7 +71,7 @@ async function keep(cid: string, k: Kept) {
  * The sort brought up to date without sorting again: things gone are dropped, things renamed keep their place, and new
  * things are put in the kinds already there (and in the kinds those were split into), so nothing already sorted moves.
  */
-async function update(chart: ClusterChart, things: Thing[]): Promise<ClusterChart> {
+async function update(chart: ClusterChart, things: Thing[], steps?: Steps): Promise<ClusterChart> {
   const now = new Map(things.map((t) => [t.ref, t]));
   // Each kept thing's place in every split it's in, by the split's path.
   const placeOf = new Map<string, Record<string, number>>();
@@ -76,8 +84,8 @@ async function update(chart: ClusterChart, things: Thing[]): Promise<ClusterChar
   const have = new Set(items.map((it) => it.ref));
   const fresh = things.filter((t) => !have.has(t.ref));
   if (fresh.length) {
-    const groupOf = await assign(fresh, chart.groups, "what kind of thing each card is about");
-    const also = await alsoIn(fresh, groupOf, chart.groups).catch(() => fresh.map(() => []));
+    const groupOf = await assign(fresh, chart.groups, "what kind of thing each card is about", steps);
+    const also = await alsoIn(fresh, groupOf, chart.groups, steps).catch(() => fresh.map(() => []));
     fresh.forEach((t, i) => {
       const g = groupOf[i] >= 0 ? groupOf[i] : 0;
       items.push({ name: t.name, what: t.what, ref: t.ref, ...(also[i].length ? { also: also[i] } : {}), group: g, x: 0.5, y: 0.5 });
@@ -110,12 +118,13 @@ export async function bordersOf(cid: string, items: Item[]): Promise<Kept> {
   const run = `${cid}:${key}`;
   let p = working.get(run);
   if (!p) {
-    p = (k ? update(k.chart, things) : makeBorders(things)).then(async (chart) => {
+    const steps = stepsFor(cid);
+    p = (k ? update(k.chart, things, steps) : makeBorders(things, steps)).then(async (chart) => {
       await keep(cid, { ...((await kept(cid)) ?? {}), key, chart });
       return chart;
     });
     working.set(run, p);
-    p.finally(() => working.delete(run)).catch(() => {});
+    p.finally(() => (working.delete(run), progress.delete(cid))).catch(() => {});
   }
   await p;
   return (await kept(cid))!;
