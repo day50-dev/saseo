@@ -50,7 +50,8 @@ interface View {
 
 /** How far the canvas zooms: in to 1000%, far enough to read a collapsed card's miniature (an eighth); out to 10%. */
 const MAX_ZOOM = 10;
-const MIN_ZOOM = 0.1;
+/** How far out the canvas zooms: further on a phone, whose narrow screen shows so little of it at a time. */
+const minZoom = () => (window.innerWidth < 768 ? 0.05 : 0.1);
 /** How much room a picture or PDF needs above its box, for the bar drawn there. */
 const ABOVE_IMAGE = 64;
 /** A collapsed image's rectangle: its sides' padding, and where its miniature starts under its bar. */
@@ -1240,7 +1241,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const px = e.clientX - r.left;
       const py = e.clientY - r.top;
       setView((v) => {
-        const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.scale * Math.exp(-e.deltaY * 0.0025)));
+        const scale = Math.min(MAX_ZOOM, Math.max(minZoom(), v.scale * Math.exp(-e.deltaY * 0.0025)));
         return { scale, x: px - ((px - v.x) * scale) / v.scale, y: py - ((py - v.y) * scale) / v.scale };
       });
     } else if (e.shiftKey && !e.deltaX) {
@@ -1293,7 +1294,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const r = el.getBoundingClientRect();
       const now = two();
       const p = pinch;
-      const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (p.v.scale * now.d) / p.d));
+      const scale = Math.min(MAX_ZOOM, Math.max(minZoom(), (p.v.scale * now.d) / p.d));
       // The point under the fingers' midpoint stays under it, and moving both fingers pans.
       const wx = (p.cx - r.left - p.v.x) / p.v.scale;
       const wy = (p.cy - r.top - p.v.y) / p.v.scale;
@@ -5737,7 +5738,7 @@ function ZoomDrop({ scale, onZoom, onReset }: { scale: number; onZoom: (scale: n
     };
   }, [at]);
   // Evenly by ratio, not by percent: from 10% to 100% takes as much of the slider as from 100% to 1000%.
-  const lo = Math.log(MIN_ZOOM);
+  const lo = Math.log(minZoom());
   const hi = Math.log(MAX_ZOOM);
   return (
     <div className="zoom-drop" ref={ref}>
@@ -5765,7 +5766,7 @@ function ZoomDrop({ scale, onZoom, onReset }: { scale: number; onZoom: (scale: n
               max={hi}
               step={(hi - lo) / 200}
               value={Math.log(scale)}
-              onChange={(e) => onZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.exp(Number(e.target.value)))))}
+              onChange={(e) => onZoom(Math.min(MAX_ZOOM, Math.max(minZoom(), Math.exp(Number(e.target.value)))))}
             />
             <i className="bi bi-zoom-out muted" aria-hidden />
             <button type="button" className="link small" onClick={onReset} title="Back to where the canvas starts, at 100%">
