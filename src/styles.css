@@ -2512,4 +2512,4 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .country-head, .country-sub { z-index: 100000; }
 /* A band along each line, unseen, wide enough to point at from far out: pointed at, the line and its two cards light. */
 .connector-hit { fill: none; stroke: transparent; stroke-width: calc(16px / var(--zoom, 1)); pointer-events: stroke; cursor: default; }
-.share-members .ai-dot { display: inline-block; width: 10px; margin-right: 6px; font-size: 12px; color: var(--muted); }
+.share-members .ai-dot { width: 10px; flex-shrink: 0; display: flex; justify-content: center; font-size: 12px; line-height: 1; color: var(--muted); }
