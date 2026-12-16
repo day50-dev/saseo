@@ -89,6 +89,26 @@ export const MIN_TPS = 20;
 const TPS_GRACE_MS = Number(process.env.LIBRARIAN_LLM_TPS_GRACE_MS) || 5_000;
 const ATTEMPTS = 3;
 class Slow extends Error {}
+/** A reply that went round in a loop, saying the same thing over and over: stopped, and asked again. */
+class Looping extends Error {}
+
+/**
+ * Whether the end of what a model has written is one passage over and over: the same run of characters
+ * (from a few to a thousand long) repeated back to back, at least three times and over a good stretch.
+ * Mechanics only: repetition, not what it says.
+ */
+export function looping(text: string): boolean {
+  const tail = text.slice(-6000);
+  const n = tail.length;
+  for (let p = 1; p <= 1000 && p * 3 <= n; p++) {
+    const unit = tail.slice(n - p);
+    let k = 1;
+    while ((k + 1) * p <= n && tail.slice(n - (k + 1) * p, n - k * p) === unit) k++;
+    // Short units (a run of dashes, a table's rule) need a long stretch; longer ones, a few times over.
+    if (k >= 3 && k * p >= (p < 20 ? 2000 : 1200) && unit.trim()) return true;
+  }
+  return false;
+}
 /** "130 s: 2400 tokens (2100 thinking) at 21.4/s, first after 6 s" */
 const pace_ = (t0: number, first: number, tokens: number, thought: number) => {
   const s = (Date.now() - t0) / 1000;
@@ -150,10 +170,11 @@ async function watched<T>(attempt: (signal: AbortSignal, seen: (tokens: number, 
     } catch (err) {
       // Too slow, or the stream was cut off partway ("terminated": the connection dropped mid-reply).
       const cut = err instanceof TypeError && /terminated|socket|ECONNRESET|other side closed/i.test(`${err.message} ${String((err as { cause?: unknown }).cause ?? "")}`);
-      const why = watch.signal.aborted && watch.signal.reason instanceof Slow ? watch.signal.reason.message : cut ? "the reply was cut off" : null;
+      const loop = err instanceof Looping;
+      const why = loop ? "the reply went into a loop, repeating itself" : watch.signal.aborted && watch.signal.reason instanceof Slow ? watch.signal.reason.message : cut ? "the reply was cut off" : null;
       if (!why) throw err;
       console.warn(`LLM: cut after ${pace_(t0, first, tokens, thought)}`);
-      if (n >= ATTEMPTS) throw new Error(`LLM: too slow ${ATTEMPTS} times (${why})`);
+      if (n >= ATTEMPTS) throw new Error(loop ? `LLM: the reply went into a loop ${ATTEMPTS} times` : `LLM: too slow ${ATTEMPTS} times (${why})`);
       console.warn(`LLM: ${why}; asking again (${n + 1} of ${ATTEMPTS})`);
     } finally {
       clearTimeout(cap);
@@ -330,9 +351,20 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
   let thoughtChars = 0;
   let called = "";
   let metered = 0;
+  // Checked for a loop every couple of thousand characters, the thinking too (kept only as its tail).
+  let thoughtTail = "";
+  let checked = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
+    const seen = thoughtChars + text.length + called.length;
+    if (seen - checked >= 2000) {
+      checked = seen;
+      if (looping(text) || looping(called) || looping(thoughtTail)) {
+        await reader.cancel().catch(() => {});
+        throw new Looping("looping");
+      }
+    }
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop() ?? "";
@@ -353,6 +385,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
         // Tokens are counted from the text (about four characters each): a server may send several in one piece.
         if (typeof thought === "string" && thought) {
           thoughtChars += thought.length;
+          thoughtTail = (thoughtTail + thought).slice(-6000);
           thinking = Math.max(thinking + 1, Math.round(thoughtChars / 4));
           tokens = Math.max(tokens + 1, Math.round((thoughtChars + text.length) / 4));
           onText(visible(text), tokens, thinking);
