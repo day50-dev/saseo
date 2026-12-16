@@ -705,6 +705,20 @@ So: "some kind of facility where the user can subdivide the gross categories int
 The cluster chart's Split already has the model divide a group into the kinds among its things; here the reader says
 by what ("by how they're stored"), and that is the lens (goals are the lens).
 
+### Categorize: a toggle that moves the cards (2026-12-15)
+
+A separate chart of the canvas was the wrong call. "Choosing restrictions is important in interface design. You also
+need opinions, the 'right' opinions." Untangle moves the cards; categorizing should too, but then the person can't have
+the category view and their own personal view, so categorize is a toggle:
+
+- **On:** the cards go into their categories and the borders show.
+- **Off:** "we try to put them back and accommodate for new ones if there are any." Click it on, see the borders,
+  click it off, the cards go back.
+- **Kept on, it decides where new cards go,** so the canvas stays organized. "This is why the splitting as the user
+  dictates is important."
+- **Not a taxonomy, not exclusive.** A card goes in its best category; the other categories it belongs to get links to
+  it, as "Move to a new canvas" leaves links.
+
 ### Open questions
 
 - Where the view lives: the canvas past a zoom threshold (the sticky detent from "zoom out is the way up"), or a
