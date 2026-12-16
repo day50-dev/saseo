@@ -3397,12 +3397,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       {(close) => (
         <>
           <button type="button" role="menuitem" className="tb-item classic" disabled={!nextUndo} onClick={() => (undo(), close())}>
-            <span className="classic-check" aria-hidden />
+            <span className="classic-check" aria-hidden>↶</span>
             <span>{nextUndo ? `Undo ${nextUndo.label}` : "Undo"}</span>
             <kbd>Ctrl+Z</kbd>
           </button>
           <button type="button" role="menuitem" className="tb-item classic" disabled={!nextRedo} onClick={() => (redo(), close())}>
-            <span className="classic-check" aria-hidden />
+            <span className="classic-check" aria-hidden>↷</span>
             <span>{nextRedo ? `Redo ${nextRedo.label}` : "Redo"}</span>
             <kbd>Ctrl+Shift+Z</kbd>
           </button>
@@ -3420,7 +3420,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               else setFinding(false);
             }}
           >
-            <span className="classic-check" aria-hidden>{timelineOpen ? "✓" : ""}</span>
+            <i className={`classic-check bi ${timelineOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Timeline</span>
           </button>
           <button
@@ -3431,7 +3431,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             title="The timeline as a tree, across the top of the canvas: one row for each thing made, each under what it came from"
             onClick={() => setTreeOpen(!treeOpen)}
           >
-            <span className="classic-check" aria-hidden>{treeOpen ? "✓" : ""}</span>
+            <i className={`classic-check bi ${treeOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Tree</span>
           </button>
         </>
