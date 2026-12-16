@@ -715,26 +715,40 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const nextRedo = redoStack.current.at(-1);
 
   // While dragging, draw the dragged items at their new place; the log changes only on release.
-  // Categorized and zoomed out past 25%: the countries drawn further apart, keeping the room between them they had at
-  // 25%, so their names (the same size at any zoom) stay legible. Only where they're drawn; where they're kept is as is.
-  const spread = cat?.on && view.scale < 0.25 ? 0.25 / view.scale : 1;
+  // Categorized and zoomed far out: countries in a row drawn apart sideways, only as far as their names (the same size
+  // at any zoom) need to sit side by side. Only where they're drawn; where they're kept is as is.
+  const spreadAt = cat?.on && view.scale < 0.4 ? Math.round(view.scale * 100) / 100 : 0;
   const shown = useMemo(() => {
     const moving = new Set(drag?.ids ?? []);
     let moved = past ? past.items : !drag ? items : items.map((i) => (moving.has(i.id) && i.kind !== "region" ? { ...i, x: drag.orig[i.id].x + drag.dx, y: drag.orig[i.id].y + drag.dy } : i));
-    if (spread > 1 && cat) {
+    if (spreadAt && cat) {
       const boxes = new Map<string, ThingBox>();
       for (const i of moved) if ((i.kind === "card" || i.kind === "image" || i.kind === "outline" || i.kind === "note") && !i.hidden) boxes.set(i.id, { x: i.x, y: i.y, w: i.w, h: i.kind === "image" ? i.h : (heights[i.id] ?? i.h ?? 400) });
-      const cs = countriesOf(cat.chart, boxes);
-      if (cs.length > 1) {
-        const mid = (c: { x: number; y: number; w: number; h: number }) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2 });
-        const C = cs.reduce((a, c) => ({ x: a.x + mid(c).x / cs.length, y: a.y + mid(c).y / cs.length }), { x: 0, y: 0 });
-        const by = new Map<string, { dx: number; dy: number }>();
-        for (const c of cs) for (const id of c.ids) by.set(id, { dx: (mid(c).x - C.x) * (spread - 1), dy: (mid(c).y - C.y) * (spread - 1) });
-        moved = moved.map((i) => {
-          const d = by.get(i.id);
-          return d && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + d.dx, y: i.y + d.dy } : i;
-        });
+      const cs = countriesOf(cat.chart, boxes).sort((p, q) => p.y - q.y || p.x - q.x);
+      // Rows: countries whose tops are close. In each, left to right, each pushed right of the one before until the
+      // one before's name (about 12px a letter, with its count and Split) has room.
+      const by = new Map<string, number>();
+      const rows: (typeof cs)[] = [];
+      for (const c of cs) {
+        const row = rows.find((r) => Math.abs(r[0].y - c.y) < 400);
+        if (row) row.push(c);
+        else rows.push([c]);
       }
+      for (const row of rows) {
+        row.sort((p, q) => p.x - q.x);
+        let shift = 0;
+        let end = -Infinity;
+        for (const c of row) {
+          const x = Math.max(c.x + shift, end);
+          shift = x - c.x;
+          for (const id of c.ids) by.set(id, shift);
+          end = x + Math.max(c.w, (c.name.length * 12.5 + 110) / spreadAt) + 30 / spreadAt;
+        }
+      }
+      moved = moved.map((i) => {
+        const dx = by.get(i.id);
+        return dx && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + dx } : i;
+      });
     }
     // Ink drawn on something is shown where that thing is now (being dragged, even).
     if (!moved.some((i) => i.kind === "ink" && i.on)) return moved;
@@ -742,7 +756,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return moved.map((i) => (i.kind === "ink" && i.on ? { ...i, ...inkPlace(i, at) } : i));
     // `heights` only sizes the countries for spreading them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, drag, past, spread, cat]);
+  }, [items, drag, past, spreadAt, cat]);
   const byId = useMemo(() => new Map(shown.map((i) => [i.id, i])), [shown]);
   const images = shown.filter((i): i is ImageItem => i.kind === "image");
   const regions = shown.filter((i): i is RegionItem => i.kind === "region");
@@ -3856,7 +3870,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {countries.map((c) => (
             <Fragment key={`country-${c.g}`}>
               <div className="country" style={{ left: c.x, top: c.y, width: c.w, height: c.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
-                <div className="country-head" style={{ maxWidth: Math.max(160, (c.w + 300) * Math.max(view.scale, 0.25)) }}>
+                <div className="country-head">
                   <span className="country-name" title={viewOnly ? undefined : `Drag to move the ${c.name.toLowerCase()} together`} onPointerDown={viewOnly ? undefined : (e) => startMove(c.ids[0], e, c.ids)}>
                     {c.name}
                   </span>
