@@ -787,6 +787,13 @@ export async function callTurn(
           done.push(`removed ${ids.length} card${ids.length > 1 ? "s" : ""}`);
         }
         if (ids.length < asked.length) problems.push(`I couldn't tell which card to take off${asked.length ? ` (${asked.map(String).join(", ")})` : ""}`);
+      } else if (a.kind === "grow") {
+        // Said, never skipped in silence: it grows the piece they point at, and they weren't pointing at one.
+        problems.push("I couldn't grow it there: point at the line you want it under, and ask again");
+      } else if (a.kind === "descend") {
+        problems.push("I couldn't open a card on that: point at the words, and ask again");
+      } else {
+        problems.push(`I couldn't do that here${a.kind ? ` (${String(a.kind)})` : ""}`);
       }
     } catch (err) {
       problems.push(`${a.kind ?? "something"} went wrong: ${err instanceof Error ? err.message : String(err)}`);

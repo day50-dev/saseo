@@ -353,6 +353,13 @@ describe("F-FIG: figures made from a card's conversation", () => {
 describe("F-CALL over HTTP", () => {
   const call = (body: object) => s.api("POST", "/api/canvases/talk0001/call", body);
 
+  test("what it says it's doing on the canvas but can't is said, never skipped in silence", async () => {
+    llm.on(/voice call/, { say: "Let me lay those reasons out on the card.", actions: [{ kind: "grow", shape: "why" }] });
+    const r = (await call({ text: "can you lay that out on the card" })).body as { say: string; did?: string };
+    assert.match(r.say, /Let me lay those reasons out on the card\. Though I couldn't grow it there: point at the line/, "it says it couldn't, and how to get it");
+    assert.equal(r.did, undefined, "nothing claimed as done");
+  });
+
   test("noise gets no answer and costs nothing", async () => {
     assert.deepEqual((await call({ text: "um" })).body, { say: "" });
     assert.equal(llm.asked.length, 0);
