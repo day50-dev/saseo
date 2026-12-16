@@ -3825,7 +3825,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           }}
         />
         <div
-          className="world"
+          className={cat?.on ? "world categorized" : "world"}
           // --zoom lets handles keep the same size on screen at any zoom.
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, ["--zoom" as string]: view.scale }}
         >

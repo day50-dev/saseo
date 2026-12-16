@@ -2496,3 +2496,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .tb-menu-rule { height: 1px; margin: 4px 6px; background: var(--line); }
 .tb-item-glyph { display: inline-block; width: 16px; text-align: center; }
 .country-head:has(.split-menu) { opacity: 1; }
+/* Categorized, the lines between cards step back: under the countries' names and buttons, quieter, still there. */
+.world.categorized .connectors:not(.source-spots) { opacity: 0.45; filter: saturate(0.45); }
+.country-head, .country-sub { z-index: 100000; }
