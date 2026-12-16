@@ -2857,16 +2857,27 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
 });
 
 describe("F-LINE-HOVER: pointing at a line", () => {
-  test("lights the line and the cards at both its ends, zoomed out too", async () => {
+  test("zoomed out, lights the line and the cards at both its ends; closer in than about 70%, nothing", async () => {
     const p = await open("/c/kind0001");
     await p.locator(cardSel("t2")).waitFor();
-    const mid = await p.evaluate(() => {
-      const path = document.querySelector<SVGPathElement>('.connectors path.connector[data-card="t2"]')!;
-      const pt = path.getPointAtLength(path.getTotalLength() / 2);
-      const m = path.getScreenCTM()!;
-      return { x: pt.x * m.a + pt.y * m.c + m.e, y: pt.x * m.b + pt.y * m.d + m.f };
-    });
-    await p.mouse.move(mid.x, mid.y + 4);
+    const lineAt = () =>
+      p.evaluate(() => {
+        const path = document.querySelector<SVGPathElement>('.connectors path.connector[data-card="t2"]')!;
+        const pt = path.getPointAtLength(path.getTotalLength() / 2);
+        const m = path.getScreenCTM()!;
+        return { x: pt.x * m.a + pt.y * m.c + m.e, y: pt.x * m.b + pt.y * m.d + m.f };
+      });
+    const near = await lineAt();
+    await p.mouse.move(near.x, near.y + 2);
+    await p.waitForTimeout(300);
+    assert.doesNotMatch((await p.locator('.connectors path.connector[data-card="t2"]').getAttribute("class")) ?? "", /\blit\b/, "close in, not lit");
+    await p.mouse.move(400, 400);
+    await p.keyboard.down("Control");
+    for (let i = 0; i < 6; i++) await p.mouse.wheel(0, 300);
+    await p.keyboard.up("Control");
+    await until(async () => parseInt((await p.locator(".zoom-drop-btn, .zoom-pct, button", { hasText: /^\d+%$/ }).first().textContent()) ?? "100") <= 70, 3000, "zoomed out");
+    const mid = await lineAt();
+    await p.mouse.move(mid.x, mid.y + 2);
     await until(async () => /\blit\b/.test((await p.locator('.connectors path.connector[data-card="t2"]').getAttribute("class")) ?? ""), 3000, "the line lit");
     for (const id of ["t1", "t2"]) assert.match((await p.locator(cardSel(id)).getAttribute("class")) ?? "", /\blit\b/, `${id} lit`);
     await p.mouse.move(5, 300);

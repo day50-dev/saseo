@@ -274,6 +274,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [hover, setHover] = useState<string | null>(null);
   // A line pointed at: the card it leads to. It's lit, with both the cards it joins.
   const [lineHover, setLineHover] = useState<string | null>(null);
+  if (lineHover && view.scale > 0.7) setLineHover(null);
   // The image or card the stacking buttons act on.
   const [selected, setSelected] = useState<string | null>(null);
   // Several things chosen at once by Shift-dragging a box round them, to delete together.
@@ -3207,11 +3208,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       }
     }
     // Which card a line leads to, for tests and for recordings that reveal a card with its line.
-    // A wide band along it, unseen, to point at: the line lights, and the cards at both its ends.
+    // A wide band along it, unseen, to point at from far out: the line lights, and the cards at both its ends.
     const hit = (
       <path key={`${c.id}-hit`} d={d} className="connector-hit" data-pan="1" onPointerEnter={() => setLineHover(c.id)} onPointerLeave={() => setLineHover((h) => (h === c.id ? null : h))} />
     );
-    return [hit, <path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />, ...heads];
+    // Only zoomed out (to about 70%): closer in, the cards are what's being read, and lines lighting up distract.
+    return [...(view.scale <= 0.7 ? [hit] : []), <path key={c.id} data-card={c.id} d={d} className={`connector${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />, ...heads];
   };
   const connectors = visibleCards.flatMap(connectorsOf);
   // The lines among what a collapsed card folds, drawn with it, out of sight, for its miniature: the
