@@ -2801,6 +2801,19 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       await p.emulateMedia({ colorScheme: "light" });
     }
     await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+    // A country's name drags its cards together, the same way.
+    const sorted = await where();
+    const name = (await p.locator(".country-name", { hasText: "Waves" }).boundingBox())!;
+    await p.mouse.move(name.x + 10, name.y + 10);
+    await p.mouse.down();
+    for (let i = 1; i <= 6; i++) await p.mouse.move(name.x + 10 + 40 * i, name.y + 10 + 20 * i);
+    await p.mouse.up();
+    const shift = (a: string, b: string) => a.split(",").map((v, i) => parseFloat(v) - parseFloat(b.split(",")[i])).join(",");
+    await until(async () => {
+      const now = await where();
+      const ds = Object.keys(sorted).map((id) => shift(now[id], sorted[id]));
+      return ds.every((d) => d === ds[0]) && ds[0] !== "0,0";
+    }, 5000, "both moved by the same amount");
     await toggle();
     await until(async () => JSON.stringify(await where()) === JSON.stringify(was), 8000, "put back where they were");
     assert.equal(await p.locator(".country").count(), 0, "no borders once off");
@@ -4010,7 +4023,9 @@ describe("F-PICK: Shift-drag a box round things to delete them together", () => 
     }, 5000, "the two deleted");
     assert.equal(await p.locator(".picked-bar").count(), 0);
     // The server has them hidden a moment before the page has the undo step: wait for that.
-    await p.locator('button[aria-label="Undo"][title^="Undo delete"]').waitFor();
+    await p.getByRole("button", { name: "Edit" }).click();
+    await p.getByRole("menuitem", { name: /^Undo delete/ }).waitFor();
+    await p.keyboard.press("Escape");
     await p.keyboard.press("Control+z");
     await until(async () => (await state("pick0001")).every((i) => !i.hidden), 5000, "undo brings them back");
     assert.deepEqual(errorsOf(p), []);
@@ -4031,7 +4046,9 @@ describe("F-PICK: Shift-drag a box round things to delete them together", () => 
     await p.locator(".picked-bar").getByText("2 selected").waitFor();
     await p.keyboard.press("Delete");
     await until(async () => (await state("pick0002")).every((i) => i.hidden), 5000, "both deleted");
-    await p.locator('button[aria-label="Undo"][title^="Undo delete"]').waitFor();
+    await p.getByRole("button", { name: "Edit" }).click();
+    await p.getByRole("menuitem", { name: /^Undo delete/ }).waitFor();
+    await p.keyboard.press("Escape");
     // The emptied canvas offers its start box, with the typing in it.
     await p.locator(".start-box input, .start-box textarea").first().focus();
     await p.keyboard.press("Control+z");

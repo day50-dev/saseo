@@ -2471,9 +2471,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* The names read the same at any zoom: a categorized canvas is mostly looked at zoomed out, like a map's country names. */
 .country-head {
   position: absolute; left: 0; bottom: 100%; z-index: 100000; display: flex; align-items: baseline; gap: 10px; padding: 0 0 6px 4px;
-  pointer-events: auto; transform: scale(calc(1 / var(--zoom, 1))); transform-origin: 0 100%; white-space: nowrap;
+  pointer-events: auto; transform: scale(calc(1 / var(--zoom, 1))); transform-origin: 0 100%; flex-wrap: wrap;
 }
-.country-name { font-size: 22px; font-weight: 700; color: var(--country); line-height: 1; }
+.country-name { font-size: 22px; font-weight: 700; color: var(--country); line-height: 1; cursor: grab; touch-action: none; }
 .country-count { font-size: 14px; color: var(--muted); }
 .country-head button { font-size: 12px; padding: 2px 10px; }
 .country-sub { position: absolute; z-index: 100000; font-size: 16px; font-weight: 650; color: var(--country); pointer-events: none; white-space: nowrap; transform: scale(calc(1 / var(--zoom, 1))); transform-origin: 0 100%; }
@@ -2488,3 +2488,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Zoomed in past about 70%, the cards take center stage: the countries fade back (full below 70%, faint by 100%). */
 .country, .country-head, .country-sub { opacity: clamp(0.25, calc(1 - (var(--zoom, 1) - 0.7) * 2.5), 1); transition: opacity 0.15s; }
 .country-head:hover { opacity: 1; }
+/* Edit: undo and redo above the timeline, with a rule between. */
+.tb-menu-rule { height: 1px; margin: 4px 6px; background: var(--line); }
+.tb-item-glyph { display: inline-block; width: 16px; text-align: center; }

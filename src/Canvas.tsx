@@ -715,14 +715,34 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const nextRedo = redoStack.current.at(-1);
 
   // While dragging, draw the dragged items at their new place; the log changes only on release.
+  // Categorized and zoomed out past 25%: the countries drawn further apart, keeping the room between them they had at
+  // 25%, so their names (the same size at any zoom) stay legible. Only where they're drawn; where they're kept is as is.
+  const spread = cat?.on && view.scale < 0.25 ? 0.25 / view.scale : 1;
   const shown = useMemo(() => {
     const moving = new Set(drag?.ids ?? []);
-    const moved = past ? past.items : !drag ? items : items.map((i) => (moving.has(i.id) && i.kind !== "region" ? { ...i, x: drag.orig[i.id].x + drag.dx, y: drag.orig[i.id].y + drag.dy } : i));
+    let moved = past ? past.items : !drag ? items : items.map((i) => (moving.has(i.id) && i.kind !== "region" ? { ...i, x: drag.orig[i.id].x + drag.dx, y: drag.orig[i.id].y + drag.dy } : i));
+    if (spread > 1 && cat) {
+      const boxes = new Map<string, ThingBox>();
+      for (const i of moved) if ((i.kind === "card" || i.kind === "image" || i.kind === "outline" || i.kind === "note") && !i.hidden) boxes.set(i.id, { x: i.x, y: i.y, w: i.w, h: i.kind === "image" ? i.h : (heights[i.id] ?? i.h ?? 400) });
+      const cs = countriesOf(cat.chart, boxes);
+      if (cs.length > 1) {
+        const mid = (c: { x: number; y: number; w: number; h: number }) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2 });
+        const C = cs.reduce((a, c) => ({ x: a.x + mid(c).x / cs.length, y: a.y + mid(c).y / cs.length }), { x: 0, y: 0 });
+        const by = new Map<string, { dx: number; dy: number }>();
+        for (const c of cs) for (const id of c.ids) by.set(id, { dx: (mid(c).x - C.x) * (spread - 1), dy: (mid(c).y - C.y) * (spread - 1) });
+        moved = moved.map((i) => {
+          const d = by.get(i.id);
+          return d && i.kind !== "region" && i.kind !== "ink" ? { ...i, x: i.x + d.dx, y: i.y + d.dy } : i;
+        });
+      }
+    }
     // Ink drawn on something is shown where that thing is now (being dragged, even).
     if (!moved.some((i) => i.kind === "ink" && i.on)) return moved;
     const at = new Map(moved.map((i) => [i.id, i]));
     return moved.map((i) => (i.kind === "ink" && i.on ? { ...i, ...inkPlace(i, at) } : i));
-  }, [items, drag, past]);
+    // `heights` only sizes the countries for spreading them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, drag, past, spread, cat]);
   const byId = useMemo(() => new Map(shown.map((i) => [i.id, i])), [shown]);
   const images = shown.filter((i): i is ImageItem => i.kind === "image");
   const regions = shown.filter((i): i is RegionItem => i.kind === "region");
@@ -1518,16 +1538,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return card.y >= s.bottom ? "below" : "above";
   };
 
-  const startMove = (rootId: string, e: React.PointerEvent) => {
+  const startMove = (rootId: string, e: React.PointerEvent, only?: string[]) => {
     if (panning || e.button !== 0) return;
     e.stopPropagation();
     // Inside a collapsed card's miniature things are read and worked in, not moved: that's the collapsed card.
     if (miniOf.has(rootId)) return;
     e.preventDefault();
-    // One of several picked (a shift-drag box): they all move together, each with what hangs off it.
-    const group = picked.has(rootId) && picked.size > 1;
+    // One of several picked (a shift-drag box): they all move together, each with what hangs off it. Given `only`
+    // (a categorized country's cards, by its name), just those, without what hangs off them (that's in its own kind).
+    const group = Boolean(only) || (picked.has(rootId) && picked.size > 1);
     if (!group) setSelected(rootId);
-    const all = group ? [...new Set([...picked].flatMap((id) => subtree(id)))] : subtree(rootId);
+    const all = only ? [...new Set([...only, ...shown.filter((i) => i.kind === "ink" && i.on && only.includes(i.on.id)).map((i) => i.id)])] : group ? [...new Set([...picked].flatMap((id) => subtree(id)))] : subtree(rootId);
     // Ink on something that's moving follows it by itself.
     const ids = all.filter((id) => {
       const i = byId.get(id);
@@ -1552,8 +1573,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const doc = root?.kind === "image" && Boolean(root.doc);
     setDrag({
       ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, shift: e.shiftKey,
-      ...((farOut && kind === "card") || kind === "ink" ? { pickOnClick: rootId } : {}),
-      ...(kind === "card" || kind === "outline" || doc ? { open: rootId } : {}),
+      ...(!only && ((farOut && kind === "card") || kind === "ink") ? { pickOnClick: rootId } : {}),
+      ...(!only && (kind === "card" || kind === "outline" || doc) ? { open: rootId } : {}),
     });
     stageRef.current?.setPointerCapture(e.pointerId);
   };
@@ -3264,20 +3285,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       <i className="bi bi-search" aria-hidden />
     </button>
   );
-  const timelineButton = (
-    <ToolMenu
-      className={`timeline-btn${timelineOpen || treeOpen ? " lit" : ""}`}
-      align="right"
-      title="What happened here, in order: as a list, or as a tree"
-      label={
-        <svg viewBox="0 0 16 16" aria-label="Timeline" width="14" height="14">
-          <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      }
-    >
-      {() => (
-        <>
+  // The timeline's two views, each on or off on its own: the list beside the canvas, and the tree across its top third.
+  const timelineItems = (
+    <>
           <button
             type="button"
             role="menuitemcheckbox"
@@ -3305,6 +3315,39 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             <i className={`bi ${treeOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Tree</span>
           </button>
+    </>
+  );
+  /** For someone who can only look: the timeline alone, as an icon. */
+  const timelineButton = (
+    <ToolMenu
+      className={`timeline-btn${timelineOpen || treeOpen ? " lit" : ""}`}
+      align="right"
+      title="What happened here, in order: as a list, or as a tree"
+      label={
+        <svg viewBox="0 0 16 16" aria-label="Timeline" width="14" height="14">
+          <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      }
+    >
+      {() => timelineItems}
+    </ToolMenu>
+  );
+  /** The classic Edit: undo, redo, and the timeline they step through. */
+  const editMenu = (
+    <ToolMenu label="Edit" className={`timeline-btn edit-menu${timelineOpen || treeOpen ? " lit" : ""}`} title="Undo, redo, and what happened here, in order">
+      {(close) => (
+        <>
+          <button type="button" role="menuitem" className="tb-item" disabled={!nextUndo} title="Ctrl+Z" onClick={() => (undo(), close())}>
+            <span className="tb-item-glyph" aria-hidden>↶</span>
+            <span>{nextUndo ? `Undo ${nextUndo.label}` : "Nothing to undo"}</span>
+          </button>
+          <button type="button" role="menuitem" className="tb-item" disabled={!nextRedo} title="Ctrl+Shift+Z" onClick={() => (redo(), close())}>
+            <span className="tb-item-glyph" aria-hidden>↷</span>
+            <span>{nextRedo ? `Redo ${nextRedo.label}` : "Nothing to redo"}</span>
+          </button>
+          <div className="tb-menu-rule" role="separator" />
+          {timelineItems}
         </>
       )}
     </ToolMenu>
@@ -3393,13 +3436,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             </button>
           )}
           <div className="history">
-            <button type="button" className="secondary" aria-label="Undo" disabled={!nextUndo} title={nextUndo ? `Undo ${nextUndo.label} (Ctrl+Z)` : "Nothing to undo"} onClick={undo}>
-              ↶
-            </button>
-            <button type="button" className="secondary" aria-label="Redo" disabled={!nextRedo} title={nextRedo ? `Redo ${nextRedo.label} (Ctrl+Shift+Z)` : "Nothing to redo"} onClick={redo}>
-              ↷
-            </button>
-            {timelineButton}
+            {editMenu}
             {findButton}
           </div>
         </div>
@@ -3819,8 +3856,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {countries.map((c) => (
             <Fragment key={`country-${c.g}`}>
               <div className="country" style={{ left: c.x, top: c.y, width: c.w, height: c.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
-                <div className="country-head">
-                  <span className="country-name">{c.name}</span>
+                <div className="country-head" style={{ maxWidth: Math.max(160, (c.w + 300) * Math.max(view.scale, 0.25)) }}>
+                  <span className="country-name" title={viewOnly ? undefined : `Drag to move the ${c.name.toLowerCase()} together`} onPointerDown={viewOnly ? undefined : (e) => startMove(c.ids[0], e, c.ids)}>
+                    {c.name}
+                  </span>
                   <span className="country-count">{c.count}</span>
                   {!viewOnly && !c.split && c.count >= 2 && (
                     <button type="button" className="secondary" onClick={() => (setSplitBy(""), setSplitAsk({ g: c.g, name: c.name }))}>

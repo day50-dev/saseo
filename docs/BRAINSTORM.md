@@ -719,6 +719,9 @@ the category view and their own personal view, so categorize is a toggle:
 - **Not a taxonomy, not exclusive.** A card goes in its best category; the other categories it belongs to get links to
   it, as "Move to a new canvas" leaves links.
 
+"Category is effectively partially managed placement": while it's on, Saseo decides which country a card is in and
+where new ones go; the reader still moves things within it, and drags a whole country by its name.
+
 ### Open questions
 
 - Where the view lives: the canvas past a zoom threshold (the sticky detent from "zoom out is the way up"), or a

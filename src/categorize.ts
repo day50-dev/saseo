@@ -95,6 +95,8 @@ export type Country = {
   w: number;
   h: number;
   count: number;
+  /** Its cards, to move together by its name. */
+  ids: string[];
   split: boolean;
   /** Its own kinds, when split: each one's name, over its cards. */
   subs: { name: string; x: number; y: number }[];
@@ -122,7 +124,7 @@ export function countriesOf(chart: ClusterChart, boxes: Map<string, Box>): Count
     const links = linksInto(chart, g, boxes).map((l, i) => ({ ...l, x: minX + (i % perRow) * (LINK_W + GAP / 2), y: maxY + GAP / 2 + Math.floor(i / perRow) * (LINK_H + GAP / 2) }));
     const top = minY - HEAD - (split ? SUB_HEAD : 0);
     const bottom = maxY + linkRows(links.length, innerW) + PAD;
-    out.push({ g, name: grp.name, x: minX - PAD, y: top, w: innerW + 2 * PAD, h: bottom - top, count: ids.length, split, subs, links });
+    out.push({ g, name: grp.name, x: minX - PAD, y: top, w: innerW + 2 * PAD, h: bottom - top, count: ids.length, ids, split, subs, links });
   });
   return out;
 }
