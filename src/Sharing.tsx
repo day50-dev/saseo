@@ -185,7 +185,7 @@ export function ShareDialog(props: {
             {props.members.map((m) => (
               <li key={m.id}>
                 <span className="who-dot" style={{ background: colourFor(m.id) }} />
-                <b>{m.name}</b> <span className="muted small">{m.role === "editor" ? "can edit" : "can view"} · joined {when(m.joinedAt)}</span>
+                <b>{m.name}</b> <span className="muted small">{m.role === "editor" ? "can edit" : "can view"} · {when(m.joinedAt)}</span>
                 <button type="button" className="link" onClick={() => props.onRemoveMember(m.id)}>
                   Take off
                 </button>
