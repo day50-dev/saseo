@@ -130,3 +130,33 @@ export function countriesOf(chart: ClusterChart, boxes: Map<string, Box>): Count
   });
   return out;
 }
+
+/**
+ * Countries that have grown into each other (a card arrived below its kind, and the kind now reaches into the one
+ * beneath): each overlapped country is pushed down as a whole, keeping its own layout, just far enough to clear, and
+ * so on down. Nothing moves when nothing overlaps. Moves are for the countries' cards.
+ */
+export function separate(chart: ClusterChart, boxes: Map<string, Box>): Move[] {
+  const at = new Map([...boxes].map(([id, b]) => [id, { ...b }]));
+  const moved = new Set<string>();
+  const hits = (a: Country, b: Country) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (let round = 0; round < 50; round++) {
+    const cs = countriesOf(chart, at).sort((a, b) => a.y - b.y || a.x - b.x);
+    let pushed = false;
+    for (let i = 0; i < cs.length && !pushed; i++)
+      for (let j = i + 1; j < cs.length && !pushed; j++) {
+        const [a, b] = [cs[i], cs[j]];
+        if (!hits(a, b)) continue;
+        // The lower one goes down below the upper, with the gap countries keep.
+        const dy = a.y + a.h + GAP - b.y;
+        for (const id of b.ids) {
+          const box = at.get(id)!;
+          box.y += dy;
+          moved.add(id);
+        }
+        pushed = true;
+      }
+    if (!pushed) break;
+  }
+  return [...moved].map((id) => ({ id, x: Math.round(at.get(id)!.x), y: Math.round(at.get(id)!.y) }));
+}

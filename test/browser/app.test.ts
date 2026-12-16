@@ -2912,6 +2912,15 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     await page.locator(".panel-pad .pad-up").click();
     await until(async () => (await page.locator("[data-card-id]").first().getAttribute("data-card-id")) === "t1", 3000, "and up again from where its link is");
     assert.deepEqual(errorsOf(p), []);
+    await p.keyboard.press("Escape");
+    // A card made wide, so its country reaches into the other: the other is pushed clear, not left under it.
+    const rects = () => p.locator(".country").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+    const crossing = (cs: { x: number; y: number; w: number; h: number }[]) => cs.some((a, i) => cs.some((b, j) => j > i && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
+    assert.equal(crossing(await rects()), false, "laid out apart");
+    const t1 = (await state("kind0001")).find((i) => i.id === "t1") as CardItem;
+    const t2 = (await state("kind0001")).find((i) => i.id === "t2") as CardItem;
+    await s.api("POST", "/api/canvases/kind0001/move", { moves: [{ id: "t1", x: t2.x - 100, y: t2.y + 40 }], free: true });
+    await until(async () => (await rects()).length === 2 && !crossing(await rects()) && ((await state("kind0001")).find((i) => i.id === "t1") as CardItem).y !== t1.y, 8000, "one country pushed clear of the other");
   });
 });
 

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ClusterChart } from "../../shared/canvas.ts";
-import { type Box, categorizeLayout, countriesOf } from "../../src/categorize.ts";
+import { type Box, categorizeLayout, countriesOf, separate } from "../../src/categorize.ts";
 
 const chart: ClusterChart = {
   title: "By kind",
@@ -48,4 +48,22 @@ test("F-CATEGORIZE: a split kind lays its own kinds out under their names", () =
   const c = countriesOf(split, b)[0];
   assert.deepEqual(c.subs.map((s) => s.name), ["In the fridge", "In the cupboard"]);
   assert.ok(b.get("mil")!.y > Math.max(b.get("egg")!.y + 300, b.get("but")!.y + 500), "the cupboard's under the fridge's");
+});
+
+test("F-CATEGORIZE: a country grown into the one below pushes it down, whole, just clear; nothing moves when nothing overlaps", () => {
+  const laid = boxes();
+  for (const m of categorizeLayout(chart, laid)) laid.set(m.id, { ...laid.get(m.id)!, x: m.x, y: m.y });
+  assert.deepEqual(separate(chart, laid), [], "laid out, nothing overlaps, nothing moves");
+  // A tall card arrives in Ingredients, under its mates, reaching down into whatever is below or beside.
+  const grown = new Map(laid);
+  const mates = ["egg", "but", "mil"].map((id) => grown.get(id)!);
+  grown.set("but", { ...grown.get("but")!, w: grown.get("but")!.w + 3000 });
+  assert.ok(countriesOf(chart, grown).some((a, i, cs) => cs.some((b, j) => j > i && overlap(a, b))), "it does overlap now");
+  const moves = separate(chart, grown);
+  assert.ok(moves.length > 0, "so something moves");
+  for (const m of moves) grown.set(m.id, { ...grown.get(m.id)!, x: m.x, y: m.y });
+  const cs = countriesOf(chart, grown);
+  for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) assert.ok(!overlap(cs[i], cs[j]), `${cs[i].name} clear of ${cs[j].name}`);
+  assert.ok(moves.every((m) => !["egg", "but", "mil"].includes(m.id)), "the grown country stays; the others move");
+  assert.ok(mates.length === 3);
 });

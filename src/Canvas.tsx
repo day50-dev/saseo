@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { FindBar } from "./FindBar.tsx";
-import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W } from "./categorize.ts";
+import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W, separate } from "./categorize.ts";
 import type { Categorized } from "./canvasApi.ts";
 import { OnTop } from "./OnTop.tsx";
 import { TimelineTree } from "./TimelineTree.tsx";
@@ -2565,6 +2565,26 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat, thingBoxes, viewOnly]);
+
+  // Kept categorized, no country sits on another: when one grows into its neighbor (a card arrived, or one filled in),
+  // the overlapped country is pushed down whole, just clear. Only once things settle, never mid-drag; nothing moves
+  // when nothing overlaps.
+  useEffect(() => {
+    if (!cat?.on || viewOnly || drag || catBusy.current) return;
+    const t = setTimeout(() => {
+      if (catBusy.current) return;
+      const moves = separate(cat.chart, laidBoxes());
+      if (!moves.length) return;
+      catBusy.current = true;
+      void api
+        .move(itemMoves(moves))
+        .then(refresh)
+        .catch(() => {})
+        .finally(() => (catBusy.current = false));
+    }, 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cat, thingBoxes, viewOnly, drag]);
 
   /**
    * The boxes to lay out, a PDF or picture measured as it's drawn: a PDF's page bar hangs below the size it's kept at,
