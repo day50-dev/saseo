@@ -37,7 +37,7 @@ import { saveGoal } from "./goals.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
 import { asked, crossCheck, startCrossChecks } from "./crosscheck.ts";
 import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
-import { latestFrame, listen as listenLive, putFrame } from "./live.ts";
+import { latestFrame, listen as listenLive, pointer, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
@@ -530,6 +530,36 @@ app.get("/api/canvases/:cid/live", async (c) => {
     }
     off();
   });
+});
+
+// Where someone's pointer is, passed on to the other open copies of the canvas, like Figma's: nothing is kept.
+const pointerNames = new Map<string, { name: string; at: number }>();
+app.post("/api/canvases/:cid/pointer", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const client = (c.req.query("client") ?? "").slice(0, 64);
+  if (!client) return c.json({ error: "client is required" }, 400);
+  const b = (await c.req.json().catch(() => ({}))) as { x?: unknown; y?: unknown; gone?: unknown };
+  const user = c.get("user") as User | null | undefined;
+  const who = user?.id ?? client;
+  if (b.gone) {
+    pointer(store.id, client, { user: who, gone: true });
+    return c.json({ ok: true });
+  }
+  if (typeof b.x !== "number" || typeof b.y !== "number" || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return c.json({ error: "x and y are required numbers" }, 400);
+  // The name the others know them by: as they joined, else their account's, looked up once a minute.
+  const key = `${store.id}/${who}`;
+  let n = pointerNames.get(key);
+  if (!n || Date.now() - n.at > 60_000) {
+    const info = (await listCanvases()).find((x) => x.id === store.id);
+    const member = info?.members?.find((m) => m.id === who)?.name;
+    const own = user ? nameOf(user.id) || (!isAnonymousUser(user.id) ? user.name : "") : "";
+    n = { name: member || own || (info?.owner === who ? info?.ownerName : "") || "Someone", at: Date.now() };
+    pointerNames.set(key, n);
+    for (const [k, v] of pointerNames) if (Date.now() - v.at > 600_000) pointerNames.delete(k);
+  }
+  pointer(store.id, client, { user: who, name: n.name, x: Math.round(b.x), y: Math.round(b.y) });
+  return c.json({ ok: true });
 });
 
 // A camera's newest still, shared about once a second while another copy of the canvas is open.

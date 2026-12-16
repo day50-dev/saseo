@@ -150,6 +150,47 @@ describe("F-SHARE: sharing in the page", () => {
     await viewer.close();
   });
 
+  test("F-POINTERS: each sees where the other's pointer is, with their name, like Figma; it goes when they leave", async () => {
+    const owner = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const op = await owner.newPage();
+    await op.goto(s.url);
+    const req = (path: string, data?: unknown) => op.request.post(`${s.url}${path}`, { data, headers: { origin: s.url } });
+    await req("/api/auth/sign-in/email", { email: "owner@example.test", password: "test-password-123" });
+    const cid = (await (await req("/api/canvases", { name: "Pointing" })).json()).id;
+    await req(`/api/canvases/${cid}/notes`, { text: "Here", x: 100, y: 100 });
+    const token = (await (await req(`/api/canvases/${cid}/links`, { role: "editor" })).json()).token;
+    await op.goto(`${s.url}/c/${cid}`);
+    await op.locator(".note-item").waitFor();
+    const visitor = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const vp = await visitor.newPage();
+    await vp.goto(`${s.url}/s/${token}`);
+    await vp.getByLabel("Your name, as others will see it").fill("Mei");
+    await vp.getByRole("button", { name: "Join and open it" }).click();
+    await vp.waitForURL(`**/c/${cid}`);
+    await vp.locator(".note-item").waitFor();
+    // Both open: her pointer moving over the canvas shows on his, named; his own isn't drawn for him.
+    const stage = (await vp.locator(".stage").boundingBox())!;
+    const peer = op.locator(".peer-pointer");
+    await until(async () => {
+      await vp.mouse.move(stage.x + 400 + Math.random() * 20, stage.y + 300);
+      return (await peer.count()) === 1;
+    }, 10000, "her pointer on his canvas");
+    assert.equal(await peer.locator(".peer-name").innerText(), "Mei");
+    assert.equal(await vp.locator(".peer-pointer").count(), 0, "nobody else is pointing on hers");
+    // Where she points is the same place on the canvas, wherever each has scrolled.
+    const nOwner = (await op.locator(".note-item").boundingBox())!;
+    const nHers = (await vp.locator(".note-item").boundingBox())!;
+    await vp.mouse.move(nHers.x + 10, nHers.y + 10);
+    await until(async () => {
+      const b = await peer.boundingBox();
+      return Boolean(b && Math.abs(b.x - (nOwner.x + 10)) < 6 && Math.abs(b.y - (nOwner.y + 10)) < 6);
+    }, 5000, "on the note on his screen too");
+    // She leaves: her pointer goes.
+    await visitor.close();
+    await until(async () => (await peer.count()) === 0, 5000, "her pointer gone");
+    await owner.close();
+  });
+
   test("a visitor can go in without giving a name", async () => {
     const owner = await browser.newContext();
     const op = await owner.newPage();

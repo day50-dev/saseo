@@ -454,6 +454,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [clientId] = useState(() => Math.random().toString(36).slice(2, 12));
   const [viewers, setViewers] = useState(1);
   const [frames, setFrames] = useState<Record<string, number>>({});
+  const [pointers, setPointers] = useState<Record<string, { user: string; name: string; x: number; y: number; at: number }>>({});
+  const meRef = useRef<string | undefined>(undefined);
+  meRef.current = me.user?.id;
   useEffect(() => {
     if (typeof EventSource === "undefined") return;
     const es = new EventSource(`/api/canvases/${encodeURIComponent(canvasId)}/live?client=${clientId}`);
@@ -466,6 +469,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // Back after a dropped connection: catch up on what was missed.
     es.addEventListener("open", soon);
     es.addEventListener("viewers", (e) => setViewers(JSON.parse((e as MessageEvent).data).n));
+    // The others' pointers, as they move (your own, from your other devices, aren't shown).
+    es.addEventListener("pointer", (e) => {
+      const d = JSON.parse((e as MessageEvent).data) as { client: string; user: string; name?: string; x?: number; y?: number; gone?: boolean };
+      if (d.user && d.user === meRef.current) return;
+      setPointers((all) => {
+        const next = { ...all };
+        if (d.gone || d.x === undefined || d.y === undefined) delete next[d.client];
+        else next[d.client] = { user: d.user, name: d.name ?? "Someone", x: d.x, y: d.y, at: Date.now() };
+        return next;
+      });
+    });
     es.addEventListener("frame", (e) => {
       const f = JSON.parse((e as MessageEvent).data) as { id: string; at: number };
       setFrames((all) => ({ ...all, [f.id]: f.at }));
@@ -475,6 +489,50 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       es.close();
     };
   }, [canvasId, clientId, refresh]);
+
+  // My pointer, shared while someone else has the canvas open: a few times a second, in the canvas's own units.
+  const toWorldRef = useRef<((x: number, y: number) => { x: number; y: number }) | null>(null);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || viewers < 2) return;
+    let last = 0;
+    let sent: { x: number; y: number } | null = null;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const send = (e: PointerEvent) => {
+      const at = toWorldRef.current?.(e.clientX, e.clientY);
+      if (!at) return;
+      const go = () => {
+        last = Date.now();
+        sent = { x: Math.round(at.x), y: Math.round(at.y) };
+        void api.pointer(clientId, sent);
+      };
+      clearTimeout(t);
+      if (Date.now() - last >= 80) go();
+      else t = setTimeout(go, 80);
+    };
+    const gone = () => {
+      clearTimeout(t);
+      if (sent) void api.pointer(clientId, { gone: true });
+      sent = null;
+    };
+    el.addEventListener("pointermove", send);
+    el.addEventListener("pointerleave", gone);
+    return () => {
+      el.removeEventListener("pointermove", send);
+      el.removeEventListener("pointerleave", gone);
+      gone();
+    };
+  }, [viewers, api, clientId]);
+  // A pointer that's gone quiet goes (its tab closed, its phone put down).
+  const anyPointer = Object.keys(pointers).length > 0;
+  useEffect(() => {
+    if (!anyPointer) return;
+    const t = setInterval(() => setPointers((all) => {
+      const live = Object.entries(all).filter(([, p]) => Date.now() - p.at < 10_000);
+      return live.length === Object.keys(all).length ? all : Object.fromEntries(live);
+    }), 2000);
+    return () => clearInterval(t);
+  }, [anyPointer]);
 
   // Poll only while some card is still being written.
   const pending = items.some(
@@ -901,6 +959,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     },
     [view],
   );
+  toWorldRef.current = toWorld;
 
   /** Where on the canvas a point on a card is: inside a collapsed card's miniature, where it is in the card itself. */
   const cardWorldY = (id: string, clientY: number) => {
@@ -3868,6 +3927,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         onPointerMove={onStagePointerMove}
         onPointerUp={onStagePointerUp}
       >
+        {Object.entries(pointers).map(([client, p]) => (
+          <div key={`pointer-${client}`} className="peer-pointer" style={{ left: view.x + p.x * view.scale, top: view.y + p.y * view.scale, ["--peer" as string]: colourFor(p.user) }} aria-hidden>
+            <svg width="18" height="22" viewBox="0 0 18 22">
+              <path d="M1 1 L1 18 L5.5 13.8 L8.6 21 L11.6 19.7 L8.6 12.6 L15 12.6 Z" />
+            </svg>
+            <span className="peer-name">{p.name}</span>
+          </div>
+        ))}
         {offscreen.map((w) => (
           <button
             key={w.key}

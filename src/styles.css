@@ -2522,3 +2522,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* A country's name is a handle (drag it to move its cards), never text to select: on a phone a long press would
    select it and open the browser's copy menu instead of moving anything. */
 .country-head, .country-sub { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Someone else's pointer on the canvas, with their name, in their colour (like Figma's). */
+.peer-pointer { position: absolute; z-index: 60; pointer-events: none; transition: left 0.09s linear, top 0.09s linear; }
+.peer-pointer svg { display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+.peer-pointer path { fill: var(--peer); stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; }
+.peer-name { position: absolute; left: 14px; top: 18px; padding: 1px 7px; border-radius: 4px; background: var(--peer); color: #fff; font-size: 12px; line-height: 18px; white-space: nowrap; }

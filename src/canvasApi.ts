@@ -111,6 +111,9 @@ export function canvasApi(cid: string) {
       return fetch(`${base}/pdfs`, { method: "POST", body: form }).then((r) => json<{ image: ImageItem; card: CardItem }>(r));
     },
 
+    /** Where my pointer is on the canvas, for the others on it to see; or that it left. */
+    pointer: (client: string, at: { x: number; y: number } | { gone: true }) => post(`${base}/pointer?client=${encodeURIComponent(client)}`, at).catch(() => {}),
+
     /** Starts from a link (the page is read) or a statement (explained beside it). */
     addSource: (input: string, x: number, y: number, from?: string) =>
       post(`${base}/sources`, { input, x, y, from }).then((r) => json<{ card?: CardItem; answer?: CardItem; image?: ImageItem; images?: ImageItem[]; total?: number }>(r)),

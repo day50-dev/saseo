@@ -27,6 +27,8 @@ export function listen(cid: string, l: Listener): () => void {
     set.delete(l);
     if (!set.size) listeners.delete(cid);
     tell(cid, "viewers", { n: viewersOf(cid) });
+    // Its pointer, if it was showing one, goes with it.
+    tell(cid, "pointer", { client: l.client, user: "", gone: true });
   };
 }
 
@@ -60,4 +62,9 @@ export function latestFrame(cid: string, id?: string, maxAge = 15_000): Frame | 
     if (now - f.at <= maxAge && (!best || f.at > best.at)) best = f;
   }
   return best;
+}
+
+/** Where someone's pointer is on the canvas (in its own units), for the other open copies to draw; or that it left. */
+export function pointer(cid: string, client: string, data: { user: string; name?: string; x?: number; y?: number; gone?: boolean }) {
+  tell(cid, "pointer", { client, ...data }, client);
 }
