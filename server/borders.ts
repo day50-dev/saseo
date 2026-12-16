@@ -35,7 +35,9 @@ function whatOf(i: Item): string {
 
 /** The canvas's things to sort: each one's id, title and line. */
 export function thingsOn(items: Item[]): { ref: string; name: string; what: string }[] {
-  return items.filter((i) => !i.hidden && kindOf(i)).map((i) => ({ ref: i.id, name: titleOf(i), what: whatOf(i) }));
+  // A note left on a card isn't a thing of its own kind: it stays with its card.
+  const shown = new Set(items.filter((i) => !i.hidden).map((i) => i.id));
+  return items.filter((i) => !i.hidden && kindOf(i) && !(i.kind === "note" && i.on && shown.has(i.on.id))).map((i) => ({ ref: i.id, name: titleOf(i), what: whatOf(i) }));
 }
 
 /**

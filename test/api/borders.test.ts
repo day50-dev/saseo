@@ -23,6 +23,8 @@ before(async () => {
         explained("sau", "Sautéing", 900, 600),
         objectCard("pg", { type: "playground", title: "Whisk speed and foam", caption: "Turn the speed, watch the foam", code: "draw()" } as never, 1800, 0),
         { kind: "note", id: "n1", x: 0, y: 1400, w: 200, h: 80, text: "Buy more butter" } as NoteItem,
+        // A note left on a card: it stays with its card, not sorted as a thing of its own.
+        { kind: "note", id: "n2", x: 0, y: -200, w: 200, h: 80, text: "Room temperature, always", on: { id: "egg" } } as NoteItem,
       ],
     },
     { id: "bord0002", name: "Counted", items: [explained("a1", "Flour", 0, 0), explained("a2", "Sieve", 900, 0)] },
@@ -43,7 +45,7 @@ describe("F-BORDERS: the canvas by kind", () => {
     const { chart } = await borders();
     assert.deepEqual(chart.groups.map((g) => g.name), ["Ingredients", "Tools", "Techniques"]);
     const where = Object.fromEntries(chart.items.map((it) => [it.ref, chart.groups[it.group].name]));
-    assert.deepEqual(where, { egg: "Ingredients", but: "Ingredients", whi: "Tools", sau: "Techniques", pg: "Tools", n1: "Techniques" });
+    assert.deepEqual(where, { egg: "Ingredients", but: "Ingredients", whi: "Tools", sau: "Techniques", pg: "Tools", n1: "Techniques" }, "the note on Eggs isn't sorted on its own");
     const asked = llm.askedFor(/wants to see what kinds of things are on it/)[0];
     assert.match(asked.system, /Never the kind of card that holds it/);
     assert.match(asked.user, /Whisk speed and foam: Turn the speed, watch the foam/, "each card with what it says");

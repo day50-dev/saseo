@@ -2552,7 +2552,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return m;
   };
   /** Where a thing goes, from where its box (with the room above a picture) goes. */
-  const itemMoves = (moves: { id: string; x: number; y: number }[]) => moves.map((m) => (byId.get(m.id)?.kind === "image" ? { ...m, y: m.y + ABOVE_IMAGE } : m));
+  const itemMoves = (moves: { id: string; x: number; y: number }[]) => {
+    const out = moves.map((m) => (byId.get(m.id)?.kind === "image" ? { ...m, y: m.y + ABOVE_IMAGE } : m));
+    // A note left on a card goes where its card goes, keeping its place beside it.
+    const moved = new Map(out.map((m) => [m.id, m]));
+    for (const n of items) {
+      if (n.kind !== "note" || n.hidden || !n.on || moved.has(n.id)) continue;
+      const to = moved.get(n.on.id);
+      const was = byId.get(n.on.id);
+      if (to && was && was.kind !== "region") out.push({ id: n.id, x: Math.round(n.x + to.x - was.x), y: Math.round(n.y + to.y - was.y) });
+    }
+    return out;
+  };
   /** Where each thing is kept now. */
   const keptAt = () => Object.fromEntries([...thingBoxes.keys()].flatMap((id) => { const i = items.find((x) => x.id === id); return i && i.kind !== "region" ? [[id, { x: i.x, y: i.y }]] : []; }));
 
