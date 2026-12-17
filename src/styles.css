@@ -2706,3 +2706,12 @@ mark.emph {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; user-select: none;
 }
 .footprint.selected { outline: calc(2px / var(--zoom, 1)) solid var(--accent); }
+/* A bare card (far out) only stands for the card: its title fills it, no box round the words, whole lines only. */
+.card-item.bare > .far-box > .far-move { justify-content: center; padding: 6%; container-type: size; }
+/* Sized to the card as well as the zoom: six lines at most always fit, so no line is ever cut in half. */
+.card-item.bare > .far-box > .far-move > .far-title {
+  background: none !important; border: none !important; padding: 0; margin: 0;
+  font-size: min(calc(18px / var(--zoom, 1)), 13cqh, 11cqw); line-height: 1.2; -webkit-line-clamp: 6;
+}
+.footprint { container-type: size; padding: 6%; }
+.footprint > .far-title { background: none; border: none; padding: 0; font-size: min(calc(18px / var(--zoom, 1)), 13cqh, 11cqw); -webkit-line-clamp: 6; text-shadow: 0 0 calc(6px / var(--zoom, 1)) var(--card); }

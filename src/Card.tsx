@@ -582,7 +582,7 @@ export function Card(props: {
     <div
       ref={ref}
       data-card-id={props.copy ? undefined : card.id}
-      className={`card-item ${props.miniature ? "has-mini" : ""} ${onLink ? "on-link" : ""} ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
+      className={`card-item ${props.miniature ? "has-mini" : ""} ${onLink ? "on-link" : ""} ${props.farOut ? "far-out" : ""} ${bare ? "bare" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
       data-tint={card.tint ?? undefined}
       style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z, ...(bare ? { height: props.bare!.h } : {}) }}
       onPointerEnter={() => props.onHover(true)}
