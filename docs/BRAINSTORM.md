@@ -16,6 +16,7 @@ Topics:
 - [Knowing the reader: a profile built over time](#knowing-the-reader-a-profile-built-over-time)
 - [A feed of long listens and watches](#a-feed-of-long-listens-and-watches)
 - [The inquiry is lost: Saseo keeps answers, not questions](#the-inquiry-is-lost-saseo-keeps-answers-not-questions)
+- [Suggest: what to look into next, found by trying ways in](#suggest-what-to-look-into-next-found-by-trying-ways-in)
 
 ---
 
@@ -834,4 +835,62 @@ going?", "MEASURE: joined = x, engaged = y"), set apart from what was said in th
 - One question, several answers; one answer, several questions.
 - Whether open and answered are the reader's to say or the model's (never a verdict: research assistant, not grader).
 - How it's drawn, if on the canvas: nothing in the shape language says "asked" yet; any mark comes in as a proposal.
+
+---
+
+## Suggest: what to look into next, found by trying ways in
+
+Raised a few times; the user found a material way to do it on 2026-12-16. The question: given a person's interests,
+or the canvases they've opened, what might they like to look into next?
+
+### The idea: an ensemble of ways in
+
+The user's example is a canvas on *Attention Is All You Need*. Places a person might go next:
+
+- **Back, along its references:** attention itself came before it, in an earlier paper. The user remembered it as
+  2013; it's likely Bahdanau, Cho and Bengio, 2014, and the lookup settles it, not memory.
+- **Forward, along what cites it:** BERT (Google), among the most cited papers built on it.
+- **Sideways, among the heavily cited:** ResNet, or the classic CNN paper.
+- **A syllabus:** if the topic is taught at a university, what's taught before it and after it.
+- **A sequence:** a YouTube series or a textbook it's part of. If it's video 7 of "Diving into AI in 15 videos",
+  then 6 and 8 are reasonable next steps.
+
+The user: "an ensemble of techniques to go prod around and find out things that are adjacent to the canvas at hand."
+
+### How it runs
+
+1. There's a list of strategies (the ways in above, and more later).
+2. The model judges which look most fruitful for this canvas and this person. That could be the decision model or
+   the main one (trust the model).
+3. The most promising strategy is tried for real: references and citations looked up, a syllabus or series found.
+4. If what comes back is judged good, it's the suggestion. If not, the next strategy is tried, until they run out.
+5. If every strategy comes back empty-handed, Saseo still offers the best it has, with a caveat.
+
+### What it rests on
+
+- **Checked, not guessed:** every suggestion comes from something looked up (a reference list, a
+  citation graph, a syllabus page, a playlist), never from the model's memory of what's related.
+- **Sources, free:** OpenAlex gives references, what cites a work, and citation counts, with no key. It's already
+  used in server/findref.ts. Crossref and arXiv are also there. Syllabi and series come from the web search already
+  in Settings and from YouTube (yt-dlp, server/video.ts).
+- **Goals orient it:** "fruitful" is judged against what the person is after, so the same paper
+  suggests different next steps for someone building models and someone learning the history.
+- **Related:** the feed of long listens and watches is a different output from the same kind of search; the
+  syllabus strategy is close to the course-level topic.
+
+### It takes a while, so it comes by email
+
+The user: "this is time consuming ... couple minutes at least maybe 10 minutes maybe even 15 because we could be rate
+limited and have to try things later. So it's probably like just email me with recommendation".
+
+So the search runs in the background, with no hurry: a strategy that gets rate limited is tried again later. When it
+has something, the person gets an email with the recommendation. Saseo already sends mail (Mailgun, server/mail.ts).
+
+### Open
+
+- What starts it: a canvas the person has spent time on, a new goal, or a regular schedule.
+- How often an email comes, so it stays welcome.
+- How many suggestions an email holds, and whether each one says which way in found it ("cited by 90,000 papers that came
+  after", "lecture 8 of the series this is lecture 7 of").
+- Whether a suggestion's link opens it as a new canvas, or adds it to the canvas it came from.
 
