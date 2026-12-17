@@ -121,7 +121,7 @@ const pace_ = (t0: number, first: number, tokens: number, thought: number) => {
  * cap, every canvas's work at once (a restart resumes it all) split the model's output so thin that each
  * stream fell under MIN_TPS, was cancelled and asked again, and nothing finished.
  */
-export const AT_ONCE = Number(process.env.LIBRARIAN_LLM_AT_ONCE) || 24;
+export const AT_ONCE = Number(process.env.LIBRARIAN_LLM_AT_ONCE) || 40;
 let running = 0;
 const waiting: (() => void)[] = [];
 async function turn(): Promise<() => void> {
