@@ -262,4 +262,5 @@ How to set up Saseo's Google account: [GOOGLE-DOCS.md](GOOGLE-DOCS.md).
 | F-ASK-MARKDOWN | A reply in a card's conversation reads as Markdown: paragraphs, bullet and numbered lists, headings, fenced code, and inline bold, italic, code and links, never their marks; math is typeset first, so an underscore or asterisk inside a formula or a word (d_k) is left as it is. | `browser/app` |
 | F-ASK-GOES-ON | While a card the conversation opened is being made (a plot, a diagram), the conversation goes on: what's said next is answered then, not after the card is done. | `api/conversation` |
 | F-GROW-REASK | What the reader asked of a piece (typed, or a button's words) can be corrected: clicked, it opens in the ordinary font with their words; asked again, what grew from the old wording is replaced by what grows from the new (undo brings the old back). Unchanged, nothing is asked. | `browser/app` |
+| F-PATH-ARROW | A path's story arrow (Why it exists, How it's used here, a page's steps) lands on its first line's opening words, not in the gap before them: the path's lines start under the arrow. | `browser/app` |
 \n

@@ -1409,6 +1409,21 @@ describe("F-GROW-REASK: what you asked can be corrected", () => {
   });
 });
 
+describe("F-PATH-ARROW: a path's story arrow lands on its first line", () => {
+  test("the arrow's tip is over the first line's opening words, not the gap before them", async (t) => {
+    const p = await open("/c/askd0001");
+    const card = p.locator(cardSel("ak1"));
+    const first = card.locator('.sem-step[data-a="why-0"]');
+    await first.waitFor();
+    const arrow = (await card.locator("polygon.sem-story").first().boundingBox())!;
+    const line = (await first.boundingBox())!;
+    const tip = arrow.x + arrow.width / 2;
+    t.diagnostic(`tip ${tip}, line starts ${line.x}`);
+    assert.ok(tip >= line.x + 2 && tip <= line.x + 24, `over the opening words: tip at ${tip}, the line from ${line.x}`);
+    await p.context().close();
+  });
+});
+
 describe("F-ASK-MARKDOWN: a reply reads as Markdown", () => {
   test("emphasis, bold, code, lists and links drawn, not shown as marks; math typeset; an underscore inside a word left alone", async () => {
     const p = await open("/c/mdch0001");

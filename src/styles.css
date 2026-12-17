@@ -387,6 +387,9 @@ kbd {
 }
 .sem-kids { position: relative; padding-left: 28px; margin-top: 10px; }
 .facet-why .sem-kids, .facet-here .sem-kids { margin-top: 22px; }
+/* A path's first line starts under its story arrow (centered 22px in), so the arrow lands on its opening words,
+   not in the gap before them; the bus that description sections need on their left isn't here. */
+.facet-why > .sem-kids, .facet-here > .sem-kids, .sem-kind-steps > .sem-kids { padding-left: 14px; }
 .sem-step, .sem-desc { line-height: 20px; }
 .sem-step + .sem-step { margin-top: 14px; }
 .sem-desc + .sem-desc { margin-top: 8px; }
