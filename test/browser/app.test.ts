@@ -1465,6 +1465,23 @@ describe("F-GROW-REASK: what you asked can be corrected", () => {
   });
 });
 
+describe("F-GROW-REASK: the × beside what you asked still takes it away", () => {
+  test("a click on the × removes the growth; it doesn't open the question for editing", async () => {
+    const p = await open("/c/askd0001");
+    const card = p.locator(cardSel("ak1"));
+    const grown = card.locator(".grown", { has: p.locator(".grown-ask") }).first();
+    await grown.hover();
+    const x = grown.locator(":scope > .grown-remove");
+    const b = (await x.boundingBox())!;
+    const top = await p.evaluate(([cx, cy]) => (document.elementFromPoint(cx, cy) as HTMLElement | null)?.className ?? "", [b.x + b.width / 2, b.y + b.height / 2]);
+    assert.match(top, /grown-remove/, "the × is what's under the pointer there");
+    await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    assert.equal(await card.locator(".grown-ask-edit").count(), 0, "not opened for editing");
+    await until(async () => ((await card.locator(".grown-ask").count()) === 0 ? true : null), 5000, "the question and its growth gone");
+    await p.context().close();
+  });
+});
+
 describe("F-PATH-ARROW: a path's story arrow lands on its first line", () => {
   test("the arrow's tip is over the first line's opening words, not the gap before them", async (t) => {
     const p = await open("/c/askd0001");

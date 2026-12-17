@@ -1020,9 +1020,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .grown { position: relative; margin: 6px 0 4px; }
 .grown-remove {
   position: absolute; right: 0; top: -2px; border: none; background: none; color: var(--muted); cursor: pointer;
-  font-size: 14px; opacity: 0; padding: 0 4px;
+  font-size: 14px; opacity: 0; padding: 0 4px; z-index: 1;
 }
 .grown:hover > .grown-remove { opacity: 1; }
+/* The × sits on the question's line: the line stops short of it, so a click there takes it away, not edits it. */
+.grown > .grown-ask { margin-right: 22px; }
 .grown-made { display: flex; align-items: baseline; gap: 10px; font-size: 13px; color: var(--muted); margin-left: 10px; }
 /* The reader's own words, in the look of everything they add (the ink): their hand, pink, with a white edge drawn
    behind the letters and the ink's soft shadow (the user, 2026-12-16). */
