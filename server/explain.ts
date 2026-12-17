@@ -3375,15 +3375,20 @@ diagram" or "the figure", include that figure's number in its "from", so the rea
 
 // ---- The whole page, section by section, without loss ----
 
+/** The most steps a section's path holds: the story arrow's bended steps each sit further in, so a longer one
+ * walks off the card as a staircase, and a run that long is rarely one chain of causes. */
+const PATH_MOST = 5;
+
 const PRESERVE = `You are restructuring one section of a page into a diagram, for a reader who will study it closely.
 Preserve, don't summarize. Every claim, number, date, name, example, quotation and connective (because, so, however,
 then, despite) in the section must appear in some piece. You may reorder and regroup, and split long sentences into
 several pieces, but leave nothing out, and add nothing the section doesn't say, except a short plain gloss in
 parentheses for a term an outsider wouldn't know. Keep the author's own terms.
 Group the section's content into blocks, each drawn in the shape that fits it:
-- "then": a sequence of events, or a chain of causes and effects, in order: one piece per event or step.
+- "then": a sequence of events, or a chain of causes and effects, in order: one piece per event or step, ${PATH_MOST} at most.
 - "steps": a procedure or method, in order.
-- "parts": something made of components: each part's name and a note, and "together": what they add up to.
+- "parts": something made of components, or several points (findings, claims, reasons) each with its own details:
+  each one's name and a note carrying its details, and "together": what they add up to.
 - "split": a contrast between exactly two sides, cases, periods or views: a heading and lines for each.
 - "facts": facts about one thing, one per line.
 Give each block a short label (2 to 6 words) and "from": the numbers of the paragraphs it carries.
@@ -3424,7 +3429,7 @@ export function sentences(p: string): string[] {
 export const drewNothing = (s: PageSection | undefined) => s?.status === "done" && s.blocks?.length === 1 && s.blocks[0].label === "As written";
 
 /** Restructures one section of a page into blocks of shapes, keeping verbatim whatever they don't carry. */
-async function shapeSection(paras: string[], sec: { title: string; start: number; end: number }): Promise<Extension[]> {
+export async function shapeSection(paras: string[], sec: { title: string; start: number; end: number }): Promise<Extension[]> {
   const nums: number[] = [];
   const lines: string[] = [];
   for (let i = sec.start; i <= sec.end; i++) {
@@ -3433,10 +3438,29 @@ async function shapeSection(paras: string[], sec: { title: string; start: number
     lines.push(`[P${i}] ${paras[i]}`);
   }
   if (!nums.length) return [];
-  const raw = await chatJson<{ blocks?: unknown }>((await loadConfig()).llm, [
-    { role: "system", content: PRESERVE },
-    { role: "user", content: [`Section: ${sec.title}`, lines.join("\n\n")].join("\n\n") },
-  ]);
+  const ep = (await loadConfig()).llm;
+  const asked = [
+    { role: "system" as const, content: PRESERVE },
+    { role: "user" as const, content: [`Section: ${sec.title}`, lines.join("\n\n")].join("\n\n") },
+  ];
+  let raw = await chatJson<{ blocks?: unknown }>(ep, asked);
+  // A path longer than the letter holds is sent back once, told why, to be regrouped.
+  const tooLong = (r: { blocks?: unknown }) =>
+    (Array.isArray(r.blocks) ? r.blocks : [])
+      .map((x) => x as Record<string, unknown>)
+      .filter((x) => str(x.shape) === "then" && Array.isArray(x.items) && x.items.length > PATH_MOST)
+      .map((x) => `"${str(x.label)}" is a "then" path of ${(x.items as unknown[]).length} pieces`);
+  const long = tooLong(raw);
+  if (long.length) {
+    raw = await chatJson<{ blocks?: unknown }>(ep, [
+      ...asked,
+      { role: "assistant", content: JSON.stringify(raw) },
+      {
+        role: "user",
+        content: `${long.join("; ")}. A "then" path holds at most ${PATH_MOST} steps, each leading to the next. Regroup it: points that each have their own details are "parts", a longer chain splits into blocks. Keep every piece. Return the whole JSON again.`,
+      },
+    ]);
+  }
   const blocks: Extension[] = [];
   for (const item of Array.isArray(raw.blocks) ? raw.blocks : []) {
     const b = item as Record<string, unknown>;
