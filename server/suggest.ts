@@ -317,7 +317,7 @@ export function emailText(
     "",
     `How it was found: ${s.how}`,
     ...(s.caveat ? ["", `A caveat: ${s.caveat}`] : []),
-    ...(s.url ? ["", `Open it as a new canvas: ${open}`, `Or where it is: ${s.url}`] : []),
+    ...(s.url ? ["", `Start reading: ${open}`, `Original: ${s.url}`] : []),
     "",
     `You get these because "Email me something to look into next" is on in your profile: ${SITE()}/profile`,
     `Unsubscribe: ${off}`,
@@ -340,9 +340,9 @@ ${s.caveat ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fbf6e6;bor
 ${
   s.url
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 4px;"><tr>
-<td style="border-radius:8px;background:${ink};"><a href="${esc(open)}" style="display:inline-block;padding:11px 18px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Open it as a new canvas</a></td>
+<td style="border-radius:8px;background:${ink};"><a href="${esc(open)}" style="display:inline-block;white-space:nowrap;padding:11px 18px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Start reading</a></td>
 <td style="width:14px"></td>
-<td><a href="${esc(s.url)}" style="font-size:14px;color:${ink};">Or where it is</a></td>
+<td><a href="${esc(s.url)}" style="font-size:14px;color:${ink};">Original</a></td>
 </tr></table>`
     : ""
 }
