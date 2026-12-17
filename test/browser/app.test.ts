@@ -424,6 +424,15 @@ explained("op2", "Another paper", 1200, 0, {
     { id: "link0005", name: "LittleBit: Ultra Low-Bit Quantization via Latent Factorization of Weights in Very Large Language Models", items: [] },
     { id: "mtit0001", name: "Math in a title", items: [explained("mt1", "the \\(1/\\sqrt{d_k}\\) scaling factor", 0, 0)] },
     {
+      id: "askd0001",
+      name: "A typo in what was asked",
+      items: [
+        explained("ak1", "Saseo", 0, 0, {
+          ext: [{ id: "ax1", at: "why-0", shape: "aside", ask: "is this better for graduate students or childm?", items: ["An aside, grown from the typo."], status: "done" }],
+        }),
+      ],
+    },
+    {
       id: "mdch0001",
       name: "Markdown in a reply",
       items: [
@@ -1374,6 +1383,28 @@ describe("F-OWN-VIDEO: Saseo's own videos", () => {
     assert.match((await v.getAttribute("src"))!, /saseo-tst01\.mp4#t=0\.001$/);
     await until(async () => (await v.evaluate((el: HTMLVideoElement) => el.readyState)) >= 2, 8000, "its first frame drawn");
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-GROW-REASK: what you asked can be corrected", () => {
+  test("clicked, it opens in the ordinary font with your words; corrected, it's asked again in its place, the old growth replaced", async () => {
+    const p = await open("/c/askd0001");
+    const card = p.locator(cardSel("ak1"));
+    const asked = card.locator(".grown-ask");
+    await asked.waitFor();
+    await asked.click();
+    const box = card.locator(".grown-ask-edit textarea");
+    await box.waitFor();
+    assert.equal(await box.inputValue(), "is this better for graduate students or childm?");
+    assert.equal(await card.locator(".grown-ask-edit button", { hasText: "Ask again" }).isDisabled(), true, "nothing changed yet");
+    await box.press("Backspace");
+    await box.press("Backspace");
+    await box.type("ren?");
+    await box.press("Enter");
+    await card.locator(".grown-ask", { hasText: "is this better for graduate students or children?" }).waitFor();
+    await until(async () => ((await card.locator("text=An aside, grown from the typo.").count()) === 0 ? true : null), 5000, "the old growth gone");
+    assert.equal(await card.locator(".grown-ask").count(), 1, "one question, the corrected one");
     await p.context().close();
   });
 });

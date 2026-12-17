@@ -1019,6 +1019,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .grown-made { display: flex; align-items: baseline; gap: 10px; font-size: 13px; color: var(--muted); margin-left: 10px; }
 /* The reader's own words: the text's own color, as everything they read; the font is what tells them apart. */
 .grown-ask { font-size: 12px; color: var(--text); margin-bottom: 2px; }
+.grown-ask.editable { cursor: text; border-radius: 4px; }
+.grown-ask.editable:hover { background: color-mix(in srgb, var(--sem-line) 8%, transparent); }
+.grown-ask-edit { margin-bottom: 6px; }
+.grown-ask-edit .grow-say { min-height: 0; padding-right: 100px; }
 .grown-working, .grown-failed { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .grown-failed { color: var(--fail); }
 .grown-label { font-size: 12px; font-weight: 600; color: var(--sem-line); letter-spacing: 0.02em; }

@@ -231,7 +231,7 @@ export function Grown({
             </div>
           )}
           {/* What the reader asked of it, in their hand: their words, or the words the button they used stands for. */}
-          {(e.ask || e.said) && <div className="grown-ask">{e.ask ?? e.said}</div>}
+          {(e.ask || e.said) && <AskedLine e={e} onGrow={onGrow} onRemove={onRemove} />}
           {e.status === "working" ? (
             <div className="grown-working">
               <span className="spinner" /> {e.ask ? "Working out how best to answer…" : `Growing ${SHAPES.find((s) => s.shape === e.shape)?.label.toLowerCase()}…`}
@@ -266,6 +266,59 @@ export function Grown({
         </div>
       ))}
     </>
+  );
+}
+
+/**
+ * What the reader asked of a piece, in their hand. Clicked, it opens in the ordinary font to be corrected (a typo,
+ * a better word); asked again, what grew from the old wording is replaced by what grows from the new.
+ */
+function AskedLine({ e, onGrow, onRemove }: { e: Extension; onGrow: (r: GrowRequest) => void; onRemove: (id: string) => void }) {
+  const words = e.ask ?? e.said ?? "";
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(words);
+  const send = () => {
+    const t = text.trim();
+    setEditing(false);
+    if (!t || t === words) return;
+    onRemove(e.id);
+    onGrow({ at: e.at, ask: t, ...(e.focus ? { focus: e.focus } : {}) });
+  };
+  if (!editing)
+    return (
+      <div
+        className="grown-ask editable"
+        role="button"
+        tabIndex={0}
+        title="Click to change what you asked"
+        onPointerDown={(ev) => ev.stopPropagation()}
+        onClick={() => (setText(words), setEditing(true))}
+        onKeyDown={(ev) => ev.key === "Enter" && (setText(words), setEditing(true))}
+      >
+        {words}
+      </div>
+    );
+  return (
+    <span className="grow-say-box grown-ask-edit" onPointerDown={(ev) => ev.stopPropagation()}>
+      <textarea
+        className="grow-say"
+        autoFocus
+        rows={1}
+        value={text}
+        onChange={(ev) => setText(ev.target.value)}
+        onFocus={(ev) => ev.currentTarget.setSelectionRange(ev.currentTarget.value.length, ev.currentTarget.value.length)}
+        onKeyDown={(ev) => {
+          if (ev.key === "Escape") setEditing(false);
+          if (ev.key === "Enter" && !ev.shiftKey) {
+            ev.preventDefault();
+            send();
+          }
+        }}
+      />
+      <button type="button" className="primary grow-say-add" disabled={!text.trim() || text.trim() === words} onClick={send}>
+        Ask again
+      </button>
+    </span>
   );
 }
 
