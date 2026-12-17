@@ -2324,6 +2324,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* On a card, a section's arrows are drawn over it (hidden here) and a path's steps each step right; on a phone that
    leaves a wide gap under the heading and lines snaking across a narrow screen. Here every section's lines take the
    compact form a block of facts has: one line down the side, a small arrow into each, all at one indent. */
+/* The room under the title for its bus (hidden here) isn't needed either: sections start at the title's edge. */
+.reader-body .sem-body { padding-left: 0 !important; }
 .reader-body .sem-kids, .reader-body .grown-path { margin: 10px 0 0 6px !important; padding-left: 0 !important; border-left: 2px solid var(--sem-line); }
 .reader-body .sem-kids > .sem-step, .reader-body .sem-kids > .sem-desc, .reader-body .sem-kids > .sem-part,
 .reader-body .grown-path > .grown-path-step { margin-left: 0 !important; position: relative !important; padding-left: 22px; }
