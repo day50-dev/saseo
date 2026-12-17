@@ -473,6 +473,15 @@ explained("op2", "Another paper", 1200, 0, {
         }),
       ],
     },
+    ...(["askx0001", "redo0001"] as const).map((id) => ({
+      id,
+      name: id === "redo0001" ? "Made again" : "Taking a question away",
+      items: [
+        explained(id === "redo0001" ? "rd1" : "kx1", "Saseo", 0, 0, {
+          ext: [{ id: `${id}-x`, at: "why-0", shape: "aside", ask: "is this better for graduate students?", items: ["An aside."], status: "done" }],
+        }),
+      ],
+    })),
     {
       id: "mdch0001",
       name: "Markdown in a reply",
@@ -1467,8 +1476,8 @@ describe("F-GROW-REASK: what you asked can be corrected", () => {
 
 describe("F-GROW-REASK: the × beside what you asked still takes it away", () => {
   test("a click on the × removes the growth; it doesn't open the question for editing", async () => {
-    const p = await open("/c/askd0001");
-    const card = p.locator(cardSel("ak1"));
+    const p = await open("/c/askx0001");
+    const card = p.locator(cardSel("kx1"));
     const grown = card.locator(".grown", { has: p.locator(".grown-ask") }).first();
     await grown.hover();
     const x = grown.locator(":scope > .grown-remove");
@@ -1478,6 +1487,28 @@ describe("F-GROW-REASK: the × beside what you asked still takes it away", () =>
     await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
     assert.equal(await card.locator(".grown-ask-edit").count(), 0, "not opened for editing");
     await until(async () => ((await card.locator(".grown-ask").count()) === 0 ? true : null), 5000, "the question and its growth gone");
+    await p.context().close();
+  });
+});
+
+describe("F-REDO: a card made again from scratch, after a yes", () => {
+  test("Redo asks first; Cancel leaves it be; yes makes it again, and what grew from it goes", async () => {
+    const p = await open("/c/redo0001");
+    const card = p.locator(cardSel("rd1"));
+    await card.locator(".grown-ask").first().waitFor();
+    const redos: string[] = [];
+    p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.method()));
+    await card.getByRole("button", { name: "Redo", exact: true }).click();
+    const ask = card.getByRole("alertdialog", { name: "Redo this card?" });
+    await ask.waitFor();
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    assert.equal(await ask.count(), 0, "the question closes");
+    assert.deepEqual(redos, [], "nothing redone on Cancel");
+    assert.ok((await card.locator(".grown-ask").count()) > 0, "the card as it was");
+    await card.getByRole("button", { name: "Redo", exact: true }).click();
+    await ask.getByRole("button", { name: "Redo" }).click();
+    await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
+    await until(async () => ((await card.locator(".grown-ask").count()) === 0 ? true : null), 8000, "what grew from it gone");
     await p.context().close();
   });
 });

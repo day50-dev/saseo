@@ -254,6 +254,8 @@ export function Card(props: {
   farOut?: boolean;
   onRemove: () => void;
   onRetry: () => void;
+  /** Makes the card again from scratch (asked for with a confirmation, since what it holds is replaced). */
+  onRedo?: () => void;
   /** Explains the card again as one idea, or as a kind of thing (a category card). */
   onSwitchForm?: (form: "idea" | "kind") => void;
   /** A linked page's shapes drawn again, from the text already read. */
@@ -347,6 +349,7 @@ export function Card(props: {
   // turned into a working chip, so a press shows something at once.
   // Zoomed far out, Select text was chosen: the hover box steps aside until the pointer leaves.
   const [textMode, setTextMode] = useState(false);
+  const [confirmRedo, setConfirmRedo] = useState(false);
   useEffect(() => {
     if (!props.farOut) setTextMode(false);
   }, [props.farOut]);
@@ -620,6 +623,33 @@ export function Card(props: {
           >
             <i className="bi bi-diagram-3" aria-hidden />
           </button>
+        )}
+        {props.onRedo && (card.stage === "done" || card.stage === "failed") && (
+          <span className="redo-wrap">
+            <button
+              type="button"
+              className={`icon-btn card-redo-btn${confirmRedo ? " on" : ""}`}
+              title="Redo: make this card again from scratch"
+              aria-label="Redo"
+              aria-expanded={confirmRedo}
+              onClick={() => setConfirmRedo(!confirmRedo)}
+            >
+              <i className="bi bi-arrow-repeat" aria-hidden />
+            </button>
+            {confirmRedo && (
+              <span className="redo-confirm" role="alertdialog" aria-label="Redo this card?" onPointerDown={(e) => e.stopPropagation()}>
+                <span>Make this card again? What it holds now, and anything grown from it, will be replaced.</span>
+                <span className="redo-confirm-actions">
+                  <button type="button" className="secondary" onClick={() => setConfirmRedo(false)}>
+                    Cancel
+                  </button>
+                  <button type="button" className="danger" onClick={() => (setConfirmRedo(false), props.onRedo!())}>
+                    Redo
+                  </button>
+                </span>
+              </span>
+            )}
+          </span>
         )}
         </span>
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}

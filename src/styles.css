@@ -2143,6 +2143,18 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .connector.outline-line.lit { stroke: var(--accent); opacity: 1; stroke-width: calc(4px / var(--zoom, 1)); }
 .card-map-btn i { font-size: 14px; line-height: 1; }
 .card-map-btn.on { color: var(--accent); }
+/* Redo asks first: what the card holds is replaced. The question opens under the button, over the card. */
+.redo-wrap { position: relative; display: inline-flex; }
+.card-redo-btn i { font-size: 14px; line-height: 1; }
+.card-redo-btn.on { color: var(--accent); }
+.redo-confirm {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 260px; display: flex; flex-direction: column; gap: 10px;
+  padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); font-size: 13px; font-weight: 400; line-height: 1.4; white-space: normal; cursor: auto;
+}
+.redo-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.redo-confirm-actions button { font-size: 13px; padding: 4px 14px; }
+.redo-confirm .danger { background: var(--fail); border-color: var(--fail); color: #fff; }
 
 /* A linked page's map: what it is, then threads of chunks (the page's own paragraphs) across it. */
 .cm-body { position: relative; }

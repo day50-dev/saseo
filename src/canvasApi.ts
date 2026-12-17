@@ -230,6 +230,8 @@ export function canvasApi(cid: string) {
     /** `auto`: the page trying again by itself (a box on a slide), which keeps the count of tries. */
     /** Explains a card again as one idea or as a kind of thing (a box on a picture sends its crop, as for a retry). */
     form: (cardId: string, form: "idea" | "kind", images?: { marked: string; crop: string }) => post(`${base}/cards/${cardId}/form`, { form, ...images }).then((r) => json<{ ok: true }>(r)),
+    /** Makes a card again from scratch: what it holds, and what grew from it, is replaced (a box sends its crop). */
+    redo: (cardId: string, images?: { marked: string; crop: string }) => post(`${base}/cards/${cardId}/redo`, { ...(images ?? {}) }).then((r) => json<{ ok: true }>(r)),
     retry: (cardId: string, images?: { marked: string; crop: string }, auto = false) =>
       post(`${base}/cards/${cardId}/retry`, { ...(images ?? {}), ...(auto ? { auto } : {}) }).then((r) => json<{ ok: true }>(r)),
 

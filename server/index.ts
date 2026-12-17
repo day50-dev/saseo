@@ -1319,6 +1319,23 @@ app.post("/api/canvases/:cid/cards/:id/retry", async (c) => {
   return c.json({ ok: true });
 });
 
+// The reader asks for a card to be made again from scratch (after saying yes to losing what it holds): read, explained or
+// made anew, and what grew from its old pieces goes with them.
+app.post("/api/canvases/:cid/cards/:id/redo", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  if (card.stage !== "done" && card.stage !== "failed") return c.json({ error: "it's still being written" }, 409);
+  const body = (await c.req.json().catch(() => ({}))) as { marked?: string; crop?: string };
+  await store.update(card.id, { ext: [] });
+  if (await restartCard(store, card.id, true)) return c.json({ ok: true });
+  if (!body.marked?.startsWith("data:image/") || !body.crop?.startsWith("data:image/")) return c.json({ error: "marked and crop must be image data URLs" }, 400);
+  await store.update(card.id, { stage: "reading", error: "", retryAt: "", retries: 0 });
+  void (card.boxQuestion ? askAboutBox : card.look ? lookAtWork : explainRegion)(store, card.id, { marked: body.marked, crop: body.crop });
+  return c.json({ ok: true });
+});
+
 // The reader switches a card between its two forms (one idea, a kind of thing): explained again in the one they chose.
 // A box on a picture needs its crop from the page, as a retry does.
 app.post("/api/canvases/:cid/cards/:id/form", async (c) => {

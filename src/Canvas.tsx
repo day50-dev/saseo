@@ -2370,6 +2370,16 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
+  /** The card made again from scratch, once they've said yes to losing what it holds. */
+  const redoCard = async (card: CardItem) => {
+    try {
+      await api.redo(card.id, boxImages(card));
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't redo it: ${e}`);
+    }
+  };
+
   const retry = async (card: CardItem, auto = false) => {
     try {
       const parent = byId.get(card.parentId);
@@ -4895,6 +4905,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onHeight={(h) => (copy ? (copyHeights.current[c.id] = h) : setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h })))}
               onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}
               onRetry={() => retry(c)}
+              onRedo={() => redoCard(c)}
               onSwitchForm={(form) => void switchForm(c, form)}
               onReshape={() => api.reshape(c.id).then(refresh, (e) => setError(`Couldn't draw its shapes: ${e}`))}
               onAnswer={(text) => answer(c, text)}
