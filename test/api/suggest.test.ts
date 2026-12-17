@@ -100,6 +100,33 @@ describe("F-SUGGEST", () => {
     assert.match(judged.user, /Already suggested to them:\n- Neural Machine Translation/);
   });
 
+  test("styled, with a plain copy; unsubscribing is one link, or one click from the mail program", async () => {
+    const m = mail();
+    assert.match(m, /Content-Type: multipart\/alternative/);
+    assert.match(m, /Content-Type: text\/html; charset=utf-8/);
+    assert.match(m, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/);
+    const html = Buffer.from(m.split("Content-Transfer-Encoding: base64")[1].split("--saseo-")[0].replace(/\s+/g, ""), "base64").toString("utf8");
+    assert.match(html, /Open it as a new canvas/);
+    assert.match(html, />Unsubscribe</);
+    const link = /List-Unsubscribe: <([^>]+)>/.exec(m)![1];
+    assert.match(m, new RegExp(`Unsubscribe: ${link.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), "in the plain copy too");
+    const local = link.replace("https://saseo.app", s.url);
+    // Opening it asks; it doesn't unsubscribe by itself (a scanner opening links mustn't).
+    const page = await fetch(local);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /<button type="submit">Unsubscribe<\/button>/);
+    assert.equal((await send("GET", "/api/me/suggest")).body.on, true, "still on after only opening it");
+    // A forged link does nothing.
+    const forged = await fetch(local.replace(/t=[^&]+/, "t=forged"), { method: "POST" });
+    assert.equal(forged.status, 400);
+    assert.equal((await send("GET", "/api/me/suggest")).body.on, true);
+    // One click, as a mail program sends it: no cookie, no page.
+    const done = await fetch(local, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click" });
+    assert.equal(done.status, 200);
+    assert.match(await done.text(), /unsubscribed/);
+    assert.equal((await send("GET", "/api/me/suggest")).body.on, false, "off now");
+  });
+
   test("only for the owner, and only with an email address", async () => {
     jar.clear();
     const anon = await send("PUT", "/api/me/suggest", { on: true });

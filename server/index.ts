@@ -1,6 +1,6 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
 import { splitGroup } from "./cluster.ts";
-import { keptFor, setSuggestOn, startSuggesting, suggestAndSend } from "./suggest.ts";
+import { keptFor, setSuggestOn, unsubscribe, startSuggesting, suggestAndSend } from "./suggest.ts";
 import { bordersOf, kept, setCategorized, sortingProgress, splitBorder, unsplitBorder } from "./borders.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
@@ -2617,6 +2617,41 @@ app.get("/mcp/:token", (c) => c.text("This is an MCP endpoint: add it to an assi
 app.delete("/mcp/:token", (c) => c.body(null, 200));
 
 // The axioms, read from docs/AXIOMS.md as it is now, as a page of their own (Docs, in the footer).
+// Unsubscribing from the suggestion emails, from the link in each one, without signing in (the link is signed). Opening
+// it asks with one button, so a mail scanner that opens links doesn't unsubscribe anyone; a mail program's own
+// Unsubscribe button posts to it directly (RFC 8058).
+const unsubscribePage = (body: string) => `<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saseo Emails</title>
+<style>
+:root { --paper: #f6f5f1; --ink: #1f3b63; --fg: #1d1d1b; --muted: #6b6a64; --card: #fff; --rule: #e4e2da; }
+@media (prefers-color-scheme: dark) { :root { --paper: #14171c; --ink: #a9c1e8; --fg: #e4e6ea; --muted: #9aa1ad; --card: #1c2027; --rule: #2c313a; color-scheme: dark; } }
+body { margin: 0; background: var(--paper); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 480px; margin: 12vh auto 0; padding: 28px 24px; background: var(--card); border: 1px solid var(--rule); border-top: 4px solid var(--ink); border-radius: 10px; }
+h1 { margin: 0 0 10px; font-size: 1.35rem; color: var(--ink); }
+p { margin: 0 0 16px; }
+button { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--ink); color: var(--paper); cursor: pointer; }
+a { color: var(--ink); }
+.muted { color: var(--muted); font-size: 14px; }
+@media (max-width: 520px) { main { margin: 16px; } }
+</style>
+<main>${body}</main>`;
+app.get("/unsubscribe", (c) => {
+  const u = c.req.query("u") ?? "";
+  const t = c.req.query("t") ?? "";
+  return c.html(
+    unsubscribePage(`<h1>Stop these emails?</h1>
+<p>You won't get “Something to look into next” from Saseo any more.</p>
+<form method="post" action="/unsubscribe?u=${encodeURIComponent(u)}&amp;t=${encodeURIComponent(t)}"><button type="submit">Unsubscribe</button></form>`),
+  );
+});
+app.post("/unsubscribe", async (c) => {
+  const ok = await unsubscribe(c.req.query("u") ?? "", c.req.query("t") ?? "");
+  if (!ok) return c.html(unsubscribePage(`<h1>That link didn't work</h1><p>Turn these emails off in your <a href="/profile">profile</a> instead.</p>`), 400);
+  return c.html(unsubscribePage(`<h1>You're unsubscribed</h1><p>No more “Something to look into next” emails.</p><p class="muted">Changed your mind? Turn them back on in your <a href="/profile">profile</a>.</p>`));
+});
+
 app.get("/docs/axioms", async (c) => {
   const md = await readFile(path.resolve("docs", "AXIOMS.md"), "utf8").catch(() => "");
   if (!md) return c.notFound();

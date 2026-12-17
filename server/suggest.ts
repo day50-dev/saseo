@@ -8,7 +8,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { CardItem, ImageItem, Item, NoteItem } from "../shared/canvas.ts";
-import { emailOf } from "./auth.ts";
+import { emailOf, signed, signedOk } from "./auth.ts";
 import { type CanvasStore, canvasStore, DATA_DIR, listCanvases } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { search } from "./explain.ts";
@@ -288,22 +288,76 @@ export async function setSuggestOn(user: string, on: boolean) {
   await keep(user, { ...(await keptFor(user)), on });
 }
 
-export function emailText(s: Suggestion, canvasName: string, canvasId: string): { subject: string; text: string } {
+/** The link that turns these emails off for someone, without signing in (signed, so only theirs works). */
+export const unsubscribeUrl = (user: string) => `${SITE()}/unsubscribe?u=${encodeURIComponent(user)}&t=${signed("suggest-off", user)}`;
+/** Turns them off from such a link; false when the link isn't genuine. */
+export async function unsubscribe(user: string, token: string): Promise<boolean> {
+  if (!user || !token || !signedOk("suggest-off", user, token)) return false;
+  await setSuggestOn(user, false);
+  return true;
+}
+
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The email: its subject, its plain text, its styled form, and the headers that let a mail program unsubscribe in one click. */
+export function emailText(
+  s: Suggestion,
+  canvasName: string,
+  canvasId: string,
+  user = "",
+): { subject: string; text: string; html: string; headers: Record<string, string> } {
   const open = s.url ? `${SITE()}/go?start=${encodeURIComponent(s.url)}` : "";
+  const canvas = `${SITE()}/c/${canvasId}`;
+  const off = user ? unsubscribeUrl(user) : `${SITE()}/profile`;
+  const text = [
+    `From your canvas "${canvasName}" (${canvas}):`,
+    "",
+    `${s.title}${s.year ? ` (${s.year})` : ""}`,
+    s.why,
+    "",
+    `How it was found: ${s.how}`,
+    ...(s.caveat ? ["", `A caveat: ${s.caveat}`] : []),
+    ...(s.url ? ["", `Open it as a new canvas: ${open}`, `Or where it is: ${s.url}`] : []),
+    "",
+    `You get these because "Email me something to look into next" is on in your profile: ${SITE()}/profile`,
+    `Unsubscribe: ${off}`,
+  ].join("\n");
+  // Inline styles and a table: what mail programs reliably draw. Saseo's paper and ink.
+  const ink = "#1f3b63";
+  const muted = "#6b6a64";
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(s.title)}</title></head>
+<body style="margin:0;padding:0;background:#f6f5f1;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5f1;"><tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1d1b;">
+<tr><td style="padding:0 4px 14px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:${ink};font-weight:700;">Saseo · something to look into next</td></tr>
+<tr><td style="background:#ffffff;border:1px solid #e4e2da;border-top:4px solid ${ink};border-radius:10px;padding:26px 26px 22px;">
+<p style="margin:0 0 14px;font-size:13px;color:${muted};">From your canvas <a href="${esc(canvas)}" style="color:${ink};">${esc(canvasName)}</a></p>
+<h1 style="margin:0 0 4px;font-size:22px;line-height:1.3;color:${ink};">${s.url ? `<a href="${esc(s.url)}" style="color:${ink};text-decoration:none;">${esc(s.title)}</a>` : esc(s.title)}</h1>
+${s.year ? `<p style="margin:0 0 16px;font-size:14px;color:${muted};">${s.year}</p>` : `<div style="height:12px"></div>`}
+<p style="margin:0 0 18px;font-size:16px;line-height:1.55;">${esc(s.why)}</p>
+<p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${muted};"><strong style="color:#1d1d1b;">How it was found:</strong> ${esc(s.how)}</p>
+${s.caveat ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fbf6e6;border-left:3px solid #c9ad4f;font-size:14px;line-height:1.5;"><strong>A caveat:</strong> ${esc(s.caveat)}</p>` : ""}
+${
+  s.url
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 4px;"><tr>
+<td style="border-radius:8px;background:${ink};"><a href="${esc(open)}" style="display:inline-block;padding:11px 18px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Open it as a new canvas</a></td>
+<td style="width:14px"></td>
+<td><a href="${esc(s.url)}" style="font-size:14px;color:${ink};">Or where it is</a></td>
+</tr></table>`
+    : ""
+}
+</td></tr>
+<tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.6;color:${muted};">
+You get these because <em>Email me something to look into next</em> is on in your <a href="${SITE()}/profile" style="color:${muted};">profile</a>, at most one a day.<br>
+<a href="${esc(off)}" style="color:${muted};">Unsubscribe</a> from these emails.
+</td></tr>
+</table></td></tr></table></body></html>`;
   return {
     subject: `Something to look into next: ${s.title}`,
-    text: [
-      `From your canvas "${canvasName}" (${SITE()}/c/${canvasId}):`,
-      "",
-      `${s.title}${s.year ? ` (${s.year})` : ""}`,
-      s.why,
-      "",
-      `How it was found: ${s.how}`,
-      ...(s.caveat ? ["", `A caveat: ${s.caveat}`] : []),
-      ...(s.url ? ["", `Open it as a new canvas: ${open}`, `Or where it is: ${s.url}`] : []),
-      "",
-      `You get these because "Email me something to look into next" is on in your profile: ${SITE()}/profile`,
-    ].join("\n"),
+    text,
+    html,
+    // RFC 8058: a mail program's own Unsubscribe button, one click, no page in between.
+    headers: user ? { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : {},
   };
 }
 
@@ -321,7 +375,7 @@ export async function suggestAndSend(canvasId: string, user: string): Promise<Su
   const doi = s.url && /doi\.org\/(10\.\S+)$/i.exec(s.url)?.[1];
   const free = doi ? await freeCopy(decodeURIComponent(doi)) : null;
   const out = { ...s, url: free ?? s.url };
-  await sendMail({ to, ...emailText(out, info.name, canvasId) });
+  await sendMail({ to, ...emailText(out, info.name, canvasId, user) });
   const now = await keptFor(user);
   await keep(user, { ...now, lastEmailAt: new Date().toISOString(), sent: [...now.sent, { at: new Date().toISOString(), canvas: canvasId, title: out.title, url: out.url }].slice(-200) });
   return out;

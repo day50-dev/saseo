@@ -2,6 +2,7 @@
 // (on saseo.app, through Mailgun). MAIL_FROM is who it's from; MAIL_LOG, when set, writes each
 // message to that file instead of sending it (tests).
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 
 const FROM = process.env.MAIL_FROM ?? "Saseo <noreply@9ol.es>";
@@ -12,22 +13,40 @@ const line = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 
 /**
  * `from` replaces the usual sender (a reply from the librarian's own address); `inReplyTo` threads it
- * onto the message it answers.
+ * onto the message it answers. `html`, when given, is sent beside the text as its styled form (mail programs show
+ * whichever they can); `headers` are extra header lines (List-Unsubscribe).
  */
-export async function sendMail(m: { to: string; subject: string; text: string; from?: string; inReplyTo?: string }): Promise<void> {
+export async function sendMail(m: { to: string; subject: string; text: string; html?: string; headers?: Record<string, string>; from?: string; inReplyTo?: string }): Promise<void> {
   const to = line(m.to);
   const from = line(m.from ?? FROM);
   if (!/^[^\s@<>]+@[^\s@<>]+$/.test(to)) throw new Error("not an email address");
+  const text = m.text.replace(/\r?\n/g, "\r\n");
+  const boundary = `saseo-${randomBytes(12).toString("hex")}`;
+  const body = m.html
+    ? [
+        `Content-Type: multipart/alternative; boundary="${boundary}"`,
+        "",
+        `--${boundary}`,
+        "Content-Type: text/plain; charset=utf-8",
+        "Content-Transfer-Encoding: 8bit",
+        "",
+        text,
+        `--${boundary}`,
+        "Content-Type: text/html; charset=utf-8",
+        "Content-Transfer-Encoding: base64",
+        "",
+        ...(Buffer.from(m.html, "utf8").toString("base64").match(/.{1,76}/g) ?? []),
+        `--${boundary}--`,
+      ]
+    : ["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: 8bit", "", text];
   const message = [
     `From: ${from}`,
     `To: ${to}`,
     `Subject: ${line(m.subject)}`,
     ...(m.inReplyTo ? [`In-Reply-To: ${line(m.inReplyTo)}`, `References: ${line(m.inReplyTo)}`] : []),
+    ...Object.entries(m.headers ?? {}).map(([k, v]) => `${line(k)}: ${line(v)}`),
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=utf-8",
-    "Content-Transfer-Encoding: 8bit",
-    "",
-    m.text.replace(/\r?\n/g, "\r\n"),
+    ...body,
     "",
   ].join("\r\n");
   if (process.env.MAIL_LOG) return appendFile(process.env.MAIL_LOG, `${message}\n----\n`);

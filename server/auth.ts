@@ -7,7 +7,7 @@
 // moves to the account. Accounts live in data/auth.db (SQLite).
 // The models and searchers everyone uses are managed with the administrator password (admin.ts). SIGNUP_EMAILS, when set,
 // limits who can create an account, so a private server doesn't spend its models on strangers.
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -47,6 +47,14 @@ export interface User {
 
 /** Everyone, when accounts are off: the person running it on their own machine. */
 export const LOCAL_USER: User = { id: "local", email: "", name: "You", admin: false, anonymous: false };
+
+/** A value signed for one purpose (a link in an email that works without signing in), and checked. */
+export const signed = (purpose: string, value: string) => createHmac("sha256", secret()).update(`${purpose}:${value}`).digest("base64url");
+export function signedOk(purpose: string, value: string, sig: string): boolean {
+  const want = Buffer.from(signed(purpose, value));
+  const got = Buffer.from(sig);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
 
 /** Sessions are signed with this. Set BETTER_AUTH_SECRET in production; otherwise one is made and kept. */
 function secret(): string {
