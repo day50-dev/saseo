@@ -2331,11 +2331,12 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .reader-body .grown-path > .grown-path-step { margin-left: 0 !important; position: relative !important; padding-left: 22px; }
 .reader-body .sem-kids > .sem-step::before, .reader-body .sem-kids > .sem-desc::before, .reader-body .sem-kids > .sem-part::before,
 .reader-body .grown-path > .grown-path-step::before {
-  content: ""; position: absolute; left: 0; top: 0.75em; width: 14px; height: 2px; background: var(--sem-line);
+  /* At the middle of the first line (half its line height), not near its baseline. */
+  content: ""; position: absolute; left: 0; top: calc(0.5lh - 1px); width: 14px; height: 2px; background: var(--sem-line);
 }
 .reader-body .sem-kids > .sem-step::after, .reader-body .sem-kids > .sem-desc::after, .reader-body .sem-kids > .sem-part::after,
 .reader-body .grown-path > .grown-path-step::after {
-  content: ""; position: absolute; left: 13px; top: calc(0.75em - 4px); border: 5px solid transparent; border-left-color: var(--sem-line); border-right: 0;
+  content: ""; position: absolute; left: 13px; top: calc(0.5lh - 5px); border: 5px solid transparent; border-left-color: var(--sem-line); border-right: 0;
 }
 .reader-body > * > svg, .reader-body svg:not(.katex svg) { display: none; }
 .reader-body .katex-display { overflow-x: auto; }

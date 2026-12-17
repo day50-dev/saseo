@@ -2096,6 +2096,13 @@ describe("F-READER-PATH: on a phone, a path is a compact line, not a staircase",
       const first = (await steps.nth(0).boundingBox())!;
       assert.ok(first.y - (head.y + head.height) <= 24, `close under the heading: ${Math.round(first.y - (head.y + head.height))}px`);
       assert.equal(await reader.locator(".sem-kids").first().evaluate((e) => getComputedStyle(e).borderLeftWidth), "2px", "the line down the side");
+      // Each arrow at the middle of its line's first line, not its baseline.
+      const off = await steps.nth(0).evaluate((el) => {
+        const lh = parseFloat(getComputedStyle(el).lineHeight);
+        const a = getComputedStyle(el, "::before");
+        return { mid: parseFloat(a.top) + parseFloat(a.height) / 2, half: lh / 2 };
+      });
+      assert.ok(Math.abs(off.mid - off.half) <= 1.5, `the arrow at the first line's middle: ${off.mid.toFixed(1)} vs ${off.half.toFixed(1)}`);
       const title = (await reader.locator(".sem-title").boundingBox())!;
       assert.ok(Math.abs(head.x - title.x) <= 1, `sections start at the title's edge: ${Math.round(head.x)} vs ${Math.round(title.x)}`);
     } finally {
