@@ -2706,6 +2706,27 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
+  /** A split kind put back together, and laid out again as one. */
+  const unsplitKind = async (g: number) => {
+    if (!cat || catBusy.current) return;
+    catBusy.current = true;
+    setSplitAsk(null);
+    setCatSay("Putting it back together…");
+    try {
+      const r = await api.unsplitBorder(String(g));
+      const moves = itemMoves(categorizeLayout(r.chart, laidBoxes()));
+      if (moves.length) await api.move(moves);
+      setCat({ ...cat, chart: r.chart });
+      handPlaced.current.clear();
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't unsplit it: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setCatSay("");
+      catBusy.current = false;
+    }
+  };
+
   const bookmarked: (CardItem | OutlineItem)[] = shown.filter((i): i is CardItem | OutlineItem => (i.kind === "card" || i.kind === "outline") && Boolean(i.bookmarked));
   const cardsBelow = (id: string) => subtree(id).filter((d) => d !== id && byId.get(d)?.kind === "card").length;
 
@@ -4203,6 +4224,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                           <span className="country-name" title={hint} onPointerDown={grab}>
                             {last}
                           </span>
+                      {!viewOnly && c.split && (
+                        <span className="split-at">
+                          <button type="button" className="split-btn secondary" aria-label="Unsplit" title={`Unsplit ${c.name.toLowerCase()}: put its kinds back together`} onClick={() => void unsplitKind(c.g)}>
+                            <i className="bi bi-arrows-angle-contract" aria-hidden />
+                          </button>
+                        </span>
+                      )}
                       {!viewOnly && !c.split && c.count >= 2 && (
                         <span className="split-at">
                           <button

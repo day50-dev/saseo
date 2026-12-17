@@ -3197,6 +3197,14 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       assert.ok(z.x > outer.x && z.y > outer.y && z.x + z.width < outer.x + outer.width && z.y + z.height < outer.y + outer.height, "the kind's border is inside the country's");
       assert.ok(label.y >= outer.y && label.y + label.height <= z.y + 1, "its name sits on its border, under the country's line");
     }
+    // Unsplit puts it back together: one kind again, Split offered again; split once more for what follows.
+    await p.getByRole("button", { name: "Unsplit" }).click();
+    await until(async () => (await p.locator(".country-zone").count()) === 0, 5000, "the kinds' borders gone");
+    await p.locator(".country-head .split-btn[aria-label='Split']").first().waitFor({ timeout: 5000 });
+    await p.locator(".country-head .split-btn").first().click();
+    await p.getByRole("menuitem", { name: "Into the kinds among them" }).click();
+    await p.locator(".country-zone").first().waitFor({ timeout: 5000 });
+    await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
     // A country's name drags its cards together, the same way.
     const sorted = await where();
     const name = (await p.locator(".country-name", { hasText: "Waves" }).boundingBox())!;

@@ -191,6 +191,7 @@ export function canvasApi(cid: string) {
     categorized: (on: boolean, before?: Record<string, { x: number; y: number }>) =>
       post(`${base}/borders/categorized`, { on, ...(before ? { before } : {}) }).then((r) => json<{ on: boolean; before: Record<string, { x: number; y: number }> }>(r)),
     splitBorder: (path: string, by: string) => post(`${base}/borders/split`, { path, by }).then((r) => json<{ chart: ClusterChart }>(r)),
+    unsplitBorder: (path: string) => post(`${base}/borders/unsplit`, { path }).then((r) => json<{ chart: ClusterChart }>(r)),
     find: (q: string, scopes: string[], signal?: AbortSignal) =>
       fetch(`${base}/find?q=${encodeURIComponent(q)}&in=${scopes.join(",")}`, { signal }).then((r) => json<{ groups: FindGroup[] }>(r)),
     check: (cardId: string, checkId: string, action: "add" | "dismiss") => post(`${base}/cards/${cardId}/checks/${checkId}`, { action }).then((r) => json<{ ok: true }>(r)),

@@ -1,6 +1,6 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
 import { splitGroup } from "./cluster.ts";
-import { bordersOf, kept, setCategorized, sortingProgress, splitBorder } from "./borders.ts";
+import { bordersOf, kept, setCategorized, sortingProgress, splitBorder, unsplitBorder } from "./borders.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -1531,6 +1531,18 @@ app.post("/api/canvases/:cid/borders/split", async (c) => {
     return c.json({ chart: await splitBorder(store.id, path, typeof by === "string" ? by : "") });
   } catch (err) {
     return c.json({ error: (err as Error).message }, 502);
+  }
+});
+
+app.post("/api/canvases/:cid/borders/unsplit", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const { path } = (await c.req.json().catch(() => ({}))) as { path?: string };
+  if (typeof path !== "string" || !/^\d+(\.\d+)*$/.test(path)) return c.json({ error: "no such kind" }, 400);
+  try {
+    return c.json({ chart: await unsplitBorder(store.id, path) });
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, 409);
   }
 });
 

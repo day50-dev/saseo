@@ -78,6 +78,12 @@ describe("F-BORDERS: the canvas by kind", () => {
     assert.deepEqual(split.groups.map((g) => g.name), ["In the fridge", "In the cupboard"]);
     assert.match(llm.askedFor(/wants it split up/)[0].user, /Split it by: how they're stored/);
     assert.ok((await borders()).chart.splits?.["0"], "kept");
+    // And unsplit: the kind is one again, and stays so.
+    const u = await s.api("POST", "/api/canvases/bord0001/borders/unsplit", { path: "0" });
+    assert.equal(u.status, 200);
+    assert.equal((u.body as { chart: ClusterChart }).chart.splits?.["0"], undefined);
+    assert.equal((await borders()).chart.splits?.["0"], undefined, "kept unsplit");
+    await s.api("POST", "/api/canvases/bord0001/borders/split", { path: "0", by: "how they're stored" });
   });
 
   test("categorized on keeps where things were; off hands it back; peeking sorts nothing", async () => {

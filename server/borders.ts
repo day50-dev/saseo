@@ -152,3 +152,13 @@ export async function splitBorder(cid: string, at: string, by: string): Promise<
   await keep(cid, { ...now, chart });
   return chart;
 }
+
+/** A split kind put back together: its own kinds gone (and any they were split into), its things as one again; kept. */
+export async function unsplitBorder(cid: string, at: string): Promise<ClusterChart> {
+  const k = await kept(cid);
+  if (!k) throw new Error("This canvas hasn't been sorted yet.");
+  const splits = Object.fromEntries(Object.entries(k.chart.splits ?? {}).filter(([p]) => p !== at && !p.startsWith(`${at}.`)));
+  const chart = { ...k.chart, splits };
+  await keep(cid, { ...k, chart });
+  return chart;
+}
