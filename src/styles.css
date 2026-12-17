@@ -2321,6 +2321,20 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .reader-body .grown-fact + .grown-fact, .reader-body .grown-step + .grown-step, .reader-body .grown-path-step + .grown-path-step,
 .reader-body .grown-aside-row + .grown-aside-row, .reader-body .sem-desc + .sem-desc, .reader-body .sem-step + .sem-step,
 .reader-body .sem-part + .sem-part { margin-top: 10px !important; }
+/* On a card, a section's arrows are drawn over it (hidden here) and a path's steps each step right; on a phone that
+   leaves a wide gap under the heading and lines snaking across a narrow screen. Here every section's lines take the
+   compact form a block of facts has: one line down the side, a small arrow into each, all at one indent. */
+.reader-body .sem-kids, .reader-body .grown-path { margin: 10px 0 0 6px !important; padding-left: 0 !important; border-left: 2px solid var(--sem-line); }
+.reader-body .sem-kids > .sem-step, .reader-body .sem-kids > .sem-desc, .reader-body .sem-kids > .sem-part,
+.reader-body .grown-path > .grown-path-step { margin-left: 0 !important; position: relative !important; padding-left: 22px; }
+.reader-body .sem-kids > .sem-step::before, .reader-body .sem-kids > .sem-desc::before, .reader-body .sem-kids > .sem-part::before,
+.reader-body .grown-path > .grown-path-step::before {
+  content: ""; position: absolute; left: 0; top: 0.75em; width: 14px; height: 2px; background: var(--sem-line);
+}
+.reader-body .sem-kids > .sem-step::after, .reader-body .sem-kids > .sem-desc::after, .reader-body .sem-kids > .sem-part::after,
+.reader-body .grown-path > .grown-path-step::after {
+  content: ""; position: absolute; left: 13px; top: calc(0.75em - 4px); border: 5px solid transparent; border-left-color: var(--sem-line); border-right: 0;
+}
 .reader-body > * > svg, .reader-body svg:not(.katex svg) { display: none; }
 .reader-body .katex-display { overflow-x: auto; }
 .reader-body p, .reader-body li, .reader-body div { font-size: inherit; }
@@ -2333,7 +2347,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .paper-ref-pop { position: absolute; left: 0; top: 1.5em; z-index: 30; width: 340px; max-width: 80vw; display: flex; flex-direction: column; gap: 6px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); font-size: 13px; line-height: 1.45; font-weight: normal; white-space: normal; text-align: left; }
 .paper-ref-actions { display: flex; gap: 12px; align-items: center; }
 .paper-ref-actions a { color: var(--accent); }
-.reader-body button, .reader-body input, .reader-body textarea, .reader-body select, .reader-body .port, .reader-body .resize-handle, .reader-body .descend-wrap { display: none !important; }
+.reader-body button, .reader-body input, .reader-body textarea, .reader-body select, .reader-body .port, .reader-body .resize-handle, .reader-body .descend-wrap,
+.reader-body .grow { display: none !important; }
 .reader-explain { position: sticky; bottom: 0; display: block; margin: 14px auto 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 16px; padding: 10px 18px; border-radius: 22px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
 /* An image's bar: the icon opens where it's from; the words are part of the grip. */
 .image-grip .grip-link { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -4px 0; color: var(--accent); }

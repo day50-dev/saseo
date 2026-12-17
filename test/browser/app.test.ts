@@ -424,6 +424,22 @@ explained("op2", "Another paper", 1200, 0, {
     { id: "link0005", name: "LittleBit: Ultra Low-Bit Quantization via Latent Factorization of Weights in Very Large Language Models", items: [] },
     { id: "mtit0001", name: "Math in a title", items: [explained("mt1", "the \\(1/\\sqrt{d_k}\\) scaling factor", 0, 0)] },
     {
+      id: "rdpa0001",
+      name: "A path on a phone",
+      items: [
+        explained("rp1", "Just-in-time worlds", 0, 0, {
+          sem: {
+            why: ["The page wants a world that is not authored in advance but grows wherever the user goes.", "Such a world must create new regions before the user reaches them.", "Video models lack explicit state, while coding agents can build it but not all detail in real time."],
+            what: { gist: "A world model that grows where you go.", details: [] },
+            parts: [],
+            together: "",
+            here: [],
+            name: "",
+          },
+        }),
+      ],
+    },
+    {
       id: "rdfc0001",
       name: "Lines on a phone",
       items: [
@@ -2056,6 +2072,30 @@ describe("F-READER-LINES: on a phone, a shape's lines are each set apart", () =>
       const [a, b] = [(await lines.nth(0).boundingBox())!, (await lines.nth(1).boundingBox())!];
       const gap = b.y - (a.y + a.height);
       assert.ok(gap >= 8, `set apart: ${Math.round(gap)}px between them`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READER-PATH: on a phone, a path is a compact line, not a staircase", () => {
+  test("its steps at one indent down one line, close under the heading", async () => {
+    const p = await open("/c/rdpa0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("rp1"));
+      await card.waitFor({ timeout: 8000 });
+      await card.getByText("Such a world must create new regions before the user reaches them.").tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      if (process.env.READER_SHOT) await reader.screenshot({ path: process.env.READER_SHOT });
+      const steps = reader.locator(".sem-step");
+      assert.equal(await steps.count(), 3);
+      const xs = await Promise.all([0, 1, 2].map(async (i) => Math.round((await steps.nth(i).boundingBox())!.x)));
+      assert.ok(Math.max(...xs) - Math.min(...xs) <= 1, `one indent, not a staircase: ${xs}`);
+      const head = (await reader.locator(".sem-cat").first().boundingBox())!;
+      const first = (await steps.nth(0).boundingBox())!;
+      assert.ok(first.y - (head.y + head.height) <= 24, `close under the heading: ${Math.round(first.y - (head.y + head.height))}px`);
+      assert.equal(await reader.locator(".sem-kids").first().evaluate((e) => getComputedStyle(e).borderLeftWidth), "2px", "the line down the side");
     } finally {
       await p.context().close();
     }
