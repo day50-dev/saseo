@@ -1733,7 +1733,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     setDrag({
       ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, shift: e.shiftKey,
       ...(!only && ((farOut && kind === "card") || kind === "ink") ? { pickOnClick: rootId } : {}),
-      ...(!only && (kind === "card" || kind === "outline" || doc) ? { open: rootId } : {}),
+      // A click opens it in the panel only where the whole of it is what's clicked: far out, where a card is a tile, or a
+      // PDF's title bar. Close in, a card's border and title are for moving it; a click there that misses a ▸ opened the
+      // panel by accident (the user, 2026-12-16). Its panel button opens it.
+      ...(!only && (((kind === "card" || kind === "outline") && farOut) || doc) ? { open: rootId } : {}),
       ...(only ? { free: true } : {}),
     });
     stageRef.current?.setPointerCapture(e.pointerId);
@@ -1953,7 +1956,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const finishMove = async (d: NonNullable<typeof drag>) => {
     setDrag(null);
     if (Math.abs(d.dx) + Math.abs(d.dy) < 3) {
-      // A click on a card or map opens it in the panel; Shift-click (or a click on ink) picks it, or
+      // A click on a card or map far out (or a PDF's title bar) opens it in the panel; Shift-click (or a click on ink) picks it, or
       // unpicks it, like a Shift-drag box round it.
       if (d.open && !d.shift) return openPanel(d.open);
       const id = d.pickOnClick;

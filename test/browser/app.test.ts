@@ -1424,6 +1424,22 @@ describe("F-PATH-ARROW: a path's story arrow lands on its first line", () => {
   });
 });
 
+describe("F-PANEL-NOT-BY-BORDER: close in, a card's border doesn't open the panel", () => {
+  test("a click on its border or title leaves the panel shut; its panel button opens it", async () => {
+    const p = await open("/c/askd0001");
+    const card = p.locator(cardSel("ak1"));
+    await card.locator(".sem-title").waitFor();
+    const b = (await card.boundingBox())!;
+    await p.mouse.click(b.x + 3, b.y + b.height / 2);
+    await card.locator(".sem-title").click();
+    await p.waitForTimeout(500);
+    assert.equal(await p.locator(".max-page").count(), 0, "the panel stays shut");
+    await card.locator(".max-btn").click();
+    await p.locator(".max-page").waitFor();
+    await p.context().close();
+  });
+});
+
 describe("F-ASK-MARKDOWN: a reply reads as Markdown", () => {
   test("emphasis, bold, code, lists and links drawn, not shown as marks; math typeset; an underscore inside a word left alone", async () => {
     const p = await open("/c/mdch0001");
