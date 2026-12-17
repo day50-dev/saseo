@@ -1928,7 +1928,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     for (const id of [...boxes.keys()]) {
       const i = byId.get(id);
       if (!i || (i.kind === "note" && i.on)) boxes.delete(id);
-      else if (i.kind === "outline" && widths[id]) boxes.set(id, { ...boxes.get(id)!, w: widths[id] });
     }
     const pos = new Map([...boxes].map(([id, b]) => [id, { ...b }]));
     for (let pass = 0; pass < 2000; pass++) {
@@ -2560,12 +2559,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const h = i.kind === "card" ? cardHeight(i) : i.kind === "image" ? Math.max(i.h, drawn) : (heights[i.id] ?? i.h ?? 70);
       // A PDF's or picture's bar sits above its box: room kept for it too.
       const top = i.kind === "image" ? ABOVE_IMAGE : 0;
-      m.set(i.id, { x: i.x, y: i.y - top, w: i.w, h: h + top });
+      // A map is as wide as it's drawn (a wide one grows past the width it's kept at), so a border goes round all of it.
+      const w = i.kind === "outline" ? Math.max(i.w, widths[i.id] ?? 0) : i.w;
+      m.set(i.id, { x: i.x, y: i.y - top, w, h: h + top });
     }
     return m;
     // `cardHeight` reads `heights`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, folded, heights]);
+  }, [shown, folded, heights, widths]);
   const countries = useMemo(() => (cat?.on ? countriesOf(cat.chart, thingBoxes) : []), [cat, thingBoxes]);
   // Opening a canvas that's categorized: its borders, without sorting anything.
   useEffect(() => {
