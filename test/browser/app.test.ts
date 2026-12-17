@@ -1440,6 +1440,20 @@ describe("F-PANEL-NOT-BY-BORDER: close in, a card's border doesn't open the pane
   });
 });
 
+describe("F-DOCS: the docs, from the foot of the page", () => {
+  test("Docs at the foot opens the spec, the axioms and the videos; the header no longer carries the spec", async () => {
+    const p = await open("/");
+    await p.locator(".home-foot").getByRole("link", { name: "Docs" }).click();
+    await p.waitForURL(/\/docs$/);
+    assert.equal(await p.locator('.home-links a[href="/docs/spec.html"]').count(), 0, "not in the header");
+    assert.equal(await p.locator('.docs-list a[href="/docs/spec.html"]').count(), 1);
+    assert.equal(await p.locator('.docs-list a[href="/docs/axioms"]').count(), 1);
+    assert.equal(await p.locator('.docs-videos video[src="/explainer.mp4"]').count(), 1, "the explainer");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-ASK-MARKDOWN: a reply reads as Markdown", () => {
   test("emphasis, bold, code, lists and links drawn, not shown as marks; math typeset; an underscore inside a word left alone", async () => {
     const p = await open("/c/mdch0001");

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Rate } from "./Rate.tsx";
 import { Go } from "./Go.tsx";
 import { Canvas } from "./Canvas.tsx";
-import { Home, Pricing } from "./Home.tsx";
+import { Docs, Home, Pricing } from "./Home.tsx";
 import { Papers } from "./Papers.tsx";
 import { Join } from "./Join.tsx";
 import { linkTo, useRoute } from "./router.ts";
@@ -56,6 +56,7 @@ export function App() {
   else if (route.page === "go") page = <Go />;
   else if (route.page === "zotero") page = <ZoteroPage />;
   else if (route.page === "pricing") page = <Pricing />;
+  else if (route.page === "docs") page = <Docs />;
   else if (route.page === "papers") page = <Papers />;
   else if (route.page === "privacy") page = <Privacy />;
   else if (route.page === "profile") page = <Profile />;

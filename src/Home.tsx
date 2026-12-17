@@ -225,7 +225,7 @@ export function Home() {
   );
 }
 
-/** The foot of the home page and its other pages: the license, the source, privacy and terms. */
+/** The foot of the home page and its other pages: the license, the source, the docs, privacy and terms. */
 export function HomeFooter() {
   return (
     <footer className="home-foot muted small">
@@ -238,12 +238,12 @@ export function HomeFooter() {
         github.com/day50-dev/saseo
       </a>
       <br />
-      <a {...linkTo("/privacy")}>Privacy policy</a> · <a {...linkTo("/terms")}>Terms of use</a>
+      <a {...linkTo("/docs")}>Docs</a> · <a {...linkTo("/privacy")}>Privacy policy</a> · <a {...linkTo("/terms")}>Terms of use</a>
     </footer>
   );
 }
 
-/** The home page's header, on its other pages too: the name (back home), then the shape language, Papers, Pricing, Settings, and your profile (or signing up). */
+/** The home page's header, on its other pages too: the name (back home), then Papers, Pricing, Settings, and your profile (or signing up). */
 export function HomeHeader() {
   const me = useMe();
   const admin = useIsAdmin();
@@ -257,9 +257,6 @@ export function HomeHeader() {
         </a>
       </h1>
       <span className="home-links">
-        <a href="/docs/spec.html" title="The shape language: its letters, rules and open questions">
-          Shape language
-        </a>
         <a {...linkTo("/papers")}>Papers</a>
         <a {...linkTo("/pricing")}>Pricing</a>
         {(admin || !me.accounts) && <a {...linkTo("/settings")}>Settings</a>}
@@ -275,6 +272,52 @@ export function HomeHeader() {
         )}
       </span>
     </header>
+  );
+}
+
+/**
+ * Docs: how Saseo works and why. The shape language's specification and the axioms, each a page of its own, and the
+ * videos made about it: the explainer, and the short tutorials (the same ones a canvas can add).
+ */
+export function Docs() {
+  const [tutorials, setTutorials] = useState<{ videoId: string; title: string; duration: number }[] | null>(null);
+  useEffect(() => {
+    document.title = "Docs · Saseo";
+    fetch("/api/tutorials")
+      .then((r) => (r.ok ? r.json() : { tutorials: [] }))
+      .then((b: { tutorials?: { videoId: string; title: string; duration: number }[] }) => setTutorials(b.tutorials ?? []))
+      .catch(() => setTutorials([]));
+  }, []);
+  return (
+    <main className="settings docs-page">
+      <HomeHeader />
+      <h2>Docs</h2>
+      <ul className="docs-list">
+        <li>
+          <a href="/docs/spec.html">The shape language</a>: its letters, how they combine, and what's still open.
+        </li>
+        <li>
+          <a href="/docs/axioms">The axioms</a>: the positions Saseo is built on, each settled the hard way.
+        </li>
+      </ul>
+      <h2>Videos</h2>
+      <div className="docs-videos">
+        <figure>
+          <video controls preload="metadata" poster="/explainer.jpg" src="/explainer.mp4" />
+          <figcaption>What Saseo is for, and how it works</figcaption>
+        </figure>
+        {(tutorials ?? []).map((t) => (
+          <figure key={t.videoId}>
+            <video controls preload="metadata" src={`/api/videos/${t.videoId}.mp4#t=0.001`} />
+            <figcaption>
+              {t.title} <span className="muted">· {Math.round(t.duration)} s</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      {tutorials === null && <p className="muted small">Finding the tutorials…</p>}
+      <HomeFooter />
+    </main>
   );
 }
 

@@ -35,6 +35,7 @@ import { findReference, type FoundRef, freeCopy, isReference } from "./findref.t
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { emphasizeCanvas } from "./emphasis.ts";
+import { marked } from "marked";
 import { prepare } from "./prepare.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
 import { asked, crossCheck, startCrossChecks } from "./crosscheck.ts";
@@ -2557,7 +2558,31 @@ app.post("/mcp/:token", async (c) => {
 app.get("/mcp/:token", (c) => c.text("This is an MCP endpoint: add it to an assistant as a connector.", 405));
 app.delete("/mcp/:token", (c) => c.body(null, 200));
 
-// The shape language's specification, linked from the header, with the drawings it shows; nothing else in docs.
+// The axioms, read from docs/AXIOMS.md as it is now, as a page of their own (Docs, in the footer).
+app.get("/docs/axioms", async (c) => {
+  const md = await readFile(path.resolve("docs", "AXIOMS.md"), "utf8").catch(() => "");
+  if (!md) return c.notFound();
+  return c.html(`<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saseo Axioms</title>
+<style>
+:root { --paper: #fbfaf7; --ink: #1d3557; --fg: #23262d; --muted: #5f6672; --rule: #d9dbe0; }
+@media (prefers-color-scheme: dark) { :root { --paper: #14171c; --ink: #a9c1e8; --fg: #e4e6ea; --muted: #9aa1ad; --rule: #2c313a; color-scheme: dark; } }
+body { margin: 0; background: var(--paper); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+h1, h2, h3 { color: var(--ink); line-height: 1.25; }
+h1 { font-size: 2.2rem; margin: 0 0 12px; }
+h2 { font-size: 1.4rem; margin-top: 44px; padding-top: 12px; border-top: 2px solid var(--ink); }
+p, li { overflow-wrap: anywhere; }
+a { color: var(--ink); }
+code { font-size: 0.92em; }
+.back { font-size: 14px; color: var(--muted); }
+</style>
+<main><p class="back"><a href="/docs">← Docs</a></p>${await marked.parse(md)}</main>`);
+});
+
+// The shape language's specification, linked from Docs, with the drawings it shows; nothing else in docs.
 for (const at of ["/docs/spec.html", "/docs/shapes/*", "/docs/language/figures/*"]) app.use(at, serveStatic({ root: "./" }));
 
 // In production, serve the built panel too; app paths like /c/<id> get the page and route there.
