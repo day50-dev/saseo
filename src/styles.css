@@ -2316,6 +2316,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .reader-body img { width: 100%; height: auto !important; }
 .reader-body div, .reader-body section, .reader-body ul, .reader-body ol { display: block !important; position: static !important; width: auto !important; height: auto !important; transform: none !important; }
 .reader-body li { position: static !important; width: auto !important; }
+/* Flattened to blocks for the phone, a shape's lines lose the gaps between them and run together: each one is set
+   apart by about half a line, so every item reads as its own (the user, 2026-12-16). */
+.reader-body .grown-fact + .grown-fact, .reader-body .grown-step + .grown-step, .reader-body .grown-path-step + .grown-path-step,
+.reader-body .grown-aside-row + .grown-aside-row, .reader-body .sem-desc + .sem-desc, .reader-body .sem-step + .sem-step,
+.reader-body .sem-part + .sem-part { margin-top: 10px !important; }
 .reader-body > * > svg, .reader-body svg:not(.katex svg) { display: none; }
 .reader-body .katex-display { overflow-x: auto; }
 .reader-body p, .reader-body li, .reader-body div { font-size: inherit; }

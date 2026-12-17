@@ -424,6 +424,15 @@ explained("op2", "Another paper", 1200, 0, {
     { id: "link0005", name: "LittleBit: Ultra Low-Bit Quantization via Latent Factorization of Weights in Very Large Language Models", items: [] },
     { id: "mtit0001", name: "Math in a title", items: [explained("mt1", "the \\(1/\\sqrt{d_k}\\) scaling factor", 0, 0)] },
     {
+      id: "rdfc0001",
+      name: "Lines on a phone",
+      items: [
+        explained("rf1", "Video world models", 0, 0, {
+          ext: [{ id: "fx1", at: "why-0", shape: "facts", label: "Video World Model Goals", items: ["Video world models offer a route to playable games.", "Recent advances make generated environments coherent.", "We aim for a world that grows wherever the user goes."], status: "done" }],
+        }),
+      ],
+    },
+    {
       id: "askd0001",
       name: "A typo in what was asked",
       items: [
@@ -2027,6 +2036,26 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
       await p.waitForTimeout(300);
       assert.equal(await reader.count(), 0);
       assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READER-LINES: on a phone, a shape's lines are each set apart", () => {
+  test("flattened for the phone, the lines of a block don't run together", async () => {
+    const p = await open("/c/rdfc0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("rf1"));
+      await card.waitFor({ timeout: 8000 });
+      await card.getByText("Video world models offer a route to playable games.").tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      const lines = reader.locator(".grown-fact");
+      assert.ok((await lines.count()) >= 2, "the block's lines are in the reader");
+      const [a, b] = [(await lines.nth(0).boundingBox())!, (await lines.nth(1).boundingBox())!];
+      const gap = b.y - (a.y + a.height);
+      assert.ok(gap >= 8, `set apart: ${Math.round(gap)}px between them`);
     } finally {
       await p.context().close();
     }

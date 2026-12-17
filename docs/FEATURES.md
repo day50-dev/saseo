@@ -265,4 +265,5 @@ How to set up Saseo's Google account: [GOOGLE-DOCS.md](GOOGLE-DOCS.md).
 | F-GROW-REASK | What the reader asked of a piece (typed, or a button's words) can be corrected: clicked, it opens in the ordinary font with their words; asked again, what grew from the old wording is replaced by what grows from the new (undo brings the old back). Unchanged, nothing is asked. | `browser/app` |
 | F-PATH-ARROW | A path's story arrow (Why it exists, How it's used here, a page's steps) lands on its first line's opening words, not in the gap before them: the path's lines start under the arrow. | `browser/app` |
 | F-PANEL-NOT-BY-BORDER | Close in, a click on a card's or map's border or title moves nothing and opens nothing: the panel opens from its button. Far out, where a card is a tile, a click still opens it in the panel, as does a click on a PDF's title bar. | `browser/app` |
+| F-READER-LINES | On a phone, a shape's lines (a block's facts, a path's steps, a description's lines, asides, parts), flattened to fit the screen, are each set apart by about half a line, not run together. | `browser/app` |
 \n
