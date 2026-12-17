@@ -49,3 +49,37 @@ test("a 429 shows the copy kept on disk, even after a restart, and doesn't ask a
     hf.close();
   }
 });
+
+test("after a restart, an old copy is shown at once, never waiting on Hugging Face; the new list is fetched behind it", async () => {
+  let title = "Yesterday's paper";
+  let slow = 0;
+  const hf = createServer((_req, res) => {
+    setTimeout(() => {
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify([{ title, paper: { id: "2601.00002", title, upvotes: 1, authors: [] } }]));
+    }, slow);
+  });
+  await new Promise<void>((r) => hf.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(hf.address() as AddressInfo).port}`;
+  try {
+    const first = (await import(fresh("swr-first"))) as Daily;
+    assert.equal((await first.dailyPapers("2026-02-01", base))[0].title, "Yesterday's paper");
+    // A restart, the copy three hours old, and Hugging Face taking two seconds.
+    title = "Today's paper";
+    slow = 2000;
+    const after = (await import(fresh("swr-restart"))) as Daily;
+    const realNow = Date.now;
+    Date.now = () => realNow() + 3 * 60 * 60 * 1000;
+    try {
+      const t0 = performance.now();
+      const shown = await after.dailyPapers("2026-02-01", base);
+      assert.ok(performance.now() - t0 < 500, `answered at once, not after Hugging Face: ${Math.round(performance.now() - t0)} ms`);
+      assert.equal(shown[0].title, "Yesterday's paper", "the kept copy");
+      await new Promise((r) => setTimeout(r, 2500));
+      assert.equal((await after.dailyPapers("2026-02-01", base))[0].title, "Today's paper", "fetched behind it, there for the next visit");
+    } finally {
+      Date.now = realNow;
+    }
+  } finally {
+    hf.close();
+  }
+});

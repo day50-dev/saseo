@@ -1,7 +1,8 @@
 // Today's papers, as Hugging Face's Daily Papers lists them: a page people can come to and say "I'm curious
 // about this", then open one in Saseo. Read from their public feed (free), kept for a while so a dozen
-// visitors make one request, not a dozen. The copy is kept on disk too, so a restart doesn't lose it, and when
-// they won't answer (429, too many requests, or down) the last copy is shown rather than nothing.
+// visitors make one request, not a dozen. The copy is kept on disk too, so a restart doesn't lose it; any copy is
+// shown at once and an old one refreshed behind it, and when they won't answer (429, too many requests, or down)
+// the last copy is shown rather than nothing.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DATA_DIR } from "./canvas.ts";
@@ -44,26 +45,50 @@ async function keep(key: string, k: Kept): Promise<void> {
   await rename(`${fileOf(key)}.tmp`, fileOf(key));
 }
 
-/** A day's papers (YYYY-MM-DD), or the latest; most upvoted first, as on their page. */
+const fetching = new Map<string, Promise<DailyPaper[]>>();
+
+/**
+ * A day's papers (YYYY-MM-DD), or the latest; most upvoted first, as on their page. Any copy kept (in memory or on
+ * disk, from before a restart) is answered at once; when it's old, a fresh list is fetched behind it for the next
+ * visitor. Only with no copy at all does anyone wait for Hugging Face.
+ */
 export async function dailyPapers(date?: string, base = "https://huggingface.co"): Promise<DailyPaper[]> {
   const key = date ?? "latest";
   const hit = await keptCopy(key);
-  if (hit && Date.now() - hit.at < KEEP_MS) return hit.papers;
-  if (hit && Date.now() < (restUntil.get(key) ?? 0)) return hit.papers;
-  try {
-    const papers = await fetchPapers(date, base, key);
-    // An empty answer doesn't replace a list that had papers in it.
-    if (!papers.length && hit?.papers.length) return hit.papers;
-    await keep(key, { at: Date.now(), papers }).catch(() => {});
-    return papers;
-  } catch (err) {
-    if (!restUntil.has(key) || Date.now() >= restUntil.get(key)!) restUntil.set(key, Date.now() + REST_MS);
-    if (hit) {
-      console.log(`Daily papers: ${(err as Error).message}; showing the copy from ${new Date(hit.at).toISOString()}`);
-      return hit.papers;
-    }
-    throw err;
+  if (hit) {
+    const fresh = Date.now() - hit.at < KEEP_MS;
+    const resting = Date.now() < (restUntil.get(key) ?? 0);
+    if (!fresh && !resting) void refresh(date, base, key).catch(() => {});
+    return hit.papers;
   }
+  return refresh(date, base, key);
+}
+
+/** Fetches the list once, however many ask at the same time, and keeps it; on failure, rests before trying again. */
+function refresh(date: string | undefined, base: string, key: string): Promise<DailyPaper[]> {
+  const going = fetching.get(key);
+  if (going) return going;
+  const job = (async () => {
+    const hit = cache.get(key);
+    try {
+      const papers = await fetchPapers(date, base, key);
+      // An empty answer doesn't replace a list that had papers in it.
+      if (!papers.length && hit?.papers.length) return hit.papers;
+      await keep(key, { at: Date.now(), papers }).catch(() => {});
+      return papers;
+    } catch (err) {
+      if (!restUntil.has(key) || Date.now() >= restUntil.get(key)!) restUntil.set(key, Date.now() + REST_MS);
+      if (hit) {
+        console.log(`Daily papers: ${(err as Error).message}; showing the copy from ${new Date(hit.at).toISOString()}`);
+        return hit.papers;
+      }
+      throw err;
+    } finally {
+      fetching.delete(key);
+    }
+  })();
+  fetching.set(key, job);
+  return job;
 }
 
 async function fetchPapers(date: string | undefined, base: string, key: string): Promise<DailyPaper[]> {
