@@ -9,7 +9,9 @@ export type Move = { id: string; x: number; y: number };
 export const GAP = 60;
 export const PAD = 70;
 export const HEAD = 50;
-export const SUB_HEAD = 70;
+export const SUB_HEAD = 90;
+/** A split kind's own border, inside its country, this far round its cards. */
+export const SUB_PAD = 24;
 export const LINK_W = 340;
 export const LINK_H = 52;
 const REGION_GAP = 420;
@@ -60,29 +62,43 @@ export function categorizeLayout(chart: ClusterChart, boxes: Map<string, Box>): 
   const moves: Move[] = [];
   let x = x0 + PAD;
   let y = y0 + HEAD;
-  let rowH = 0;
+  let tallest = 0;
   let inRow = 0;
   chart.groups.forEach((_, g) => {
     const blocks = blocksOf(chart, g, boxes);
     if (!blocks.length) return;
     const packed = blocks.map((b) => ({ ...b, ...pack(b.ids, boxes) }));
-    const innerW = Math.max(LINK_W, ...packed.map((p) => p.w));
     const split = blocks.some((b) => b.name);
-    const innerH = packed.reduce((s, p) => s + (split ? SUB_HEAD : 0) + p.h + GAP, 0) - GAP + linkRows(linksInto(chart, g, boxes).length, innerW);
+    // Its own kinds, when split, in a grid: as many columns as make the whole country nearest a square (four of a
+    // size go two by two), never one long column down the screen.
+    const colGap = GAP + 2 * SUB_PAD;
+    const gridOf = (cols: number) => {
+      const colW = Array.from({ length: cols }, (_, c) => Math.max(0, ...packed.filter((_, i) => i % cols === c).map((p) => p.w)));
+      const rowH = Array.from({ length: Math.ceil(packed.length / cols) }, (_, r) => Math.max(0, ...packed.slice(r * cols, r * cols + cols).map((p) => (split ? SUB_HEAD : 0) + p.h)));
+      const w = colW.reduce((a, b) => a + b, 0) + (cols - 1) * colGap;
+      const h = rowH.reduce((a, b) => a + b + GAP, 0) - GAP;
+      return { cols, colW, rowH, w, h, off: Math.abs(Math.log(w / h)) };
+    };
+    const { cols, colW, rowH, w: gridW } = split
+      ? Array.from({ length: packed.length }, (_, i) => gridOf(i + 1)).reduce((a, b) => (b.off < a.off ? b : a))
+      : gridOf(1);
+    const innerW = Math.max(LINK_W, gridW);
+    const innerH = rowH.reduce((a, b) => a + b + GAP, 0) - GAP + linkRows(linksInto(chart, g, boxes).length, innerW);
     if (inRow === PER_ROW) {
       x = x0 + PAD;
-      y += rowH + REGION_GAP;
-      rowH = 0;
+      y += tallest + REGION_GAP;
+      tallest = 0;
       inRow = 0;
     }
-    let by = y;
-    for (const p of packed) {
-      if (split) by += SUB_HEAD;
-      for (const [id, at] of p.at) moves.push({ id, x: Math.round(x + at.x), y: Math.round(by + at.y) });
-      by += p.h + GAP;
-    }
+    packed.forEach((p, i) => {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      const bx = x + colW.slice(0, c).reduce((a, b) => a + b + colGap, 0);
+      const by = y + rowH.slice(0, r).reduce((a, b) => a + b + GAP, 0) + (split ? SUB_HEAD : 0);
+      for (const [id, at] of p.at) moves.push({ id, x: Math.round(bx + at.x), y: Math.round(by + at.y) });
+    });
     x += innerW + 2 * PAD + REGION_GAP;
-    rowH = Math.max(rowH, HEAD + innerH + PAD);
+    tallest = Math.max(tallest, HEAD + innerH + PAD);
     inRow++;
   });
   return moves;
@@ -100,8 +116,8 @@ export type Country = {
   /** Its cards, to move together by its name. */
   ids: string[];
   split: boolean;
-  /** Its own kinds, when split: each one's name, over its cards. */
-  subs: { name: string; x: number; y: number }[];
+  /** Its own kinds, when split: each one's border round its cards, its name on top. */
+  subs: { name: string; x: number; y: number; w: number; h: number }[];
   links: { ref: string; name: string; x: number; y: number }[];
 };
 
@@ -120,7 +136,12 @@ export function countriesOf(chart: ClusterChart, boxes: Map<string, Box>): Count
     const innerW = Math.max(LINK_W, maxX - minX);
     const split = blocks.some((b) => b.name);
     const subs = split
-      ? blocks.map((b) => ({ name: b.name!, x: Math.min(...b.ids.map((id) => boxes.get(id)!.x)), y: Math.min(...b.ids.map((id) => boxes.get(id)!.y)) - SUB_HEAD + 14 }))
+      ? blocks.map((b) => {
+          const kb = b.ids.map((id) => boxes.get(id)!);
+          const x = Math.min(...kb.map((k) => k.x)) - SUB_PAD;
+          const y = Math.min(...kb.map((k) => k.y)) - SUB_PAD;
+          return { name: b.name!, x, y, w: Math.max(...kb.map((k) => k.x + k.w)) + SUB_PAD - x, h: Math.max(...kb.map((k) => k.y + k.h)) + SUB_PAD - y };
+        })
       : [];
     const perRow = Math.max(1, Math.floor((innerW + GAP / 2) / (LINK_W + GAP / 2)));
     const links = linksInto(chart, g, boxes).map((l, i) => ({ ...l, x: minX + (i % perRow) * (LINK_W + GAP / 2), y: maxY + GAP / 2 + Math.floor(i / perRow) * (LINK_H + GAP / 2) }));

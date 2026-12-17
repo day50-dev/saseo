@@ -47,7 +47,31 @@ test("F-CATEGORIZE: a split kind lays its own kinds out under their names", () =
   for (const m of categorizeLayout(split, b)) b.set(m.id, { ...b.get(m.id)!, x: m.x, y: m.y });
   const c = countriesOf(split, b)[0];
   assert.deepEqual(c.subs.map((s) => s.name), ["In the fridge", "In the cupboard"]);
-  assert.ok(b.get("mil")!.y > Math.max(b.get("egg")!.y + 300, b.get("but")!.y + 500), "the cupboard's under the fridge's");
+  for (const it of ["egg", "but", "mil"]) {
+    const k = c.subs[split.splits!["0"].of[["egg", "but", "mil"].indexOf(it)]];
+    assert.ok(b.get(it)!.x >= k.x && b.get(it)!.y >= k.y && b.get(it)!.x + b.get(it)!.w <= k.x + k.w && b.get(it)!.y + b.get(it)!.h <= k.y + k.h, `${it} inside its kind's border`);
+  }
+  assert.ok(!overlap(c.subs[0], c.subs[1]), "the two kinds' borders apart");
+  for (const k of c.subs) assert.ok(k.x > c.x && k.y > c.y && k.x + k.w < c.x + c.w && k.y + k.h < c.y + c.h, `${k.name} inside the country`);
+});
+
+test("F-CATEGORIZE: four kinds of a split kind go two by two, near a square, not down one long column", () => {
+  const four: ClusterChart = {
+    title: "By kind",
+    placed: "group",
+    groups: [{ name: "Objects", note: "" }],
+    items: Array.from({ length: 8 }, (_, i) => ({ name: `c${i}`, what: "", ref: `c${i}`, group: 0, x: 0, y: 0 })),
+    splits: { "0": { groups: ["A", "B", "C", "D"].map((name) => ({ name, note: "" })), of: [0, 0, 1, 1, 2, 2, 3, 3] } },
+  };
+  const b = new Map<string, Box>(four.items.map((it, i) => [it.ref!, { x: 0, y: i * 900, w: 500, h: 800 }]));
+  for (const m of categorizeLayout(four, b)) b.set(m.id, { ...b.get(m.id)!, x: m.x, y: m.y });
+  const c = countriesOf(four, b)[0];
+  const xs = new Set(c.subs.map((k) => k.x));
+  const ys = new Set(c.subs.map((k) => k.y));
+  assert.equal(xs.size, 2, "two columns");
+  assert.equal(ys.size, 2, "two rows");
+  for (const k of c.subs) for (const l of c.subs) if (k.name < l.name) assert.ok(!overlap(k, l), `${k.name} and ${l.name} apart`);
+  assert.ok(c.w / c.h > 0.6 && c.w / c.h < 1.7, `near a square (${Math.round(c.w)}×${Math.round(c.h)})`);
 });
 
 test("F-CATEGORIZE: a country grown into the one below pushes it down, whole, just clear; nothing moves when nothing overlaps", () => {

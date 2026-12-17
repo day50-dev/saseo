@@ -4242,8 +4242,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 </div>
               </div>
               {c.subs.map((sub) => (
-                <div key={sub.name} className="country-sub" style={{ left: sub.x, top: sub.y, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
-                  {sub.name}
+                <div key={sub.name} className="country-zone" style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
+                  <div className="country-sub">{sub.name}</div>
                 </div>
               ))}
               {c.links.map((l) => (

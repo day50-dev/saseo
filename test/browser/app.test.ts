@@ -3188,6 +3188,15 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       await p.emulateMedia({ colorScheme: "light" });
     }
     await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+    // Each kind it was split into is a border of its own inside the country, its name on it, clear of the country's line.
+    await p.locator(".country-zone").first().waitFor({ timeout: 5000 });
+    const outer = (await p.locator(".country", { has: p.locator(".country-name", { hasText: "Waves" }) }).boundingBox())!;
+    for (const zone of await p.locator(".country-zone").all()) {
+      const z = (await zone.boundingBox())!;
+      const label = (await zone.locator(".country-sub").boundingBox())!;
+      assert.ok(z.x > outer.x && z.y > outer.y && z.x + z.width < outer.x + outer.width && z.y + z.height < outer.y + outer.height, "the kind's border is inside the country's");
+      assert.ok(label.y >= outer.y && label.y + label.height <= z.y + 1, "its name sits on its border, under the country's line");
+    }
     // A country's name drags its cards together, the same way.
     const sorted = await where();
     const name = (await p.locator(".country-name", { hasText: "Waves" }).boundingBox())!;
