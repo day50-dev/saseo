@@ -3588,6 +3588,27 @@ describe("F-OUTLINE-NESTED: a page's headings nested as the page nests them", ()
   });
 });
 
+describe("F-OUTLINE-LEFT: an open section's contents start at its left edge", () => {
+  test("what's inside starts where the section's ▾ is, not indented under its name", async () => {
+    const p = await open("/c/outl0002");
+    const ol = p.locator(`${cardSel("wp")} .ol`);
+    await ol.waitFor();
+    const sec = ol.locator(":scope > .ol-sec").first();
+    if ((await sec.getAttribute("open")) === null) await sec.locator(":scope > summary").click();
+    const block = sec.locator(":scope > .ol-body .page-block").first();
+    await block.waitFor();
+    const edge = (await sec.locator(":scope > summary").boundingBox())!.x;
+    const inner = await block.evaluate((el) => {
+      // The leftmost thing drawn in the block: its own box, or the first line of what it holds.
+      const xs = [el, ...el.querySelectorAll("*")].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0).map((r) => r.left);
+      return Math.min(...xs);
+    });
+    assert.ok(inner - edge <= 4, `the section's contents start at its edge: ${edge} vs ${inner}`);
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-OUTLINE-FIND: / finds words in sections never opened", () => {
   test("they're built while finding, and going to one opens its section", async () => {
     const p = await open("/c/outl0001");

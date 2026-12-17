@@ -1951,6 +1951,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol-hint { display: block; color: var(--muted); font-size: 13px; margin: 2px 0 0; overflow-wrap: anywhere; }
 .ol-sec[open] > summary .ol-hint { display: none; }
 .ol-body { padding: 0 0 8px 18px; }
+/* Opened, a top section's contents start where its ▾ is: the room goes to what's inside, not to an indent (the user, 2026-12-17). */
+.ol-depth-1 > .ol-body { padding-left: 0; }
+.ol-depth-1 > .ol-body > .page-block, .ol-depth-1 > .ol-body > :not(.ol-sec) > .page-block { margin-left: 0; }
 .ol-depth-2 > .ol-body, .ol-depth-3 > .ol-body { border-left: 2px solid color-mix(in srgb, var(--sem-line) 25%, transparent); margin-left: 6px; padding-left: 10px; }
 .ol-stmt { margin: 5px 0; }
 .ol-stmt > summary { display: flex; align-items: baseline; padding: 3px 0; font-size: 14.5px; }
