@@ -57,6 +57,9 @@ export async function fakeLlm() {
   let crossrefFound: { DOI: string; title: string; authors: string[]; year: number }[] = [];
   // A stand-in OpenAlex: a work's open copies, by DOI.
   const openalex = new Map<string, { pdf_url?: string; landing_page_url?: string }[]>();
+  type Work = { id: string; display_name: string; publication_year?: number; cited_by_count?: number; doi?: string; referenced_works?: string[] };
+  let works: Work[] = [];
+  let openalexRefusals = 0;
   // Texts sent to the stand-in embeddings endpoint, in order.
   const embedded: string[] = [];
 
@@ -86,6 +89,21 @@ export async function fakeLlm() {
       return res.end(
         `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom"><opensearch:totalResults>${arxivFound.length}</opensearch:totalResults>${arxivFound.map(entry).join("")}</feed>`,
       );
+    }
+    if (req.url?.startsWith("/openalex/works?")) {
+      if (openalexRefusals > 0) {
+        openalexRefusals--;
+        return json(429, { error: "too many requests" });
+      }
+      const q = new URL(req.url, "http://x").searchParams;
+      const f = q.get("filter") ?? "";
+      const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      let out = works;
+      if (q.get("search")) out = works.filter((w) => words(w.display_name).includes(words(q.get("search")!)));
+      else if (f.startsWith("openalex_id:")) out = works.filter((w) => f.slice(12).split("|").includes(w.id.replace("https://openalex.org/", "")));
+      else if (f.startsWith("cites:")) out = works.filter((w) => w.referenced_works?.some((r) => r.endsWith(f.slice(6))));
+      if (q.get("sort") === "cited_by_count:desc") out = [...out].sort((a, b) => (b.cited_by_count ?? 0) - (a.cited_by_count ?? 0));
+      return json(200, { results: out });
     }
     if (req.url?.startsWith("/openalex/works/doi:")) {
       const locs = openalex.get(decodeURIComponent(req.url.slice("/openalex/works/doi:".length)).toLowerCase());
@@ -243,6 +261,14 @@ export async function fakeLlm() {
     /** A work's open copies in the stand-in OpenAlex, by its DOI. */
     openAccess(doi: string, locations: { pdf_url?: string; landing_page_url?: string }[]) {
       openalex.set(doi.toLowerCase(), locations);
+    },
+    /** The stand-in OpenAlex's works (searched by title, by id, and by what they cite). */
+    openalexWorks(list: Work[]) {
+      works = list;
+    },
+    /** The stand-in OpenAlex refuses the next n searches (429), as a busy source does. */
+    openalexRefuse(n: number) {
+      openalexRefusals = n;
     },
     /** What the stand-in Crossref finds, for any search. */
     crossrefFinds(list: typeof crossrefFound) {

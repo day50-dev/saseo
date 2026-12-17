@@ -448,3 +448,9 @@ export async function frameAt(id: string, t: number): Promise<{ jpeg: Buffer; w:
     }
   }
 }
+
+/** A playlist's or channel's videos, in order (titles and links only, nothing downloaded); at most 200. */
+export async function playlistEntries(url: string): Promise<{ title: string; url: string }[]> {
+  const out = JSON.parse(await ytdlp(["--flat-playlist", "--playlist-end", "200", "-J", url], 90_000)) as { entries?: { title?: string; url?: string; id?: string }[] };
+  return (out.entries ?? []).map((e) => ({ title: e.title ?? "", url: e.url ?? (e.id ? ytUrl(e.id) : "") })).filter((e) => e.title && e.url);
+}

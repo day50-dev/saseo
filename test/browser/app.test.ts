@@ -1050,6 +1050,21 @@ describe("F-GO: saseo.app/go, from the trailer's QR code, on a phone", () => {
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
+  test("F-SUGGEST: a suggestion's link (go?start=) opens a fresh canvas that starts from it, not the phone's ways in", async () => {
+    const p = await open(`/go?start=${encodeURIComponent("What is entropy")}`);
+    await p.waitForURL(/\/c\/[A-Za-z0-9_-]+$/);
+    await until(async () => llm.askedFor(/What is entropy/).length > 0, 8000, "started from it");
+    assert.equal(await p.locator(".phone-start").count(), 0);
+    await p.context().close();
+  });
+  test("F-SUGGEST: the profile offers suggestions by email, and says it needs an account when there's no address", async () => {
+    const p = await open("/profile");
+    const box = p.getByRole("checkbox", { name: "Email me something to look into next" });
+    await box.waitFor();
+    assert.equal(await box.isDisabled(), true);
+    await p.getByText("it needs an account").waitFor();
+    await p.context().close();
+  });
   test("Hop on a call starts the call", async () => {
     const p = await open("/go", 390, 844);
     await p.getByRole("button", { name: "Hop on a call" }).click();

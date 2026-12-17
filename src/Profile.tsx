@@ -9,6 +9,7 @@ import { authClient, fetchMe, type Me, signOut, useIsAnonymous, useMe } from "./
 import { connectZotero } from "./Zotero.tsx";
 import { OwnModels } from "./OwnModel.tsx";
 import { AboutYou } from "./AboutYou.tsx";
+import { SuggestByEmail } from "./SuggestByEmail.tsx";
 
 const PROVIDER: Record<string, string> = { credential: "email and password", google: "Google", github: "GitHub" };
 
@@ -153,6 +154,9 @@ export function Profile() {
 
         <h3>What Saseo assumes about you</h3>
         <AboutYou />
+
+        <h3>Something to look into next</h3>
+        <SuggestByEmail />
 
         <h3>Connections</h3>
         <ul className="profile-connections">

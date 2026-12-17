@@ -1,5 +1,6 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
 import { splitGroup } from "./cluster.ts";
+import { keptFor, setSuggestOn, startSuggesting, suggestAndSend } from "./suggest.ts";
 import { bordersOf, kept, setCategorized, sortingProgress, splitBorder, unsplitBorder } from "./borders.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
@@ -2451,6 +2452,33 @@ app.delete("/api/me/profile", async (c) => {
   return c.json({ ok: true });
 });
 
+// ---- Something to look into next, by email (suggest.ts) ----
+
+app.get("/api/me/suggest", async (c) => {
+  const u = c.get("user");
+  const k = await keptFor(u.id);
+  return c.json({ on: k.on, canEmail: Boolean(u.email) && !u.anonymous, sent: k.sent.slice(-10).reverse() });
+});
+
+app.put("/api/me/suggest", async (c) => {
+  const u = c.get("user");
+  const { on } = (await c.req.json().catch(() => ({}))) as { on?: unknown };
+  if (typeof on !== "boolean") return c.json({ error: "say on or off" }, 400);
+  if (on && (!u.email || u.anonymous)) return c.json({ error: "Suggestions come by email: sign up with one first." }, 409);
+  await setSuggestOn(u.id, on);
+  return c.json({ on });
+});
+
+// Look from this canvas now and email what's found to its owner (it takes minutes: answered at once, sent when found).
+app.post("/api/canvases/:cid/suggest", async (c) => {
+  const info = await ownerOnly(c);
+  if (!info) return c.json({ error: "only its owner can" }, 403);
+  const u = c.get("user");
+  if (!u.email || u.anonymous) return c.json({ error: "Suggestions come by email: sign up with one first." }, 409);
+  void suggestAndSend(info.id, u.id).catch((e) => console.warn("suggest:", e instanceof Error ? e.message : e));
+  return c.json({ ok: true, say: "Looking. It can take a few minutes; it comes by email." }, 202);
+});
+
 app.get("/api/me/model", async (c) => {
   const own = await userModel(c.get("user").id, kindOf(c.req.query("for")));
   return c.json({ allowed: ownModelAllowed(c.get("user")), own: own ? toPublicModel(own) : null });
@@ -2640,6 +2668,7 @@ await initAuth();
 const port = Number(process.env.PORT ?? 8787);
 void recoverMailJobs().catch((err) => console.error(`mail jobs: ${(err as Error).message}`));
 startCrossChecks();
+startSuggesting();
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
   console.log(`librarian API on http://127.0.0.1:${port} (config: ${CONFIG_PATH}; accounts ${AUTH_ON ? "on" : "off"})`);
 });

@@ -2667,3 +2667,7 @@ mark.emph {
 .docs-videos figure { margin: 0; }
 .docs-videos video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; }
 .docs-videos figcaption { margin-top: 6px; font-size: 14px; }
+
+/* Suggestions by email (src/SuggestByEmail.tsx): the switch on the profile, and what was sent. */
+.suggest-switch { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.suggest-sent { margin: 6px 0 0; padding-left: 18px; }

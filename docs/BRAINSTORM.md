@@ -886,10 +886,17 @@ limited and have to try things later. So it's probably like just email me with r
 So the search runs in the background, with no hurry: a strategy that gets rate limited is tried again later. When it
 has something, the person gets an email with the recommendation. Saseo already sends mail (Mailgun, server/mail.ts).
 
+### What's built (2026-12-17)
+
+server/suggest.ts, with these defaults the user agreed to: it starts after real time spent on a canvas, at most one
+email a day, one suggestion an email saying which way in found it and why it fits, and its link opens it as a new canvas.
+It's off until turned on in the profile. Live on an attention canvas: with no goals, it went forward to DETR (cites it);
+with a note about where attention came from, it went back to Bahdanau, Cho and Bengio (2014). The syllabus and series
+ways in found CS224n's lectures just before and after the Transformer one, on its syllabus and its YouTube playlist.
+
 ### Open
 
-- What starts it: a canvas the person has spent time on, a new goal, or a regular schedule.
-- How often an email comes, so it stays welcome.
+- What else starts it: a new goal, or a regular schedule.
 - How many suggestions an email holds, and whether each one says which way in found it ("cited by 90,000 papers that came
   after", "lecture 8 of the series this is lecture 7 of").
 - Whether a suggestion's link opens it as a new canvas, or adds it to the canvas it came from.
