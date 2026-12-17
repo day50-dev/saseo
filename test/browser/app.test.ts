@@ -5458,9 +5458,14 @@ describe("F-SNAP: snap to grid, from Arrange", () => {
       await p.getByRole("button", { name: "Arrange" }).click();
       await p.getByRole("menuitemcheckbox", { name: "Snap to grid" }).click();
       const head = (await p.locator(`${cardSel("sn1")} > .card-head`).boundingBox())!;
-      await p.mouse.move(head.x + 200, head.y + 10);
+      // A bare spot on the head, not one of its buttons.
+      const gx = await p.evaluate(([x0, w, y]) => {
+        for (let x = x0 + w - 10; x > x0; x -= 8) if (!document.elementFromPoint(x, y)?.closest("button, a, input, select")) return x;
+        return x0 + 5;
+      }, [head.x, head.width, head.y + 10]);
+      await p.mouse.move(gx, head.y + 10);
       await p.mouse.down();
-      await p.mouse.move(head.x + 293, head.y + 87, { steps: 6 });
+      await p.mouse.move(gx + 93, head.y + 87, { steps: 6 });
       await p.mouse.up();
       const moved = await until(async () => (await state("snap0001")).find((i) => i.id === "sn1" && (i as CardItem).x !== 37) as CardItem | undefined, 5000, "moved");
       assert.equal(moved.x % 24, 0, `x on the grid: ${moved.x}`);
