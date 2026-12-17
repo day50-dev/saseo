@@ -991,7 +991,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   display: block; width: 100%; box-sizing: border-box; resize: none; field-sizing: content; min-height: 3.4rem; max-height: 14rem;
   padding: 7px 72px 7px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--card); color: var(--text); outline: none;
-  font-family: "Indie Flower", cursive; font-size: 15px; font-size-adjust: 0.54; line-height: 1.5rem;
+  /* Typed in the ordinary font; it's kept above what it grows in the reader's hand (.grown-ask). */
+  font: inherit; font-size: 14px; line-height: 1.45;
 }
 /* Add sits inside the box, at its bottom right, inset evenly; the words keep clear of it. It's drawn like the shapes
    above it, in the shape language's color: outlined and quiet while there's nothing to add, filled once there is. */
@@ -1004,7 +1005,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .grow-say-add:hover:not(:disabled) { background: color-mix(in srgb, var(--sem-line) 85%, var(--text)); }
 .grow-say-add:disabled { opacity: 1; background: transparent; border-color: var(--line); color: var(--muted); }
 .grow-say:focus { border-color: var(--sem-line); box-shadow: 0 0 0 1px var(--sem-line); }
-.grow-say::placeholder { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size-adjust: none; color: var(--muted); }
+.grow-say::placeholder { color: var(--muted); }
 .grow-focus, .grown-about { font-size: 12px; color: var(--muted); }
 /* The source connector's circle around the words grown from. */
 .grow-circle { border: 1.5px solid var(--sem-line); border-radius: 9px; padding: 0 6px; color: var(--text); white-space: nowrap; }
