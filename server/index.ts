@@ -1670,7 +1670,7 @@ app.post("/api/mail/inbound", async (c) => {
   return c.json({ ok: true });
 });
 
-const LIBRARIAN_FROM = process.env.INBOUND_FROM ?? "Saseo <saseo@9ol.es>";
+const LIBRARIAN_FROM = process.env.INBOUND_FROM ?? "Saseo <saseo@saseo.app>";
 
 async function handleInbound(raw: Uint8Array): Promise<void> {
   const mail = await parseInbound(raw);

@@ -48,7 +48,7 @@ function email(from: string, subject: string, note: string, pdf?: { name: string
   const b = "XXboundaryXX";
   return [
     `From: Reader <${from}>`,
-    "To: saseo@9ol.es",
+    "To: saseo@saseo.app",
     `Subject: ${subject}`,
     `Message-ID: <${thread?.id ?? "abc123"}@example.test>`,
     ...(thread ? [`In-Reply-To: <${thread.answers}@example.test>`, `References: <${thread.answers}@example.test>`] : []),
@@ -95,7 +95,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
   });
 
   test("the app is told the address mail is read at, for + Add's By email", async () => {
-    assert.equal((await send("GET", "/api/me")).body.mailIn, "saseo@9ol.es");
+    assert.equal((await send("GET", "/api/me")).body.mailIn, "saseo@saseo.app");
   });
 
   test("a PDF with no instructions lands on the canvas worked on last, with both replies", async () => {
@@ -106,7 +106,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     const log = await until(() => (/is on "Algebra"/.test(mailLog()) ? mailLog() : undefined));
     assert.match(log, /Got your email\. I'm reading it/);
     assert.match(log, new RegExp(`/c/${algebra}`));
-    assert.match(log, /From: Saseo <saseo@9ol\.es>/);
+    assert.match(log, /From: Saseo <saseo@saseo\.app>/);
     assert.match(log, /In-Reply-To: <abc123@example\.test>/);
     assert.match(log, /To: reader@example\.test/);
   });
@@ -221,7 +221,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     const b = "related1";
     const raw = [
       "From: Reader <reader@example.test>",
-      "To: saseo@9ol.es",
+      "To: saseo@saseo.app",
       `Subject: Add to canvas ${algebra}`,
       "Message-ID: <inline1@example.test>",
       "MIME-Version: 1.0",
@@ -263,7 +263,7 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     const before = mailLog().length;
     const b = "mixedX";
     await deliver(
-      ["From: Reader <reader@example.test>", "To: saseo@9ol.es", "Subject: notes", "Message-ID: <docx1@example.test>", "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${b}"`, "", `--${b}`, "Content-Type: text/plain", "", "here", `--${b}`, 'Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document; name="notes.docx"', 'Content-Disposition: attachment; filename="notes.docx"', "Content-Transfer-Encoding: base64", "", "UEsDBA==", `--${b}--`, ""].join("\r\n"),
+      ["From: Reader <reader@example.test>", "To: saseo@saseo.app", "Subject: notes", "Message-ID: <docx1@example.test>", "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${b}"`, "", `--${b}`, "Content-Type: text/plain", "", "here", `--${b}`, 'Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document; name="notes.docx"', 'Content-Disposition: attachment; filename="notes.docx"', "Content-Transfer-Encoding: base64", "", "UEsDBA==", `--${b}--`, ""].join("\r\n"),
     );
     await until(() => (/I can't open notes\.docx: I take PDFs, pictures/.test(mailLog().slice(before)) ? true : undefined));
   });
