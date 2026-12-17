@@ -55,6 +55,24 @@ export function passageAt(t: Element): HTMLElement | null {
 }
 
 /**
+ * The sections either side of a passage on its card: the ones of the same kind (a page's blocks, a card's sections,
+ * a map's boxes), in reading order, not counting one inside another; null at either end.
+ */
+export function neighbours(p: HTMLElement): { prev: HTMLElement | null; next: HTMLElement | null } {
+  const item = p.closest<HTMLElement>(ITEM);
+  const kind = p.classList[0];
+  const text = (e: HTMLElement) => Boolean((e.innerText ?? "").trim());
+  let all: HTMLElement[] = [];
+  if (item && kind) {
+    const found = [...item.querySelectorAll<HTMLElement>(`.${CSS.escape(kind)}`)].filter(text);
+    all = found.filter((e) => !found.some((o) => o !== e && o.contains(e)));
+  }
+  if (!all.includes(p)) all = p.parentElement ? ([...p.parentElement.children] as HTMLElement[]).filter((e) => e === p || text(e)) : [p];
+  const i = all.indexOf(p);
+  return { prev: all[i - 1] ?? null, next: all[i + 1] ?? null };
+}
+
+/**
  * Taps to read on a phone, on the canvas's stage. Returns the reader, to be drawn over the canvas;
  * `enabled` says whether a tap reads now (not while drawing in ink).
  */
@@ -99,10 +117,10 @@ export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () =
     };
   }, [stage]);
 
-  return passage ? <ReaderBox passage={passage} onClose={() => setPassage(null)} /> : null;
+  return passage ? <ReaderBox passage={passage} onClose={() => setPassage(null)} onGo={setPassage} /> : null;
 }
 
-function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => void }) {
+function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: () => void; onGo: (p: HTMLElement) => void }) {
   const body = useRef<HTMLDivElement>(null);
   // The tap that opened it is followed by the browser's click, at the same spot: that isn't a tap to close.
   const opened = useRef(Date.now());
@@ -127,6 +145,15 @@ function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => 
     setHost(h);
   };
   useEffect(placeRow, [growAt]);
+  // To the section before or after this one on the card: from the top, with no row open.
+  const near = neighbours(passage);
+  const box = useRef<HTMLDivElement>(null);
+  const go = (to: HTMLElement | null) => {
+    if (!to) return;
+    setGrowAt(null);
+    onGo(to);
+    box.current?.scrollTo({ top: 0 });
+  };
   const tapped = (e: React.MouseEvent) => {
     const t = e.target as Element;
     // Not the browser's click that follows the tap that opened it, nor a selection, a link or the row itself.
@@ -206,7 +233,15 @@ function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => 
 
   return (
     <div className="reader-backdrop" onClick={() => Date.now() - opened.current > 500 && onClose()}>
-      <div className="reader" role="dialog" aria-label="Reading" onClick={(e) => e.stopPropagation()}>
+      <div className="reader" ref={box} role="dialog" aria-label="Reading" onClick={(e) => e.stopPropagation()}>
+        <span className="reader-nav">
+          <button type="button" aria-label="Previous section" disabled={!near.prev} onClick={() => go(near.prev)}>
+            <i className="bi bi-chevron-left" aria-hidden />
+          </button>
+          <button type="button" aria-label="Next section" disabled={!near.next} onClick={() => go(near.next)}>
+            <i className="bi bi-chevron-right" aria-hidden />
+          </button>
+        </span>
         <button type="button" className="reader-close" aria-label="Close" onClick={onClose}>
           <i className="bi bi-x-lg" aria-hidden />
         </button>

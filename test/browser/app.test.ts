@@ -424,6 +424,22 @@ explained("op2", "Another paper", 1200, 0, {
     { id: "link0005", name: "LittleBit: Ultra Low-Bit Quantization via Latent Factorization of Weights in Very Large Language Models", items: [] },
     { id: "mtit0001", name: "Math in a title", items: [explained("mt1", "the \\(1/\\sqrt{d_k}\\) scaling factor", 0, 0)] },
     {
+      id: "rdnv0001",
+      name: "Sections on a phone",
+      items: [
+        explained("rn1", "Just-in-time worlds", 0, 0, {
+          sem: {
+            why: [0, 1, 2].map((i) => `Why ${i}: a world that is not authored in advance but grows wherever the user goes, made before the user reaches each new region, and kept consistent with what was there, so that what the user did, and what the characters did, still holds when they come back to it later.`),
+            what: { gist: "What: a world model that grows where you go, out of boxes an agent writes and a video model fills in, region by region.", details: [0, 1].map((i) => `What ${i}: the boxes say where an entity is and how large it is, and the video model draws what is inside them, frame by frame, as the user moves, so the picture stays faithful to the boxes and the boxes stay faithful to the world the agent keeps.`) },
+            parts: [],
+            together: "",
+            here: [0, 1, 2].map((i) => `Here ${i}: a game that is never authored in full, a simulator that extends itself, or a tour of a place that is built a step ahead of the visitor, each place made only when someone is about to arrive, and kept once it has been made.`),
+            name: "",
+          },
+        }),
+      ],
+    },
+    {
       id: "rdpa0001",
       name: "A path on a phone",
       items: [
@@ -2136,6 +2152,34 @@ describe("F-READER-GROW: on a phone, a tap on a line is its +", () => {
         return c.ext?.find((e) => e.at === "why-1" && e.said === "Why?") ?? null;
       }, 8000, "grown on the card from that line");
       assert.equal(await reader.locator(".grow-row").count(), 0, "the row goes once used");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READER-NAV: on a phone, the reader goes to the section before or after", () => {
+  test("its arrows step through the card's sections in order, greyed at either end", async () => {
+    const p = await open("/c/rdnv0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("rn1"));
+      await card.waitFor({ timeout: 8000 });
+      await card.getByText(/^Why 1:/).tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      const shows = async () => (await reader.locator(".reader-body").innerText()).replace(/\s+/g, " ");
+      const prev = reader.getByRole("button", { name: "Previous section" });
+      const next = reader.getByRole("button", { name: "Next section" });
+      assert.match(await shows(), /Why it exists/);
+      assert.doesNotMatch(await shows(), /What it is/, "one section, not the card");
+      assert.equal(await prev.isDisabled(), true, "nothing before the first");
+      await next.tap();
+      await until(async () => (/What it is/.test(await shows()) ? true : null), 3000, "the next section");
+      await next.tap();
+      await until(async () => (/How it's used here/.test(await shows()) ? true : null), 3000, "the one after");
+      assert.equal(await next.isDisabled(), true, "nothing after the last");
+      await prev.tap();
+      await until(async () => (/What it is/.test(await shows()) ? true : null), 3000, "back one");
     } finally {
       await p.context().close();
     }
