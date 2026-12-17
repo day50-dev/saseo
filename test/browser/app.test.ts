@@ -4882,12 +4882,13 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
     if (shift) await p.keyboard.up("Shift");
   };
 
-  test("under 40%, the card is only its title: no Select text (its words aren't there to see); Move is the whole card", async () => {
+  test("under 40%, the card is only its title: no Select text (its words aren't there to see), no Move label; it's all Move", async () => {
     const p = await farOpen("far00001");
     const card = p.locator(cardSel("f2"));
     const b = (await card.boundingBox())!;
     await p.mouse.move(b.x + b.width / 2, b.y + b.height * 0.8);
-    await until(async () => card.locator(".far-move > span").isVisible(), 2000, "Move shown on hover, low on the card too");
+    await p.waitForTimeout(300);
+    assert.ok(!(await card.locator(".far-move > span").isVisible()), "no Move label: it's all Move");
     assert.equal(await card.locator(".far-text").count(), 0, "no Select text");
     const move = (await card.locator(".far-move").boundingBox())!;
     assert.ok(Math.abs(move.height - b.height) < 4, "Move covers the card");
