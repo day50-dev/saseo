@@ -4473,7 +4473,7 @@ describe("F-CALL-7: typing into a call", () => {
 });
 
 describe("F-CALL-7b: somewhere quiet, typing is a turn", () => {
-  test("Send now sends what's typed as your turn, without speaking; with the box empty, what was shown and not yet seen", async () => {
+  test("Send now sends what's typed as your turn and turns the librarian's voice off, visibly; with the box empty, what was shown and not yet seen", async () => {
     llm.reset();
     llm.on(/.*/, { kind: "answer", request: "x" });
     llm.on(/voice call/, { say: "Here's what I'd do.", actions: [] });
@@ -4481,13 +4481,27 @@ describe("F-CALL-7b: somewhere quiet, typing is a turn", () => {
     await p.locator(cardSel("q1")).waitFor();
     await p.click(".call-btn");
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
+    // What's said aloud (the browser's voice, in these tests), counted.
+    await p.evaluate(() => {
+      const w = window as unknown as { __said: string[] };
+      w.__said = [];
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+        w.__said.push(u.text);
+        setTimeout(() => u.onend?.(new Event("end") as SpeechSynthesisEvent), 10);
+      };
+    });
+    const saidAloud = () => p.evaluate(() => (window as unknown as { __said: string[] }).__said.length);
     const box = p.getByLabel("Text for the librarian");
     const now = p.getByRole("button", { name: "Send now" });
     assert.ok(await now.isDisabled(), "nothing to send yet");
     await box.fill("bring up some playgrounds for these concepts");
+    const voiced = await saidAloud();
     await now.click();
     await p.getByText("Here's what I'd do.").waitFor({ timeout: 10000 });
     assert.match(llm.askedFor(/voice call/).at(-1)!.user, /bring up some playgrounds for these concepts/);
+    // Typed and sent: somewhere quiet, so the librarian's voice goes off and the answer is on screen only.
+    await p.waitForTimeout(800);
+    assert.equal(await saidAloud(), voiced, "nothing said aloud");
     assert.equal(await box.inputValue(), "");
     // Shown with Enter, then sent with the box empty.
     await box.fill("What saturates the BPS bound?");
@@ -4497,6 +4511,21 @@ describe("F-CALL-7b: somewhere quiet, typing is a turn", () => {
     await now.click();
     await until(async () => llm.askedFor(/voice call/).length > asked, 10000, "sent without speaking");
     assert.match(llm.askedFor(/voice call/).at(-1)!.user, /\[text 1\] \(new, sent since they last spoke\): What saturates the BPS bound\?/);
+    await p.waitForTimeout(800);
+    assert.equal(await saidAloud(), voiced, "still quiet");
+    // The voice shows off, and stays off until it's turned on.
+    const voice = p.getByRole("button", { name: "Librarian's voice" });
+    assert.equal(await voice.getAttribute("aria-pressed"), "false");
+    assert.match(await voice.innerText(), /Voice off/);
+    await voice.click();
+    assert.equal(await voice.getAttribute("aria-pressed"), "true");
+    // Spoken to with the voice on: answered aloud.
+    await p.evaluate(() => {
+      const rec = (window as unknown as { __rec: Record<string, (e: unknown) => void> }).__rec;
+      rec.onspeechstart?.({});
+      rec.onresult({ resultIndex: 0, results: [Object.assign({ 0: { transcript: "okay i can talk now what else" } }, { isFinal: true })] });
+    });
+    await until(async () => (await saidAloud()) > voiced, 10000, "said aloud once the voice is on");
     await p.context().close();
   });
 });

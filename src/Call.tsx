@@ -319,12 +319,19 @@ export function CallBar({
   };
   // Sent as your turn now, without speaking (somewhere quiet, a library, say): what's typed, or else what was shown and
   // not seen yet. It's the one way to ask about the whole canvas, so it mustn't wait for a voice.
+  // The librarian's voice, off: answers in words on screen only. Sending typed text turns it off (they typed instead of
+  // speaking: somewhere quiet), visibly, and it stays off until they turn it back on.
+  const [silent, setSilent] = useState(false);
+  const quiet = useRef(false);
+  quiet.current = silent;
   const sendTyped = () => {
     const text = typed.trim().slice(0, 4000);
     const unseen = turnsRef.current.flatMap((t) => (t.role === "sent" && !t.seen ? [t] : []));
     if (!text && !unseen.length) return;
     setTyped("");
     const say = text || `Look at text ${unseen[unseen.length - 1].n}.`;
+    quiet.current = true;
+    setSilent(true);
     const pointing = about(null);
     const context = contextFor(Date.now(), Date.now() + 1);
     queue.current = queue.current.then(() => heard(say, pointing, context));
@@ -568,6 +575,12 @@ export function CallBar({
         void hearVideo(play.id);
         const el = document.querySelector(`.video-item[data-video-id="${play.id}"]`)?.getBoundingClientRect();
         if (!el || el.right < 0 || el.bottom < 0 || el.left > innerWidth || el.top > innerHeight) onShow?.(play.id);
+      }
+      // Its voice is off: the answer is on screen only.
+      if (quiet.current) {
+        if (play && player) player.playVideo();
+        echoClear.current();
+        return;
       }
       deaf.current = true;
       await speak(say);
@@ -1146,6 +1159,20 @@ export function CallBar({
           title={state === "speaking" ? "Stop it talking and listen to you (M)" : "Mute or unmute (M)"}
         >
           {state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"} <kbd>M</kbd>
+        </button>
+        <button
+          type="button"
+          className={`secondary call-voice${silent ? " off" : ""}`}
+          aria-pressed={!silent}
+          aria-label="Librarian's voice"
+          onClick={() => {
+            // Off while it's talking: it stops now.
+            if (!silent && state === "speaking") interrupt();
+            setSilent(!silent);
+          }}
+          title={silent ? "The librarian answers in words on screen only. Click to hear it again." : "The librarian answers aloud. Click to have it answer on screen only (somewhere quiet)."}
+        >
+          <i className={`bi ${silent ? "bi-volume-mute" : "bi-volume-up"}`} aria-hidden /> {silent ? "Voice off" : "Voice on"}
         </button>
         {onCamera && (
           <button
