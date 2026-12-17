@@ -125,6 +125,9 @@ user settles something new of this weight, add it here, in their terms, with the
    as bright, it'll just read as loud". Whatever a mark says, the words in the box read the same. And free as we
    are to change the language, "design languages are about carefully chosen rules that are almost always
    followed." (2026-12-13)
+   Legibility comes before consistency. What the reader adds has one look, the ink's (pink, an edge, a shadow), but a
+   white edge round their words on a dark card swamped the letters, so there the words' edge is a dark grey: "I know
+   this violates the design language but legibility is a higher priority than consistency." (2026-12-16)
 
 ## Representing content
 

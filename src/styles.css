@@ -225,8 +225,10 @@ a:where(:visited) { color: var(--visited); }
    shadow so it sits above the page. It reads as "you marked this" at any zoom. No palette: this isn't a
    drawing program. */
 /* What the reader adds (ink, their own words on a card) has one look: this pink with a white edge and a soft shadow. */
-:root { --user-ink: #ff2d6f; --user-ink-edge: #ffffff; --user-ink-shadow: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28)); }
-@media (prefers-color-scheme: dark) { :root { --user-ink: #ff5c8d; } }
+:root { --user-ink: #ff2d6f; --user-ink-edge: #ffffff; --user-ink-shadow: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.28)); --user-words-edge: var(--user-ink-edge); }
+/* On a dark card a white edge round words swamps their letters: words get a dark neutral edge there instead. It breaks
+   the one look, on purpose: "legibility is a higher priority than consistency" (the user, 2026-12-16). */
+@media (prefers-color-scheme: dark) { :root { --user-ink: #ff5c8d; --user-words-edge: #3a3a3a; } }
 .ink-item { position: absolute; overflow: visible; pointer-events: none; z-index: 100000; --ink: var(--user-ink); --ink-edge: var(--user-ink-edge); filter: var(--user-ink-shadow); }
 .ink-line, .ink-edge { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 .ink-edge { stroke: var(--ink-edge); }
@@ -1025,8 +1027,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* The reader's own words, in the look of everything they add (the ink): their hand, pink, with a white edge drawn
    behind the letters and the ink's soft shadow (the user, 2026-12-16). */
 .grown-ask {
-  font-size: 15px; color: var(--user-ink); margin-bottom: 2px;
-  -webkit-text-stroke: 3px var(--user-ink-edge); paint-order: stroke fill; filter: var(--user-ink-shadow);
+  /* Mali: strokes thick and round enough that the white edge doesn't eat the pink (docs/mockups/reader-voice/ink.png). */
+  font-family: "Mali", cursive; font-weight: 600; font-size: 15px; color: var(--user-ink); margin-bottom: 2px;
+  -webkit-text-stroke: 3px var(--user-words-edge); paint-order: stroke fill; filter: var(--user-ink-shadow);
 }
 .grown-ask.editable { cursor: text; border-radius: 4px; }
 .grown-ask.editable:hover { background: color-mix(in srgb, var(--sem-line) 8%, transparent); }
@@ -2596,7 +2599,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* The reader's own words inside a card, in a hand of their own: what they typed on a +. A separate font signifies
    without emphasizing (BRAINSTORM, "The inquiry is lost"): the same color and weight, the x-height matched to the
    rest, so it's no bigger or bolder; only whose words they are shows. A conversation or a call keeps the normal font. */
-.grown-ask { font-family: "Indie Flower", cursive; font-size-adjust: 0.54; line-height: 1.5rem; }
+.grown-ask { line-height: 1.5rem; }
 
 
 /* Emphasis (spec OPEN-27): what matters most for this reader, from their goals, highlighted like a marker over the

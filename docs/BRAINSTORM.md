@@ -788,6 +788,10 @@ differently. I mean we kind of do with the italics but not enough that I immedia
   fuchsia style color and white border ... let's copy that for the font and then we have a unified design language of
   'user added content'." The reader's words on a card take the ink's look: its pink, a white edge behind the letters,
   its soft shadow, in their hand; one set of colors (--user-ink) for everything the reader adds.
+  Its letters were then hard to read: Mali, semibold, chosen from ten handwriting faces in that look
+  (docs/mockups/reader-voice/ink.png); and on a dark card the words' edge is dark grey, #3a3a3a, not white
+  (ink-dark.png, ink-grey.png): "legibility is a higher priority than consistency" (AXIOMS 9f). The drawing ink keeps
+  its white edge.
   Before that: Indie Flower, with a line height of 1.5rem, self-hosted. Not for the conversation
   window or a call, which keep the normal font: "This is more about in a card. Imagine in our shapes some of them are
   questions and notes from the user." Built for the one place the reader's words show in a card today, a typed +.
