@@ -1916,7 +1916,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const untangle = async () => {
     const pos = settle(() => true);
     const changed = cards.filter((c) => pos.get(c.id)!.y !== c.y);
-    if (!changed.length) return;
+    // Never silent: nothing to move is said.
+    if (!changed.length) {
+      setCatSay("No cards overlap, so nothing moved.");
+      setTimeout(() => setCatSay((s) => (s === "No cards overlap, so nothing moved." ? "" : s)), 3000);
+      return;
+    }
     const to = changed.map((c) => ({ id: c.id, x: c.x, y: Math.round(pos.get(c.id)!.y), h: heights[c.id] }));
     const from = changed.map((c) => ({ id: c.id, x: c.x, y: c.y, h: heights[c.id] }));
     const held = new Set(changed.filter((c) => c.held).map((c) => c.id));

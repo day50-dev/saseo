@@ -1491,6 +1491,20 @@ describe("F-GROW-REASK: the × beside what you asked still takes it away", () =>
   });
 });
 
+describe("F-UNTANGLE: Tidy up is never silent", () => {
+  test("with nothing overlapping, it says nothing moved", async () => {
+    const p = await open("/c/askx0001");
+    try {
+      await p.locator(cardSel("kx1")).waitFor();
+      await p.getByRole("button", { name: "Arrange" }).click();
+      await p.getByRole("menuitem", { name: "Tidy up" }).click();
+      await p.getByRole("status").filter({ hasText: "No cards overlap, so nothing moved." }).waitFor({ timeout: 3000 });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-REDO: a card made again from scratch, after a yes", () => {
   test("Redo asks first; Cancel leaves it be; yes makes it again, and what grew from it goes", async () => {
     const p = await open("/c/redo0001");
