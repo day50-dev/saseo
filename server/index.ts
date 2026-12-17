@@ -2716,6 +2716,14 @@ code { font-size: 0.92em; }
 for (const at of ["/docs/spec.html", "/docs/shapes/*", "/docs/language/figures/*", "/docs/mockups/reader-voice/*"]) app.use(at, serveStatic({ root: "./" }));
 
 // In production, serve the built panel too; app paths like /c/<id> get the page and route there.
+// The page is always checked with the server, so a deploy reaches a plain reload; the build's files are named by
+// their contents, so they're kept for good.
+app.use("/*", async (c, next) => {
+  await next();
+  if (c.req.path.startsWith("/api/")) return;
+  if (c.req.path.startsWith("/assets/") && c.res.ok) c.header("Cache-Control", "public, max-age=31536000, immutable");
+  else if ((c.res.headers.get("content-type") ?? "").includes("text/html")) c.header("Cache-Control", "no-cache");
+});
 app.use("/*", serveStatic({ root: "./dist" }));
 app.get("*", async (c) => {
   if (c.req.path.startsWith("/api/")) return c.notFound();
