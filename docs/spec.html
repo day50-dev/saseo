@@ -65,7 +65,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.25 · working draft · 2026-12-16 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.26 · working draft · 2026-12-16 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -413,7 +413,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <td>Nothing to draw yet. Candidates, each with the visual variable that could carry it, and tests of whether the models can judge them, are in SHAPES.md, Proposal 6. Tested 2026-12-13: the main model ranks how much a topic needs a term in the hand order (0.86) and the effort to understand it (0.87); costs to compare are judged in one call. Likely two or three at once, not seven, each passing the test of a letter and keeping its silhouette when small.</td></tr>
 
   <tr><td class="n">OPEN-27</td><td>Emphasis: what's surprising or very important</td>
-  <td>From a reader's handwritten notes (2026-12-16): a double underline "when something is surprising or very important. Kinda for emphasis", and stickers for what they really need to remember. The language has no emphasis yet. "Doing an emphasis pass is reasonable" (the user, 2026-12-16): a pass over a map or card that marks the few things that are surprising or matter most. To decide: whether the model or the reader marks them (or both), how few, and the mark. A double underline sits under the words; any mark must leave how they read unchanged (a mark never touches the label). Perhaps one of the adjectives of OPEN-26.</td></tr>
+  <td>From a reader's handwritten notes (2026-12-16): a double underline "when something is surprising or very important. Kinda for emphasis", and stickers for what they really need to remember. The language has no emphasis yet. "Doing an emphasis pass is reasonable" (the user, 2026-12-16): a pass over a map or card that marks the few things that are surprising or matter most. To decide: whether the model or the reader marks them (or both), how few, and the mark. A double underline sits under the words; any mark must leave how they read unchanged (a mark never touches the label). Perhaps one of the adjectives of OPEN-26. <b>Direction (the user, 2026-12-16):</b> the model marks it, in the background, from the reader's goals and what's known of them, and it must be free to mark nothing: studying for the California bar and looking at zoology cards, "nothing here is emphasized for the user". Every mark is justified, and the reason shows when it's pointed at. When the reader sets a new goal, the canvas is gone over again for it. Drawn "as increasing the font weight for now, or maybe highlighting it". <b>Built the same day:</b> a highlighter under the words, the reason on hover, at most four marks to a card, judged again only when the goals change; tested with the real model, the bar against two zoology cards gave none, and a contracts card gave three.</td></tr>
 
   <tr><td class="n">OPEN-20</td><td>A schema of the elements</td>
   <td>Each letter an element; a spelling a document of them. ECOS, written that way:
@@ -453,6 +453,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.26</td><td>OPEN-27, emphasis: from the reader's goals, in the background, free to mark nothing, every mark with its reason; built as a highlighter</td></tr>
   <tr><td class="code">0.25</td><td>Lines told apart at a glance: between cards, solid lines one weight, broken lines plainly broken. The boxes: adjectives from words for ideas, abstract, never touching the label (OPEN-26). Emphasis, from a reader's double underline (OPEN-27). Never in the language: node shapes, enclosures, clusters. Spellings: the category card</td></tr>
   <tr><td class="code">0.24</td><td>Solid is related, broken (dotted or dashed) is connected</td></tr>
   <tr><td class="code">0.23</td><td>The aside dotted, leaving between the box's circle and its +; asides and descriptions have a box's circle and +, no hanging labels</td></tr>

@@ -34,6 +34,43 @@ before(async () => {
     },
     // A fresh canvas, as saseo.app/go opens one for a phone.
     { id: "live0002", name: "Phone", items: [] },
+    // Studying for the bar, looking at zoology: nothing here is for them. And one card that is.
+    {
+      id: "live0003",
+      name: "Bar and zoology",
+      items: [
+        explained("zoo1", "The guanaco", 0, 0, {
+          sem: {
+            why: ["Guanacos are the wild ancestors of the domesticated llama, so they show what llamas were before people bred them."],
+            what: { gist: "A wild camelid of the Andes and Patagonia, about 1.1 m at the shoulder.", details: ["Lives in herds of a male, several females and their young.", "Can go without water for long stretches, getting most of it from plants."] },
+            parts: [],
+            together: "",
+            here: ["Studied in Torres del Paine, Chile, where they are the main prey of pumas."],
+            name: "",
+          },
+        }),
+        explained("zoo2", "Coral polyps", 900, 0, {
+          sem: {
+            why: ["Reefs are built by colonies of tiny animals, not plants, which surprises most people."],
+            what: { gist: "Small soft-bodied animals that build a limestone skeleton and live in colonies.", details: ["Algae living in their tissue feed them sugars from photosynthesis.", "In water that is too warm they expel the algae and turn white: bleaching."] },
+            parts: [],
+            together: "",
+            here: ["Bleaching on the Great Barrier Reef is surveyed from the air each summer."],
+            name: "",
+          },
+        }),
+        explained("law1", "Consideration in contract law", 1800, 0, {
+          sem: {
+            why: ["A promise is enforceable as a contract only if something of value is exchanged for it."],
+            what: { gist: "The bargained-for exchange that makes a promise binding.", details: ["Past consideration is no consideration: a promise to pay for a favor already done is not enforceable.", "Promissory estoppel can enforce a promise without consideration when the other side relied on it."] },
+            parts: [],
+            together: "",
+            here: ["Courts ask whether the promise and the return were bargained for, not whether they were equal in value."],
+            name: "",
+          },
+        }),
+      ],
+    },
   ]);
   s = await startServer({ LIBRARIAN_DATA: data, SEMSHAPES_CONFIG: CONFIG });
 });
@@ -117,3 +154,20 @@ describe("live: a call on an empty canvas", { skip, timeout: 600_000 }, () => {
     assert.ok(r.opened, `nothing opened: ${r.say}`);
   });
 });
+
+describe("live: emphasis, from the reader's goals", { skip, timeout: 600_000 }, () => {
+  test("studying for the California bar: zoology cards get no marks; a contracts card does, each with why", async (t) => {
+    await s.api("POST", "/api/canvases/live0003/goals", { text: "Pass the California bar exam" });
+    const cards = await until(async () => {
+      const all = ((await s.api("GET", "/api/canvases/live0003")).body as CanvasState).items.filter((i): i is CardItem => i.kind === "card");
+      return all.every((c) => c.emphasis) ? all : null;
+    }, 540_000, "every card judged");
+    const marks = (id: string) => cards.find((c) => c.id === id)!.emphasis!.marks;
+    assert.deepEqual(marks("zoo1"), [], `nothing on the guanaco for the bar: ${JSON.stringify(marks("zoo1"))}`);
+    assert.deepEqual(marks("zoo2"), [], `nothing on coral for the bar: ${JSON.stringify(marks("zoo2"))}`);
+    assert.ok(marks("law1").length >= 1, "something on consideration, which the bar tests");
+    for (const m of marks("law1")) assert.ok(m.why.length > 10, `a reason: ${JSON.stringify(m)}`);
+    t.diagnostic(`marked on consideration: ${JSON.stringify(marks("law1"))}`);
+  });
+});
+

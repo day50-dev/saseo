@@ -423,6 +423,15 @@ explained("op2", "Another paper", 1200, 0, {
     { id: "link0003", name: "Connect here", items: [explained("h1", "Primes", 0, 0)] },
     { id: "link0005", name: "LittleBit: Ultra Low-Bit Quantization via Latent Factorization of Weights in Very Large Language Models", items: [] },
     { id: "mtit0001", name: "Math in a title", items: [explained("mt1", "the \\(1/\\sqrt{d_k}\\) scaling factor", 0, 0)] },
+    {
+      id: "emph0001",
+      name: "Emphasis",
+      items: [
+        explained("em1", "Consideration", 0, 0, {
+          emphasis: { for: "Pass the bar", marks: [{ at: "why-0", words: "People needed", why: "The bar tests whether a promise was bargained for." }], when: "2026-12-16T00:00:00Z" },
+        }),
+      ],
+    },
     { id: "link0004", name: "Zeta things", items: [explained("y1", "Riemann zeta function", 0, 0), explained("y2", "Euler product", 0, 1200)] },
     {
       id: "crse0001",
@@ -1348,6 +1357,20 @@ describe("F-OWN-VIDEO: Saseo's own videos", () => {
     assert.equal(await v.getAttribute("poster"), null, "no stand-in picture");
     assert.match((await v.getAttribute("src"))!, /saseo-tst01\.mp4#t=0\.001$/);
     await until(async () => (await v.evaluate((el: HTMLVideoElement) => el.readyState)) >= 2, 8000, "its first frame drawn");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-EMPHASIS: what matters for this reader, drawn", () => {
+  test("highlighted where its words are, the words drawn as ever, and why when pointed at", async () => {
+    const p = await open("/c/emph0001");
+    const mark = p.locator(`${cardSel("em1")} mark.emph`);
+    await mark.waitFor();
+    assert.equal(await mark.count(), 1);
+    assert.equal((await mark.textContent())?.trim(), "People needed");
+    assert.match((await mark.getAttribute("title"))!, /bargained for/);
+    assert.match((await p.locator(`${cardSel("em1")}`).textContent())!, /People needed Consideration/, "the words unchanged");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

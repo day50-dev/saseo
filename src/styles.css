@@ -2578,3 +2578,13 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
    rest, so it's no bigger or bolder; only whose words they are shows. A conversation or a call keeps the normal font. */
 .grown-ask { font-family: "Indie Flower", cursive; font-size-adjust: 0.54; line-height: 1.5rem; }
 
+
+/* Emphasis (spec OPEN-27): what matters most for this reader, from their goals, highlighted like a marker over the
+   lower part of the words, so they read exactly as before. Pointed at, it says why. */
+mark.emph {
+  color: inherit; background: linear-gradient(transparent 55%, color-mix(in srgb, #f2c94c 55%, transparent) 55%);
+  border-radius: 2px; padding: 0 1px; cursor: help;
+}
+@media (prefers-color-scheme: dark) {
+  mark.emph { background: linear-gradient(transparent 55%, color-mix(in srgb, #c9a227 45%, transparent) 55%); }
+}

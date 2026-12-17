@@ -327,6 +327,17 @@ export interface Extension {
  * back with a suggested improvement. The piece itself is never rewritten (AXIOMS 3): the fix is offered, and if the
  * reader takes it, it's added beside the piece as something grown from it.
  */
+/**
+ * Emphasis: the few words on a card that matter most for this reader, given their goals and what's known of them,
+ * each with why, shown when pointed at. Often nothing: a card unrelated to what they're after has no marks.
+ */
+export interface Emphasis {
+  /** The goals and reader notes it was judged for: judged again only when they change. */
+  for: string;
+  marks: { at: string; words: string; why: string }[];
+  when: string;
+}
+
 export interface CrossCheck {
   id: string;
   /** The piece's key, as a grow's `at`. */
@@ -995,6 +1006,8 @@ export interface CardItem extends ItemState {
   /** Cross-checks of its pieces, and which pieces have been checked (AXIOMS 27). */
   checks?: CrossCheck[];
   checked?: string[];
+  /** What on it matters most for this reader, judged in the background from their goals and what's known of them. */
+  emphasis?: Emphasis;
   /** For a linked page: the whole page, section by section, restructured into shapes without loss. */
   sections?: PageSection[];
   /** Explains a typed question: its last section is how it unfolds, not how a page uses it. */

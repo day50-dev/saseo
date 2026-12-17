@@ -35,6 +35,7 @@ import { MARK_PIECE,
   RETRY_TRIES,
   type RegisterNote,
   type Sem,
+  type Emphasis,
   semPieces,
   turnsOf,
   DIRECTED,
@@ -125,9 +126,29 @@ function citeNumbers(text: string, sources: FoundSource[], j: number): ReactNode
  * Marks the register of an explanation's own words (principle 9): terms of art read as strict
  * terms, and an everyday stand-in shows the real term in its place, with its plain words on hover. Citations render inside.
  */
-function withRegister(text: string, sem: Sem, sources: FoundSource[]): ReactNode[] {
-  // Terms are marked only in the words, never inside a formula.
-  return withMath(text, (plain) => registerMarks(plain, sem, sources));
+function withRegister(text: string, sem: Sem, sources: FoundSource[], emphasis?: Emphasis["marks"]): ReactNode[] {
+  // Terms are marked only in the words, never inside a formula; so is emphasis.
+  return withMath(text, (plain) => emphasized(plain, emphasis, (part) => registerMarks(part, sem, sources)));
+}
+
+/**
+ * What matters most for this reader, highlighted where its words appear, with why when pointed at (spec OPEN-27).
+ * The words themselves are drawn as always, inside the highlight.
+ */
+function emphasized(text: string, marks: Emphasis["marks"] | undefined, inner: (part: string) => ReactNode[]): ReactNode[] {
+  const here = (marks ?? []).filter((m) => m.words && text.includes(m.words));
+  if (!here.length) return inner(text);
+  const why = new Map(here.map((m) => [m.words, m.why]));
+  const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.split(new RegExp(`(${here.map((m) => escape(m.words)).join("|")})`)).map((part, i) =>
+    why.has(part) ? (
+      <mark key={i} className="emph" title={`Why this is marked for you: ${why.get(part)}`}>
+        {inner(part)}
+      </mark>
+    ) : (
+      <span key={i}>{inner(part)}</span>
+    ),
+  );
 }
 
 function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNode[] {
@@ -465,6 +486,7 @@ export function Card(props: {
   };
 
   const sources = card.sources ?? [];
+  const emph = card.emphasis?.marks;
   const busy = card.stage !== "done" && card.stage !== "failed";
 
   const page = (
@@ -666,14 +688,14 @@ export function Card(props: {
         <SemShapes
           title={card.subject ?? "Explanation"}
           sem={card.sem}
-          render={(t) => withRegister(t, card.sem!, sources)}
+          render={(t) => withRegister(t, card.sem!, sources, emph)}
           onTitlePointerDown={props.onGrab}
           labels={pageCard ? { here: "Where the page goes" } : card.outside?.line ? OUTSIDE_LABELS : card.flow ? { here: "How it unfolds" } : card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined}
           layout={card.relates ? RELATION_LAYOUT[card.relKind ?? "relates"] : undefined}
           sides={props.relatesNames}
           head={(key) => <GrowButton at={key} onGrow={props.onGrow} title="Grow more here" below={false} />}
           belowParts={(key, name) => (
-            <Grown ext={card.ext ?? []} at={key} from={name} render={(t) => withRegister(t, card.sem!, sources)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
+            <Grown ext={card.ext ?? []} at={key} from={name} render={(t) => withRegister(t, card.sem!, sources, emph)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
           )}
           extra={(key) => (
             <>
@@ -686,7 +708,7 @@ export function Card(props: {
               )}
               {/* A part's box is narrow: what grows from it is drawn under the row instead (belowParts). */}
               {!key.startsWith("part-") && (
-                <Grown ext={card.ext ?? []} at={key} render={(t) => withRegister(t, card.sem!, sources)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
+                <Grown ext={card.ext ?? []} at={key} render={(t) => withRegister(t, card.sem!, sources, emph)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
               )}
               {pageCard && <PageFigures card={card} anchorKey={key} />}
               {looksShown.has(key) && card.looks?.[key] && props.lookImage && (
@@ -698,7 +720,7 @@ export function Card(props: {
       )}
       {showShapes && hasSections && (
         <RetrySections.Provider value={props.onRetrySections ?? null}>
-        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} />
+        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} />
         </RetrySections.Provider>
       )}
 
@@ -835,7 +857,7 @@ export function Card(props: {
                 <GrowMenu
                   focus={picked.text}
                   autoFocus={false}
-                  render={(t) => (card.sem ? withRegister(t, card.sem, sources) : withMath(t))}
+                  render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph) : withMath(t))}
                   onGrow={(r) => {
                     props.onGrow({ at, focus: picked.text, ...r });
                     setPicked(null);

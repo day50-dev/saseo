@@ -34,6 +34,7 @@ import { pdfReferences, readPdf } from "./pdftext.ts";
 import { findReference, type FoundRef, freeCopy, isReference } from "./findref.ts";
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
+import { emphasizeCanvas } from "./emphasis.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
 import { asked, crossCheck, startCrossChecks } from "./crosscheck.ts";
 import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
@@ -1108,6 +1109,8 @@ app.post("/api/canvases/:cid/goals", async (c) => {
   void noteEvidence(c.get("user").id, { kind: "goal", text, canvas: store.id });
   // A goal they just wrote is the one they mean to look through.
   if (body.pick !== false) await store.record({ type: "lens", goal: goal.id });
+  // What matters on the canvas is judged again for the goal they've just set, in the background.
+  void emphasizeCanvas(store);
   return c.json({ goal });
 });
 
@@ -1132,6 +1135,7 @@ app.patch("/api/canvases/:cid/goals/:gid", async (c) => {
   const body = (await c.req.json()) as Partial<Goal> & { restore?: Goal; addCard?: string; removeCard?: string };
   if (body.restore?.id === goal.id) {
     await saveGoal(store, body.restore);
+    void emphasizeCanvas(store);
     return c.json({ goal: body.restore });
   }
   const next: Goal = { ...goal };
@@ -1158,6 +1162,8 @@ app.patch("/api/canvases/:cid/goals/:gid", async (c) => {
   }
   if (body.removeCard) next.cards = next.cards.filter((x) => x !== body.removeCard);
   await saveGoal(store, next);
+  // Their goals changed (worded, finished, cleared, reopened): what matters is judged again. Unchanged, nothing's done.
+  void emphasizeCanvas(store);
   return c.json({ goal: next });
 });
 
