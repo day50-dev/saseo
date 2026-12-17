@@ -986,14 +986,24 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 }
 .grow-menu.wide .grow-shapes { display: flex; flex-wrap: wrap; gap: 4px; }
 .grow-menu.wide .grow-shapes button { padding: 3px 8px; font-size: 12.5px; }
+/* Grows with what's typed, so there's no handle in the corner where Add sits. Quiet at rest, the shapes' color once in it. */
 .grow-say {
-  width: 100%; box-sizing: border-box; resize: vertical; min-height: 3rem; padding: 6px 70px 6px 10px; border-radius: 8px;
-  border: 1.5px solid var(--sem-line); background: var(--card); color: var(--text);
+  display: block; width: 100%; box-sizing: border-box; resize: none; field-sizing: content; min-height: 3.4rem; max-height: 14rem;
+  padding: 7px 72px 7px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); outline: none;
   font-family: "Indie Flower", cursive; font-size: 15px; font-size-adjust: 0.54; line-height: 1.5rem;
 }
-/* Add sits inside the box, at its bottom right; the words keep clear of it. */
+/* Add sits inside the box, at its bottom right, inset evenly; the words keep clear of it. It's drawn like the shapes
+   above it, in the shape language's color: outlined and quiet while there's nothing to add, filled once there is. */
 .grow-say-box { position: relative; display: block; }
-.grow-say-add { position: absolute; right: 6px; bottom: 8px; padding: 3px 12px; font-size: 13px; }
+.grow-say-add {
+  position: absolute; right: 7px; bottom: 7px; padding: 3px 12px; border-radius: 5px; font-size: 12.5px; line-height: 18px;
+  background: var(--sem-line); border: 1px solid var(--sem-line); color: var(--card);
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.grow-say-add:hover:not(:disabled) { background: color-mix(in srgb, var(--sem-line) 85%, var(--text)); }
+.grow-say-add:disabled { opacity: 1; background: transparent; border-color: var(--line); color: var(--muted); }
+.grow-say:focus { border-color: var(--sem-line); box-shadow: 0 0 0 1px var(--sem-line); }
 .grow-say::placeholder { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size-adjust: none; color: var(--muted); }
 .grow-focus, .grown-about { font-size: 12px; color: var(--muted); }
 /* The source connector's circle around the words grown from. */
