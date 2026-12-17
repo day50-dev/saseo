@@ -784,7 +784,11 @@ differently. I mean we kind of do with the italics but not enough that I immedia
   once against both the paper and Saseo, without being bigger or bolder. Kalam slants, and so reads close to italic,
   which Saseo uses; the loose faces (Indie Flower, Architects Daughter) need more line height, or their descenders
   touch the line below.
-  Chosen (the user, 2026-12-16): Indie Flower, with a line height of 1.5rem, self-hosted. Not for the conversation
+  Then (the user, 2026-12-16): "the bold and font choices still aren't working ... on the drawing feature we have this
+  fuchsia style color and white border ... let's copy that for the font and then we have a unified design language of
+  'user added content'." The reader's words on a card take the ink's look: its pink, a white edge behind the letters,
+  its soft shadow, in their hand; one set of colors (--user-ink) for everything the reader adds.
+  Before that: Indie Flower, with a line height of 1.5rem, self-hosted. Not for the conversation
   window or a call, which keep the normal font: "This is more about in a card. Imagine in our shapes some of them are
   questions and notes from the user." Built for the one place the reader's words show in a card today, a typed +.
 - **The reader's pieces in the shapes:** a card's shapes holding the reader's own questions and notes as pieces,
