@@ -1787,6 +1787,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .timeline-panel header { display: flex; align-items: baseline; gap: 8px; padding: 0 12px 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .timeline-panel header { align-items: center; }
 .timeline-panel header .panel-close { margin-left: auto; }
+.timeline-panel header .tl-tokens { margin-left: auto; font-variant-numeric: tabular-nums; }
 .tl-empty { padding: 0 12px; }
 .tl-list { list-style: none; margin: 0; padding: 4px 0 16px; overflow-y: auto; flex: 1; outline: none; }
 .tl-day { position: sticky; top: 0; z-index: 1; background: var(--card); padding: 8px 12px 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }

@@ -2,6 +2,7 @@
 import { anthropicChat, anthropicStream } from "./anthropic.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Endpoint } from "./config.ts";
+import { spent } from "./spend.ts";
 
 /**
  * Counts the tokens every model call makes while a card's job runs, calls made side by side
@@ -199,6 +200,7 @@ export async function chat(ep: Endpoint, messages: Message[], timeoutMs = ep.tim
   if (ep.protocol === "anthropic") {
     const text = await anthropicChat(ep, messages, timeoutMs);
     counted(Math.round(text.length / 4));
+    spent(Math.round(text.length / 4));
     return text;
   }
   // Asked as a stream even though the whole reply is wanted: tokens are seen as they come, so a
@@ -413,6 +415,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
 const METER_MS = 15_000;
 const heard: { at: number; n: number }[] = [];
 function countRate(n: number) {
+  spent(n);
   const now = Date.now();
   heard.push({ at: now, n });
   while (heard.length && heard[0].at < now - METER_MS) heard.shift();

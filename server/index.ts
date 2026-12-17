@@ -51,6 +51,7 @@ import { spellSource } from "./spelling.ts";
 import { mapOutline } from "./outline.ts";
 import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
+import { spendingOn, spentOn } from "./spend.ts";
 import { chatJson, decideYesNo, metered, modelLoad, stoppable, systemOneConfigured, tokensPerSecond } from "./llm.ts";
 import { referenceHref, referencesSelected } from "../shared/paperrefs.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
@@ -168,7 +169,7 @@ const onCanvas = async (c: Context<{ Variables: { user: User } }>, next: Next) =
   if (role === "viewer" && c.req.method !== "GET") return c.json({ error: "you can only view this canvas" }, 403);
   // Asked for something: its cross-checks wait until it's quiet again.
   if (c.req.method !== "GET") asked(info.id);
-  return actor.run({ id: user.id, name: nameOn(info, user) }, next);
+  return actor.run({ id: user.id, name: nameOn(info, user) }, () => spendingOn(info.id, next));
 };
 app.use("/api/canvases/:cid", onCanvas);
 app.use("/api/canvases/:cid/*", onCanvas);
@@ -475,7 +476,7 @@ app.get("/api/canvases/:cid/timeline", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const state = await store.getState();
-  return c.json({ seq: state.seq, steps: timeline(await store.events(), state.items, c.get("user").id) });
+  return c.json({ seq: state.seq, steps: timeline(await store.events(), state.items, c.get("user").id), tokens: await spentOn(store.id) });
 });
 
 // What other people did here since you last looked; the first time, nothing (you've seen it as it is).

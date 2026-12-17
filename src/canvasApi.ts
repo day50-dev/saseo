@@ -78,7 +78,7 @@ export function canvasApi(cid: string) {
     at: (seq: number) => fetch(`${base}/at/${seq}`).then((r) => json<{ seq: number; at?: string; items: Item[]; goals: Goal[]; lens?: string }>(r)),
     /** Makes the canvas look as it did at step `seq`, as a new step; `was` is where moved things had been. */
     goBack: (seq: number) => post(`${base}/go-back`, { seq }).then((r) => json<{ show: string[]; hide: string[]; moves: Move[]; was: Move[] }>(r)),
-    timeline: () => fetch(`${base}/timeline`).then((r) => json<{ seq: number; steps: TimelineStep[] }>(r)),
+    timeline: () => fetch(`${base}/timeline`).then((r) => json<{ seq: number; steps: TimelineStep[]; tokens?: number }>(r)),
     since: () => fetch(`${base}/since`).then((r) => json<{ since: number; latest: number; changes: Change[] }>(r)),
     /** You've seen everything up to `seq`. */
     seen: (seq: number) => post(`${base}/seen`, { seq }).then((r) => json<{ ok: true }>(r)),

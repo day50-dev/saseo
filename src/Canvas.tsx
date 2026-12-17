@@ -212,6 +212,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // The timeline: what happened here in order, and the step being pointed at.
   const [timelineOpen, setTimelineOpen] = useState(false);
   const [steps, setSteps] = useState<TimelineStep[] | null>(null);
+  // The tokens the model has written for this canvas, shown at the head of the timeline.
+  const [spentTokens, setSpentTokens] = useState<number | null>(null);
   const [pointed, setPointed] = useState<TimelineStep | null>(null);
   const [treeOpen, setTreeOpen] = useState(false);
   // The tree's height, as dragged (0: a third of the window).
@@ -2782,7 +2784,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   useEffect(() => {
     if (!timelineOpen && !treeOpen) return;
     let live = true;
-    api.timeline().then((t) => live && setSteps(t.steps), (e) => live && setError(`Couldn't load the timeline: ${e}`));
+    api.timeline().then((t) => live && (setSteps(t.steps), setSpentTokens(t.tokens ?? null)), (e) => live && setError(`Couldn't load the timeline: ${e}`));
     return () => {
       live = false;
     };
@@ -5132,6 +5134,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <TimelinePanel
           belowTree={treeOpen}
           steps={steps}
+          tokens={spentTokens}
           present={(id) => items.some((i) => i.id === id)}
           opened={past?.step.seq}
           onPoint={setPointed}

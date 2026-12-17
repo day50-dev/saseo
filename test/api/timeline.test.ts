@@ -57,6 +57,19 @@ describe("F-TIME: going back in time", () => {
     assert.ok(at(items, note.id));
   });
 
+  test("the timeline says how many tokens the model has written for this canvas, and the count grows with its work", async () => {
+    const before = (await s.api("GET", `${C}/timeline`)).body.tokens as number;
+    assert.equal(typeof before, "number");
+    llm.on(/[\s\S]/, { gist: "Directions a matrix only stretches, never turns, so it acts on them as a plain number." });
+    assert.equal((await s.api("POST", `${C}/cards/eig/redo`, {})).status, 200);
+    let now = before;
+    for (let i = 0; i < 100 && now <= before; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      now = (await s.api("GET", `${C}/timeline`)).body.tokens;
+    }
+    assert.ok(now > before, `grew from ${before} to ${now}`);
+  });
+
   test("a step number is required", async () => {
     assert.equal((await s.api("GET", `${C}/at/x`)).status, 400);
     assert.equal((await s.api("POST", `${C}/go-back`, {})).status, 400);

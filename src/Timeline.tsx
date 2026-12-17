@@ -24,8 +24,14 @@ const day = (iso: string) => {
   return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
 };
 
+/** 1,234 as "1.2k", 3,400,000 as "3.4M". */
+const tokenCount = (n: number) =>
+  n < 1000 ? String(n) : n < 1e6 ? `${+(n / 1000).toFixed(n < 1e4 ? 1 : 0)}k` : `${+(n / 1e6).toFixed(n < 1e7 ? 1 : 0)}M`;
+
 export function TimelinePanel(props: {
   steps: TimelineStep[] | null;
+  /** The tokens the model has written for this canvas. */
+  tokens?: number | null;
   /** Whether a thing is on the canvas now (not removed since). */
   present: (id: string) => boolean;
   /** Pointing at a step, or at none. */
@@ -69,6 +75,11 @@ export function TimelinePanel(props: {
     <aside className={`timeline-panel${props.belowTree ? " below-tree" : ""}`} aria-label="Timeline">
       <header>
         <strong>Timeline</strong>
+        {props.tokens != null && (
+          <span className="tl-tokens muted small" title={`${props.tokens.toLocaleString()} tokens written by the model for this canvas`}>
+            {tokenCount(props.tokens)} tokens
+          </span>
+        )}
         <button type="button" className="panel-close" onClick={props.onClose} title="Close (Esc)" aria-label="Close">
           <i className="bi bi-x-lg" aria-hidden />
         </button>
