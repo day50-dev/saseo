@@ -333,7 +333,7 @@ export function Pricing() {
       <div className="pricing-more">
         <p>
           <strong>Saseo</strong> is a free educational service. We use 20–40 billion parameter open weights models. To use Claude or
-          OpenAI instead, sign in and add your own API key on your <a {...linkTo("/profile")}>account page</a>, or{" "}
+          OpenAI instead, sign in and add your own API key on your <a {...linkTo("/profile#models")}>account page</a>, or{" "}
           <a href="https://github.com/day50-dev/saseo" target="_blank" rel="noreferrer">
             self-host
           </a>{" "}

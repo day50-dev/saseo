@@ -962,7 +962,7 @@ describe("the home page", () => {
     assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "the header, as on the home page");
     // Your own Claude or OpenAI key, per account, is said, with the way to it.
     await p.getByText(/sign in and add your own API key/).waitFor();
-    assert.equal(await p.locator(".pricing-more").getByRole("link", { name: "account page" }).getAttribute("href"), "/profile");
+    assert.equal(await p.locator(".pricing-more").getByRole("link", { name: "account page" }).getAttribute("href"), "/profile#models");
     await p.getByRole("link", { name: "Saseo", exact: true }).click();
     await p.waitForURL(/\/$/);
     assert.deepEqual(errorsOf(p), []);
@@ -1017,7 +1017,7 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
         fresh: 0,
       }),
     );
-    const p = await open("/profile");
+    const p = await open("/profile#about");
     try {
       const list = p.locator(".about-you-list li");
       await list.first().waitFor();
@@ -1035,12 +1035,30 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
   });
 });
 
+describe("F-PROFILE-TABS: the profile page in parts", () => {
+  test("five tabs, one part at a time; the part is kept in the address, so a link opens it", async () => {
+    const p = await open("/profile");
+    const tabs = p.locator(".profile-tabs").getByRole("tab");
+    await tabs.first().waitFor();
+    assert.deepEqual(await tabs.allTextContents(), ["Account", "About you", "Connections", "Preferences", "Models"]);
+    assert.equal(await p.getByRole("heading", { name: "Deleting" }).count(), 1, "Account first: who you are, and deleting");
+    assert.equal(await p.getByRole("heading", { name: "Appearance" }).count(), 0);
+    await p.locator(".profile-tabs").getByRole("tab", { name: "Preferences" }).click();
+    await p.getByRole("heading", { name: "Appearance" }).waitFor();
+    assert.equal(await p.getByRole("heading", { name: "Deleting" }).count(), 0);
+    assert.match(p.url(), /#preferences$/);
+    await p.reload();
+    await p.getByRole("heading", { name: "Appearance" }).waitFor();
+    await p.context().close();
+  });
+});
+
 describe("F-OWN-MODEL: your own model, on the profile page", () => {
   test("is offered, says the default is in use, and refuses an address inside the server's own network", async () => {
-    const p = await open("/profile");
+    const p = await open("/profile#models");
     await p.locator(".own-model").first().waitFor();
     // Three, each its own tab: the language model, embeddings, decisions; one form shown at a time.
-    assert.deepEqual(await p.getByRole("tab").allTextContents(), ["Language model", "Embeddings", "Decisions"]);
+    assert.deepEqual(await p.locator(".own-models").getByRole("tab").allTextContents(), ["Language model", "Embeddings", "Decisions"]);
     assert.equal(await p.locator(".own-model").count(), 1);
     await p.getByRole("tab", { name: "Embeddings" }).click();
     await p.locator('.own-model[data-kind="embed"]').waitFor();
@@ -1081,7 +1099,7 @@ describe("F-GO: saseo.app/go, from the trailer's QR code, on a phone", () => {
     await p.context().close();
   });
   test("F-SUGGEST: the profile offers suggestions by email, and says it needs an account when there's no address", async () => {
-    const p = await open("/profile");
+    const p = await open("/profile#preferences");
     const box = p.getByRole("checkbox", { name: "Email me something to look into next" });
     await box.waitFor();
     assert.equal(await box.isDisabled(), true);
@@ -2861,7 +2879,7 @@ describe("F-NOTIFY: slow work done in another tab is announced; quick work isn't
 
 describe("F-THEME: light or dark, picked on the profile page", () => {
   test("Dark and Light override the system, kept in this browser; System gives it back", async () => {
-    const p = await open("/profile", 1200, 900);
+    const p = await open("/profile#preferences", 1200, 900);
     try {
       const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
       await p.locator(".theme-picker").waitFor();
@@ -4877,7 +4895,9 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
     assert.match((await card.locator(".far-text").textContent())!, /Select text/);
     // Which card it is, at a size that reads on screen (14px, at 10% drawn ten times as large).
     assert.equal(await card.locator(".far-title").textContent(), "Two");
-    assert.equal(await card.locator(".far-title").evaluate((el) => getComputedStyle(el).fontSize), "140px");
+    // It fills the card (it only stands for it), whole lines inside the card, never cut.
+    const tb = (await card.locator(".far-title").boundingBox())!;
+    assert.ok(tb.y >= b.y && tb.y + tb.height <= b.y + b.height + 1, "the title inside the card");
     const move = (await card.locator(".far-move").boundingBox())!;
     const text = (await card.locator(".far-text").boundingBox())!;
     assert.ok(Math.abs(move.height / (move.height + text.height) - 2 / 3) < 0.05, "Move takes two thirds");

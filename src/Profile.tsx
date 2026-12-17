@@ -20,6 +20,17 @@ async function gravatar(email: string): Promise<string> {
   return `https://gravatar.com/avatar/${hash}?s=160&d=mp`;
 }
 
+/** The page in parts, one at a time; the part is kept in the address (#about), so a link can open it. */
+const TABS = [
+  { id: "account", title: "Account" },
+  { id: "about", title: "About you" },
+  { id: "connections", title: "Connections" },
+  { id: "preferences", title: "Preferences" },
+  { id: "models", title: "Models" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+const tabFromHash = (): Tab => (TABS.find((t) => `#${t.id}` === location.hash)?.id ?? "account");
+
 export function Profile() {
   const me = useMe();
   const anonymous = useIsAnonymous();
@@ -96,11 +107,34 @@ export function Profile() {
     });
   };
 
+  const [tab, setTabState] = useState<Tab>(tabFromHash);
+  useEffect(() => {
+    const on = () => setTabState(tabFromHash());
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    history.replaceState(null, "", `${location.pathname}${location.search}#${t}`);
+  };
+
   return (
     <main className="settings home legal profile">
       <HomeHeader />
       <article className="legal-body">
         <h2>Your profile</h2>
+        <div className="own-model-tabs profile-tabs" role="tablist" aria-label="Your profile">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" id={`profile-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="profile-panel" className={tab === t.id ? "on" : "secondary"} onClick={() => setTab(t.id)}>
+              {t.title}
+            </button>
+          ))}
+        </div>
+        {note && <p className="profile-note">{note}</p>}
+        {error && <p className="fail">{error}</p>}
+        <div role="tabpanel" id="profile-panel" aria-labelledby={`profile-tab-${tab}`}>
+        {tab === "account" && (
+          <>
 
         {signedIn ? (
           <section className="profile-who">
@@ -149,15 +183,18 @@ export function Profile() {
           </p>
         )}
 
-        {note && <p className="profile-note">{note}</p>}
-        {error && <p className="fail">{error}</p>}
+          </>
+        )}
 
-        <h3>What Saseo assumes about you</h3>
-        <AboutYou />
+        {tab === "about" && (
+          <>
+            <h3>What Saseo assumes about you</h3>
+            <AboutYou />
+          </>
+        )}
 
-        <h3>Something to look into next</h3>
-        <SuggestByEmail />
-
+        {tab === "connections" && (
+          <>
         <h3>Connections</h3>
         <ul className="profile-connections">
           <li>
@@ -196,16 +233,31 @@ export function Profile() {
           </li>
         </ul>
 
-        <h3>Appearance</h3>
-        <ThemePicker />
+          </>
+        )}
 
+        {tab === "preferences" && (
+          <>
+            <h3>Something to look into next</h3>
+            <SuggestByEmail />
+            <h3>Appearance</h3>
+            <ThemePicker />
+          </>
+        )}
+
+        {tab === "models" && (
+          <>
         <h3>Your own models</h3>
         <p className="muted small">
           Use your own servers and keys in place of Saseo's, each on its own. Keys stay on Saseo's server and are never shown again; a server
           that needs no key works without one.
         </p>
         <OwnModels />
+          </>
+        )}
 
+        {tab === "account" && (
+          <>
         <h3>Deleting</h3>
         <ul className="profile-deleting">
           <li>
@@ -242,6 +294,9 @@ export function Profile() {
             </li>
           )}
         </ul>
+          </>
+        )}
+        </div>
       </article>
       <HomeFooter />
     </main>
