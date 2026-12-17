@@ -118,15 +118,23 @@ export function linkAt(owner: string, x: number, y: number): string | undefined 
  * Where on a card the words that `child` explains are: a box in the card's own units, from its
  * top-left (so it holds at any zoom). Null when they aren't found there.
  */
+/** Where each spot was last found, by card and the card it led to: kept for when the card's words aren't built (far out,
+ * a card is bare), as long as the card is the same width. */
+const lastSpot = new Map<string, { w: number; at: { x: number; y: number; w: number; h: number } }>();
+
 export function markSpot(owner: string, child: string): { x: number; y: number; w: number; h: number } | null {
-  const l = links.get(owner)?.find((k) => k.id === child);
   const el = document.querySelector<HTMLElement>(`.card-item[data-card-id="${CSS.escape(owner)}"]`);
-  if (!l || !el) return null;
-  const r = l.range.getBoundingClientRect();
+  if (!el) return null;
+  const key = `${owner}>${child}`;
+  const kept = lastSpot.get(key);
+  const l = links.get(owner)?.find((k) => k.id === child);
+  const r = l?.range.getBoundingClientRect();
   const c = el.getBoundingClientRect();
-  if (!c.width || (!r.width && !r.height)) return null;
+  if (!l || !r || !c.width || (!r.width && !r.height)) return kept && kept.w === el.offsetWidth ? kept.at : null;
   const k = el.offsetWidth / c.width;
-  return { x: (r.left - c.left) * k, y: (r.top - c.top) * k, w: r.width * k, h: r.height * k };
+  const at = { x: (r.left - c.left) * k, y: (r.top - c.top) * k, w: r.width * k, h: r.height * k };
+  lastSpot.set(key, { w: el.offsetWidth, at });
+  return at;
 }
 
 /** Sets the marks one card owns, and what each links to. */

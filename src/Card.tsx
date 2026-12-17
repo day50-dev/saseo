@@ -252,6 +252,9 @@ export function Card(props: {
    * selecting its words is not. A hover box says which a press does: Move above, Select text below.
    */
   farOut?: boolean;
+  /** Further out still: only its shell, its title and the far box, this tall; nothing inside it built (Select text builds
+   * its words for that moment). */
+  bare?: { h: number };
   onRemove: () => void;
   onRetry: () => void;
   /** Makes the card again from scratch (asked for with a confirmation, since what it holds is replaced). */
@@ -363,6 +366,7 @@ export function Card(props: {
   // Its height on the canvas, kept while it's in the panel so its spot there stays the same size.
   const lastH = useRef(0);
   // The parent passes a fresh callback each render; observe once and call the latest.
+  const bareRef = useRef(false);
   const heightCb = useRef(onHeight);
   heightCb.current = onHeight;
   useEffect(() => {
@@ -371,6 +375,8 @@ export function Card(props: {
     // Maximized, it's a page: its height there isn't its size on the canvas.
     if (props.maximized) return;
     const ro = new ResizeObserver(() => {
+      // Bare, its height is the one it was given, not its own.
+      if (bareRef.current) return;
       lastH.current = el.offsetHeight;
       heightCb.current(el.offsetHeight);
     });
@@ -414,6 +420,15 @@ export function Card(props: {
 
   /** Zoomed far out, Select text selects the card's words at once: they're too small there to drag across. */
   const selectedAll = useRef(false);
+  // Select text on a bare card: its words are built first, then selected.
+  const selectWhenBuilt = useRef(false);
+  useEffect(() => {
+    if (textMode && selectWhenBuilt.current) {
+      selectWhenBuilt.current = false;
+      selectAllWords();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textMode]);
   const selectAllWords = () => {
     const from = explainRef.current;
     if (!from) return;
@@ -561,13 +576,15 @@ export function Card(props: {
   const emph = card.emphasis?.marks;
   const busy = card.stage !== "done" && card.stage !== "failed";
 
+  const bare = Boolean(props.bare) && !textMode && !props.maximized;
+  bareRef.current = bare;
   const page = (
     <div
       ref={ref}
       data-card-id={props.copy ? undefined : card.id}
       className={`card-item ${props.miniature ? "has-mini" : ""} ${onLink ? "on-link" : ""} ${props.farOut ? "far-out" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
       data-tint={card.tint ?? undefined}
-      style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z }}
+      style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z, ...(bare ? { height: props.bare!.h } : {}) }}
       onPointerEnter={() => props.onHover(true)}
       onPointerLeave={(e) => {
         props.onHover(false);
@@ -588,6 +605,8 @@ export function Card(props: {
         if (e.target === e.currentTarget) props.onGrab(e);
       }}
     >
+      {!bare && (
+      <>
       <div
         className="card-head"
         title="Drag to move this card and the cards below it"
@@ -900,6 +919,8 @@ export function Card(props: {
       </div>
       </>
       )}
+      </>
+      )}
 
       {/* The right edge, and a grip at the bottom-right corner, drag the card wider. */}
       {props.farOut && !textMode && (
@@ -917,7 +938,8 @@ export function Card(props: {
               e.stopPropagation();
               e.preventDefault();
               setTextMode(true);
-              selectAllWords();
+              if (bare) selectWhenBuilt.current = true;
+              else selectAllWords();
             }}
           >
             <span>Select text</span>

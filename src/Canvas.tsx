@@ -68,6 +68,9 @@ const INK_IDLE = 5000;
 /** Ink's strokes as one SVG path, in its own coordinates. */
 const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s.slice(2).map((n, i) => (i % 2 ? `,${n}` : ` L${n}`)).join("")}`).join(" ");
 const FAR_OUT = 0.6;
+/** Further out still (under 40%, where its words are about 5px on screen), a card, map or PDF is only its footprint and its name: nothing inside it is built at all, so the
+ * canvas pans and zooms quickly however much is on it (AXIOMS 14: at continent scale, no street-level detail). */
+const ICONIC = 0.4;
 /** How wide a categorized country's name may be on screen before it wraps: less on a narrow screen. */
 const NAME_MAX = () => Math.min(280, Math.round(window.innerWidth * 0.42));
 /** A key pressed in the panel (something there has the focus). */
@@ -391,6 +394,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const panning = spaceHeld;
   // Below this zoom the words are too small to read: cards offer Move or Select text on hover.
   const farOut = view.scale < FAR_OUT;
+  const iconic = view.scale < ICONIC;
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -2544,6 +2548,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     liveMini.has(id) ? <div key={key} className="mini-source" {...{ [MINI_OF]: id }}>{el}</div> : el;
   const unfolded = <T extends ImageItem>(img: T): T => (liveMini.has(img.id) ? { ...img, collapsed: false } : img);
   /** An item folded into a collapsed card is drawn out of sight while its miniature is live, else not at all; anything else as itself. */
+  /** A thing far out: its footprint and its name, which moves it (and, clicked, opens it) like the thing itself. */
+  const footprint = (id: string, attr: Record<string, string>, box: { x: number; y: number; w: number; h: number }, title: string, picture?: string, tint?: string | null) => (
+    <div
+      key={id}
+      className={`footprint${selected === id || picked.has(id) ? " selected" : ""}`}
+      {...attr}
+      data-tint={tint ?? undefined}
+      style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: rank.get(id) }}
+      onPointerDown={viewOnly ? undefined : (e) => startMove(id, e)}
+      title={title}
+    >
+      {picture && <img src={picture} alt="" draggable={false} />}
+      <div className="far-title">{title}</div>
+    </div>
+  );
   const inMini = (id: string, el: ReactNode) => {
     const root = miniOf.get(id) ?? (id.endsWith("~copy") ? id.slice(0, -5) : undefined);
     if (root && !liveMini.has(root)) return null;
@@ -4384,7 +4403,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               history={() => api.noteHistory(n.id)}
             />,
           ))}
-          {outlines.map((m) => inMini(m.id,
+          {outlines.map((m) => iconic && maxed !== m.id && !m.collapsed && !miniOf.has(m.id) ? footprint(m.id, { "data-outline-id": m.id }, { x: m.x, y: m.y, w: Math.max(m.w, widths[m.id] ?? 0), h: heights[m.id] ?? m.h ?? 400 }, m.title ?? "Map", undefined, m.tint) : inMini(m.id,
             <OutlineView
               key={m.id}
               item={m}
@@ -4549,6 +4568,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                     </MaxPage>
                   </Fragment>
                 );
+              // Far out: its page as a picture, nothing else built.
+              if (iconic && !img.collapsed && !miniOf.has(img.id))
+                return footprint(img.id, { "data-image-id": img.id }, { x: img.x, y: img.y, w: img.w, h: img.h + PAGER_BAR }, img.doc!.title || img.name, img.asset ? assetUrl(img.asset) : undefined);
               return asMiniRoot(img.id, `mini-doc-${img.id}`, reader(false));
             })}
           {images.filter((img) => !img.video && !img.doc && !img.camera).map((img) => asMiniRoot(img.id, `mini-img-${img.id}`, (
@@ -4996,6 +5018,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               maximized={!copy && maxed === c.id}
               onMaximize={copy ? undefined : () => (maxed === c.id ? setMaxed(null) : openPanel(c.id))}
               farOut={farOut && !(!copy && maxed === c.id)}
+              bare={!copy && iconic && !c.collapsed && !miniOf.has(c.id) ? { h: cardHeight(c) } : undefined}
               onResize={(e) => startResize(c.id, e)}
               resizeArmed={resizeArmed === c.id}
               onPortDown={(side, e) => startLink(c.id, side, e)}

@@ -1759,7 +1759,7 @@ describe("F-INK: drawing by hand", () => {
 describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () => {
   test("each card's line starts at a patch over the words it was asked from; close up, the plain line", async () => {
     const p = await open("/c/spot0001", 1200, 900);
-    await p.evaluate(() => localStorage.setItem("librarian.view.spot0001", JSON.stringify({ x: 300, y: 300, scale: 0.2 })));
+    await p.evaluate(() => localStorage.setItem("librarian.view.spot0001", JSON.stringify({ x: 300, y: 300, scale: 0.5 })));
     await p.reload();
     const spot = (id: string) => p.locator(`.source-spot[data-spot="${id}"]`);
     await spot("s2").waitFor({ state: "attached" });
@@ -1790,7 +1790,7 @@ describe("F-SOURCE-SPOT: zoomed out, where on its source a card came from", () =
     await p.waitForTimeout(300);
     assert.equal(await p.locator(".source-spot").count(), 0);
     if (process.env.SHOT) {
-      await p.evaluate(() => localStorage.setItem("librarian.view.spot0001", JSON.stringify({ x: 300, y: 300, scale: 0.2 })));
+      await p.evaluate(() => localStorage.setItem("librarian.view.spot0001", JSON.stringify({ x: 300, y: 300, scale: 0.5 })));
       await p.reload();
       await spot("s2").waitFor({ state: "attached" });
       await p.waitForTimeout(300);
@@ -2515,10 +2515,12 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
     try {
       await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 40, y: 80, scale: 0.2 })));
       await p.reload();
-      const bar = p.locator(".doc-item .doc-bar").first();
-      await bar.waitFor();
-      assert.equal(await bar.locator(".doc-turn").count(), 0);
-      assert.ok(await bar.locator(".doc-take").isVisible());
+      // Under 40% a PDF isn't built at all: its footprint, its page as a picture, and its name.
+      const fp = p.locator('.footprint[data-image-id]').first();
+      await fp.waitFor();
+      assert.equal(await p.locator(".doc-item .doc-turn").count(), 0);
+      assert.equal(await fp.locator("img").count(), 1);
+      assert.ok((await fp.locator(".far-title").innerText()).length > 0);
     } finally {
       await p.context().close();
     }
@@ -4466,6 +4468,35 @@ describe("F-CALL-7: typing into a call", () => {
     await p.locator(cardSel(made.id)).waitFor();
     const r = await p.locator(cardSel(made.id)).boundingBox();
     assert.ok(r && r.x > -50 && r.x < 1600, `brought into view: ${JSON.stringify(r)}`);
+    await p.context().close();
+  });
+});
+
+describe("F-CALL-7b: somewhere quiet, typing is a turn", () => {
+  test("Send now sends what's typed as your turn, without speaking; with the box empty, what was shown and not yet seen", async () => {
+    llm.reset();
+    llm.on(/.*/, { kind: "answer", request: "x" });
+    llm.on(/voice call/, { say: "Here's what I'd do.", actions: [] });
+    const p = await open("/c/cnot0001", 1600, 1000);
+    await p.locator(cardSel("q1")).waitFor();
+    await p.click(".call-btn");
+    await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
+    const box = p.getByLabel("Text for the librarian");
+    const now = p.getByRole("button", { name: "Send now" });
+    assert.ok(await now.isDisabled(), "nothing to send yet");
+    await box.fill("bring up some playgrounds for these concepts");
+    await now.click();
+    await p.getByText("Here's what I'd do.").waitFor({ timeout: 10000 });
+    assert.match(llm.askedFor(/voice call/).at(-1)!.user, /bring up some playgrounds for these concepts/);
+    assert.equal(await box.inputValue(), "");
+    // Shown with Enter, then sent with the box empty.
+    await box.fill("What saturates the BPS bound?");
+    await box.press("Enter");
+    await p.locator(".call-turn.sent").waitFor();
+    const asked = llm.askedFor(/voice call/).length;
+    await now.click();
+    await until(async () => llm.askedFor(/voice call/).length > asked, 10000, "sent without speaking");
+    assert.match(llm.askedFor(/voice call/).at(-1)!.user, /\[text 1\] \(new, sent since they last spoke\): What saturates the BPS bound\?/);
     await p.context().close();
   });
 });
