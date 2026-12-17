@@ -369,6 +369,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [splitAsk, setSplitAsk] = useState<{ g: number; name: string } | null>(null);
   const [splitBy, setSplitBy] = useState("");
   const catBusy = useRef(false);
+  // What the reader asked for while categorizing was busy (sorting new cards in, say): said, and done right after.
+  const catQueued = useRef<(() => void) | null>(null);
+  const catFree = () => {
+    catBusy.current = false;
+    const next = catQueued.current;
+    catQueued.current = null;
+    if (next) setTimeout(next, 0);
+  };
   // Find and the timeline's list both sit down the right: one at a time.
   useEffect(() => {
     if (!finding) return;
@@ -2582,6 +2590,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     };
     if (![...thingBoxes.keys()].some((id) => sortable(id) && !known.has(id))) return;
     catBusy.current = true;
+    setCatSay("Sorting the new cards into their kinds…");
     void (async () => {
       try {
         const k = await api.borders();
@@ -2600,10 +2609,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         await api.categorized(true, before);
         setCat({ ...k, before });
         if (moves.length) await refresh();
-      } catch {
-        // Left where it was put; tried again when the canvas next changes.
+      } catch (e) {
+        // Left where it was put; tried again when the canvas next changes. Said, not silent.
+        setError(`Couldn't sort the new cards into their kinds (left where they are; tried again on the next change): ${e instanceof Error ? e.message : e}`);
       } finally {
-        catBusy.current = false;
+        setCatSay((now) => (now.startsWith("Sorting the new cards into") ? "" : now));
+        catFree();
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2623,7 +2634,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         .move(itemMoves(moves))
         .then(refresh)
         .catch(() => {})
-        .finally(() => (catBusy.current = false));
+        .finally(catFree);
     }, 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2661,7 +2672,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** Categorize on: the cards sorted (once) and moved into their kinds, where they were kept. Off: put back. */
   const categorize = async () => {
-    if (catBusy.current) return;
+    if (catBusy.current) {
+      catQueued.current = () => void categorize();
+      setCatSay(cat?.on ? "Sorting the new cards in first, then turning Categorize off…" : "Busy a moment, then categorizing…");
+      return;
+    }
     catBusy.current = true;
     try {
       if (cat?.on) {
@@ -2694,7 +2709,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       setError(`Couldn't categorize: ${e instanceof Error ? e.message : e}`);
     } finally {
       setCatSay("");
-      catBusy.current = false;
+      catFree();
     }
   };
 
@@ -2708,7 +2723,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** Categorized, tidying up lays the countries out afresh: lined up, the dead space gone, what was moved by hand too. */
   const tidyKinds = async () => {
-    if (!cat?.on || catBusy.current) return;
+    if (!cat?.on) return;
+    if (catBusy.current) {
+      catQueued.current = () => void tidyKinds();
+      setCatSay("Sorting the new cards in first, then tidying up…");
+      return;
+    }
     catBusy.current = true;
     setCatSay("Tidying up…");
     try {
@@ -2720,7 +2740,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       setError(`Couldn't tidy up: ${e instanceof Error ? e.message : e}`);
     } finally {
       setCatSay("");
-      catBusy.current = false;
+      catFree();
     }
   };
 
@@ -2742,7 +2762,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       setError(`Couldn't split it: ${e instanceof Error ? e.message : e}`);
     } finally {
       setCatSay("");
-      catBusy.current = false;
+      catFree();
     }
   };
 
@@ -2763,7 +2783,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       setError(`Couldn't unsplit it: ${e instanceof Error ? e.message : e}`);
     } finally {
       setCatSay("");
-      catBusy.current = false;
+      catFree();
     }
   };
 
@@ -3877,7 +3897,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   role="menuitemcheckbox"
                   aria-checked={Boolean(cat?.on)}
                   className="tb-item categorize"
-                  disabled={Boolean(catSay)}
                   title={cat?.on ? "Put the cards back where they were" : "Move the cards into countries of the kinds of thing they are; turned off, they go back"}
                   onClick={() => (void categorize(), close())}
                 >

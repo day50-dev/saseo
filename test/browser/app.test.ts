@@ -559,6 +559,11 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
+      id: "catq0001",
+      name: "Sorted, then a card arrives",
+      items: [explained("q1", "Tsunamis", 0, 0), explained("q2", "Wave height", 900, 0)],
+    },
+    {
       id: "kind0001",
       name: "Kinds with links",
       items: [explained("t1", "Tsunamis", 0, 0), explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height" })],
@@ -3356,6 +3361,35 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     await until(async () => JSON.stringify(await where()) === JSON.stringify(was), 8000, "put back where they were");
     assert.equal(await p.locator(".country").count(), 0, "no borders once off");
     assert.deepEqual(errorsOf(p), []);
+  });
+
+  test("turned off while a new card is being sorted in: said, and done once it's in, not dropped", async () => {
+    llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Waves", note: "About waves" }, { name: "Measures", note: "Sizes" }] });
+    llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map(() => 1) }));
+    const p = await open("/c/catq0001");
+    try {
+      await p.locator(cardSel("q1")).waitFor();
+      const toggle = async () => {
+        await p.getByRole("button", { name: "Arrange" }).click();
+        await p.getByRole("menuitemcheckbox", { name: "Categorize" }).click();
+      };
+      await toggle();
+      await p.locator(".country-name", { hasText: "Waves" }).waitFor({ timeout: 8000 });
+      // A new card arrives; sorting it in is slow.
+      await p.route("**/borders", async (r) => {
+        await new Promise((ok) => setTimeout(ok, 1500));
+        await r.continue();
+      });
+      await s.api("POST", "/api/canvases/catq0001/notes", { text: "A new thought", x: 3000, y: 3000 });
+      await p.getByRole("status").filter({ hasText: "Sorting the new cards into their kinds" }).waitFor({ timeout: 5000 });
+      await toggle();
+      await p.getByRole("status").filter({ hasText: "then turning Categorize off" }).waitFor({ timeout: 1000 });
+      await p.locator(".country-name").first().waitFor({ state: "detached", timeout: 10000 });
+      await p.getByRole("button", { name: "Arrange" }).click();
+      assert.equal(await p.getByRole("menuitemcheckbox", { name: "Categorize" }).getAttribute("aria-checked"), "false");
+    } finally {
+      await p.context().close();
+    }
   });
 
   test("a card's link in another kind stands in for it there: the panel's arrows go to it, and carry on from there", async () => {
