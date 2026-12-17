@@ -5,12 +5,29 @@
 // passage (a box with its lines, a section), not the whole card. It's a copy for reading, kept
 // current while the original changes: its links work, and the canvas's controls stay on the canvas.
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { GrowMenu, type GrowRequest } from "./Grow.tsx";
 
 /**
  * Asks the card or map holding an element to explain some words of it, as if they'd been selected there:
  * `detail.text` is the words. Sent on the element (it bubbles); the card or map listens for it.
  */
 export const EXPLAIN_EVENT = "saseo:explain";
+
+/**
+ * Asks the card holding a piece to grow from it, as its + would: `detail` is what was asked (a shape, or the reader's
+ * own words). Sent on the piece in the original (it bubbles); the card listens for it.
+ */
+export const GROW_EVENT = "saseo:grow";
+/** A piece of a card that can be grown from: a line of its shapes, or of what was grown. */
+const PIECE = "[data-a], [data-x]";
+const keyOf = (el: HTMLElement) => el.dataset.a ?? el.dataset.x ?? "";
+/** The piece in the original by its key, if it has a + of its own there (a heading or the title doesn't). */
+function growable(passage: HTMLElement, key: string): HTMLElement | null {
+  const esc = CSS.escape(key);
+  const el = passage.matches(`[data-a="${esc}"], [data-x="${esc}"]`) ? passage : passage.querySelector<HTMLElement>(`[data-a="${esc}"], [data-x="${esc}"]`);
+  return el?.querySelector(":scope > .grow, :scope > .from-page > .grow") ? el : null;
+}
 
 /** About a screenful or two of reading: the most a passage holds before it's the card, not a passage. */
 const PASSAGE_CHARS = 1500;
@@ -89,6 +106,42 @@ function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => 
   const body = useRef<HTMLDivElement>(null);
   // The tap that opened it is followed by the browser's click, at the same spot: that isn't a tap to close.
   const opened = useRef(Date.now());
+  // A line tapped here opens the +'s row right under it (the tap is the +): the piece's key, and where the row goes.
+  const [growAt, setGrowAt] = useState<string | null>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const growAtRef = useRef(growAt);
+  growAtRef.current = growAt;
+  /** Puts the row's place under the tapped line in the copy (again, whenever the copy is made again). */
+  const placeRow = () => {
+    const b = body.current;
+    if (!b) return;
+    for (const x of Array.from(b.querySelectorAll(".reader-grow-host, .reader-growing"))) x.classList.contains("reader-grow-host") ? x.remove() : x.classList.remove("reader-growing");
+    const key = growAtRef.current;
+    const esc = key ? CSS.escape(key) : "";
+    const piece = key ? b.querySelector<HTMLElement>(`[data-a="${esc}"], [data-x="${esc}"]`) : null;
+    if (!piece) return setHost(null);
+    piece.classList.add("reader-growing");
+    const h = document.createElement("div");
+    h.className = "grow-row reader-grow-host";
+    piece.appendChild(h);
+    setHost(h);
+  };
+  useEffect(placeRow, [growAt]);
+  const tapped = (e: React.MouseEvent) => {
+    const t = e.target as Element;
+    // Not the browser's click that follows the tap that opened it, nor a selection, a link or the row itself.
+    if (Date.now() - opened.current < 500 || window.getSelection()?.toString() || t.closest(".grow-row, a, button")) return;
+    const piece = t.closest<HTMLElement>(PIECE);
+    if (!piece || !body.current?.contains(piece)) return;
+    const key = keyOf(piece);
+    if (!growable(passage, key)) return;
+    setGrowAt((was) => (was === key ? null : key));
+  };
+  const grow = (r: Omit<GrowRequest, "at">) => {
+    const there = growAt ? growable(passage, growAt) : null;
+    setGrowAt(null);
+    there?.dispatchEvent(new CustomEvent(GROW_EVENT, { bubbles: true, detail: r }));
+  };
 
   // The copy, made again whenever the original changes (a card still being written, a section drawn).
   useEffect(() => {
@@ -101,6 +154,7 @@ function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => 
       // node for node, so words selected in it can be found in the original (Explain, below).
       c.removeAttribute("style");
       b.replaceChildren(c);
+      if (growAtRef.current) placeRow();
     };
     copy();
     const watch = new MutationObserver(copy);
@@ -156,7 +210,8 @@ function ReaderBox({ passage, onClose }: { passage: HTMLElement; onClose: () => 
         <button type="button" className="reader-close" aria-label="Close" onClick={onClose}>
           <i className="bi bi-x-lg" aria-hidden />
         </button>
-        <div className="reader-body" ref={body} />
+        <div className="reader-body" ref={body} onClick={tapped} />
+        {host && createPortal(<GrowMenu onGrow={grow} wide />, host)}
         {picked && (
           <button type="button" className="reader-explain" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
             Explain “{picked.length > 40 ? `${picked.slice(0, 40)}…` : picked}”

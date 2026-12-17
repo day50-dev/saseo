@@ -2111,6 +2111,37 @@ describe("F-READER-PATH: on a phone, a path is a compact line, not a staircase",
   });
 });
 
+describe("F-READER-GROW: on a phone, a tap on a line is its +", () => {
+  test("tapped in the reader, a line opens the +'s row under it; a shape picked grows on the card, from that line", async () => {
+    const p = await open("/c/rdpa0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("rp1"));
+      await card.waitFor({ timeout: 8000 });
+      await card.getByText("Such a world must create new regions before the user reaches them.").tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      await p.waitForTimeout(600);
+      assert.equal(await reader.locator(".grow-row").count(), 0, "not opened by the tap that opened the reader");
+      const line = reader.locator('.sem-step[data-a="why-1"]');
+      await line.tap();
+      const row = line.locator(".grow-row");
+      await row.waitFor({ timeout: 3000 });
+      assert.ok(await row.locator("textarea.grow-say").isVisible(), "the box for their own question");
+      if (process.env.READER_SHOT) await reader.screenshot({ path: process.env.READER_SHOT });
+      // A heading has no + of its own: a tap there opens nothing.
+      await reader.locator(".sem-cat").first().tap();
+      await row.locator("button", { hasText: "Why?" }).tap();
+      await until(async () => {
+        const c = ((await s.api("GET", "/api/canvases/rdpa0001")).body as CanvasState).items.find((i): i is CardItem => i.id === "rp1")!;
+        return c.ext?.find((e) => e.at === "why-1" && e.said === "Why?") ?? null;
+      }, 8000, "grown on the card from that line");
+      assert.equal(await reader.locator(".grow-row").count(), 0, "the row goes once used");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-PICTURE: on a phone, a tap on a picture in a card opens it as a tap on text does", () => {
   test("the figure, with its caption, at the screen's width", async () => {
     const p = await open("/c/diag0001", 390, 844, { touch: true });

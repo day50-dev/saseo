@@ -9,7 +9,7 @@ import { cardMarkdown } from "../shared/cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
-import { EXPLAIN_EVENT } from "./Reader.tsx";
+import { EXPLAIN_EVENT, GROW_EVENT } from "./Reader.tsx";
 import { RefWay } from "./RefWay.tsx";
 import { citedEntry, figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
 import { createPortal } from "react-dom";
@@ -502,6 +502,23 @@ export function Card(props: {
     };
     el.addEventListener(EXPLAIN_EVENT, asked);
     return () => el.removeEventListener(EXPLAIN_EVENT, asked);
+  }, []);
+
+  // A line tapped in the phone's reader asks to grow from it, as its + here would.
+  const growRef = useRef(props.onGrow);
+  growRef.current = props.onGrow;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const asked = (e: Event) => {
+      const node = e.target instanceof HTMLElement ? e.target : null;
+      const at = node?.dataset.a ?? node?.dataset.x;
+      if (!at) return;
+      e.stopPropagation();
+      growRef.current({ at, ...(e as CustomEvent<Omit<GrowRequest, "at">>).detail });
+    };
+    el.addEventListener(GROW_EVENT, asked);
+    return () => el.removeEventListener(GROW_EVENT, asked);
   }, []);
 
   /** The card that already explains these words, if there is one. */
