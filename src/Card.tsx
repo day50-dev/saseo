@@ -420,15 +420,6 @@ export function Card(props: {
 
   /** Zoomed far out, Select text selects the card's words at once: they're too small there to drag across. */
   const selectedAll = useRef(false);
-  // Select text on a bare card: its words are built first, then selected.
-  const selectWhenBuilt = useRef(false);
-  useEffect(() => {
-    if (textMode && selectWhenBuilt.current) {
-      selectWhenBuilt.current = false;
-      selectAllWords();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [textMode]);
   const selectAllWords = () => {
     const from = explainRef.current;
     if (!from) return;
@@ -931,6 +922,8 @@ export function Card(props: {
             <div className="far-title">{card.subject ?? card.origin?.title ?? card.selection ?? "…"}</div>
             <span>Move</span>
           </div>
+          {/* Bare (its words aren't built, and couldn't be read at this zoom anyway): no Select text; Move is the whole card. */}
+          {!bare && (
           <div
             className="far-text"
             title="Select this card's words (to copy them; drag to change what's selected)"
@@ -938,12 +931,12 @@ export function Card(props: {
               e.stopPropagation();
               e.preventDefault();
               setTextMode(true);
-              if (bare) selectWhenBuilt.current = true;
-              else selectAllWords();
+              selectAllWords();
             }}
           >
             <span>Select text</span>
           </div>
+          )}
         </div>
       )}
       <div className="card-resize" title="Drag to make this card wider or narrower" onPointerDown={props.onResize} />

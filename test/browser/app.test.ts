@@ -4865,9 +4865,9 @@ describe("F-PICK: Shift-drag a box round things to delete them together", () => 
 
 describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
   // Opens a canvas at 10%, the way the page remembers a view.
-  const farOpen = async (id: string) => {
+  const farOpen = async (id: string, scale = 0.1) => {
     const p = await open(`/c/${id}`);
-    await p.evaluate((id) => localStorage.setItem(`librarian.view.${id}`, JSON.stringify({ x: 100, y: 150, scale: 0.1 })), id);
+    await p.evaluate(([id, scale]) => localStorage.setItem(`librarian.view.${id}`, JSON.stringify({ x: 100, y: 150, scale })), [id, scale] as const);
     await p.reload();
     await p.locator(".far-box").first().waitFor({ state: "attached" });
     return p;
@@ -4882,8 +4882,21 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
     if (shift) await p.keyboard.up("Shift");
   };
 
-  test("Move (the top two thirds) drags the card; Select text (the bottom third) selects its words", async () => {
+  test("under 40%, the card is only its title: no Select text (its words aren't there to see); Move is the whole card", async () => {
     const p = await farOpen("far00001");
+    const card = p.locator(cardSel("f2"));
+    const b = (await card.boundingBox())!;
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height * 0.8);
+    await until(async () => card.locator(".far-move > span").isVisible(), 2000, "Move shown on hover, low on the card too");
+    assert.equal(await card.locator(".far-text").count(), 0, "no Select text");
+    const move = (await card.locator(".far-move").boundingBox())!;
+    assert.ok(Math.abs(move.height - b.height) < 4, "Move covers the card");
+    await p.context().close();
+  });
+
+  test("Move (the top two thirds) drags the card; Select text (the bottom third) selects its words", async () => {
+    // Between 40% and 60%: far, but its words are there.
+    const p = await farOpen("far00001", 0.5);
     const card = p.locator(cardSel("f2"));
     const b = (await card.boundingBox())!;
     // Its title shows without a hover; what a press does shows on one.
@@ -4901,7 +4914,7 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
     const move = (await card.locator(".far-move").boundingBox())!;
     const text = (await card.locator(".far-text").boundingBox())!;
     assert.ok(Math.abs(move.height / (move.height + text.height) - 2 / 3) < 0.05, "Move takes two thirds");
-    await drag(p, { x: move.x + move.width / 2, y: move.y + move.height / 2 }, 0, 40);
+    await drag(p, { x: move.x + move.width / 2, y: move.y + move.height / 2 }, 0, 200);
     await until(async () => (await at("f2", "far00001")).y > 300, 5000, "f2 moved down");
     assert.equal(await p.evaluate(() => String(window.getSelection())), "", "no words selected");
     assert.equal((await at("f1", "far00001")).y, 0, "the others stay");
