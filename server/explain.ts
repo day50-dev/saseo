@@ -2777,7 +2777,8 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
     message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id },
   });
   await store.update(cardId, { chatPending: false });
-  await makeObject(store, object.id);
+  // Made on its own: the conversation is free meanwhile, so what they say next is answered now, not after it.
+  void makeObject(store, object.id).catch((e) => console.warn("making from a conversation:", (e as Error).message));
 }
 
 /**
@@ -2802,7 +2803,8 @@ async function mapChat(store: CanvasStore, mapId: string, decided?: { kind: Inte
   const object = await addObject(store, reading, kind, request);
   await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id } });
   await store.update(mapId, { chatPending: false });
-  await makeObject(store, object.id);
+  // Made on its own: the conversation is free meanwhile, so what they say next is answered now, not after it.
+  void makeObject(store, object.id).catch((e) => console.warn("making from a conversation:", (e as Error).message));
 }
 
 const CONCEPTS = `You pick what a reader asked to have cards on, out of a text, each to be explained on a card of its own.
@@ -3148,7 +3150,7 @@ export async function startStatement(store: CanvasStore, answerId: string, input
  * Reads the page a source card links to, keeping its text as the card's page. A page read before
  * (on any canvas) comes from the page store, unless `fresh` asks for it to be fetched again.
  */
-export function readSource(store: CanvasStore, cardId: string, fresh = false) {
+export function readSource(store: CanvasStore, cardId: string, fresh = false, before?: () => Promise<void>) {
   return guard(store, cardId, async () => {
     const card = (await store.findItem(cardId)) as CardItem;
     if (card.origin?.kind !== "page") return;
@@ -3170,6 +3172,8 @@ export function readSource(store: CanvasStore, cardId: string, fresh = false) {
       pageText: page.text,
       origin: { kind: "page", url: page.url, site: page.site, title: page.title },
     });
+    // Brought to start from: what else to read is decided first, and drawn with the page (server/prepare.ts).
+    if (before) await before().catch((e) => console.warn("preparing failed:", (e as Error).message));
     void shapePage(store, cardId);
     void shapeSections(store, cardId);
   });

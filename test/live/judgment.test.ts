@@ -171,3 +171,20 @@ describe("live: emphasis, from the reader's goals", { skip, timeout: 600_000 }, 
   });
 });
 
+describe("live: deciding what to read before the first card", { skip, timeout: 600_000 }, () => {
+  test("a research repository asked how its model works: more than the README is read (its code, its paper), and why is said", async (t) => {
+    const r = await s.api("POST", "/api/canvases/live0002/sources", { input: "how does the model work? https://github.com/facebookresearch/DiT", x: 0, y: 4000 });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const id = (r.body as { card: CardItem }).card.id;
+    const c = await until(async () => {
+      const card = ((await s.api("GET", "/api/canvases/live0002")).body as CanvasState).items.find((i): i is CardItem => i.id === id);
+      return card?.prepared && card.prepared.status !== "working" ? card : null;
+    }, 540_000, "decided what to read");
+    t.diagnostic(`read: ${JSON.stringify(c.prepared)}`);
+    assert.equal(c.prepared!.status, "done");
+    assert.ok(c.prepared!.why && c.prepared!.why.length > 10, "says why");
+    assert.ok(c.prepared!.read!.some((x) => /\/blob\/.+\.py$/.test(x.url) || /arxiv\.org/.test(x.url)), "read its code or its paper");
+    for (const x of c.prepared!.read!) assert.ok(c.pageText!.includes(`## ${x.title}`), `${x.title} added to the reading`);
+  });
+});
+

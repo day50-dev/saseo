@@ -244,6 +244,22 @@ describe("F-FIG: figures made from a card's conversation", () => {
     assert.equal(p.subject, "Sine and cosine");
   });
 
+  test("while a card it opened is still being made, the conversation goes on: the next message is answered now", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let n = 0;
+    llm.on(/conversation box on a card/, () => (++n === 1 ? { kind: "plot", request: "tan x" } : { kind: "answer", request: "x" }));
+    llm.on(/You plot mathematics/, () => held.then(() => ({ title: "Tangent", x: { min: 0, max: 1 }, y: {}, series: [{ label: "tan", fn: "tan(x)" }] })));
+    llm.on(/talking with a curious/, "Here it is, in words.");
+    await chat("eig", "Plot tan x");
+    const plot = (await until(async () => (await card("eig")).chat?.find((m) => m.text === "Plotting: tan x") ?? null, 10_000, "the plot started")).objectId!;
+    await chat("eig", "and meanwhile, what is it?");
+    await until(async () => ((await card("eig")).chat?.at(-1)?.text === "Here it is, in words." ? true : null), 10_000, "answered while the plot is still being made");
+    assert.notEqual((await card(plot)).stage, "done", "the plot was still being made");
+    release();
+    assert.equal((await made(plot)).stage, "done");
+  });
+
   test("asking to play with it makes a playground; a script that doesn't parse is asked for again", async () => {
     llm.on(/conversation box on a card/, { kind: "playground", request: "the quadratic's coefficients" });
     let asked = 0;

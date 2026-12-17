@@ -566,6 +566,32 @@ export async function readPage(link: string): Promise<ReadPage> {
   };
 }
 
+/** The links on a page, as written there: where each goes and what it says. Pictures and the page's own anchors left out. */
+export async function pageLinks(link: string): Promise<{ text: string; url: string }[]> {
+  const page = await fetchOrArchive(new URL(link.trim()).toString());
+  if (!/html/i.test(page.type)) return [];
+  const { document } = parseHTML(page.body);
+  for (const el of [...document.querySelectorAll(`${SKIP}, script, style`)]) el.remove();
+  const seen = new Set<string>();
+  const out: { text: string; url: string }[] = [];
+  for (const a of [...document.querySelectorAll("a[href]")] as unknown as Element[]) {
+    let url: URL;
+    try {
+      url = new URL(a.getAttribute("href") ?? "", page.url);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(url.protocol) || /\.(png|jpe?g|gif|svg|webp|mp4)$/i.test(url.pathname)) continue;
+    url.hash = "";
+    const text = (a.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!text || url.toString() === page.url.toString() || seen.has(url.toString())) continue;
+    seen.add(url.toString());
+    out.push({ text, url: url.toString() });
+    if (out.length >= 150) break;
+  }
+  return out;
+}
+
 /** Whether what someone typed is a link rather than a statement. */
 export function looksLikeLink(input: string): boolean {
   return /^https?:\/\/\S+$/i.test(input.trim());

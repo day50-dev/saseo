@@ -35,6 +35,7 @@ import { findReference, type FoundRef, freeCopy, isReference } from "./findref.t
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { emphasizeCanvas } from "./emphasis.ts";
+import { prepare } from "./prepare.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
 import { asked, crossCheck, startCrossChecks } from "./crosscheck.ts";
 import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
@@ -1957,7 +1958,8 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
   if (looksLikeLink(input)) {
     const card: CardItem = { kind: "card", id: newId(), parentId: "", origin: { kind: "page", url: input, title: input }, ...at, w: SOURCE_WIDTH, stage: "reading", subject: input };
     await store.add(card);
-    void readSource(store, card.id).then(() => askOnceRead(store, card.id, ask));
+    // Before it's drawn, the librarian decides what else answering them takes (a repository's files, its paper…).
+    void readSource(store, card.id, false, () => prepare(store, card.id, ask)).then(() => askOnceRead(store, card.id, ask));
     return { card };
   }
   // A statement is what you want to understand, so it is explained right away, beside it.

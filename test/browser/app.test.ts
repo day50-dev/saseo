@@ -424,6 +424,22 @@ explained("op2", "Another paper", 1200, 0, {
     { id: "link0005", name: "LittleBit: Ultra Low-Bit Quantization via Latent Factorization of Weights in Very Large Language Models", items: [] },
     { id: "mtit0001", name: "Math in a title", items: [explained("mt1", "the \\(1/\\sqrt{d_k}\\) scaling factor", 0, 0)] },
     {
+      id: "mdch0001",
+      name: "Markdown in a reply",
+      items: [
+        explained("md1", "Saseo", 0, 0, {
+          chat: [
+            { role: "user", text: "anything unusual?", at: "2026-12-16T00:00:00Z" },
+            {
+              role: "assistant",
+              text: "Yes, **a few**: tagging each phrase *before* explaining it, and `docs/DESIGN.md`.\n\n- a checker for climbing\n- the _register_ of each phrase\n\n1. first\n2. then\n\nThe formula: \\(x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\\), and d_k stays as typed. See [the repo](https://github.com/day50-dev/saseo).",
+              at: "2026-12-16T00:00:01Z",
+            },
+          ],
+        }),
+      ],
+    },
+    {
       id: "emph0001",
       name: "Emphasis",
       items: [
@@ -1357,6 +1373,26 @@ describe("F-OWN-VIDEO: Saseo's own videos", () => {
     assert.equal(await v.getAttribute("poster"), null, "no stand-in picture");
     assert.match((await v.getAttribute("src"))!, /saseo-tst01\.mp4#t=0\.001$/);
     await until(async () => (await v.evaluate((el: HTMLVideoElement) => el.readyState)) >= 2, 8000, "its first frame drawn");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-ASK-MARKDOWN: a reply reads as Markdown", () => {
+  test("emphasis, bold, code, lists and links drawn, not shown as marks; math typeset; an underscore inside a word left alone", async () => {
+    const p = await open("/c/mdch0001");
+    const reply = p.locator(`${cardSel("md1")} .chat-text.md`);
+    await reply.waitFor();
+    assert.equal(await reply.locator("em").first().textContent(), "before");
+    assert.equal(await reply.locator("strong").first().textContent(), "a few");
+    assert.equal(await reply.locator("code").first().textContent(), "docs/DESIGN.md");
+    assert.deepEqual(await reply.locator("ul > li").allTextContents(), ["a checker for climbing", "the register of each phrase"]);
+    assert.deepEqual(await reply.locator("ol > li").allTextContents(), ["first", "then"]);
+    assert.equal(await reply.locator(".katex").count(), 1, "the formula typeset");
+    assert.equal(await reply.locator('a[href="https://github.com/day50-dev/saseo"]').textContent(), "the repo");
+    const text = (await reply.textContent())!;
+    assert.ok(!/\*before\*|\*\*|`/.test(text), `no marks left showing: ${text}`);
+    assert.match(text, /d_k stays as typed/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

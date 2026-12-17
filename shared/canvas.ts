@@ -1008,6 +1008,11 @@ export interface CardItem extends ItemState {
   checked?: string[];
   /** What on it matters most for this reader, judged in the background from their goals and what's known of them. */
   emphasis?: Emphasis;
+  /**
+   * A link brought to the canvas: what the librarian decided to read besides the page before drawing it, and why
+   * (a repository's files, the paper its code implements, a page it links to); or that the page was enough.
+   */
+  prepared?: { status: "working" | "done" | "failed"; why?: string; read?: { title: string; url: string }[] };
   /** For a linked page: the whole page, section by section, restructured into shapes without loss. */
   sections?: PageSection[];
   /** Explains a typed question: its last section is how it unfolds, not how a page uses it. */

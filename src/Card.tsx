@@ -101,11 +101,63 @@ function withCitations(text: string, sources: FoundSource[]): ReactNode[] {
   return withMath(text, (plain) => citations(plain, sources));
 }
 
+/**
+ * Markdown's inline marks, read as what they mean rather than shown as asterisks: **bold**, *italic* or _italic_,
+ * `code` and [links](https://…). Only outside math (withMath hands over the words between formulas), and an
+ * underscore or asterisk inside a word (d_k, a*b) is left alone.
+ */
+const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|(?<![\w*])\*(?![\s*])[^*\n]+?(?<![\s*])\*(?![\w*])|(?<!\w)_(?![\s_])[^_\n]+?(?<![\s_])_(?!\w)|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/g;
+
 function citations(text: string, sources: FoundSource[]): ReactNode[] {
-  // A reply's **bold** reads as bold, not as asterisks.
-  return text.split(/(\*\*[^*\n]+\*\*)/g).flatMap((seg, j): ReactNode[] =>
-    /^\*\*[^*\n]+\*\*$/.test(seg) ? [<strong key={`b${j}`}>{seg.slice(2, -2)}</strong>] : citeNumbers(seg, sources, j),
-  );
+  return text.split(INLINE).flatMap((seg, j): ReactNode[] => {
+    if (j % 2 === 0) return citeNumbers(seg, sources, j);
+    if (seg.startsWith("**")) return [<strong key={`m${j}`}>{seg.slice(2, -2)}</strong>];
+    if (seg.startsWith("`")) return [<code key={`m${j}`}>{seg.slice(1, -1)}</code>];
+    if (seg.startsWith("[")) {
+      const [, label, href] = /^\[([^\]]+)\]\((.+)\)$/.exec(seg)!;
+      return [
+        <a key={`m${j}`} href={href} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()}>
+          {label}
+        </a>,
+      ];
+    }
+    return [<em key={`m${j}`}>{seg.slice(1, -1)}</em>];
+  });
+}
+
+/**
+ * A reply in a card's conversation, as Markdown: paragraphs, lists (- or 1.), headings and fenced code, each
+ * line's words read by citations() for its inline marks, with its math typeset.
+ */
+function chatMarkdown(text: string, sources: FoundSource[]): ReactNode[] {
+  const out: ReactNode[] = [];
+  const parts = text.split(/^```[^\n]*\n([\s\S]*?)^```[ \t]*$/m);
+  parts.forEach((part, i) => {
+    if (i % 2 === 1) {
+      out.push(<pre key={`c${i}`} className="chat-code"><code>{part.replace(/\n$/, "")}</code></pre>);
+      return;
+    }
+    part.split(/\n{2,}/).forEach((block, b) => {
+      const lines = block.split("\n").filter((l) => l.trim());
+      if (!lines.length) return;
+      const key = `${i}-${b}`;
+      const bullet = /^\s*[-*•]\s+/;
+      const number = /^\s*\d+[.)]\s+/;
+      if (lines.every((l) => bullet.test(l)) || lines.every((l) => number.test(l))) {
+        const ordered = number.test(lines[0]);
+        const items = lines.map((l, k) => <li key={k}>{withCitations(l.replace(ordered ? number : bullet, ""), sources)}</li>);
+        out.push(ordered ? <ol key={key}>{items}</ol> : <ul key={key}>{items}</ul>);
+        return;
+      }
+      const heading = /^#{1,6}\s+(.*)$/.exec(lines[0]);
+      if (heading && lines.length === 1) {
+        out.push(<p key={key} className="chat-heading">{withCitations(heading[1], sources)}</p>);
+        return;
+      }
+      out.push(<p key={key}>{withCitations(lines.join("\n"), sources)}</p>);
+    });
+  });
+  return out;
 }
 
 function citeNumbers(text: string, sources: FoundSource[], j: number): ReactNode[] {
@@ -609,6 +661,32 @@ export function Card(props: {
       {card.clarify?.answer && card.stage !== "asking" && (
         <p className="small muted told">
           You told the librarian: {card.clarify.answer}
+        </p>
+      )}
+      {/* What the librarian decided to read besides the page before drawing it, and why: never a silent wait. */}
+      {card.prepared?.status === "working" && (
+        <p className="muted card-stage">
+          <span className="spinner" /> Deciding what else to read first…
+        </p>
+      )}
+      {card.prepared && card.prepared.status !== "working" && card.prepared.why && (
+        <p className="small muted prepared">
+          {card.prepared.read?.length ? (
+            <>
+              Also read:{" "}
+              {card.prepared.read.map((r, i) => (
+                <Fragment key={r.url}>
+                  {i > 0 && ", "}
+                  <a href={r.url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()}>
+                    {r.title}
+                  </a>
+                </Fragment>
+              ))}
+              . {card.prepared.why}
+            </>
+          ) : (
+            card.prepared.why
+          )}
         </p>
       )}
       {card.mathFixing && card.stage === "done" && (
@@ -1131,7 +1209,7 @@ export function ChatBox({
               {m.text} →
             </button>
           ) : (
-            <p className="chat-text">{m.role === "assistant" ? withCitations(m.text, sources) : m.text}</p>
+            m.role === "assistant" ? <div className="chat-text md">{chatMarkdown(m.text, sources)}</div> : <p className="chat-text">{m.text}</p>
           )}
           {/* Edit any of yours; ask again for the reply to your latest. What's replaced is kept in the card's history. */}
           {idle && editing?.index !== i && (
