@@ -97,9 +97,10 @@ app.get("/api/handoff", async (c) => {
 });
 
 // Everything else under /api needs someone signed in, except images, which are named by their
-// content hash and carry nothing private, and mail from the mail server, which carries its own token.
+// content hash and carry nothing private, mail from the mail server, which carries its own token, and the list
+// of Saseo's own tutorials, which Docs shows to anyone.
 app.use("/api/*", async (c, next) => {
-  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path.startsWith("/api/videos/")) return next();
+  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path.startsWith("/api/videos/") || c.req.path === "/api/tutorials") return next();
   const user = await currentUser(c.req.raw);
   if (!user) return c.json({ error: "sign in first" }, 401);
   c.set("user", user);
