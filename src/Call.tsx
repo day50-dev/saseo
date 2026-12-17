@@ -317,6 +317,18 @@ export function CallBar({
     setTurns((t) => [...t, { role: "sent", n, text: text.slice(0, 4000), seen: false }]);
     setTyped("");
   };
+  // Sent as your turn now, without speaking (somewhere quiet, a library, say): what's typed, or else what was shown and
+  // not seen yet. It's the one way to ask about the whole canvas, so it mustn't wait for a voice.
+  const sendTyped = () => {
+    const text = typed.trim().slice(0, 4000);
+    const unseen = turnsRef.current.flatMap((t) => (t.role === "sent" && !t.seen ? [t] : []));
+    if (!text && !unseen.length) return;
+    setTyped("");
+    const say = text || `Look at text ${unseen[unseen.length - 1].n}.`;
+    const pointing = about(null);
+    const context = contextFor(Date.now(), Date.now() + 1);
+    queue.current = queue.current.then(() => heard(say, pointing, context));
+  };
   const stateRef = useRef<State>("starting");
   // The camera is the one on the canvas, live. A frame is kept from while they talk (where the
   // pen is as they say "this"), and goes with what they said; the librarian looks at it only when
@@ -1027,7 +1039,7 @@ export function CallBar({
               <span className="call-sent">
                 [text {t.n}: <span className="call-sent-text">{t.text}</span>]
               </span>
-              {!t.seen && <span className="muted small"> (the librarian will see this the next time you speak)</span>}
+              {!t.seen && <span className="muted small"> (the librarian will see this the next time you speak, or now with Send now)</span>}
             </div>
           ) : (
             <div key={i} className={`call-turn ${t.role}`}>
@@ -1071,6 +1083,15 @@ export function CallBar({
           aria-label="Text for the librarian"
           onChange={(e) => setTyped(e.target.value)}
         />
+        <button
+          type="button"
+          className="small call-send-now"
+          disabled={!typed.trim() && !turns.some((t) => t.role === "sent" && !t.seen)}
+          onClick={sendTyped}
+          title="Send it as your turn now, without speaking"
+        >
+          Send now
+        </button>
       </form>
       )}
       {/* What's happening, on a line of its own so it's never squeezed out by the buttons. */}
