@@ -1914,29 +1914,52 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * so cards it placed stay free to be placed again; what the learner had placed stays theirs.
    */
   const untangle = async () => {
-    const pos = settle(() => true);
-    const changed = cards.filter((c) => pos.get(c.id)!.y !== c.y);
+    // Everything on the canvas takes room and is moved: cards, maps, PDFs and pictures, notes (a note left on
+    // a card goes with its card). Top to bottom, whatever overlaps something above it goes down past it.
+    const boxes = laidBoxes();
+    for (const id of [...boxes.keys()]) {
+      const i = byId.get(id);
+      if (!i || (i.kind === "note" && i.on)) boxes.delete(id);
+      else if (i.kind === "outline" && widths[id]) boxes.set(id, { ...boxes.get(id)!, w: widths[id] });
+    }
+    const pos = new Map([...boxes].map(([id, b]) => [id, { ...b }]));
+    for (let pass = 0; pass < 2000; pass++) {
+      const order = [...pos.entries()].sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x);
+      let fixed = false;
+      outer: for (let i = 0; i < order.length; i++)
+        for (let j = i + 1; j < order.length; j++) {
+          const [, a] = order[i];
+          const [, b] = order[j];
+          if (a.x < b.x + b.w && b.x < a.x + a.w && b.y < a.y + a.h + STACK_GAP) {
+            b.y = a.y + a.h + STACK_GAP;
+            fixed = true;
+            break outer;
+          }
+        }
+      if (!fixed) break;
+    }
+    const changed = [...pos].filter(([id, b]) => b.y !== boxes.get(id)!.y).map(([id]) => id);
     // Never silent: nothing to move is said.
     if (!changed.length) {
-      setCatSay("No cards overlap, so nothing moved.");
-      setTimeout(() => setCatSay((s) => (s === "No cards overlap, so nothing moved." ? "" : s)), 3000);
+      setCatSay("Nothing overlaps, so nothing moved.");
+      setTimeout(() => setCatSay((s) => (s === "Nothing overlaps, so nothing moved." ? "" : s)), 3000);
       return;
     }
-    const to = changed.map((c) => ({ id: c.id, x: c.x, y: Math.round(pos.get(c.id)!.y), h: heights[c.id] }));
-    const from = changed.map((c) => ({ id: c.id, x: c.x, y: c.y, h: heights[c.id] }));
-    const held = new Set(changed.filter((c) => c.held).map((c) => c.id));
-    // The machine's placing for its own cards; the learner's own cards are moved as theirs.
+    const to = itemMoves(changed.map((id) => ({ id, x: pos.get(id)!.x, y: Math.round(pos.get(id)!.y) })));
+    const from = to.map((m) => ({ id: m.id, x: (byId.get(m.id) as { x: number }).x, y: (byId.get(m.id) as { y: number }).y }));
+    const held = new Set(to.filter((m) => (byId.get(m.id) as { held?: boolean } | undefined)?.held).map((m) => m.id));
+    // The machine's placing for its own cards; the learner's own are moved as theirs.
     const send = async (m: typeof to) => {
       const mine = m.filter((x) => held.has(x.id));
       const machine = m.filter((x) => !held.has(x.id));
-      if (machine.length) await api.move(machine, true);
-      if (mine.length) await api.move(mine);
+      if (machine.length) await api.move(machine, true, true);
+      if (mine.length) await api.move(mine, false, true);
     };
     try {
       await send(to);
       pushStep({ label: "untangle", undo: () => send(from), redo: () => send(to) });
     } catch (e) {
-      setError(`Couldn't untangle: ${e}`);
+      setError(`Couldn't tidy up: ${e}`);
     }
     await refresh();
   };
@@ -3843,7 +3866,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   type="button"
                   role="menuitem"
                   className="tb-item untangle"
-                  title={cat?.on ? "Line the cards up in their countries again, with no dead space" : "Push overlapping cards down so nothing overlaps (Ctrl+Z undoes it)"}
+                  title={cat?.on ? "Line the cards up in their countries again, with no dead space" : "Push whatever overlaps down so nothing does: cards, maps, PDFs, notes (Ctrl+Z undoes it)"}
                   onClick={() => (void (cat?.on ? tidyKinds() : untangle()), close())}
                 >
                   <MenuIcon name="untangle" />

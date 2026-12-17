@@ -473,6 +473,15 @@ explained("op2", "Another paper", 1200, 0, {
         }),
       ],
     },
+    {
+      id: "tidy0001",
+      name: "Piled up",
+      items: [
+        { kind: "image", id: "tdoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem,
+        explained("tc1", "Saseo", 200, 300),
+        explained("tc2", "Cranes", 300, 400),
+      ],
+    },
     ...(["askx0001", "redo0001"] as const).map((id) => ({
       id,
       name: id === "redo0001" ? "Made again" : "Taking a question away",
@@ -1492,13 +1501,32 @@ describe("F-GROW-REASK: the × beside what you asked still takes it away", () =>
 });
 
 describe("F-UNTANGLE: Tidy up is never silent", () => {
+  test("a PDF and cards piled on each other: each pushed down past what's above it, and undo puts them back", async () => {
+    const p = await open("/c/tidy0001");
+    try {
+      await p.locator(cardSel("tc2")).waitFor();
+      await p.locator('.world [data-image-id="tdoc"]').first().waitFor();
+      await p.getByRole("button", { name: "Arrange" }).click();
+      await p.getByRole("menuitem", { name: "Tidy up" }).click();
+      const boxes = async () => Object.fromEntries(await Promise.all(["tc1", "tc2"].map(async (id) => [id, (await p.locator(cardSel(id)).boundingBox())!] as const)));
+      const pdf = async () => (await p.locator('.world [data-image-id="tdoc"]').first().boundingBox())!;
+      await until(async () => (await boxes()).tc1.y > (await pdf()).y + (await pdf()).height, 5000, "the card below the PDF");
+      const b = await boxes();
+      assert.ok(b.tc2.y >= b.tc1.y + b.tc1.height, "the second card below the first");
+      await p.keyboard.press("Control+z");
+      await until(async () => (await boxes()).tc1.y < (await pdf()).y + (await pdf()).height, 5000, "undone");
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("with nothing overlapping, it says nothing moved", async () => {
     const p = await open("/c/askx0001");
     try {
       await p.locator(cardSel("kx1")).waitFor();
       await p.getByRole("button", { name: "Arrange" }).click();
       await p.getByRole("menuitem", { name: "Tidy up" }).click();
-      await p.getByRole("status").filter({ hasText: "No cards overlap, so nothing moved." }).waitFor({ timeout: 3000 });
+      await p.getByRole("status").filter({ hasText: "Nothing overlaps, so nothing moved." }).waitFor({ timeout: 3000 });
     } finally {
       await p.context().close();
     }
