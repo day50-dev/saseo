@@ -1,48 +1,70 @@
 // The way to the work a reference points to: its own link, or, when the entry has none, the paper found
 // for it (server/findref.ts): read here, opened, or, if it can't be found, looked up.
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 interface Found {
   href?: string;
   title?: string;
-  via?: "arxiv" | "doi";
+  via?: "arxiv" | "doi" | "web";
+  /** The paper is already on the canvas: this item. */
+  onCanvas?: string;
+  /** The site of the entry's own link, which refused to be read here. */
+  refused?: string;
 }
 
+/** The canvas a reference is followed on: its papers are looked at first, and one already there is gone to. */
+export const RefCanvas = createContext<{ id: string; go: (itemId: string) => void } | null>(null);
+
 const asked = new Map<string, Promise<Found>>();
-function find(entry: string): Promise<Found> {
-  let p = asked.get(entry);
+function find(entry: string, canvas: string | undefined, from?: string): Promise<Found> {
+  const k = `${canvas ?? ""}\n${from ?? ""}\n${entry}`;
+  let p = asked.get(k);
   if (!p) {
-    p = fetch("/api/references/find", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entry }) }).then((r) =>
+    const url = canvas ? `/api/canvases/${canvas}/references/find` : "/api/references/find";
+    p = fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entry, from }) }).then((r) =>
       r.ok ? (r.json() as Promise<Found>) : {},
     );
-    p.catch(() => asked.delete(entry));
-    asked.set(entry, p);
+    // Not kept: the canvas changes, and a failure may pass.
+    void p.finally(() => setTimeout(() => asked.delete(k), 30_000));
+    asked.set(k, p);
   }
   return p;
 }
 
-export function RefWay({ entry, href, onRead }: { entry: string; href: string; onRead?: (href: string) => Promise<void> | void }) {
+/** `from`: the card or PDF the reference is in (never the paper it cites). */
+export function RefWay({ entry, href, onRead, from }: { entry: string; href: string; onRead?: (href: string) => Promise<void> | void; from?: string }) {
   const linked = !/scholar\.google\./.test(href);
-  const [found, setFound] = useState<Found | null>(linked ? { href } : null);
+  const canvas = useContext(RefCanvas);
+  const [found, setFound] = useState<Found | null>(null);
   const [reading, setReading] = useState(false);
+  // Always asked, even with a link of its own: the paper may be on the canvas already, and its own link may
+  // refuse to be read here (then it's looked for elsewhere).
   useEffect(() => {
-    if (linked) return setFound({ href });
     let live = true;
     setFound(null);
-    find(entry).then(
+    find(entry, canvas?.id, from).then(
       (f) => live && setFound(f),
       () => live && setFound({}),
     );
     return () => {
       live = false;
     };
-  }, [entry, href, linked]);
+  }, [entry, href, canvas?.id, from]);
 
   if (!found) return <span className="ref-way muted small"><span className="spinner" /> Finding it…</span>;
+  if (found.onCanvas && canvas)
+    return (
+      <span className="ref-way small">
+        <button type="button" className="small" onClick={() => canvas.go(found.onCanvas!)}>
+          Go to it
+        </button>
+        <span className="muted ref-found" title={found.title}>Already on this canvas{found.title ? `: ${found.title}` : ""}</span>
+      </span>
+    );
   if (!found.href)
     return (
       <span className="ref-way small">
-        <span className="muted">Not found on arXiv, Crossref or the web.</span>
+        <span className="muted">{found.refused ? `${found.refused} won't let Saseo read it, and no other copy was found on arXiv, Crossref or the web.` : "Not found on arXiv, Crossref or the web."}</span>
         <a href={href} target="_blank" rel="noreferrer">
           Look it up <i className="bi bi-box-arrow-up-right" aria-hidden />
         </a>
@@ -61,13 +83,18 @@ export function RefWay({ entry, href, onRead }: { entry: string; href: string; o
             void Promise.resolve(onRead(to)).finally(() => setReading(false));
           }}
         >
-          {reading ? "Adding…" : "Read it here"}
+          {reading ? "Adding…" : "+ Add"}
         </button>
       )}
       <a href={to} target="_blank" rel="noreferrer">
         Open it <i className="bi bi-box-arrow-up-right" aria-hidden />
       </a>
-      {found.title && !linked && <span className="muted ref-found" title={found.title}>Found: {found.title}</span>}
+      {found.title && (!linked || found.refused) && (
+        <span className="muted ref-found" title={found.title}>
+          {found.refused ? `${found.refused} refused; found another copy: ` : "Found: "}
+          {found.title}
+        </span>
+      )}
     </span>
   );
 }

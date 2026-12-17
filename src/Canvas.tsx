@@ -34,7 +34,7 @@ import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
 import { useTapToRead } from "./Reader.tsx";
 import { hashOf, MINI_OF, Miniature, type MiniShot } from "./Miniature.tsx";
-import { RefWay } from "./RefWay.tsx";
+import { RefCanvas, RefWay } from "./RefWay.tsx";
 import { NoAccess } from "./NoAccess.tsx";
 import { linkTo, navigate } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
@@ -2935,6 +2935,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     setSelected(id);
   };
 
+  // References followed here look at this canvas's papers first, and go to one already on it.
+  const refCanvas = useMemo(() => ({ id: canvasId, go: (itemId: string) => focusOnRef.current(itemId) }), [canvasId]);
   const focusOn = (id: string) => {
     const item = byId.get(id);
     const el = stageRef.current;
@@ -2944,6 +2946,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     setView((v) => ({ ...v, x: win.left + win.width / 2 - (item.x + item.w / 2) * v.scale, y: win.top - item.y * v.scale }));
     setSelected(id);
   };
+  const focusOnRef = useRef(focusOn);
+  focusOnRef.current = focusOn;
 
   /**
    * Goes to a card from something in another one (marked words, a link in its conversation), like an
@@ -3721,6 +3725,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   return (
     <PanelNav.Provider value={panelNav}>
+    <RefCanvas.Provider value={refCanvas}>
     <div className="canvas-page">
       <div className="toolbar">
         <a className="brand" {...linkTo("/")} title="All canvases" aria-label="Saseo: all canvases">
@@ -4997,6 +5002,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <RefWay
                     entry={r.entry}
                     href={r.href}
+                    from={img?.kind === "image" ? (img.pdf?.doc ?? img.id) : undefined}
                     onRead={
                       img?.kind === "image"
                         ? (to) => {
@@ -5223,6 +5229,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       {pickingCanvas && <OnTop><CanvasPicker here={canvasId} onPick={(c) => addCanvasCard(c)} onClose={() => setPickingCanvas(false)} /></OnTop>}
       {arxivOpen !== false && <OnTop><ArxivPanel initial={arxivOpen} onAdd={(paper) => startFrom(paperLink(paper)).then(() => {})} onClose={() => setArxivOpen(false)} /></OnTop>}
     </div>
+    </RefCanvas.Provider>
     </PanelNav.Provider>
   );
 }

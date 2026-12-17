@@ -1882,7 +1882,7 @@ describe("F-PAPER-LINKS: a paper's [n] and Fig. n in its reading go to the refer
       await pop.waitFor();
       assert.match((await pop.textContent())!, /B\. Author\. AnyUp/);
       assert.equal(await pop.getByRole("link", { name: /Open it/ }).getAttribute("href"), "https://arxiv.org/abs/2510.01234");
-      assert.equal(await pop.getByRole("button", { name: "Read it here" }).count(), 1);
+      assert.equal(await pop.getByRole("button", { name: "+ Add" }).count(), 1);
       await pop.getByRole("button", { name: "Close" }).click();
       const fig = card.locator(".paper-fig");
       assert.equal(await fig.count(), 1);
@@ -5381,7 +5381,8 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
     // No link in it: found on arXiv, the model saying which result is the work.
     llm.on(/give the cited work's title/, { title: "Folding by hand" });
     llm.arxivFinds([{ id: "2401.00042", title: "Folding by hand, crease by crease", authors: ["A. Folder"], published: "2024-01-05" }]);
-    llm.on(/Which one is the very work cited/, { pick: 1 });
+    // Asked first about the papers already on the canvas (none is it), then about what arXiv found.
+    llm.on(/Which one is the very work cited/, (a) => (/1\. Folding by hand, crease by crease/.test(a.user) ? { pick: 1 } : { pick: null }));
     const p = await open("/c/pexp0001");
     try {
       await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
@@ -5401,7 +5402,7 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
       await ref.waitFor({ timeout: 8000 });
       assert.match(await ref.locator(".pdf-ref-entry").innerText(), /crease by crease/);
       // No DOI or arXiv number in it: looked for, and found.
-      await ref.getByRole("button", { name: "Read it here" }).waitFor({ timeout: 10000 });
+      await ref.getByRole("button", { name: "+ Add" }).waitFor({ timeout: 10000 });
       assert.equal(await ref.getByRole("link", { name: /Open it/ }).getAttribute("href"), "https://arxiv.org/abs/2401.00042v1");
       assert.match(await ref.locator(".ref-found").innerText(), /Found: Folding by hand, crease by crease/);
       assert.equal(await p.locator(".pdf-sel .pdf-explain").count(), 1, "explaining is still there");
@@ -5412,7 +5413,7 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
         asked = route.request().postDataJSON();
         return route.fulfill({ status: 500, body: "{}" });
       });
-      const button = ref.getByRole("button", { name: "Read it here" });
+      const button = ref.getByRole("button", { name: "+ Add" });
       const pressY = (await button.boundingBox())!.y;
       const docBox = (await p.locator(".doc-item").first().boundingBox())!;
       await button.click();

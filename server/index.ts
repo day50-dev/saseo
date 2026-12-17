@@ -32,7 +32,7 @@ import type { FindScope } from "../shared/canvas.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
 import { pdfReferences, readPdf } from "./pdftext.ts";
-import { findReference, type FoundRef, freeCopy, isReference } from "./findref.ts";
+import { alreadyHere, findReference, type FoundRef, freeCopy, type Held, isReference } from "./findref.ts";
 import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { emphasizeCanvas } from "./emphasis.ts";
@@ -948,6 +948,14 @@ async function citedPaperInstead(store: CanvasStore, img: ImageItem, region: Reg
   if (!card.selection || !(img.pdf || img.doc)) return false;
   if (!(await isReference({ selected: card.selection, page: img.pdf?.page, pages: img.doc?.pages }))) return false;
   const [first] = await referenceEntries(store, img, card.selection);
+  // Already on the canvas: a line from the box to it, and nothing fetched.
+  const here = await alreadyHere(first.entry, await papersOn(store, img.pdf?.doc ?? img.id)).catch(() => undefined);
+  if (here) {
+    const it = await store.findItem(here.id);
+    if (it && !("foundBy" in it && it.foundBy)) await store.update(here.id, { foundBy: region.id });
+    await store.record({ type: "hide", ids: [card.id] });
+    return true;
+  }
   const found = await findReference(first.entry).catch(() => ({}) as FoundRef);
   if (!found.href) {
     await store.update(card.id, { stage: "failed", subject: card.selection.slice(0, 120), error: "That's a reference, but the paper it cites couldn't be found on arXiv, Crossref or the web." });
@@ -979,6 +987,34 @@ app.post("/api/canvases/:cid/docs/:id/selected", async (c) => {
   if (!yes) return c.json({ reference: false, entries: [] });
   const entries = await referenceEntries(store, img, text);
   return c.json({ reference: true, entries: entries.map((e) => ({ ...e, href: referenceHref(e.entry) })) });
+});
+
+/** The papers on a canvas (read pages and PDFs), but `besides`: the one the reference is in. */
+async function papersOn(store: CanvasStore, besides?: string): Promise<Held[]> {
+  const out: Held[] = [];
+  for (const i of (await store.getState()).items) {
+    if (i.hidden || i.id === besides || (i.kind === "image" && i.pdf?.doc && i.pdf.doc === besides)) continue;
+    if (i.kind === "card" && i.origin?.kind === "page" && i.origin.url) out.push({ id: i.id, title: i.origin.title ?? i.subject ?? "", url: i.origin.url });
+    else if (i.kind === "image" && i.doc && i.id !== besides) out.push({ id: i.id, title: i.doc.title || i.name, url: i.doc.url });
+  }
+  return out;
+}
+
+// On a canvas: a paper already on it is gone to, not fetched again; else the work is found as below.
+app.post("/api/canvases/:cid/references/find", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const body = (await c.req.json().catch(() => ({}))) as { entry?: unknown; from?: unknown };
+  const entry = typeof body.entry === "string" ? body.entry.replace(/\s+/g, " ").trim().slice(0, 800) : "";
+  if (entry.length < 10) return c.json({ error: "entry is required" }, 400);
+  try {
+    // The paper the reference is in is never the one it cites; and if the canvas can't be checked, it's found as ever.
+    const here = await alreadyHere(entry, await papersOn(store, typeof body.from === "string" ? body.from : undefined)).catch(() => undefined);
+    if (here) return c.json({ onCanvas: here.id, title: here.title, href: here.url });
+    return c.json(await findReference(entry));
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : String(err) }, 502);
+  }
 });
 
 // The work a reference points to, found when its entry has no link of its own (findref.ts).

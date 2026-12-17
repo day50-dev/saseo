@@ -5,6 +5,7 @@ import { after, before, beforeEach, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv } from "../helpers/env.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
+import { seed } from "../helpers/seed.ts";
 
 const llm = await fakeLlm();
 const env = testEnv(llm.url);
@@ -13,6 +14,16 @@ const READ = /give the cited work's title/;
 const PICK = /Which one is the very work cited/;
 
 before(async () => {
+  seed(env.LIBRARIAN_DATA, [
+    {
+      id: "refs0001",
+      name: "Refs",
+      items: [
+        { kind: "card", id: "lp1", parentId: "", origin: { kind: "page", url: "https://arxiv.org/abs/1801.03924", title: "The Unreasonable Effectiveness of Deep Features as a Perceptual Metric" }, x: 0, y: 0, w: 600, stage: "done", subject: "LPIPS", pageText: "x" },
+        { kind: "card", id: "lab1", parentId: "", origin: { kind: "page", url: "https://gureckislab.org/papers/ref/rothe2019asking", title: "Asking goal-oriented questions and learning from answers" }, x: 0, y: 900, w: 600, stage: "done", subject: "Asking", pageText: "x" },
+      ],
+    },
+  ]);
   s = await startServer(env);
 });
 after(async () => {
@@ -67,7 +78,23 @@ describe("F-PDF-REF: a reference with no link is found", () => {
     assert.deepEqual(await find("Richard Zhang et al. The unreasonable effectiveness of deep features as a perceptual metric. In CVPR, 2018. doi:10.1109/cvpr.2018.00068"), { href: "https://arxiv.org/abs/1801.03924", via: "arxiv" });
     llm.openAccess("10.1145/3592433", [{ pdf_url: "https://authors.example.org/paper.pdf" }]);
     assert.deepEqual(await find("Someone. A paper. SIGGRAPH 2023. doi:10.1145/3592433."), { href: "https://authors.example.org/paper.pdf", via: "doi" });
-    // None known: the DOI as it is.
-    assert.deepEqual(await find("Someone. Closed. 2020. doi:10.9999/closed.1"), { href: "https://doi.org/10.9999/closed.1", via: "doi" });
+    // None known, and the DOI itself refuses (doi.org has no such DOI: 404): looked for elsewhere, and said where refused.
+    llm.on(READ, { title: "Closed" });
+    llm.on(PICK, { pick: null });
+    assert.deepEqual(await find("Someone. Closed. 2020. doi:10.9999/closed.1"), { refused: "doi.org" });
+  });
+});
+
+describe("F-PDF-REF: a reference to a paper already on the canvas goes to it", () => {
+  const here = async (entry: string) => (await s.api("POST", "/api/canvases/refs0001/references/find", { entry })).body as { onCanvas?: string; href?: string };
+  test("the same link (an arXiv paper by its number): nothing asked, nothing fetched", async () => {
+    const r = await here("Richard Zhang et al. The unreasonable effectiveness of deep features as a perceptual metric. CVPR 2018. arXiv:1801.03924.");
+    assert.equal(r.onCanvas, "lp1");
+    assert.equal(llm.askedFor(READ).length, 0);
+  });
+  test("by title, wherever its copy came from: the model says which paper on the canvas it is", async () => {
+    llm.on(PICK, (a) => (/Asking goal-oriented questions/.test(a.user) && /Citation: Anselm Rothe/.test(a.user) ? { pick: 2 } : { pick: null }));
+    const r = await here("Anselm Rothe, Brenden M. Lake, and Todd M. Gureckis. Asking goal-oriented questions and learning from answers. CogSci 2019, pages 981–986. URL https://escholarship.org/uc/item/04q6z1mq.");
+    assert.equal(r.onCanvas, "lab1");
   });
 });

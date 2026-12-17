@@ -9,6 +9,8 @@ import { searchArxiv } from "./arxiv.ts";
 import { DATA_DIR } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chatJson, decideYesNo, systemOneConfigured } from "./llm.ts";
+import { Permanent, readPage, refuses } from "./pages.ts";
+import { pdfLink, servesPdf } from "./pdf.ts";
 import { runSearch } from "./providers.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
 
@@ -18,6 +20,8 @@ export interface FoundRef {
   title?: string;
   /** arXiv (it can be read here), a DOI (its publisher's page), or a page the web search found. */
   via?: "arxiv" | "doi" | "web";
+  /** The site the entry's own link is on, when it refused to be read here and this was looked for elsewhere. */
+  refused?: string;
 }
 
 const USER_AGENT = "saseo (open-source study tool; https://github.com/day50-dev/saseo)";
@@ -91,6 +95,7 @@ Return JSON only: {"title": "..."} (empty if there's no title in it).`;
 const PICK = `A reader engaged with a reference in a paper's bibliography; these were found searching for it.
 Which one is the very work cited (the same paper: its title, authors and year agree, allowing for a preprint and its published version)? If none is, say so.
 A web page counts only if it is the paper itself or its own page (its PDF, or the venue's or authors' page for it), not a page that only mentions or cites it.
+The reader wants to read the paper: when its PDF was found as well as a page about it, pick the PDF.
 Return JSON only: {"pick": <number of the one that is>} or {"pick": null}.`;
 
 /** The model's choice among what was found: the cited work, or none. */
@@ -133,10 +138,17 @@ async function freed(href: string): Promise<FoundRef> {
 /** The work a reference points to: its own link if it has one, else looked up (and kept); a free copy where there is one. */
 export async function findReference(entry: string): Promise<FoundRef> {
   const own = referenceHref(entry);
-  if (!/scholar\.google\./.test(own)) return freed(own);
+  // Its own link, unless that refuses to be read here (a 403 from a repository that turns away fetches): then
+  // the work is looked for like an entry without one, anywhere but there.
   // One kept as not found is looked for again: there may be more places to look now (the web, since 2026-12-09).
   const before = (await kept())[key(entry)];
   if (before?.href) return before;
+  let refused = "";
+  if (!/scholar\.google\./.test(own)) {
+    const ref = await freed(own);
+    if (!ref.href || ref.via === "arxiv" || (await isTheWork(entry, ref.href))) return (await keep(entry, ref), ref);
+    refused = new URL(ref.href).hostname;
+  }
   const config = await loadConfig();
   const title = String((await chatJson<{ title?: unknown }>(config.llm, [{ role: "system", content: READ }, { role: "user", content: entry }])).title ?? "").trim();
   let found: Candidate | undefined;
@@ -148,11 +160,54 @@ export async function findReference(entry: string): Promise<FoundRef> {
       papers.map((p) => ({ title: p.title, authors: p.authors.slice(0, 6).join(", "), year: p.published.slice(0, 4), href: `https://arxiv.org/abs/${p.id}`, via: "arxiv" as const })),
     );
   }
-  if (!found) found = await pick(entry, await crossref(entry).catch(() => []));
-  if (!found) found = await pick(entry, await onTheWeb(entry, title).catch(() => []));
-  const out: FoundRef = found ? { ...(found.via === "doi" ? await freed(found.href) : { href: found.href, via: found.via }), title: found.title } : {};
+  // The model's pick, unless it refuses to be read here too: then its next choice, a few times.
+  const opens = async (cs: Candidate[]): Promise<{ c: Candidate; ref: FoundRef } | undefined> => {
+    let left = cs.filter((c) => !refused || !c.href.includes(refused));
+    for (let n = 0; n < 3 && left.length; n++) {
+      const c = await pick(entry, left);
+      if (!c) return undefined;
+      const ref = c.via === "doi" ? await freed(c.href) : { href: c.href, via: c.via };
+      if (ref.via === "arxiv" || (await isTheWork(entry, ref.href!))) return { c, ref };
+      left = left.filter((x) => x !== c);
+    }
+    return undefined;
+  };
+  let got = found ? { c: found, ref: { href: found.href, via: found.via } as FoundRef } : undefined;
+  if (!got) got = await opens(await crossref(entry).catch(() => []));
+  if (!got) got = await opens(await onTheWeb(entry, title).catch(() => []));
+  // An arXiv link the web found is an arXiv paper (readable here), spelled the one way; and a web hit's title may
+  // be a PDF's font name ("CMMI10"), so the title read from the citation is said instead.
+  if (got?.ref.href) {
+    const ax = pdfLink(got.ref.href.replace(/(arxiv\.org\/(?:abs|pdf)\/)arxiv:/i, "$1"))?.arxiv;
+    if (ax) got.ref = { href: `https://arxiv.org/abs/${ax}`, via: "arxiv" };
+  }
+  const out: FoundRef = got ? { ...got.ref, title: got.c.via === "web" && title ? title : got.c.title } : {};
+  if (refused) out.refused = refused;
   await keep(entry, out);
   return out;
+}
+
+const IS_THE_WORK = `A reader followed a reference to a link, and this is what the link served. Is it the cited work itself or its own page (its text, abstract or PDF)? Not if it is a browser check, a captcha, a login, a cookie wall, an error, or a page about something else.
+Return JSON only: {"work": true or false}`;
+
+/**
+ * Whether a link opens on the work cited, read from here: not refused (403, 404…), and what it serves is the paper,
+ * not a "verifying your browser" page that answers 200. The model reads what came back and says.
+ */
+async function isTheWork(entry: string, href: string): Promise<boolean> {
+  if (pdfLink(href) || (await servesPdf(href))) return !(await refuses(href));
+  let page;
+  try {
+    page = await readPage(href);
+  } catch (err) {
+    // Refused or gone; other trouble (slow, a PDF served without saying so) isn't taken as refusal.
+    return !(err instanceof Permanent && /answered HTTP/.test(err.message));
+  }
+  const r = await chatJson<{ work?: unknown }>((await loadConfig()).llm, [
+    { role: "system", content: IS_THE_WORK },
+    { role: "user", content: `Citation: ${entry}\n\nThe link: ${href}\nIts title: ${page.title}\nIts text begins:\n${page.text.slice(0, 1500)}` },
+  ]).catch(() => ({ work: true }));
+  return r.work !== false;
 }
 
 /** More words than this before a selection might be a reference. */
@@ -180,3 +235,23 @@ export async function isReference(state: { selected: string; page?: number; page
     return false;
   }
 }
+
+/** A paper already on a canvas: a read page, or a PDF. */
+export interface Held {
+  id: string;
+  title: string;
+  url: string;
+}
+
+/**
+ * Which paper on the canvas, if any, is the work a reference cites: looked for before anything is fetched, so a
+ * reference to something already there goes to it. The model says, as it does among search results.
+ */
+export async function alreadyHere(entry: string, held: Held[]): Promise<Held | undefined> {
+  const own = referenceHref(entry);
+  const same = held.find((h) => h.url && (h.url === own || arxivOf(h.url) !== null && arxivOf(h.url) === arxivOf(own)));
+  if (same) return same;
+  const found = await pick(entry, held.filter((h) => h.title).map((h) => ({ title: h.title, authors: "", year: "", href: h.url, via: "web" as const })));
+  return found ? held.find((h) => h.url === found.href && h.title === found.title) : undefined;
+}
+const arxivOf = (u: string) => /arxiv\.org\/(?:abs|pdf|html)\/(\d{4}\.\d{4,5})/i.exec(u)?.[1] ?? null;

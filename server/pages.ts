@@ -54,6 +54,19 @@ export async function checkUrl(url: URL, anyPort = false): Promise<void> {
   if (!addresses.length || addresses.some((a) => privateAddress(a.address))) throw new Permanent("That link points inside a private network.");
 }
 
+/** Answers that won't change by asking again: unauthorized, forbidden, not found, gone, unavailable for legal reasons. */
+const REFUSED = new Set([401, 403, 404, 410, 451]);
+
+/** Whether a link refuses to be read here (forbidden, not found, gone…), the archive's copy included. Other trouble isn't refusal. */
+export async function refuses(link: string): Promise<boolean> {
+  try {
+    await fetchOrArchive(link);
+    return false;
+  } catch (err) {
+    return err instanceof Permanent && /answered HTTP/.test(err.message);
+  }
+}
+
 /** Fetches a public URL, following up to a few redirects, each checked, and reads at most MAX_BYTES. */
 async function fetchPublic(start: string): Promise<{ url: URL; type: string; body: string }> {
   let url = new URL(start);
@@ -68,7 +81,8 @@ async function fetchPublic(start: string): Promise<{ url: URL; type: string; bod
       url = new URL(res.headers.get("location")!, url);
       continue;
     }
-    if (!res.ok) throw new Error(`The page answered HTTP ${res.status}.`);
+    // Refused or gone: asking again won't change it, so it isn't retried (the archive is still tried).
+    if (!res.ok) throw new (REFUSED.has(res.status) ? Permanent : Error)(`The page answered HTTP ${res.status}.`);
     const reader = res.body?.getReader();
     const chunks: Uint8Array[] = [];
     let size = 0;
