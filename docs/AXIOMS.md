@@ -214,6 +214,12 @@ user settles something new of this weight, add it here, in their terms, with the
     that's done through zoom levels; labeled onion diagrams don't really say anything. It's just a confusing
     stack of circles." What holds other things is what shows zoomed out; zooming in, it gives way to what it
     holds, as a state's name gives way to its cities. No nested outlines drawn round things. (2026-12-13)
+    What this rules out is the model building nested hierarchies on its own: "a bunch of overlapping rectangles and
+    squares and things like that with nested hierarchies built by the model ... that would probably just lead to
+    confusion and it's very easy for the model to do those types of things". Nesting the reader asks for is
+    theirs: "if the user has instrumented every nesting manually that's fine they can do that ... if the user says
+    hey I want this then we do it." A kind split inside a categorized canvas, at the reader's Split, is drawn as a
+    border inside its country. (2026-12-16)
 14d. **Clustering a large population is a chart, not the shape language.** There is no idiomatic meaning for
     circles that can be lexically structured, so they aren't letters, and grouping doesn't help understanding
     except with large population sizes. Sorting many things into clusters is "a classic visualization task", like
