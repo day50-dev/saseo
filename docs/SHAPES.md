@@ -202,6 +202,22 @@ The marks the letters are drawn with:
 - **Deck:** p. 19–20. Titled but empty in the deck.
 - **Code:** nothing to build until they're defined.
 
+### The reader's marks (what the reader adds)
+- **Means:** the reader put this here: their ink, and their own words on a card (a question asked of a piece, or the
+  words of the button they used). Everything else on the canvas is Saseo's. One look for all of it, so the reader's
+  voice is told from Saseo's at a glance, at any zoom (the user, 2026-12-16: "a unified design language of 'user
+  added content'").
+- **Look:** a loud pink nothing else uses (#ff2d6f; #ff5c8d on a dark canvas), an edge, and a soft shadow. Ink: a
+  thumb-wide stroke with a white edge (chosen 2026-12-05). Words: a handwriting face, Mali semibold, the white edge
+  drawn behind the letters on a light card; on a dark card the edge is dark grey (#3a3a3a), because white swamped the
+  letters: "legibility is a higher priority than consistency" (AXIOMS 9f). No palette, no brushes, no other color.
+- **Not:** a kind of node, a letter or a relation. It says who, not what: the marks keep their meaning in the
+  alphabet. And while typing, the reader's words are in the ordinary font; the look is for what's been asked.
+- **Mockups:** [docs/mockups/reader-voice](mockups/reader-voice/ink.png) (fonts), ink-dark.png and ink-grey.png (the
+  edge on a dark card).
+- **Code:** `--user-ink`, `--user-ink-edge`, `--user-words-edge` and `--user-ink-shadow` in `src/styles.css`;
+  `.ink-item` (ink) and `.grown-ask` (words).
+
 ## Proposals
 
 The app draws four things today that have no deck entry. Each is written up below as a proposal, for the user

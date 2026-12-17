@@ -65,7 +65,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.26 · working draft · 2026-12-16 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.27 · working draft · 2026-12-16 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -92,6 +92,22 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
       <dt>Solid, broken</dt><dd>solid is related: one is part of the other's meaning (story arrows, bends, a card's line to the card it came from). Broken, dotted or dashed alike, is connected: joined in passing (the aside, the correspondence's rungs, a note's line, a map's line to its source, a relation card's lines). The user, 2026-12-11.</dd>
       <dt>Told apart</dt><dd>at a glance, by their look: "they should certainly have geometric or visual affordances." Between cards, every solid line is one weight and a broken line is plainly broken at any zoom; a thick and a thin solid line that meant something no one could see (whether a card's exact words were marked) are one line now. Thickness means nothing until it's given a meaning, like the bus's widths above. The user, 2026-12-15.</dd>
       <dt>Rotation, scaling</dt><dd><span class="open-mark">OPEN-6</span> which transformations are allowed isn't written down. Until it is, each is drawn as shown.</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>The reader's marks</h2>
+<p class="section-note">Not a letter: it says who put something here, not what it means. Everything the reader adds has one look, so their voice is told from Saseo's at a glance (the user, 2026-12-16).</p>
+<div class="grid">
+  <div class="plate wide">
+    <figure><img src="mockups/reader-voice/ink-grey.png" alt="A question in handwriting, pink, on a dark card, with edges of different greys"></figure>
+    <dl class="rows">
+      <dt>Means</dt><dd>the reader put this here: their ink, and their own words on a card (a question asked of a piece, or the words of the button they used).</dd>
+      <dt>Color</dt><dd>a loud pink nothing else uses: #ff2d6f, #ff5c8d on a dark canvas. No palette.</dd>
+      <dt>Edge</dt><dd>white, and a soft shadow, so it reads at any zoom. Words on a dark card take a dark grey edge (#3a3a3a): white swamped the letters. "Legibility is a higher priority than consistency" (the user, 2026-12-16).</dd>
+      <dt>Words</dt><dd>in a handwriting face, Mali semibold; while being typed, in the ordinary font.</dd>
+      <dt>Ink</dt><dd>a thumb-wide stroke (chosen 2026-12-05).</dd>
+      <dt>Never</dt><dd>a kind of node, a letter or a relation: the marks keep their meaning; this only says whose they are.</dd>
     </dl>
   </div>
 </div>
@@ -453,6 +469,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.27</td><td>The reader's marks: one look for everything the reader adds (pink, an edge, a soft shadow; words in Mali semibold, a dark grey edge on a dark card)</td></tr>
   <tr><td class="code">0.26</td><td>OPEN-27, emphasis: from the reader's goals, in the background, free to mark nothing, every mark with its reason; built as a highlighter</td></tr>
   <tr><td class="code">0.25</td><td>Lines told apart at a glance: between cards, solid lines one weight, broken lines plainly broken. The boxes: adjectives from words for ideas, abstract, never touching the label (OPEN-26). Emphasis, from a reader's double underline (OPEN-27). Never in the language: node shapes, enclosures, clusters. Spellings: the category card</td></tr>
   <tr><td class="code">0.24</td><td>Solid is related, broken (dotted or dashed) is connected</td></tr>

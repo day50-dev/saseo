@@ -2584,7 +2584,7 @@ code { font-size: 0.92em; }
 });
 
 // The shape language's specification, linked from Docs, with the drawings it shows; nothing else in docs.
-for (const at of ["/docs/spec.html", "/docs/shapes/*", "/docs/language/figures/*"]) app.use(at, serveStatic({ root: "./" }));
+for (const at of ["/docs/spec.html", "/docs/shapes/*", "/docs/language/figures/*", "/docs/mockups/reader-voice/*"]) app.use(at, serveStatic({ root: "./" }));
 
 // In production, serve the built panel too; app paths like /c/<id> get the page and route there.
 app.use("/*", serveStatic({ root: "./dist" }));
