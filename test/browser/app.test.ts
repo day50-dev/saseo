@@ -1325,6 +1325,13 @@ describe("F-GROW: the + after a piece", () => {
     assert.ok(r.y >= l.y, "under the line, not over it");
     assert.ok((await next.boundingBox())!.y > before.y, "what follows moved down");
     assert.equal(await row.locator("textarea.grow-say").evaluate((e) => e === document.activeElement), true, "ready to type");
+    const shapes = (await row.locator(".grow-shapes").boundingBox())!;
+    const say = (await row.locator("textarea.grow-say").boundingBox())!;
+    const add = row.locator("button", { hasText: "Add" });
+    assert.ok(shapes.y < say.y, "the shapes on top, the box under them");
+    assert.ok((await add.boundingBox())!.y > say.y, "Add under the box");
+    assert.equal(await row.locator("textarea.grow-say").getAttribute("placeholder"), "Your own question");
+    assert.equal(await add.isDisabled(), true, "nothing to add yet");
     await row.locator("button", { hasText: "Why?" }).click();
     await card.locator(".grown-ask", { hasText: "Why?" }).waitFor();
     assert.equal(await card.locator(".grow-row").count(), 0, "the row goes once used");

@@ -978,7 +978,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .grow-shapes button:hover { border-color: var(--sem-line); background: color-mix(in srgb, var(--sem-line) 8%, transparent); }
 .grow-icon { width: 20px; height: 16px; flex: none; fill: none; stroke: var(--sem-line); stroke-width: 1.6; }
 .grow-ask input { width: 100%; box-sizing: border-box; font-size: 13px; }
-/* Opened under a piece: part of the card, not over it. The long box first, then the shapes as one row of shortcuts. */
+/* Opened under a piece: part of the card, not over it. The shapes as one row of shortcuts, then the long box and Add. */
 .grow-row { display: block; margin: 6px 0 8px; white-space: normal; }
 .grow-menu.wide {
   position: static; width: auto; box-shadow: none; padding: 0; border: 0; background: transparent;
@@ -991,6 +991,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   border: 1.5px solid var(--sem-line); background: var(--card); color: var(--text);
   font-family: "Indie Flower", cursive; font-size: 15px; font-size-adjust: 0.54; line-height: 1.5rem;
 }
+.grow-say-actions { display: flex; justify-content: flex-end; }
 .grow-say::placeholder { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size-adjust: none; color: var(--muted); }
 .grow-focus, .grown-about { font-size: 12px; color: var(--muted); }
 /* The source connector's circle around the words grown from. */
