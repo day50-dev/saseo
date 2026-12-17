@@ -2482,6 +2482,19 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
     }
     assert.ok(Math.abs(heights[0] - heights[1]) < 2, `the same height on screen: ${heights.join(" vs ")}`);
   });
+  test("under 25%, no page arrows: the page is too small to turn through; the icons stay", async () => {
+    const p = await open("/c/omap0001", 1400, 1000);
+    try {
+      await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 40, y: 80, scale: 0.2 })));
+      await p.reload();
+      const bar = p.locator(".doc-item .doc-bar").first();
+      await bar.waitFor();
+      assert.equal(await bar.locator(".doc-turn").count(), 0);
+      assert.ok(await bar.locator(".doc-take").isVisible());
+    } finally {
+      await p.context().close();
+    }
+  });
   test("past 150% it grows with the PDF: at 300%, twice as tall on screen as at 150%", async () => {
     const heights: number[] = [];
     for (const scale of [1.5, 3]) {

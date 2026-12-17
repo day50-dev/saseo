@@ -18,6 +18,9 @@ export const PAGER_BAR = 40; // world pixels under the page taken by its pager
 
 const docs = new Map<string, Promise<PDFDocumentProxy>>();
 /** A kept PDF, loaded once however many times it's drawn. */
+
+/** Below this zoom a PDF on the canvas has no page arrows: its page is too small to read. */
+const FAR_OUT = 0.25;
 export function docOf(file: string): Promise<PDFDocumentProxy> {
   let p = docs.get(file);
   if (!p) {
@@ -464,9 +467,12 @@ export function PdfReader({
       </div>
       )}
       <div className="doc-bar" style={{ height: PAGER_BAR }}>
-        <button type="button" className="secondary doc-turn" disabled={page <= 1} onClick={() => go(page - 1)} title="Previous page (←)">
-          ‹
-        </button>
+        {/* Zoomed far out (under 25%), turning pages makes no sense: the page can't be read. The arrows go. */}
+        {zoom >= FAR_OUT && (
+          <button type="button" className="secondary doc-turn" disabled={page <= 1} onClick={() => go(page - 1)} title="Previous page (←)">
+            ‹
+          </button>
+        )}
         <form
           className="doc-pageno"
           onSubmit={(e) => {
@@ -478,9 +484,11 @@ export function PdfReader({
           <input value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))} inputMode="numeric" aria-label="Page" onBlur={() => setTyped(String(page))} />
           <span className="muted small">of {d.pages}</span>
         </form>
-        <button type="button" className="secondary doc-turn" disabled={page >= d.pages} onClick={() => go(page + 1)} title="Next page (→)">
-          ›
-        </button>
+        {zoom >= FAR_OUT && (
+          <button type="button" className="secondary doc-turn" disabled={page >= d.pages} onClick={() => go(page + 1)} title="Next page (→)">
+            ›
+          </button>
+        )}
         {/* Two icon buttons, after the page turns (the right end is the resize corner): this page out onto the canvas, and the whole PDF's map. */}
         <button
           type="button"
