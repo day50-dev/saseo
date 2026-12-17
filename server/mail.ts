@@ -5,8 +5,8 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 
-const FROM = process.env.MAIL_FROM ?? "Saseo <noreply@9ol.es>";
-/** The address alone, for the envelope: "Saseo <noreply@9ol.es>" → "noreply@9ol.es". */
+const FROM = process.env.MAIL_FROM ?? "Saseo <noreply@saseo.app>";
+/** The address alone, for the envelope: "Saseo <noreply@saseo.app>" → "noreply@saseo.app". */
 const envelope = (from: string) => /<([^>]+)>/.exec(from)?.[1] ?? from;
 /** One header line's worth: nothing that could start another header. */
 const line = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
