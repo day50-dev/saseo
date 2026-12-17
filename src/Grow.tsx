@@ -28,7 +28,7 @@ const SHAPES: { shape: ExtensionShape; label: string; hint: string; icon: ReactN
 
 /**
  * The + on a piece. Opened, it's a wide row under the piece's line, where what grows will go, pushing what follows
- * down: the shapes as shortcuts on top, a long box for your own question under them, and Add. It still goes away when you click
+ * down: the shapes as shortcuts on top, a long box for your own question under them, with Add inside it. It still goes away when you click
  * elsewhere. `below` off (a map's box, a section's heading), it floats over the card instead.
  */
 export function GrowButton({ at, onGrow, title = "Grow more from this", below = true }: { at: string; onGrow: (r: GrowRequest) => void; title?: string; below?: boolean }) {
@@ -103,7 +103,7 @@ export function GrowMenu({
   autoFocus?: boolean;
   /** Draws the words (their math) as the card does. */
   render?: Render;
-  /** Laid out as a row under the piece: the shapes as shortcuts on top, then the long box, in the reader's hand, and Add. */
+  /** Laid out as a row under the piece: the shapes as shortcuts on top, then the long box, in the reader's hand, with Add inside it. */
   wide?: boolean;
 }) {
   const [ask, setAsk] = useState("");
@@ -129,6 +129,7 @@ export function GrowMenu({
             </button>
           ))}
         </span>
+        <span className="grow-say-box">
         <textarea
           className="grow-say"
           autoFocus={autoFocus}
@@ -143,10 +144,9 @@ export function GrowMenu({
           }}
           placeholder="Your own question"
         />
-        <span className="grow-say-actions">
-          <button type="button" className="primary" disabled={!ask.trim()} onClick={send}>
-            Add
-          </button>
+        <button type="button" className="primary grow-say-add" disabled={!ask.trim()} onClick={send}>
+          Add
+        </button>
         </span>
       </span>
     );

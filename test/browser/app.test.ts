@@ -1329,7 +1329,8 @@ describe("F-GROW: the + after a piece", () => {
     const say = (await row.locator("textarea.grow-say").boundingBox())!;
     const add = row.locator("button", { hasText: "Add" });
     assert.ok(shapes.y < say.y, "the shapes on top, the box under them");
-    assert.ok((await add.boundingBox())!.y > say.y, "Add under the box");
+    const a = (await add.boundingBox())!;
+    assert.ok(a.x >= say.x && a.x + a.width <= say.x + say.width && a.y >= say.y && a.y + a.height <= say.y + say.height, "Add inside the box");
     assert.equal(await row.locator("textarea.grow-say").getAttribute("placeholder"), "Your own question");
     assert.equal(await add.isDisabled(), true, "nothing to add yet");
     await row.locator("button", { hasText: "Why?" }).click();
