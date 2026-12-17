@@ -126,7 +126,7 @@ describe("F-HOST: accounts", () => {
     assert.equal(existsSync(MAIL), false);
     assert.equal((await someone.send("POST", "/api/auth/request-password-reset", { email: "visitor@example.test", redirectTo: "/reset-password" })).status, 200);
     const mail = readFileSync(MAIL, "utf8");
-    assert.match(mail, /^From: Saseo <noreply@9ol\.es>\r\nTo: visitor@example\.test\r\nSubject: Reset your Saseo password/m);
+    assert.match(mail, /^From: Saseo <noreply@saseo\.app>\r\nTo: visitor@example\.test\r\nSubject: Reset your Saseo password/m);
     const link = /(http\S+\/api\/auth\/reset-password\/\S+)/.exec(mail)![1];
     // The link lands on the page for a new password, with the token.
     const landed = await fetch(link, { redirect: "manual" });
