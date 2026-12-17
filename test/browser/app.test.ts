@@ -3194,6 +3194,10 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
     assert.equal(await tops.nth(1).getAttribute("open"), null);
     // A closed section says what's in it.
     assert.match(await tops.nth(1).locator(":scope > summary .ol-hint").innerText(), /Counting/);
+    // …starting where the section's name starts, not back under its ▸.
+    const titleX = (await tops.nth(1).locator(":scope > summary .ol-num").boundingBox())!.x;
+    const hintX = (await tops.nth(1).locator(":scope > summary .ol-hint").boundingBox())!.x;
+    assert.ok(Math.abs(titleX - hintX) <= 1, `the hint lines up with the name: ${titleX} vs ${hintX}`);
     // A statement: its tag, its name, and where it's proved.
     const t11 = tops.nth(0).locator(".ol-stmt").first();
     assert.equal((await t11.locator(".ol-tag").innerText()).toLowerCase(), "thm 1.1");

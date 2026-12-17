@@ -1916,16 +1916,20 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol-front > summary { color: var(--muted); font-size: 13px; padding: 6px 0; }
 .ol-front-head { font-size: 12px; font-weight: 600; color: var(--sem-line); margin-top: 8px; }
 .ol-sec.ol-depth-1 { border-top: 1px solid var(--line); }
-.ol-sec > summary { padding: 9px 0 7px; }
+.ol-sec > summary { padding: 9px 0 7px 18px; list-style: none; }
+.ol-sec > summary::-webkit-details-marker { display: none; }
+/* The ▸ hangs in a gutter of its own, so a section's name and the line under it start at one edge. */
+.ol-sec > summary::before { content: "▸"; display: inline-block; width: 18px; margin-left: -18px; color: var(--muted); font-weight: 400; }
+.ol-sec[open] > summary::before { content: "▾"; }
 .ol-title { font-weight: 700; color: var(--text); }
 .ol-depth-1 > summary .ol-title { font-size: 17px; }
-.ol-depth-2 > summary { padding: 6px 0 4px; }
+.ol-depth-2 > summary { padding: 6px 0 4px 18px; }
 .ol-depth-2 > summary .ol-title, .ol-depth-3 > summary .ol-title { font-size: 15px; font-weight: 600; }
 .ol-num { color: var(--sem-line); font-variant-numeric: tabular-nums; margin-right: 7px; }
 .ol-count { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 7px; }
-.ol-hint { display: block; color: var(--muted); font-size: 13px; margin: 2px 0 0 14px; overflow-wrap: anywhere; }
+.ol-hint { display: block; color: var(--muted); font-size: 13px; margin: 2px 0 0; overflow-wrap: anywhere; }
 .ol-sec[open] > summary .ol-hint { display: none; }
-.ol-body { padding: 0 0 8px 14px; }
+.ol-body { padding: 0 0 8px 18px; }
 .ol-depth-2 > .ol-body, .ol-depth-3 > .ol-body { border-left: 2px solid color-mix(in srgb, var(--sem-line) 25%, transparent); margin-left: 6px; padding-left: 10px; }
 .ol-stmt { margin: 5px 0; }
 .ol-stmt > summary { display: flex; align-items: baseline; padding: 3px 0; font-size: 14.5px; }
