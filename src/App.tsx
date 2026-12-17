@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Rate } from "./Rate.tsx";
+import { Updated } from "./Updated.tsx";
 import { Go } from "./Go.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { Docs, Home, Pricing } from "./Home.tsx";
@@ -79,6 +80,7 @@ export function App() {
       <ZoteroNote />
       {page}
       <Rate />
+      <Updated />
     </MeContext.Provider>
   );
 }

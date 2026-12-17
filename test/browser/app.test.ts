@@ -1505,6 +1505,29 @@ describe("F-GROW-REASK: the × beside what you asked still takes it away", () =>
   });
 });
 
+describe("F-UPDATED: an open tab says when Saseo has been updated", () => {
+  test("a newer build served: a note with Reload; the same build: nothing", async () => {
+    const p = await open("/c/askx0001");
+    try {
+      await p.locator(cardSel("kx1")).waitFor();
+      const ask = () => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await ask();
+      await p.waitForTimeout(500);
+      assert.equal(await p.locator(".updated-note").count(), 0, "the same build: nothing said");
+      await p.route("**/api/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "/assets/index-NEWER.js" }) }));
+      await ask();
+      const note = p.locator(".updated-note");
+      await note.waitFor({ timeout: 3000 });
+      assert.match(await note.innerText(), /Saseo was updated/);
+      assert.equal(await note.getByRole("button", { name: "Reload" }).count(), 1);
+      await note.getByRole("button", { name: "Not now" }).click();
+      await note.waitFor({ state: "detached" });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-UNTANGLE: Tidy up is never silent", () => {
   test("a PDF and cards piled on each other: each pushed down past what's above it, and undo puts them back", async () => {
     const p = await open("/c/tidy0001");

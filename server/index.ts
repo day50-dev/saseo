@@ -102,11 +102,19 @@ app.get("/api/handoff", async (c) => {
 // content hash and carry nothing private, mail from the mail server, which carries its own token, and the list
 // of Saseo's own tutorials, which Docs shows to anyone.
 app.use("/api/*", async (c, next) => {
-  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path.startsWith("/api/videos/") || c.req.path === "/api/tutorials") return next();
+  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path.startsWith("/api/videos/") || c.req.path === "/api/tutorials" || c.req.path === "/api/version") return next();
   const user = await currentUser(c.req.raw);
   if (!user) return c.json({ error: "sign in first" }, 401);
   c.set("user", user);
   return next();
+});
+
+// The build being served, named by its main script (which is named by its contents): an open tab compares it with its
+// own and says when Saseo has been updated since it was loaded.
+app.get("/api/version", async (c) => {
+  const html = await readFile("./dist/index.html", "utf8").catch(() => "");
+  c.header("Cache-Control", "no-store");
+  return c.json({ build: /\/assets\/index-[^"']+\.js/.exec(html)?.[0] ?? null });
 });
 
 // Models, keys and searchers are shared by everyone, so only admins (who gave the administrator
