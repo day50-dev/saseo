@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reader's ink, dark card</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&display=swap">
+<style>
+/* Mockup: Mali in the ink's pink on a dark card, varying the white edge and the weight, to find what's legible. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e7e2; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+h1 { font-size: 20px; margin: 0 0 4px; color: #1f2328; }
+.lede { color: #5f6672; margin: 0 0 16px; font-size: 14px; }
+.grid { display: grid; grid-template-columns: 220px repeat(3, 1fr); border: 1px solid #ccc; }
+.head, .name { padding: 10px 12px; font: 600 12px system-ui, sans-serif; color: #5f6672; border-top: 1px solid #ccc; }
+.head { text-transform: uppercase; letter-spacing: .05em; }
+.cell { background: #1e1f22; color: #e6e6e6; padding: 10px 14px 12px; border-top: 1px solid #333; border-left: 1px solid #333; }
+.said { font-size: 14px; }
+.you { font-family: "Mali", cursive; font-size: 15px; line-height: 1.5rem; color: #ff5c8d; margin-top: 4px; paint-order: stroke fill; }
+</style>
+<main>
+<h1>Your words on a dark card: the edge, and the weight</h1>
+<p class="lede">Mali in the ink's dark-mode pink. Rows change the edge around the letters; columns change the weight. The size is as on a card.</p>
+<div class="grid" id="g"><div class="head"></div><div class="head">Medium (500), now</div><div class="head">Semibold (600)</div><div class="head">Bold (700)</div></div>
+<script>
+const edges = [
+  ["White edge, 3px (now)", "-webkit-text-stroke:3px #fff;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))"],
+  ["White edge, 1.5px", "-webkit-text-stroke:1.5px #fff;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))"],
+  ["No edge, shadow only", "filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))"],
+  ["Dark edge (the card's color), 3px", "-webkit-text-stroke:3px #1e1f22;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))"],
+  ["No edge, no shadow", ""],
+];
+const g = document.getElementById("g");
+for (const [name, css] of edges) {
+  g.insertAdjacentHTML("beforeend", `<div class="name">${name}</div>` + [500, 600, 700].map((w) => `<div class="cell"><div class="said">You're curious about something hard: you can read every word of a research talk and understand none of it.</div><div class="you" style="font-weight:${w};${css}">is this better for graduate students or children?</div></div>`).join(""));
+}
+</script>
+</main>
