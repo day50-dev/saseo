@@ -8,6 +8,7 @@ import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PROTOCOLS, type Protocol } from "../shared/providers.ts";
 import { checkUrl } from "./pages.ts";
+import { dataDir } from "./datadir.ts";
 
 export interface UserModel {
   protocol: Protocol;
@@ -35,7 +36,7 @@ type Owned = Partial<Record<Kind, UserModel>>;
 /** Tests only: their stand-in model runs on this machine, which a real person's never may. */
 const ANY_HOST = process.env.LIBRARIAN_OWN_MODEL_ANY_HOST === "1";
 
-const file = () => path.join(path.dirname(process.env.SEMSHAPES_CONFIG ?? path.resolve("data", "config.json")), "user-models.json");
+const file = () => path.join(path.dirname(process.env.SEMSHAPES_CONFIG ?? path.join(dataDir(), "config.json")), "user-models.json");
 let cache: Record<string, Owned> | null = null;
 
 async function all(): Promise<Record<string, Owned>> {

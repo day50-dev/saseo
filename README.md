@@ -232,6 +232,8 @@ The principles, the worked examples from the talk that started this (Jason Zhao'
 
 ## Data
 
+Everything Saseo keeps is in one folder: `$XDG_DATA_HOME/saseo`, which is `~/.local/share/saseo` unless that's set, or wherever `LIBRARIAN_DATA` points. `data/` below means that folder. It can be a symlink to a bigger disk.
+
 - Canvases live in `data/canvases/<id>.jsonl`, one append-only log each, named in `data/canvases/index.json`.
 - Images are stored by content hash in `data/assets/`.
 - Videos' details, captions and any copies the librarian had to fetch are in `data/videos/`.

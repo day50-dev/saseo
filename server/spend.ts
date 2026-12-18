@@ -4,9 +4,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "./datadir.ts";
 
 // Beside the canvases (server/canvas.ts keeps them there), without importing it: the model client counts into this.
-const FILE = () => path.join(process.env.LIBRARIAN_DATA ?? path.resolve("data"), "canvases", "tokens.json");
+const FILE = () => path.join(dataDir(), "canvases", "tokens.json");
 const on = new AsyncLocalStorage<string>();
 let totals: Record<string, number> | null = null;
 let loading: Promise<Record<string, number>> | null = null;

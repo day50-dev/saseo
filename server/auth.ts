@@ -21,10 +21,11 @@ import { setUserModel } from "./usermodel.ts";
 import { sendMail } from "./mail.ts";
 import { isAdmin } from "./admin.ts";
 import { getMigrations } from "better-auth/db/migration";
+import { dataDir } from "./datadir.ts";
 
 export const AUTH_ON = process.env.LIBRARIAN_AUTH === "on";
 
-const DATA_DIR = process.env.LIBRARIAN_DATA ?? path.resolve("data");
+const DATA_DIR = dataDir();
 
 const emails = (v: string | undefined) =>
   new Set(

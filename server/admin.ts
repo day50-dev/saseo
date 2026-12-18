@@ -9,8 +9,9 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { dataDir } from "./datadir.ts";
 
-const DATA_DIR = process.env.LIBRARIAN_DATA ?? path.resolve("data");
+const DATA_DIR = dataDir();
 const PASSWORD_FILE = path.join(DATA_DIR, "admin-password");
 const KEY_FILE = path.join(DATA_DIR, "admin-key");
 export const ADMIN_COOKIE = "saseo_admin";

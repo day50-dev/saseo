@@ -16,6 +16,7 @@ import {
   SEARCHERS,
   type SearcherId,
 } from "../shared/providers.ts";
+import { dataDir } from "./datadir.ts";
 
 export interface Endpoint {
   baseUrl: string;
@@ -78,7 +79,7 @@ export function diagramEndpoint(config: Config): Endpoint {
 }
 
 export const CONFIG_PATH =
-  process.env.SEMSHAPES_CONFIG ?? path.resolve("data", "config.json");
+  process.env.SEMSHAPES_CONFIG ?? path.join(dataDir(), "config.json");
 
 function defaults(): Config {
   const searchers = {} as Record<SearcherId, Searcher>;

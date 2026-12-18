@@ -9,8 +9,9 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "./datadir.ts";
 
-const DATA_DIR = process.env.LIBRARIAN_DATA ?? path.resolve("data");
+const DATA_DIR = dataDir();
 const OAUTH = process.env.ZOTERO_OAUTH_URL ?? "https://www.zotero.org/oauth";
 const API = process.env.ZOTERO_API_URL ?? "https://api.zotero.org";
 /** Where what Saseo adds goes, made the first time it's needed. */

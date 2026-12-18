@@ -12,8 +12,9 @@ import { createSign } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { GdocChange } from "../shared/canvas.ts";
+import { dataDir } from "./datadir.ts";
 
-const DATA_DIR = process.env.LIBRARIAN_DATA ?? path.resolve("data");
+const DATA_DIR = dataDir();
 const TOKEN_URL = process.env.GOOGLE_TOKEN_URL ?? "https://oauth2.googleapis.com/token";
 const DOCS = process.env.GOOGLE_DOCS_API ?? "https://docs.googleapis.com/v1";
 const DRIVE = process.env.GOOGLE_DRIVE_API ?? "https://www.googleapis.com/drive/v3";

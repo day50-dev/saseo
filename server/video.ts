@@ -16,7 +16,7 @@ const BASE = ["--js-runtimes", "node", "--no-warnings", "--no-playlist"];
 /**
  * YouTube sometimes refuses a server as a bot ("Sign in to confirm you're not a bot"). Cookies from
  * a browser signed in to YouTube get it through: a Netscape-format cookies file at
- * data/youtube-cookies.txt, or wherever LIBRARIAN_YTDLP_COOKIES points.
+ * youtube-cookies.txt in the data folder (server/datadir.ts), or wherever LIBRARIAN_YTDLP_COOKIES points.
  */
 export const COOKIES = process.env.LIBRARIAN_YTDLP_COOKIES ?? path.join(DATA_DIR, "youtube-cookies.txt");
 let YTDLP = BASE;
@@ -34,8 +34,8 @@ function explain(err: unknown): Error {
   if (/not a bot|Sign in to confirm/i.test(msg)) {
     return new Error(
       YTDLP.includes("--cookies")
-        ? "YouTube is refusing this server even with its cookies; they may have expired. Export fresh ones from a signed-in browser to data/youtube-cookies.txt."
-        : "YouTube is refusing this server as a bot. It needs cookies from a browser signed in to YouTube, saved as data/youtube-cookies.txt on the server.",
+        ? "YouTube is refusing this server even with its cookies; they may have expired. Export fresh ones from a signed-in browser to youtube-cookies.txt in Saseo's data folder."
+        : "YouTube is refusing this server as a bot. It needs cookies from a browser signed in to YouTube, saved as youtube-cookies.txt in Saseo's data folder on the server.",
     );
   }
   return err instanceof Error ? err : new Error(msg);
