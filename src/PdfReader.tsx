@@ -8,7 +8,7 @@ import { PdfSheet } from "./PdfSheet.tsx";
 import { RefWay } from "./RefWay.tsx";
 import { PanelPad } from "./PanelPad.tsx";
 import { withMath } from "./MathText.tsx";
-import type { ImageItem } from "../shared/canvas.ts";
+import type { ImageItem, PdfHighlight } from "../shared/canvas.ts";
 import { citedEntry, pointersIn, referenceHref } from "../shared/paperrefs.ts";
 import { assetUrl } from "./canvasApi.ts";
 
@@ -168,7 +168,7 @@ export function PdfReader({
    * screen, and where on the page, as fractions of its width and height, so they can be found again once
    * the page is taken out.
    */
-  onSelectText?: (text: string, rect: DOMRect | null, at: { page: number; x0: number; y0: number; x1: number; y1: number } | null) => void;
+  onSelectText?: (text: string, rect: DOMRect | null, at: { page: number; x0: number; y0: number; x1: number; y1: number; boxes: PdfHighlight["boxes"] } | null) => void;
   /** Map it (or, once it has one, go to its map). */
   onMap?: () => void;
   mapped?: boolean;
@@ -199,10 +199,20 @@ export function PdfReader({
         if (!sel || !el || !root.current?.contains(el) || !at?.closest(".textLayer")) return;
         const words = !sel.isCollapsed ? sel.toString().replace(/\s+/g, " ").trim() : "";
         if (!words) return select.current?.("", null, null);
-        const r = sel.getRangeAt(0).getBoundingClientRect();
+        const range = sel.getRangeAt(0);
+        const r = range.getBoundingClientRect();
         const s = el.getBoundingClientRect();
         const f = (v: number, a: number, len: number) => Math.min(1, Math.max(0, (v - a) / len));
-        select.current?.(words, r, { page: Number(el.dataset.page) || pageNow.current, x0: f(r.left, s.left, s.width), y0: f(r.top, s.top, s.height), x1: f(r.right, s.left, s.width), y1: f(r.bottom, s.top, s.height) });
+        // The words line by line, as boxes on the page, to highlight them there.
+        const lines: { l: number; t: number; r: number; b: number }[] = [];
+        for (const b of Array.from(range.getClientRects())) {
+          if (b.width < 1 || b.height < 1 || b.bottom < s.top || b.top > s.bottom) continue;
+          const same = lines.find((x) => Math.abs((x.t + x.b) / 2 - (b.top + b.bottom) / 2) < Math.min(x.b - x.t, b.height) / 2);
+          if (same) Object.assign(same, { l: Math.min(same.l, b.left), t: Math.min(same.t, b.top), r: Math.max(same.r, b.right), b: Math.max(same.b, b.bottom) });
+          else lines.push({ l: b.left, t: b.top, r: b.right, b: b.bottom });
+        }
+        const boxes = lines.map((x) => ({ x: f(x.l, s.left, s.width), y: f(x.t, s.top, s.height), w: (x.r - x.l) / s.width, h: (x.b - x.t) / s.height }));
+        select.current?.(words, r, { page: Number(el.dataset.page) || pageNow.current, x0: f(r.left, s.left, s.width), y0: f(r.top, s.top, s.height), x1: f(r.right, s.left, s.width), y1: f(r.bottom, s.top, s.height), boxes });
       });
     document.addEventListener("mouseup", up);
     return () => document.removeEventListener("mouseup", up);
@@ -382,6 +392,11 @@ export function PdfReader({
           ) : null}
         </form>
   );
+  /** The reader's highlights on page n, painted over it (never in the way of selecting). */
+  const marksOn = (n: number) =>
+    (item.highlights ?? [])
+      .filter((h) => h.page === n)
+      .flatMap((h, i) => h.boxes.map((b, j) => <span key={`${i}:${j}`} className="pdf-hl" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }} aria-hidden />));
   const citedPop = (n: number) =>
     cited?.page === n && (
               <span className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>
@@ -433,7 +448,12 @@ export function PdfReader({
       )}
       {inPanel ? (
         pdf ? (
-          <PdfScroll pdf={pdf} page={page} onPage={go} onText={pointed} onDrawn={markFound} overlay={citedPop} onClickCapture={follow} />
+          <PdfScroll pdf={pdf} page={page} onPage={go} onText={pointed} onDrawn={markFound} overlay={(n) => (
+              <>
+                {citedPop(n)}
+                {marksOn(n)}
+              </>
+            )} onClickCapture={follow} />
         ) : (
           <div className="doc-scroll-wrap">{failed ? <p className="fail small doc-failed">Couldn't open this PDF: {failed}</p> : <span className="spinner" />}</div>
         )
@@ -448,6 +468,7 @@ export function PdfReader({
         {pdf && fitW > 0 && (
           <div ref={sheet} className="doc-sheet" style={{ width: fitW, height: fitW / shape!, opacity: drawn ? 1 : 0, position: drawn ? "relative" : "absolute" }} onClickCapture={follow}>
             {citedPop(page)}
+            {marksOn(page)}
             <PdfSheet
               onText={pointed}
               doc={pdf}

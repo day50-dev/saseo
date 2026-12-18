@@ -13,7 +13,7 @@ import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { useLongWorkNotices } from "./notify.ts";
 import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasInfo, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep, type CardHighlight } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasInfo, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep, type CardHighlight, type PdfHighlight } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -170,7 +170,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // From the PDF reader, also where on which page (fractions of it), to find them again on the page taken out.
   // Words selected in a PDF that are a reference: the works they point to, once the decision model says so.
   const [pdfRef, setPdfRef] = useState<{ text: string; entries: { n?: number; entry: string; href: string }[] } | null>(null);
-  const [pdfSel, setPdfSel] = useState<{ imageId: string; text: string; rect: DOMRect; at?: { page: number; x0: number; y0: number; x1: number; y1: number } } | null>(null);
+  const [pdfSel, setPdfSel] = useState<{ imageId: string; text: string; rect: DOMRect; at?: { page: number; x0: number; y0: number; x1: number; y1: number; boxes: PdfHighlight["boxes"] } } | null>(null);
   useEffect(() => {
     // Gone when the selection is.
     const change = () => {
@@ -756,15 +756,42 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   /** Sets the words highlighted in a card: shown at once, saved, and undoable. For the reader alone; the model never sees them. */
   const setHighlights = async (c: CardItem, next: CardHighlight[]) => {
     const was = c.highlights ?? [];
-    setItems((all) => all.map((i) => (i.id === c.id ? { ...i, highlights: next } : i)));
+    setItems((all) => all.map((i) => (i.id === c.id && i.kind === "card" ? { ...i, highlights: next } : i)));
+    // Undoable at once, as it shows at once; a save that fails takes the step back off.
+    const step = { label: next.length > was.length ? "highlight" : "remove highlight", undo: () => api.highlights(c.id, was), redo: () => api.highlights(c.id, next) };
+    pushStep(step);
     try {
       await api.highlights(c.id, next);
-      const label = next.length > was.length ? "highlight" : "remove highlight";
-      pushStep({ label, undo: () => api.highlights(c.id, was), redo: () => api.highlights(c.id, next) });
     } catch (e) {
+      undoStack.current = undoStack.current.filter((s) => s !== step);
+      bump();
       setError(`Couldn't save the highlight: ${e}`);
     }
     await refresh();
+  };
+
+  /** Sets the words highlighted in a whole PDF, as for a card. */
+  const setDocHighlights = async (img: ImageItem, next: PdfHighlight[]) => {
+    const was = img.highlights ?? [];
+    setItems((all) => all.map((i) => (i.id === img.id && i.kind === "image" ? { ...i, highlights: next } : i)));
+    // Undoable at once, as it shows at once; a save that fails takes the step back off.
+    const step = { label: next.length > was.length ? "highlight" : "remove highlight", undo: () => api.docHighlights(img.id, was), redo: () => api.docHighlights(img.id, next) };
+    pushStep(step);
+    try {
+      await api.docHighlights(img.id, next);
+    } catch (e) {
+      undoStack.current = undoStack.current.filter((s) => s !== step);
+      bump();
+      setError(`Couldn't save the highlight: ${e}`);
+    }
+    await refresh();
+  };
+
+  /** Opens a note about words in a PDF: beside it at their height, below any note already there. */
+  const noteOnDoc = (img: ImageItem, quote: string, clientY: number) => {
+    let y = Math.round(toWorld(0, clientY).y) - 12;
+    for (const n of notes.filter((n) => n.on?.id === img.id).sort((a, b) => a.y - b.y)) if (y < n.y + (heights[n.id] ?? 120) + 16 && y + 80 > n.y) y = n.y + (heights[n.id] ?? 120) + 16;
+    setNoteDraft({ x: img.x + img.w + 32, y, on: { id: img.id, quote } });
   };
 
   /** Opens a note about some words in a card: beside the card at their height, below any note already there. */
@@ -5130,6 +5157,46 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           >
             Explain “{pdfSel.text.length > 60 ? `${pdfSel.text.slice(0, 60)}…` : pdfSel.text}”
           </button>
+          {(() => {
+            // The reader's own, in the whole PDF: highlight the words (or take it off), or leave a note about them.
+            const img = byId.get(pdfSel.imageId);
+            const at = pdfSel.at;
+            if (viewOnly || img?.kind !== "image" || !img.doc || !at) return null;
+            const same = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+            const lit = (img.highlights ?? []).find((h) => h.page === at.page && same(h.text).includes(same(pdfSel.text)));
+            const done = () => (setPdfSel(null), window.getSelection()?.removeAllRanges());
+            return (
+              <>
+                {at.boxes.length > 0 && (
+                  <button
+                    type="button"
+                    className="descend secondary descend-mine"
+                    title={lit ? "Take the highlight off these words" : "Highlight these words, for yourself"}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const all = img.highlights ?? [];
+                      void setDocHighlights(img, lit ? all.filter((h) => h !== lit) : [...all, { page: at.page, text: pdfSel.text.slice(0, 4000), boxes: at.boxes }]);
+                      done();
+                    }}
+                  >
+                    <i className="bi bi-highlighter" aria-hidden /> {lit ? "Remove highlight" : "Highlight"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="descend secondary descend-mine"
+                  title="Leave a note about these words"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    noteOnDoc(img, pdfSel.text.slice(0, 2000), pdfSel.rect.top);
+                    done();
+                  }}
+                >
+                  <i className="bi bi-pencil" aria-hidden /> Note
+                </button>
+              </>
+            );
+          })()}
           {/* Not explained: the paper these words cite, found and added. For when they weren't taken for a reference. */}
           <button
             type="button"

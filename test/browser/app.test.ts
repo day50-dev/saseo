@@ -63,6 +63,11 @@ before(async () => {
       items: [{ kind: "image", id: "edoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem],
     },
     {
+      id: "phil0001",
+      name: "Highlights in a PDF",
+      items: [{ kind: "image", id: "hdoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem],
+    },
+    {
       id: "omap0001",
       name: "A paper to map",
       items: [
@@ -5550,6 +5555,61 @@ describe("F-PDF-FIND: find it, don't explain it", () => {
       await find.click();
       const added = await until(async () => (await state("pexp0001")).find((i) => i.kind === "image" && i.doc && /2402\.00077/.test(i.doc.url)) as ImageItem | undefined, 20000, "the paper added");
       assert.ok(added.x > 600, "beside the PDF");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PDF-HIGHLIGHT: words selected in a PDF can be highlighted, or noted, for the reader alone", () => {
+  test("Highlight paints them on the page and keeps them; selected again they offer Remove highlight; Note leaves a note about them", async () => {
+    const p = await open("/c/phil0001");
+    try {
+      await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
+      const pick = () =>
+        p.evaluate(() => {
+          const span = [...document.querySelectorAll(".doc-sheet .textLayer span")].find((x) => /crease by crease/.test(x.textContent ?? ""))!;
+          const r = document.createRange();
+          r.selectNodeContents(span);
+          window.getSelection()!.removeAllRanges();
+          window.getSelection()!.addRange(r);
+          document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        });
+      const doc = async () => (await state("phil0001")).find((i) => i.id === "hdoc") as ImageItem;
+      await pick();
+      await p.locator(".pdf-sel").getByRole("button", { name: "Highlight" }).click();
+      const kept = await until(async () => (await doc()).highlights?.[0], 5000, "the highlight kept");
+      assert.equal(kept.page, 1);
+      assert.match(kept.text, /crease by crease/);
+      assert.ok(kept.boxes.length >= 1 && kept.boxes.every((b) => b.w > 0 && b.h > 0 && b.x >= 0 && b.y >= 0), JSON.stringify(kept.boxes));
+      await p.locator(".doc-sheet .pdf-hl").first().waitFor({ timeout: 3000 });
+      // Kept across a reload, painted where the words are.
+      await p.reload();
+      await p.waitForSelector(".doc-sheet .textLayer span", { timeout: 15000 });
+      const over = await p.evaluate(() => {
+        const hl = document.querySelector(".doc-sheet .pdf-hl")!.getBoundingClientRect();
+        const span = [...document.querySelectorAll(".doc-sheet .textLayer span")].find((x) => /crease by crease/.test(x.textContent ?? ""))!.getBoundingClientRect();
+        return Math.abs(hl.top - span.top) < 4 && Math.abs(hl.left - span.left) < 4;
+      });
+      assert.ok(over, "painted over the words");
+      // Selected again: take it off; undo puts it back.
+      await pick();
+      await p.locator(".pdf-sel").getByRole("button", { name: "Remove highlight" }).click();
+      await until(async () => (await doc()).highlights?.length === 0 || undefined, 5000, "taken off");
+      assert.equal(await p.locator(".doc-sheet .pdf-hl").count(), 0);
+      await p.keyboard.press("Control+z");
+      await until(async () => (await doc()).highlights?.length === 1 || undefined, 5000, "undo puts it back");
+      // A note about the words, beside the PDF.
+      await pick();
+      await p.locator(".pdf-sel").getByRole("button", { name: "Note" }).click();
+      const box = p.locator(".note-item textarea").first();
+      await box.waitFor({ timeout: 3000 });
+      await box.fill("Folding, step by step");
+      await p.keyboard.press("Control+Enter");
+      const note = await until(async () => (await state("phil0001")).find((i) => i.kind === "note") as NoteItem | undefined, 5000, "the note saved");
+      assert.equal(note.on?.id, "hdoc");
+      assert.match(note.on?.quote ?? "", /crease by crease/);
+      assert.ok(note.x > 600, "beside the PDF");
     } finally {
       await p.context().close();
     }

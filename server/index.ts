@@ -11,7 +11,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { likelyHeight, KIND_OF_CARD, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint, type CardHighlight, type ClusterChart, clusterGroupAt } from "../shared/canvas.ts";
+import { likelyHeight, KIND_OF_CARD, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint, type CardHighlight, type PdfHighlight, type ClusterChart, clusterGroupAt } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -1480,6 +1480,24 @@ app.post("/api/canvases/:cid/cards/:id/highlights", async (c) => {
     !!h && typeof h === "object" && typeof (h as CardHighlight).text === "string" && !!(h as CardHighlight).text.trim() && (h as CardHighlight).text.length <= 2000 && ((h as CardHighlight).piece === undefined || (typeof (h as CardHighlight).piece === "string" && (h as CardHighlight).piece!.length <= 60));
   if (!Array.isArray(highlights) || highlights.length > 500 || !highlights.every(ok)) return c.json({ error: "highlights: a list of { text, piece? }" }, 400);
   await store.update(card.id, { highlights: highlights.map((h) => ({ text: h.text, ...(h.piece ? { piece: h.piece } : {}) })) });
+  return c.json({ ok: true });
+});
+
+// Words the reader highlights in a whole PDF, for themselves: the whole list, as for a card.
+app.post("/api/canvases/:cid/docs/:id/highlights", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const doc = await store.findItem(c.req.param("id"));
+  if (doc?.kind !== "image" || !doc.doc) return c.json({ error: "unknown PDF" }, 404);
+  const { highlights } = (await c.req.json()) as { highlights?: unknown };
+  const frac = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= -0.01 && v <= 1.01;
+  const ok = (h: unknown): h is PdfHighlight => {
+    const x = h as PdfHighlight;
+    return !!x && typeof x === "object" && Number.isInteger(x.page) && x.page >= 1 && x.page <= doc.doc!.pages && typeof x.text === "string" && !!x.text.trim() && x.text.length <= 4000 &&
+      Array.isArray(x.boxes) && x.boxes.length > 0 && x.boxes.length <= 200 && x.boxes.every((b) => b && frac(b.x) && frac(b.y) && frac(b.w) && frac(b.h));
+  };
+  if (!Array.isArray(highlights) || highlights.length > 2000 || !highlights.every(ok)) return c.json({ error: "highlights: a list of { page, text, boxes }" }, 400);
+  await store.update(doc.id, { highlights: highlights.map((h) => ({ page: h.page, text: h.text, boxes: h.boxes.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })) })) });
   return c.json({ ok: true });
 });
 

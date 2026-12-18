@@ -47,6 +47,8 @@ export interface ImageItem extends ItemState {
    * `doc` points back here.
    */
   doc?: { file: string; pages: number; url: string; title: string };
+  /** Words the reader highlighted in a whole PDF, for themselves; the model never sees them. */
+  highlights?: PdfHighlight[];
   /** The whole page read once, when something first needs it (relating two slides). */
   pageText?: string;
   topic?: string;
@@ -116,7 +118,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id">> & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "checks" | "checked" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id" | "highlights">> & { highlights?: CardHighlight[] | PdfHighlight[] } & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "checks" | "checked" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -157,6 +159,13 @@ export interface NoteItem extends ItemState {
 export interface CardHighlight {
   text: string;
   piece?: string;
+}
+
+/** Words highlighted on a PDF's page: the words, and where they lie on it as boxes in fractions of the page (one a line). */
+export interface PdfHighlight {
+  page: number;
+  text: string;
+  boxes: { x: number; y: number; w: number; h: number }[];
 }
 
 export type NoteVia = "canvas" | "call" | "chat" | "email" | "ai";
