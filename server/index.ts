@@ -1,6 +1,6 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
 import { splitGroup } from "./cluster.ts";
-import { keptFor, setSuggestOn, unsubscribe, startSuggesting, suggestAndSend } from "./suggest.ts";
+import { keptFor, notInterested, setSuggestOn, unsubscribe, startSuggesting, suggestAndSend } from "./suggest.ts";
 import { bordersOf, kept, setCategorized, sortingProgress, splitBorder, unsplitBorder } from "./borders.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
@@ -2697,7 +2697,7 @@ app.delete("/mcp/:token", (c) => c.body(null, 200));
 // Unsubscribing from the suggestion emails, from the link in each one, without signing in (the link is signed). Opening
 // it asks with one button, so a mail scanner that opens links doesn't unsubscribe anyone; a mail program's own
 // Unsubscribe button posts to it directly (RFC 8058).
-const unsubscribePage = (body: string) => `<!doctype html>
+const emailLinkPage = (body: string) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saseo Emails</title>
@@ -2718,15 +2718,40 @@ app.get("/unsubscribe", (c) => {
   const u = c.req.query("u") ?? "";
   const t = c.req.query("t") ?? "";
   return c.html(
-    unsubscribePage(`<h1>Stop these emails?</h1>
+    emailLinkPage(`<h1>Stop these emails?</h1>
 <p>You won't get “Something to look into next” from Saseo any more.</p>
 <form method="post" action="/unsubscribe?u=${encodeURIComponent(u)}&amp;t=${encodeURIComponent(t)}"><button type="submit">Unsubscribe</button></form>`),
   );
 });
 app.post("/unsubscribe", async (c) => {
   const ok = await unsubscribe(c.req.query("u") ?? "", c.req.query("t") ?? "");
-  if (!ok) return c.html(unsubscribePage(`<h1>That link didn't work</h1><p>Turn these emails off in your <a href="/profile">profile</a> instead.</p>`), 400);
-  return c.html(unsubscribePage(`<h1>You're unsubscribed</h1><p>No more “Something to look into next” emails.</p><p class="muted">Changed your mind? Turn them back on in your <a href="/profile">profile</a>.</p>`));
+  if (!ok) return c.html(emailLinkPage(`<h1>That link didn't work</h1><p>Turn these emails off in your <a href="/profile">profile</a> instead.</p>`), 400);
+  return c.html(emailLinkPage(`<h1>You're unsubscribed</h1><p>No more “Something to look into next” emails.</p><p class="muted">Changed your mind? Turn them back on in your <a href="/profile">profile</a>.</p>`));
+});
+
+// "Not interested" on a suggestion email: opening the link asks (a scanner opening links mustn't say it for them), with
+// room to say why; that goes to the model choosing the next ones.
+const notInterestedForm = (u: string, s: string, t: string, said: boolean) =>
+  `<form method="post" action="/not-interested?u=${encodeURIComponent(u)}&amp;s=${encodeURIComponent(s)}&amp;t=${encodeURIComponent(t)}">
+<p><label for="why" class="muted">${said ? "Want to say why? It helps choose the next ones." : "Why not? (optional) It helps choose the next ones."}</label><br>
+<textarea id="why" name="why" rows="3" maxlength="1000" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--fg);"></textarea></p>
+<button type="submit">${said ? "Send" : "Not interested"}</button></form>`;
+const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+app.get("/not-interested", (c) => {
+  const [u, s, t] = ["u", "s", "t"].map((k) => c.req.query(k) ?? "");
+  return c.html(emailLinkPage(`<h1>Not interested?</h1>
+<p>“${escHtml(s)}” won't be suggested again, and what comes next will steer away from it.</p>
+${notInterestedForm(u, s, t, false)}`));
+});
+app.post("/not-interested", async (c) => {
+  const [u, s, t] = ["u", "s", "t"].map((k) => c.req.query(k) ?? "");
+  const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+  const why = typeof form.why === "string" ? form.why : "";
+  if (!(await notInterested(u, s, t, why))) return c.html(emailLinkPage(`<h1>That link didn't work</h1><p>It may have been cut short by your mail program.</p>`), 400);
+  return c.html(
+    emailLinkPage(`<h1>Got it</h1><p>“${escHtml(s)}” won't be suggested again.${why.trim() ? " Thanks for saying why." : ""}</p>
+${why.trim() ? "" : notInterestedForm(u, s, t, true)}`),
+  );
 });
 
 app.get("/docs/axioms", async (c) => {

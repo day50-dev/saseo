@@ -100,6 +100,27 @@ describe("F-SUGGEST", () => {
     assert.match(judged.user, /Already suggested to them:\n- Neural Machine Translation/);
   });
 
+  test("not interested: one suggestion set aside, with why, and the next ones steer away; the emails stay on", async () => {
+    const m = mail();
+    const link = /Not interested: (\S+)/.exec(m)![1].replace("https://saseo.app", s.url);
+    const title = new URL(link).searchParams.get("s")!;
+    // Opening it asks; it sets nothing aside by itself.
+    const page = await fetch(link);
+    assert.match(await page.text(), /Not interested\?/);
+    const forged = await fetch(link.replace(/t=[^&]+/, "t=forged"), { method: "POST" });
+    assert.equal(forged.status, 400);
+    const done = await fetch(link, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "why=Too+much+math+for+now" });
+    assert.equal(done.status, 200);
+    assert.match(await done.text(), /won't be suggested again/);
+    assert.equal((await send("GET", "/api/me/suggest")).body.on, true, "still on: this isn't unsubscribing");
+    const before = mail().length;
+    await send("POST", `/api/canvases/${canvas}/suggest`);
+    await until(async () => llm.askedFor(/find them one thing they'd like to look into/).some((a) => /weren't interested/.test(a.user)), 15000, "the next look");
+    const plan = llm.askedFor(/find them one thing they'd like to look into/).at(-1)!;
+    assert.match(plan.user, new RegExp(`they said they weren't interested:\\n- ${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: "Too much math for now"`));
+    await until(async () => mail().length > before, 15000, "a third email");
+  });
+
   test("styled, with a plain copy; unsubscribing is one link, or one click from the mail program", async () => {
     const m = mail();
     assert.match(m, /Content-Type: multipart\/alternative/);

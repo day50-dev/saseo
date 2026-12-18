@@ -213,13 +213,21 @@ export const LATER = { ms: process.env.LIBRARIAN_SUGGEST_LATER_MS ? process.env.
  * One suggestion for a canvas: the ways in tried in the order the model thinks most fruitful, each judged; the first
  * good one, else the best with its caveat; null when nothing at all turned up.
  */
-export async function suggestFor(store: CanvasStore, owner: string, already: string[] = []): Promise<Suggestion | null> {
+export async function suggestFor(store: CanvasStore, owner: string, already: string[] = [], passed: Passed[] = []): Promise<Suggestion | null> {
   const state = await store.getState();
   const canvas = canvasWords(state.items);
   if (!canvas) return null;
   const goals = (state.goals ?? []).filter((g) => g.by === "you" && g.status === "open");
   const notes = await profileNotes(owner);
-  const about = [goals.length ? `What they're after, in their own words:\n${goals.map((g) => `- ${g.text}`).join("\n")}` : "", notes].filter(Boolean).join("\n\n");
+  // What they said they weren't interested in, with why when they said: the model takes it as it means it.
+  const nope = passed.slice(-30).map((p) => `- ${p.title}${p.why ? `: "${p.why}"` : ""}`);
+  const about = [
+    goals.length ? `What they're after, in their own words:\n${goals.map((g) => `- ${g.text}`).join("\n")}` : "",
+    notes,
+    nope.length ? `Suggested to them before, and they said they weren't interested:\n${nope.join("\n")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   const llm = (await loadConfig()).llm;
   const plan = await chatJson<{ paper?: unknown; topic?: unknown; order?: unknown }>(llm, [
     { role: "system", content: PLAN },
@@ -262,8 +270,16 @@ export async function suggestFor(store: CanvasStore, owner: string, already: str
 
 // ---- Whom, when, and the email ----
 
+/** A suggestion they said they weren't interested in, from the email, and why when they said. */
+export interface Passed {
+  at: string;
+  title: string;
+  why?: string;
+}
+
 interface Kept {
   on: boolean;
+  passed?: Passed[];
   lastEmailAt?: string;
   sent: { at: string; canvas: string; title: string; url?: string }[];
   /** When each canvas was last looked from, so one canvas isn't looked from day after day. */
@@ -297,6 +313,20 @@ export async function unsubscribe(user: string, token: string): Promise<boolean>
   return true;
 }
 
+/** The link in an email that says its suggestion isn't for them, without signing in (signed for that one title). */
+export const notInterestedUrl = (user: string, title: string) =>
+  `${SITE()}/not-interested?u=${encodeURIComponent(user)}&s=${encodeURIComponent(title)}&t=${signed("suggest-pass", `${user}\n${title}`)}`;
+/** Keeps that from such a link (again with why, when they add it); false when the link isn't genuine. */
+export async function notInterested(user: string, title: string, token: string, why = ""): Promise<boolean> {
+  if (!user || !title || !token || !signedOk("suggest-pass", `${user}\n${title}`, token)) return false;
+  const k = await keptFor(user);
+  const rest = (k.passed ?? []).filter((p) => p.title !== title);
+  const was = (k.passed ?? []).find((p) => p.title === title);
+  const said = why.trim().slice(0, 1000) || was?.why;
+  await keep(user, { ...k, passed: [...rest, { at: new Date().toISOString(), title, ...(said ? { why: said } : {}) }].slice(-200) });
+  return true;
+}
+
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The email: its subject, its plain text, its styled form, and the headers that let a mail program unsubscribe in one click. */
@@ -309,6 +339,7 @@ export function emailText(
   const open = s.url ? `${SITE()}/go?start=${encodeURIComponent(s.url)}` : "";
   const canvas = `${SITE()}/c/${canvasId}`;
   const off = user ? unsubscribeUrl(user) : `${SITE()}/profile`;
+  const pass = user ? notInterestedUrl(user, s.title) : "";
   const text = [
     `From your canvas "${canvasName}" (${canvas}):`,
     "",
@@ -318,6 +349,7 @@ export function emailText(
     `How it was found: ${s.how}`,
     ...(s.caveat ? ["", `A caveat: ${s.caveat}`] : []),
     ...(s.url ? ["", `Start reading: ${open}`, `Original: ${s.url}`] : []),
+    ...(pass ? ["", `Not interested: ${pass}`] : []),
     "",
     `You get these because "Email me something to look into next" is on in your profile: ${SITE()}/profile`,
     `Unsubscribe: ${off}`,
@@ -346,6 +378,7 @@ ${
 </tr></table>`
     : ""
 }
+${pass ? `<p style="margin:16px 0 0;font-size:14px;"><a href="${esc(pass)}" style="color:${muted};">Not interested</a></p>` : ""}
 </td></tr>
 <tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.6;color:${muted};">
 You get these because <em>Email me something to look into next</em> is on in your <a href="${SITE()}/profile" style="color:${muted};">profile</a>, at most one a day.<br>
@@ -369,7 +402,7 @@ export async function suggestAndSend(canvasId: string, user: string): Promise<Su
   if (!to || !info || !store) return null;
   const k = await keptFor(user);
   await keep(user, { ...k, tried: { ...k.tried, [canvasId]: new Date().toISOString() } });
-  const s = await suggestFor(store, user, k.sent.map((x) => x.title));
+  const s = await suggestFor(store, user, k.sent.map((x) => x.title), k.passed ?? []);
   if (!s) return null;
   // A free copy to open where there is one (a DOI's arXiv version, an open PDF).
   const doi = s.url && /doi\.org\/(10\.\S+)$/i.exec(s.url)?.[1];
