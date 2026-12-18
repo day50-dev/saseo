@@ -519,7 +519,7 @@ export function PdfReader({
           title={taken.has(page) ? "Take this page out again: put it on the canvas, to box anything on it or select its words" : "Take this page out: put it on the canvas, to box anything on it or select its words"}
           aria-label={taken.has(page) ? "Take this page out again" : "Take this page out"}
         >
-          {busy ? <span className="spinner" /> : <i className="bi bi-box-arrow-up-right" aria-hidden />}
+          {busy ? <span className="spinner" /> : <i className="bi bi-files" aria-hidden />}
         </button>
         {onMap && (
           <button
