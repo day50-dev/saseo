@@ -2779,6 +2779,12 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
       assert.match((await rows.first().locator(".paper-meta").textContent()) ?? "", /A Lab · 2 authors · ▲ 12 · 2 comments/);
       assert.equal(await rows.first().locator(".paper-summary").textContent(), "Phases that cancel the noise.");
       assert.equal(await rows.first().locator(".paper-open .bi-diagram-3").count(), 1);
+      // A link, so it opens in a new tab too: a fresh canvas, named for the paper, that reads and maps it.
+      const href = new URL((await rows.first().locator("a.paper-open").getAttribute("href"))!, p.url());
+      assert.equal(href.pathname, "/go");
+      assert.equal(href.searchParams.get("map"), "1");
+      assert.equal(href.searchParams.get("name"), "A Paper About Closure Phases");
+      assert.match(href.searchParams.get("start") ?? "", /^https:\/\/arxiv\.org\/abs\//);
       // What the new canvas shows first, in order: never the empty canvas's prompt while the paper is on its way.
       await p.evaluate(() => {
         const seen: string[] = ((window as unknown as { __seen: string[] }).__seen = []);

@@ -1,8 +1,6 @@
 // Today's papers, as Hugging Face's Daily Papers lists them: a plain page to browse, and on each paper
 // the map icon, which opens it in Saseo (the paper, its reading, and its map).
 import { useEffect, useState } from "react";
-import { giveTypedStart } from "./Canvas.tsx";
-import { canvasesApi } from "./canvasApi.ts";
 import { HomeFooter, HomeHeader } from "./Home.tsx";
 import { navigate } from "./router.ts";
 
@@ -17,10 +15,14 @@ interface DailyPaper {
   thumbnail?: string;
 }
 
+/** Where a paper's map icon leads: a fresh canvas, named for the paper, that reads and maps it. */
+function openLink(p: DailyPaper): string {
+  return `/go?${new URLSearchParams({ start: `https://arxiv.org/abs/${p.id}`, map: "1", name: p.title })}`;
+}
+
 export function Papers() {
   const [papers, setPapers] = useState<DailyPaper[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [opening, setOpening] = useState<string | null>(null);
   useEffect(() => {
     document.title = "Daily papers · Saseo";
     fetch("/api/papers/daily")
@@ -31,18 +33,6 @@ export function Papers() {
       })
       .catch((e) => setError(String(e instanceof Error ? e.message : e)));
   }, []);
-
-  const open = async (p: DailyPaper) => {
-    setOpening(p.id);
-    try {
-      const c = await canvasesApi.create(p.title.slice(0, 60));
-      giveTypedStart(c.id, `https://arxiv.org/abs/${p.id}`, true);
-      navigate(`/c/${c.id}`);
-    } catch (e) {
-      setOpening(null);
-      setError(`Couldn't open it: ${e}`);
-    }
-  };
 
   return (
     <main className="settings papers-page">
@@ -77,16 +67,20 @@ export function Papers() {
               </div>
               {p.summary && <p className="paper-summary small">{p.summary}</p>}
             </div>
-            <button
-              type="button"
+            <a
               className="paper-open doc-icon"
+              href={openLink(p)}
               title="Open in Saseo: the paper, what it says, and its map"
               aria-label={`Open “${p.title}” in Saseo`}
-              disabled={opening !== null}
-              onClick={() => void open(p)}
+              onClick={(e) => {
+                // A plain click stays in the page; a middle or modified click opens a new tab, as any link does.
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                navigate(openLink(p));
+              }}
             >
-              {opening === p.id ? <span className="spinner" /> : <i className="bi bi-diagram-3" />}
-            </button>
+              <i className="bi bi-diagram-3" />
+            </a>
           </li>
         ))}
       </ol>
