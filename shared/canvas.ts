@@ -245,6 +245,8 @@ export interface Sem {
   termMeans?: Record<string, string>;
   /** Everyday phrases standing in for a real term ("an invisible push" for "magnetic field"). */
   standIns?: { phrase: string; concept: string }[];
+  /** What its words were taken from ("the lecture", "the PDF"): its why and its use are that source's (AXIOMS 28). */
+  from?: string;
 }
 
 /** Every piece of an explanation, by key and in reading order, whatever its shape. */

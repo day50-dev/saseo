@@ -35,7 +35,7 @@ export function cardMarkdown(card: CardItem, labels?: Partial<Record<keyof typeo
   if (card.selection) out.push(`> ${card.selection.replace(/\n/g, "\n> ")}`, "");
   else if (card.transcription) out.push(`> ${card.transcription.replace(/\n/g, "\n> ")}`, "");
   if (card.register) out.push(`*${REGISTER[card.register.register]}:* ${card.register.means}`, "");
-  if (card.sem) out.push(...semMarkdown(card.sem, labels ?? (card.outside?.line ? { parts: "What it takes for granted" } : card.sem.shape === "kind" ? { what: "What makes one", parts: "Its neighbors" } : undefined)));
+  if (card.sem) out.push(...semMarkdown(card.sem, labels ?? (card.outside?.line ? { parts: "What it takes for granted" } : card.sem.from ? { why: `Why ${card.sem.from} needs it`, here: `How ${card.sem.from} uses it` } : card.sem.shape === "kind" ? { what: "What makes one", parts: "Its neighbors" } : undefined)));
   else if (card.facets) out.push(...[card.facets.why, card.facets.what, card.facets.how].filter(Boolean).flatMap((t) => [t!, ""]));
   if (card.origin && !card.sem && card.pageText) out.push(card.pageText, "");
   if (card.work?.lines) {

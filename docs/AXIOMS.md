@@ -308,3 +308,9 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     happen. Essentially we ask the model if the connections made are true and give it the resources to go find
     it." And: "models love to invalidly nitpick so unless they can come back with a suggested improvement it's not
     valuable." (2026-12-14)
+28. **A card grabbed from something is about that something.** "If we grab something from the PDF or from a
+    lecture then obviously we care about the things we grabbed from." Words or a box taken from a PDF, a page or
+    a lecture make a context card: its why and its use are what the source is doing with it there, not the idea's
+    history ("I want to know what the fuck it has to do with lecture that I'm watching, I don't care that it was
+    proposed by riemann"). A first card, from nothing grabbed, frames itself only by what's known of the reader.
+    "Context card" is our word; "this abstraction we don't need to bother the user with." (2026-12-18)

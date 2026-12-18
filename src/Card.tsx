@@ -834,7 +834,7 @@ export function Card(props: {
           sem={card.sem}
           render={(t) => withRegister(t, card.sem!, sources, emph)}
           onTitlePointerDown={props.onGrab}
-          labels={pageCard ? { here: "Where the page goes" } : card.outside?.line ? OUTSIDE_LABELS : card.flow ? { here: "How it unfolds" } : card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined}
+          labels={pageCard ? { here: "Where the page goes" } : card.sem?.from ? fromLabels(card.sem.from) : card.outside?.line ? OUTSIDE_LABELS : card.flow ? { here: "How it unfolds" } : card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined}
           layout={card.relates ? RELATION_LAYOUT[card.relKind ?? "relates"] : undefined}
           sides={props.relatesNames}
           head={(key) => <GrowButton at={key} onGrow={props.onGrow} title="Grow more here" below={false} />}
@@ -2672,3 +2672,6 @@ function CopyText({ text, noun }: { text: () => string; noun: string }) {
   );
 }
 
+
+/** A card taken from a lecture, a PDF or a page: its why and its use are that source's. */
+export const fromLabels = (from: string) => ({ why: `Why ${from} needs it`, here: `How ${from} uses it` });

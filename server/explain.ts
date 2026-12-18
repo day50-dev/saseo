@@ -413,6 +413,8 @@ async function write(
 ) {
   const config = await loadConfig();
   const told = await readerNotes(store, card);
+  // Grabbed from something (a lecture, a PDF, a page): its why and its use are that source's (AXIOMS 28).
+  const from = outside || framing || flow || card.relates ? undefined : await grabbedFrom(store, card);
   const lines = [
     `Subject: ${subject}`,
     `What the reader selected: ${quoted}`,
@@ -444,6 +446,16 @@ async function write(
         ' "here": ["1 to 3 steps: how it is used on this page specifically"],',
         ' "here": ["3 to 6 steps: how it unfolds, in order: the process, mechanism or sequence of events, one plain step each. For a cycle, end where it begins again."],',
       )
+    : from
+    ? EXPLAIN.replace(
+        "- For a concept, start with why: the question or problem the idea answers, so it doesn't feel arbitrary.\n",
+        `- For a concept, start with why ${from} needs it where they took it from: what ${from} is doing there and the problem this answers for it. Where the idea came from or who first had it belongs only if ${from} is about that.\n`,
+      )
+        .replace(
+          ' "why": ["2 to 4 steps forming a chain: the problem, then each step following from the one before"],',
+          ` "why": ["2 to 4 steps forming a chain: what ${from} is doing where they took it from, then why it needs this there, each step following from the one before"],`,
+        )
+        .replace(' "here": ["1 to 3 steps: how it is used on this page specifically"],', ` "here": ["1 to 3 steps: how ${from} uses it, there and after"],`)
     : EXPLAIN;
   const messages: Message[] = [
     { role: "system", content: system },
@@ -499,6 +511,7 @@ async function write(
     sem = { ...sem, shape: "concept", sections: undefined, why: [], what: { gist: outside.line, details: [sem.what.gist, ...sem.what.details].filter(Boolean).slice(0, 4) }, parts: outside.premises.map((p) => ({ symbol: p.name, meaning: p.means, note: p.line })), together: "", here: [] };
   // Shown at once; then, if its math fails the formal check, mended where the reader can see it happening.
   const fixing = hasMathFault(sem);
+  if (from && sem.shape !== "kind" && !sem.sections?.length) sem = { ...sem, from };
   await store.update(card.id, { stage: "done", sem, sources, climb, rewritten, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
   void mapCourses(store, card.id, subject, sources);
   if (fixing) {
@@ -899,7 +912,7 @@ function extPieceAt(ext: Extension[], key: string): string | null {
 
 function semPieceAt(sem: Sem, key: string): string {
   const sections: Record<string, string> = {
-    "cat-why": `Why it exists:\n${sem.why.join("\n")}`,
+    "cat-why": `${sem.from ? `Why ${sem.from} needs it` : "Why it exists"}:\n${sem.why.join("\n")}`,
     "cat-what": `${sem.shape === "kind" ? "What makes one" : "What it is"}:\n${[sem.what.gist, ...sem.what.details].join("\n")}`,
     "cat-parts": `${sem.shape === "kind" ? "Its neighbors" : "Its parts"}:\n${sem.parts.map((p) => `${p.symbol}: ${p.meaning}`).join("\n")}`,
     "cat-ex": `Examples:\n${(sem.examples?.is ?? []).join("\n")}\nLooks like one, isn't:\n${(sem.examples?.isnt ?? []).join("\n")}`,
@@ -1240,6 +1253,26 @@ export function locate(card: CardItem, words: string): CardMark | undefined {
 }
 
 /** The image a card's explanation is ultimately about, if it came from a box on one. */
+/**
+ * What the card's words or box were taken from, when it's something outside Saseo's own explanations: "the lecture",
+ * "the PDF", "the page", "the picture". A card from another card's explanation, or from nothing, isn't one.
+ */
+async function grabbedFrom(store: CanvasStore, card: CardItem): Promise<string | undefined> {
+  const parent = await store.findItem(card.parentId);
+  if (parent?.kind === "card") {
+    if (parent.origin?.kind === "page") return parent.origin.doc ? "the PDF" : "the page";
+    // What was said at a stopped moment: a card under the moment's frame.
+    if (parent.origin?.kind === "note") {
+      const frame = await store.findItem(parent.parentId);
+      if (frame?.kind === "image" && frame.moment) return "the lecture";
+    }
+    return undefined;
+  }
+  const img = await sourceImage(store, card);
+  if (!img) return undefined;
+  return img.moment || img.video ? "the lecture" : img.pdf || img.doc ? "the PDF" : img.source ? "the page" : "the picture";
+}
+
 async function sourceImage(store: CanvasStore, card: CardItem): Promise<ImageItem | undefined> {
   let cur: Item | undefined = card;
   for (let i = 0; cur && i < 50; i++) {
@@ -2125,14 +2158,14 @@ async function editCard(store: CanvasStore, card: CardItem, request: string, sai
   const heading = (k: string): string => {
     const sec = /^s(\d+)-/.exec(k);
     if (sec) return card.sem?.sections?.[Number(sec[1])]?.title ?? "";
-    if (k.startsWith("why-")) return "Why it exists";
+    if (k.startsWith("why-")) return card.sem?.from ? `Why ${card.sem.from} needs it` : "Why it exists";
     if (k.startsWith("what-")) return "What it is (for a kind: what makes something one)";
     if (k.startsWith("is-")) return "Examples: things that are one";
     if (k.startsWith("isnt-")) return "Near-misses: things that look like one but aren't";
     if (k.startsWith("tell-")) return "How to tell, a step";
     if (k.startsWith("part-")) return "Its parts (each part: its name, what it means, and a note under it)";
     if (k === "together") return "Its parts, the line under them";
-    if (k.startsWith("here-")) return "How it's used here";
+    if (k.startsWith("here-")) return card.sem?.from ? `How ${card.sem.from} uses it` : "How it's used here";
     return k === "name" ? "The name" : "";
   };
   const grouped = pieces.reduce<{ title: string; lines: string[] }[]>((out, [k, t]) => {
@@ -3429,7 +3462,7 @@ export function sentences(p: string): string[] {
 export const drewNothing = (s: PageSection | undefined) => s?.status === "done" && s.blocks?.length === 1 && s.blocks[0].label === "As written";
 
 /** Restructures one section of a page into blocks of shapes, keeping verbatim whatever they don't carry. */
-export async function shapeSection(paras: string[], sec: { title: string; start: number; end: number }): Promise<Extension[]> {
+async function shapeSection(paras: string[], sec: { title: string; start: number; end: number }): Promise<Extension[]> {
   const nums: number[] = [];
   const lines: string[] = [];
   for (let i = sec.start; i <= sec.end; i++) {
