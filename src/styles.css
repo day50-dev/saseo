@@ -942,6 +942,18 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   border: none; background: var(--accent); color: #fff; border-radius: 4px; padding: 1px 7px;
   font-size: 12px; font-weight: 600; cursor: pointer;
 }
+/* What's being said, under a video's bar: selectable, following it as it plays. On screen at one size, like the bar. */
+.video-said {
+  zoom: calc(1 / min(var(--zoom, 1), 1.5)); width: 100%; box-sizing: border-box; position: relative;
+  overflow-y: auto; padding: 6px 10px; background: var(--card); border-top: 1px solid var(--line);
+  font-size: 14px; line-height: 1.45; user-select: text; -webkit-user-select: text; cursor: text;
+}
+.video-said .said-line:last-of-type { color: var(--text); font-weight: 500; }
+.video-said .said-line { color: var(--muted); }
+.said-explain {
+  position: absolute; z-index: 4; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+  border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
 .video-host, .video-host iframe, .video-own { width: 100%; height: 100%; display: block; border: 0; background: #000; }
 .video-wait {
   width: 100%; height: 100%; display: flex; align-items: flex-end; background: #000 center / cover no-repeat;

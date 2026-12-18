@@ -6,6 +6,7 @@ import { assetUrl } from "./canvasApi.ts";
 import { players, type YTPlayer, youtubeApi } from "./youtube.ts";
 
 export const STOP_BAR = 40; // world pixels under the video taken by its Stop bar
+export const SAID_H = 96; // and by what's being said, under the bar (on screen, like the bar)
 
 // The IFrame API's errors for "the owner doesn't allow playing this on other sites".
 const NOT_EMBEDDABLE = new Set([101, 150, 152, 153]);
@@ -20,7 +21,12 @@ export function VideoPlayer({
   autoPlay = false,
   onMap,
   mapped,
+  canvasId,
+  onExplain,
 }: {
+  canvasId: string;
+  /** Words selected in what was said, near `t` seconds in: stop there and explain them. */
+  onExplain?: (words: string, t: number) => Promise<void>;
   item: ImageItem;
   /** Start playing as soon as it's ready (it was just chosen from a set of videos). */
   autoPlay?: boolean;
@@ -96,6 +102,7 @@ export function VideoPlayer({
         )}
         <span className="muted small">{busy ? "Getting the frame and what was said…" : `${own && !v.videoId.startsWith("saseo-") ? "Playing the librarian's copy. " : ""}Stop, then box anything in the frame, or select words from what was said.`}</span>
       </div>
+      <Said item={item} canvasId={canvasId} onExplain={onExplain} />
       <div className="video-resize" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />
       <div className="video-resize-grip" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />
     </div>
@@ -251,6 +258,114 @@ function CopyStatus({ item, onRetry }: { item: ImageItem; onRetry: () => void })
         <div className="video-wait-bar" role="progressbar" aria-valuenow={Math.floor(p!.percent!)} aria-valuemin={0} aria-valuemax={100}>
           <div style={{ width: `${p!.percent}%` }} />
         </div>
+      )}
+    </div>
+  );
+}
+
+type Line = { t: number; text: string };
+
+/**
+ * What's being said, under the video, following it as it plays: the lecture's own words, selectable, so a part that
+ * lost you can be asked about even when the picture is only the lecturer. Its lines are the captions (or what was
+ * heard of our copy); selecting words offers Explain, which stops there and explains them from the lecture.
+ */
+function Said({ item, canvasId, onExplain }: { item: ImageItem; canvasId: string; onExplain?: (words: string, t: number) => Promise<void> }) {
+  const [lines, setLines] = useState<Line[] | null>(null);
+  const [now, setNow] = useState(0);
+  const [picked, setPicked] = useState<{ words: string; t: number; x: number; y: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  // The transcript, again now and then while it's still being heard.
+  useEffect(() => {
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      try {
+        const r = await fetch(`/api/canvases/${encodeURIComponent(canvasId)}/videos/${encodeURIComponent(item.id)}/transcript`);
+        if (!r.ok || gone) return;
+        const j = (await r.json()) as { caps: Line[]; piece?: number; done?: boolean };
+        setLines(j.caps);
+        if (!j.caps.length || (j.piece && !j.done)) timer = setTimeout(load, 20_000);
+      } catch {
+        if (!gone) timer = setTimeout(load, 20_000);
+      }
+    };
+    void load();
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, [canvasId, item.id]);
+
+  // Where the video is, twice a second; still while paused, so the words stay put to select.
+  useEffect(() => {
+    const tick = setInterval(() => {
+      const p = players.get(item.id);
+      if (!p) return;
+      try {
+        const t = p.getCurrentTime();
+        if (Number.isFinite(t)) setNow((was) => (Math.abs(was - t) > 0.4 ? t : was));
+      } catch {}
+    }, 500);
+    return () => clearInterval(tick);
+  }, [item.id]);
+
+  // The last minute up to where it is, the newest at the bottom.
+  const shown = (lines ?? []).filter((l) => l.t <= now + 1 && l.t >= now - 60);
+  const last = shown.at(-1)?.t;
+  useEffect(() => {
+    const el = box.current;
+    if (el && !picked) el.scrollTop = el.scrollHeight;
+  }, [last, picked]);
+
+  const onUp = () => {
+    const sel = window.getSelection();
+    const words = sel?.toString().replace(/\s+/g, " ").trim() ?? "";
+    const el = box.current;
+    if (!sel || !words || !el || !sel.rangeCount || !el.contains(sel.anchorNode)) return setPicked(null);
+    // Stopped at the end of the line the selection ends in, so what was said around it is all there.
+    const end = (sel.focusNode instanceof Element ? sel.focusNode : sel.focusNode?.parentElement)?.closest<HTMLElement>("[data-t]");
+    const t = Math.max(Number(end?.dataset.t ?? now), now);
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    const c = el.getBoundingClientRect();
+    const scale = c.width / el.offsetWidth || 1;
+    setPicked({ words: words.slice(0, 1000), t, x: (r.left - c.left) / scale, y: (r.bottom - c.top) / scale + el.scrollTop });
+  };
+
+  const explain = async () => {
+    if (!picked || !onExplain || busy) return;
+    players.get(item.id)?.pauseVideo();
+    setBusy(true);
+    try {
+      await onExplain(picked.words, picked.t);
+    } finally {
+      setBusy(false);
+      setPicked(null);
+      window.getSelection()?.removeAllRanges();
+    }
+  };
+
+  return (
+    <div className="video-said" style={{ height: SAID_H }} ref={box} onMouseUp={onUp} onTouchEnd={() => setTimeout(onUp, 0)}>
+      {lines === null ? (
+        <span className="muted small">Getting what's said…</span>
+      ) : !lines.length ? (
+        <span className="muted small">No captions for this video yet.</span>
+      ) : !shown.length ? (
+        <span className="muted small">What's said shows here as it plays.</span>
+      ) : (
+        shown.map((l) => (
+          <span key={l.t} data-t={l.t} className="said-line">
+            {l.text}{" "}
+          </span>
+        ))
+      )}
+      {picked && onExplain && (
+        <button type="button" className="said-explain" style={{ left: Math.max(0, picked.x), top: picked.y + 4 }} onMouseDown={(e) => e.preventDefault()} onClick={() => void explain()} disabled={busy}>
+          {busy ? <span className="spinner" /> : <i className="bi bi-question-circle" aria-hidden />} Explain
+        </button>
       )}
     </div>
   );

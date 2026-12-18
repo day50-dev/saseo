@@ -20,7 +20,7 @@ import { markSpot } from "./marks.ts";
 import { OutlineView } from "./OutlineView.tsx";
 import { Note } from "./Note.tsx";
 import { Card, MaxPage, PanelSpot, panelWidth, type Side } from "./Card.tsx";
-import { STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
+import { SAID_H, STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
 import { CameraView } from "./CameraView.tsx";
 import { PAGER_BAR, PdfReader } from "./PdfReader.tsx";
 import { players } from "./youtube.ts";
@@ -2086,7 +2086,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
     const i = byId.get(id);
     if (i?.kind === "card") return { x: i.x, y: i.y, w: i.w, h: drawnHeight(i) };
-    if (i?.kind === "image") return i.collapsed ? imageRoom(i) : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video || i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) / view.scale };
+    if (i?.kind === "image") return i.collapsed ? imageRoom(i) : { x: i.x, y: i.y, w: i.w, h: i.h + (i.video ? STOP_BAR + SAID_H : i.camera ? STOP_BAR : i.doc ? PAGER_BAR : 0) / view.scale };
     // A map is as big as it's drawn.
     if (i?.kind === "outline" && i.spelled) {
       const el = document.querySelector<HTMLElement>(`[data-outline-id="${i.id}"]`);
@@ -2411,11 +2411,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const res = await api.moment(video.id, t, x, y);
       added(`stop at ${clock(t)}`, [res.image.id, ...(res.card ? [res.card.id] : [])]);
       await refresh();
+      return res;
     } catch (e) {
       setError(`Couldn't grab that moment: ${e}`);
     } finally {
       done();
     }
+  };
+
+  /** Words selected in what a video is saying: stop there, and explain them from what was said at that moment. */
+  const explainSaid = async (video: ImageItem, words: string, t: number) => {
+    const res = await stopAt(video, t);
+    if (!res) return;
+    if (!res.card) return setError("Couldn't get what was said there, so there's nothing to explain it from.");
+    await descend(res.card, words, "", res.card.y);
   };
 
   /** Takes a moment's video back to it: scrolls to the video and plays from there. */
@@ -4558,7 +4567,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 item={img}
                 z={rank.get(img.id)}
                 selected={selected === img.id || picked.has(img.id)}
-                onStop={(t) => stopAt(img, t)}
+                onStop={async (t) => void (await stopAt(img, t))}
+                canvasId={canvasId}
+                onExplain={viewOnly ? undefined : (words, t) => explainSaid(img, words, t)}
                 onNeedCopy={() => api.hostVideo(img.id).then(refresh, (e) => setError(`Couldn't fetch a copy of the video: ${e}`))}
                 onResize={(e) => startVideoResize(img.id, e)}
                 autoPlay={autoPlayId === img.id}

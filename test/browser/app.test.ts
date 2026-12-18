@@ -805,6 +805,12 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
+      // A lecture whose picture is only the lecturer: what's said is under it, to select and ask about.
+      id: "said0001",
+      name: "Said",
+      items: [{ kind: "image", id: "sv1", asset: "", name: "Flashlight review", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "Flashlight1", title: "Flashlight review", channel: "Lumen Lab", duration: 60, embeddable: false, hosted: "ready" } }],
+    },
+    {
       id: "vcal0001",
       name: "Flashlights",
       items: [{ kind: "image", id: "fv1", asset: "", name: "Flashlight review", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "Flashlight1", title: "Flashlight review", channel: "Lumen Lab", duration: 60, embeddable: false, hosted: "ready" } }],
@@ -5783,6 +5789,48 @@ describe("F-VIDEO-BAR: a video's map is an icon in its own bar", () => {
       assert.equal(await p.locator(".video-stop i.bi-chat-left-text").count(), 1, "Stop here and ask shows a speech bubble: what it does, not a pause");
       assert.equal((await p.locator(".video-stop").innerText()).trim(), "", "an icon like the map's beside it, no words");
       assert.equal(await p.locator(".video-stop").getAttribute("aria-label"), "Stop here and ask");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-VIDEO-SAID: what's being said is under the video, to select and ask about", () => {
+  test("it follows the video; selected words offer Explain, which stops there and explains them from that moment", async () => {
+    const p = await open("/c/said0001", 1400, 1000);
+    try {
+      const said = p.locator(".video-said");
+      await said.waitFor({ timeout: 8000 });
+      const v = p.locator(".video-own");
+      await until(async () => (await v.evaluate((el: HTMLVideoElement) => el.readyState)) >= 1, 8000, "the video loaded");
+      await v.evaluate((el: HTMLVideoElement) => (el.currentTime = 25));
+      await said.locator(".said-line", { hasText: "the reflector shapes the hotspot" }).waitFor({ timeout: 5000 });
+      assert.equal(await said.locator(".said-line", { hasText: "at low output" }).count(), 0, "nothing said after where it is");
+      // Select "the hotspot" in the line, as a reader would.
+      await p.evaluate(() => {
+        const line = [...document.querySelectorAll(".video-said .said-line")].find((e) => e.textContent!.includes("hotspot"))!;
+        const node = line.firstChild!;
+        const i = node.textContent!.indexOf("the hotspot");
+        const r = document.createRange();
+        r.setStart(node, i);
+        r.setEnd(node, i + "the hotspot".length);
+        getSelection()!.removeAllRanges();
+        getSelection()!.addRange(r);
+        line.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      });
+      const ask = said.locator(".said-explain");
+      await ask.waitFor();
+      await ask.click();
+      await until(async () => (await state("said0001")).some((i) => i.kind === "card" && (i as CardItem).selection === "the hotspot") || null, 20000, "the words explained");
+      const items = await state("said0001");
+      const frame = items.find((i) => i.kind === "image" && (i as ImageItem).moment) as ImageItem;
+      assert.ok(frame, "stopped there: the moment is on the canvas");
+      assert.ok(frame.moment!.t >= 20, "at the line the words are in, or after");
+      const said0 = items.find((i) => i.kind === "card" && (i as CardItem).parentId === frame.id) as CardItem;
+      const asked = items.find((i) => i.kind === "card" && (i as CardItem).selection === "the hotspot") as CardItem;
+      assert.equal(asked.parentId, said0.id, "explained from what was said at that moment");
+      assert.equal(await v.evaluate((el: HTMLVideoElement) => el.paused), true, "the video paused");
+      assert.deepEqual(errorsOf(p), []);
     } finally {
       await p.context().close();
     }
