@@ -324,6 +324,10 @@ a:where(:visited) { color: var(--visited); }
 /* A stand-in's plain words sit above the Explain button. */
 .descend-wrap { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: calc(100% - 32px); }
 .descend-wrap .descend { position: static; max-width: 100%; }
+/* Explain, and beside it what the reader can do with the words for themselves: highlight them, leave a note. */
+.descend-row { display: flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }
+.descend-row .descend { position: static; }
+.descend-row .descend-mine { flex: none; background: var(--card); }
 .descend-plain {
   font-size: 13px; padding: 4px 10px; border-radius: 7px; background: var(--card); color: var(--text);
   border: 1px solid color-mix(in srgb, #b06a1d 45%, transparent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
@@ -840,6 +844,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 }
 ::highlight(explained) { background-color: color-mix(in srgb, var(--accent) 16%, transparent); text-decoration: underline dotted var(--accent); }
 ::highlight(explaining) { background-color: color-mix(in srgb, var(--accent) 38%, transparent); }
+/* Words the reader highlighted, in the look of what the reader adds. */
+::highlight(highlighted) { background-color: color-mix(in srgb, var(--user-ink) 30%, transparent); }
 /* Over explained words (painted, so the card carries the pointer): they link to their card. */
 .card-item.on-link, .card-item.on-link * { cursor: pointer !important; }
 /* What's happening off screen, and which way: its words wrap (up to three lines), never cut mid-word. */

@@ -11,7 +11,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
-import { likelyHeight, KIND_OF_CARD, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint, type ClusterChart, clusterGroupAt } from "../shared/canvas.ts";
+import { likelyHeight, KIND_OF_CARD, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint, type CardHighlight, type ClusterChart, clusterGroupAt } from "../shared/canvas.ts";
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
@@ -1466,6 +1466,20 @@ app.post("/api/canvases/:cid/cards/:id/tint", async (c) => {
   const { tint } = (await c.req.json()) as { tint?: unknown };
   if (tint !== null && !TINTS.includes(tint as Tint)) return c.json({ error: `tint: one of ${TINTS.join(", ")}, or null` }, 400);
   await store.update(card.id, { tint: tint as Tint | null });
+  return c.json({ ok: true });
+});
+
+// Words the reader highlights in a card, for themselves; the whole list, so undo is putting the last one back.
+app.post("/api/canvases/:cid/cards/:id/highlights", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  const { highlights } = (await c.req.json()) as { highlights?: unknown };
+  const ok = (h: unknown): h is CardHighlight =>
+    !!h && typeof h === "object" && typeof (h as CardHighlight).text === "string" && !!(h as CardHighlight).text.trim() && (h as CardHighlight).text.length <= 2000 && ((h as CardHighlight).piece === undefined || (typeof (h as CardHighlight).piece === "string" && (h as CardHighlight).piece!.length <= 60));
+  if (!Array.isArray(highlights) || highlights.length > 500 || !highlights.every(ok)) return c.json({ error: "highlights: a list of { text, piece? }" }, 400);
+  await store.update(card.id, { highlights: highlights.map((h) => ({ text: h.text, ...(h.piece ? { piece: h.piece } : {}) })) });
   return c.json({ ok: true });
 });
 

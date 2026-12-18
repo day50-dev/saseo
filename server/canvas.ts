@@ -425,7 +425,7 @@ export function timeline(events: LoggedEvent[], items: Item[], me: string): Time
       else push(e, "moved", ids);
     } else if (ev.type === "update") {
       const p = ev.patch;
-      if (!("ext" in p || "text" in p || "sem" in p || "object" in p || "tint" in p || "bookmarked" in p)) continue;
+      if (!("ext" in p || "text" in p || "sem" in p || "object" in p || "tint" in p || "highlights" in p || "bookmarked" in p)) continue;
       // A card being written, or grown, soon after it was added or changed belongs to that step.
       const prev = last.get(ev.id);
       if (prev && (prev.what === "added" || prev.what === "changed") && (!e.by || sameBy(prev.by, e.by)) && ms(e.at) - ms(prev.at) < 10 * 60_000) continue;

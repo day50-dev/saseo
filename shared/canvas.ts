@@ -153,6 +153,12 @@ export interface NoteItem extends ItemState {
   link?: { canvas: string; back?: true };
 }
 
+/** Words highlighted in a card: the words, and the piece of the card they're in when known (so the same words elsewhere aren't marked). */
+export interface CardHighlight {
+  text: string;
+  piece?: string;
+}
+
 export type NoteVia = "canvas" | "call" | "chat" | "email" | "ai";
 
 /** A note's story, for looking into it. */
@@ -935,6 +941,8 @@ export interface CardItem extends ItemState {
   gdoc?: GdocLink;
   /** A color the reader gave the card to sort things for themselves: it means nothing to Saseo. */
   tint?: Tint | null;
+  /** Words the reader highlighted, for themselves: like a tint, they mean nothing to Saseo and the model never sees them. */
+  highlights?: CardHighlight[];
   /** What the learner asked about the two (RELATION_KINDS); none is "relates", the open question. */
   relKind?: RelationKind;
   /**

@@ -2,7 +2,7 @@
 // so a selection leaves a visible trace where it was made. Uses the CSS Custom Highlight API, which
 // paints ranges without touching the DOM React owns; browsers without it just show no marks.
 
-type Kind = "explained" | "explaining";
+type Kind = "explained" | "explaining" | "highlighted";
 
 /** Words in a card that have a card of their own: where they are (the piece, when known) and that card. */
 export interface MarkFor {
@@ -138,11 +138,12 @@ export function markSpot(owner: string, child: string): { x: number; y: number; 
 }
 
 /** Sets the marks one card owns, and what each links to. */
-export function setMarks(owner: string, marks: Record<Kind, Link[]>) {
+export function setMarks(owner: string, marks: Record<"explained" | "explaining", Link[]> & { highlighted?: Range[] }) {
   links.set(owner, [...marks.explained, ...marks.explaining]);
-  owned.set(owner, { explained: marks.explained.map((l) => l.range), explaining: marks.explaining.map((l) => l.range) });
+  owned.set(owner, { explained: marks.explained.map((l) => l.range), explaining: marks.explaining.map((l) => l.range), highlighted: marks.highlighted ?? [] });
   repaint("explained");
   repaint("explaining");
+  repaint("highlighted");
 }
 
 export function clearMarks(owner: string) {
@@ -150,4 +151,5 @@ export function clearMarks(owner: string) {
   links.delete(owner);
   repaint("explained");
   repaint("explaining");
+  repaint("highlighted");
 }

@@ -559,6 +559,11 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
+      id: "hili0001",
+      name: "Highlights",
+      items: [explained("h1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: ["Measure the wave height at the coast"], name: "", terms: [] } })],
+    },
+    {
       id: "catq0001",
       name: "Sorted, then a card arrives",
       items: [explained("q1", "Tsunamis", 0, 0), explained("q2", "Wave height", 900, 0)],
@@ -3216,6 +3221,67 @@ describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
     const pt2 = await select(`${cardSel("t1")} [data-a="here-0"]`, "coast");
     await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt2.x, clientY: pt2.y });
     await p.getByRole("menuitem", { name: "Explain" }).waitFor();
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-HIGHLIGHT: selected words can be highlighted, or noted, for the reader alone", () => {
+  test("Highlight marks them and keeps them; selected again they offer Remove highlight; Note leaves a note about them", async () => {
+    const p = await open("/c/hili0001");
+    await p.locator(cardSel("h1")).waitFor();
+    const pick = (words: string, piece = "here-0") =>
+      p.evaluate(
+        ([sel, w]) => {
+          const el = document.querySelector(sel)!;
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const i = n.textContent!.indexOf(w);
+            if (i < 0) continue;
+            const r = document.createRange();
+            r.setStart(n, i);
+            r.setEnd(n, i + w.length);
+            getSelection()!.removeAllRanges();
+            getSelection()!.addRange(r);
+            const b = r.getBoundingClientRect();
+            return { x: b.right - 2, y: b.top + b.height / 2 };
+          }
+          return null;
+        },
+        [`${cardSel("h1")} [data-a="${piece}"]`, words] as const,
+      );
+    const lit = () => p.evaluate(() => ((CSS as unknown as { highlights?: Map<string, Set<Range>> }).highlights?.get("highlighted")?.size ?? 0));
+    let pt = (await pick("at the coast"))!;
+    await p.locator(cardSel("h1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });
+    await p.getByRole("menuitem", { name: "Highlight" }).click();
+    const kept = await until(async () => ((await state("hili0001")).find((i) => i.id === "h1") as CardItem).highlights?.[0], 5000, "the highlight kept");
+    assert.equal(kept.text, "at the coast");
+    assert.equal(kept.piece, "here-0");
+    await until(async () => (await lit()) === 1 || undefined, 3000, "painted");
+    // Kept across a reload.
+    await p.reload();
+    await p.locator(cardSel("h1")).waitFor();
+    await until(async () => (await lit()) === 1 || undefined, 5000, "painted after a reload");
+    // Words inside it offer to take it off.
+    pt = (await pick("coast"))!;
+    await p.locator(cardSel("h1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });
+    await p.getByRole("menuitem", { name: "Remove highlight" }).click();
+    await until(async () => ((await state("hili0001")).find((i) => i.id === "h1") as CardItem).highlights?.length === 0 || undefined, 5000, "taken off");
+    await until(async () => (await lit()) === 0 || undefined, 3000, "unpainted");
+    // Undo puts it back.
+    await p.keyboard.press("Control+z");
+    await until(async () => ((await state("hili0001")).find((i) => i.id === "h1") as CardItem).highlights?.length === 1 || undefined, 5000, "undo puts it back");
+    // A note about the words: beside the card, about them.
+    pt = (await pick("wave height grows", "why-0"))!;
+    await p.locator(cardSel("h1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });
+    await p.getByRole("menuitem", { name: "Note" }).click();
+    const box = p.locator(".note-item textarea").first();
+    await box.waitFor({ timeout: 3000 });
+    await box.fill("Check this against the 2004 data");
+    await p.keyboard.press("Control+Enter");
+    const note = await until(async () => (await state("hili0001")).find((i) => i.kind === "note") as NoteItem | undefined, 5000, "the note saved");
+    assert.equal(note.text, "Check this against the 2004 data");
+    assert.deepEqual(note.on, { id: "h1", key: "why-0", quote: "wave height grows" });
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

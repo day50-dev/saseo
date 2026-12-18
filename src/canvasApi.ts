@@ -1,7 +1,7 @@
 import type { CellOutput } from "./python.ts";
 import { unreachable } from "./api.ts";
 export type { NoteHistory } from "../shared/canvas.ts";
-import type { Item, Move, Change, Role, ShareLink, NoteHistory, NoteItem, InkItem, OutlineItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, ClusterChart, Extension, FindGroup, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep } from "../shared/canvas.ts";
+import type { Item, Move, Change, Role, ShareLink, NoteHistory, NoteItem, InkItem, OutlineItem, CanvasInfo, CanvasState, CanvasSummary, CardItem, ClusterChart, Extension, FindGroup, Goal, ImageItem, NotebookCell, ImageSource, Rect, RegionItem, Tint, TimelineStep, CardHighlight } from "../shared/canvas.ts";
 
 async function json<T>(res: Response): Promise<T> {
   if (res.status === 401) location.reload();
@@ -160,6 +160,7 @@ export function canvasApi(cid: string) {
 
     bookmark: (id: string, on: boolean) => post(`${base}/cards/${id}/bookmark`, { on }).then((r) => json<{ ok: true }>(r)),
     tint: (id: string, tint: Tint | null) => post(`${base}/cards/${id}/tint`, { tint }).then((r) => json<{ ok: true }>(r)),
+    highlights: (id: string, highlights: CardHighlight[]) => post(`${base}/cards/${id}/highlights`, { highlights }).then((r) => json<{ ok: true }>(r)),
     collapse: (ids: string[], collapsed: boolean) =>
       post(`${base}/collapse`, { ids, collapsed }).then((r) => json<{ ok: true }>(r)),
 

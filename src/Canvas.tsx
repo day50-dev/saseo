@@ -13,7 +13,7 @@ import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { useLongWorkNotices } from "./notify.ts";
 import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasInfo, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep } from "../shared/canvas.ts";
+import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasInfo, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep, type CardHighlight } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -353,7 +353,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [miniPeek, setMiniPeek] = useState<{ of: string; label: string } | null>(null);
   const peekAt = (of: string) => (label: string | null) => setMiniPeek((p) => (label ? (p?.of === of && p.label === label ? p : { of, label }) : p?.of === of ? null : p));
   // A note being written, not yet saved: where it goes and what it's about.
-  const [noteDraft, setNoteDraft] = useState<{ x: number; y: number; on?: { id: string } } | null>(null);
+  const [noteDraft, setNoteDraft] = useState<{ x: number; y: number; on?: { id: string; key?: string; quote?: string } } | null>(null);
   const startNoteRef = useRef<() => void>(() => {});
   // Something to bring into view once it has loaded (opened on a call).
   const [focusNext, setFocusNext] = useState<string | null>(null);
@@ -751,6 +751,28 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     redoStack.current.push(step);
     bump();
     await refresh();
+  };
+
+  /** Sets the words highlighted in a card: shown at once, saved, and undoable. For the reader alone; the model never sees them. */
+  const setHighlights = async (c: CardItem, next: CardHighlight[]) => {
+    const was = c.highlights ?? [];
+    setItems((all) => all.map((i) => (i.id === c.id ? { ...i, highlights: next } : i)));
+    try {
+      await api.highlights(c.id, next);
+      const label = next.length > was.length ? "highlight" : "remove highlight";
+      pushStep({ label, undo: () => api.highlights(c.id, was), redo: () => api.highlights(c.id, next) });
+    } catch (e) {
+      setError(`Couldn't save the highlight: ${e}`);
+    }
+    await refresh();
+  };
+
+  /** Opens a note about some words in a card: beside the card at their height, below any note already there. */
+  const noteOnWords = (c: CardItem, quote: string, key: string | undefined, clientY: number) => {
+    let y = Math.round(cardWorldY(c.id, clientY)) - 12;
+    const there = notes.filter((n) => n.on?.id === c.id).sort((a, b) => a.y - b.y);
+    for (const n of there) if (y < n.y + (heights[n.id] ?? 120) + 16 && y + 80 > n.y) y = n.y + (heights[n.id] ?? 120) + 16;
+    setNoteDraft({ x: c.x + c.w + 32, y, on: { id: c.id, ...(key ? { key } : {}), quote } });
   };
 
   /** Tints a card, or takes its tint off: shown at once, saved, and undoable. */
@@ -4981,6 +5003,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onHover={(on) => setHover(on ? c.id : null)}
               onHeight={(h) => (copy ? (copyHeights.current[c.id] = h) : setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h })))}
               onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}
+              onHighlights={!viewOnly ? (h) => void setHighlights(c, h) : undefined}
+              onNoteOn={!viewOnly ? (words, piece, clientY) => noteOnWords(c, words, piece, clientY) : undefined}
               onRetry={() => retry(c)}
               onRedo={() => redoCard(c)}
               onSwitchForm={(form) => void switchForm(c, form)}

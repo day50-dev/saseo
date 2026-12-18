@@ -47,6 +47,7 @@ import { MARK_PIECE,
   type PageSection,
   headingOf,
   unescapeHtml,
+  type CardHighlight,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
@@ -241,6 +242,10 @@ export function Card(props: {
   onMaximize?: () => void;
   /** Resolves to the new card's id once it's on the canvas. */
   onDescend: (text: string, context: string, clientY: number, piece?: string) => Promise<string | undefined>;
+  /** Sets the words highlighted in the card (the whole list). */
+  onHighlights?: (highlights: CardHighlight[]) => void;
+  /** Leaves a note about these words, beside the card at their height. */
+  onNoteOn?: (words: string, piece: string | undefined, clientY: number) => void;
   /** This card's children still being written, and the stage each is at. */
   childStages: Record<string, CardStage>;
   /** Starts dragging the card's right edge, to make it wider or narrower. */
@@ -347,7 +352,7 @@ export function Card(props: {
 }) {
   const { card, onHeight } = props;
   const ref = useRef<HTMLDivElement>(null);
-  const [picked, setPicked] = useState<{ text: string; context: string; top: number; left: number; clientY: number; plain?: string; piece?: string; growAt?: string } | null>(null);
+  const [picked, setPicked] = useState<{ text: string; whole: string; context: string; top: number; left: number; clientY: number; plain?: string; piece?: string; growAt?: string } | null>(null);
   // Explanations asked for from this card that haven't landed yet: the button stays where it was,
   // turned into a working chip, so a press shows something at once.
   // Zoomed far out, Select text was chosen: the hover box steps aside until the pointer leaves.
@@ -412,7 +417,11 @@ export function Card(props: {
   const markKey = JSON.stringify([props.explained, props.explaining]);
   useEffect(() => {
     const roots = [bannerRef.current, explainRef.current, chatRef.current];
-    setMarks(card.id, { explained: findMarks(roots, props.explained), explaining: findMarks(roots, props.explaining) });
+    setMarks(card.id, {
+      explained: findMarks(roots, props.explained),
+      explaining: findMarks(roots, props.explaining),
+      highlighted: findMarks(roots, (card.highlights ?? []).map((h) => ({ id: "", ...h }))).map((l) => l.range),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markKey, card, view, showShapes]);
   useEffect(() => () => clearMarks(card.id), [card.id]);
@@ -489,7 +498,7 @@ export function Card(props: {
     // Words in a piece that can grow: what grows from them is offered there too, a card of their own among it.
     const host = node?.closest<HTMLElement>("[data-x], [data-a]");
     const growAt = host?.querySelector(":scope > .grow, :scope > .from-page > .grow") ? (host.dataset.x ?? host.dataset.a) : undefined;
-    setPicked({ text: text.slice(0, 200), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece, growAt });
+    setPicked({ text: text.slice(0, 200), whole: text.slice(0, 2000), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece, growAt });
   };
 
   // Words picked to explain somewhere else that shows this card (the phone's reader): explained as if
@@ -990,6 +999,33 @@ export function Card(props: {
               setPicked(null);
               window.getSelection()?.removeAllRanges();
             };
+            // Highlighting and notes are the reader's own, for themselves: nothing is asked of the model.
+            const lit = (card.highlights ?? []).find((h) => same(h.text).includes(same(picked.whole)));
+            const highlight = () => {
+              const all = card.highlights ?? [];
+              props.onHighlights?.(lit ? all.filter((h) => h !== lit) : [...all, { text: picked.whole, ...(picked.piece ? { piece: picked.piece } : {}) }]);
+              setPicked(null);
+              window.getSelection()?.removeAllRanges();
+            };
+            const note = () => {
+              props.onNoteOn?.(picked.whole, picked.piece, picked.clientY);
+              setPicked(null);
+              window.getSelection()?.removeAllRanges();
+            };
+            const mine = (cls?: string) => (
+              <>
+                {props.onHighlights && (
+                  <button type="button" role="menuitem" className={cls} title={lit ? "Take the highlight off these words" : "Highlight these words, for yourself"} onMouseDown={(e) => e.preventDefault()} onClick={highlight}>
+                    <i className="bi bi-highlighter" aria-hidden /> {lit ? "Remove highlight" : "Highlight"}
+                  </button>
+                )}
+                {props.onNoteOn && (
+                  <button type="button" role="menuitem" className={cls} title="Leave a note about these words" onMouseDown={(e) => e.preventDefault()} onClick={note}>
+                    <i className="bi bi-pencil" aria-hidden /> Note
+                  </button>
+                )}
+              </>
+            );
             if (picked.growAt) {
               const at = picked.growAt;
               // One menu for what to do with the words: grow something from them right here, or give them a card.
@@ -1010,30 +1046,38 @@ export function Card(props: {
                     window.getSelection()?.removeAllRanges();
                   }}
                   lead={
-                    haveCard(picked.text) ? (
-                      <button type="button" role="menuitem" title="These words have a card: go to it" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
-                        <GoToCardIcon />
-                        Go to its card
-                      </button>
-                    ) : (
-                      <button type="button" role="menuitem" title="Explain these words on a card of their own" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
-                        <AddCardIcon />
-                        Explain
-                      </button>
-                    )
+                    <>
+                      {haveCard(picked.text) ? (
+                        <button type="button" role="menuitem" title="These words have a card: go to it" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
+                          <GoToCardIcon />
+                          Go to its card
+                        </button>
+                      ) : (
+                        <button type="button" role="menuitem" title="Explain these words on a card of their own" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
+                          <AddCardIcon />
+                          Explain
+                        </button>
+                      )}
+                      {mine()}
+                    </>
                   }
                 />
               );
             }
-            return haveCard(picked.text) ? (
-              // Words that already have a card: the way there, not a second card on the same words.
-              <button type="button" className="descend" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
-                Go to its card
-              </button>
-            ) : (
-              <button type="button" className="descend" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
-                Explain “{picked.text.length > 60 && !/\\[(\[]|\$/.test(picked.text) ? `${picked.text.slice(0, 60)}…` : withMath(picked.text)}”
-              </button>
+            return (
+              <div className="descend-row">
+                {haveCard(picked.text) ? (
+                  // Words that already have a card: the way there, not a second card on the same words.
+                  <button type="button" className="descend" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
+                    Go to its card
+                  </button>
+                ) : (
+                  <button type="button" className="descend" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
+                    Explain “{picked.text.length > 60 && !/\\[(\[]|\$/.test(picked.text) ? `${picked.text.slice(0, 60)}…` : withMath(picked.text)}”
+                  </button>
+                )}
+                {mine("descend secondary descend-mine")}
+              </div>
             );
           })()}
         </div>
