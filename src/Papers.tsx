@@ -63,7 +63,14 @@ export function Papers() {
               <div className="paper-meta muted small">
                 {p.org ? `${p.org} · ` : ""}
                 {p.authors ? `${p.authors} author${p.authors === 1 ? "" : "s"} · ` : ""}▲ {p.upvotes}
-                {p.comments ? ` · ${p.comments} comment${p.comments === 1 ? "" : "s"}` : ""}
+                {p.comments ? (
+                  <>
+                    {" · "}
+                    <a className="paper-comments" href={`https://huggingface.co/papers/${p.id}#community`} target="_blank" rel="noreferrer">
+                      {p.comments} comment{p.comments === 1 ? "" : "s"}
+                    </a>
+                  </>
+                ) : null}
               </div>
               {p.summary && <p className="paper-summary small">{p.summary}</p>}
             </div>
