@@ -327,6 +327,20 @@ export async function notInterested(user: string, title: string, token: string, 
   return true;
 }
 
+/** Where the plain link goes, said plainly: the PDF itself where there is one (arXiv's for an arXiv paper). */
+export function original(url: string): { href: string; label: string } {
+  const arxiv = /arxiv\.org\/(?:abs|pdf)\/([^\s?#]+?)(?:\.pdf)?$/i.exec(url)?.[1];
+  if (arxiv) return { href: `https://arxiv.org/pdf/${arxiv}`, label: "Read the PDF" };
+  if (/\.pdf($|[?#])/i.test(url)) return { href: url, label: "Read the PDF" };
+  if (/doi\.org\//i.test(url)) return { href: url, label: "The publisher's page" };
+  if (/openalex\.org\//i.test(url)) return { href: url, label: "Its library record" };
+  let host = "";
+  try {
+    host = new URL(url).hostname.replace(/^www\./, "");
+  } catch {}
+  return { href: url, label: host ? `On ${host}` : "The original" };
+}
+
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The email: its subject, its plain text, its styled form, and the headers that let a mail program unsubscribe in one click. */
@@ -337,6 +351,7 @@ export function emailText(
   user = "",
 ): { subject: string; text: string; html: string; headers: Record<string, string> } {
   const open = s.url ? `${SITE()}/go?start=${encodeURIComponent(s.url)}` : "";
+  const orig = s.url ? original(s.url) : null;
   const canvas = `${SITE()}/c/${canvasId}`;
   const off = user ? unsubscribeUrl(user) : `${SITE()}/profile`;
   const pass = user ? notInterestedUrl(user, s.title) : "";
@@ -348,7 +363,7 @@ export function emailText(
     "",
     `How it was found: ${s.how}`,
     ...(s.caveat ? ["", `A caveat: ${s.caveat}`] : []),
-    ...(s.url ? ["", `Start reading: ${open}`, `Original: ${s.url}`] : []),
+    ...(s.url ? ["", `Read it on a new canvas: ${open}`, `${orig!.label}: ${orig!.href}`] : []),
     ...(pass ? ["", `Not interested: ${pass}`] : []),
     "",
     `You get these because "Email me something to look into next" is on in your profile: ${SITE()}/profile`,
@@ -372,9 +387,9 @@ ${s.caveat ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fbf6e6;bor
 ${
   s.url
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 4px;"><tr>
-<td style="border-radius:8px;background:${ink};"><a href="${esc(open)}" style="display:inline-block;white-space:nowrap;padding:11px 18px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Start reading</a></td>
+<td style="border-radius:8px;background:${ink};"><a href="${esc(open)}" style="display:inline-block;white-space:nowrap;padding:11px 18px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Read it on a new canvas</a></td>
 <td style="width:14px"></td>
-<td><a href="${esc(s.url)}" style="font-size:14px;color:${ink};">Original</a></td>
+<td><a href="${esc(orig!.href)}" style="font-size:14px;color:${ink};">${esc(orig!.label)}</a></td>
 </tr></table>`
     : ""
 }

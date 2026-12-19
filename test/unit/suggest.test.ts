@@ -1,7 +1,7 @@
 // F-SUGGEST: when time on a canvas is enough to look from it, and what the email says.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emailText, spentEnough } from "../../server/suggest.ts";
+import { emailText, original, spentEnough } from "../../server/suggest.ts";
 
 test("F-SUGGEST: real time spent is several things done over ten minutes or more, not a quick look", () => {
   const at = (mins: number[]) => mins.map((m) => m * 60_000);
@@ -18,4 +18,11 @@ test("F-SUGGEST: the email says what it is, why for them, how it was found, a ca
   assert.match(text, /How it was found: It cites the paper\./);
   assert.match(text, /A caveat: Not quite it/);
   assert.match(text, /go\?start=https%3A%2F%2Farxiv\.org%2Fabs%2F1810\.04805/);
+});
+
+test("F-SUGGEST: the email's second link says where it goes: an arXiv paper's PDF, a PDF, the publisher, or the site", () => {
+  assert.deepEqual(original("https://arxiv.org/abs/2006.11477"), { href: "https://arxiv.org/pdf/2006.11477", label: "Read the PDF" });
+  assert.equal(original("https://example.org/a.pdf").label, "Read the PDF");
+  assert.equal(original("https://doi.org/10.1/x").label, "The publisher's page");
+  assert.equal(original("https://www.nature.com/x").label, "On nature.com");
 });

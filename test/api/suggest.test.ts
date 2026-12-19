@@ -78,7 +78,8 @@ describe("F-SUGGEST", () => {
     assert.match(m, /To: reader@example\.test/);
     assert.match(m, /How it was found: Attention Is All You Need cites it; it has 30,000 citations\./);
     assert.match(m, /Where attention began/);
-    assert.match(m, /Start reading: https:\/\/saseo\.app\/go\?start=https%3A%2F%2Fdoi\.org%2F10\.1%2Fbahdanau/);
+    assert.match(m, /Read it on a new canvas: https:\/\/saseo\.app\/go\?start=https%3A%2F%2Fdoi\.org%2F10\.1%2Fbahdanau/);
+    assert.match(m, /The publisher's page: https:\/\/doi\.org\/10\.1\/bahdanau/, "the other link says where it goes");
     assert.doesNotMatch(m, /A caveat/);
     const plan = llm.askedFor(/find them one thing they'd like to look into/)[0];
     assert.match(plan.user, /Understand how transformers came about/, "their goal is weighed");
@@ -127,7 +128,7 @@ describe("F-SUGGEST", () => {
     assert.match(m, /Content-Type: text\/html; charset=utf-8/);
     assert.match(m, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/);
     const html = Buffer.from(m.split("Content-Transfer-Encoding: base64")[1].split("--saseo-")[0].replace(/\s+/g, ""), "base64").toString("utf8");
-    assert.match(html, />Start reading</);
+    assert.match(html, />Read it on a new canvas</);
     assert.match(html, />Unsubscribe</);
     const link = /List-Unsubscribe: <([^>]+)>/.exec(m)![1];
     assert.match(m, new RegExp(`Unsubscribe: ${link.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), "in the plain copy too");
