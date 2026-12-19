@@ -2501,11 +2501,13 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .max-page-body:has(> .doc-item) { flex: 1; min-height: 0; padding: 0; }
 .max-page .doc-item { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; border-radius: 0; box-shadow: none; overflow: hidden; }
 .max-page .doc-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--card); padding: 14px 20px 10px 28px; border-bottom: 1px solid var(--line); }
-.max-page .doc-head-tools { flex: 1 0 auto; display: inline-flex; align-items: center; gap: 8px; }
+.max-page .doc-head-tools { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; }
 .max-page .doc-head-title { flex: 0 0 100%; min-width: 0; font-weight: 600; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
 .max-page .doc-bar { flex: none; }
 /* Find, at the top in the panel, where a PDF viewer has it; never folded away there. */
-.max-page .doc-head .doc-find { flex: 0 1 240px; margin: 0; }
+.max-page .doc-head .doc-find { flex: 1 1 100px; max-width: 240px; min-width: 0; margin: 0 0 0 auto; }
+.max-page .doc-head .remove-btn { margin-left: auto; }
+.max-page .doc-head .doc-find + .remove-btn { margin-left: 0; }
 .doc-scroll-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); }
 .doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
 .doc-scroll-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; width: max-content; min-width: 100%; box-sizing: border-box; }
