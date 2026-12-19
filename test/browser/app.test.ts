@@ -1203,6 +1203,11 @@ describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read
         const pad = (await p.locator(".max-page .panel-pad").boundingBox())!;
         const find = (await p.locator(".max-page .doc-find").boundingBox())!;
         assert.ok(find.x + find.width <= pad.x - 4, `Find clear of the arrows: ${JSON.stringify(find)} vs ${JSON.stringify(pad)}`);
+        // Headed as a card is: a 22px row of buttons, then the title at 16px right under it.
+        const head = (await p.locator(".max-page .doc-head").boundingBox())!;
+        const title = p.locator(".max-page .doc-head-title");
+        assert.equal(await title.evaluate((e) => getComputedStyle(e).fontSize), "16px");
+        assert.ok((await title.boundingBox())!.y - head.y <= 14 + 22 + 6 + 2, `the title right under the buttons: ${(await title.boundingBox())!.y - head.y}px down`);
       } finally {
         await p.context().close();
       }

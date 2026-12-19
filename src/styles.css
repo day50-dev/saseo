@@ -2763,3 +2763,8 @@ mark.emph {
 .max-page :is(.card-head, .ol-head) { flex: none; position: relative; }
 .max-page .card-body { display: block; position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 96px; }
 .max-page :is(.card-head, .ol-head) > .remove-btn { position: absolute; top: 14px; right: 0; margin: 0; }
+/* A PDF's head measures as a card's: a 22px row of buttons, 6px, then the title at 16px on 22px lines. */
+.max-page .doc-head { row-gap: 6px; column-gap: 8px; }
+.max-page .doc-head-tools, .max-page .doc-head .doc-find { height: 22px; }
+.max-page .doc-head .doc-find input { height: 22px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
+.max-page .doc-head-title { font-size: 16px; line-height: 22px; }
