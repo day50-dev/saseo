@@ -4854,6 +4854,39 @@ describe("F-MOMENT: a stopped moment and what was said at it", () => {
   });
 });
 
+describe("F-PDF-PAN: one finger on a PDF's page pans the canvas, as on a card", () => {
+  test("a drag on the page, on its words or between them, moves the canvas; the PDF stays where it is on it", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+    const p = await ctx.newPage();
+    await p.goto(`${s.url}/c/phil0001`);
+    const doc = p.locator('.doc-item[data-image-id="hdoc"]');
+    await doc.locator(".textLayer span").first().waitFor({ timeout: 15000 });
+    const cdp = await ctx.newCDPSession(p);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const drag = async (from: { x: number; y: number }, dx: number, dy: number) => {
+      await touch("touchStart", from.x, from.y);
+      for (let i = 1; i <= 8; i++) await touch("touchMove", from.x + (dx * i) / 8, from.y + (dy * i) / 8);
+      await touch("touchEnd", from.x + dx, from.y + dy);
+      await p.waitForTimeout(200);
+    };
+    const before = (await state("phil0001")).find((i) => i.id === "hdoc") as ImageItem;
+    // On its words.
+    const w = (await doc.locator(".textLayer span").first().boundingBox())!;
+    const b0 = (await doc.boundingBox())!;
+    await drag({ x: w.x + 4, y: w.y + w.height / 2 }, -60, -90);
+    const b1 = (await doc.boundingBox())!;
+    assert.ok(Math.abs(b1.x - (b0.x - 60)) < 3 && Math.abs(b1.y - (b0.y - 90)) < 3, `panned from the words: ${b0.x},${b0.y} → ${b1.x},${b1.y}`);
+    // Between them: low on the page, under the text.
+    const f = (await doc.locator(".doc-frame").boundingBox())!;
+    await drag({ x: f.x + f.width / 2, y: f.y + f.height - 20 }, 50, 40);
+    const b2 = (await doc.boundingBox())!;
+    assert.ok(Math.abs(b2.x - (b1.x + 50)) < 3 && Math.abs(b2.y - (b1.y + 40)) < 3, "panned from the page");
+    const after = (await state("phil0001")).find((i) => i.id === "hdoc") as ImageItem;
+    assert.deepEqual([after.x, after.y], [before.x, before.y], "the PDF itself didn't move on the canvas");
+    await ctx.close();
+  });
+});
+
 describe("F-PHONE: it works on a phone", () => {
   test("a canvas opens at phone width without the page scrolling sideways, with Photo and Camera in reach", async () => {
     const p = await open("/c/diag0001", 375, 812);
