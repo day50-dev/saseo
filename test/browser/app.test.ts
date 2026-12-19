@@ -2516,6 +2516,22 @@ describe("F-TOUCH-EXPLAIN: on a touch screen, words selected by a long press are
   });
 });
 
+describe("F-REVISE: a finished map has a Redo that revises it", () => {
+  test("the button is on its head, and pressed it asks for a revision", async () => {
+    const p = await open("/c/tmap0001", 1800, 1000);
+    try {
+      const btn = p.locator('[data-outline-id="tm1"] .map-revise-btn');
+      await btn.waitFor({ timeout: 8000 });
+      assert.match((await btn.getAttribute("title"))!, /revise this map from what checking found/);
+      const asked = p.waitForRequest((r) => r.url().endsWith("/outlines/tm1/revise") && r.method() === "POST");
+      await btn.click();
+      await asked;
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
   test("its circle, dragged to a card, asks how the two are related; so does a box's, to another box", async () => {
     const p = await open("/c/tmap0001", 1800, 1000);
