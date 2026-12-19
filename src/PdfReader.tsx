@@ -149,6 +149,7 @@ export function PdfReader({
   onAddLink,
   inPanel,
   onBox,
+  boxes,
   onPanel,
 }: {
   item: ImageItem;
@@ -184,6 +185,8 @@ export function PdfReader({
   onPanel?: () => void;
   /** A box shift-dragged on a page (in the panel): that part of the page, as fractions of it, to explain. */
   onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }) => void;
+  /** The boxes drawn on its pages (on the pages taken out), as fractions of the page, shown on them here too. */
+  boxes?: { id: string; page: number; x: number; y: number; w: number; h: number }[];
 }) {
   const d = item.doc!;
   const sheet = useRef<HTMLDivElement>(null);
@@ -397,10 +400,14 @@ export function PdfReader({
         </form>
   );
   /** The reader's highlights on page n, painted over it (never in the way of selecting). */
-  const marksOn = (n: number) =>
-    (item.highlights ?? [])
+  const marksOn = (n: number) => [
+    ...(item.highlights ?? [])
       .filter((h) => h.page === n)
-      .flatMap((h, i) => h.boxes.map((b, j) => <span key={`${i}:${j}`} className="pdf-hl" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }} aria-hidden />));
+      .flatMap((h, i) => h.boxes.map((b, j) => <span key={`${i}:${j}`} className="pdf-hl" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }} aria-hidden />)),
+    ...(boxes ?? [])
+      .filter((b) => b.page === n)
+      .map((b) => <span key={`box:${b.id}`} className="region doc-region" data-region-id={b.id} style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }} aria-hidden />),
+  ];
   const citedPop = (n: number) =>
     cited?.page === n && (
               <span className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>

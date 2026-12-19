@@ -5805,7 +5805,15 @@ describe("F-PDF-PANEL-BOX: shift-drag on a page in the panel boxes part of it, a
       await p.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.1);
       await p.mouse.down();
       await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.3, { steps: 8 });
-      assert.equal(await sheet.locator(".doc-boxing").count(), 1, "the box shows as it's drawn");
+      // On top, where it's seen: nothing of the page covers its middle.
+      const mid = await sheet.locator(".doc-boxing").evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        (e as HTMLElement).style.pointerEvents = "auto";
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.classList.contains("doc-boxing");
+        (e as HTMLElement).style.pointerEvents = "";
+        return top;
+      });
+      assert.equal(mid, true, "the box shows as it's drawn, over the page");
       await p.mouse.up();
       await p.keyboard.up("Shift");
       const page = await until(async () => (await state("phil0001")).find((i) => i.kind === "image" && i.pdf?.doc === "hdoc") as ImageItem | undefined, 15000, "the page taken out");
@@ -5814,6 +5822,8 @@ describe("F-PDF-PANEL-BOX: shift-drag on a page in the panel boxes part of it, a
       assert.equal(region.imageId, page.id, "on the page taken out");
       const y = region.rect.y / page.naturalH;
       assert.ok(y > 0.05 && y < 0.15, `where it was drawn, a tenth of the way down (${y})`);
+      // And stays on the page in the panel, as on the page taken out.
+      await sheet.locator(`.doc-region[data-region-id="${region.id}"]`).waitFor({ timeout: 5000 });
     } finally {
       await p.context().close();
     }

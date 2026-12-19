@@ -4616,6 +4616,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onResize={(e) => startVideoResize(img.id, e)}
                 onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
                 onBox={inPanel && !viewOnly ? (at) => void explainInDoc(img, at, "") : undefined}
+                boxes={inPanel ? items.flatMap((r) => {
+                  const pg = r.kind === "region" && !r.hidden ? byId.get(r.imageId) : undefined;
+                  if (r.kind !== "region" || pg?.kind !== "image" || pg.hidden || pg.pdf?.doc !== img.id) return [];
+                  return [{ id: r.id, page: pg.pdf.page, x: r.rect.x / pg.naturalW, y: r.rect.y / pg.naturalH, w: r.rect.w / pg.naturalW, h: r.rect.h / pg.naturalH }];
+                }) : undefined}
                 onMap={() => void mapIt(img)}
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
                 references={docRefs[img.id]}

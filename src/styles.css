@@ -2779,3 +2779,6 @@ mark.emph {
 .max-page :is(.card-head, .ol-head) .panel-pad { right: 112px; }
 .max-page :is(.card-head, .ol-head) .full-btn { right: 80px; }
 .max-page :is(.card-head, .ol-head) > .remove-btn { right: 28px; }
+/* A box on a page in the panel, being drawn or drawn already: over the page's picture and its words. */
+.doc-scroll-page .doc-boxing, .doc-scroll-page .doc-region { z-index: 4; }
+.doc-scroll-page .doc-region { pointer-events: none; }
