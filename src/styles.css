@@ -1288,6 +1288,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .pdf-sel { flex-direction: row; flex-wrap: wrap; }
 .pdf-sel .pdf-ref { flex-basis: 100%; }
 .pdf-sel .pdf-explain, .pdf-sel .pdf-find, .pdf-sel .descend-mine { position: static; max-width: 100%; }
+.pdf-sel .descend-mine { background: var(--card); }
 /* The reader's highlights on a PDF's page: their pink, laid over the words like a marker, never in the way of selecting. */
 .pdf-hl { position: absolute; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--user-ink) 38%, transparent); mix-blend-mode: multiply; border-radius: 2px; }
 .pdf-sel .pdf-explain { max-width: min(400px, 100%); }

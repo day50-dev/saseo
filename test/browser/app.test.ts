@@ -2631,6 +2631,11 @@ describe("F-PDF-PANEL-SEL: words selected in a PDF in the panel are offered Expl
       const eb = (await menu.getByRole("button", { name: /Explain/ }).boundingBox())!;
       const top = await p.evaluate(([x, y]) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest(".pdf-sel") !== null, [eb.x + eb.width / 2, eb.y + eb.height / 2]);
       assert.ok(top, "in front of the panel");
+      // Solid, every one of them: the page's words mustn't show through.
+      for (const name of [/Highlight/, /Note/]) {
+        const bg = await menu.getByRole("button", { name }).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+        assert.ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(bg), `${name} has a background: ${bg}`);
+      }
     } finally {
       await p.context().close();
     }
