@@ -2610,6 +2610,33 @@ describe("F-PDF-WHEEL: the wheel over a PDF always moves the canvas, never its p
   });
 });
 
+describe("F-PDF-PANEL-SEL: words selected in a PDF in the panel are offered Explain, Highlight and Note", () => {
+  test("a drag over its words, as with a mouse, shows the menu beside them", async () => {
+    const p = await open("/c/pexp0001", 1400, 1000);
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const panel = p.locator(".max-page");
+      const word = panel.locator(".doc-scroll-page .textLayer span").first();
+      await word.waitFor({ timeout: 15000 });
+      const b = (await word.boundingBox())!;
+      await p.mouse.move(b.x + 2, b.y + b.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(b.x + b.width - 2, b.y + b.height / 2, { steps: 8 });
+      await p.mouse.up();
+      const menu = p.locator(".pdf-sel");
+      await menu.waitFor({ timeout: 3000 });
+      for (const name of [/Explain/, /Highlight/, /Note/]) assert.equal(await menu.getByRole("button", { name }).count() > 0, true, `offers ${name}`);
+      const m = (await menu.boundingBox())!;
+      assert.ok(m.y > b.y && m.y - (b.y + b.height) < 40, `under the words: ${JSON.stringify(m)} vs ${JSON.stringify(b)}`);
+      const eb = (await menu.getByRole("button", { name: /Explain/ }).boundingBox())!;
+      const top = await p.evaluate(([x, y]) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest(".pdf-sel") !== null, [eb.x + eb.width / 2, eb.y + eb.height / 2]);
+      assert.ok(top, "in front of the panel");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
   test("its top-bar button opens it there; its pages scroll, the page number following; it zooms; Esc closes; a click on its title bar opens it again", async () => {
     const p = await open("/c/pexp0001", 1400, 1000);

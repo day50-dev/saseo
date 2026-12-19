@@ -5120,7 +5120,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           ))}
         </div>
       </div>
-      {pdfSel && (
+      {/* On the page itself, not in the canvas's layer: the side panel is above that, and a PDF read there selects too. */}
+      {pdfSel && createPortal(
         <div className="pdf-sel" style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
           {/* A reference: what the reader wants is the work it points to. */}
           {pdfRef?.text === pdfSel.text &&
@@ -5225,7 +5226,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           >
             <i className="bi bi-globe2" aria-hidden /> Find it
           </button>
-        </div>
+        </div>,
+        document.body,
       )}
       {notebook && byId.get(notebook.id)?.kind === "card" && (
         <OnTop>
