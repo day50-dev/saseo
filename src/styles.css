@@ -2752,7 +2752,7 @@ mark.emph {
 .max-page .doc-head .panel-pad { right: 112px; }
 .max-page .doc-head .full-btn { right: 80px; }
 .max-page .doc-head .remove-btn { position: absolute; top: 14px; right: 28px; margin: 0; }
-.max-page .doc-head .doc-find { margin-right: 148px; }
+.max-page .doc-head .doc-find { margin-right: 192px; }
 .max-page .card-tools { padding-right: 120px; }
 /* A card's or a map's body: no box of its own on the canvas. In the panel it's what scrolls, under a head that stays,
    as a PDF's pages do. */

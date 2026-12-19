@@ -1195,6 +1195,18 @@ describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read
     };
     const card = await at("/c/time0001", async (p) => p.locator(cardSel("t1")).locator(".max-btn").click());
     const pdf = await at("/c/pexp0001", async (p) => p.locator(".image-grip .grip-panel").first().click());
+    // Nothing in a PDF's head runs into the arrows.
+    {
+      const p = await open("/c/pexp0001", 1400, 1000);
+      try {
+        await p.locator(".image-grip .grip-panel").first().click();
+        const pad = (await p.locator(".max-page .panel-pad").boundingBox())!;
+        const find = (await p.locator(".max-page .doc-find").boundingBox())!;
+        assert.ok(find.x + find.width <= pad.x - 4, `Find clear of the arrows: ${JSON.stringify(find)} vs ${JSON.stringify(pad)}`);
+      } finally {
+        await p.context().close();
+      }
+    }
     for (const k of ["pad", "full", "close"] as const)
       assert.ok(Math.abs(card[k].x - pdf[k].x) < 3 && Math.abs(card[k].y - pdf[k].y) < 3, `${k}: card ${JSON.stringify(card[k])} vs PDF ${JSON.stringify(pdf[k])}`);
   });
