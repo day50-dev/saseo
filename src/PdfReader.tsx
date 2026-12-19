@@ -148,6 +148,7 @@ export function PdfReader({
   references,
   onAddLink,
   inPanel,
+  onBox,
   onPanel,
 }: {
   item: ImageItem;
@@ -181,6 +182,8 @@ export function PdfReader({
   inPanel?: boolean;
   /** Opens it in the panel, or (in the panel) closes the panel. */
   onPanel?: () => void;
+  /** A box shift-dragged on a page (in the panel): that part of the page, as fractions of it, to explain. */
+  onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }) => void;
 }) {
   const d = item.doc!;
   const sheet = useRef<HTMLDivElement>(null);
@@ -463,7 +466,7 @@ export function PdfReader({
                 {citedPop(n)}
                 {marksOn(n)}
               </>
-            )} onClickCapture={follow} />
+            )} onClickCapture={follow} onBox={onBox} />
         ) : (
           <div className="doc-scroll-wrap">{failed ? <p className="fail small doc-failed">Couldn't open this PDF: {failed}</p> : <span className="spinner" />}</div>
         )
@@ -566,6 +569,7 @@ function PdfScroll({
   onDrawn,
   overlay,
   onClickCapture,
+  onBox,
 }: {
   pdf: PDFDocumentProxy;
   page: number;
@@ -575,8 +579,44 @@ function PdfScroll({
   /** Anything shown over page n (a reference's pop-up). */
   overlay: (n: number) => ReactNode;
   onClickCapture: (e: React.MouseEvent) => void;
+  /** A box shift-dragged on a page: that part of it, as fractions of the page. */
+  onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // Shift-drag on a page in the panel boxes part of it, as on a page taken out: where, as fractions of the page.
+  const [boxing, setBoxing] = useState<{ page: number; x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const boxPointerDown = (e: React.PointerEvent) => {
+    if (!onBox || !e.shiftKey || e.button !== 0) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>(".doc-scroll-page");
+    if (!el) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.getSelection()?.removeAllRanges();
+    const page = Number(el.dataset.page);
+    const at = (ev: { clientX: number; clientY: number }) => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) };
+    };
+    const a = at(e);
+    let b = a;
+    setBoxing({ page, x0: a.x, y0: a.y, x1: a.x, y1: a.y });
+    const move = (m: PointerEvent) => {
+      b = at(m);
+      setBoxing({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
+    };
+    const up = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      setBoxing(null);
+      const r = el.getBoundingClientRect();
+      // Too small to mean anything: a click, not a box.
+      if (Math.abs(b.x - a.x) * r.width < 8 || Math.abs(b.y - a.y) * r.height < 8) return;
+      onBox({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+  };
+
   const [fit, setFit] = useState(0);
   const [scale, setScale] = useState(1);
   const [shapes, setShapes] = useState<Record<number, number>>({});
@@ -691,10 +731,13 @@ function PdfScroll({
   return (
     <div className="doc-scroll-wrap">
       <div ref={box} className="doc-scroll" onScroll={onScroll} onClickCapture={onClickCapture}>
-        <div className="doc-scroll-pages">
+        <div className="doc-scroll-pages" onPointerDown={boxPointerDown}>
           {Array.from({ length: n }, (_, i) => i + 1).map((k) => (
             <div key={k} className="doc-scroll-page doc-sheet" data-page={k} style={{ width: w, height: w ? w / shapeOf(k) : 0 }}>
               {overlay(k)}
+              {boxing?.page === k && (
+                <div className="region drafting doc-boxing" style={{ left: `${boxing.x0 * 100}%`, top: `${boxing.y0 * 100}%`, width: `${(boxing.x1 - boxing.x0) * 100}%`, height: `${(boxing.y1 - boxing.y0) * 100}%` }} />
+              )}
               {near.has(k) && w > 0 && <PdfSheet doc={pdf} page={k} width={w} zoom={1} onPage={onPage} onText={onText} onDrawn={onDrawn} />}
             </div>
           ))}

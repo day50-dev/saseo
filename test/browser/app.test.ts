@@ -5793,6 +5793,33 @@ describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
   });
 });
 
+describe("F-PDF-PANEL-BOX: shift-drag on a page in the panel boxes part of it, as on a page taken out", () => {
+  test("the box shows as it's drawn, then that part is explained on the page, taken out", async () => {
+    const p = await open("/c/phil0001", 1400, 1000);
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const sheet = p.locator('.max-page .doc-scroll-page[data-page="1"]');
+      await sheet.locator(".textLayer span").first().waitFor({ timeout: 15000 });
+      const b = (await sheet.boundingBox())!;
+      await p.keyboard.down("Shift");
+      await p.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.1);
+      await p.mouse.down();
+      await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.3, { steps: 8 });
+      assert.equal(await sheet.locator(".doc-boxing").count(), 1, "the box shows as it's drawn");
+      await p.mouse.up();
+      await p.keyboard.up("Shift");
+      const page = await until(async () => (await state("phil0001")).find((i) => i.kind === "image" && i.pdf?.doc === "hdoc") as ImageItem | undefined, 15000, "the page taken out");
+      assert.equal(page.pdf!.page, 1);
+      const region = await until(async () => (await state("phil0001")).find((i) => i.kind === "region") as RegionItem | undefined, 15000, "the box");
+      assert.equal(region.imageId, page.id, "on the page taken out");
+      const y = region.rect.y / page.naturalH;
+      assert.ok(y > 0.05 && y < 0.15, `where it was drawn, a tenth of the way down (${y})`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-SNAP: snap to grid, from Arrange", () => {
   test("on, a dragged card lands with its corner on the grid, and the dots become the grid", async () => {
     const p = await open("/c/snap0001", 1400, 900);

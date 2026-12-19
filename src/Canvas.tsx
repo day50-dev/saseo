@@ -1634,6 +1634,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
     if (!e.shiftKey || e.button !== 0 || panning) return;
     const t = e.target as HTMLElement;
+    // In the panel a PDF boxes its own pages (PdfReader's onBox); nothing there is the canvas's.
+    if (t.closest?.(".max-page")) return;
     // Shift-drag on a PDF's page boxes part of it, to be explained, as on a picture.
     const sheetDoc = t.closest?.(".doc-sheet")?.closest<HTMLElement>(".doc-item")?.dataset.imageId;
     if (sheetDoc) {
@@ -4613,6 +4615,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onTake={async (n) => void (await takePage(img, n))}
                 onResize={(e) => startVideoResize(img.id, e)}
                 onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
+                onBox={inPanel && !viewOnly ? (at) => void explainInDoc(img, at, "") : undefined}
                 onMap={() => void mapIt(img)}
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
                 references={docRefs[img.id]}
