@@ -434,18 +434,26 @@ export function PdfReader({
       tabIndex={0}
     >
       {inPanel && (
+        // As a card's or a map's in the panel: the buttons in a row on top, × at its end, the title under them.
         <div className="doc-head">
+          <span className="doc-head-tools">
+            {onPanel && (
+              <button type="button" className="icon-btn max-btn on" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
+                <i className="bi bi-layout-sidebar-inset" aria-hidden />
+              </button>
+            )}
+            <PanelPad />
+            <FullButton />
+          </span>
+          {findForm}
+          {onPanel && (
+            <button type="button" className="remove-btn" onClick={onPanel} title="Close the panel (Esc)">
+              ×
+            </button>
+          )}
           <span className="doc-head-title" title={d.title}>
             {withMath(d.title)}
           </span>
-          {findForm}
-          <PanelPad />
-          <FullButton />
-          {onPanel && (
-            <button type="button" className="link max-btn on" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
-              <i className="bi bi-layout-sidebar-inset" aria-hidden />
-            </button>
-          )}
         </div>
       )}
       {inPanel ? (
