@@ -548,6 +548,29 @@ export async function wikiLead(article: string): Promise<{ title: string; lead: 
 }
 
 /** The readable text of a public web page: its title and main content, without navigation and ads. */
+/**
+ * arXiv's HTML is made by LaTeXML, which leaves each command it couldn't run as text marked ltx_ERROR, and its
+ * arguments loose after it: a paper's own page setup comes out as paragraphs of "\\setlist [itemize]leftmargin=18pt…".
+ * A paragraph holding such a command that is less than half ordinary words is that setup, not the paper, and goes;
+ * the stray command names go from everywhere; a section heading left as a bare number goes.
+ */
+export function withoutTexLeaks(document: Document): void {
+  if (!document.querySelector(".ltx_ERROR")) return;
+  const prose = (t: string) => {
+    const toks = t.split(/\s+/).filter(Boolean);
+    const words = toks.filter((w) => /^\p{L}[\p{Ll}'’-]{2,}[.,;:)?!]*$/u.test(w) && !/^(plus|minus)$/.test(w));
+    return toks.length ? words.length / toks.length : 0;
+  };
+  for (const p of [...document.querySelectorAll(".ltx_p")]) {
+    if (!p.querySelector(".ltx_ERROR")) continue;
+    const c = p.cloneNode(true) as Element;
+    for (const e of [...c.querySelectorAll(".ltx_ERROR")]) e.remove();
+    if (prose(c.textContent ?? "") < 0.5) p.remove();
+  }
+  for (const e of [...document.querySelectorAll(".ltx_ERROR")]) e.remove();
+  for (const h of [...document.querySelectorAll(".ltx_title")]) if (/^[\d.\s]*$/.test(h.textContent ?? "")) h.remove();
+}
+
 export async function readPage(link: string): Promise<ReadPage> {
   const url = new URL(link.trim());
   const wiki = await readWikipedia(url);
@@ -567,6 +590,7 @@ export async function readPage(link: string): Promise<ReadPage> {
   // The page's own LaTeX commands, from anywhere on it (books often keep them in hidden parts).
   const macros = texMacros(document.body?.textContent ?? "");
   mathToTex(document as unknown as Document);
+  withoutTexLeaks(document as unknown as Document);
   // Readability drops class names, so side panels and tables of contents go first.
   for (const el of [...document.querySelectorAll(`${SKIP}, #toc, .toc, .maruku_toc, #Context`)]) el.remove();
   const article = new Readability(document as unknown as Document).parse();

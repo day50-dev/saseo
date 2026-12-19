@@ -15,8 +15,8 @@ import { Permanent, readPage } from "./pages.ts";
 
 const run = promisify(execFile);
 const DIR = path.join(DATA_DIR, "pdftext");
-/** Readings made before the table of contents' "References" stopped cutting off the paper are read again. */
-const VERSION = 4;
+/** Readings made before arXiv HTML's leaked LaTeX setup was dropped (and before the table of contents' "References" stopped cutting off the paper) are read again. */
+const VERSION = 5;
 
 export interface PdfText {
   /** Paragraphs separated by blank lines; "## " starts a heading. */
