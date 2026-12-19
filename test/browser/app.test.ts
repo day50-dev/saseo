@@ -1138,6 +1138,8 @@ describe("F-MINIMAP: the whole canvas, small", () => {
     const map = p.locator(".minimap svg");
     await map.waitFor();
     assert.equal(await p.locator(".minimap .mm-card").count(), await p.locator(".card-item").count());
+    // Solid: what's on the canvas under it never shows through.
+    assert.equal(await p.locator(".minimap").evaluate((e) => /rgba\(.*, 0(\.\d+)?\)$|\/ 0?\.\d+\)$|transparent/.test(getComputedStyle(e).backgroundColor)), false, "an opaque background");
     if (process.env.MINIMAP_SHOT) await p.screenshot({ path: process.env.MINIMAP_SHOT });
     // The pointer on one shows its title just above the map, and leaving takes it away.
     const r = (await p.locator('.minimap rect[data-id="t1"]').boundingBox())!;
