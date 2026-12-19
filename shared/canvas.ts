@@ -118,7 +118,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id" | "highlights">> & { highlights?: CardHighlight[] | PdfHighlight[] } & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "checks" | "checked" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id" | "highlights">> & { highlights?: CardHighlight[] | PdfHighlight[] } & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "checks" | "checked" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title" | "revising" | "reviseError">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -1177,6 +1177,10 @@ export interface OutlineItem extends ItemState {
   /** Cross-checks of its pieces, and which pieces have been checked (AXIOMS 27). */
   checks?: CrossCheck[];
   checked?: string[];
+  /** While it's revised (the map as it is, what checking found, tried again to do better): since when. */
+  revising?: string;
+  /** Why the last revision came to nothing. */
+  reviseError?: string;
   /** Pages found while growing it. */
   sources?: FoundSource[];
   /** Its conversation, as a card's: asked about, it answers from the map and its source. */

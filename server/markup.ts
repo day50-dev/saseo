@@ -3,6 +3,7 @@
 // the markup is only the exchange). Rules of the language are checked by drawingFaults (server/spelling.ts).
 
 import { XMLParser, XMLValidator } from "fast-xml-parser";
+import type { Letter, Spelling } from "../shared/spelling.ts";
 
 /** How a map is written, as the model is told it. */
 export const MARKUP_FORM = `Write the map as XML. A map holds one or more narratives: each is one facet of the piece, its own card,
@@ -176,4 +177,49 @@ export function sketchOf(soFar: string): RawNarrative[] {
   }
   if (!x.includes("</map>")) x += "</map>";
   return readMarkup(x).raw?.narratives ?? [];
+}
+
+const attr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const body = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+/**
+ * A map as it stands, written back as markup, for the model to work from when it revises it (server/revise.ts).
+ * Letters' quotes aren't kept once a map is drawn, so they're written empty: the revision supplies them.
+ */
+export function markupOf(s: Spelling): string {
+  const ids = (v: string[]) => v.join(" ");
+  const letter = (l: Letter): string => {
+    switch (l.letter) {
+      case "story":
+      case "return":
+        return `<${l.letter} from="${l.from}" to="${l.to}"></${l.letter}>`;
+      case "bus":
+      case "fork":
+        return `<${l.letter} from="${l.from}" to="${ids(l.to)}"></${l.letter}>`;
+      case "y":
+        return `<y from="${ids(l.from)}" to="${l.to}"></y>`;
+      case "describe":
+      case "aside":
+        return `<${l.letter} of="${l.of}" by="${ids(l.by)}"></${l.letter}>`;
+      case "steps":
+        return `<steps of="${l.of}" steps="${ids(l.steps)}"></steps>`;
+      case "versus":
+        return `<versus a="${l.a}" b="${l.b}"></versus>`;
+      case "axis":
+        return `<axis>${l.at.map((a) => `<at box="${a.node}" when="${attr(a.when)}"/>`).join("")}</axis>`;
+      case "correspond":
+        return `<correspond>${l.pairs.map(([a, b]) => `<pair a="${a}" b="${b}"/>`).join("")}</correspond>`;
+      case "hole":
+        return `<hole between="${ids(l.between)}">${body(l.says)}</hole>`;
+    }
+  };
+  return [
+    `<map>`,
+    `  <glance>${body(s.glance)}</glance>`,
+    `  <narrative purpose="${attr(s.purpose ?? "")}">`,
+    ...s.nodes.map((n) => `    <box id="${n.id}" name="${attr(n.name)}">${body(n.says)}</box>`),
+    ...s.letters.map((l) => `    ${letter(l)}`),
+    `  </narrative>`,
+    `</map>`,
+  ].join("\n");
 }

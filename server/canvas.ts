@@ -527,7 +527,7 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
     else if (item?.kind === "image")
       Object.assign(item, { pageText: e.patch.pageText ?? item.pageText, topic: e.patch.topic ?? item.topic, video: e.patch.video ?? item.video, foundBy: e.patch.foundBy ?? item.foundBy, highlights: e.patch.highlights ?? item.highlights });
     else if (item?.kind === "outline")
-      for (const k of ["outline", "chunked", "spelled", "written", "ext", "checks", "checked", "sources", "chatPending", "mapProgress", "outlineState", "outlineError", "span", "title", "bookmarked", "tint"] as const) if (k in e.patch) Object.assign(item, { [k]: e.patch[k] });
+      for (const k of ["outline", "chunked", "spelled", "written", "ext", "checks", "checked", "sources", "chatPending", "mapProgress", "outlineState", "outlineError", "span", "title", "bookmarked", "tint", "revising", "reviseError"] as const) if (k in e.patch) Object.assign(item, { [k]: e.patch[k] });
   } else if (e.type === "rotate") {
     // Only how it's shown: a quarter turn swaps its footprint, and the picture is drawn turned in it.
     const img = s.items.find((i) => i.id === e.id);

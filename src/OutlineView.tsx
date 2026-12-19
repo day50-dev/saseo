@@ -48,6 +48,8 @@ export function OutlineView(props: {
   onHeight: (h: number, w: number) => void;
   onOpen: (key: string) => void;
   onRetry: () => void;
+  /** Revise it: the map as it is, what checking it found, tried again to do better. */
+  onRevise?: () => void;
   onRemove: () => void;
   /** A map has a card's controls: fold, bookmark, link, copy and color. */
   onToggleCollapse: () => void;
@@ -229,6 +231,18 @@ export function OutlineView(props: {
             maximized={props.maximized}
             onMaximize={props.onMaximize}
           />
+          {props.onRevise && item.outlineState === "done" && item.spelled && (
+            <button
+              type="button"
+              className={`icon-btn map-revise-btn${item.revising ? " on" : ""}`}
+              title={item.revising ? "Revising it…" : `Redo: revise this map from what checking found${item.checks?.some((c) => c.status === "open") ? ` (${item.checks.filter((c) => c.status === "open").length})` : ""}, keeping what's right`}
+              aria-label="Revise this map"
+              disabled={Boolean(item.revising)}
+              onClick={props.onRevise}
+            >
+              <i className="bi bi-arrow-repeat" aria-hidden />
+            </button>
+          )}
         </span>
         {/* In the classic view, × closes the view, as it would a window: the map stays on the canvas. */}
         <button type="button" className="remove-btn" title={props.maximized ? "Close the panel (Esc)" : "Remove this map"} onClick={props.maximized ? props.onMaximize : props.onRemove}>
@@ -243,6 +257,12 @@ export function OutlineView(props: {
       {!item.collapsed && (
         <div className="card-body">
       {item.outlineState === "mapping" && !stale && (item.under ? <p className="muted small ol-status">Mapping it from the source’s own text…</p> : <MapProgress item={item} />)}
+      {item.revising && <p className="muted small ol-status"><span className="spinner" /> Revising it: the map as it is, what checking found, and what it looks up…</p>}
+      {item.reviseError && !item.revising && (
+        <p className="fail small ol-status">
+          {item.reviseError} {props.onRevise && <button type="button" className="link" onClick={props.onRevise}>Try again</button>}
+        </p>
+      )}
       {(item.outlineState === "failed" || stale) && (
         <p className="fail small ol-status">
           {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>

@@ -49,6 +49,7 @@ import { addNote, editNote, noteHistory } from "./notes.ts";
 import { arxivMacros } from "./arxivtex.ts";
 import { spellSource } from "./spelling.ts";
 import { mapOutline } from "./outline.ts";
+import { reviseMap } from "./revise.ts";
 import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
 import { spendingOn, spentOn } from "./spend.ts";
@@ -2386,6 +2387,19 @@ app.post("/api/canvases/:cid/outlines/:id/retry", async (c) => {
   // A part opened from a map made before the shape letters is made the old way; every whole map is spelled.
   void (item.under ? mapOutline(store, item.id) : spellSource(store, item.id));
   return c.json({ ok: true });
+});
+
+/** Revise a map: the map as it is, what checking it found, and the look-ups, to do better; not drawn again from scratch. */
+app.post("/api/canvases/:cid/outlines/:id/revise", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const item = await store.findItem(c.req.param("id"));
+  if (item?.kind !== "outline" || !item.spelled || item.outlineState !== "done") return c.json({ error: "no finished map to revise" }, 404);
+  // One at a time; one left marked by a restart is let go after a quarter of an hour.
+  if (item.revising && Date.now() - Date.parse(item.revising) < 15 * 60_000) return c.json({ ok: true, already: true }, 202);
+  await store.update(item.id, { revising: new Date().toISOString(), reviseError: undefined });
+  void reviseMap(store, item.id);
+  return c.json({ ok: true }, 202);
 });
 
 /** Ink: strokes drawn by hand, in canvas coordinates, saved as they were drawn. */

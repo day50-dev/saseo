@@ -24,8 +24,8 @@ import { language, lettersPrompt, rulesPrompt } from "./language.ts";
 
 // The letters and the language's rules come from the specification (server/language.ts, docs/spec.html).
 const LETTERS = lettersPrompt(language());
-const LETTER_MEANINGS = lettersPrompt(language(), false);
-const RULES = rulesPrompt(language());
+export const LETTER_MEANINGS = lettersPrompt(language(), false);
+export const RULES = rulesPrompt(language());
 
 const CARRY = `Below are notes on a piece of writing, taken part by part: the things each part is about, each with a short
 quote, and the relations each part states. Someone lost in the piece needs to see its shape at a glance.
@@ -521,12 +521,9 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     if (item?.kind !== "outline" || item.facetOf) return;
     // Asked for in a conversation: what the model wrote for it is what's mapped.
     if (item.written) return void (await spellText(store, item, item.title, item.written.text));
-    const source = await store.findItem(item.sourceId);
-    const pdf = source?.kind === "image" && source.doc ? await readPdf(source.doc) : null;
-    // A video is read from what was said, each stretch with its time, so the map can place things in time.
-    const said = source?.kind === "image" && source.video ? (await sourcePassages(source)).passages : null;
-    if (!pdf && !said && (source?.kind !== "card" || !source.pageText)) return void (await fail("What this maps isn't on the canvas any more."));
-    const text = pdf ? pdf.text : said ? said.map((p) => `(${clock(p.at)}) ${p.text}`).join("\n\n") : (source as { pageText: string }).pageText;
+    const read = await mapSourceText(store, item);
+    if (!read) return void (await fail("What this maps isn't on the canvas any more."));
+    const { source, pdf, said, text } = read;
     if (!text.trim()) return void (await fail("There's no text here to map."));
     const title = source?.kind === "image" ? (source.doc?.title ?? source.video?.title ?? source.name) : source?.kind === "card" ? (source.origin?.kind === "page" ? source.origin.title : (source.subject ?? "")) : "";
     const already = await kept(text);
@@ -556,6 +553,18 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
   } catch (err) {
     await fail(err instanceof Error ? err.message : String(err));
   }
+}
+
+/** What a map was drawn from, as text: a PDF's, what was said in a video (each stretch with its time), or a page's. */
+export async function mapSourceText(store: CanvasStore, item: OutlineItem) {
+  if (item.written) return { source: undefined, pdf: null, said: null, text: item.written.text };
+  const source = await store.findItem(item.sourceId);
+  const pdf = source?.kind === "image" && source.doc ? await readPdf(source.doc) : null;
+  // A video is read from what was said, each stretch with its time, so the map can place things in time.
+  const said = source?.kind === "image" && source.video ? (await sourcePassages(source)).passages : null;
+  if (!pdf && !said && (source?.kind !== "card" || !source.pageText)) return null;
+  const text = pdf ? pdf.text : said ? said.map((p) => `(${clock(p.at)}) ${p.text}`).join("\n\n") : (source as { pageText: string }).pageText;
+  return { source, pdf, said, text };
 }
 
 /** A map of text with no page behind it (what the model wrote when a map was asked for): spelled the same way. */
