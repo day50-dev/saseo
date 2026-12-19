@@ -310,6 +310,8 @@ export interface ReadPage {
   title: string;
   site: string;
   text: string;
+  /** A page made from LaTeX (arXiv's HTML): how many commands its converter couldn't run. */
+  texErrors?: number;
 }
 
 const tidy = (s: string) =>
@@ -590,6 +592,7 @@ export async function readPage(link: string): Promise<ReadPage> {
   // The page's own LaTeX commands, from anywhere on it (books often keep them in hidden parts).
   const macros = texMacros(document.body?.textContent ?? "");
   mathToTex(document as unknown as Document);
+  const texErrors = document.querySelectorAll(".ltx_ERROR").length;
   withoutTexLeaks(document as unknown as Document);
   // Readability drops class names, so side panels and tables of contents go first.
   for (const el of [...document.querySelectorAll(`${SKIP}, #toc, .toc, .maruku_toc, #Context`)]) el.remove();
@@ -601,6 +604,7 @@ export async function readPage(link: string): Promise<ReadPage> {
     title: (article?.title ?? "").trim() || page.url.hostname,
     site: (article?.siteName?.trim() || page.url.hostname.replace(/^www\./, "")) + archivedNote,
     text,
+    ...(texErrors ? { texErrors } : {}),
   };
 }
 

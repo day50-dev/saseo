@@ -168,6 +168,9 @@ export function placeOnPages(paras: string[], pages: string[]): number[] {
   return found.map((n, i) => n || found.slice(i + 1).find(Boolean) || [...found.slice(0, i)].reverse().find(Boolean) || 0);
 }
 
+/** Clean conversions to arXiv's HTML had 0 to 4 failed commands; broken ones, hundreds (2026-12-19). */
+const MAX_TEX_ERRORS = 20;
+
 /** The arXiv id in a link to an arXiv PDF, if it is one. */
 const arxivIdOf = (url: string) => /arxiv\.org\/(?:pdf|abs)\/([^?#\s]+?)(?:\.pdf)?(?:[?#]|$)/.exec(url)?.[1] ?? "";
 
@@ -185,6 +188,9 @@ export async function readPdf(doc: { file: string; url: string; title: string })
   if (id) {
     try {
       const html = await readPage(`https://arxiv.org/html/${id}`);
+      // A conversion that broke (hundreds of commands it couldn't run, where a clean one has none or a few) isn't
+      // trusted: the PDF itself is read instead.
+      if ((html.texErrors ?? 0) > MAX_TEX_ERRORS) throw new Error(`arXiv's HTML for ${id} didn't convert cleanly (${html.texErrors} commands failed)`);
       // The HTML's own title line is replaced by the PDF's title, read before.
       const paras = paragraphs(html.text).filter((p, i) => !(i === 0 && p.startsWith("## ")));
       const placed = placeOnPages(paras, pages);
