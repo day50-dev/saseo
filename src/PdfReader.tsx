@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { PdfSheet } from "./PdfSheet.tsx";
 import { RefWay } from "./RefWay.tsx";
 import { PanelPad } from "./PanelPad.tsx";
+import { FullButton } from "./Card.tsx";
 import { withMath } from "./MathText.tsx";
 import type { ImageItem, PdfHighlight } from "../shared/canvas.ts";
 import { citedEntry, pointersIn, referenceHref } from "../shared/paperrefs.ts";
@@ -439,6 +440,7 @@ export function PdfReader({
           </span>
           {findForm}
           <PanelPad />
+          <FullButton />
           {onPanel && (
             <button type="button" className="link max-btn on" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
               <i className="bi bi-layout-sidebar-inset" aria-hidden />

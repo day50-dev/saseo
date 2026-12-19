@@ -1113,8 +1113,8 @@ export function PanelSpot({ x, y, w, h, z, title, onGrab }: { x: number; y: numb
  */
 const PANEL_KEY = "saseo.panelWidth";
 const PANEL_MIN = 320;
-/** The widest the panel goes: the canvas keeps at least this much beside it. */
-const panelMax = () => Math.max(PANEL_MIN, innerWidth - 240);
+/** The widest the panel goes: the whole window. */
+const panelMax = () => Math.max(PANEL_MIN, innerWidth);
 /** The panel's width as dragged, remembered on this browser; none until it's dragged. */
 let panelSet: number | null = (() => {
   try {
@@ -1129,6 +1129,34 @@ const applyPanel = () => {
 applyPanel();
 /** The panel's width on a desktop: as dragged, or by default a share of the window. */
 export const panelWidth = () => (panelSet ? Math.min(panelMax(), Math.max(PANEL_MIN, panelSet)) : Math.min(640, Math.max(380, innerWidth * 0.4)));
+
+/** Full screen: the panel fills the window, the minimap over it; again, back to the width it had. */
+let beforeFull: number | null = null;
+export function FullButton() {
+  const [full, setFull] = useState(() => panelWidth() >= innerWidth);
+  return (
+    <button
+      type="button"
+      className={`icon-btn full-btn${full ? " on" : ""}`}
+      aria-label={full ? "Exit full screen" : "Full screen"}
+      aria-pressed={full}
+      title={full ? "Back to beside the canvas" : "Full screen: fill the window"}
+      onClick={() => {
+        if (full) {
+          panelSet = beforeFull;
+          if (!panelSet) document.documentElement.style.removeProperty("--panel-w");
+        } else {
+          beforeFull = panelSet;
+          panelSet = innerWidth;
+        }
+        applyPanel();
+        setFull(!full);
+      }}
+    >
+      <i className={`bi ${full ? "bi-fullscreen-exit" : "bi-fullscreen"}`} aria-hidden />
+    </button>
+  );
+}
 
 export function MaxPage({ title, onRestore, children }: { title: string; onRestore?: () => void; children: ReactNode }) {
   const [tall, setTall] = useState(false);
@@ -2637,6 +2665,7 @@ export function HeadTools(props: {
         </button>
       )}
       {props.maximized && <PanelPad />}
+      {props.maximized && <FullButton />}
     </>
   );
 }

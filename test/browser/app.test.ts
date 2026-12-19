@@ -1163,12 +1163,15 @@ describe("F-MINIMAP: the whole canvas, small", () => {
     await p.context().close();
   });
 
-  test("on top of the side panel, even widened over the whole canvas", async () => {
+  test("on top of the side panel, even full screen", async () => {
     const p = await open("/c/time0001");
     await p.locator(cardSel("t1")).waitFor();
     await p.locator(cardSel("t1")).locator(".max-btn").click();
     await p.locator(".max-page").waitFor();
-    await p.evaluate(() => document.documentElement.style.setProperty("--panel-w", `${innerWidth}px`));
+    // Its full-screen button fills the window with it.
+    await p.locator(".max-page .full-btn").click();
+    const vw = await p.evaluate(() => innerWidth);
+    assert.ok(Math.abs((await p.locator(".max-page").boundingBox())!.width - vw) < 2, "fills the window");
     const m = (await p.locator(".minimap").boundingBox())!;
     const top = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".minimap") !== null, [m.x + m.width / 2, m.y + m.height / 2]);
     assert.ok(top, "the map is over the panel");
