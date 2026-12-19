@@ -1,6 +1,7 @@
 // The minimap: the whole canvas, small, in the corner, with the part on screen outlined. Click or
 // drag on it to look somewhere else; nothing on the canvas moves.
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 
 export interface MiniBox {
   id: string;
@@ -33,14 +34,22 @@ export function Minimap({
   /** Put this point of the canvas in the middle of the screen. */
   onCenter: (x: number, y: number) => void;
 }) {
-  const [stage, setStage] = useState({ w: 0, h: 0 });
+  const [stage, setStage] = useState({ w: 0, h: 0, right: 0, bottom: 0 });
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setStage({ w: el.clientWidth, h: el.clientHeight }));
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setStage({ w: el.clientWidth, h: el.clientHeight, right: Math.max(0, innerWidth - r.right), bottom: Math.max(0, innerHeight - r.bottom) });
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setStage({ w: el.clientWidth, h: el.clientHeight });
-    return () => ro.disconnect();
+    addEventListener("resize", measure);
+    measure();
+    return () => {
+      ro.disconnect();
+      removeEventListener("resize", measure);
+    };
   }, [stageRef]);
   // The map's frame is set when a drag starts, so it holds still under the pointer.
   const held = useRef<{ x0: number; y0: number; k: number; w: number; h: number } | null>(null);
@@ -76,8 +85,9 @@ export function Minimap({
     return hits.sort((a, b) => a.w * a.h - b.w * b.h)[0]?.id ?? null;
   };
   const label = over ? boxes.find((b) => b.id === over)?.title?.replace(/^#+\s*/, "").trim() : undefined;
-  return (
-    <div className="minimap" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+  return createPortal(
+    // On the page itself, over the side panel too: read full width, the map still shows where its arrows go.
+    <div className="minimap" style={{ right: stage.right + 12, bottom: stage.bottom + 12 }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       {label && <div className="mm-label">{label}</div>}
       <svg
         width={f.w}
@@ -99,6 +109,7 @@ export function Minimap({
         ))}
         <rect className="mm-seen" x={sx(seen.x)} y={sy(seen.y)} width={seen.w * f.k} height={seen.h * f.k} />
       </svg>
-    </div>
+    </div>,
+    document.body,
   );
 }

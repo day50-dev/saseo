@@ -1162,6 +1162,19 @@ describe("F-MINIMAP: the whole canvas, small", () => {
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
+
+  test("on top of the side panel, even widened over the whole canvas", async () => {
+    const p = await open("/c/time0001");
+    await p.locator(cardSel("t1")).waitFor();
+    await p.locator(cardSel("t1")).locator(".max-btn").click();
+    await p.locator(".max-page").waitFor();
+    await p.evaluate(() => document.documentElement.style.setProperty("--panel-w", `${innerWidth}px`));
+    const m = (await p.locator(".minimap").boundingBox())!;
+    const top = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".minimap") !== null, [m.x + m.width / 2, m.y + m.height / 2]);
+    assert.ok(top, "the map is over the panel");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
 });
 
 describe("F-TIMELINE: what happened, in order", () => {

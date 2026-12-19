@@ -198,7 +198,7 @@ a:where(:visited) { color: var(--visited); }
 }
 .stage.mode-select { cursor: default; }
 /* The minimap: the whole canvas, small, bottom right, over the canvas. */
-.minimap { position: absolute; right: 12px; bottom: 12px; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); line-height: 0; cursor: pointer; }
+.minimap { position: fixed; z-index: 2000002; background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); line-height: 0; cursor: pointer; }
 .minimap svg { display: block; touch-action: none; }
 .minimap .mm-card { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
 .minimap .mm-image { fill: color-mix(in srgb, var(--muted) 45%, transparent); }
