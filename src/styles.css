@@ -2743,3 +2743,14 @@ mark.emph {
 .footprint > .far-title { background: none; border: none; padding: 0; font-size: min(calc(18px / var(--zoom, 1)), 13cqh, 11cqw); -webkit-line-clamp: 6; text-shadow: 0 0 calc(6px / var(--zoom, 1)) var(--card); }
 /* Bare, the whole card is Move: nothing to say so. */
 .card-item.bare > .far-box > .far-move > span { display: none; }
+/* The panel's arrows and full screen hold one place whatever is read there (a card, a map, a PDF), just left of ×:
+   what comes before them differs from one to the next, so they don't flow after it. */
+.max-page .card-head, .max-page .doc-head { position: relative; }
+.max-page .panel-pad { position: absolute; top: 12px; right: 84px; margin: 0; }
+.max-page .full-btn { position: absolute; top: 14px; right: 52px; }
+/* A PDF's head runs the panel's full width; a card's sits inside the panel's 28px margin: the same spots, 28px further in. */
+.max-page .doc-head .panel-pad { right: 112px; }
+.max-page .doc-head .full-btn { right: 80px; }
+.max-page .doc-head .remove-btn { position: absolute; top: 14px; right: 28px; margin: 0; }
+.max-page .doc-head .doc-find { margin-right: 148px; }
+.max-page .card-tools { padding-right: 120px; }

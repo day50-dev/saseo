@@ -1180,6 +1180,26 @@ describe("F-MINIMAP: the whole canvas, small", () => {
   });
 });
 
+describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read there", () => {
+  test("a card's and a PDF's: the arrows, full screen and × in the same spot", async () => {
+    const at = async (path: string, openIt: (p: Page) => Promise<void>) => {
+      const p = await open(path, 1400, 1000);
+      try {
+        await openIt(p);
+        const pad = p.locator(".max-page .panel-pad");
+        await pad.waitFor();
+        return { pad: (await pad.boundingBox())!, full: (await p.locator(".max-page .full-btn").boundingBox())!, close: (await p.locator(".max-page .remove-btn").first().boundingBox())! };
+      } finally {
+        await p.context().close();
+      }
+    };
+    const card = await at("/c/time0001", async (p) => p.locator(cardSel("t1")).locator(".max-btn").click());
+    const pdf = await at("/c/pexp0001", async (p) => p.locator(".image-grip .grip-panel").first().click());
+    for (const k of ["pad", "full", "close"] as const)
+      assert.ok(Math.abs(card[k].x - pdf[k].x) < 3 && Math.abs(card[k].y - pdf[k].y) < 3, `${k}: card ${JSON.stringify(card[k])} vs PDF ${JSON.stringify(pdf[k])}`);
+  });
+});
+
 describe("F-TIMELINE: what happened, in order", () => {
   test("pointing at a step outlines what it touched and fades what came after it; clicking shows the canvas as it was, which can be put back", async () => {
     const p = await open("/c/time0001");
