@@ -4347,7 +4347,7 @@ describe("F-NOTES: notes on the canvas", () => {
     await h.getByText("Wordings").waitFor();
     assert.match(await h.innerText(), /You left this on the canvas[\s\S]*Is the 1 really needed\?[\s\S]*Is the unit really needed\?/);
 
-    await p.locator(".stage").click({ position: { x: 1400, y: 900 } });
+    await p.locator(".stage").click({ position: { x: 1400, y: 500 } });
     await p.keyboard.press("Control+z");
     await p.keyboard.press("Control+z");
     await note.waitFor({ state: "detached" });
