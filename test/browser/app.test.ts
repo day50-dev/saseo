@@ -1193,7 +1193,12 @@ describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read
         await p.context().close();
       }
     };
-    const card = await at("/c/time0001", async (p) => p.locator(cardSel("t1")).locator(".max-btn").click());
+    const card = await at("/c/time0001", async (p) => {
+      await p.locator(cardSel("t1")).locator(".max-btn").click();
+      // What scrolls runs to the panel's edge, its scrollbar there, as a PDF's does.
+      const [body, panel] = await Promise.all([p.locator(".max-page .card-body").boundingBox(), p.locator(".max-page").boundingBox()]);
+      assert.ok(Math.abs(body!.x + body!.width - (panel!.x + panel!.width)) < 3, `the body to the edge: ${JSON.stringify(body)} in ${JSON.stringify(panel)}`);
+    });
     const pdf = await at("/c/pexp0001", async (p) => p.locator(".image-grip .grip-panel").first().click());
     // Nothing in a PDF's head runs into the arrows.
     {

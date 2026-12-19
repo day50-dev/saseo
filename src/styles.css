@@ -2771,3 +2771,11 @@ mark.emph {
 .max-page .doc-head-tools, .max-page .doc-head .doc-find { height: 22px; }
 .max-page .doc-head .doc-find input { height: 22px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
 .max-page .doc-head-title { font-size: 16px; line-height: 22px; }
+/* A card's or a map's scrollbar at the panel's edge, as a PDF's is: the right margin goes inside what scrolls. The
+   head runs to the edge too, so its pinned buttons sit where a PDF's do. */
+.max-page-body:has(> :is(.card-item, .outline-item)) { padding-right: 0; }
+.max-page .card-body { padding-right: 28px; }
+.max-page :is(.card-head, .ol-head) { padding-right: 28px; }
+.max-page :is(.card-head, .ol-head) .panel-pad { right: 112px; }
+.max-page :is(.card-head, .ol-head) .full-btn { right: 80px; }
+.max-page :is(.card-head, .ol-head) > .remove-btn { right: 28px; }
