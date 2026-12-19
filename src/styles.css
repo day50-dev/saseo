@@ -2762,3 +2762,4 @@ mark.emph {
 .max-page :is(.card-item, .outline-item) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .max-page :is(.card-head, .ol-head) { flex: none; position: relative; }
 .max-page .card-body { display: block; position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 96px; }
+.max-page :is(.card-head, .ol-head) > .remove-btn { position: absolute; top: 14px; right: 0; margin: 0; }
