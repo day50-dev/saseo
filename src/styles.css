@@ -433,7 +433,7 @@ kbd {
 /* Only what moves a card shows the move cursor: its edge, its head and its title. What's inside it
    keeps its own (text, buttons, boxes to type in). */
 .stage.mode-select .card-item { cursor: move; }
-.stage.mode-select .card-item > * { cursor: auto; }
+.stage.mode-select .card-item > *, .stage.mode-select .card-item > .card-body > * { cursor: auto; }
 .stage.mode-select .card-head,
 .stage.mode-select .sem-title { cursor: move; }
 .stage.mode-select .card-explanation, .stage.mode-select .found { cursor: text; }
@@ -2754,3 +2754,11 @@ mark.emph {
 .max-page .doc-head .remove-btn { position: absolute; top: 14px; right: 28px; margin: 0; }
 .max-page .doc-head .doc-find { margin-right: 148px; }
 .max-page .card-tools { padding-right: 120px; }
+/* A card's or a map's body: no box of its own on the canvas. In the panel it's what scrolls, under a head that stays,
+   as a PDF's pages do. */
+.card-body { display: contents; }
+.max-page:has(> .max-page-body > :is(.card-item, .outline-item)) { overflow: hidden; display: flex; flex-direction: column; }
+.max-page-body:has(> :is(.card-item, .outline-item)) { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
+.max-page :is(.card-item, .outline-item) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.max-page :is(.card-head, .ol-head) { flex: none; position: relative; }
+.max-page .card-body { display: block; position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 96px; }

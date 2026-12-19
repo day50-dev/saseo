@@ -95,8 +95,11 @@ export function OutlineView(props: {
         props.onHeight(el.offsetHeight, el.offsetWidth);
       }
       if (!o) return setLines(NONE);
-      const base = el.getBoundingClientRect();
-      const k = el.offsetWidth / (base.width || 1);
+      // In the panel the lines are drawn in its body, which scrolls under the head: measured from the body's top, scrolled or not.
+      const body = props.maximized ? (el.querySelector(":scope > .card-body") as HTMLElement | null) : null;
+      const at = (body ?? el).getBoundingClientRect();
+      const base = body ? { left: at.left - body.scrollLeft, top: at.top - body.scrollTop, width: at.width } : at;
+      const k = el.offsetWidth / (el.getBoundingClientRect().width || 1);
       const box = (q: string) => {
         const e = el.querySelector(q);
         if (!e) return null;
@@ -238,7 +241,7 @@ export function OutlineView(props: {
         </span>
       </div>
       {!item.collapsed && (
-        <>
+        <div className="card-body">
       {item.outlineState === "mapping" && !stale && (item.under ? <p className="muted small ol-status">Mapping it from the source’s own text…</p> : <MapProgress item={item} />)}
       {(item.outlineState === "failed" || stale) && (
         <p className="fail small ol-status">
@@ -248,9 +251,6 @@ export function OutlineView(props: {
       {/* While it's made, its sketch is drawn as it's written; its boxes are worked once it's done (their ids can still change). */}
       {item.spelled && (item.outlineState === "mapping" ? <SpellingView spelling={item.spelled} /> : <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} onPortDown={props.onNodePortDown} onSourceAt={props.onSourceAt} />)}
       {item.spelled && item.outlineState !== "mapping" && props.onCheck && <CheckMarks checks={item.checks} root={root} render={withMath} onAct={props.onCheck} />}
-      {item.spelled && item.outlineState !== "mapping" && props.onPortDown && (
-        <div className="port port-right" title="Drag to a card, a picture or another map to ask how they are related" onPointerDown={props.onPortDown} />
-      )}
       {item.spelled && item.outlineState !== "mapping" && props.onAsk && (
         <div className="sp-chat" onPointerDown={(e) => e.stopPropagation()}>
           <ChatBox card={item} sources={item.sources ?? []} onAsk={props.onAsk} onFocus={props.onFocusCard} />
@@ -304,7 +304,11 @@ export function OutlineView(props: {
           ))}
         </svg>
       )}
-        </>
+        </div>
+      )}
+      {/* Its circle, on the map itself, not in its body. */}
+      {!item.collapsed && item.spelled && item.outlineState !== "mapping" && props.onPortDown && (
+        <div className="port port-right" title="Drag to a card, a picture or another map to ask how they are related" onPointerDown={props.onPortDown} />
       )}
     </div>
   );

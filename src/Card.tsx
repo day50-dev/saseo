@@ -703,7 +703,7 @@ export function Card(props: {
           {busy ? ` · ${stageText(card)}` : ""}
         </p>
       ) : (
-      <>
+      <div className="card-body">
       {/* What this card is about, said plainly and big enough to see at a glance. */}
       {(card.selection || card.transcription) && (
         <div className="asked">
@@ -917,7 +917,7 @@ export function Card(props: {
       <div ref={chatRef}>
         <ChatBox card={card} sources={sources} onAsk={props.onAsk} onFocus={props.onFocus} onStop={props.onStop} openedWorking={props.openedWorking} onRetry={props.onChatRetry} onEdit={props.onChatEdit} />
       </div>
-      </>
+      </div>
       )}
       </>
       )}
