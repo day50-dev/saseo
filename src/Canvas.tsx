@@ -68,9 +68,9 @@ const INK_IDLE = 5000;
 /** Ink's strokes as one SVG path, in its own coordinates. */
 const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s.slice(2).map((n, i) => (i % 2 ? `,${n}` : ` L${n}`)).join("")}`).join(" ");
 const FAR_OUT = 0.6;
-/** Further out still (under 40%, where its words are about 5px on screen), a card, map or PDF is only its footprint and its name: nothing inside it is built at all, so the
+/** Further out still (under 33%, where its words are about 4px on screen), a card, map or PDF is only its footprint and its name: nothing inside it is built at all, so the
  * canvas pans and zooms quickly however much is on it (AXIOMS 14: at continent scale, no street-level detail). */
-const ICONIC = 0.4;
+const ICONIC = 0.33;
 /** How wide a categorized country's name may be on screen before it wraps: less on a narrow screen. */
 const NAME_MAX = () => Math.min(280, Math.round(window.innerWidth * 0.42));
 /** A key pressed in the panel (something there has the focus). */

@@ -2690,7 +2690,7 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
     try {
       await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 40, y: 80, scale: 0.2 })));
       await p.reload();
-      // Under 40% a PDF isn't built at all: its footprint, its page as a picture, and its name.
+      // Under 33% a PDF isn't built at all: its footprint, its page as a picture, and its name.
       const fp = p.locator('.footprint[data-image-id]').first();
       await fp.waitFor();
       assert.equal(await p.locator(".doc-item .doc-turn").count(), 0);
@@ -5186,7 +5186,7 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
   });
 
   test("Move (the top two thirds) drags the card; Select text (the bottom third) selects its words", async () => {
-    // Between 40% and 60%: far, but its words are there.
+    // Between 33% and 60%: far, but its words are there.
     const p = await farOpen("far00001", 0.5);
     const card = p.locator(cardSel("f2"));
     const b = (await card.boundingBox())!;
