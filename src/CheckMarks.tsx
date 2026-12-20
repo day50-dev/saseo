@@ -1,7 +1,7 @@
 // Cross-checks on a card's or map's pieces (AXIOMS 27): a small mark on each piece a background check found a problem
 // with. Opened, it says what's wrong, what shows it, and the fix it suggests; the fix is added beside the piece only if
 // the reader takes it (the piece itself stays as it was, AXIOMS 3).
-import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { CrossCheck } from "../shared/canvas.ts";
 import { nextLevel } from "./OnTop.tsx";
@@ -72,6 +72,24 @@ export function CheckMarks({
 function CheckMark({ check, render, onAct }: { check: CrossCheck; render: (text: string) => ReactNode; onAct: (checkId: string, action: "add" | "dismiss") => Promise<unknown> }) {
   const [at, setAt] = useState<{ x: number; y: number; z: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const mark = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  // Open, it stays with its mark as the canvas pans and zooms or the panel scrolls.
+  useEffect(() => {
+    if (!at) return;
+    let frame = 0;
+    const follow = () => {
+      const m = mark.current, p = pop.current;
+      if (m && p) {
+        const r = m.getBoundingClientRect();
+        p.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 400))}px`;
+        p.style.top = `${r.bottom + 6}px`;
+      }
+      frame = requestAnimationFrame(follow);
+    };
+    frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
+  }, [at]);
   useEffect(() => {
     if (!at) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setAt(null);
@@ -95,6 +113,7 @@ function CheckMark({ check, render, onAct }: { check: CrossCheck; render: (text:
   return (
     <>
       <button
+        ref={mark}
         type="button"
         className="check-mark"
         title="A cross-check found something here: open it to see the suggested fix"
@@ -110,7 +129,7 @@ function CheckMark({ check, render, onAct }: { check: CrossCheck; render: (text:
       </button>
       {at &&
         createPortal(
-          <div className="check-pop" role="dialog" aria-label="Cross-check" style={{ left: Math.max(8, at.x), top: at.y, zIndex: at.z }} onPointerDown={(e) => e.stopPropagation()}>
+          <div ref={pop} className="check-pop" role="dialog" aria-label="Cross-check" style={{ left: Math.max(8, at.x), top: at.y, zIndex: at.z }} onPointerDown={(e) => e.stopPropagation()}>
             <div className="check-pop-head">
               <i className="bi bi-patch-exclamation" aria-hidden /> Cross-check
             </div>

@@ -6093,6 +6093,14 @@ describe("F-CROSSCHECK: a background cross-check marks a piece and offers its fi
       await pop.waitFor();
       assert.match(await pop.innerText(), /came later/);
       assert.match(await pop.innerText(), /first needed around 1820/);
+      // The canvas moved, it moves with its mark.
+      const m0 = (await mark.boundingBox())!;
+      await p.mouse.move(m0.x - 40, m0.y + 40);
+      await p.mouse.wheel(0, 200);
+      await p.waitForTimeout(300);
+      const [m1, p1] = [(await mark.boundingBox())!, (await pop.boundingBox())!];
+      assert.ok(Math.abs(m1.y - m0.y) > 50, `the canvas moved: ${m0.y} to ${m1.y}`);
+      assert.ok(Math.abs(p1.y - (m1.y + m1.height + 6)) < 3, `the pop under its mark: ${p1.y} vs ${m1.y + m1.height}`);
       await pop.getByRole("button", { name: /Add the fix/ }).click();
       await pop.waitFor({ state: "detached", timeout: 3000 });
       await mark.waitFor({ state: "detached", timeout: 3000 });
