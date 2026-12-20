@@ -1186,6 +1186,22 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
   };
+  // On a phone the panel is a sheet over the canvas: its head dragged up shows more of this, down more of the canvas.
+  const sheetDrag = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    const t = e.target as HTMLElement;
+    if (!matchMedia("(max-width: 640px)").matches || !t.closest(".doc-head, .card-head, .ol-head") || t.closest("button, input, a, textarea, [contenteditable]")) return;
+    const y0 = e.clientY;
+    const el = e.currentTarget as HTMLElement;
+    const up = (u: PointerEvent) => {
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      const dy = u.clientY - y0;
+      if (Math.abs(dy) >= 30) setTall(dy < 0);
+    };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
   useEffect(() => {
     window.addEventListener("resize", applyPanel);
     return () => window.removeEventListener("resize", applyPanel);
@@ -1199,9 +1215,7 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
   }, [onRestore]);
   return (
     <OnTop>
-    <div className={`max-page${tall ? " tall" : ""}`} role="complementary" aria-label={title} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
-      {/* On a phone the panel is a sheet over the canvas: taller to read, shorter to see the canvas. */}
-      <button type="button" className="sheet-grip" aria-label={tall ? "Show more of the canvas" : "Show more of this"} onClick={() => setTall(!tall)} />
+    <div className={`max-page${tall ? " tall" : ""}`} role="complementary" aria-label={title} onPointerDown={sheetDrag} onWheel={(e) => e.stopPropagation()}>
       <div className="max-page-body">{children}</div>
       <div
         className="panel-resize"
