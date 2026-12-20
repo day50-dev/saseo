@@ -1132,8 +1132,15 @@ export const panelWidth = () => (panelSet ? Math.min(panelMax(), Math.max(PANEL_
 
 /** Full screen: the panel fills the window, the minimap over it; again, back to the width it had. */
 let beforeFull: number | null = null;
+/** On a phone, whether the panel's sheet is pulled up to full height, and setting it. */
+const SheetTall = createContext<[boolean, (t: boolean) => void]>([false, () => {}]);
+
 export function FullButton() {
-  const [full, setFull] = useState(() => panelWidth() >= innerWidth);
+  const [wide, setWide] = useState(() => panelWidth() >= innerWidth);
+  // On a phone the panel is already the screen's width: full screen is its full height.
+  const [tall, setTall] = useContext(SheetTall);
+  const phone = matchMedia("(max-width: 640px)").matches;
+  const full = phone ? tall : wide;
   return (
     <button
       type="button"
@@ -1142,6 +1149,7 @@ export function FullButton() {
       aria-pressed={full}
       title={full ? "Back to beside the canvas" : "Full screen: fill the window"}
       onClick={() => {
+        if (phone) return setTall(!tall);
         if (full) {
           panelSet = beforeFull;
           if (!panelSet) document.documentElement.style.removeProperty("--panel-w");
@@ -1150,7 +1158,7 @@ export function FullButton() {
           panelSet = innerWidth;
         }
         applyPanel();
-        setFull(!full);
+        setWide(!full);
       }}
     >
       <i className={`bi ${full ? "bi-fullscreen-exit" : "bi-fullscreen"}`} aria-hidden />
@@ -1227,7 +1235,7 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
   return (
     <OnTop>
     <div className={`max-page${tall ? " tall" : ""}`} role="complementary" aria-label={title} onPointerDownCapture={sheetDrag} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
-      <div className="max-page-body">{children}</div>
+      <div className="max-page-body"><SheetTall.Provider value={[tall, setTall]}>{children}</SheetTall.Provider></div>
       <div
         className="panel-resize"
         role="separator"

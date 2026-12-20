@@ -1192,7 +1192,7 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
       const at = (await title.boundingBox())!;
       const x = at.x + 20, y = at.y + at.height / 2;
       const cdp = await p.context().newCDPSession(p);
-      const touch = (type: string, ty: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: ty }] });
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", ty: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: ty }] });
       await touch("touchStart", y);
       assert.ok(await panel.evaluate((e) => e.classList.contains("sheet-held")), "held: its edge lit");
       for (let k = 1; k <= 10; k++) await touch("touchMove", y - k * 20);
@@ -1207,6 +1207,11 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
       await touch("touchEnd", t.y + 200);
       await p.waitForTimeout(400);
       assert.ok(await panel.evaluate((e) => !e.classList.contains("tall")), "back shorter");
+      // Its full-screen button is full height on a phone, and back.
+      await p.locator(".max-page .full-btn").click();
+      assert.ok(await panel.evaluate((e) => e.classList.contains("tall")), "full screen: full height");
+      await p.locator(".max-page .full-btn").click();
+      assert.ok(await panel.evaluate((e) => !e.classList.contains("tall")), "and back");
     } finally {
       await p.context().close();
     }
