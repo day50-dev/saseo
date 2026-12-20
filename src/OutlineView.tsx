@@ -242,6 +242,7 @@ export function OutlineView(props: {
               onClick={props.onRevise}
             >
               <i className="bi bi-arrow-repeat" aria-hidden />
+              <span className="menu-word">Revise</span>
             </button>
           )}
               </>

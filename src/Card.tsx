@@ -642,6 +642,7 @@ export function Card(props: {
             onClick={props.onMap}
           >
             <i className="bi bi-diagram-3" aria-hidden />
+            <span className="menu-word">{props.mapped ? "Its map" : "Map it"}</span>
           </button>
         )}
         {props.onRedo && (card.stage === "done" || card.stage === "failed") && (
@@ -655,6 +656,7 @@ export function Card(props: {
               onClick={() => setConfirmRedo(!confirmRedo)}
             >
               <i className="bi bi-arrow-repeat" aria-hidden />
+              <span className="menu-word">Redo</span>
             </button>
             {confirmRedo && (
               <span className="redo-confirm" role="alertdialog" aria-label="Redo this card?" onPointerDown={(e) => e.stopPropagation()}>
@@ -2613,6 +2615,7 @@ function Swatch({ tint, onTint, noun = "card" }: { tint?: Tint; onTint: (tint: T
     <span className="swatch" ref={ref}>
       <button type="button" className={`icon-btn swatch-btn ${tint ? "on" : ""}`} aria-expanded={open} title={tint ? `Colored ${tint}. Click to change it` : `Color this ${noun}, to sort things your own way`} onClick={() => setOpen(!open)}>
         <span className="swatch-dot" data-tint={tint} aria-hidden />
+        <span className="menu-word">Color</span>
       </button>
       {open && (
         <span className="swatch-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
@@ -2678,6 +2681,7 @@ export function HeadTools(props: {
         onClick={props.onToggleCollapse}
       >
         {props.collapsed ? "▸" : "▾"}
+        <span className="menu-word">{props.collapsed ? "Expand" : "Collapse"}</span>
       </button>
       {props.onBookmark && (
         <button
@@ -2690,6 +2694,7 @@ export function HeadTools(props: {
           <svg viewBox="0 0 16 16" aria-hidden>
             <path d="M4 2.5h8v11l-4-3-4 3z" />
           </svg>
+          <span className="menu-word">{props.bookmarked ? "Bookmarked" : "Bookmark"}</span>
         </button>
       )}
       <a
@@ -2706,6 +2711,7 @@ export function HeadTools(props: {
         <svg viewBox="0 0 16 16" aria-hidden>
           <path d="M6.6 9.4l2.8-2.8M7.2 4.6l1.2-1.2a2.4 2.4 0 0 1 3.4 3.4l-1.2 1.2M8.8 11.4l-1.2 1.2a2.4 2.4 0 0 1-3.4-3.4l1.2-1.2" />
         </svg>
+        <span className="menu-word">Link to it</span>
       </a>
       <CopyText text={props.copy} noun={noun} />
       {props.onTint && <Swatch tint={props.tint} onTint={props.onTint} noun={noun} />}
@@ -2719,6 +2725,7 @@ export function HeadTools(props: {
           onClick={props.onMaximize}
         >
           <i className={`bi ${props.maximized ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
+          <span className="menu-word">Close the panel</span>
         </button>
       )}
       {props.extra}
@@ -2756,6 +2763,7 @@ function CopyText({ text, noun }: { text: () => string; noun: string }) {
           </>
         )}
       </svg>
+      <span className="menu-word">{done === "ok" ? "Copied" : "Copy text"}</span>
     </button>
   );
 }
