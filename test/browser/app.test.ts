@@ -1188,6 +1188,10 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
       const panel = p.locator(".max-page");
       const title = p.locator(".max-page .doc-head-title");
       await title.waitFor();
+      // Its title on one line, slid along to read the rest.
+      await title.evaluate((e) => (e.textContent = "A title much too long for one line on a phone, which slides along instead of wrapping"));
+      const fit = await title.evaluate((e) => ({ one: e.getBoundingClientRect().height < 30, slides: e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX === "auto" }));
+      assert.deepEqual(fit, { one: true, slides: true }, "the title on one line, sliding");
       const h0 = (await panel.boundingBox())!.height;
       const at = (await title.boundingBox())!;
       const x = at.x + 20, y = at.y + at.height / 2;
@@ -1232,7 +1236,7 @@ describe("F-HEAD-MENU: on a phone a card's tools in the panel drop down from one
       const bm = p.locator(".max-page .bookmark-btn");
       assert.ok(await bm.isVisible(), "dropped down");
       assert.ok((await bm.boundingBox())!.y > b.y + b.height, "below the button");
-      await p.screenshot({ path: process.env.SHOT ?? "/dev/null" });
+      if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
       await p.mouse.click(200, 600);
       assert.equal(await bm.isVisible(), false, "closed on a tap away");
     } finally {

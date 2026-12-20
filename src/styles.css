@@ -2789,7 +2789,6 @@ mark.emph {
 @media (max-width: 640px) {
   /* Little room on a phone: a PDF's title on one line, its head snug, so the pages get the height. */
   .max-page .doc-head { padding: 10px 12px 6px; }
-  .max-page .doc-head-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   .max-page .doc-head .panel-pad { top: 8px; right: 84px; }
   .max-page .doc-head .full-btn { top: 10px; right: 52px; }
   .max-page .doc-head .remove-btn { top: 10px; right: 12px; }
@@ -2806,4 +2805,11 @@ mark.emph {
   .max-page .head-menu.open .menu-word { display: inline; font-size: 15px; white-space: nowrap; color: var(--text); }
   .max-page .head-menu.open > *, .max-page .head-menu.open > * > button { font-weight: 400; text-decoration: none; }
   .max-page .head-menu.open :is(button, a) > :first-child { flex: none; width: 18px; text-align: center; }
+}
+@media (max-width: 640px) {
+  /* A title in a phone's panel on one line: a finger slides along it to read the rest. */
+  .max-page :is(.doc-head-title, .ol-title, .card-head h3) {
+    white-space: nowrap; overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; text-overflow: clip; scrollbar-width: none; touch-action: pan-x;
+  }
+  .max-page :is(.doc-head-title, .ol-title, .card-head h3)::-webkit-scrollbar { display: none; }
 }

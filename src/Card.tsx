@@ -1220,6 +1220,8 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
       window.removeEventListener("pointercancel", up);
       el.classList.remove("sheet-held");
       el.style.removeProperty("height");
+      // Cancelled: the browser took it, sliding a title along.
+      if (u.type === "pointercancel") return;
       const dy = u.clientY - y0;
       if (Math.abs(dy) >= 30) setTall(dy < 0);
     };
