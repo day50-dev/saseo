@@ -15,8 +15,8 @@ import { Permanent, readPage } from "./pages.ts";
 
 const run = promisify(execFile);
 const DIR = path.join(DATA_DIR, "pdftext");
-/** Readings made before arXiv HTML's leaked LaTeX setup was dropped (and before the table of contents' "References" stopped cutting off the paper) are read again. */
-const VERSION = 5;
+/** Readings made before PDFs were read with MuPDF (figures' labels left out) and broken arXiv HTML was set aside are read again. */
+const VERSION = 6;
 
 export interface PdfText {
   /** Paragraphs separated by blank lines; "## " starts a heading. */
@@ -24,13 +24,67 @@ export interface PdfText {
   /** For each paragraph (as `paragraphs(text)` numbers them), its page, from 1; 0 when it couldn't be placed. */
   pageOf: number[];
   /** Where the text came from. */
-  from: "arxiv-html" | "pdftotext";
+  from: "arxiv-html" | "mupdf" | "pdftotext";
 }
 
 /** Each page's text, as pdftotext reads it. */
 async function pagesOf(file: string): Promise<string[]> {
   const out = (await run("pdftotext", ["-q", "-enc", "UTF-8", file, "-"], { maxBuffer: 1 << 26 })).stdout;
   return out.split("\f").slice(0, -1).length ? out.split("\f").filter((_, i, a) => i < a.length - 1 || a[i].trim()) : [out];
+}
+
+type MuLine = { y: number; x: number; text: string; font: { size: number }; bbox: { x: number; y: number; w: number; h: number } };
+type MuBlock = { type: string; bbox: { x: number; y: number; w: number; h: number }; lines?: MuLine[] };
+
+/**
+ * A PDF's pages as MuPDF reads them: text in blocks, each line with its font's size, so a figure's labels (short, and
+ * smaller than the body, as "Plan", "Implement" in a diagram) can be told from the paper's own text and left out. A
+ * block is kept when its text is at least the body's size (the size most of the document's letters are set in, less
+ * a little), or it's 20 words or more (a table, an author list, a footnote), or it's a caption ("Figure 3", "Table 2"). Blocks are paragraphs (a blank line between), a block's lines
+ * on lines, the pieces of one line (a heading's number and its title) joined. Null when MuPDF isn't installed.
+ */
+export async function readingPages(file: string): Promise<string[] | null> {
+  const out = await run("mutool", ["convert", "-F", "stext.json", "-o", "/dev/stdout", file], { maxBuffer: 1 << 28 }).catch(() => null);
+  if (!out) return null;
+  let pages: { blocks: MuBlock[] }[];
+  try {
+    pages = JSON.parse(out.stdout) as { blocks: MuBlock[] }[];
+  } catch {
+    return null;
+  }
+  const texts = pages.flatMap((p) => p.blocks.filter((b) => b.type === "text" && b.lines?.length));
+  // The body's size: the one most letters are set in.
+  const bySize = new Map<number, number>();
+  for (const b of texts) for (const l of b.lines!) bySize.set(Math.round(l.font.size * 2) / 2, (bySize.get(Math.round(l.font.size * 2) / 2) ?? 0) + l.text.length);
+  const body = [...bySize].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
+  const lineOf = (lines: MuLine[]) => {
+    // Pieces in MuPDF's order; one that overlaps the line so far top to bottom (a subscript, a superscript, a
+    // citation's number) and comes after it is on that line, so "Fθ maps" stays in that order.
+    const rows: MuLine[][] = [];
+    for (const l of lines) {
+      const row = rows.at(-1);
+      const top = row ? Math.min(...row.map((r) => r.bbox.y)) : 0;
+      const bottom = row ? Math.max(...row.map((r) => r.bbox.y + r.bbox.h)) : 0;
+      const last = row?.at(-1);
+      if (row && last && l.bbox.y < bottom && l.bbox.y + l.bbox.h > top && l.bbox.x >= last.bbox.x) row.push(l);
+      else rows.push([l]);
+    }
+    // Raised marks (an author's affiliation "1", a footnote's "*") are smaller and only digits or symbols: left out.
+    const mark = (l: MuLine) => l.font.size < body * 0.8 && /^[\d\s,*†‡§¶∗]+$/.test(l.text.trim());
+    // Pieces joined as written: no space inside brackets or before punctuation ("[79]", "(Fig. 1)", "word,").
+    const join = (parts: string[]) => parts.reduce((a, t) => (!a ? t : /[([{“‘]$/.test(a) || /^[,.;:!?)\]}”’]/.test(t) ? a + t : `${a} ${t}`), "");
+    return rows.map((r) => join(r.filter((l) => !mark(l)).map((l) => l.text.trim()).filter(Boolean))).filter(Boolean).join("\n");
+  };
+  return pages.map((p) =>
+    p.blocks
+      .filter((b) => b.type === "text" && b.lines?.length)
+      .map((b) => ({ size: Math.max(...b.lines!.map((l) => l.font.size)), text: lineOf(b.lines!) }))
+      // A figure's labels are short and set small; a table, an author list, a footnote or a caption, though small, is
+      // longer, or says what it is.
+      .filter((b) => b.text && (b.size >= body - 0.6 || b.text.split(/\s+/).length >= 20 || /^(?:Figure|Fig\.|Table)\s*\d/.test(b.text)))
+      .map((b) => b.text)
+      .join("\n\n"),
+  );
 }
 
 // "A Proofs" alone is too like an ordinary title ("A Paper on Folding"); "A.1 Proofs" and "Appendix A" are headings.
@@ -197,13 +251,16 @@ export async function readPdf(doc: { file: string; url: string; title: string })
       const kept_ = withoutReferences(paras.map((text, i) => ({ text, page: placed[i] })));
       if (kept_.length > 10) read = { text: kept_.map((p) => p.text).join("\n\n"), pageOf: kept_.map((p) => p.page), from: "arxiv-html" };
     } catch {
-      // No HTML version (older papers, or ones that wouldn't convert): pdftotext it is.
+      // No HTML version (older papers, or ones that wouldn't convert): the PDF itself is read.
     }
   }
   if (!read) {
-    const paras = withoutReferences(pages.flatMap((page, i) => pageParagraphs(page).map((text) => ({ text, page: i + 1 }))));
+    // Read by MuPDF where it's installed (figures' labels left out); pdftotext's pages otherwise.
+    const mu = await readingPages(found.file);
+    const reading = mu && mu.length === pages.length ? withoutRunningHeads(mu) : pages;
+    const paras = withoutReferences(reading.flatMap((page, i) => pageParagraphs(page).map((text) => ({ text, page: i + 1 }))));
     if (!paras.length) throw new Permanent("Couldn't find any text in that PDF (it may be scanned pages).");
-    read = { text: paras.map((p) => p.text).join("\n\n"), pageOf: paras.map((p) => p.page), from: "pdftotext" };
+    read = { text: paras.map((p) => p.text).join("\n\n"), pageOf: paras.map((p) => p.page), from: mu && mu.length === pages.length ? "mupdf" : "pdftotext" };
   }
   await mkdir(DIR, { recursive: true });
   await writeFile(kept, JSON.stringify(read));
