@@ -1218,6 +1218,29 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
   });
 });
 
+describe("F-HEAD-MENU: on a phone a card's tools in the panel drop down from one button", () => {
+  test("only the button, the arrows, full screen and × in the row; the tools open below it and close on a tap away", async () => {
+    const p = await open("/c/time0001", 360, 760, { touch: true });
+    try {
+      await p.locator(cardSel("t1")).locator(".max-btn").click();
+      const btn = p.locator(".max-page .head-menu-btn");
+      await btn.waitFor();
+      assert.equal(await p.locator(".max-page .bookmark-btn").isVisible(), false, "folded away");
+      const [b, pad] = [(await btn.boundingBox())!, (await p.locator(".max-page .panel-pad").boundingBox())!];
+      assert.ok(b.x + b.width < pad.x, "the button clear of the arrows");
+      await btn.click();
+      const bm = p.locator(".max-page .bookmark-btn");
+      assert.ok(await bm.isVisible(), "dropped down");
+      assert.ok((await bm.boundingBox())!.y > b.y + b.height, "below the button");
+      await p.screenshot({ path: process.env.SHOT ?? "/dev/null" });
+      await p.mouse.click(200, 600);
+      assert.equal(await bm.isVisible(), false, "closed on a tap away");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read there", () => {
   test("a card's and a PDF's: the arrows, full screen and × in the same spot", async () => {
     const at = async (path: string, openIt: (p: Page) => Promise<void>) => {

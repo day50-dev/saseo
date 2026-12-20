@@ -361,6 +361,9 @@ kbd {
 /* The buttons keep their width: in a narrow card (a collapsed one), a badge that doesn't fit beside them
    wraps under them rather than over them. */
 .card-tools { flex: 1 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 22px; }
+/* A head's tools in a row; on a phone's panel, a list dropped down from one button. */
+.head-menu { display: contents; }
+.head-menu-btn { display: none !important; }
 .card-head-main h3 { order: 1; flex: 0 0 100%; line-height: 22px; overflow-wrap: anywhere; }
 .card-head-main h3:empty { display: none; }
 
@@ -2790,4 +2793,13 @@ mark.emph {
   .max-page .doc-head .full-btn { top: 10px; right: 52px; }
   .max-page .doc-head .remove-btn { top: 10px; right: 12px; }
   .max-page .doc-head .doc-find { margin-right: 164px; }
+}
+@media (max-width: 640px) {
+  .max-page .head-menu-btn { display: inline-flex !important; }
+  .max-page .head-menu { display: none; }
+  .max-page .head-menu.open {
+    display: flex; flex-direction: column; align-items: stretch; gap: 4px; position: absolute; top: 40px; left: 12px; z-index: 8;
+    padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+  }
+  .max-page .head-menu.open > * { justify-content: center; min-width: 40px; min-height: 36px; }
 }

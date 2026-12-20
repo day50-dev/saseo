@@ -631,7 +631,8 @@ export function Card(props: {
           onTint={props.onTint}
           maximized={props.maximized}
           onMaximize={props.onMaximize}
-        />
+          extra={
+            <>
         {props.onMap && (
           <button
             type="button"
@@ -670,6 +671,9 @@ export function Card(props: {
             )}
           </span>
         )}
+            </>
+          }
+        />
         </span>
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
         <h3 title={props.miniature ? (card.subject ?? undefined) : undefined} className={props.peek ? "peek" : undefined}>{props.peek ? props.peek : showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
@@ -2642,10 +2646,30 @@ export function HeadTools(props: {
   onTint?: (tint: Tint | null) => void;
   maximized?: boolean;
   onMaximize?: () => void;
+  /** Its own tools, after the shared ones (a card's Map it and Redo, a map's Revise). */
+  extra?: ReactNode;
 }) {
   const { id, noun } = props;
+  // In the panel on a phone there's no room for them in a row: they drop down from one button instead.
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: PointerEvent) => {
+      const t = e.target as HTMLElement;
+      if (!menuRef.current?.contains(t) && !t.closest(".head-menu-btn")) setMenu(false);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [menu]);
   return (
     <>
+      {props.maximized && (
+        <button type="button" className={`icon-btn head-menu-btn${menu ? " on" : ""}`} aria-label={`This ${noun}'s tools`} aria-expanded={menu} title={`This ${noun}'s tools`} onClick={() => setMenu(!menu)}>
+          <i className={`bi ${menu ? "bi-chevron-up" : "bi-chevron-down"}`} aria-hidden />
+        </button>
+      )}
+      <span ref={menuRef} className={`head-menu${menu ? " open" : ""}`}>
       <button
         type="button"
         className="fold-btn"
@@ -2697,6 +2721,8 @@ export function HeadTools(props: {
           <i className={`bi ${props.maximized ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
         </button>
       )}
+      {props.extra}
+      </span>
       {props.maximized && <PanelPad />}
       {props.maximized && <FullButton />}
     </>
