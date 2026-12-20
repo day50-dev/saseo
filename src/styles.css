@@ -2782,3 +2782,12 @@ mark.emph {
 /* A box on a page in the panel, being drawn or drawn already: over the page's picture and its words. */
 .doc-scroll-page .doc-boxing, .doc-scroll-page .doc-region { z-index: 4; }
 .doc-scroll-page .doc-region { pointer-events: none; }
+@media (max-width: 640px) {
+  /* Little room on a phone: a PDF's title on one line, its head snug, so the pages get the height. */
+  .max-page .doc-head { padding: 10px 12px 6px; }
+  .max-page .doc-head-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  .max-page .doc-head .panel-pad { top: 8px; right: 84px; }
+  .max-page .doc-head .full-btn { top: 10px; right: 52px; }
+  .max-page .doc-head .remove-btn { top: 10px; right: 12px; }
+  .max-page .doc-head .doc-find { margin-right: 164px; }
+}
