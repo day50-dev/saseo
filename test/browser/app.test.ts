@@ -1180,6 +1180,39 @@ describe("F-MINIMAP: the whole canvas, small", () => {
   });
 });
 
+describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter", () => {
+  test("a press on a PDF's head lights its edge; it follows the finger; let go, it settles taller, and drags back down", async () => {
+    const p = await open("/c/pexp0001", 360, 760, { touch: true });
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const panel = p.locator(".max-page");
+      const title = p.locator(".max-page .doc-head-title");
+      await title.waitFor();
+      const h0 = (await panel.boundingBox())!.height;
+      const at = (await title.boundingBox())!;
+      const x = at.x + 20, y = at.y + at.height / 2;
+      const cdp = await p.context().newCDPSession(p);
+      const touch = (type: string, ty: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: ty }] });
+      await touch("touchStart", y);
+      assert.ok(await panel.evaluate((e) => e.classList.contains("sheet-held")), "held: its edge lit");
+      for (let k = 1; k <= 10; k++) await touch("touchMove", y - k * 20);
+      const mid = (await panel.boundingBox())!.height;
+      assert.ok(mid > h0 + 150, `follows the finger: ${h0} then ${mid}`);
+      await touch("touchEnd", y - 200);
+      await p.waitForTimeout(400);
+      assert.ok(await panel.evaluate((e) => e.classList.contains("tall") && !e.classList.contains("sheet-held")), "settled taller");
+      const t = (await title.boundingBox())!;
+      await touch("touchStart", t.y + t.height / 2);
+      for (let k = 1; k <= 10; k++) await touch("touchMove", t.y + k * 20);
+      await touch("touchEnd", t.y + 200);
+      await p.waitForTimeout(400);
+      assert.ok(await panel.evaluate((e) => !e.classList.contains("tall")), "back shorter");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read there", () => {
   test("a card's and a PDF's: the arrows, full screen and × in the same spot", async () => {
     const at = async (path: string, openIt: (p: Page) => Promise<void>) => {

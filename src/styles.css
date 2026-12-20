@@ -2530,6 +2530,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   .panel-resize { display: none; }
   /* Its head is what drags it taller or shorter, so a drag there doesn't scroll the page. */
   .max-page :is(.doc-head, .card-head, .ol-head) { touch-action: none; }
+  /* Held: its top edge lights up, and it follows the thumb with no easing. */
+  .max-page.sheet-held { border-top: 2px solid var(--accent); transition: none; }
   .max-page-body { padding: 0 12px 72px; }
 }
 

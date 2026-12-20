@@ -1186,21 +1186,32 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
   };
-  // On a phone the panel is a sheet over the canvas: its head dragged up shows more of this, down more of the canvas.
+  // On a phone the panel is a sheet over the canvas. Pressing its head takes hold of it (its top edge lights up), then
+  // it follows the thumb, and on letting go settles taller (dragged up) or shorter (down). Heard before what's inside
+  // the head, which would otherwise take the press for itself.
   const sheetDrag = (e: React.PointerEvent) => {
-    e.stopPropagation();
     const t = e.target as HTMLElement;
-    if (!matchMedia("(max-width: 640px)").matches || !t.closest(".doc-head, .card-head, .ol-head") || t.closest("button, input, a, textarea, [contenteditable]")) return;
-    const y0 = e.clientY;
+    if (!matchMedia("(max-width: 640px)").matches || !t.closest(".doc-head, .card-head, .ol-head") || t.closest("button, input, a, textarea, select, [contenteditable]")) return;
+    e.stopPropagation();
     const el = e.currentTarget as HTMLElement;
+    const y0 = e.clientY;
+    const h0 = el.getBoundingClientRect().height;
+    el.classList.add("sheet-held");
+    const move = (m: PointerEvent) => {
+      el.style.height = `${Math.max(120, Math.min(innerHeight, h0 - (m.clientY - y0)))}px`;
+    };
     const up = (u: PointerEvent) => {
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      el.classList.remove("sheet-held");
+      el.style.removeProperty("height");
       const dy = u.clientY - y0;
       if (Math.abs(dy) >= 30) setTall(dy < 0);
     };
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
   useEffect(() => {
     window.addEventListener("resize", applyPanel);
@@ -1215,7 +1226,7 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
   }, [onRestore]);
   return (
     <OnTop>
-    <div className={`max-page${tall ? " tall" : ""}`} role="complementary" aria-label={title} onPointerDown={sheetDrag} onWheel={(e) => e.stopPropagation()}>
+    <div className={`max-page${tall ? " tall" : ""}`} role="complementary" aria-label={title} onPointerDownCapture={sheetDrag} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="max-page-body">{children}</div>
       <div
         className="panel-resize"
