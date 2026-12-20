@@ -633,6 +633,16 @@ export function Card(props: {
           onMaximize={props.onMaximize}
           extra={
             <>
+            {/* In a phone's panel the row has no room for it: it goes in the menu. */}
+            {card.climb !== undefined && (
+              <span
+                className={`badge menu-badge ${card.climb < 0.5 ? "ok" : "fail"}`}
+                title="Checked by the decision model: is this explanation easier than what it explains, or more difficult?"
+              >
+                {card.climb < 0.5 ? "easier" : "difficult"} · {Math.round((1 - card.climb) * 100)}%
+                {card.rewritten ? " · rewritten once" : ""}
+              </span>
+            )}
         {props.onMap && (
           <button
             type="button"

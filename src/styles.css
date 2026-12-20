@@ -363,7 +363,7 @@ kbd {
 .card-tools { flex: 1 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 22px; }
 /* A head's tools in a row; on a phone's panel, a list dropped down from one button. */
 .head-menu { display: contents; }
-.menu-word { display: none; }
+.menu-word, .badge.menu-badge { display: none; }
 .head-menu-btn { display: none !important; }
 .card-head-main h3 { order: 1; flex: 0 0 100%; line-height: 22px; overflow-wrap: anywhere; }
 .card-head-main h3:empty { display: none; }
@@ -2812,4 +2812,8 @@ mark.emph {
     white-space: nowrap; overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; text-overflow: clip; scrollbar-width: none; touch-action: pan-x;
   }
   .max-page :is(.doc-head-title, .ol-title, .card-head h3)::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 640px) {
+  .max-page .card-head > .badge { display: none; }
+  .max-page .head-menu.open .badge.menu-badge { display: block; align-self: flex-start; margin: 4px 8px; width: auto; min-height: 0; padding: 2px 8px; }
 }
