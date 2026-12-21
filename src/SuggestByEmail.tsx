@@ -47,27 +47,25 @@ export function SuggestByEmail() {
       {state.sent.length > 0 && (
         <ul className="suggest-sent">
           {state.sent.map((s) => (
+            // Checked, still of interest; unchecked, set aside: never suggested again, and the next ones steer away.
             <li key={s.at}>
-              {s.url ? (
-                <a href={s.url} target="_blank" rel="noreferrer">
-                  {s.title}
-                </a>
-              ) : (
-                s.title
-              )}{" "}
-              <span className="muted small">{new Date(s.at).toLocaleDateString()}</span>{" "}
-              {s.passed ? (
-                <>
-                  <span className="muted small">Not interested</span>{" "}
-                  <button type="button" className="link small" onClick={() => void notFor(s.title, true)}>
-                    Interested again
-                  </button>
-                </>
-              ) : (
-                <button type="button" className="link small" onClick={() => void notFor(s.title)}>
-                  Not interested
-                </button>
-              )}
+              <input
+                type="checkbox"
+                checked={!s.passed}
+                title={s.passed ? "Not interested: check to be interested again" : "Uncheck if you're not interested"}
+                aria-label={`Interested in ${s.title}`}
+                onChange={(e) => void notFor(s.title, e.target.checked)}
+              />
+              <span>
+                {s.url ? (
+                  <a href={s.url} target="_blank" rel="noreferrer">
+                    {s.title}
+                  </a>
+                ) : (
+                  s.title
+                )}{" "}
+                <span className="muted small">{new Date(s.at).toLocaleDateString()}</span>
+              </span>
             </li>
           ))}
         </ul>
