@@ -2838,7 +2838,7 @@ mark.emph {
 }
 .gloss-pop p { margin: 4px 0 6px; }
 .glossary-menu { max-width: min(420px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; }
-.glossary-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; height: auto; }
+.glossary-item, .toolbar .tb-group button.glossary-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; height: auto; padding: 6px 8px; line-height: 1.35; }
 .glossary-item span, .glossary-item span:first-child, .glossary-item span:last-child:not(:first-child) { color: var(--muted); font-size: 13px; white-space: normal; flex-shrink: 1; overflow: visible; max-width: 100%; }
 .glossary-item b span { color: inherit; font-size: inherit; }
 .gloss-pop.doc-gloss { position: fixed; z-index: 3000001; width: 320px; }
