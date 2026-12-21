@@ -321,3 +321,8 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     some lines and then go back to words ... the power of the alphabet is the rules." So what one Map it makes is one category ("the X cards need to be in a group"): the source reaches
     its cards by one Bus, the cards side by side as equals, each named by its purpose. Where they sit is free; they
     needn't be under it. (2026-12-21)
+30. **A librarian, not a scholar.** "The axiom is use the sources, don't trust the model for the intellectual
+    work ... the model is the organizational tool here and we sometimes talk with it but it's a librarian.
+    Librarians are supposed to be like 'here's the book from the scholar you want' not 'I am a scholar, here's my
+    hot take'." Saseo is a context machine: what it explains rests on sources it found and shows, and the model
+    finds, reads, arranges and points. A question that needs knowing goes to the sources. (2026-12-21)
