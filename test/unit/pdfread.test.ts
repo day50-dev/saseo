@@ -7,6 +7,7 @@ import { useEnv } from "../helpers/env.ts";
 // No settings file: no embeddings, so searching is by keywords alone.
 useEnv({ SEMSHAPES_CONFIG: "/nonexistent/config.json" });
 const { pageParagraphs, placeOnPages, withoutReferences, withoutRunningHeads } = await import("../../server/pdftext.ts");
+const { sectionsOf } = await import("../../shared/outline.ts");
 const { keywordScores, passagesOf, passageText, searchPassages } = await import("../../server/passages.ts");
 
 describe("F-PDF-READ: a PDF read whole", () => {
@@ -21,6 +22,17 @@ describe("F-PDF-READ: a PDF read whole", () => {
       "7",
     ].join("\n\n");
     assert.deepEqual(pageParagraphs(page), ["## 1 Introduction", "Large models are costly. Quantization lowers the precision of weights.", "## 3.2 Dual-SVID Initialization", "We start from the SVD."]);
+  });
+
+  test("a table of contents' lines aren't headings; the sections are where the paper starts them", () => {
+    const page = ["Contents", "1 Introduction 3", "2 Data Used in This Study 5", "4 What Matters 15", "6 Released Datasets 44"].join("\n\n");
+    assert.ok(pageParagraphs(page).every((p) => !p.startsWith("## ")));
+    // Text read before this, its contents marked as headings; "2 Data" has nothing before 2.1, set at the same level.
+    const paras = ["Contents", "## 1 Introduction 3", "## 2 Data 5", "3 Model 10", "## 4 Results 15", "## 1 Introduction", "Text.", "## 2 Data", "## 2.1 Overview", "More.", "## 2.2 Mixture", "Yet more."];
+    assert.deepEqual(
+      sectionsOf(paras, "The paper").map((s) => s.title),
+      ["The paper", "1 Introduction", "2 Data", "2.1 Overview", "2.2 Mixture"],
+    );
   });
 
   test("the references are left out, but an appendix after them is kept", () => {

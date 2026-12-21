@@ -5,6 +5,7 @@
 // headings, and its formulas come through as LaTeX. Any other PDF, or a paper without the HTML, is
 // read with pdftotext. Either way the references are left out: they're a list to look things up
 // in, not something to restructure. A reading is kept per file, so it's done once.
+import { contentsLines } from "../shared/outline.ts";
 import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -164,7 +165,9 @@ export function pageParagraphs(page: string): string[] {
     if (joined.startsWith("\u0000")) out.push(`## ${joined.slice(1)}`);
     else out.push(joined.length < 90 && HEADING.test(joined) && wordy(joined.replace(/^[\d.]+\s*/, "")) ? `## ${joined}` : joined);
   }
-  return out;
+  // A table of contents' lines aren't the sections they list.
+  const contents = contentsLines(out);
+  return out.map((p, i) => (contents.has(i) ? p.replace(/^#+ /, "") : p));
 }
 
 /** Leaves out the references: from their heading to the next heading that isn't part of them (an appendix), or the end. */

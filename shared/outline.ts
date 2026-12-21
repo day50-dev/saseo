@@ -194,6 +194,33 @@ export function outlineIndexes(o: Outline): number[] {
   return out;
 }
 
+/** A heading's line in a table of contents: "2 Data Used in This Study 5", its page number at the end. */
+export const CONTENTS_LINE = /^(?:\d{1,2}(?:\.\d{1,2})*|[A-Z])\.?\s+\S.*\D\s+\d{1,3}$/;
+
+/**
+ * The paragraphs of a table of contents marked as headings: three or more in a row (other lines of the
+ * contents between them) that each end in a page number. They're the contents, not the sections.
+ */
+export function contentsLines(paras: string[]): Set<number> {
+  const out = new Set<number>();
+  let run: number[] = [];
+  let gap = 0;
+  const end = () => {
+    if (run.length >= 3) for (const i of run) out.add(i);
+    run = [];
+    gap = 0;
+  };
+  paras.forEach((p, i) => {
+    const t = (headingOf(p)?.text ?? p).trim();
+    if (CONTENTS_LINE.test(t)) {
+      if (headingOf(p)) run.push(i);
+      gap = 0;
+    } else if (++gap > 1) end();
+  });
+  end();
+  return out;
+}
+
 export type SectionSpan = { title: string; start: number; end: number; level?: number };
 
 /**
@@ -204,10 +231,17 @@ export type SectionSpan = { title: string; start: number; end: number; level?: n
 export function sectionsOf(paras: string[], title: string): SectionSpan[] {
   const out: SectionSpan[] = [];
   let cur: SectionSpan = { title, start: 0, end: -1 };
-  const close = (next?: number) => {
+  const contents = contentsLines(paras);
+  // "2 Data", then "2.1 Overview": 2.1 is under 2, though a PDF set both at the same size.
+  const under = (next: string | undefined) => {
+    const a = numberedOf(cur.title)?.num;
+    const b = next !== undefined ? numberedOf(next)?.num : undefined;
+    return !!a && !!b && b.startsWith(`${a}.`);
+  };
+  const close = (next?: number, nextTitle?: string) => {
     const level = cur.level !== undefined ? { level: cur.level } : {};
     if (cur.end < cur.start) {
-      if (cur.level !== undefined && next !== undefined && next > cur.level) out.push({ title: cur.title, start: cur.start, end: cur.end, ...level });
+      if (cur.level !== undefined && next !== undefined && (next > cur.level || under(nextTitle))) out.push({ title: cur.title, start: cur.start, end: cur.end, ...level });
       return;
     }
     // Keep each piece of work a size the model can carry whole.
@@ -225,9 +259,9 @@ export function sectionsOf(paras: string[], title: string): SectionSpan[] {
     out.push({ title: part > 1 ? `${cur.title} (${part})` : cur.title, start: from, end: cur.end, ...level });
   };
   paras.forEach((p, i) => {
-    const h = headingOf(p);
+    const h = contents.has(i) ? undefined : headingOf(p);
     if (h) {
-      close(h.level);
+      close(h.level, h.text);
       cur = { title: h.text, start: i + 1, end: i, level: h.level };
     } else cur.end = i;
   });
