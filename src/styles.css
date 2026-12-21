@@ -2839,7 +2839,7 @@ mark.emph {
 .gloss-pop p { margin: 4px 0 6px; }
 .glossary-menu { max-width: min(420px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; }
 .glossary-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; }
-.glossary-item span { color: var(--muted); font-size: 13px; }
+.glossary-item span, .glossary-item span:last-child:not(:first-child) { color: var(--muted); font-size: 13px; white-space: normal; flex-shrink: 1; }
 .gloss-pop.doc-gloss { position: fixed; z-index: 3000001; width: 320px; }
 /* A key typed in shown as dots, without being a password field (which password managers fill with a login). */
 input.secret { -webkit-text-security: disc; text-security: disc; }
