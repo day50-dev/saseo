@@ -1,7 +1,7 @@
 // Growing an explanation's diagram from any piece of it: pick a shape from the shape language
 // (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** The most parts side by side before they stack in rows. */
 const PARTS_PER_ROW = 4;
@@ -24,6 +24,12 @@ const SHAPES: { shape: ExtensionShape; label: string; hint: string; icon: ReactN
   { shape: "parts", label: "Break it down", hint: "The parts it's made of, and what they add up to", icon: <PartsIcon /> },
   { shape: "split", label: "Two ways", hint: "Two ways to the same end, or two cases", icon: <SplitIcon /> },
   { shape: "example", label: "For example", hint: "One concrete example, worked through", icon: <ExampleIcon /> },
+];
+
+/** The shapes in the menu on picked words, in chunks: more about it; how it connects. */
+const CHUNKS: ExtensionShape[][] = [
+  ["aside", "example", "steps", "parts"],
+  ["why", "then", "split"],
 ];
 
 /**
@@ -157,13 +163,22 @@ export function GrowMenu({
           About <span className="grow-circle">{aboutWords(focus, render)}</span>
         </span>
       )}
+      {/* In chunks: what's done with the words themselves; more about them; how they connect. */}
       <span className="grow-shapes">
         {lead}
-        {SHAPES.map((s) => (
-          <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => onGrow({ shape: s.shape, said: s.label })}>
-            {s.icon}
-            {s.label}
-          </button>
+        {CHUNKS.map((chunk, k) => (
+          <Fragment key={k}>
+            {(lead || k > 0) && <span className="grow-sep" aria-hidden />}
+            {chunk.map((key) => {
+              const s = SHAPES.find((x) => x.shape === key)!;
+              return (
+                <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => onGrow({ shape: s.shape, said: s.label })}>
+                  {s.icon}
+                  {s.label}
+                </button>
+              );
+            })}
+          </Fragment>
         ))}
       </span>
       <form
@@ -630,6 +645,24 @@ function ExampleIcon() {
   return (
     <svg className="grow-icon" viewBox="0 0 20 16" aria-hidden>
       <path d="M3 3 H17 V13 H3 z M6 7 H14 M6 10 H11" />
+    </svg>
+  );
+}
+
+/** Highlighting words: a marker's tip over the line it leaves. */
+export function HighlightIcon() {
+  return (
+    <svg className="grow-icon" viewBox="0 0 20 16" aria-hidden>
+      <path d="M3 14 H17 M7 11 L12 3 L15 5 L10 12 z" />
+    </svg>
+  );
+}
+
+/** A note of your own: a sheet with a corner turned. */
+export function NoteIcon() {
+  return (
+    <svg className="grow-icon" viewBox="0 0 20 16" aria-hidden>
+      <path d="M4 2 H16 V10 L12 14 H4 z M12 14 V10 H16 M7 6 H13 M7 9 H10" />
     </svg>
   );
 }

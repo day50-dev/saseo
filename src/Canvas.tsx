@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { HighlightIcon, NoteIcon } from "./Grow.tsx";
 import { FindBar } from "./FindBar.tsx";
 import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W, separate } from "./categorize.ts";
 import type { Categorized } from "./canvasApi.ts";
@@ -5200,7 +5201,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                       done();
                     }}
                   >
-                    <i className="bi bi-highlighter" aria-hidden /> {lit ? "Remove highlight" : "Highlight"}
+                    <HighlightIcon /> {lit ? "Remove highlight" : "Highlight"}
                   </button>
                 )}
                 <button
@@ -5213,7 +5214,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                     done();
                   }}
                 >
-                  <i className="bi bi-pencil" aria-hidden /> Note
+                  <NoteIcon /> Note
                 </button>
               </>
             );

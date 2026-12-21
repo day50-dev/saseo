@@ -51,7 +51,7 @@ import { MARK_PIECE,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
-import { AddCardIcon, GoToCardIcon, type GrowRequest, GrowButton, GrowMenu, Grown, ShapeBlock } from "./Grow.tsx";
+import { AddCardIcon, GoToCardIcon, HighlightIcon, NoteIcon, type GrowRequest, GrowButton, GrowMenu, Grown, ShapeBlock } from "./Grow.tsx";
 import { assetUrl } from "./canvasApi.ts";
 import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
@@ -1032,12 +1032,14 @@ export function Card(props: {
               <>
                 {props.onHighlights && (
                   <button type="button" role="menuitem" className={cls} title={lit ? "Take the highlight off these words" : "Highlight these words, for yourself"} onMouseDown={(e) => e.preventDefault()} onClick={highlight}>
-                    <i className="bi bi-highlighter" aria-hidden /> {lit ? "Remove highlight" : "Highlight"}
+                    <HighlightIcon />
+                    {lit ? "Remove highlight" : "Highlight"}
                   </button>
                 )}
                 {props.onNoteOn && (
                   <button type="button" role="menuitem" className={cls} title="Leave a note about these words" onMouseDown={(e) => e.preventDefault()} onClick={note}>
-                    <i className="bi bi-pencil" aria-hidden /> Note
+                    <NoteIcon />
+                    Note
                   </button>
                 )}
               </>

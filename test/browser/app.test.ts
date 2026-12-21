@@ -3500,6 +3500,7 @@ describe("F-PICK-MENU: picked words in a piece open its + menu", () => {
     const menu = p.locator(`${cardSel("t1")} .descend-wrap .grow-menu`);
     await menu.waitFor();
     assert.match(await menu.locator(".grow-focus").innerText(), /coast/, "about the picked words");
+    if (process.env.SHOT) await menu.screenshot({ path: process.env.SHOT });
     await menu.getByRole("menuitem", { name: "Explain" }).waitFor();
     // Drawn like the shapes beside it: the same kind of icon, in the same place.
     const iconAt = (name: string) => menu.getByRole("menuitem", { name }).evaluate((b) => {
