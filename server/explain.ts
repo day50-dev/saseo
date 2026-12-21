@@ -798,6 +798,16 @@ async function finishRegion(store: CanvasStore, cardId: string) {
     .join("\n\n");
   await write(store, card, subject, card.transcription ?? subject, card.topic, [], sources, context);
   void pointAt(store, cardId);
+  // A shape picked for the box grows from what it's about: the gist of its explanation, the box's words circled.
+  const done = (await store.findItem(cardId)) as CardItem | undefined;
+  if (done?.boxShape && done.sem && done.stage === "done") {
+    const at = semPieces(done.sem).find(([k]) => k === "what-0")?.[0] ?? semPieces(done.sem)[0]?.[0];
+    if (!at) return;
+    const focus = (done.transcription ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+    const ext: Extension = { id: newId(), at, shape: done.boxShape.shape, said: done.boxShape.said, ...(focus ? { focus } : {}), status: "working" };
+    await store.edit(cardId, (now) => (now?.kind === "card" ? { ext: [...(now.ext ?? []), ext], boxShape: undefined } : null));
+    await extendPiece(store, cardId, ext.id);
+  }
 }
 
 // ---- Picking up after a restart ----

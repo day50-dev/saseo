@@ -2319,7 +2319,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * Explains an area of an image (in canvas coordinates): a box drawn on it, or the lines of words
    * selected on a PDF page, with `text` their exact words.
    */
-  const explainArea = async (img: ImageItem, area: { x0: number; y0: number; x1: number; y1: number }, text?: string, look = false, ask?: string) => {
+  const explainArea = async (img: ImageItem, area: { x0: number; y0: number; x1: number; y1: number }, text?: string, look = false, ask?: string, shape?: { shape: string; said: string }) => {
     // Clamp to the image, then convert to the image's natural pixels.
     const x0 = Math.max(img.x, area.x0);
     const y0 = Math.max(img.y, area.y0);
@@ -2335,7 +2335,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const done = expect({ x: cardX, y: cardY, label: text ?? "", ...(ask ? { text: "Reading the box for your question…" } : look ? { text: "Reading your work…" } : {}), box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
     try {
       const { marked, crop } = renderRegion(el, rect, turnsOf(img));
-      const res = await api.addRegion({ imageId: img.id, rect, card: { x: cardX, y: cardY }, marked, crop, ...(text ? { text } : {}), ...(ask ? { ask } : look ? { look: true } : {}) });
+      const res = await api.addRegion({ imageId: img.id, rect, card: { x: cardX, y: cardY }, marked, crop, ...(text ? { text } : {}), ...(ask ? { ask } : look ? { look: true } : shape ? shape : {}) });
       added(ask ? "ask about a box" : look ? "look at work" : "box", [res.region.id]);
       await refresh();
       // On a narrow screen the card lands off it, beside the photo: go to it, wide enough to read.
@@ -2415,12 +2415,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** Takes a page out: beside the PDF, below the pages already taken from it. */
   /** Words selected in the PDF reader: their page, taken out if it isn't, then explained there. */
-  const explainInDoc = async (doc: ImageItem, at: { page: number; x0: number; y0: number; x1: number; y1: number }, text: string, ask?: string) => {
+  const explainInDoc = async (doc: ImageItem, at: { page: number; x0: number; y0: number; x1: number; y1: number }, text: string, ask?: string, shape?: { shape: string; said: string }) => {
     const out = images.find((m) => m.pdf?.doc === doc.id && m.pdf.page === at.page) ?? (await takePage(doc, at.page));
     if (!out) return;
     // Its picture has to be on the canvas before a part of it can be read.
     for (let i = 0; i < 60 && !imgRefs.current[out.id]; i++) await new Promise((r) => setTimeout(r, 50));
-    await explainArea(out, { x0: out.x + at.x0 * out.w - 4, y0: out.y + at.y0 * out.h - 4, x1: out.x + at.x1 * out.w + 4, y1: out.y + at.y1 * out.h + 4 }, text, false, ask);
+    await explainArea(out, { x0: out.x + at.x0 * out.w - 4, y0: out.y + at.y0 * out.h - 4, x1: out.x + at.x1 * out.w + 4, y1: out.y + at.y1 * out.h + 4 }, text, false, ask, shape);
   };
   const takePage = async (doc: ImageItem, n: number): Promise<ImageItem | undefined> => {
     // Beside the PDF, below the pages already taken from it, wherever there's room for a whole page:
@@ -5200,8 +5200,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         createPortal(
           <div className="pdf-sel pdf-box-menu" style={{ left: pdfBox.left, top: pdfBox.top }}>
             <GrowMenu
-              shapes={false}
-              onGrow={() => {}}
+              // A shape picked: the box is explained, and the shape grows from that, about what's in the box.
+              onGrow={(r) => {
+                if (!r.shape) return;
+                const { img, at } = pdfBox;
+                setPdfBox(null);
+                void explainInDoc(img, at, "", undefined, { shape: r.shape, said: r.said ?? r.shape });
+              }}
               onAsk={(q) => {
                 const { img, at } = pdfBox;
                 setPdfBox(null);

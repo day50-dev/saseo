@@ -993,6 +993,8 @@ export interface CardItem extends ItemState {
   /** A conversation about this card, held at the card (principle 4), oldest first. */
   /** A box asked about in the reader's own words ("Ask…" on a box): their question, answered as the card's first message. */
   boxQuestion?: string;
+  /** A box on a picture with a shape picked for it: once the box is explained, that shape grows from the explanation. */
+  boxShape?: { shape: ExtensionShape; said: string };
   chat?: ChatMessage[];
   /** Messages taken out of the conversation by an edit or a retry, oldest first: kept, not shown. */
   chatWas?: ChatMessage[];

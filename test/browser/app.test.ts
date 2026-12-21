@@ -5935,7 +5935,7 @@ describe("F-PDF-PANEL-BOX: shift-drag on a page in the panel boxes part of it, a
       // Nothing is made yet: first what to do with it, explained or a question of your own.
       const menu = p.locator(".pdf-box-menu");
       await menu.waitFor({ timeout: 5000 });
-      assert.deepEqual(await menu.locator(".grow-shapes button").allInnerTexts(), ["Explain"]);
+      assert.deepEqual(await menu.locator(".grow-shapes button").allInnerTexts(), ["Explain", "Say more", "Why?", "Then what?", "Steps", "Break it down", "Two ways", "For example"]);
       await new Promise((r) => setTimeout(r, 400));
       assert.equal((await state("phil0001")).some((i) => i.kind === "region" && !before.has(i.id)), false, "not explained before it's asked for");
       await menu.locator(".grow-ask input").fill("What does the arrow mean?");

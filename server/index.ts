@@ -691,6 +691,9 @@ app.post("/api/canvases/:cid/regions", async (c) => {
     look?: boolean;
     /** The reader's own question about what's in the box, answered instead of an explanation. */
     ask?: string;
+    /** A shape picked for the box (and its label): grown from the box's explanation once it's written. */
+    shape?: string;
+    said?: string;
   };
   const image = await store.findItem(body.imageId);
   // A picture, or a card holding a drawn diagram (the box's rect is then fractions of the diagram).
@@ -703,7 +706,9 @@ app.post("/api/canvases/:cid/regions", async (c) => {
   const text = typeof body.text === "string" ? body.text.replace(/\s+/g, " ").trim().slice(0, 2000) : "";
   const ask = typeof body.ask === "string" ? body.ask.trim().slice(0, 1000) : "";
   const look = !ask && body.look === true;
-  const card: CardItem = { kind: "card", id: newId(), parentId: region.id, x: body.card.x, y: body.card.y, w: CARD_WIDTH, stage: "reading", ...(text ? { selection: text } : {}), ...(look ? { look: true } : {}), ...(ask ? { boxQuestion: ask } : {}) };
+  const picked = !ask && !look ? EXTENSION_SHAPES.find((k) => k === body.shape) : undefined;
+  const boxShape = picked ? { shape: picked, said: typeof body.said === "string" ? body.said.trim().slice(0, 80) : picked } : undefined;
+  const card: CardItem = { kind: "card", id: newId(), parentId: region.id, x: body.card.x, y: body.card.y, w: CARD_WIDTH, stage: "reading", ...(text ? { selection: text } : {}), ...(look ? { look: true } : {}), ...(ask ? { boxQuestion: ask } : {}), ...(boxShape ? { boxShape } : {}) };
   await store.add(region);
   await store.add(card);
   const images = { marked: body.marked, crop: body.crop };
@@ -711,7 +716,7 @@ app.post("/api/canvases/:cid/regions", async (c) => {
   // Words on a PDF page may be a reference: then the paper it cites, not an explanation.
   else
     void (async () => {
-      const instead = image?.kind === "image" && text ? await citedPaperInstead(store, image, region, card).catch(() => false) : false;
+      const instead = image?.kind === "image" && text && !boxShape ? await citedPaperInstead(store, image, region, card).catch(() => false) : false;
       if (!instead) await explainRegion(store, card.id, images);
     })();
   return c.json({ region, card });

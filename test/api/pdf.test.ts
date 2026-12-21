@@ -89,6 +89,28 @@ describe("F-PDF: reading a PDF and taking pages out", () => {
     assert.match(card.pageText, /Gauss on the second page/, "the PDF's text is kept, not the model's reading");
   });
 
+  test("a box with a shape picked is explained, then the shape grows from that, about what's in the box", async () => {
+    const page = (await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 3, x: 700, y: 2000 })).body.image;
+    llm.on(/selected part of an image/, { transcription: "The third page", subject: "Page three", topic: "pages", pageText: "", terms: [], searchQuery: "page three" });
+    llm.on(/about to explain something/, { ask: false });
+    llm.on(/unlimited time/, { shape: "concept", why: ["Books have pages."], what: { gist: "The last page of three.", details: [] }, parts: [], here: [], name: "" });
+    llm.on(/asked for more right there/, { items: ["Turn to it", "Read it"], label: "2 steps" });
+    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const r = await s.api("POST", "/api/canvases/pdfs0001/regions", { imageId: page.id, rect: { x: 0, y: 0, w: 50, h: 20 }, card: { x: 1400, y: 2000 }, marked: PNG, crop: PNG, shape: "steps", said: "Steps" });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    let card;
+    for (let i = 0; i < 300; i++) {
+      card = (await s.api("GET", "/api/canvases/pdfs0001")).body.items.find((x: { id: string }) => x.id === r.body.card.id);
+      if (card?.ext?.[0] && card.ext[0].status !== "working") break;
+      await new Promise((ok) => setTimeout(ok, 50));
+    }
+    assert.equal(card.sem.what.gist, "The last page of three.", "explained first");
+    const e = card.ext[0];
+    assert.deepEqual([e.at, e.shape, e.said, e.status, e.items], ["what-0", "steps", "Steps", "done", ["Turn to it", "Read it"]]);
+    assert.equal(e.focus, "The third page", "about what's in the box");
+    assert.equal(card.boxShape, undefined, "grown once");
+  });
+
   test("only pages it has", async () => {
     assert.equal((await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 4, x: 0, y: 0 })).status, 400);
     assert.equal((await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 0, x: 0, y: 0 })).status, 400);

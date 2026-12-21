@@ -99,7 +99,7 @@ export function canvasApi(cid: string) {
       return fetch(`${base}/images`, { method: "POST", body: form }).then((r) => json<ImageItem>(r));
     },
 
-    addRegion: (body: { imageId: string; rect: Rect; card: { x: number; y: number }; marked: string; crop: string; text?: string; look?: boolean; ask?: string }) =>
+    addRegion: (body: { imageId: string; rect: Rect; card: { x: number; y: number }; marked: string; crop: string; text?: string; look?: boolean; ask?: string; shape?: string; said?: string }) =>
       post(`${base}/regions`, body).then((r) => json<{ region: RegionItem; card: CardItem }>(r)),
 
     /** A PDF file (dropped on the canvas): its pages, and its reading beside it. */
