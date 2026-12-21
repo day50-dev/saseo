@@ -326,3 +326,6 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     Librarians are supposed to be like 'here's the book from the scholar you want' not 'I am a scholar, here's my
     hot take'." Saseo is a context machine: what it explains rests on sources it found and shows, and the model
     finds, reads, arranges and points. A question that needs knowing goes to the sources. (2026-12-21)
+    Noted, not yet changed: a question about a box, when taken as a plain question, and "Look at my work" are
+    answered from the model's own knowledge, with no sources behind them (`ASK_BOX` and `LOOK` in
+    server/work.ts). "We should certainly note it and change it if there's a problem." (2026-12-21)
