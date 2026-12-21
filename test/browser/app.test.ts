@@ -3693,7 +3693,12 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       const z = (await zone.boundingBox())!;
       const label = (await zone.locator(".country-sub").boundingBox())!;
       assert.ok(z.x > outer.x && z.y > outer.y && z.x + z.width < outer.x + outer.width && z.y + z.height < outer.y + outer.height, "the kind's border is inside the country's");
-      assert.ok(label.y >= outer.y && label.y + label.height <= z.y + 1, "its name sits on its border, under the country's line");
+      assert.ok(label.y >= z.y && label.y + label.height <= z.y + z.height && label.x >= z.x, "its name in a band at the top inside its border");
+      // Nothing in it covers its name: no card, map, note, or picture's bar.
+      const covered = await p.evaluate((r) => [...document.querySelectorAll<HTMLElement>(".card-item, .outline-item, .note-item, .image-grip, img.source-image, .doc-item")]
+        .map((el) => el.getBoundingClientRect())
+        .some((b) => b.left < r.x + r.width && r.x < b.right && b.top < r.y + r.height && r.y < b.bottom), label);
+      assert.equal(covered, false, "its name is clear of what's in it");
     }
     // Unsplit puts it back together: one kind again, Split offered again; split once more for what follows.
     await p.getByRole("button", { name: "Unsplit" }).click();

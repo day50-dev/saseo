@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { AddCardIcon, DefineIcon, GrowMenu, HighlightIcon, NoteIcon } from "./Grow.tsx";
 import { FindBar } from "./FindBar.tsx";
-import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W, separate } from "./categorize.ts";
+import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W, separate, SUB_PAD } from "./categorize.ts";
 import type { Categorized } from "./canvasApi.ts";
 import { OnTop } from "./OnTop.tsx";
 import { TimelineTree } from "./TimelineTree.tsx";
@@ -4444,9 +4444,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               </div>
             </div>
           ))}
-          {countries.map((c) => (
+          {countries.map((c) => {
+            // A kind's name has a band of its own at the top of its border, clear of what's in it: a picture's bar keeps
+            // its size on screen, so zoomed out it stands taller than the room kept for it, and the band is above that.
+            const gripOver = Math.max(0, GRIP / view.scale - ABOVE_IMAGE);
+            const band = 34 * Math.min(1 / view.scale, 3.5);
+            const subs = c.subs.map((sub) => {
+              const top = sub.y + SUB_PAD - gripOver - band - 8 / view.scale;
+              return { ...sub, y: top, h: sub.h + (sub.y - top) };
+            });
+            const ctop = Math.min(c.y, ...subs.map((z) => z.y - 24 / view.scale));
+            return (
             <Fragment key={`country-${c.g}`}>
-              <div className="country" style={{ left: c.x, top: c.y, width: c.w, height: c.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
+              <div className="country" style={{ left: c.x, top: ctop, width: c.w, height: c.h + (c.y - ctop), ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
                 <div className="country-head" onContextMenu={(e) => e.preventDefault()}>
                   {(() => {
                     // The name's last word carries Split with it, so it always sits just after the name.
@@ -4510,7 +4520,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   })()}
                 </div>
               </div>
-              {c.subs.map((sub) => (
+              {subs.map((sub) => (
                 <div key={sub.name} className="country-zone" style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
                   <div className="country-sub">{sub.name}</div>
                 </div>
@@ -4533,7 +4543,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 </button>
               ))}
             </Fragment>
-          ))}
+            );
+          })}
           <svg className="connectors">
             {connectors}
             {noteLines}
