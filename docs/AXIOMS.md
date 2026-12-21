@@ -329,3 +329,12 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     Noted, not yet changed: a question about a box, when taken as a plain question, and "Look at my work" are
     answered from the model's own knowledge, with no sources behind them (`ASK_BOX` and `LOOK` in
     server/work.ts). "We should certainly note it and change it if there's a problem." (2026-12-21)
+
+31. **Never AI: a way of organizing thought.** "Saseo's offering was never AI, it's about a different way of
+    organizing thought and navigating information." A chatbot gives "a markdown document if I'm lucky. No way of
+    drilling down and exploring." Even that isn't the product, "in the same way that Paris isn't cheese or fresco
+    dining": it's "for complicated problems with many parts where you have to learn a system, a pedagogy, an
+    epistemology, a way of knowledge." The problem it solves is misalignment: learning a way of thinking
+    (statistics is a way of thinking about data) is taught by emergence, drilling and problem sets, "and hopefully
+    it works." For the user it went the other way: hard, sincere work (3–4x the hours of peers who scored 90%+)
+    ended in a 9% on an exam. "This is the problem I've been trying to solve for 25 years." (2026-12-21)
