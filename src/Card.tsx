@@ -2760,16 +2760,19 @@ export function HeadTools(props: {
         </button>
       )}
       <span ref={menuRef} className={`head-menu${menu ? " open" : ""}`}>
+      {/* Collapsing folds a card into a picture of itself on the canvas: nothing to do while it's read in the panel. */}
+      {!props.maximized && (
       <button
-        type="button"
-        className="fold-btn"
-        aria-expanded={!props.collapsed}
-        title={props.foldTitle ?? (props.collapsed ? `Expand this ${noun}` : `Collapse this ${noun}`)}
-        onClick={props.onToggleCollapse}
-      >
-        <span aria-hidden>{props.collapsed ? "▸" : "▾"}</span>
-        <span className="menu-word">{props.collapsed ? "Expand" : "Collapse"}</span>
-      </button>
+          type="button"
+          className="fold-btn"
+          aria-expanded={!props.collapsed}
+          title={props.foldTitle ?? (props.collapsed ? `Expand this ${noun}` : `Collapse this ${noun}`)}
+          onClick={props.onToggleCollapse}
+        >
+          <span aria-hidden>{props.collapsed ? "▸" : "▾"}</span>
+          <span className="menu-word">{props.collapsed ? "Expand" : "Collapse"}</span>
+        </button>
+      )}
       {props.onBookmark && (
         <button
           type="button"

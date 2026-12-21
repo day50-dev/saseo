@@ -140,6 +140,7 @@ before(async () => {
     },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
     { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850, { parentId: "pc" }), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700, { parentId: "pc" }), explained("pf", "Far right, up", 2600, 0), explained("ph", "Hidden, to the left", 0, 800, { hidden: true })] },
+    { id: "fold0002", name: "Folded", items: [explained("fa", "Folded up", 0, 0, { collapsed: true }), explained("fb", "Under it", 0, 900, { parentId: "fa" })] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
     { id: "turn0001", name: "Turned", items: [] },
@@ -1249,6 +1250,21 @@ describe("F-HEAD-MENU: on a phone a card's tools in the panel drop down from one
       if (process.env.MENU_SHOT) await p.screenshot({ path: process.env.MENU_SHOT });
       await p.mouse.click(200, 600);
       assert.equal(await bm.isVisible(), false, "closed on a tap away");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PANEL-FOLDED: a collapsed card reads in full in the panel", () => {
+  test("its body, not its miniature, and no Collapse there", async () => {
+    const p = await open("/c/fold0002", 1400, 900);
+    try {
+      await p.locator(cardSel("fa")).locator(".max-btn").click();
+      const page = p.locator(".max-page");
+      await page.getByText("Folded up in one line").waitFor({ timeout: 5000 });
+      assert.equal(await page.locator(".fold-btn").count(), 0, "no Collapse in the panel");
+      assert.equal(await page.locator(".mini-frame, .folded-count").count(), 0, "no miniature in the panel");
     } finally {
       await p.context().close();
     }

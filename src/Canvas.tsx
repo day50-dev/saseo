@@ -5143,7 +5143,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {[...visibleCards.map((c) => ({ c, copy: false })), ...miniCards].map(({ c, copy }) => inMini(copy ? c.id + "~copy" : c.id,
             <Card
               key={c.id}
-              card={copy ? { ...c, collapsed: false } : miniOf.has(c.id) || !miniRoots.has(c.id) ? c : { ...c, w: roomW(c) }}
+              card={copy || maxed === c.id ? { ...c, collapsed: false } : miniOf.has(c.id) || !miniRoots.has(c.id) ? c : { ...c, w: roomW(c) }}
               copy={copy}
               miniature={!copy && miniRoots.has(c.id) ? <Miniature
                   of={c.id}
