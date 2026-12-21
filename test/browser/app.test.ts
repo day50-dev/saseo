@@ -1022,18 +1022,24 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
   test("each with what it rests on; right is kept, not right goes", async () => {
     mkdirSync(path.join(env.LIBRARIAN_DATA, "profiles"), { recursive: true });
     const at = new Date().toISOString();
-    writeFileSync(
-      path.join(env.LIBRARIAN_DATA, "profiles", "local.json"),
-      JSON.stringify({
-        assumptions: [
-          { id: "p1", text: "New to linear algebra", basis: "Asked what eigenvalue means on 3 canvases", status: "guess", at },
-          { id: "p2", text: "Reading quantum optics, likely for research", basis: "Brought 4 arXiv papers", status: "guess", at },
-        ],
-        rejected: [],
-        evidence: [{ at, kind: "asked", text: "eigenvalue" }],
-        fresh: 0,
-      }),
-    );
+    // The server notes what other tests' canvases start in this profile as it goes, and a note written just as this
+    // lands would put back what was there before: written until the server has it.
+    const profileNow = async () => ((await (await fetch(`${s.url}/api/me/profile`)).json()) as { assumptions: unknown[] }).assumptions.length;
+    for (let tries = 0; tries < 20 && (await profileNow()) !== 2; tries++) {
+      writeFileSync(
+        path.join(env.LIBRARIAN_DATA, "profiles", "local.json"),
+        JSON.stringify({
+          assumptions: [
+            { id: "p1", text: "New to linear algebra", basis: "Asked what eigenvalue means on 3 canvases", status: "guess", at },
+            { id: "p2", text: "Reading quantum optics, likely for research", basis: "Brought 4 arXiv papers", status: "guess", at },
+          ],
+          rejected: [],
+          evidence: [{ at, kind: "asked", text: "eigenvalue" }],
+          fresh: 0,
+        }),
+      );
+      await new Promise((r) => setTimeout(r, 150));
+    }
     const p = await open("/profile#about");
     try {
       const list = p.locator(".about-you-list li");
@@ -1042,12 +1048,14 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
       assert.match((await list.first().textContent()) ?? "", /New to linear algebra.*Asked what eigenvalue means/);
       if (process.env.MINI_SHOTS) await p.locator(".about-you").screenshot({ path: `${process.env.MINI_SHOTS}/about-you.png` });
       await list.first().getByRole("button", { name: "Right", exact: true }).click();
-      await list.first().getByText("You said this is right").waitFor();
-      // The note and Not right sit on one line, their words level.
-      const said = (await list.first().getByText("You said this is right").boundingBox())!;
-      const not = (await list.first().getByRole("button", { name: "Not right" }).boundingBox())!;
-      assert.ok(Math.abs(said.y + said.height - (not.y + not.height - 4)) <= 3, `level: ${JSON.stringify({ said, not })}`);
-      await list.nth(1).getByRole("button", { name: "Not right" }).click();
+      // Confirmed, it moves under its own heading, above what isn't confirmed yet.
+      const confirmed = p.locator(".about-you-part.confirmed");
+      await confirmed.getByText("New to linear algebra").waitFor();
+      assert.equal(await confirmed.locator("h4").textContent(), "You said these are right");
+      assert.equal(await confirmed.getByRole("button", { name: "Right", exact: true }).count(), 0, "nothing to confirm there");
+      assert.equal(await p.locator(".about-you-part.unconfirmed h4").textContent(), "Not confirmed yet");
+      assert.ok((await confirmed.boundingBox())!.y < (await p.locator(".about-you-part.unconfirmed").boundingBox())!.y, "confirmed first");
+      await p.locator(".about-you-part.unconfirmed li").first().getByRole("button", { name: "Not right" }).click();
       await until(async () => (await list.count()) === 1, 3000, "the wrong one gone");
       assert.equal(await p.getByRole("link", { name: "Download it" }).getAttribute("href"), "/api/me/profile/download");
     } finally {

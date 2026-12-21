@@ -2843,3 +2843,4 @@ mark.emph {
 .gloss-pop.doc-gloss { position: fixed; z-index: 3000001; width: 320px; }
 /* A key typed in shown as dots, without being a password field (which password managers fill with a login). */
 input.secret { -webkit-text-security: disc; text-security: disc; }
+.about-you-part h4 { margin: 18px 0 2px; font-size: 14px; color: var(--muted); font-weight: 600; }

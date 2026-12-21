@@ -49,28 +49,44 @@ export function AboutYou() {
       ) : list.length === 0 ? (
         <p className="muted">{gathered ? "Nothing yet. Your answers so far were about one card each." : "Nothing yet. When Saseo asks you something before explaining, your answer is kept here."}</p>
       ) : (
-        <ul className="about-you-list">
-          {list.map((a) => (
-            <li key={a.id}>
-              <div>
-                <span>{a.text}</span>
-                {a.basis && <span className="muted small about-you-basis">{a.basis}</span>}
-              </div>
-              <span className="profile-actions">
-                {a.status === "confirmed" ? (
-                  <span className="muted small">You said this is right</span>
-                ) : (
-                  <button type="button" className="link" onClick={() => void judge(a, true)}>
-                    Right
-                  </button>
-                )}
-                <button type="button" className="link danger" onClick={() => void judge(a, false)}>
-                  Not right
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
+        // What they've said is right, then what they haven't said yet: each under its own heading.
+        <>
+          {(
+            [
+              ["confirmed", "You said these are right"],
+              ["unconfirmed", "Not confirmed yet"],
+            ] as const
+          ).map(([part, heading]) => {
+            const these = list.filter((a) => (a.status === "confirmed") === (part === "confirmed"));
+            return (
+              these.length > 0 && (
+                <div key={part} className={`about-you-part ${part}`}>
+                  <h4>{heading}</h4>
+                  <ul className="about-you-list">
+                    {these.map((a) => (
+                      <li key={a.id}>
+                        <div>
+                          <span>{a.text}</span>
+                          {a.basis && <span className="muted small about-you-basis">{a.basis}</span>}
+                        </div>
+                        <span className="profile-actions">
+                          {a.status !== "confirmed" && (
+                            <button type="button" className="link" onClick={() => void judge(a, true)}>
+                              Right
+                            </button>
+                          )}
+                          <button type="button" className="link danger" onClick={() => void judge(a, false)}>
+                            Not right
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            );
+          })}
+        </>
       )}
       {(gathered > 0 || (list?.length ?? 0) > 0) && (
         <p className="profile-actions">
