@@ -1980,6 +1980,8 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
         <story from="a" to="b"></story>
       </narrative></map>`,
     );
+    // Which box of the first narrative the second opens: it hangs from there.
+    llm.on(/Say which box of the first this narrative opens up/, { box: "n2" });
     const p = await open("/c/omap0001", 1600, 1000);
     // Map it is an icon button in the PDF's own bar, beside taking the page out; the bar's icons are a font.
     const mapBtn = p.locator(".doc-map");
@@ -2044,6 +2046,22 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     assert.equal(facet?.spelled.purpose, "Where the axioms come from");
     assert.ok(facet!.x > (outline as { x: number }).x, "beside the first");
     await p.locator(".sp-purpose", { hasText: "Where the axioms come from" }).waitFor();
+    // Named by its purpose, and hung from the box it opens: its line starts at that box, not at the PDF.
+    const placed = await until(async () => (await state("omap0001")).find((i) => i.kind === "outline" && (i as { facetOf?: string }).facetOf === outline.id && (i as { facetAt?: string }).facetAt !== undefined) as { id: string; title: string; facetAt: string } | undefined, 10000, "the facet placed");
+    assert.equal(placed.facetAt, "n2");
+    assert.equal(placed.title, "Where the axioms come from");
+    {
+      const n2 = (await map.locator('.sp-node[data-node="n2"]').boundingBox())!;
+      const line = p.locator(`path[data-facet="${placed.id}"]`);
+      await line.waitFor({ state: "attached", timeout: 5000 });
+      const start = await line.evaluate((el) => {
+        const g = el as SVGPathElement;
+        const pt = g.getPointAtLength(0);
+        const m = g.getScreenCTM()!;
+        return { x: pt.x * m.a + m.e, y: pt.y * m.d + m.f };
+      });
+      assert.ok(Math.abs(start.x - (n2.x + n2.width)) < 4 && start.y > n2.y && start.y < n2.y + n2.height, `from the box it opens: ${JSON.stringify(start)} vs ${JSON.stringify(n2)}`);
+    }
     await p.locator(".doc-map.on").waitFor();
     assert.equal(await p.locator(".doc-map").getAttribute("aria-label"), "Its map");
     assert.deepEqual(errorsOf(p), []);

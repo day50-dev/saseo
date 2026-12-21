@@ -548,6 +548,7 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     }
     await keep(text, s);
     const ids = await settle(store, item, s);
+    void placeFacets(llm, store, ids).catch((e) => console.warn("placing a map's facets failed:", (e as Error).message));
     // A box nothing joins hangs there; then, in the background, it's compared with the others and joined if a letter fits.
     void connectLoose(llm, store, ids, s, text, title).catch((e) => console.warn("connecting loose boxes failed:", (e as Error).message));
   } catch (err) {
@@ -583,6 +584,7 @@ async function spellText(store: CanvasStore, item: OutlineItem, title: string, t
   if (!s) return void (await fail("Couldn't find its shape. Try again?"));
   await keep(text, s);
   const ids = await settle(store, item, s);
+  void placeFacets(llm, store, ids).catch((e) => console.warn("placing a map's facets failed:", (e as Error).message));
   void connectLoose(llm, store, ids, s, text, title).catch((e) => console.warn("connecting loose boxes failed:", (e as Error).message));
 }
 
@@ -601,7 +603,8 @@ async function settle(store: CanvasStore, item: OutlineItem, facets: Spelling[])
       sourceId: item.sourceId,
       unit: item.unit,
       span: item.span,
-      title: item.title,
+      // Named by its purpose: what it's for, not the source's name again.
+      title: purposeTitle(f) || item.title,
       facetOf: item.id,
       x,
       y: item.y,
@@ -622,6 +625,35 @@ async function settle(store: CanvasStore, item: OutlineItem, facets: Spelling[])
 
 /** The letters a loose box can be joined by: each between two boxes. */
 const JOINS = ["story", "bus", "y", "fork", "describe", "aside", "versus", "return"] as const;
+const purposeTitle = (f: Spelling) => {
+  const p = (f.purpose ?? "").trim();
+  return p ? p[0].toUpperCase() + p.slice(1) : "";
+};
+
+const OPENS = `A source was mapped as several narratives, each its own card. The first is the map of the whole; each other
+one is a facet that says one thing about the source, often by opening up one box of the first. You are shown the
+first narrative's boxes and one other narrative. Say which box of the first this narrative opens up: the box whose
+idea it is about, taken further. If it opens up none of them in particular, say "none".`;
+
+/**
+ * Hangs each facet of a map from the box of the first narrative it opens (the model says which), so a map and its
+ * facets are a tree, not a fan of lines from the source.
+ */
+export async function placeFacets(llm: Endpoint, store: CanvasStore, ids: string[]): Promise<void> {
+  const first = await store.findItem(ids[0]);
+  if (first?.kind !== "outline" || !first.spelled) return;
+  const boxes = first.spelled.nodes;
+  for (const id of ids.slice(1)) {
+    const f = await store.findItem(id);
+    if (f?.kind !== "outline" || !f.spelled || f.facetAt !== undefined) continue;
+    const schema = { type: "object", properties: { box: { enum: [...boxes.map((n) => n.id), "none"] } }, required: ["box"] };
+    const ask = `The first narrative, "${first.spelled.purpose ?? ""}". Its boxes:\n${boxes.map((n) => `${n.id} = ${n.name}: ${n.says}`).join("\n")}\n\nThe other narrative, "${f.spelled.purpose ?? ""}":\n${spellingText(f.spelled)}`;
+    const a = await chatJson<{ box: string }>(llm, [{ role: "system", content: OPENS }, { role: "user", content: ask }], undefined, schema).catch(() => null);
+    if (!a) continue;
+    await store.update(id, { facetAt: boxes.some((n) => n.id === a.box) ? a.box : "" });
+  }
+}
+
 const CONNECT = `${LETTER_MEANINGS}
 
 ${RULES}
@@ -718,6 +750,19 @@ function joinedBy(letters: Letter[], loose: string, a: { other: string; letter: 
 
 // A map a restart stopped partway is started again when its canvas is next opened, saying so; the parts it
 // had read come from what was kept, so only the rest are read again.
+// Facets made before they hung from a box, or named by their purpose: placed and named when the canvas is opened.
+onResume((store, items) => {
+  for (const m of items) {
+    if (m.kind !== "outline" || m.hidden || m.facetOf || m.outlineState !== "done") continue;
+    const facets = items.filter((f): f is OutlineItem => f.kind === "outline" && !f.hidden && f.facetOf === m.id);
+    if (!facets.length) continue;
+    void (async () => {
+      for (const f of facets) if (f.spelled && f.title === m.title && purposeTitle(f.spelled)) await store.update(f.id, { title: purposeTitle(f.spelled) });
+      if (facets.some((f) => f.facetAt === undefined)) await placeFacets((await loadConfig()).llm, store, [m.id, ...facets.map((f) => f.id)]);
+    })().catch((e) => console.warn("placing a map's facets failed:", (e as Error).message));
+  }
+});
+
 onResume((store, items) => {
   // Tests that show a map mid-way (seeded so) keep it that way.
   if (process.env.LIBRARIAN_RESUME_MAPS === "off") return;

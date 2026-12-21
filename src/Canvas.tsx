@@ -1778,7 +1778,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       for (const i of items) {
         if (out.has(i.id)) continue;
         // A note moves with what it's about; a PDF's reading is its child.
-        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId || (i.origin?.kind === "page" ? i.origin.doc : undefined) : i.kind === "note" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.sourceId) : undefined;
+        const parent = i.kind === "region" ? i.imageId : i.kind === "card" ? i.parentId || (i.origin?.kind === "page" ? i.origin.doc : undefined) : i.kind === "note" ? i.on?.id : i.kind === "outline" ? (i.under?.outlineId ?? i.facetOf ?? i.sourceId) : undefined;
         if (parent && out.has(parent)) {
           out.add(i.id);
           grew = true;
@@ -3700,6 +3700,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const my = (from.y + to.y) / 2;
       const d = `M${from.x} ${from.y} C${from.x} ${my} ${to.x} ${my} ${to.x} ${to.y}`;
       return [...hitBand(`ol-${m.id}`, d, [m.id, m.under.outlineId]), <path key={`ol-${m.id}`} d={d} className={`connector outline-line${lit || lineHover === `ol-${m.id}` ? " lit" : ""}`} />];
+    }
+    // A facet hangs from the box of the first map it opens (or that map, if none, or not yet known): a tree, not a fan from the source.
+    const first = m.facetOf ? byId.get(m.facetOf) : undefined;
+    if (first?.kind === "outline" && !first.hidden) {
+      const el = document.querySelector<HTMLElement>(`[data-outline-id="${CSS.escape(first.id)}"]`);
+      const box = m.facetAt ? el?.querySelector<HTMLElement>(`[data-node="${CSS.escape(m.facetAt)}"]`) : null;
+      let from = { x: first.x + first.w, y: first.y + 40 };
+      if (el && box) {
+        const a = el.getBoundingClientRect();
+        const b = box.getBoundingClientRect();
+        const k = el.offsetWidth / (a.width || 1);
+        from = { x: first.x + (b.right - a.left) * k, y: first.y + (b.top - a.top + b.height / 2) * k };
+      }
+      const to = { x: m.x, y: m.y + 22 };
+      const mx = (from.x + to.x) / 2;
+      const d = `M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`;
+      return [...hitBand(`ol-${m.id}`, d, [m.id, first.id]), <path key={`ol-${m.id}`} data-facet={m.id} d={d} className={`connector outline-line${lit || lineHover === `ol-${m.id}` ? " lit" : ""}`} />];
     }
     const src = byId.get(m.sourceId);
     if (src?.kind !== "image" && src?.kind !== "card") return [];

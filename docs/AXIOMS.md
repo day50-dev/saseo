@@ -314,3 +314,7 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     history ("I want to know what the fuck it has to do with lecture that I'm watching, I don't care that it was
     proposed by riemann"). A first card, from nothing grabbed, frames itself only by what's known of the reader.
     "Context card" is our word; "this abstraction we don't need to bother the user with." (2026-12-18)
+29. **A map's facets are a tree, not a fan.** Asked whether what Map it makes should be "at least the tree": yes.
+    The first narrative hangs from its source; each other facet hangs from the box of the first that it opens (or
+    from the first map, if it opens none), and is named by its purpose, never the source's name again. A row of
+    identically named cards, each a dashed line from the same circle, says nothing. (2026-12-20)
