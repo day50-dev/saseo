@@ -2,7 +2,7 @@
 // they spent time on, at most once a day; and the last few sent.
 import { useEffect, useState } from "react";
 
-type Sent = { at: string; canvas: string; title: string; url?: string };
+type Sent = { at: string; canvas: string; title: string; url?: string; passed?: boolean };
 
 export function SuggestByEmail() {
   const [state, setState] = useState<{ on: boolean; canEmail: boolean; sent: Sent[] } | null>(null);
@@ -20,6 +20,14 @@ export function SuggestByEmail() {
     const r = await fetch("/api/me/suggest", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ on }) });
     if (!r.ok) return setError(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "Couldn't save that. Try again.");
     setState((s) => s && { ...s, on });
+  };
+  // Not interested, as the email's link says it: never suggested again, and the next ones steer away from it.
+  // Or interested again: it no longer steers the next ones away.
+  const notFor = async (title: string, again = false) => {
+    setError(null);
+    const r = await fetch("/api/me/suggest/pass", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, again }) });
+    if (!r.ok) return setError("Couldn't save that. Try again.");
+    setState((s) => s && { ...s, sent: s.sent.map((x) => (x.title === title ? { ...x, passed: !again } : x)) });
   };
 
   if (error && !state) return <p className="fail">{error}</p>;
@@ -47,7 +55,19 @@ export function SuggestByEmail() {
               ) : (
                 s.title
               )}{" "}
-              <span className="muted small">{new Date(s.at).toLocaleDateString()}</span>
+              <span className="muted small">{new Date(s.at).toLocaleDateString()}</span>{" "}
+              {s.passed ? (
+                <>
+                  <span className="muted small">Not interested</span>{" "}
+                  <button type="button" className="link small" onClick={() => void notFor(s.title, true)}>
+                    Interested again
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="link small" onClick={() => void notFor(s.title)}>
+                  Not interested
+                </button>
+              )}
             </li>
           ))}
         </ul>

@@ -1,6 +1,6 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
 import { splitGroup } from "./cluster.ts";
-import { keptFor, notInterested, setSuggestOn, unsubscribe, startSuggesting, suggestAndSend } from "./suggest.ts";
+import { keptFor, notInterested, pass, unpass, setSuggestOn, unsubscribe, startSuggesting, suggestAndSend } from "./suggest.ts";
 import { bordersOf, kept, setCategorized, sortingProgress, splitBorder, unsplitBorder } from "./borders.ts";
 import { dailyPapers } from "./dailypapers.ts";
 import { serve } from "@hono/node-server";
@@ -2605,7 +2605,18 @@ app.delete("/api/me/profile", async (c) => {
 app.get("/api/me/suggest", async (c) => {
   const u = c.get("user");
   const k = await keptFor(u.id);
-  return c.json({ on: k.on, canEmail: Boolean(u.email) && !u.anonymous, sent: k.sent.slice(-10).reverse() });
+  const passed = new Set((k.passed ?? []).map((p) => p.title));
+  return c.json({ on: k.on, canEmail: Boolean(u.email) && !u.anonymous, sent: k.sent.slice(-10).reverse().map((x) => ({ ...x, passed: passed.has(x.title) })) });
+});
+
+// Not interested in one that was sent, said on the profile as in the email, or interested again: only one of their own.
+app.post("/api/me/suggest/pass", async (c) => {
+  const u = c.get("user");
+  const { title, again } = (await c.req.json().catch(() => ({}))) as { title?: unknown; again?: unknown };
+  const k = await keptFor(u.id);
+  if (typeof title !== "string" || !k.sent.some((x) => x.title === title)) return c.json({ error: "Not one sent to you." }, 404);
+  await (again === true ? unpass(u.id, title) : pass(u.id, title));
+  return c.json({ ok: true });
 });
 
 app.put("/api/me/suggest", async (c) => {

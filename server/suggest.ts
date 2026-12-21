@@ -319,12 +319,21 @@ export const notInterestedUrl = (user: string, title: string) =>
 /** Keeps that from such a link (again with why, when they add it); false when the link isn't genuine. */
 export async function notInterested(user: string, title: string, token: string, why = ""): Promise<boolean> {
   if (!user || !title || !token || !signedOk("suggest-pass", `${user}\n${title}`, token)) return false;
+  await pass(user, title, why);
+  return true;
+}
+/** Takes that back: interested again, so it no longer steers the next ones away. */
+export async function unpass(user: string, title: string) {
+  const k = await keptFor(user);
+  await keep(user, { ...k, passed: (k.passed ?? []).filter((p) => p.title !== title) });
+}
+/** Keeps that a suggestion isn't for them (said in an email or on their profile): never again, and the next ones steer away. */
+export async function pass(user: string, title: string, why = "") {
   const k = await keptFor(user);
   const rest = (k.passed ?? []).filter((p) => p.title !== title);
   const was = (k.passed ?? []).find((p) => p.title === title);
   const said = why.trim().slice(0, 1000) || was?.why;
   await keep(user, { ...k, passed: [...rest, { at: new Date().toISOString(), title, ...(said ? { why: said } : {}) }].slice(-200) });
-  return true;
 }
 
 /** Where the plain link goes, said plainly: the PDF itself where there is one (arXiv's for an arXiv paper). */

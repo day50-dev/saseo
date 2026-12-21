@@ -122,6 +122,20 @@ describe("F-SUGGEST", () => {
     await until(async () => mail().length > before, 15000, "a third email");
   });
 
+  test("not interested from the profile too, and interested again: only one sent to them", async () => {
+    const sent = (await send("GET", "/api/me/suggest")).body.sent as { title: string; passed?: boolean }[];
+    const one = sent.find((x) => !x.passed)!;
+    assert.equal((await send("POST", "/api/me/suggest/pass", { title: "Something never sent" })).status, 404);
+    assert.equal((await send("POST", "/api/me/suggest/pass", { title: one.title })).status, 200);
+    const now = (await send("GET", "/api/me/suggest")).body.sent as { title: string; passed?: boolean }[];
+    assert.equal(now.find((x) => x.title === one.title)!.passed, true);
+    // A two-way street: interested again.
+    assert.equal((await send("POST", "/api/me/suggest/pass", { title: one.title, again: true })).status, 200);
+    const back = (await send("GET", "/api/me/suggest")).body.sent as { title: string; passed?: boolean }[];
+    assert.equal(back.find((x) => x.title === one.title)!.passed, false);
+    assert.equal((await send("GET", "/api/me/suggest")).body.on, true, "still on");
+  });
+
   test("styled, with a plain copy; unsubscribing is one link, or one click from the mail program", async () => {
     const m = mail();
     assert.match(m, /Content-Type: multipart\/alternative/);
