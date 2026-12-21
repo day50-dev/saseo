@@ -2064,6 +2064,16 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
       assert.ok(Math.abs(end - (card.x + card.width / 2)) < 3, `into the middle of ${id}: ${end} vs ${card.x + card.width / 2}`);
     }
     assert.equal(await p.locator("path.outline-line:not([data-reading])").count(), 0, "no dashed line from the PDF to any of them");
+    // Its size as drawn is kept on it, so zoomed out its footprint is the size it is open.
+    {
+      const el = p.locator(`[data-outline-id="${outline.id}"]`);
+      const drawn = await el.evaluate((e) => ({ w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight }));
+      const kept = await until(async () => {
+        const o = (await state("omap0001")).find((i) => i.id === outline.id) as { w: number; h?: number };
+        return o.h && Math.abs(o.h - drawn.h) <= 4 && Math.abs(o.w - drawn.w) <= 4 ? o : undefined;
+      }, 8000, "its drawn size kept");
+      assert.ok(kept);
+    }
     await p.locator(".doc-map.on").waitFor();
     assert.equal(await p.locator(".doc-map").getAttribute("aria-label"), "Its map");
     assert.deepEqual(errorsOf(p), []);

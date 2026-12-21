@@ -2404,6 +2404,20 @@ app.post("/api/canvases/:cid/outlines/:id/open", async (c) => {
 });
 
 /** Makes a map again (it failed, or was left unfinished by a restart). */
+// A map's size as drawn, kept on it so its footprint zoomed out is the size it is open, drawn or not this visit.
+app.post("/api/canvases/:cid/outlines/:id/size", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const item = await store.findItem(c.req.param("id"));
+  if (item?.kind !== "outline") return c.json({ error: "unknown map" }, 404);
+  const body = (await c.req.json()) as { w?: unknown; h?: unknown };
+  const w = Number(body.w);
+  const h = Number(body.h);
+  if (!(w >= 100 && w <= 20_000 && h >= 40 && h <= 50_000)) return c.json({ error: "a width and a height are needed" }, 400);
+  if (Math.abs(item.w - w) > 4 || Math.abs((item.h ?? 0) - h) > 4) await store.update(item.id, { w: Math.round(w), h: Math.round(h) });
+  return c.json({ ok: true });
+});
+
 app.post("/api/canvases/:cid/outlines/:id/retry", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);

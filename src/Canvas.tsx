@@ -244,6 +244,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     };
   }, [pdfSel?.imageId, pdfSel?.text]); // eslint-disable-line react-hooks/exhaustive-deps
   const api = useMemo(() => canvasApi(canvasId), [canvasId]);
+  const keepMapSize = (id: string, w: number, h: number) => {
+    clearTimeout(sizeTimers.current[id]);
+    sizeTimers.current[id] = setTimeout(() => void api.mapSize(id, w, h).catch(() => {}), 1500);
+  };
   const [name, setName] = useState("");
   const [trashedAt, setTrashedAt] = useState<string | undefined>();
   // Sharing: what you can do here, who else is on it, and (for its owner) the links to it.
@@ -389,6 +393,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // so a selection is answered at once rather than after the server replies.
   const [expected, setExpected] = useState<Pending[]>([]);
   const [heights, setHeights] = useState<Record<string, number>>({});
+  // A map's drawn size, sent once it has settled (a map drawn grows for a moment as its boxes are placed).
+  const sizeTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   /** Maps' widths as drawn: a paper's map grows wider as it's opened. */
   const [widths, setWidths] = useState<Record<string, number>>({});
   /** While drawing a collapsed card's lines for its miniature: it's drawn there expanded, as tall as its copy. */
@@ -4572,6 +4578,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onHeight={(h, w) => {
                 setHeights((all) => (all[m.id] === h ? all : { ...all, [m.id]: h }));
                 setWidths((all) => (all[m.id] === w ? all : { ...all, [m.id]: w }));
+                // Drawn whole, its size is kept on it, so zoomed out it's this size whether or not it's drawn then.
+                if (!viewOnly && m.outlineState === "done" && !m.collapsed && (Math.abs(m.w - w) > 4 || Math.abs((m.h ?? 0) - h) > 4)) keepMapSize(m.id, w, h);
               }}
               onOpen={(key) => void openStep(m, key)}
               onRetry={() => void api.retryOutline(m.id).then(refresh, (e) => setError(`Couldn't map it: ${e}`))}

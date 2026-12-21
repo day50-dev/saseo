@@ -144,6 +144,7 @@ export function canvasApi(cid: string) {
     /** Maps a PDF or a video (its shape, beside it), or opens a step of a map onto its own map. */
     mapSource: (sourceId: string, x?: number, y?: number) => post(`${base}/outlines`, { sourceId, x, y }).then((r) => said<{ outline: OutlineItem }>(r)),
     openStep: (outlineId: string, key: string, x?: number, y?: number) => post(`${base}/outlines/${outlineId}/open`, { key, x, y }).then((r) => said<{ outline: OutlineItem }>(r)),
+    mapSize: (outlineId: string, w: number, h: number) => post(`${base}/outlines/${outlineId}/size`, { w, h }).then((r) => json<{ ok: true }>(r)),
     retryOutline: (outlineId: string) => post(`${base}/outlines/${outlineId}/retry`, {}).then((r) => json<{ ok: true }>(r)),
     /** Revises a map: the map as it is, what checking found, tried again to do better. */
     reviseOutline: (outlineId: string) => post(`${base}/outlines/${outlineId}/revise`, {}).then((r) => json<{ ok: true }>(r)),
