@@ -2767,7 +2767,7 @@ export function HeadTools(props: {
         title={props.foldTitle ?? (props.collapsed ? `Expand this ${noun}` : `Collapse this ${noun}`)}
         onClick={props.onToggleCollapse}
       >
-        {props.collapsed ? "▸" : "▾"}
+        <span aria-hidden>{props.collapsed ? "▸" : "▾"}</span>
         <span className="menu-word">{props.collapsed ? "Expand" : "Collapse"}</span>
       </button>
       {props.onBookmark && (

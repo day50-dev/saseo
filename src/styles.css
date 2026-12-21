@@ -2814,6 +2814,8 @@ mark.emph {
   .max-page .head-menu.open .menu-word { display: inline; font-size: 15px; white-space: nowrap; color: var(--text); }
   .max-page .head-menu.open > *, .max-page .head-menu.open > * > button { font-weight: 400; text-decoration: none; }
   .max-page .head-menu.open :is(button, a) > :first-child { flex: none; width: 18px; text-align: center; }
+  /* A button inside a wrapper (Color, Redo): the wrapper adds no room of its own, so every icon lines up. */
+  .max-page .head-menu.open > :not(button, a) { padding: 0; min-height: 0; }
 }
 @media (max-width: 640px) {
   /* A title in a phone's panel on one line: a finger slides along it to read the rest. */

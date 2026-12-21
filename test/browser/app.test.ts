@@ -1236,7 +1236,17 @@ describe("F-HEAD-MENU: on a phone a card's tools in the panel drop down from one
       const bm = p.locator(".max-page .bookmark-btn");
       assert.ok(await bm.isVisible(), "dropped down");
       assert.ok((await bm.boundingBox())!.y > b.y + b.height, "below the button");
-      if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+      // Every tool's icon in one column, and every word starting at one edge.
+      const edges = await p.locator(".max-page .head-menu.open .menu-word").evaluateAll((ws) =>
+        ws.filter((w) => (w as HTMLElement).offsetParent).map((w) => {
+          const icon = (w.parentElement!.firstElementChild as HTMLElement).getBoundingClientRect();
+          return { icon: Math.round(icon.left), word: Math.round(w.getBoundingClientRect().left) };
+        }),
+      );
+      assert.ok(edges.length >= 4, "the tools have words");
+      assert.equal(new Set(edges.map((e) => e.icon)).size, 1, `icons in one column: ${JSON.stringify(edges)}`);
+      assert.equal(new Set(edges.map((e) => e.word)).size, 1, `words at one edge: ${JSON.stringify(edges)}`);
+      if (process.env.MENU_SHOT) await p.screenshot({ path: process.env.MENU_SHOT });
       await p.mouse.click(200, 600);
       assert.equal(await bm.isVisible(), false, "closed on a tap away");
     } finally {
