@@ -5858,6 +5858,17 @@ describe("F-PDF-HIGHLIGHT: words selected in a PDF can be highlighted, noted, or
       await p.keyboard.press("Escape");
       await p.getByRole("button", { name: /Glossary · 1/ }).click();
       await p.locator(".glossary-menu").getByText("Folding one fold at a time.").waitFor();
+      // Or a question of your own about the words: typing it keeps the menu, and it's answered on a card.
+      await p.keyboard.press("Escape");
+      await p.mouse.click(5, 300);
+      await pick();
+      const askBox = p.locator(".pdf-sel .grow-ask input");
+      await askBox.click();
+      await askBox.fill("Why one at a time?");
+      assert.equal(await p.locator(".pdf-sel").count(), 1, "still open while typing");
+      await askBox.press("Enter");
+      const asked = await until(async () => (await state("phil0001")).find((i) => i.kind === "card" && (i as CardItem).boxQuestion === "Why one at a time?") as CardItem | undefined, 15000, "asked on a card");
+      assert.match(asked.selection ?? "", /crease by crease/);
     } finally {
       await p.context().close();
     }
@@ -5887,6 +5898,8 @@ describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
       assert.equal(page.pdf!.page, 1, "the page the words are on");
       const region = await until(async () => (await state("pexp0001")).find((i) => i.kind === "region") as RegionItem | undefined, 15000, "the box around the words");
       assert.equal(region.imageId, page.id, "on the page taken out");
+      const asked = await until(async () => (await state("phil0001")).find((i) => i.kind === "card" && i.parentId === region.id) as CardItem | undefined, 5000, "its card");
+      assert.equal(asked.boxQuestion, "What does the arrow mean?", "the question, answered on its card");
       assert.ok(region.rect.y / page.naturalH < 0.3, `near the top, where the words are (${JSON.stringify(region.rect)})`);
     } finally {
       await p.context().close();
@@ -5902,6 +5915,8 @@ describe("F-PDF-PANEL-BOX: shift-drag on a page in the panel boxes part of it, a
       const sheet = p.locator('.max-page .doc-scroll-page[data-page="1"]');
       await sheet.locator(".textLayer span").first().waitFor({ timeout: 15000 });
       const b = (await sheet.boundingBox())!;
+      // Boxes already here (from other tests on this canvas): this one is the new one.
+      const before = new Set((await state("phil0001")).filter((i) => i.kind === "region").map((i) => i.id));
       await p.keyboard.down("Shift");
       await p.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.1);
       await p.mouse.down();
@@ -5917,9 +5932,18 @@ describe("F-PDF-PANEL-BOX: shift-drag on a page in the panel boxes part of it, a
       assert.equal(mid, true, "the box shows as it's drawn, over the page");
       await p.mouse.up();
       await p.keyboard.up("Shift");
+      // Nothing is made yet: first what to do with it, explained or a question of your own.
+      const menu = p.locator(".pdf-box-menu");
+      await menu.waitFor({ timeout: 5000 });
+      assert.deepEqual(await menu.locator(".grow-shapes button").allInnerTexts(), ["Explain"]);
+      await new Promise((r) => setTimeout(r, 400));
+      assert.equal((await state("phil0001")).some((i) => i.kind === "region" && !before.has(i.id)), false, "not explained before it's asked for");
+      await menu.locator(".grow-ask input").fill("What does the arrow mean?");
+      await p.keyboard.press("Enter");
+      await until(async () => (await p.locator(".pdf-box-menu").count()) === 0, 3000, "the menu gone");
       const page = await until(async () => (await state("phil0001")).find((i) => i.kind === "image" && i.pdf?.doc === "hdoc") as ImageItem | undefined, 15000, "the page taken out");
       assert.equal(page.pdf!.page, 1);
-      const region = await until(async () => (await state("phil0001")).find((i) => i.kind === "region") as RegionItem | undefined, 15000, "the box");
+      const region = await until(async () => (await state("phil0001")).find((i) => i.kind === "region" && !before.has(i.id)) as RegionItem | undefined, 15000, "the box");
       assert.equal(region.imageId, page.id, "on the page taken out");
       const y = region.rect.y / page.naturalH;
       assert.ok(y > 0.05 && y < 0.15, `where it was drawn, a tenth of the way down (${y})`);

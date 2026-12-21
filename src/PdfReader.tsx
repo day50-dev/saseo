@@ -184,7 +184,7 @@ export function PdfReader({
   /** Opens it in the panel, or (in the panel) closes the panel. */
   onPanel?: () => void;
   /** A box shift-dragged on a page (in the panel): that part of the page, as fractions of it, to explain. */
-  onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }) => void;
+  onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }, screen: { left: number; top: number }) => void;
   /** The boxes drawn on its pages (on the pages taken out), as fractions of the page, shown on them here too. */
   boxes?: { id: string; page: number; x: number; y: number; w: number; h: number }[];
 }) {
@@ -587,7 +587,7 @@ function PdfScroll({
   overlay: (n: number) => ReactNode;
   onClickCapture: (e: React.MouseEvent) => void;
   /** A box shift-dragged on a page: that part of it, as fractions of the page. */
-  onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }) => void;
+  onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }, screen: { left: number; top: number }) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   // Shift-drag on a page in the panel boxes part of it, as on a page taken out: where, as fractions of the page.
@@ -611,14 +611,15 @@ function PdfScroll({
       b = at(m);
       setBoxing({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
     };
-    const up = () => {
+    const up = (u: PointerEvent) => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       setBoxing(null);
       const r = el.getBoundingClientRect();
       // Too small to mean anything: a click, not a box.
       if (Math.abs(b.x - a.x) * r.width < 8 || Math.abs(b.y - a.y) * r.height < 8) return;
-      onBox({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
+      // Where it ends on the screen: what to do with it is asked there.
+      onBox({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }, { left: Math.min(u.clientX, innerWidth - 340), top: u.clientY + 8 });
     };
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);

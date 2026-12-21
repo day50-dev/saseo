@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { DefineIcon, HighlightIcon, NoteIcon } from "./Grow.tsx";
+import { AddCardIcon, DefineIcon, GrowMenu, HighlightIcon, NoteIcon } from "./Grow.tsx";
 import { FindBar } from "./FindBar.tsx";
 import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W, separate } from "./categorize.ts";
 import type { Categorized } from "./canvasApi.ts";
@@ -150,6 +150,24 @@ type Restack = "front" | "back" | "forward" | "backward";
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
+/** A question of your own about words picked in a PDF, answered on a card beside them. */
+function PdfAsk({ onAsk }: { onAsk: (q: string) => void }) {
+  const [ask, setAsk] = useState("");
+  return (
+    // Its own press: the menu around it keeps the words selected by never taking the focus, but this takes it.
+    <form
+      className="grow-ask pdf-ask"
+      onMouseDown={(e) => e.stopPropagation()}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ask.trim()) onAsk(ask.trim());
+      }}
+    >
+      <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Or ask about it…" />
+    </form>
+  );
+}
+
 export function Canvas({ canvasId }: { canvasId: string }) {
   // The ? menu's tutorials, fetched with the page rather than when the menu opens.
   useEffect(() => void loadTutorials(), []);
@@ -184,10 +202,25 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       window.removeEventListener("keydown", key);
     };
   }, [docGloss]);
+  // A box shift-dragged on a PDF page, waiting for what to do with it: explained, or a question asked about it.
+  const [pdfBox, setPdfBox] = useState<{ img: ImageItem; at: { page: number; x0: number; y0: number; x1: number; y1: number }; left: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!pdfBox) return;
+    const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".pdf-box-menu") && setPdfBox(null);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setPdfBox(null);
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", key);
+    };
+  }, [pdfBox]);
   const [pdfSel, setPdfSel] = useState<{ imageId: string; text: string; rect: DOMRect; at?: { page: number; x0: number; y0: number; x1: number; y1: number; boxes: PdfHighlight["boxes"] } } | null>(null);
   useEffect(() => {
     // Gone when the selection is.
     const change = () => {
+      // Typing a question about the words moves the selection into the box: they're still what it's about.
+      if ((document.activeElement as HTMLElement | null)?.closest?.(".pdf-sel")) return;
       if (window.getSelection()?.isCollapsed ?? true) setPdfSel(null);
     };
     document.addEventListener("selectionchange", change);
@@ -2382,12 +2415,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** Takes a page out: beside the PDF, below the pages already taken from it. */
   /** Words selected in the PDF reader: their page, taken out if it isn't, then explained there. */
-  const explainInDoc = async (doc: ImageItem, at: { page: number; x0: number; y0: number; x1: number; y1: number }, text: string) => {
+  const explainInDoc = async (doc: ImageItem, at: { page: number; x0: number; y0: number; x1: number; y1: number }, text: string, ask?: string) => {
     const out = images.find((m) => m.pdf?.doc === doc.id && m.pdf.page === at.page) ?? (await takePage(doc, at.page));
     if (!out) return;
     // Its picture has to be on the canvas before a part of it can be read.
     for (let i = 0; i < 60 && !imgRefs.current[out.id]; i++) await new Promise((r) => setTimeout(r, 50));
-    await explainArea(out, { x0: out.x + at.x0 * out.w - 4, y0: out.y + at.y0 * out.h - 4, x1: out.x + at.x1 * out.w + 4, y1: out.y + at.y1 * out.h + 4 }, text);
+    await explainArea(out, { x0: out.x + at.x0 * out.w - 4, y0: out.y + at.y0 * out.h - 4, x1: out.x + at.x1 * out.w + 4, y1: out.y + at.y1 * out.h + 4 }, text, false, ask);
   };
   const takePage = async (doc: ImageItem, n: number): Promise<ImageItem | undefined> => {
     // Beside the PDF, below the pages already taken from it, wherever there's room for a whole page:
@@ -4638,7 +4671,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onTake={async (n) => void (await takePage(img, n))}
                 onResize={(e) => startVideoResize(img.id, e)}
                 onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
-                onBox={inPanel && !viewOnly ? (at) => void explainInDoc(img, at, "") : undefined}
+                onBox={inPanel && !viewOnly ? (at, screen) => setPdfBox({ img, at, ...screen }) : undefined}
                 boxes={inPanel ? items.flatMap((r) => {
                   const pg = r.kind === "region" && !r.hidden ? byId.get(r.imageId) : undefined;
                   if (r.kind !== "region" || pg?.kind !== "image" || pg.hidden || pg.pdf?.doc !== img.id) return [];
@@ -5163,6 +5196,36 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           </div>,
           document.body,
         )}
+      {pdfBox &&
+        createPortal(
+          <div className="pdf-sel pdf-box-menu" style={{ left: pdfBox.left, top: pdfBox.top }}>
+            <GrowMenu
+              shapes={false}
+              onGrow={() => {}}
+              onAsk={(q) => {
+                const { img, at } = pdfBox;
+                setPdfBox(null);
+                void explainInDoc(img, at, "", q);
+              }}
+              lead={
+                <button
+                  type="button"
+                  role="menuitem"
+                  title="Explain what's in the box on a card of its own"
+                  onClick={() => {
+                    const { img, at } = pdfBox;
+                    setPdfBox(null);
+                    void explainInDoc(img, at, "");
+                  }}
+                >
+                  <AddCardIcon />
+                  Explain
+                </button>
+              }
+            />
+          </div>,
+          document.body,
+        )}
       {/* On the page itself, not in the canvas's layer: the side panel is above that, and a PDF read there selects too. */}
       {pdfSel && createPortal(
         <div className="pdf-sel" style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
@@ -5292,6 +5355,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           >
             <i className="bi bi-globe2" aria-hidden /> Find it
           </button>
+          <PdfAsk
+            onAsk={(q) => {
+              const img = byId.get(pdfSel.imageId);
+              const s = pdfSel;
+              setPdfSel(null);
+              window.getSelection()?.removeAllRanges();
+              if (img?.kind !== "image") return;
+              if (img.doc && s.at) return void explainInDoc(img, s.at, s.text, q);
+              const a = toWorld(s.rect.left, s.rect.top);
+              const b = toWorld(s.rect.right, s.rect.bottom);
+              void explainArea(img, { x0: a.x - 4, y0: a.y - 4, x1: b.x + 4, y1: b.y + 4 }, s.text, false, q);
+            }}
+          />
         </div>,
         document.body,
       )}
