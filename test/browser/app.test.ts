@@ -1051,12 +1051,18 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
       // Confirmed, it moves under its own heading, above what isn't confirmed yet.
       const confirmed = p.locator(".about-you-part.confirmed");
       await confirmed.getByText("New to linear algebra").waitFor();
-      assert.equal(await confirmed.locator("h4").textContent(), "You said these are right");
-      assert.equal(await confirmed.getByRole("button", { name: "Right", exact: true }).count(), 0, "nothing to confirm there");
-      assert.equal(await p.locator(".about-you-part.unconfirmed h4").textContent(), "Not confirmed yet");
+      assert.equal(await confirmed.locator("h4").textContent(), "Confirmed");
+      assert.equal(await confirmed.getByRole("button", { name: "Right", exact: true }).getAttribute("aria-pressed"), "true", "the answer given, shown as given");
+      assert.equal(await p.locator(".about-you-part.unconfirmed h4").textContent(), "Unconfirmed");
+      if (process.env.ABOUT_SHOT) await p.locator(".about-you").screenshot({ path: process.env.ABOUT_SHOT });
       assert.ok((await confirmed.boundingBox())!.y < (await p.locator(".about-you-part.unconfirmed").boundingBox())!.y, "confirmed first");
+      // Not right is confirmed too: it stays, under Confirmed, as said; and it can be taken back.
       await p.locator(".about-you-part.unconfirmed li").first().getByRole("button", { name: "Not right" }).click();
-      await until(async () => (await list.count()) === 1, 3000, "the wrong one gone");
+      await until(async () => (await p.locator(".about-you-part.unconfirmed").count()) === 0, 3000, "nothing unconfirmed");
+      const optics = confirmed.locator("li", { hasText: "quantum optics" });
+      assert.equal(await optics.getByRole("button", { name: "Not right" }).getAttribute("aria-pressed"), "true");
+      await optics.getByRole("button", { name: "Right", exact: true }).click();
+      await until(async () => (await optics.getByRole("button", { name: "Right", exact: true }).getAttribute("aria-pressed")) === "true", 3000, "right after all");
       assert.equal(await p.getByRole("link", { name: "Download it" }).getAttribute("href"), "/api/me/profile/download");
     } finally {
       await p.context().close();

@@ -2579,14 +2579,14 @@ const ownModelAllowed = (u: User) => !u.anonymous;
 
 app.get("/api/me/profile", async (c) => {
   const p = await getProfile(c.get("user").id);
-  return c.json({ assumptions: p.assumptions, gathered: p.evidence.filter((e) => e.kind === "told").length, updated: p.updated ?? null });
+  return c.json({ assumptions: p.assumptions, wrong: p.wrong ?? [], gathered: p.evidence.filter((e) => e.kind === "told").length, updated: p.updated ?? null });
 });
 
 app.post("/api/me/profile/:id", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { right?: unknown };
   if (typeof body.right !== "boolean") return c.json({ error: "say whether it's right" }, 400);
   const p = await judge(c.get("user").id, c.req.param("id"), body.right);
-  return c.json({ assumptions: p.assumptions });
+  return c.json({ assumptions: p.assumptions, wrong: p.wrong ?? [] });
 });
 
 // Everything gathered, to take away: the assumptions, what was said to be wrong, and the evidence.

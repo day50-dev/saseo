@@ -5,14 +5,17 @@ import type { ProfileAssumption } from "../shared/canvas.ts";
 
 export function AboutYou() {
   const [list, setList] = useState<ProfileAssumption[] | null>(null);
+  // What they said isn't right: still theirs to see, and to say right after all.
+  const [wrong, setWrong] = useState<ProfileAssumption[]>([]);
   const [gathered, setGathered] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     void fetch("/api/me/profile")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Couldn't load what Saseo assumes about you."))))
-      .then((p: { assumptions: ProfileAssumption[]; gathered: number }) => {
+      .then((p: { assumptions: ProfileAssumption[]; wrong?: ProfileAssumption[]; gathered: number }) => {
         setList(p.assumptions);
+        setWrong(p.wrong ?? []);
         setGathered(p.gathered);
       })
       .catch((e: Error) => setError(e.message));
@@ -26,7 +29,9 @@ export function AboutYou() {
       body: JSON.stringify({ right }),
     });
     if (!r.ok) return setError("Couldn't save that. Try again.");
-    setList(((await r.json()) as { assumptions: ProfileAssumption[] }).assumptions);
+    const d = (await r.json()) as { assumptions: ProfileAssumption[]; wrong?: ProfileAssumption[] };
+    setList(d.assumptions);
+    setWrong(d.wrong ?? []);
   };
 
   const forget = async () => {
@@ -34,6 +39,7 @@ export function AboutYou() {
     const r = await fetch("/api/me/profile", { method: "DELETE" });
     if (!r.ok) return setError("Couldn't forget it. Try again.");
     setList([]);
+    setWrong([]);
     setGathered(0);
   };
 
@@ -41,51 +47,51 @@ export function AboutYou() {
     <section className="about-you">
       <p className="muted small">
         What you've told Saseo when it asked before explaining, kept so every canvas explains things your way without asking again.
-        Say whether each one is right. Anything you say isn't right is never assumed again.
+        Say whether each one is right. Anything you say isn't right is never assumed again, and you can change your answer.
       </p>
       {error && <p className="fail">{error}</p>}
       {list === null ? (
         !error && <p className="muted">Loading…</p>
-      ) : list.length === 0 ? (
+      ) : list.length === 0 && wrong.length === 0 ? (
         <p className="muted">{gathered ? "Nothing yet. Your answers so far were about one card each." : "Nothing yet. When Saseo asks you something before explaining, your answer is kept here."}</p>
       ) : (
-        // What they've said is right, then what they haven't said yet: each under its own heading.
+        // Confirmed either way (said right, or said not right), then what they haven't said yet. Each has the same two
+        // answers, the one they gave shown as given, and either can be changed.
         <>
           {(
             [
-              ["confirmed", "You said these are right"],
-              ["unconfirmed", "Not confirmed yet"],
+              ["confirmed", "Confirmed", [...list.filter((a) => a.status === "confirmed"), ...wrong]],
+              ["unconfirmed", "Unconfirmed", list.filter((a) => a.status !== "confirmed")],
             ] as const
-          ).map(([part, heading]) => {
-            const these = list.filter((a) => (a.status === "confirmed") === (part === "confirmed"));
-            return (
+          ).map(
+            ([part, heading, these]) =>
               these.length > 0 && (
                 <div key={part} className={`about-you-part ${part}`}>
                   <h4>{heading}</h4>
                   <ul className="about-you-list">
-                    {these.map((a) => (
-                      <li key={a.id}>
-                        <div>
-                          <span>{a.text}</span>
-                          {a.basis && <span className="muted small about-you-basis">{a.basis}</span>}
-                        </div>
-                        <span className="profile-actions">
-                          {a.status !== "confirmed" && (
-                            <button type="button" className="link" onClick={() => void judge(a, true)}>
+                    {these.map((a) => {
+                      const said = wrong.includes(a) ? "no" : a.status === "confirmed" ? "yes" : null;
+                      return (
+                        <li key={a.id}>
+                          <div>
+                            <span>{a.text}</span>
+                            {a.basis && <span className="muted small about-you-basis">{a.basis}</span>}
+                          </div>
+                          <span className="profile-actions">
+                            <button type="button" className={`link${said === "yes" ? " chosen" : ""}`} aria-pressed={said === "yes"} disabled={said === "yes"} onClick={() => void judge(a, true)}>
                               Right
                             </button>
-                          )}
-                          <button type="button" className="link danger" onClick={() => void judge(a, false)}>
-                            Not right
-                          </button>
-                        </span>
-                      </li>
-                    ))}
+                            <button type="button" className={`link danger${said === "no" ? " chosen" : ""}`} aria-pressed={said === "no"} disabled={said === "no"} onClick={() => void judge(a, false)}>
+                              Not right
+                            </button>
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
-              )
-            );
-          })}
+              ),
+          )}
         </>
       )}
       {(gathered > 0 || (list?.length ?? 0) > 0) && (

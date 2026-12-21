@@ -24,6 +24,8 @@ export interface Profile {
   assumptions: ProfileAssumption[];
   /** What they said isn't so: never said again, in those words or others. */
   rejected: string[];
+  /** Those, as they were shown when they said so: on their profile still, to say right after all. */
+  wrong?: ProfileAssumption[];
   evidence: Evidence[];
   /** Evidence not yet taken into account. */
   fresh: number;
@@ -153,12 +155,22 @@ export async function reconsider(user: string): Promise<void> {
 /** The reader says an assumption is right (it's theirs now) or not (it's gone, and stays gone). */
 export function judge(user: string, id: string, right: boolean): Promise<Profile> {
   return change(user, (p) => {
+    // Said not right before, and right after all: back, as theirs.
+    const was = (p.wrong ?? []).find((x) => x.id === id);
+    if (was) {
+      if (!right) return p;
+      p.wrong = (p.wrong ?? []).filter((x) => x.id !== id);
+      p.rejected = p.rejected.filter((t) => t !== was.text);
+      p.assumptions = [...p.assumptions, { ...was, status: "confirmed" }];
+      return p;
+    }
     const a = p.assumptions.find((x) => x.id === id);
     if (!a) return p;
     if (right) a.status = "confirmed";
     else {
       p.assumptions = p.assumptions.filter((x) => x.id !== id);
       p.rejected = [...p.rejected, a.text].slice(-50);
+      p.wrong = [...(p.wrong ?? []).filter((x) => x.text !== a.text), a].slice(-50);
     }
     return p;
   });
