@@ -1,7 +1,7 @@
 // Growing an explanation's diagram from any piece of it: pick a shape from the shape language
 // (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** The most parts side by side before they stack in rows. */
 const PARTS_PER_ROW = 4;
@@ -26,18 +26,25 @@ const SHAPES: { shape: ExtensionShape; label: string; hint: string; icon: ReactN
   { shape: "example", label: "For example", hint: "One concrete example, worked through", icon: <ExampleIcon /> },
 ];
 
-/** The shapes in the menu on picked words, in chunks: more about it; how it connects. */
-const CHUNKS: ExtensionShape[][] = [
-  ["aside", "example", "steps", "parts"],
-  ["why", "then", "split"],
-];
-
 /**
  * The + on a piece. Opened, it's a wide row under the piece's line, where what grows will go, pushing what follows
  * down: the shapes as shortcuts on top, a long box for your own question under them, with Add inside it. It still goes away when you click
  * elsewhere. `below` off (a map's box, a section's heading), it floats over the card instead.
  */
-export function GrowButton({ at, onGrow, title = "Grow more from this", below = true }: { at: string; onGrow: (r: GrowRequest) => void; title?: string; below?: boolean }) {
+export function GrowButton({
+  at,
+  onGrow,
+  title = "Grow more from this",
+  below = true,
+  onNote,
+}: {
+  at: string;
+  onGrow: (r: GrowRequest) => void;
+  title?: string;
+  below?: boolean;
+  /** Given, the menu also offers a note of your own about this piece: its words, and where it is. */
+  onNote?: (words: string, clientY: number) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState("");
   const box = useRef<HTMLSpanElement>(null);
@@ -56,6 +63,14 @@ export function GrowButton({ at, onGrow, title = "Grow more from this", below = 
     onGrow({ at, ...r, ...(focus ? { focus } : {}) });
     setOpen(false);
   };
+  const note = onNote
+    ? () => {
+        const piece = box.current?.closest<HTMLElement>("[data-a], [data-x], [data-node]");
+        const words = (piece?.innerText ?? "").replace(/\+\s*$/, "").replace(/\s+/g, " ").trim();
+        onNote(focus || words.slice(0, 2000), box.current?.getBoundingClientRect().top ?? 0);
+        setOpen(false);
+      }
+    : undefined;
 
   return (
     <>
@@ -76,11 +91,11 @@ export function GrowButton({ at, onGrow, title = "Grow more from this", below = 
       >
         +
       </button>
-      {open && !below && <GrowMenu focus={focus} onGrow={grow} />}
+      {open && !below && <GrowMenu focus={focus} onGrow={grow} onNote={note} />}
     </span>
     {open && below && (
       <div className="grow-row" ref={row} onPointerDown={(e) => e.stopPropagation()}>
-        <GrowMenu focus={focus} onGrow={grow} wide />
+        <GrowMenu focus={focus} onGrow={grow} onNote={note} wide />
       </div>
     )}
     </>
@@ -99,6 +114,8 @@ export function GrowMenu({
   autoFocus = true,
   render,
   wide = false,
+  shapes = true,
+  onNote,
 }: {
   focus?: string;
   onGrow: (r: Omit<GrowRequest, "at">) => void;
@@ -111,6 +128,10 @@ export function GrowMenu({
   render?: Render;
   /** Laid out as a row under the piece: the shapes as shortcuts on top, then the long box, in the reader's hand, with Add inside it. */
   wide?: boolean;
+  /** Off for picked words: shapes grow from a piece, at its +; words get what's done with words (`lead`). */
+  shapes?: boolean;
+  /** Given, a note of your own, after the shapes. */
+  onNote?: () => void;
 }) {
   const [ask, setAsk] = useState("");
   const send = () => {
@@ -134,6 +155,12 @@ export function GrowMenu({
               {s.label}
             </button>
           ))}
+          {onNote && (
+            <button type="button" role="menuitem" title="Leave a note of your own about this" onClick={onNote}>
+              <NoteIcon />
+              Note
+            </button>
+          )}
         </span>
         <span className="grow-say-box">
         <textarea
@@ -163,23 +190,21 @@ export function GrowMenu({
           About <span className="grow-circle">{aboutWords(focus, render)}</span>
         </span>
       )}
-      {/* In chunks: what's done with the words themselves; more about them; how they connect. */}
       <span className="grow-shapes">
         {lead}
-        {CHUNKS.map((chunk, k) => (
-          <Fragment key={k}>
-            {(lead || k > 0) && <span className="grow-sep" aria-hidden />}
-            {chunk.map((key) => {
-              const s = SHAPES.find((x) => x.shape === key)!;
-              return (
-                <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => onGrow({ shape: s.shape, said: s.label })}>
-                  {s.icon}
-                  {s.label}
-                </button>
-              );
-            })}
-          </Fragment>
-        ))}
+        {shapes &&
+          SHAPES.map((s) => (
+            <button key={s.shape} type="button" role="menuitem" title={s.hint} onClick={() => onGrow({ shape: s.shape, said: s.label })}>
+              {s.icon}
+              {s.label}
+            </button>
+          ))}
+        {onNote && (
+          <button type="button" role="menuitem" title="Leave a note of your own about this" onClick={onNote}>
+            <NoteIcon />
+            Note
+          </button>
+        )}
       </span>
       <form
         className="grow-ask"
@@ -663,6 +688,15 @@ export function NoteIcon() {
   return (
     <svg className="grow-icon" viewBox="0 0 20 16" aria-hidden>
       <path d="M4 2 H16 V10 L12 14 H4 z M12 14 V10 H16 M7 6 H13 M7 9 H10" />
+    </svg>
+  );
+}
+
+/** What words mean: an open book. */
+export function DefineIcon() {
+  return (
+    <svg className="grow-icon" viewBox="0 0 20 16" aria-hidden>
+      <path d="M2 3 Q6 2 10 4 Q14 2 18 3 V13 Q14 12 10 14 Q6 12 2 13 z M10 4 V14" />
     </svg>
   );
 }

@@ -51,7 +51,7 @@ import { MARK_PIECE,
 } from "../shared/canvas.ts";
 import { PaperRow } from "./ArxivPanel.tsx";
 import { colored } from "./NotebookPanel.tsx";
-import { AddCardIcon, GoToCardIcon, HighlightIcon, NoteIcon, type GrowRequest, GrowButton, GrowMenu, Grown, ShapeBlock } from "./Grow.tsx";
+import { AddCardIcon, DefineIcon, GoToCardIcon, HighlightIcon, NoteIcon, type GrowRequest, GrowButton, GrowMenu, Grown, ShapeBlock } from "./Grow.tsx";
 import { assetUrl } from "./canvasApi.ts";
 import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
@@ -179,9 +179,9 @@ function citeNumbers(text: string, sources: FoundSource[], j: number): ReactNode
  * Marks the register of an explanation's own words (principle 9): terms of art read as strict
  * terms, and an everyday stand-in shows the real term in its place, with its plain words on hover. Citations render inside.
  */
-function withRegister(text: string, sem: Sem, sources: FoundSource[], emphasis?: Emphasis["marks"]): ReactNode[] {
+function withRegister(text: string, sem: Sem, sources: FoundSource[], emphasis?: Emphasis["marks"], glossary?: Glossary): ReactNode[] {
   // Terms are marked only in the words, never inside a formula; so is emphasis.
-  return withMath(text, (plain) => emphasized(plain, emphasis, (part) => registerMarks(part, sem, sources)));
+  return withMath(text, (plain) => emphasized(plain, emphasis, (part) => registerMarks(part, sem, sources, glossary)));
 }
 
 /**
@@ -204,9 +204,14 @@ function emphasized(text: string, marks: Emphasis["marks"] | undefined, inner: (
   );
 }
 
-function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNode[] {
-  const marks = new Map<string, { kind: "term" | "standin"; concept?: string }>();
+/** The canvas's glossary: words the reader had defined, by their lower case. */
+export type Glossary = Map<string, { text: string; means: string; cardId: string }>;
+
+function registerMarks(text: string, sem: Sem, sources: FoundSource[], glossary?: Glossary): ReactNode[] {
+  const marks = new Map<string, { kind: "term" | "standin" | "gloss"; concept?: string }>();
   for (const t of sem.terms ?? []) if (t.length > 1) marks.set(t.toLowerCase(), { kind: "term" });
+  // Words they looked up, wherever they come up again: a faint underline, and a tap shows what they mean.
+  for (const k of glossary?.keys() ?? []) if (k.length > 1) marks.set(k, { kind: "gloss" });
   // A stand-in shows its term only where these words don't already name it: "the GRH is a conjecture
   // about…" can't read "the GRH is Generalized Riemann Hypothesis about…".
   for (const s of sem.standIns ?? []) if (s.phrase.length > 1 && !wholeWords([s.concept]).test(text)) marks.set(s.phrase.toLowerCase(), { kind: "standin", concept: s.concept });
@@ -214,6 +219,12 @@ function registerMarks(text: string, sem: Sem, sources: FoundSource[]): ReactNod
   return text.split(wholeWords([...marks.keys()])).map((part, i) => {
     const m = marks.get(part.toLowerCase());
     if (!m) return <span key={i}>{citations(part, sources)}</span>;
+    if (m.kind === "gloss")
+      return (
+        <span key={i} className="glossed" data-gloss={part.toLowerCase()} title={`${part}: ${texText(glossary!.get(part.toLowerCase())!.means)}`}>
+          {citations(part, sources)}
+        </span>
+      );
     return m.kind === "term" ? (
       <span key={i} className="sem-term" title={sem.termMeans?.[part.toLowerCase()] ? `${part}: ${texText(sem.termMeans[part.toLowerCase()])}` : "Click to have it explained."}>
         {part}
@@ -246,6 +257,10 @@ export function Card(props: {
   onHighlights?: (highlights: CardHighlight[]) => void;
   /** Leaves a note about these words, beside the card at their height. */
   onNoteOn?: (words: string, piece: string | undefined, clientY: number) => void;
+  /** Says what picked words mean, as they're used here, and keeps it in the canvas's glossary. */
+  onDefine?: (text: string, context: string, piece?: string) => Promise<string>;
+  /** The canvas's glossary, so words looked up anywhere are underlined here too. */
+  glossary?: Glossary;
   /** This card's children still being written, and the stage each is at. */
   childStages: Record<string, CardStage>;
   /** Starts dragging the card's right edge, to make it wider or narrower. */
@@ -352,6 +367,19 @@ export function Card(props: {
 }) {
   const { card, onHeight } = props;
   const ref = useRef<HTMLDivElement>(null);
+  // What picked words mean, shown where they were picked: being found, found, or not.
+  const [gloss, setGloss] = useState<{ text: string; top: number; left: number; means?: string; failed?: boolean } | null>(null);
+  useEffect(() => {
+    if (!gloss) return;
+    const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".gloss-pop, .glossed") && setGloss(null);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setGloss(null);
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", key);
+    };
+  }, [gloss]);
   const [picked, setPicked] = useState<{ text: string; whole: string; context: string; top: number; left: number; clientY: number; plain?: string; piece?: string; growAt?: string } | null>(null);
   // Explanations asked for from this card that haven't landed yet: the button stays where it was,
   // turned into a working chip, so a press shows something at once.
@@ -558,6 +586,17 @@ export function Card(props: {
       props.onFocus(linked);
       return;
     }
+    const g = (e.target as HTMLElement).closest<HTMLElement>(".glossed");
+    const found = g && window.getSelection()?.isCollapsed !== false ? props.glossary?.get(g.dataset.gloss ?? "") : undefined;
+    if (g && found && ref.current) {
+      e.stopPropagation();
+      setPicked(null);
+      const box = ref.current.getBoundingClientRect();
+      const scale = box.height / ref.current.offsetHeight || 1;
+      const r = g.getBoundingClientRect();
+      setGloss({ text: found.text, means: found.means, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10) });
+      return;
+    }
     const t = (e.target as HTMLElement).closest<HTMLElement>(".sem-term, .sem-standin");
     if (!t || !inText(t) || !window.getSelection()?.isCollapsed) return;
     const text = t.dataset.explain ?? t.textContent ?? "";
@@ -574,6 +613,8 @@ export function Card(props: {
 
   const sources = card.sources ?? [];
   const emph = card.emphasis?.marks;
+  // The + on a piece offers a note of your own about it, as picked words do.
+  const noteOnPiece = (key: string) => (props.onNoteOn ? (words: string, y: number) => props.onNoteOn!(words, MARK_PIECE.test(key) ? key : undefined, y) : undefined);
   const busy = card.stage !== "done" && card.stage !== "failed";
 
   const bare = Boolean(props.bare) && !textMode && !props.maximized;
@@ -848,27 +889,27 @@ export function Card(props: {
         <SemShapes
           title={card.subject ?? "Explanation"}
           sem={card.sem}
-          render={(t) => withRegister(t, card.sem!, sources, emph)}
+          render={(t) => withRegister(t, card.sem!, sources, emph, props.glossary)}
           onTitlePointerDown={props.onGrab}
           labels={pageCard ? { here: "Where the page goes" } : card.sem?.from ? fromLabels(card.sem.from) : card.outside?.line ? OUTSIDE_LABELS : card.flow ? { here: "How it unfolds" } : card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined}
           layout={card.relates ? RELATION_LAYOUT[card.relKind ?? "relates"] : undefined}
           sides={props.relatesNames}
-          head={(key) => <GrowButton at={key} onGrow={props.onGrow} title="Grow more here" below={false} />}
+          head={(key) => <GrowButton at={key} onGrow={props.onGrow} title="Grow more here" below={false} onNote={noteOnPiece(key)} />}
           belowParts={(key, name) => (
-            <Grown ext={card.ext ?? []} at={key} from={name} render={(t) => withRegister(t, card.sem!, sources, emph)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
+            <Grown ext={card.ext ?? []} at={key} from={name} render={(t) => withRegister(t, card.sem!, sources, emph, props.glossary)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
           )}
           extra={(key) => (
             <>
               {/* Its own words first, on its line: what grows from it comes after. The + hangs past the ¶ when
                   there is one, rather than over it. */}
               {pageCard && card.anchors?.[key]?.length ? (
-                <FromPage card={card} anchorKey={key} onOpenPage={() => setView("page")} grow={!key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} />} />
+                <FromPage card={card} anchorKey={key} onOpenPage={() => setView("page")} grow={!key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} onNote={noteOnPiece(key)} />} />
               ) : (
-                !key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} />
+                !key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} onNote={noteOnPiece(key)} />
               )}
               {/* A part's box is narrow: what grows from it is drawn under the row instead (belowParts). */}
               {!key.startsWith("part-") && (
-                <Grown ext={card.ext ?? []} at={key} render={(t) => withRegister(t, card.sem!, sources, emph)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
+                <Grown ext={card.ext ?? []} at={key} render={(t) => withRegister(t, card.sem!, sources, emph, props.glossary)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
               )}
               {pageCard && <PageFigures card={card} anchorKey={key} />}
               {looksShown.has(key) && card.looks?.[key] && props.lookImage && (
@@ -880,7 +921,7 @@ export function Card(props: {
       )}
       {showShapes && hasSections && (
         <RetrySections.Provider value={props.onRetrySections ?? null}>
-        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} />
+        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph, props.glossary) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} />
         </RetrySections.Provider>
       )}
 
@@ -995,6 +1036,21 @@ export function Card(props: {
           </button>
         );
       })}
+      {gloss && (
+        <div className="gloss-pop" role="dialog" aria-label={`What “${gloss.text}” means`} style={{ top: gloss.top, left: gloss.left }} onPointerDown={(e) => e.stopPropagation()}>
+          <b>{withMath(gloss.text)}</b>
+          {gloss.means ? (
+            <p>{withMath(gloss.means)}</p>
+          ) : gloss.failed ? (
+            <p className="fail small">Couldn't define it just now. Try again?</p>
+          ) : (
+            <p className="muted">
+              <span className="spinner" /> Defining it…
+            </p>
+          )}
+          {gloss.means && <span className="muted small">In the glossary</span>}
+        </div>
+      )}
       {picked && (
         // A stand-in shows its plain words above the offer to explain the real term.
         <div key={`${picked.top}:${picked.left}`} className="descend-wrap" ref={keepInside} style={{ top: picked.top, left: picked.left }}>
@@ -1023,6 +1079,16 @@ export function Card(props: {
               setPicked(null);
               window.getSelection()?.removeAllRanges();
             };
+            const define = () => {
+              const at = { text: picked.text, top: picked.top, left: picked.left };
+              setGloss(at);
+              void props
+                .onDefine?.(picked.text, picked.context, picked.piece)
+                .then((means) => setGloss((g) => (g?.text === at.text ? { ...at, means } : g)))
+                .catch(() => setGloss((g) => (g?.text === at.text ? { ...at, failed: true } : g)));
+              setPicked(null);
+              window.getSelection()?.removeAllRanges();
+            };
             const note = () => {
               props.onNoteOn?.(picked.whole, picked.piece, picked.clientY);
               setPicked(null);
@@ -1030,6 +1096,12 @@ export function Card(props: {
             };
             const mine = (cls?: string) => (
               <>
+                {props.onDefine && (
+                  <button type="button" role="menuitem" className={cls} title="What these words mean, as they're used here: kept in the canvas's glossary" onMouseDown={(e) => e.preventDefault()} onClick={define}>
+                    <DefineIcon />
+                    Define
+                  </button>
+                )}
                 {props.onHighlights && (
                   <button type="button" role="menuitem" className={cls} title={lit ? "Take the highlight off these words" : "Highlight these words, for yourself"} onMouseDown={(e) => e.preventDefault()} onClick={highlight}>
                     <HighlightIcon />
@@ -1051,7 +1123,8 @@ export function Card(props: {
                 <GrowMenu
                   focus={picked.text}
                   autoFocus={false}
-                  render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph) : withMath(t))}
+                  shapes={false}
+                  render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph, props.glossary) : withMath(t))}
                   onGrow={(r) => {
                     props.onGrow({ at, focus: picked.text, ...r });
                     setPicked(null);

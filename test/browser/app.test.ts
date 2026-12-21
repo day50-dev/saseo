@@ -3471,8 +3471,8 @@ describe("F-HIGHLIGHT: selected words can be highlighted, or noted, for the read
   });
 });
 
-describe("F-PICK-MENU: picked words in a piece open its + menu", () => {
-  test("grow about them, add a card, or ask about them in the card's conversation", async () => {
+describe("F-PICK-MENU: picked words get what's done with words; the shapes stay on the +", () => {
+  test("explain, define (kept in the glossary, underlined after), highlight, note, or ask; the + grows and notes", async () => {
     const p = await open("/c/link0002");
     await p.locator(cardSel("t1")).waitFor();
     const pick = (words: string) =>
@@ -3501,18 +3501,41 @@ describe("F-PICK-MENU: picked words in a piece open its + menu", () => {
     await menu.waitFor();
     assert.match(await menu.locator(".grow-focus").innerText(), /coast/, "about the picked words");
     if (process.env.SHOT) await menu.screenshot({ path: process.env.SHOT });
-    await menu.getByRole("menuitem", { name: "Explain" }).waitFor();
-    // Drawn like the shapes beside it: the same kind of icon, in the same place.
+    // What's done with words: explain, define, mark; the shapes grow from a piece, at its +.
+    assert.deepEqual(await menu.getByRole("menuitem").allInnerTexts(), ["Explain", "Define", "Highlight", "Note"]);
     const iconAt = (name: string) => menu.getByRole("menuitem", { name }).evaluate((b) => {
       const i = b.querySelector("svg.grow-icon")!;
       return { stroke: getComputedStyle(i).stroke, gap: i.getBoundingClientRect().left - b.getBoundingClientRect().left };
     });
-    assert.deepEqual(await iconAt("Explain"), await iconAt("Say more"));
-    if (process.env.SHOT) await menu.screenshot({ path: process.env.SHOT });
-    await menu.getByRole("menuitem", { name: "Say more" }).click();
+    assert.deepEqual(await iconAt("Explain"), await iconAt("Define"), "drawn alike");
+    // Define: what the words mean, there, kept in the glossary; the words are underlined after.
+    llm.on(/asked what they mean/, { means: "The edge where land meets the sea." });
+    await menu.getByRole("menuitem", { name: "Define" }).click();
+    const pop = p.locator(`${cardSel("t1")} .gloss-pop`);
+    await pop.getByText("The edge where land meets the sea.").waitFor({ timeout: 5000 });
+    const kept = await until(async () => ((await state("link0002")).find((i) => i.id === "t1") as CardItem).defined?.[0], 5000, "kept on the card");
+    assert.deepEqual({ text: kept.text, means: kept.means }, { text: "coast", means: "The edge where land meets the sea." });
+    const under = p.locator(`${cardSel("t1")} .glossed`).first();
+    await under.waitFor({ timeout: 5000 });
+    await p.keyboard.press("Escape");
+    await pop.waitFor({ state: "detached" });
+    await under.click();
+    await pop.getByText("The edge where land meets the sea.").waitFor();
+    await p.keyboard.press("Escape");
+    // The canvas's glossary lists it.
+    await p.getByRole("button", { name: /Glossary · 1/ }).click();
+    await p.locator(".glossary-menu").getByText("The edge where land meets the sea.").waitFor();
+    await p.keyboard.press("Escape");
+    await p.mouse.click(5, 300);
+    // The + on the piece has the shapes, and a note of your own.
+    const plus = p.locator(`${cardSel("t1")} [data-a="here-0"] .grow-btn`).first();
+    await plus.click();
+    const row = p.locator(`${cardSel("t1")} .grow-row .grow-menu`);
+    await row.getByRole("menuitem", { name: "Say more" }).waitFor();
+    await row.getByRole("menuitem", { name: "Note" }).waitFor();
+    await row.getByRole("menuitem", { name: "Say more" }).click();
     const grown = await until(async () => ((await state("link0002")).find((i) => i.id === "t1") as CardItem).ext?.find((e) => e.at === "here-0"), 5000, "grown at the piece");
     assert.equal(grown.shape, "aside");
-    assert.equal(grown.focus, "coast", "about the picked words");
     // The box at the foot asks the librarian, in the card's conversation.
     pt = (await pick("Measure"))!;
     await p.locator(cardSel("t1")).dispatchEvent("mouseup", { clientX: pt.x, clientY: pt.y });

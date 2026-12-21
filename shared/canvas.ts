@@ -161,6 +161,13 @@ export interface CardHighlight {
   piece?: string;
 }
 
+/** Words the reader asked to have defined: a sentence or two, as they're used where they were picked. The canvas's glossary. */
+export interface CardDefined {
+  text: string;
+  means: string;
+  piece?: string;
+}
+
 /** Words highlighted on a PDF's page: the words, and where they lie on it as boxes in fractions of the page (one a line). */
 export interface PdfHighlight {
   page: number;
@@ -954,6 +961,8 @@ export interface CardItem extends ItemState {
   tint?: Tint | null;
   /** Words the reader highlighted, for themselves: like a tint, they mean nothing to Saseo and the model never sees them. */
   highlights?: CardHighlight[];
+  /** Words the reader asked to have defined here: kept together as the canvas's glossary, and told to what's written next. */
+  defined?: CardDefined[];
   /** What the learner asked about the two (RELATION_KINDS); none is "relates", the open question. */
   relKind?: RelationKind;
   /**

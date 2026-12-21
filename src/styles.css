@@ -1000,7 +1000,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Offered on picked words, the menu sits where the Explain button would. */
 .descend-wrap > .grow-menu { position: static; }
 .grow-shapes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.grow-sep { grid-column: 1 / -1; height: 0; margin: 3px 2px; border-top: 1px solid var(--line); }
 .grow-shapes button {
   display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; font-size: 13px; text-align: left;
   background: transparent; border: 1px solid var(--line); color: var(--text);
@@ -2818,3 +2817,13 @@ mark.emph {
   .max-page .card-head > .badge { display: none; }
   .max-page .head-menu.open .badge.menu-badge { display: block; align-self: flex-start; margin: 4px 8px; width: auto; min-height: 0; padding: 2px 8px; }
 }
+/* Words the reader looked up, wherever they come up: a faint underline; tapped, what they mean. */
+.glossed { text-decoration: underline dotted color-mix(in srgb, var(--sem-line) 80%, transparent); text-underline-offset: 3px; cursor: help; }
+.gloss-pop {
+  position: absolute; z-index: 4; width: min(320px, calc(100% - 32px)); padding: 10px 12px; background: var(--card); border: 1px solid var(--line);
+  border-left: 3px solid var(--sem-line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); font-size: 14px;
+}
+.gloss-pop p { margin: 4px 0 6px; }
+.glossary-menu { max-width: min(420px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; }
+.glossary-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; }
+.glossary-item span { color: var(--muted); font-size: 13px; }

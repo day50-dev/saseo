@@ -20,7 +20,7 @@ import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
 import { OutlineView } from "./OutlineView.tsx";
 import { Note } from "./Note.tsx";
-import { Card, MaxPage, PanelSpot, panelWidth, type Side } from "./Card.tsx";
+import { Card, type Glossary, MaxPage, PanelSpot, panelWidth, type Side } from "./Card.tsx";
 import { SAID_H, STOP_BAR, VideoPlayer } from "./VideoPlayer.tsx";
 import { CameraView } from "./CameraView.tsx";
 import { PAGER_BAR, PdfReader } from "./PdfReader.tsx";
@@ -2868,6 +2868,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
+  // The canvas's glossary: what the reader had defined, newest last, each kept on the card it was asked from.
+  const glossary: Glossary = new Map();
+  for (const i of items) if (i.kind === "card") for (const d of i.defined ?? []) glossary.set(d.text.toLowerCase(), { text: d.text, means: d.means, cardId: i.id });
+  const define = async (c: CardItem, text: string, context: string, piece?: string) => {
+    const { means } = await api.define(c.id, text, context, piece);
+    void refresh();
+    return means;
+  };
   const bookmarked: (CardItem | OutlineItem)[] = shown.filter((i): i is CardItem | OutlineItem => (i.kind === "card" || i.kind === "outline") && Boolean(i.bookmarked));
   const cardsBelow = (id: string) => subtree(id).filter((d) => d !== id && byId.get(d)?.kind === "card").length;
 
@@ -4036,6 +4044,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <div className="tb-group" role="group" aria-label="Goals">
           {viewOnly && timelineButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
+          {glossary.size > 0 && <GlossaryList glossary={glossary} onShow={focusOn} />}
           <button
             type="button"
             className={goalsOpen ? "on goals-btn" : "secondary goals-btn"}
@@ -5053,6 +5062,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}
               onHighlights={!viewOnly ? (h) => void setHighlights(c, h) : undefined}
               onNoteOn={!viewOnly ? (words, piece, clientY) => noteOnWords(c, words, piece, clientY) : undefined}
+              onDefine={!viewOnly ? (text, context, piece) => define(c, text, context, piece) : undefined}
+              glossary={glossary}
               onRetry={() => retry(c)}
               onRedo={() => redoCard(c)}
               onSwitchForm={(form) => void switchForm(c, form)}
@@ -5870,6 +5881,37 @@ function relHead(p: Pt, dir: Pt, kind: "arrow" | "bar" | "hollow"): string {
 }
 
 /** The toolbar's list of bookmarked cards: pick one to go to it. */
+/** The canvas's glossary: every word the reader had defined, what it means, and the card it was asked from. */
+function GlossaryList({ glossary, onShow }: { glossary: Glossary; onShow: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<React.CSSProperties>({});
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [open]);
+  const terms = [...glossary.values()].sort((a, b) => a.text.localeCompare(b.text));
+  return (
+    <div className="bookmarks glossary" ref={ref}>
+      <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="The words you had defined on this canvas" onClick={(e) => (setAt(dropBelow(e.currentTarget, "right")), setOpen(!open))}>
+        Glossary · {terms.length}
+      </button>
+      {open && (
+        <div className="switcher-menu bookmarks-menu glossary-menu" role="menu" style={at} ref={keepOnScreen}>
+          {terms.map((t) => (
+            <button key={t.text} type="button" role="menuitem" className="link switcher-item glossary-item" title="Go to where you looked it up" onClick={() => (setOpen(false), onShow(t.cardId))}>
+              <b>{withMath(t.text)}</b>
+              <span>{withMath(t.means)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Bookmarks({ cards, onShow }: { cards: (CardItem | OutlineItem)[]; onShow: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<React.CSSProperties>({});

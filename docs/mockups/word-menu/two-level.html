@@ -1,0 +1,90 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Word menu: two levels and a glossary</title>
+<style>
+:root{--bg:#141414;--card:#202124;--line:#3a3b3f;--text:#e8e8e8;--muted:#9a9a9a;--sem:#8fb3ff;--accent:#7aa2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif;padding:24px}
+.row{display:flex;gap:20px;align-items:flex-start}
+.frame{width:340px}.frame.wide{width:440px}
+.frame h2{font-size:14px;margin:0 0 8px;color:var(--muted);font-weight:600}
+.stage{position:relative;height:420px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:hidden}
+.text{color:#cfcfcf;margin:0}
+.sel{background:color-mix(in srgb,var(--accent) 35%,transparent);border-radius:2px}
+.gl{text-decoration:underline dotted var(--sem);text-underline-offset:3px}
+.menu{position:absolute;background:#26272b;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0008;padding:6px;width:230px}
+.about{font-size:12.5px;color:var(--muted);padding:2px 4px 6px}
+.about span{border:1px solid var(--line);border-radius:999px;padding:0 6px;color:var(--text)}
+.b{display:flex;align-items:center;gap:8px;width:100%;padding:6px 9px;margin-bottom:4px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--text);font:600 13px system-ui;text-align:left}
+.b.main{border-color:var(--accent)}
+.b .more{margin-left:auto;color:var(--muted)}
+.b.on{background:color-mix(in srgb,var(--sem) 12%,transparent)}
+svg.i{width:20px;height:16px;flex:none;fill:none;stroke:var(--sem);stroke-width:1.6}
+.ask{border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--muted);font-size:13px;background:#1c1d20}
+.sub{position:absolute;background:#26272b;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0008;padding:6px;width:170px}
+.sub .b{font-weight:500;margin-bottom:0;padding:4px 9px;border-color:transparent;white-space:nowrap}
+.def{position:absolute;background:#26272b;border:1px solid var(--line);border-left:3px solid var(--sem);border-radius:8px;box-shadow:0 8px 24px #0008;padding:10px 12px;width:270px;font-size:13.5px}
+.def b{display:block;margin-bottom:3px}
+.def .foot{margin-top:8px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.def .foot a{color:var(--accent);text-decoration:none}
+.side{position:absolute;right:0;top:0;bottom:0;width:200px;border-left:1px solid var(--line);background:#1b1c1f;padding:12px}
+.side h3{margin:0 0 8px;font-size:13px}
+.side dl{margin:0;font-size:12.5px}
+.side dt{font-weight:600;margin-top:8px}
+.side dd{margin:2px 0 0;color:#bdbdbd}
+.cap{color:var(--muted);font-size:12.5px;margin-top:8px}
+</style></head><body>
+<div class="row">
+
+<div class="frame"><h2>1. Pick words: three choices</h2>
+<div class="stage">
+<p class="text">Each task family comes at four levels, <span class="sel">L1–L4</span>, and pairs a standard prompt with an abstract one.</p>
+<div class="menu" style="left:40px;top:70px">
+ <div class="about">About <span>L1–L4</span></div>
+ <button class="b main"><svg class="i" viewBox="0 0 20 16"><path d="M2 3 Q6 2 10 4 Q14 2 18 3 V13 Q14 12 10 14 Q6 12 2 13 z M10 4 V14"/></svg>What does it mean?</button>
+ <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 H17 V14 H3 z M10 5 V11 M7 8 H13"/></svg>Explain<span class="more">›</span></button>
+ <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 14 H17 M7 11 L12 3 L15 5 L10 12 z"/></svg>Mark<span class="more">›</span></button>
+ <div class="ask">Or ask about it…</div>
+</div>
+</div>
+<div class="cap">The usual need first: what the word means.</div></div>
+
+<div class="frame"><h2>2. Explain › opens the rest</h2>
+<div class="stage">
+<p class="text">Each task family comes at four levels, <span class="sel">L1–L4</span>, and pairs a standard prompt with an abstract one.</p>
+<div class="menu" style="left:6px;top:70px;width:180px">
+ <div class="about">About <span>L1–L4</span></div>
+ <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M2 3 Q6 2 10 4 Q14 2 18 3 V13 Q14 12 10 14 Q6 12 2 13 z M10 4 V14"/></svg>What does it mean?</button>
+ <button class="b on"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 H17 V14 H3 z M10 5 V11 M7 8 H13"/></svg>Explain<span class="more">›</span></button>
+ <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 14 H17 M7 11 L12 3 L15 5 L10 12 z"/></svg>Mark<span class="more">›</span></button>
+ <div class="ask">Or ask…</div>
+</div>
+<div class="sub" style="left:184px;top:112px;width:156px;padding:4px">
+ <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 H17 V14 H3 z M10 5 V11 M7 8 H13"/></svg>On a card</button><button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M2 3 H9 M9 3 Q12 3 12 7 V13 M12 13 H18"/></svg>Say more</button><button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 3 H17 V13 H3 z M6 7 H14 M6 10 H11"/></svg>For example</button><button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M15 2 Q15 7 10 7 Q7 7 7 10 Q7 13 3 13"/></svg>Why?</button><button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 Q3 7 8 7 M8 7 Q10 7 10 10 Q10 13 15 13"/></svg>Then what?</button><button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M4 2 V14 M4 4 H9 M4 9 H9 M4 14 H9 M12 4 H18 M12 9 H18 M12 14 H16"/></svg>Steps</button><button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M10 1 V4 M3 4 H17 M3 4 V7 M10 4 V7 M17 4 V7 M3 10 L10 14 L17 10"/></svg>Break it down</button><button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M10 1 V5 Q10 9 4 12 M10 5 Q10 9 16 12"/></svg>Two ways</button>
+</div>
+</div>
+<div class="cap">Mark › opens Highlight and Note the same way.</div></div>
+
+<div class="frame"><h2>3. What does it mean? answers in place</h2>
+<div class="stage">
+<p class="text">Each task family comes at four levels, <span class="gl">L1–L4</span>, and pairs a standard prompt with an abstract one.</p>
+<div class="def" style="left:16px;top:70px">
+ <b>L1–L4</b>
+ The benchmark's four difficulty levels: L1 is one direct goal, L2 needs understanding the scene, L3 long-term planning and memory, L4 handling sudden emergencies.
+ <div class="foot"><span>In the glossary</span><a href="#">Explain on a card ›</a></div>
+</div>
+</div>
+<div class="cap">As this paper uses it. The words get a faint underline.</div></div>
+
+<div class="frame wide"><h2>4. The canvas's glossary</h2>
+<div class="stage" style="padding-right:212px">
+<p class="text">At <span class="gl">L3</span>, the agent has to remember where it left the mug two rooms ago; the <span class="gl">Native track</span> drives the arm joint by joint.</p>
+<div class="def" style="left:10px;top:118px;width:210px;font-size:12.5px"><b>L3</b>Long-term planning and memory: the third of four difficulty levels.</div>
+<div class="side"><h3>Glossary</h3><dl>
+<dt>L1–L4</dt><dd>The four difficulty levels, from one direct goal to sudden emergencies.</dd>
+<dt>Native track</dt><dd>The agent controls the robot directly: base, joints, gripper.</dd>
+<dt>Implicitness</dt><dd>How much of a goal the prompt leaves unsaid.</dd>
+</dl></div>
+</div>
+<div class="cap">Tap an underlined term anywhere to see it again. Later cards on this canvas are told which terms you've looked up.</div></div>
+
+</div></body></html>

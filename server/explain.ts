@@ -26,7 +26,7 @@ import { bestRead, editVersion, hashText, pageVersion, READ_FORMAT, readOf, reme
 import { sectionsOf, statementOf } from "../shared/outline.ts";
 import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
-import { matchWikiLink, pageHead, Permanent, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
+import { matchWikiLink, pageHead, Permanent, unescapeHtml, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
 import { embedPassages, passagesOf, passageText, searchPassages } from "./passages.ts";
 import { readPdf } from "./pdftext.ts";
 import { runSearch } from "./providers.ts";
@@ -1667,12 +1667,40 @@ export async function readerNotes(store: CanvasStore, card?: CardItem): Promise<
     ? `What the reader has told you about themselves:\n${notes.map((n) => `- Asked "${n.q}": ${n.a || "they preferred not to say; just explain"}`).join("\n")}`
     : "";
   const known = await profileNotes(await readerOf(store));
-  const all = [lens, told, known].filter(Boolean).join("\n\n");
+  // Words they had to look up here: a sign of how plainly to write, and which words to explain in passing.
+  const looked = [...new Set(s.items.flatMap((i) => (i.kind === "card" ? (i.defined ?? []).map((d) => d.text) : [])))];
+  const lookedUp = looked.length ? `Words they had to look up on this canvas: ${looked.slice(-30).map((w) => `"${w}"`).join(", ")}. Write more plainly than that material did, and say what such words mean when you use them.` : "";
+  const all = [lens, told, known, lookedUp].filter(Boolean).join("\n\n");
   // Said plainly what it is, so it's never taken for the material: a model given it beside a page's text
   // once wrote it into the page's sections as if the page said it.
   return all
     ? `=== About the reader: for you only. It is not part of the material, and none of it goes into your answer; it only decides how you pitch it ===\n${all}\n=== End of what's known about the reader ===`
     : "";
+}
+
+const DEFINE = `Someone reading this picked some words and asked what they mean. Say what they mean as they're used here, in
+one or two short, plain sentences, for someone new to the field. Use no jargon of your own, and don't restate the words.
+If they're specific to this material (a name it gives something, a level, a track), say what they are in it.
+Answer with JSON: {"means": "…"}`;
+
+/** What picked words mean, as they're used where they were picked: a sentence or two, for the canvas's glossary. */
+export async function defineWords(store: CanvasStore, card: CardItem, words: string, context: string): Promise<string> {
+  const { root } = await ancestry(store, card);
+  const page = card.pageText ?? root?.pageText ?? "";
+  const lines = [
+    `The words: "${words}"`,
+    context ? `Where they were picked:\n${context}` : "",
+    card.subject ? `On a card about: ${card.subject}` : "",
+    page ? `The material it comes from begins:\n${page.slice(0, 4000)}` : "",
+    await readerNotes(store, card),
+  ].filter(Boolean);
+  const raw = await chatJson<{ means?: unknown }>((await loadConfig()).llm, [
+    { role: "system", content: DEFINE },
+    { role: "user", content: lines.join("\n\n") },
+  ]);
+  const means = typeof raw.means === "string" ? raw.means.trim() : "";
+  if (!means) throw new Error("no definition came back");
+  return means.slice(0, 600);
 }
 
 /** Just the goal, for a short prompt (a search query, a pick of videos): "" if they've set none. */
@@ -2415,7 +2443,7 @@ export async function judgePages(found: FoundSource[], request: string, subject:
   const judged = await Promise.all(
     found.map(async (f) => {
       const head = await pageHead(f.url).catch(() => null);
-      const page: FoundSource = { ...f, ...(head ? { url: head.url, title: head.title || f.title, site: head.site, description: head.description, ...(head.image ? { image: head.image } : {}) } : {}) };
+      const page: FoundSource = { ...f, title: unescapeHtml(f.title), snippet: unescapeHtml(f.snippet), ...(head ? { url: head.url, title: head.title || f.title, site: head.site, description: head.description, ...(head.image ? { image: head.image } : {}) } : {}) };
       try {
         const r = await chatJson<{ fits?: unknown; score?: unknown }>(
           config.llm,

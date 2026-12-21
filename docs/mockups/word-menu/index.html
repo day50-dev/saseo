@@ -1,0 +1,103 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Word menu: three designs</title>
+<style>
+:root{--bg:#141414;--card:#202124;--line:#3a3b3f;--text:#e8e8e8;--muted:#9a9a9a;--sem:#8fb3ff;--accent:#7aa2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif;padding:24px}
+h1{font-size:18px;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 20px;max-width:900px}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.design{width:420px}
+.design h2{font-size:15px;margin:0 0 2px}
+.design p.why{color:var(--muted);margin:0 0 10px;font-size:13px;min-height:56px}
+.stage{position:relative;height:430px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow:hidden}
+.text{color:#cfcfcf;font-size:14px;margin:0}
+.sel{background:color-mix(in srgb,var(--accent) 35%,transparent);border-radius:2px}
+.dot{position:absolute;width:10px;height:10px;border-radius:50%;background:#ff7a59;box-shadow:0 0 0 3px #ff7a5944;z-index:5}
+.menu{position:absolute;background:#26272b;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0008;padding:6px}
+.b{display:flex;align-items:center;gap:8px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--text);font:600 13px system-ui;white-space:nowrap}
+.b.quiet{border-color:transparent;font-weight:500;color:#cfcfcf}
+svg.i{width:20px;height:16px;flex:none;fill:none;stroke:var(--sem);stroke-width:1.6}
+.ask{margin-top:6px;border:1px solid var(--line);border-radius:7px;padding:7px 9px;color:var(--muted);font-size:13px;background:#1c1d20}
+.ask.on{border-color:var(--accent);color:var(--text)}
+.note{position:absolute;color:var(--muted);font-size:11.5px}
+.col{display:flex;flex-direction:column;gap:4px}
+.tag{font-size:11px;color:var(--muted);padding:2px 4px}
+</style></head><body>
+<h1>The menu on picked words: three designs</h1>
+<p class="lede">The orange dot is where the mouse let go. In each, general asks sit nearest it and specific shapes further off. Explain sits on the right, the way its card opens. Highlight and Note are one button, <b>Mark</b>, with a note added from the mark.</p>
+<div class="row">
+
+<!-- A -->
+<div class="design"><h2>A. A list, general to specific</h2>
+<p class="why">One column reading down from the release point: the general asks first, the specific shapes after. Explain is a tall button to its right. Mark is quiet, at the end.</p>
+<div class="stage">
+<p class="text">So the benchmark splits the problem in two: how much the instruction says, and how much of the robot the agent <span class="sel">drives</span> itself, from waypoints down to joints.</p>
+<div class="dot" style="left:178px;top:62px"></div>
+<div class="menu" style="left:170px;top:76px;display:flex;gap:6px;align-items:stretch">
+ <div class="col">
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M2 3 H9 M9 3 Q12 3 12 7 V13 M12 13 H18"/></svg>Say more</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 3 H17 V13 H3 z M6 7 H14 M6 10 H11"/></svg>For example</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M15 2 Q15 7 10 7 Q7 7 7 10 Q7 13 3 13"/></svg>Why?</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 Q3 7 8 7 M8 7 Q10 7 10 10 Q10 13 15 13"/></svg>Then what?</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M10 1 V4 M3 4 H17 M3 4 V7 M10 4 V7 M17 4 V7 M3 10 L10 14 L17 10"/></svg>Break it down</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M4 2 V14 M4 4 H9 M4 9 H9 M4 14 H9 M12 4 H18 M12 9 H18 M12 14 H16"/></svg>Steps</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M10 1 V5 Q10 9 4 12 M10 5 Q10 9 16 12"/></svg>Two ways</button>
+  <button class="b quiet"><svg class="i" viewBox="0 0 20 16"><path d="M3 14 H17 M7 11 L12 3 L15 5 L10 12 z"/></svg>Mark</button>
+ </div>
+ <button class="b" style="flex-direction:column;justify-content:center;padding:10px 14px"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 H17 V14 H3 z M10 5 V11 M7 8 H13"/></svg>Explain<span style="font-weight:400;color:var(--muted);font-size:11px">on a card →</span></button>
+</div>
+<div class="note" style="left:18px;bottom:12px">Ask box below the list, as now.</div>
+</div></div>
+
+<!-- B -->
+<div class="design"><h2>B. A ring around the release point</h2>
+<p class="why">A pie menu, as in games: general asks on the inner ring, one short move away, specific shapes on the outer ring. Explain is due right. Every direction stays put, so the hand learns it.</p>
+<div class="stage">
+<p class="text">So the benchmark splits the problem in two: how much the instruction says, and how much of the robot the agent <span class="sel">drives</span> itself, from waypoints down to joints.</p>
+<div class="dot" style="left:200px;top:225px"></div>
+<svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"><circle cx="205" cy="230" r="70" fill="none" stroke="#3a3b3f" stroke-dasharray="3 4"/><circle cx="205" cy="230" r="140" fill="none" stroke="#3a3b3f" stroke-dasharray="3 4"/></svg>
+<button class="b" style="position:absolute;left:150px;top:150px;background:#26272b"><svg class="i" viewBox="0 0 20 16"><path d="M2 3 H9 M9 3 Q12 3 12 7 V13 M12 13 H18"/></svg>Say more</button>
+<button class="b" style="position:absolute;left:150px;top:285px;background:#26272b"><svg class="i" viewBox="0 0 20 16"><path d="M3 3 H17 V13 H3 z M6 7 H14 M6 10 H11"/></svg>For example</button>
+<button class="b" style="position:absolute;left:78px;top:217px;background:#26272b"><svg class="i" viewBox="0 0 20 16"><path d="M15 2 Q15 7 10 7 Q7 7 7 10 Q7 13 3 13"/></svg>Why?</button>
+<button class="b" style="position:absolute;left:262px;top:217px;background:#26272b;border-color:var(--accent)"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 H17 V14 H3 z M10 5 V11 M7 8 H13"/></svg>Explain →</button>
+<button class="b" style="position:absolute;left:24px;top:120px;background:#26272b"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 Q3 7 8 7 M8 7 Q10 7 10 10 Q10 13 15 13"/></svg>Then what?</button>
+<button class="b" style="position:absolute;left:268px;top:110px;background:#26272b"><svg class="i" viewBox="0 0 20 16"><path d="M10 1 V4 M3 4 H17 M3 4 V7 M10 4 V7 M17 4 V7 M3 10 L10 14 L17 10"/></svg>Break it down</button>
+<button class="b" style="position:absolute;left:30px;top:325px;background:#26272b"><svg class="i" viewBox="0 0 20 16"><path d="M4 2 V14 M4 4 H9 M4 9 H9 M4 14 H9 M12 4 H18 M12 9 H18 M12 14 H16"/></svg>Steps</button>
+<button class="b" style="position:absolute;left:280px;top:330px;background:#26272b"><svg class="i" viewBox="0 0 20 16"><path d="M10 1 V5 Q10 9 4 12 M10 5 Q10 9 16 12"/></svg>Two ways</button>
+<button class="b quiet" style="position:absolute;left:168px;top:372px;background:#26272b"><svg class="i" viewBox="0 0 20 16"><path d="M3 14 H17 M7 11 L12 3 L15 5 L10 12 z"/></svg>Mark</button>
+<div class="note" style="left:18px;bottom:8px">Typing anywhere opens the ask box at the center.</div>
+</div></div>
+
+<!-- C -->
+<div class="design"><h2>C. Short, the rest from the box</h2>
+<p class="why">Only the general asks and Explain at first. Clicking into the box brings out the specific shapes beside it, as suggestions for what you might type. Shown both ways.</p>
+<div class="stage">
+<p class="text">So the benchmark splits the problem in two: how much the instruction says, and how much of the robot the agent <span class="sel">drives</span> itself, from waypoints down to joints.</p>
+<div class="dot" style="left:150px;top:62px"></div>
+<div class="tag" style="position:absolute;left:18px;top:84px">At first</div>
+<div class="menu" style="left:18px;top:104px;width:300px">
+ <div style="display:flex;gap:4px">
+  <div class="col" style="flex:1">
+   <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M2 3 H9 M9 3 Q12 3 12 7 V13 M12 13 H18"/></svg>Say more</button>
+   <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M15 2 Q15 7 10 7 Q7 7 7 10 Q7 13 3 13"/></svg>Why?</button>
+   <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 3 H17 V13 H3 z M6 7 H14 M6 10 H11"/></svg>For example</button>
+  </div>
+  <button class="b" style="flex-direction:column;justify-content:center"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 H17 V14 H3 z M10 5 V11 M7 8 H13"/></svg>Explain →</button>
+ </div>
+ <div class="ask">Or ask about it…</div>
+</div>
+<div class="tag" style="position:absolute;left:18px;top:252px">Clicked into the box</div>
+<div class="menu" style="left:18px;top:272px;width:380px">
+ <div class="ask on" style="margin:0 0 6px">|</div>
+ <div style="display:flex;flex-wrap:wrap;gap:4px">
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M3 2 Q3 7 8 7 M8 7 Q10 7 10 10 Q10 13 15 13"/></svg>Then what?</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M10 1 V4 M3 4 H17 M3 4 V7 M10 4 V7 M17 4 V7 M3 10 L10 14 L17 10"/></svg>Break it down</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M4 2 V14 M4 4 H9 M4 9 H9 M4 14 H9 M12 4 H18 M12 9 H18 M12 14 H16"/></svg>Steps</button>
+  <button class="b"><svg class="i" viewBox="0 0 20 16"><path d="M10 1 V5 Q10 9 4 12 M10 5 Q10 9 16 12"/></svg>Two ways</button>
+  <button class="b quiet"><svg class="i" viewBox="0 0 20 16"><path d="M3 14 H17 M7 11 L12 3 L15 5 L10 12 z"/></svg>Mark</button>
+ </div>
+</div>
+</div></div>
+
+</div></body></html>

@@ -40,7 +40,7 @@ import { marked } from "marked";
 import { prepare } from "./prepare.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
 import { asked, crossCheck, startCrossChecks } from "./crosscheck.ts";
-import { checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
+import { defineWords, checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
 import { latestFrame, listen as listenLive, pointer, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { GdocError, gdocId } from "./gdocs.ts";
@@ -1482,6 +1482,26 @@ app.post("/api/canvases/:cid/cards/:id/highlights", async (c) => {
   if (!Array.isArray(highlights) || highlights.length > 500 || !highlights.every(ok)) return c.json({ error: "highlights: a list of { text, piece? }" }, 400);
   await store.update(card.id, { highlights: highlights.map((h) => ({ text: h.text, ...(h.piece ? { piece: h.piece } : {}) })) });
   return c.json({ ok: true });
+});
+
+// Words the reader asks to have defined: a sentence or two, as they're used here, kept on the card for the glossary.
+app.post("/api/canvases/:cid/cards/:id/define", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  const { text, context, piece } = (await c.req.json()) as { text?: unknown; context?: unknown; piece?: unknown };
+  if (typeof text !== "string" || !text.trim() || text.length > 300) return c.json({ error: "text: the words to define" }, 400);
+  try {
+    const means = await defineWords(store, card, text.trim(), typeof context === "string" ? context.slice(0, 3000) : "");
+    const now = (await store.findItem(card.id)) as CardItem;
+    const same = (t: string) => t.trim().toLowerCase();
+    await store.update(card.id, { defined: [...(now.defined ?? []).filter((d) => same(d.text) !== same(text)), { text: text.trim(), means, ...(typeof piece === "string" && piece.length <= 60 ? { piece } : {}) }] });
+    return c.json({ means });
+  } catch (e) {
+    console.warn("defining failed:", (e as Error).message);
+    return c.json({ error: "Couldn't define it just now." }, 502);
+  }
 });
 
 // Words the reader highlights in a whole PDF, for themselves: the whole list, as for a card.
