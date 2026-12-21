@@ -2844,5 +2844,6 @@ mark.emph {
 /* A key typed in shown as dots, without being a password field (which password managers fill with a login). */
 input.secret { -webkit-text-security: disc; text-security: disc; }
 .about-you-part h4 { margin: 26px 0 4px; font-size: 16px; font-weight: 700; color: var(--text); }
-/* The answer given, shown as given: boxed, and not pressed again; the other is there to change it. */
-.about-you-list button.link.chosen { opacity: 1; cursor: default; border: 1px solid currentColor; border-radius: 6px; padding: 1px 8px; }
+/* The answer given reads as said, not as a button: a check and the word, plain; the other stays a link to change it. */
+.about-you-list button.link.chosen { opacity: 1; cursor: default; color: var(--text); font-weight: 600; }
+.about-you-list button.link.chosen::before { content: "✓ " / ""; }
