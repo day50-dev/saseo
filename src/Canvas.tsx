@@ -4071,6 +4071,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 <button
                   type="button"
                   role="menuitemcheckbox"
+                  aria-checked={snap}
+                  className="tb-item snap-grid"
+                  title="What you drag lands on the dots, so things line up"
+                  onClick={() => {
+                    setSnap(!snap);
+                    try {
+                      localStorage.setItem("librarian.snap", snap ? "0" : "1");
+                    } catch {}
+                  }}
+                >
+                  <i className={`bi ${snap ? "bi-check-square" : "bi-square"}`} aria-hidden />
+                  <span>Snap to grid</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
                   aria-checked={Boolean(cat?.on)}
                   className="tb-item categorize"
                   title={cat?.on ? "Put the cards back where they were" : "Move the cards into countries of the kinds of thing they are; turned off, they go back"}
@@ -4089,22 +4105,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 >
                   <i className="bi bi-box-arrow-up-right" aria-hidden />
                   <span>Move to a new canvas</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={snap}
-                  className="tb-item snap-grid"
-                  title="What you drag lands on the dots, so things line up"
-                  onClick={() => {
-                    setSnap(!snap);
-                    try {
-                      localStorage.setItem("librarian.snap", snap ? "0" : "1");
-                    } catch {}
-                  }}
-                >
-                  <i className={`bi ${snap ? "bi-check-square" : "bi-square"}`} aria-hidden />
-                  <span>Snap to grid</span>
                 </button>
                 <hr />
                 {!selected && <p className="muted small">Select a card or an image's grip to move it in front or behind, or to a new canvas.</p>}
