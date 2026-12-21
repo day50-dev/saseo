@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { HighlightIcon, NoteIcon } from "./Grow.tsx";
+import { DefineIcon, HighlightIcon, NoteIcon } from "./Grow.tsx";
 import { FindBar } from "./FindBar.tsx";
 import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W, separate } from "./categorize.ts";
 import type { Categorized } from "./canvasApi.ts";
@@ -171,6 +171,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // From the PDF reader, also where on which page (fractions of it), to find them again on the page taken out.
   // Words selected in a PDF that are a reference: the works they point to, once the decision model says so.
   const [pdfRef, setPdfRef] = useState<{ text: string; entries: { n?: number; entry: string; href: string }[] } | null>(null);
+  // What words picked in a PDF mean, shown under them: being found, found, or not.
+  const [docGloss, setDocGloss] = useState<{ text: string; left: number; top: number; means?: string; failed?: boolean } | null>(null);
+  useEffect(() => {
+    if (!docGloss) return;
+    const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".gloss-pop") && setDocGloss(null);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setDocGloss(null);
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", key);
+    };
+  }, [docGloss]);
   const [pdfSel, setPdfSel] = useState<{ imageId: string; text: string; rect: DOMRect; at?: { page: number; x0: number; y0: number; x1: number; y1: number; boxes: PdfHighlight["boxes"] } } | null>(null);
   useEffect(() => {
     // Gone when the selection is.
@@ -2870,7 +2883,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // The canvas's glossary: what the reader had defined, newest last, each kept on the card it was asked from.
   const glossary: Glossary = new Map();
-  for (const i of items) if (i.kind === "card") for (const d of i.defined ?? []) glossary.set(d.text.toLowerCase(), { text: d.text, means: d.means, cardId: i.id });
+  for (const i of items) if (i.kind === "card" || i.kind === "image") for (const d of i.defined ?? []) glossary.set(d.text.toLowerCase(), { text: d.text, means: d.means, cardId: i.id });
   const define = async (c: CardItem, text: string, context: string, piece?: string) => {
     const { means } = await api.define(c.id, text, context, piece);
     void refresh();
@@ -5141,6 +5154,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           ))}
         </div>
       </div>
+      {docGloss &&
+        createPortal(
+          <div className="gloss-pop doc-gloss" role="dialog" aria-label={`What “${docGloss.text}” means`} style={{ left: Math.min(docGloss.left, innerWidth - 340), top: docGloss.top }}>
+            <b>{withMath(docGloss.text)}</b>
+            {docGloss.means ? <p>{withMath(docGloss.means)}</p> : docGloss.failed ? <p className="fail small">Couldn't define it just now. Try again?</p> : <p className="muted"><span className="spinner" /> Defining it…</p>}
+            {docGloss.means && <span className="muted small">In the glossary</span>}
+          </div>,
+          document.body,
+        )}
       {/* On the page itself, not in the canvas's layer: the side panel is above that, and a PDF read there selects too. */}
       {pdfSel && createPortal(
         <div className="pdf-sel" style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
@@ -5215,6 +5237,29 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                     <HighlightIcon /> {lit ? "Remove highlight" : "Highlight"}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="descend secondary descend-mine"
+                  title="What these words mean, as they're used here: kept in the canvas's glossary"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    const text = pdfSel.text.replace(/\s+/g, " ").trim().slice(0, 300);
+                    // The words around them on the page, so they're defined as this PDF uses them.
+                    const layer = window.getSelection()?.anchorNode?.parentElement?.closest(".textLayer");
+                    const all = (layer?.textContent ?? "").replace(/\s+/g, " ");
+                    const k = all.indexOf(text);
+                    const context = k >= 0 ? all.slice(Math.max(0, k - 400), k + text.length + 400) : "";
+                    const spot = { text, left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 };
+                    setDocGloss(spot);
+                    api.defineDoc(img.id, text, context).then(
+                      ({ means }) => (setDocGloss((g) => (g?.text === text ? { ...spot, means } : g)), void refresh()),
+                      () => setDocGloss((g) => (g?.text === text ? { ...spot, failed: true } : g)),
+                    );
+                    done();
+                  }}
+                >
+                  <DefineIcon /> Define
+                </button>
                 <button
                   type="button"
                   className="descend secondary descend-mine"

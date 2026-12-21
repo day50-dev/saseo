@@ -1668,7 +1668,7 @@ export async function readerNotes(store: CanvasStore, card?: CardItem): Promise<
     : "";
   const known = await profileNotes(await readerOf(store));
   // Words they had to look up here: a sign of how plainly to write, and which words to explain in passing.
-  const looked = [...new Set(s.items.flatMap((i) => (i.kind === "card" ? (i.defined ?? []).map((d) => d.text) : [])))];
+  const looked = [...new Set(s.items.flatMap((i) => (i.kind === "card" || i.kind === "image" ? (i.defined ?? []).map((d) => d.text) : [])))];
   const lookedUp = looked.length ? `Words they had to look up on this canvas: ${looked.slice(-30).map((w) => `"${w}"`).join(", ")}. Write more plainly than that material did, and say what such words mean when you use them.` : "";
   const all = [lens, told, known, lookedUp].filter(Boolean).join("\n\n");
   // Said plainly what it is, so it's never taken for the material: a model given it beside a page's text
@@ -1684,13 +1684,14 @@ If they're specific to this material (a name it gives something, a level, a trac
 Answer with JSON: {"means": "…"}`;
 
 /** What picked words mean, as they're used where they were picked: a sentence or two, for the canvas's glossary. */
-export async function defineWords(store: CanvasStore, card: CardItem, words: string, context: string): Promise<string> {
-  const { root } = await ancestry(store, card);
-  const page = card.pageText ?? root?.pageText ?? "";
+export async function defineWords(store: CanvasStore, on: CardItem | ImageItem, words: string, context: string): Promise<string> {
+  const card = on.kind === "card" ? on : undefined;
+  const root = card ? (await ancestry(store, card)).root : undefined;
+  const page = on.pageText ?? root?.pageText ?? "";
   const lines = [
     `The words: "${words}"`,
     context ? `Where they were picked:\n${context}` : "",
-    card.subject ? `On a card about: ${card.subject}` : "",
+    card?.subject ? `On a card about: ${card.subject}` : on.kind === "image" && on.doc ? `In the PDF "${on.doc.title || on.name}"` : "",
     page ? `The material it comes from begins:\n${page.slice(0, 4000)}` : "",
     await readerNotes(store, card),
   ].filter(Boolean);

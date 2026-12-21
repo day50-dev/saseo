@@ -5797,7 +5797,7 @@ describe("F-PDF-FIND: find it, don't explain it", () => {
   });
 });
 
-describe("F-PDF-HIGHLIGHT: words selected in a PDF can be highlighted, or noted, for the reader alone", () => {
+describe("F-PDF-HIGHLIGHT: words selected in a PDF can be highlighted, noted, or defined", () => {
   test("Highlight paints them on the page and keeps them; selected again they offer Remove highlight; Note leaves a note about them", async () => {
     const p = await open("/c/phil0001");
     try {
@@ -5846,6 +5846,18 @@ describe("F-PDF-HIGHLIGHT: words selected in a PDF can be highlighted, or noted,
       assert.equal(note.on?.id, "hdoc");
       assert.match(note.on?.quote ?? "", /crease by crease/);
       assert.ok(note.x > 600, "beside the PDF");
+      // Define: what the words mean, under them, kept in the canvas's glossary.
+      llm.on(/asked what they mean/, { means: "Folding one fold at a time." });
+      await p.mouse.click(5, 300);
+      await pick();
+      await p.locator(".pdf-sel").getByRole("button", { name: "Define" }).click();
+      await p.locator(".doc-gloss").getByText("Folding one fold at a time.").waitFor({ timeout: 5000 });
+      const def = await until(async () => (await doc()).defined?.[0], 5000, "kept on the PDF");
+      assert.match(def.text, /crease by crease/);
+      assert.equal(llm.askedFor(/asked what they mean/).at(-1)!.user.includes("crease by crease"), true);
+      await p.keyboard.press("Escape");
+      await p.getByRole("button", { name: /Glossary · 1/ }).click();
+      await p.locator(".glossary-menu").getByText("Folding one fold at a time.").waitFor();
     } finally {
       await p.context().close();
     }

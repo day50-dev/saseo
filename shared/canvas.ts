@@ -49,6 +49,8 @@ export interface ImageItem extends ItemState {
   doc?: { file: string; pages: number; url: string; title: string };
   /** Words the reader highlighted in a whole PDF, for themselves; the model never sees them. */
   highlights?: PdfHighlight[];
+  /** Words the reader asked to have defined in this PDF: part of the canvas's glossary, as a card's are. */
+  defined?: CardDefined[];
   /** The whole page read once, when something first needs it (relating two slides). */
   pageText?: string;
   topic?: string;

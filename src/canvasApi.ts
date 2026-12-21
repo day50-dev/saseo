@@ -164,6 +164,7 @@ export function canvasApi(cid: string) {
     tint: (id: string, tint: Tint | null) => post(`${base}/cards/${id}/tint`, { tint }).then((r) => json<{ ok: true }>(r)),
     docHighlights: (id: string, highlights: PdfHighlight[]) => post(`${base}/docs/${id}/highlights`, { highlights }).then((r) => json<{ ok: true }>(r)),
     highlights: (id: string, highlights: CardHighlight[]) => post(`${base}/cards/${id}/highlights`, { highlights }).then((r) => json<{ ok: true }>(r)),
+    defineDoc: (id: string, text: string, context: string) => post(`${base}/docs/${id}/define`, { text, context }).then((r) => json<{ means: string }>(r)),
     define: (id: string, text: string, context: string, piece?: string) => post(`${base}/cards/${id}/define`, { text, context, piece }).then((r) => json<{ means: string }>(r)),
     collapse: (ids: string[], collapsed: boolean) =>
       post(`${base}/collapse`, { ids, collapsed }).then((r) => json<{ ok: true }>(r)),

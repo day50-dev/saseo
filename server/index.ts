@@ -1485,16 +1485,17 @@ app.post("/api/canvases/:cid/cards/:id/highlights", async (c) => {
 });
 
 // Words the reader asks to have defined: a sentence or two, as they're used here, kept on the card for the glossary.
-app.post("/api/canvases/:cid/cards/:id/define", async (c) => {
+app.post("/api/canvases/:cid/:kind{cards|docs}/:id/define", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
-  if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  // A card, or a PDF (its words picked in the whole PDF).
+  if (card?.kind !== "card" && !(card?.kind === "image" && card.doc)) return c.json({ error: "unknown card" }, 404);
   const { text, context, piece } = (await c.req.json()) as { text?: unknown; context?: unknown; piece?: unknown };
   if (typeof text !== "string" || !text.trim() || text.length > 300) return c.json({ error: "text: the words to define" }, 400);
   try {
     const means = await defineWords(store, card, text.trim(), typeof context === "string" ? context.slice(0, 3000) : "");
-    const now = (await store.findItem(card.id)) as CardItem;
+    const now = (await store.findItem(card.id)) as CardItem | ImageItem;
     const same = (t: string) => t.trim().toLowerCase();
     await store.update(card.id, { defined: [...(now.defined ?? []).filter((d) => same(d.text) !== same(text)), { text: text.trim(), means, ...(typeof piece === "string" && piece.length <= 60 ? { piece } : {}) }] });
     return c.json({ means });
