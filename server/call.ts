@@ -2,6 +2,7 @@
 // and changes the canvas as it goes (grows a piece, opens a deeper card). Speech runs on
 // OpenAI-compatible servers you point it at: Kokoro for speaking, a /transcribe endpoint
 // (faster-whisper) for listening. See docs/DESIGN.md, "A call with the librarian".
+import { otherCanvases, readOtherCanvas } from "./othercanvases.ts";
 import { kept } from "./borders.ts";
 import { besideFree, CARD_WIDTH, paragraphs, type CardItem, EXTENSION_SHAPES, type Extension, type ExtensionShape, type FoundSource, type ImageItem, type Item, type NoteItem, type ObjectKind } from "../shared/canvas.ts";
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
@@ -177,6 +178,10 @@ weren't told or didn't look up.
   than guess it: a number, a sum, an integral or a simplification (SymPy), a matrix, a quick simulation. Python has numpy,
   scipy, sympy and pandas; Julia its standard library. No internet, no files, 20 seconds. Print what you need. You get
   what it printed and the last line's value; say the result in words.
+- {"tool": "mycanvases"}: their other canvases: what else they've been studying, each with when it was started and last
+  worked on (and today's date), and what's on it. Look when they ask how this relates to their other work, or what they
+  studied before.
+- {"tool": "mycanvas", "id": "..."}: what one of their other canvases holds: its cards, maps, PDFs and notes.
 - {"tool": "recent"}: what they did lately: what they looked at and clicked, newest last.
 - {"tool": "goals"}: what they're after on this canvas.
 - {"tool": "camera"}: a frame from their camera as they spoke, only when their camera is on (you're told). The camera
@@ -618,6 +623,10 @@ export async function callTurn(
         if (!lang || !code.trim()) return "Give a language (python or julia) and code.";
         return outputText(await runOnce(lang, code, 20_000));
       }
+      case "mycanvases":
+        return otherCanvases(store);
+      case "mycanvas":
+        return readOtherCanvas(store, String(t.id ?? ""));
       case "recent":
         return ctx.recent?.length ? ctx.recent.map((r) => `${Math.round(r.ago / 1000)}s ago: ${r.what}`).join("\n") : "Nothing recorded.";
       case "goals": {

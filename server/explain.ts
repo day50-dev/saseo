@@ -1,5 +1,6 @@
 // The librarian's loop for one card: read the region, go fish, write a descending
 // explanation from what was found, then check that it doesn't climb.
+import { otherCanvases, readOtherCanvas } from "./othercanvases.ts";
 import { profileNotes, readerOf } from "./profile.ts";
 import { hasMathFault, mathPass } from "./mathpass.ts";
 import { addNote } from "./notes.ts";
@@ -869,6 +870,7 @@ export function growTools(canOpen: boolean, grow = true): string {
     `- {"source": true}: what this came from: the page or PDF the reader was reading there, and the cards on the way down to this one.`,
     `- {"pdf": {"id": "..."}}, with "page": n for a page, "find": "words" for the passages with them, or "ask": "a question" for the passages that best answer it, by meaning; with none, its headings and how it opens.`,
     `- {"card": "id"}: what another card on the canvas says.`,
+    `- {"mine": true}: the reader's other canvases: what else they've studied, each with when it was started and last worked on (and today's date), and what's on it; {"canvas": "id"} reads one.`,
     `- {"search": "query"}: the web: titles and snippets of what's found.`,
     `- {"read": "url"}: the whole of a web page (one found by a search, a paper a source cites, an arXiv abstract page); it becomes a source you can cite.`,
     `- {"run": {"language": "python", "code": "..."}}: a sandbox (numpy, scipy, sympy; no internet; print what you need) for anything to be worked out: a number, a worked example, an integral, a matrix.`,
@@ -1013,7 +1015,7 @@ export async function growHost(store: CanvasStore, id: string): Promise<GrowHost
 }
 
 /** What every look-up can ask for, by its key (growTools says how). */
-export const LOOKS = ["source", "pdf", "card", "search", "read", "run"];
+export const LOOKS = ["source", "pdf", "card", "mine", "canvas", "search", "read", "run"];
 
 /**
  * The look-ups a model gets while it works on something on the canvas (a grow, a cross-check): where it came from,
@@ -1051,6 +1053,8 @@ export function lookups(store: CanvasStore, hostId: string, card: CardItem | und
       const c = items.find((i): i is CardItem => i.kind === "card" && !i.hidden && i.id === str(v));
       return c ? cardContent(c) : `No card "${str(v)}": the cards are listed above.`;
     }
+    if (key === "mine") return otherCanvases(store);
+    if (key === "canvas") return readOtherCanvas(store, str(v));
     if (key === "read") {
       const url = str(v).trim();
       if (!/^https?:\/\//.test(url)) return "To read a page, give its full address.";
