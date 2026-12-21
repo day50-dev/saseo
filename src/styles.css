@@ -2037,7 +2037,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .about-you-basis { display: block; margin-top: 2px; }
 .profile-connections li { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .profile-connections li strong { min-width: 110px; }
-.profile-actions { display: flex; gap: 14px; margin-left: auto; }
+.profile-actions { display: flex; align-items: baseline; gap: 14px; margin-left: auto; }
 .profile-deleting li { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-start; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .profile-deleting li > div { flex: 1 1 280px; }
 .profile-deleting li p { margin: 4px 0 0; }

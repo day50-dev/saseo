@@ -1043,6 +1043,10 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
       if (process.env.MINI_SHOTS) await p.locator(".about-you").screenshot({ path: `${process.env.MINI_SHOTS}/about-you.png` });
       await list.first().getByRole("button", { name: "Right", exact: true }).click();
       await list.first().getByText("You said this is right").waitFor();
+      // The note and Not right sit on one line, their words level.
+      const said = (await list.first().getByText("You said this is right").boundingBox())!;
+      const not = (await list.first().getByRole("button", { name: "Not right" }).boundingBox())!;
+      assert.ok(Math.abs(said.y + said.height - (not.y + not.height - 4)) <= 3, `level: ${JSON.stringify({ said, not })}`);
       await list.nth(1).getByRole("button", { name: "Not right" }).click();
       await until(async () => (await list.count()) === 1, 3000, "the wrong one gone");
       assert.equal(await p.getByRole("link", { name: "Download it" }).getAttribute("href"), "/api/me/profile/download");
