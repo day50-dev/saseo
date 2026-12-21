@@ -124,9 +124,7 @@ export function askAboutBox(store: CanvasStore, cardId: string, images: { marked
     // handled as a message in the card's conversation, which knows how to make what's asked for,
     // from what the box says.
     const decided = await deciding;
-    // "From outside" is for a card whose explanation didn't land; a box just asked about has none yet, so its question
-    // is answered from the box.
-    if (decided.kind !== "answer" && decided.kind !== "outside") {
+    if (decided.kind !== "answer") {
       await store.update(cardId, { stage: "done", ...read, chat: [{ role: "user", text: question, at: now }], chatPending: true });
       await handleChat(store, cardId, decided);
       return;
