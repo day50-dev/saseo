@@ -4851,7 +4851,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               </button>
               {folding(img) && miniPeek?.of === img.id && <span className="image-name peek">{miniPeek.label}</span>}
               {/* Where it's from: the icon goes there; the words are the grip, like the rest of the bar (a
-                  finger on the title moves the box, which is what a finger on it is most often for). */}
+                  finger on the title moves the box, which is what a finger on it is most often for). No handle of
+                  its own: the whole bar moves it, as a card's head does. */}
               {(() => {
                 const href = img.doc
                   ? img.doc.url
@@ -4866,9 +4867,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <a className="grip-link" href={href} target="_blank" rel="noreferrer" title="Open the original" aria-label="Open the original" onPointerDown={(e) => e.stopPropagation()}>
                     <i className="bi bi-box-arrow-up-right" aria-hidden />
                   </a>
-                ) : (
-                  <span aria-hidden>⠿</span>
-                );
+                ) : null;
               })()}{" "}
               {img.doc ? (
                 <>

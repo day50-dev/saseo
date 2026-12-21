@@ -433,7 +433,9 @@ kbd {
   padding: 0 8px; font-size: 13px; color: var(--muted); cursor: move; user-select: none;
   border-radius: 6px 6px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.image-grip:hover { background: var(--card); color: var(--text); }
+/* Drawn as a card's head is: on the card's color, with its edge, so a picture's bar reads like every other one. */
+.image-grip:not(.folded) { background: var(--card); border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; box-shadow: var(--card-shadow); }
+.image-grip:hover { color: var(--text); }
 /* Only what moves a card shows the move cursor: its edge, its head and its title. What's inside it
    keeps its own (text, buttons, boxes to type in). */
 .stage.mode-select .card-item { cursor: move; }
