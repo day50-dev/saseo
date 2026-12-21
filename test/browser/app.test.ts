@@ -2926,6 +2926,13 @@ describe("F-PDF-BOX: shift-drag on a PDF's page boxes part of it, explained on t
       await p.mouse.move(b.x + b.width * 0.6, b.y + b.height * 0.4, { steps: 6 });
       await p.mouse.up();
       await p.keyboard.up("Shift");
+      // On the canvas as in the panel: what to do with it is asked first, under the box; nothing is taken out yet.
+      const menu = p.locator(".pdf-box-menu");
+      await menu.waitFor({ timeout: 5000 });
+      const m = (await menu.boundingBox())!;
+      assert.ok(m.y > b.y + b.height * 0.4 && m.y < b.y + b.height * 0.4 + 40, `under the box: ${m.y}`);
+      assert.equal(await pages(), before, "not explained before it's asked for");
+      await menu.getByRole("menuitem", { name: "Explain" }).click();
       await until(async () => ((await pages()) > before ? true : undefined), 15000, "the page taken out");
       await until(async () => ((await p.locator(".region").count()) > 0 ? true : undefined), 15000, "a box on it");
       // The page found room of its own: it overlaps no card, map, note or other picture.

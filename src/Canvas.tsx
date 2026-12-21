@@ -2282,7 +2282,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const a = toWorld(sheet.left, sheet.top);
       const b = toWorld(sheet.right, sheet.bottom);
       const f = (v: number, lo: number, hi: number) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-      return explainInDoc(img, { page: docPage(img.id), x0: f(area.x0, a.x, b.x), y0: f(area.y0, a.y, b.y), x1: f(area.x1, a.x, b.x), y1: f(area.y1, a.y, b.y) }, "");
+      // What to do with it is asked first, under the box: explained, a shape, or a question of your own.
+      const r = stageRef.current!.getBoundingClientRect();
+      const left = Math.min(r.left + view.x + area.x0 * view.scale, innerWidth - 340);
+      const top = r.top + view.y + area.y1 * view.scale + 8;
+      return setPdfBox({ img, at: { page: docPage(img.id), x0: f(area.x0, a.x, b.x), y0: f(area.y0, a.y, b.y), x1: f(area.x1, a.x, b.x), y1: f(area.y1, a.y, b.y) }, left, top });
     }
     if (area.x1 - area.x0 < 8 || area.y1 - area.y0 < 8) return;
     // A photo (of someone's own work, often): explain what's boxed, or look at the work in it.
