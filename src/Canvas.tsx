@@ -203,7 +203,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     };
   }, [docGloss]);
   // A box shift-dragged on a PDF page, waiting for what to do with it: explained, or a question asked about it.
-  const [pdfBox, setPdfBox] = useState<{ img: ImageItem; at: { page: number; x0: number; y0: number; x1: number; y1: number }; left: number; top: number } | null>(null);
+  const [pdfBox, setPdfBox] = useState<{ img: ImageItem; at: { page: number; x0: number; y0: number; x1: number; y1: number }; left: number; top: number; area?: { x0: number; y0: number; x1: number; y1: number } } | null>(null);
   useEffect(() => {
     if (!pdfBox) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".pdf-box-menu") && setPdfBox(null);
@@ -2286,7 +2286,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const r = stageRef.current!.getBoundingClientRect();
       const left = Math.min(r.left + view.x + area.x0 * view.scale, innerWidth - 340);
       const top = r.top + view.y + area.y1 * view.scale + 8;
-      return setPdfBox({ img, at: { page: docPage(img.id), x0: f(area.x0, a.x, b.x), y0: f(area.y0, a.y, b.y), x1: f(area.x1, a.x, b.x), y1: f(area.y1, a.y, b.y) }, left, top });
+      return setPdfBox({ img, at: { page: docPage(img.id), x0: f(area.x0, a.x, b.x), y0: f(area.y0, a.y, b.y), x1: f(area.x1, a.x, b.x), y1: f(area.y1, a.y, b.y) }, left, top, area });
     }
     if (area.x1 - area.x0 < 8 || area.y1 - area.y0 < 8) return;
     // A photo (of someone's own work, often): explain what's boxed, or look at the work in it.
@@ -4707,6 +4707,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onResize={(e) => startVideoResize(img.id, e)}
                 onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
                 onBox={inPanel && !viewOnly ? (at, screen) => setPdfBox({ img, at, ...screen }) : undefined}
+                boxHeld={pdfBox?.img.id === img.id && !pdfBox.area}
                 boxes={inPanel ? items.flatMap((r) => {
                   const pg = r.kind === "region" && !r.hidden ? byId.get(r.imageId) : undefined;
                   if (r.kind !== "region" || pg?.kind !== "image" || pg.hidden || pg.pdf?.doc !== img.id) return [];
@@ -5057,6 +5058,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               return <div className="region peek" style={{ left: img.x + r.x, top: img.y + r.y, width: r.w, height: r.h, zIndex: 99999 }} />;
             })()}
 
+          {/* A box drawn on a PDF on the canvas stays drawn while what to do with it is chosen. */}
+          {pdfBox?.area && <div className="region drafting pdf-box-held" style={{ left: pdfBox.area.x0, top: pdfBox.area.y0, width: pdfBox.area.x1 - pdfBox.area.x0, height: pdfBox.area.y1 - pdfBox.area.y0, zIndex: 99998 }} />}
           {boxAsk && (() => {
             const img = byId.get(boxAsk.imageId);
             if (img?.kind !== "image") return null;

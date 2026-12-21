@@ -2932,7 +2932,9 @@ describe("F-PDF-BOX: shift-drag on a PDF's page boxes part of it, explained on t
       const m = (await menu.boundingBox())!;
       assert.ok(m.y > b.y + b.height * 0.4 && m.y < b.y + b.height * 0.4 + 40, `under the box: ${m.y}`);
       assert.equal(await pages(), before, "not explained before it's asked for");
+      assert.equal(await p.locator(".pdf-box-held").count(), 1, "the box stays drawn while you choose");
       await menu.getByRole("menuitem", { name: "Explain" }).click();
+      assert.equal(await p.locator(".pdf-box-held").count(), 0, "and goes once you have");
       await until(async () => ((await pages()) > before ? true : undefined), 15000, "the page taken out");
       await until(async () => ((await p.locator(".region").count()) > 0 ? true : undefined), 15000, "a box on it");
       // The page found room of its own: it overlaps no card, map, note or other picture.
@@ -5971,9 +5973,11 @@ describe("F-PDF-PANEL-BOX: shift-drag on a page in the panel boxes part of it, a
       assert.deepEqual(await menu.locator(".grow-shapes button").allInnerTexts(), ["Explain", "Say more", "Why?", "Then what?", "Steps", "Break it down", "Two ways", "For example"]);
       await new Promise((r) => setTimeout(r, 400));
       assert.equal((await state("phil0001")).some((i) => i.kind === "region" && !before.has(i.id)), false, "not explained before it's asked for");
+      assert.equal(await sheet.locator(".doc-boxing").count(), 1, "the box stays drawn while you choose");
       await menu.locator(".grow-ask input").fill("What does the arrow mean?");
       await p.keyboard.press("Enter");
       await until(async () => (await p.locator(".pdf-box-menu").count()) === 0, 3000, "the menu gone");
+      await until(async () => (await sheet.locator(".doc-boxing").count()) === 0, 3000, "the drawn box gone once chosen");
       const page = await until(async () => (await state("phil0001")).find((i) => i.kind === "image" && i.pdf?.doc === "hdoc") as ImageItem | undefined, 15000, "the page taken out");
       assert.equal(page.pdf!.page, 1);
       const region = await until(async () => (await state("phil0001")).find((i) => i.kind === "region" && !before.has(i.id)) as RegionItem | undefined, 15000, "the box");

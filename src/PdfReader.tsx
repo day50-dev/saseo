@@ -149,6 +149,7 @@ export function PdfReader({
   onAddLink,
   inPanel,
   onBox,
+  boxHeld,
   boxes,
   onPanel,
 }: {
@@ -185,6 +186,8 @@ export function PdfReader({
   onPanel?: () => void;
   /** A box shift-dragged on a page (in the panel): that part of the page, as fractions of it, to explain. */
   onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }, screen: { left: number; top: number }) => void;
+  /** The box last drawn is still being decided on (what to do with it is being asked): it stays drawn till then. */
+  boxHeld?: boolean;
   /** The boxes drawn on its pages (on the pages taken out), as fractions of the page, shown on them here too. */
   boxes?: { id: string; page: number; x: number; y: number; w: number; h: number }[];
 }) {
@@ -473,7 +476,7 @@ export function PdfReader({
                 {citedPop(n)}
                 {marksOn(n)}
               </>
-            )} onClickCapture={follow} onBox={onBox} />
+            )} onClickCapture={follow} onBox={onBox} boxHeld={boxHeld} />
         ) : (
           <div className="doc-scroll-wrap">{failed ? <p className="fail small doc-failed">Couldn't open this PDF: {failed}</p> : <span className="spinner" />}</div>
         )
@@ -577,6 +580,7 @@ function PdfScroll({
   overlay,
   onClickCapture,
   onBox,
+  boxHeld,
 }: {
   pdf: PDFDocumentProxy;
   page: number;
@@ -588,10 +592,16 @@ function PdfScroll({
   onClickCapture: (e: React.MouseEvent) => void;
   /** A box shift-dragged on a page: that part of it, as fractions of the page. */
   onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }, screen: { left: number; top: number }) => void;
+  /** The box last drawn is still being decided on (what to do with it is being asked): it stays drawn till then. */
+  boxHeld?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   // Shift-drag on a page in the panel boxes part of it, as on a page taken out: where, as fractions of the page.
   const [boxing, setBoxing] = useState<{ page: number; x0: number; y0: number; x1: number; y1: number } | null>(null);
+  // Drawn, it stays while what to do with it is chosen, and goes once that's done.
+  useEffect(() => {
+    if (!boxHeld) setBoxing(null);
+  }, [boxHeld]);
   const boxPointerDown = (e: React.PointerEvent) => {
     if (!onBox || !e.shiftKey || e.button !== 0) return;
     const el = (e.target as HTMLElement).closest<HTMLElement>(".doc-scroll-page");
@@ -614,10 +624,9 @@ function PdfScroll({
     const up = (u: PointerEvent) => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
-      setBoxing(null);
       const r = el.getBoundingClientRect();
       // Too small to mean anything: a click, not a box.
-      if (Math.abs(b.x - a.x) * r.width < 8 || Math.abs(b.y - a.y) * r.height < 8) return;
+      if (Math.abs(b.x - a.x) * r.width < 8 || Math.abs(b.y - a.y) * r.height < 8) return setBoxing(null);
       // Where it ends on the screen: what to do with it is asked there.
       onBox({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }, { left: Math.min(u.clientX, innerWidth - 340), top: u.clientY + 8 });
     };
