@@ -2025,7 +2025,7 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
       </narrative>
       <narrative purpose="Where the axioms come from">
         <box id="a" name="Huzita">listed six</box><box id="b" name="Hatori">added a seventh</box>
-        <story from="a" to="b"></story>
+        <story from="a" to="b"></story><return from="b" to="a">${"and the seventh, once it was listed, sent people back to check the first six all over again, ".repeat(3)}</return>
       </narrative></map>`,
     );
     const p = await open("/c/omap0001", 1600, 1000);
@@ -2112,6 +2112,13 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
       assert.ok(Math.abs(end - (card.x + card.width / 2)) < 3, `into the middle of ${id}: ${end} vs ${card.x + card.width / 2}`);
     }
     assert.equal(await p.locator("path.outline-line:not([data-reading])").count(), 0, "no dashed line from the PDF to any of them");
+    // A narrow drawing makes a narrow map: a long line of words (what's not drawn) wraps, and doesn't widen it.
+    {
+      const el = p.locator(`[data-outline-id="${second.id}"]`);
+      await el.locator(".sp-notdrawn").waitFor();
+      const [map, drawing] = [(await el.boundingBox())!, (await el.locator(".sp-drawing").boundingBox())!];
+      assert.ok(map.width <= Math.max(420, drawing.width + 40), `as wide as its drawing: ${map.width} for ${drawing.width}`);
+    }
     // Its size as drawn is kept on it, so zoomed out its footprint is the size it is open.
     {
       const el = p.locator(`[data-outline-id="${outline.id}"]`);

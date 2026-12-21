@@ -2847,3 +2847,6 @@ input.secret { -webkit-text-security: disc; text-security: disc; }
 /* The answer given reads as said, not as a button: a check and the word, plain; the other stays a link to change it. */
 .about-you-list button.link.chosen { opacity: 1; cursor: default; color: var(--text); font-weight: 600; }
 .about-you-list button.link.chosen::before { content: "✓ " / ""; }
+/* A map from Map it is as wide as its drawing: its words (title, purpose, glance, what's not drawn, the ask box)
+   wrap to that width and never set it, or one long line leaves a narrow drawing in a frame mostly empty. */
+.outline-item.spelled-map > .ol-head, .outline-item.spelled-map .sp-body > :not(.sp-drawing) { contain: inline-size; }
