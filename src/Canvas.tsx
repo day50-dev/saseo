@@ -3710,7 +3710,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const src = byId.get(m.sourceId);
       if (src?.kind !== "image" && src?.kind !== "card") return [];
       const members = [m, ...facets];
-      const centers = members.map((f) => f.x + f.w / 2);
+      // Into the middle of each as it's drawn: a map is as wide as its boxes make it, not its stored width.
+      const centers = members.map((f) => f.x + (relBox(f.id)?.w ?? f.w) / 2);
       const top = Math.min(...members.map((f) => f.y));
       // From the source's foot when the cards are under it. Beside it, out of its circle, up and over what's between
       // (its reading), so the bus is seen to come from the source and nothing else.

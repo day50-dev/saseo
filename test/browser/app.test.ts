@@ -2052,6 +2052,17 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     assert.equal(await p.locator("path[data-bus]").count(), 1, "one bus, not a line each");
     assert.equal(await p.locator(`path[data-bus-to="${outline.id}"]`).count(), 1);
     assert.equal(await p.locator(`path[data-bus-to="${second.id}"]`).count(), 1);
+    // Into the middle of each map as it's drawn.
+    for (const id of [outline.id, second.id]) {
+      const card = (await p.locator(`[data-outline-id="${id}"]`).boundingBox())!;
+      const end = await p.locator(`path[data-bus-to="${id}"]`).evaluate((el) => {
+        const g = el as SVGPathElement;
+        const pt = g.getPointAtLength(0);
+        const m = g.getScreenCTM()!;
+        return pt.x * m.a + m.e;
+      });
+      assert.ok(Math.abs(end - (card.x + card.width / 2)) < 3, `into the middle of ${id}: ${end} vs ${card.x + card.width / 2}`);
+    }
     assert.equal(await p.locator("path.outline-line:not([data-reading])").count(), 0, "no dashed line from the PDF to any of them");
     await p.locator(".doc-map.on").waitFor();
     assert.equal(await p.locator(".doc-map").getAttribute("aria-label"), "Its map");
