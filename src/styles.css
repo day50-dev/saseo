@@ -2530,7 +2530,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .doc-zoom button:hover:not(:disabled) { color: var(--accent); }
 .doc-zoom button:disabled { opacity: 0.4; cursor: default; }
 .doc-zoom-fit { font-variant-numeric: tabular-nums; font-size: 12px !important; min-width: 46px !important; }
-.image-grip .grip-panel { margin-left: auto; flex: none; padding: 0 4px; color: inherit; }
+.image-grip .grip-panel { flex: none; padding: 0 4px; color: inherit; }
 /* On a phone the panel is a sheet over the bottom of the canvas, pulled taller to read. */
 @media (max-width: 640px) {
   .max-page {

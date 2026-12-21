@@ -2948,7 +2948,7 @@ describe("F-PDF-BOX: shift-drag on a PDF's page boxes part of it, explained on t
       });
       assert.deepEqual(clash, [], "the page sits in empty space");
       if (process.env.GRIP_SHOT) {
-        const g = (await p.locator(".image-grip").last().boundingBox())!;
+        const g = (await p.locator(process.env.GRIP_SEL ?? ".image-grip").last().boundingBox())!;
         await p.screenshot({ path: process.env.GRIP_SHOT, clip: { x: Math.max(0, g.x - 20), y: Math.max(0, g.y - 20), width: Math.min(700, g.width + 40), height: 160 } });
       }
       // Resized from its corner grip, the box stays on the same part of the page.

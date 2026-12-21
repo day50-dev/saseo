@@ -4871,10 +4871,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               })()}{" "}
               {img.doc ? (
                 <>
-                  <span className="image-name" title={img.doc.title}>
-                    {withMath(img.doc.title)} · {img.doc.pages} pages
-                  </span>
-                  {/* Read in the panel, from the top, where a card keeps the same button. */}
+                  {/* Read in the panel: with the other tools on the left, before the title, where a card keeps the same button. */}
                   {!img.collapsed && (
                     <button
                       type="button"
@@ -4886,6 +4883,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                       <i className={`bi ${maxed === img.id ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
                     </button>
                   )}
+                  <span className="image-name" title={img.doc.title}>
+                    {withMath(img.doc.title)} · {img.doc.pages} pages
+                  </span>
                 </>
               ) : img.pdf?.doc && byId.has(img.pdf.doc) ? (
                 // A page taken out is also a bookmark: it takes the PDF back to this page.
