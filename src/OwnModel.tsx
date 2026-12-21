@@ -100,7 +100,10 @@ export function OwnModel({ kind = "llm", onSet }: { kind?: Kind; onSet?: (own: O
     <div className="own-model" data-kind={kind}>
       <p className="muted small">{about.what}</p>
       <p className="own-model-now">{own ? <>Using yours: <strong>{own.model}</strong></> : `Using Saseo's default ${about.noun}.`}</p>
+      {/* Not a sign-in: password managers are told so, and the key isn't a password field, so none fills these in. */}
       <form
+        autoComplete="off"
+        data-form-type="other"
         onSubmit={(e) => {
           e.preventDefault();
           void run("save", async () => {
@@ -119,15 +122,17 @@ export function OwnModel({ kind = "llm", onSet }: { kind?: Kind; onSet?: (own: O
         </label>}
         <label>
           <span>Base URL</span>
-          <input value={baseUrl} placeholder={about.example || EXAMPLE[protocol]} spellCheck={false} autoComplete="off" onChange={(e) => setBaseUrl(e.target.value)} />
+          <input value={baseUrl} placeholder={about.example || EXAMPLE[protocol]} inputMode="url" spellCheck={false} autoComplete="off" data-1p-ignore="" data-lpignore="true" data-bwignore="" data-form-type="other" onChange={(e) => setBaseUrl(e.target.value)} />
         </label>
         <label>
           <span>API key (optional)</span>
           <input
-            type="password"
+            className="secret"
             value={apiKey}
             placeholder={own?.keySet ? `Saved, ending in ${own.keyEnd}. Leave empty to keep it` : "If the server needs one"}
             autoComplete="off"
+            spellCheck={false}
+            data-1p-ignore="" data-lpignore="true" data-bwignore="" data-form-type="other"
             onChange={(e) => setApiKey(e.target.value)}
           />
         </label>
@@ -141,6 +146,7 @@ export function OwnModel({ kind = "llm", onSet }: { kind?: Kind; onSet?: (own: O
               placeholder="Any name the server knows"
               spellCheck={false}
               autoComplete="off"
+              data-1p-ignore="" data-lpignore="true" data-bwignore="" data-form-type="other"
               onChange={(e) => setModel(e.target.value)}
             />
             {about.list && <button

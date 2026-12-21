@@ -1089,6 +1089,10 @@ describe("F-OWN-MODEL: your own model, on the profile page", () => {
     assert.match((await llm.locator(".own-model-now").textContent())!, /Saseo's default/);
     await llm.locator("input").nth(0).fill("https://localhost:4000/v1");
     await llm.getByPlaceholder("Any name the server knows").fill("some-model");
+    // Nothing here is a sign-in for a password manager to fill: no password field, each marked to be left alone.
+    assert.equal(await p.locator(".own-models input[type=password]").count(), 0, "no password field");
+    assert.equal(await llm.locator("input:not([data-lpignore])").count(), 0, "every field marked for password managers to skip");
+    assert.equal(await llm.locator("input.secret").evaluate((e) => getComputedStyle(e).getPropertyValue("-webkit-text-security")), "disc", "the key shown as dots");
     if (process.env.OWNMODEL_SHOT) await p.locator(".own-models").screenshot({ path: process.env.OWNMODEL_SHOT });
     await llm.locator("button[type=submit]").click();
     await until(async () => /private/.test((await llm.locator(".fail").textContent().catch(() => "")) ?? ""), 5000, "refused");

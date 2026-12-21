@@ -2841,3 +2841,5 @@ mark.emph {
 .glossary-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; }
 .glossary-item span { color: var(--muted); font-size: 13px; }
 .gloss-pop.doc-gloss { position: fixed; z-index: 3000001; width: 320px; }
+/* A key typed in shown as dots, without being a password field (which password managers fill with a login). */
+input.secret { -webkit-text-security: disc; text-security: disc; }

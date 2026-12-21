@@ -246,10 +246,15 @@ function KeyField(props: {
         : "Optional";
   return (
     <div className="key-field">
+      {/* A key, not a sign-in: shown as dots without being a password field, so no password manager fills it. */}
       <input
-        type="password"
+        className="secret"
         autoComplete="off"
         spellCheck={false}
+        data-1p-ignore=""
+        data-lpignore="true"
+        data-bwignore=""
+        data-form-type="other"
         value={draft}
         placeholder={placeholder}
         onChange={(e) => {
