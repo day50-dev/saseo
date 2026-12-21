@@ -94,6 +94,21 @@ describe("F-BOX-ASK: your own question about a box", () => {
     ]);
   });
 
+  test("a question about the box is answered from it, even when it reads as wanting it from outside: there's nothing yet to be outside of", async () => {
+    llm.reset();
+    llm.on(/./, {});
+    llm.on(/asked a question of their own/, { subject: "Equation (1)", transcription: "\\(X^{r,0}_t = e(x_t)\\)", answer: "It runs the same blocks again, feeding each loop's result into the next." });
+    llm.on(/conversation box on a card/, { kind: "outside", request: "what the math does" });
+    const r = await s.api("POST", `${C}/regions`, { imageId: "hw", rect: { x: 10, y: 10, w: 400, h: 500 }, card: { x: 1000, y: 5000 }, marked: PNG, crop: PNG, ask: "what's the math doing here?" });
+    const id = (r.body as { card: CardItem }).card.id;
+    await until(async () => (await card(id)).stage === "done", 20000, "answered");
+    const c = await card(id);
+    assert.deepEqual(c.chat!.map((m) => m.role), ["user", "assistant"]);
+    assert.match(c.chat![1].text, /runs the same blocks again/);
+    const opened = ((await s.api("GET", C)).body as CanvasState).items.filter((i) => i.kind === "card" && (i as CardItem).parentId === id);
+    assert.equal(opened.length, 0, "no card opened instead");
+  });
+
   test("asked to make something of what's in the box (cards for each), it's made, from what the box says, not written out", async () => {
     llm.reset();
     llm.on(/./, {});

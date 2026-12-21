@@ -86,7 +86,7 @@ question needs that; say which is which when it matters ("the list doesn't say; 
 answer it and you don't know, say so and what would.
 Return JSON only:
 {"subject": "a short title in plain words for what's in the box (a few words)",
- "transcription": "what the box says, as written: the words, numbers or math in it (the first 30 lines at most); \"\" if it's a picture without words",
+ "transcription": "what the box says, as written: the words, numbers or math in it, its math as LaTeX between \\( and \\) (the first 30 lines at most); \"\" if it's a picture without words",
  "pageText": "the other words on the picture outside the box, as context (\"\" if none)",
  "answer": "your answer to them"}
 Write math inline as LaTeX between \\( and \\). **Bold** a few key words if it helps; no headings.`;
@@ -124,7 +124,9 @@ export function askAboutBox(store: CanvasStore, cardId: string, images: { marked
     // handled as a message in the card's conversation, which knows how to make what's asked for,
     // from what the box says.
     const decided = await deciding;
-    if (decided.kind !== "answer") {
+    // "From outside" is for a card whose explanation didn't land; a box just asked about has none yet, so its question
+    // is answered from the box.
+    if (decided.kind !== "answer" && decided.kind !== "outside") {
       await store.update(cardId, { stage: "done", ...read, chat: [{ role: "user", text: question, at: now }], chatPending: true });
       await handleChat(store, cardId, decided);
       return;
