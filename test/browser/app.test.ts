@@ -139,7 +139,7 @@ before(async () => {
       ],
     },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
-    { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850, { parentId: "pc" }), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700, { parentId: "pc" }), explained("pf", "Far right, up", 2600, 0)] },
+    { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850, { parentId: "pc" }), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700, { parentId: "pc" }), explained("pf", "Far right, up", 2600, 0), explained("ph", "Hidden, to the left", 0, 800, { hidden: true })] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
     { id: "turn0001", name: "Turned", items: [] },
@@ -5420,7 +5420,7 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     const names: Record<string, string> = { pc: "Middle", pr: "Right of it", pu: "Above it", pd: "Below it", pf: "Far right, up" };
     const subject = async () => names[(await page.locator("[data-card-id]").first().getAttribute("data-card-id"))!];
     assert.equal(await subject(), "Middle");
-    assert.ok(await pad.locator(".pad-left").isDisabled(), "nothing to the left");
+    assert.ok(await pad.locator(".pad-left").isDisabled(), "nothing to the left (a hidden card there isn't on the canvas)");
     await pad.locator(".pad-right").click();
     await until(async () => (await subject()) === "Right of it");
     await pad.locator(".pad-left").click();

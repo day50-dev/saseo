@@ -3075,8 +3075,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   // The pad in the panel's top row: the nearest thing that reads in the panel, each way from what's open there.
+  // Where things are drawn (categorized and zoomed out, the countries are spread apart from where their cards are
+  // kept), and only what's on the canvas: nothing hidden, nothing folded into a miniature.
   const panelBoxes = () =>
-    items.flatMap((i) => {
+    shown.flatMap((i) => {
+      if (("hidden" in i && i.hidden) || folded.has(i.id)) return [];
       if (i.kind === "card") return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: drawnHeight(i) }];
       if (i.kind === "image" && i.doc) return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h }];
       if (i.kind === "outline") {
