@@ -314,7 +314,10 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     history ("I want to know what the fuck it has to do with lecture that I'm watching, I don't care that it was
     proposed by riemann"). A first card, from nothing grabbed, frames itself only by what's known of the reader.
     "Context card" is our word; "this abstraction we don't need to bother the user with." (2026-12-18)
-29. **A map's facets are a tree, not a fan.** Asked whether what Map it makes should be "at least the tree": yes.
-    The first narrative hangs from its source; each other facet hangs from the box of the first that it opens (or
-    from the first map, if it opens none), and is named by its purpose, never the source's name again. A row of
-    identically named cards, each a dashed line from the same circle, says nothing. (2026-12-20)
+29. **The semantics hold between cards too.** "The goals of Saseo semantics do not end when we are connecting cards
+    together where we fall back on standard mindmap stuff ... the point is the semantics hold." A line between cards
+    is a letter of the shape language and means what that letter means; "everything being a wavy dashed line is
+    confusing." "The shapes have meaning like in any other alphabet ... we don't just draw a word and then squiggle
+    some lines and then go back to words ... the power of the alphabet is the rules." So what one Map it makes is one category ("the X cards need to be in a group"): the source reaches
+    its cards by one Bus, the cards side by side as equals, each named by its purpose. Where they sit is free; they
+    needn't be under it. (2026-12-21)

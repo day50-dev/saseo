@@ -2174,6 +2174,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   stroke-dasharray: calc(10px / var(--zoom, 1)) calc(8px / var(--zoom, 1));
 }
 .connector.outline-line.lit { stroke: var(--accent); opacity: 1; stroke-width: calc(4px / var(--zoom, 1)); }
+/* A map's cards are one category: the source reaches them by a Bus, a straight solid line (docs/SHAPES.md), category weight. */
+.connector.map-bus { fill: none; stroke: var(--sem-line); opacity: 0.9; stroke-width: calc(2.5px / var(--zoom, 1)); stroke-linejoin: round; }
+.connector.map-bus.lit { stroke: var(--accent); opacity: 1; }
 .card-map-btn i { font-size: 14px; line-height: 1; }
 .card-map-btn.on { color: var(--accent); }
 /* Redo asks first: what the card holds is replaced. The question opens under the button, over the card. */

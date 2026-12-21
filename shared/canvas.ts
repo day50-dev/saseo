@@ -120,7 +120,7 @@ export interface VideoMeta {
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
-export type ItemPatch = Partial<Omit<CardItem, "kind" | "id" | "highlights">> & { highlights?: CardHighlight[] | PdfHighlight[] } & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "checks" | "checked" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title" | "revising" | "reviseError" | "facetAt">>;
+export type ItemPatch = Partial<Omit<CardItem, "kind" | "id" | "highlights">> & { highlights?: CardHighlight[] | PdfHighlight[] } & Partial<Pick<ImageItem, "pageText" | "topic" | "video" | "foundBy">> & Partial<Pick<NoteItem, "text" | "was" | "edited">> & Partial<Pick<OutlineItem, "outline" | "chunked" | "spelled" | "written" | "ext" | "checks" | "checked" | "sources" | "chatPending" | "mapProgress" | "outlineState" | "outlineError" | "span" | "title" | "revising" | "reviseError">>;
 
 /**
  * A free-form note: words left on the canvas by the reader or the librarian, read as they are and
@@ -1167,8 +1167,6 @@ export interface OutlineItem extends ItemState {
   under?: { outlineId: string; key: string };
   /** Another narrative of the map with this id: a facet of the same source, its own card (docs/spec.html). */
   facetOf?: string;
-  /** The box of that first map this facet opens, which it hangs from; "" when it opens none (it hangs from the map). */
-  facetAt?: string;
   title: string;
   x: number;
   y: number;

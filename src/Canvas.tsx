@@ -3701,22 +3701,35 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const d = `M${from.x} ${from.y} C${from.x} ${my} ${to.x} ${my} ${to.x} ${to.y}`;
       return [...hitBand(`ol-${m.id}`, d, [m.id, m.under.outlineId]), <path key={`ol-${m.id}`} d={d} className={`connector outline-line${lit || lineHover === `ol-${m.id}` ? " lit" : ""}`} />];
     }
-    // A facet hangs from the box of the first map it opens (or that map, if none, or not yet known): a tree, not a fan from the source.
+    // What one Map it made is one category: its cards, the first and its facets, side by side as equals. The source
+    // reaches them by one bus (a line to a bar, an arrow down into each), drawn once, from the first.
     const first = m.facetOf ? byId.get(m.facetOf) : undefined;
-    if (first?.kind === "outline" && !first.hidden) {
-      const el = document.querySelector<HTMLElement>(`[data-outline-id="${CSS.escape(first.id)}"]`);
-      const box = m.facetAt ? el?.querySelector<HTMLElement>(`[data-node="${CSS.escape(m.facetAt)}"]`) : null;
-      let from = { x: first.x + first.w, y: first.y + 40 };
-      if (el && box) {
-        const a = el.getBoundingClientRect();
-        const b = box.getBoundingClientRect();
-        const k = el.offsetWidth / (a.width || 1);
-        from = { x: first.x + (b.right - a.left) * k, y: first.y + (b.top - a.top + b.height / 2) * k };
-      }
-      const to = { x: m.x, y: m.y + 22 };
-      const mx = (from.x + to.x) / 2;
-      const d = `M${from.x} ${from.y} C${mx} ${from.y} ${mx} ${to.y} ${to.x} ${to.y}`;
-      return [...hitBand(`ol-${m.id}`, d, [m.id, first.id]), <path key={`ol-${m.id}`} data-facet={m.id} d={d} className={`connector outline-line${lit || lineHover === `ol-${m.id}` ? " lit" : ""}`} />];
+    if (first?.kind === "outline" && !first.hidden) return [];
+    const facets = outlines.filter((f) => f.facetOf === m.id && !folded.has(f.id));
+    if (facets.length) {
+      const src = byId.get(m.sourceId);
+      if (src?.kind !== "image" && src?.kind !== "card") return [];
+      const members = [m, ...facets];
+      const centers = members.map((f) => f.x + f.w / 2);
+      const top = Math.min(...members.map((f) => f.y));
+      // From the source's foot when the cards are under it. Beside it, out of its circle, up and over what's between
+      // (its reading), so the bus is seen to come from the source and nothing else.
+      const foot = src.y + (src.kind === "image" ? src.h : cardHeight(src));
+      const below = foot <= top - 50;
+      const barY = below ? top - 40 : Math.min(top, src.y) - 60;
+      const from = below ? { x: src.x + src.w / 2, y: foot } : { x: src.x + src.w, y: src.y + 40 };
+      const kx = below ? from.x : from.x + 24;
+      const trunk = `M${from.x} ${from.y} H${kx} V${barY}`;
+      const bar = `M${Math.min(kx, ...centers)} ${barY} H${Math.max(kx, ...centers)}`;
+      const ids = members.map((f) => f.id);
+      const on = members.some((f) => hover === f.id) || lineHover === `ol-${m.id}`;
+      return [
+        ...hitBand(`ol-${m.id}`, `${trunk} ${bar}`, [...ids, m.sourceId]),
+        <path key={`ol-${m.id}`} data-bus={m.id} d={`${trunk} ${bar}`} className={`connector map-bus${on ? " lit" : ""}`} />,
+        ...members.map((f, i) => (
+          <path key={`ol-${m.id}-${f.id}`} data-bus-to={f.id} d={`M${centers[i]} ${barY} V${f.y - 2} M${centers[i] - 6} ${f.y - 10} L${centers[i]} ${f.y - 2} L${centers[i] + 6} ${f.y - 10}`} className={`connector map-bus${on ? " lit" : ""}`} />
+        )),
+      ];
     }
     const src = byId.get(m.sourceId);
     if (src?.kind !== "image" && src?.kind !== "card") return [];
