@@ -2264,7 +2264,8 @@ app.post("/api/canvases/:cid/videos/:id/moments", async (c) => {
   try {
     [frame, caps] = await Promise.all([frameAt(videoId, t), captions(videoId).catch(() => [])]);
   } catch (err) {
-    return c.json({ error: (err as Error).message }, 502);
+    // Not 502: the page takes that for the server being down.
+    return c.json({ error: `Couldn't get the frame at ${clock(t)}: ${(err as Error).message}` }, 500);
   }
   const asset = await saveAsset(frame.jpeg, "image/jpeg");
   // YouTube's captions; or what our recogniser has already heard of our copy; or, for a stretch

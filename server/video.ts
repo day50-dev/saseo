@@ -405,13 +405,28 @@ async function haveCopy(id: string): Promise<boolean> {
 }
 
 /** The frame at `t` seconds from our own copy. */
+/**
+ * One frame of `input` at `t` seconds, as a JPEG. Stopped at the very end (or past it, by a rounding), there's no frame
+ * at that time: the last second's is taken instead.
+ */
+async function cutFrame(input: string, t: number, headers = ""): Promise<Buffer> {
+  const at = async (seek: string[]) =>
+    (
+      await run("ffmpeg", ["-loglevel", "error", ...(headers ? ["-headers", headers] : []), ...seek, "-i", input, "-frames:v", "1", "-q:v", "2", "-f", "image2", "-c:v", "mjpeg", "pipe:1"], {
+        timeout: 60_000,
+        encoding: "buffer",
+        maxBuffer: 32 * 1024 * 1024,
+      })
+    ).stdout;
+  const jpeg = await at(["-ss", String(Math.max(0, t))]);
+  if (jpeg.length) return jpeg;
+  const last = await at(["-sseof", "-1"]);
+  if (!last.length) throw new Error("no frame");
+  return last;
+}
+
 async function frameFromCopy(id: string, t: number): Promise<{ jpeg: Buffer; w: number; h: number }> {
-  const { stdout } = await run(
-    "ffmpeg",
-    ["-loglevel", "error", "-ss", String(Math.max(0, t)), "-i", copyPath(id), "-frames:v", "1", "-q:v", "2", "-f", "image2", "-c:v", "mjpeg", "pipe:1"],
-    { timeout: 60_000, encoding: "buffer", maxBuffer: 32 * 1024 * 1024 },
-  );
-  if (!stdout.length) throw new Error("no frame");
+  const stdout = await cutFrame(copyPath(id), t);
   const size = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", copyPath(id)]);
   const [w, h] = size.stdout.trim().split(",").map(Number);
   return { jpeg: stdout, w: w || 1280, h: h || 720 };
@@ -428,13 +443,7 @@ export async function frameAt(id: string, t: number): Promise<{ jpeg: Buffer; w:
     const headers = Object.entries(s.headers)
       .map(([k, v]) => `${k}: ${v}\r\n`)
       .join("");
-    const { stdout } = await run("ffmpeg", ["-loglevel", "error", ...(headers ? ["-headers", headers] : []), "-ss", String(Math.max(0, t)), "-i", s.url, "-frames:v", "1", "-q:v", "2", "-f", "image2", "-c:v", "mjpeg", "pipe:1"], {
-      timeout: 60_000,
-      encoding: "buffer",
-      maxBuffer: 32 * 1024 * 1024,
-    });
-    if (!stdout.length) throw new Error("no frame");
-    return { jpeg: stdout, w: s.w, h: s.h };
+    return { jpeg: await cutFrame(s.url, t, headers), w: s.w, h: s.h };
   };
   try {
     return await grab();
