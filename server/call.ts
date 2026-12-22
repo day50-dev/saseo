@@ -659,6 +659,8 @@ export async function callTurn(
     try {
       if (j0 >= 0 && j1 > j0) r = parseLenient(raw.slice(j0, j1 + 1));
     } catch {}
+    // Written in a tool-call format instead: <function=look> <parameter=tool> canvas </parameter> </function>.
+    if (!r.say && !r.look && !r.actions && /<function=[^{]/.test(raw)) r = fromToolCalls(raw);
     const looks = Array.isArray(r.look) ? (r.look as Record<string, unknown>[]).slice(0, 4) : [];
     if (!looks.length || r.say || r.ignore) break;
     const answers = await Promise.all(
@@ -819,6 +821,29 @@ export async function callTurn(
   }
   const did = done.length ? done.join("; ") : undefined;
   return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}), ...(show ? { show } : {}) };
+}
+
+/** A reply written as tool calls rather than JSON: each function is a look-up, a said line, or an action of that kind. */
+export function fromToolCalls(raw: string): { say?: string; look?: Record<string, unknown>[]; actions?: Record<string, unknown>[] } {
+  const look: Record<string, unknown>[] = [];
+  const actions: Record<string, unknown>[] = [];
+  let say = "";
+  for (const m of raw.matchAll(/<function=([^>\s]+)\s*>([\s\S]*?)(?:<\/function>|$)/g)) {
+    const args: Record<string, unknown> = {};
+    for (const p of m[2].matchAll(/<parameter=([^>\s]+)\s*>([\s\S]*?)<\/parameter>/g)) {
+      const v = p[2].trim();
+      try {
+        args[p[1]] = /^[[{]/.test(v) ? JSON.parse(v) : v;
+      } catch {
+        args[p[1]] = v;
+      }
+    }
+    const name = m[1];
+    if (name === "look") look.push(args);
+    else if (name === "say") say = String(args.say ?? args.text ?? Object.values(args)[0] ?? "");
+    else actions.push({ kind: name, ...args });
+  }
+  return { ...(say ? { say } : {}), ...(look.length ? { look } : {}), ...(actions.length ? { actions } : {}) };
 }
 
 /** Where a new card for a phrase in `from` goes: to its right, in free space among everything on the canvas. */

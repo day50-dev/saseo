@@ -164,6 +164,16 @@ describe("F-CALL-4: what it does on the canvas", () => {
     assert.equal(r.say, "Okay.");
   });
 
+  test("a look-up written as a tool call is looked up, then answered", async () => {
+    // Newest rules answer first: the tool call, then the answer.
+    llm.on(/voice call/, { say: "Found one.", actions: [{ kind: "find", find: "videos", request: "sin x" }] }, 1);
+    llm.on(/voice call/, "<tool_call> <function=look> <parameter=tool> canvas </parameter> </function> </tool_call>", 1);
+    const r = await turn("find a video on this");
+    assert.deepEqual(r.looked, ["canvas"]);
+    assert.deepEqual(did, ["find g2 videos sin x"]);
+    assert.equal(r.say, "Found one.");
+  });
+
   test("with nothing pointed at, beside the newest card", async () => {
     llm.on(/voice call/, { say: "ok", actions: [{ kind: "find", find: "plot", request: "sin x" }] });
     await turn("plot sine");
