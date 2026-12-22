@@ -2930,7 +2930,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   // The canvas's glossary: what the reader had defined, newest last, each kept on the card it was asked from.
   const glossary: Glossary = new Map();
-  for (const i of items) if (i.kind === "card" || i.kind === "image") for (const d of i.defined ?? []) glossary.set(d.text.toLowerCase(), { text: d.text, means: d.means, cardId: i.id });
+  // Every place on this canvas a word was looked up, for the glossary's list: one word may be in several.
+  const definedHere: { text: string; means: string; cardId: string }[] = [];
+  for (const i of items)
+    if (i.kind === "card" || i.kind === "image")
+      for (const d of i.defined ?? []) {
+        glossary.set(d.text.toLowerCase(), { text: d.text, means: d.means, cardId: i.id });
+        definedHere.push({ text: d.text, means: d.means, cardId: i.id });
+      }
   const define = async (c: CardItem, text: string, context: string, piece?: string) => {
     const { means } = await api.define(c.id, text, context, piece);
     void refresh();
@@ -4138,7 +4145,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <div className="tb-group" role="group" aria-label="Goals">
           {viewOnly && timelineButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
-          {!viewOnly && <GlossaryList open={glossaryOpen} setOpen={setGlossaryOpen} glossary={glossary} onShow={focusOn} others={api.otherGlossaries} onRemove={(id, text, canvasId) => api.undefine(id, text, canvasId).then(refresh, (e) => setError(`Couldn't take it out: ${e}`))} />}
+          {!viewOnly && <GlossaryList open={glossaryOpen} setOpen={setGlossaryOpen} defined={definedHere} onShow={focusOn} others={api.otherGlossaries} onRemove={(places, text) => Promise.all(places.map((p) => api.undefine(p.cardId, text, p.canvasId))).then(refresh, (e) => setError(`Couldn't take it out: ${e}`))} />}
           <button
             type="button"
             className={goalsOpen ? "on goals-btn" : "secondary goals-btn"}
@@ -6070,89 +6077,106 @@ function relHead(p: Pt, dir: Pt, kind: "arrow" | "bar" | "hollow"): string {
 }
 
 /** The toolbar's list of bookmarked cards: pick one to go to it. */
+type GlossaryPlace = { cardId: string; canvasId?: string; canvasName?: string };
+type OtherTerm = { text: string; means: string; canvasId: string; canvasName: string; cardId: string };
+
 /**
- * The glossary: every word the reader had defined on this canvas, then on their other canvases (a larger topic spans
- * canvases), each with what it means and where it was looked up. A panel down the right, as search is.
+ * The glossary: every word the reader had defined, on this canvas first, then on their other canvases (a larger topic
+ * spans canvases). A word once, with what it means and every place it was looked up, each a link: one word may be in
+ * several cards and canvases. A panel down the right, where find is.
  */
-function GlossaryList({ open, setOpen, glossary, onShow, others, onRemove }: { open: boolean; setOpen: (open: boolean) => void; glossary: Glossary; onShow: (id: string) => void; onRemove: (id: string, text: string, canvasId?: string) => Promise<unknown>; others: () => Promise<{ terms: { text: string; means: string; canvasId: string; canvasName: string; cardId: string }[] }> }) {
+function GlossaryList({ open, setOpen, defined, onShow, others, onRemove }: { open: boolean; setOpen: (open: boolean) => void; defined: { text: string; means: string; cardId: string }[]; onShow: (id: string) => void; onRemove: (places: GlossaryPlace[], text: string) => Promise<unknown>; others: () => Promise<{ terms: OtherTerm[] }> }) {
   const [words, setWords] = useState("");
-  const [elsewhere, setElsewhere] = useState<Awaited<ReturnType<typeof others>>["terms"]>([]);
+  const [elsewhere, setElsewhere] = useState<OtherTerm[]>([]);
   useEffect(() => {
     let live = true;
     others().then((r) => live && setElsewhere(r.terms), () => {});
     return () => void (live = false);
   }, [others, open]);
-  // Taken out: off the card it was defined on; one from another canvas leaves the list here at once.
-  const remove = (id: string, text: string, canvasId?: string) =>
-    void onRemove(id, text, canvasId).then(() => canvasId && setElsewhere((e) => e.filter((t) => !(t.canvasId === canvasId && t.text === text))));
+  // By word: what it means (as said here first), and where.
+  const byWord = new Map<string, { text: string; means: string; here: boolean; places: GlossaryPlace[] }>();
+  for (const d of defined) {
+    const k = d.text.trim().toLowerCase();
+    const e = byWord.get(k) ?? { text: d.text, means: d.means, here: true, places: [] };
+    e.places.push({ cardId: d.cardId });
+    byWord.set(k, e);
+  }
+  for (const t of elsewhere) {
+    const k = t.text.trim().toLowerCase();
+    const e = byWord.get(k) ?? { text: t.text, means: t.means, here: false, places: [] };
+    e.places.push({ cardId: t.cardId, canvasId: t.canvasId, canvasName: t.canvasName });
+    byWord.set(k, e);
+  }
+  const all = [...byWord.values()].sort((a, b) => a.text.localeCompare(b.text));
+  if (!all.length) return null;
   const has = (t: { text: string; means: string }) => !words.trim() || `${t.text} ${t.means}`.toLowerCase().includes(words.trim().toLowerCase());
-  const terms = [...glossary.values()].sort((a, b) => a.text.localeCompare(b.text));
-  const rest = elsewhere.filter((t) => !glossary.has(t.text.toLowerCase())).sort((a, b) => a.text.localeCompare(b.text));
-  if (!terms.length && !rest.length) return null;
-  const here = terms.filter(has);
-  const there = rest.filter(has);
+  // Taken out everywhere it was looked up; what's from other canvases leaves the list here at once.
+  const remove = (e: { text: string; places: GlossaryPlace[] }) =>
+    void onRemove(e.places, e.text).then(() => setElsewhere((x) => x.filter((t) => t.text.trim().toLowerCase() !== e.text.trim().toLowerCase())));
+  const row = (e: (typeof all)[number]) => (
+    <li key={e.text} className="glossary-row">
+      <div className="find-hit glossary-entry">
+        <span className="find-hit-title">{withMath(e.text)}</span>
+        <span className="find-hit-snippet muted small">{withMath(e.means)}</span>
+        <span className="glossary-places small">
+          {e.places.map((p, i) =>
+            p.canvasId ? (
+              <a key={i} className="glossary-place" href={`/c/${p.canvasId}#${p.cardId}`} title={`Go to where you looked it up, on ${p.canvasName}`}>
+                {p.canvasName}
+              </a>
+            ) : (
+              <button key={i} type="button" className="link glossary-place" title="Go to where you looked it up" onClick={() => onShow(p.cardId)}>
+                here
+              </button>
+            ),
+          )}
+        </span>
+      </div>
+      <button type="button" className="icon-btn glossary-remove" title="Take it out of the glossary, everywhere it was looked up" aria-label={`Take ${e.text} out of the glossary`} onClick={() => remove(e)}>
+        ×
+      </button>
+    </li>
+  );
+  const here = all.filter((e) => e.here && has(e));
+  const there = all.filter((e) => !e.here && has(e));
   return (
     <>
       <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="The words you had defined, here and on your other canvases" onClick={() => setOpen(!open)}>
-        Glossary · {terms.length + rest.length}
+        Glossary · {all.length}
       </button>
       {/* On the page, not in the toolbar: its buttons are the panel's, not the toolbar's. */}
-      {open && createPortal(
-        <div className="find-panel glossary-panel" role="complementary" aria-label="Glossary" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
-          <div className="find-bar" role="search">
-            <i className="bi bi-journal-text muted find-glass" aria-hidden />
-            <input autoFocus value={words} placeholder="Glossary" aria-label="Filter the glossary" onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
-            <button type="button" className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={() => setOpen(false)}>
-              ×
-            </button>
-          </div>
-          <div className="find-groups">
-            {!here.length && !there.length && <p className="muted small find-none">No word here says that.</p>}
-            {here.length > 0 && (
-              <section className="find-group" aria-label="This canvas">
-                <h3>
-                  This canvas <span className="muted">{here.length}</span>
-                </h3>
-                <ul>
-                  {here.map((t) => (
-                    <li key={t.text} className="glossary-row">
-                      <button type="button" className="find-hit" title="Go to where you looked it up" onClick={() => onShow(t.cardId)}>
-                        <span className="find-hit-title">{withMath(t.text)}</span>
-                        <span className="find-hit-snippet muted small">{withMath(t.means)}</span>
-                      </button>
-                      <button type="button" className="icon-btn glossary-remove" title="Take it out of the glossary" aria-label={`Take ${t.text} out of the glossary`} onClick={() => remove(t.cardId, t.text)}>
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {there.length > 0 && (
-              <section className="find-group" aria-label="Your other canvases">
-                <h3>
-                  Your other canvases <span className="muted">{there.length}</span>
-                </h3>
-                <ul>
-                  {there.map((t) => (
-                    <li key={`${t.canvasId}:${t.text}`} className="glossary-row">
-                      <a className="find-hit" href={`/c/${t.canvasId}#${t.cardId}`} title={`Go to where you looked it up, on ${t.canvasName}`}>
-                        <span className="find-hit-title">{withMath(t.text)}</span>
-                        <span className="find-hit-snippet muted small">{withMath(t.means)}</span>
-                        <span className="find-hit-snippet muted small glossary-where">{t.canvasName}</span>
-                      </a>
-                      <button type="button" className="icon-btn glossary-remove" title={`Take it out of the glossary (on ${t.canvasName})`} aria-label={`Take ${t.text} out of the glossary`} onClick={() => remove(t.cardId, t.text, t.canvasId)}>
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
-        </div>,
-        document.body,
-      )}
+      {open &&
+        createPortal(
+          <div className="find-panel glossary-panel" role="complementary" aria-label="Glossary" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+            <div className="find-bar" role="search">
+              <i className="bi bi-journal-text muted find-glass" aria-hidden />
+              <input autoFocus value={words} placeholder="Glossary" aria-label="Filter the glossary" onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
+              <button type="button" className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={() => setOpen(false)}>
+                ×
+              </button>
+            </div>
+            <div className="find-groups">
+              {!here.length && !there.length && <p className="muted small find-none">No word here says that.</p>}
+              {here.length > 0 && (
+                <section className="find-group" aria-label="This canvas">
+                  <h3>
+                    This canvas <span className="muted">{here.length}</span>
+                  </h3>
+                  <ul>{here.map(row)}</ul>
+                </section>
+              )}
+              {there.length > 0 && (
+                <section className="find-group" aria-label="Your other canvases">
+                  <h3>
+                    Your other canvases <span className="muted">{there.length}</span>
+                  </h3>
+                  <ul>{there.map(row)}</ul>
+                </section>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

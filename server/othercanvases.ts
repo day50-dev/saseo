@@ -42,7 +42,8 @@ export async function otherCanvases(store: CanvasStore): Promise<string> {
 export type OtherTerm = { text: string; means: string; canvasId: string; canvasName: string; cardId: string };
 
 /**
- * The glossaries of the reader's other canvases, last worked on first, each word once: a larger topic spans canvases.
+ * The glossaries of the reader's other canvases, last worked on first, every place each word was looked up: a larger
+ * topic spans canvases.
  * Only their own canvases, as everywhere here.
  */
 export async function otherGlossaries(store: CanvasStore): Promise<OtherTerm[]> {
@@ -51,7 +52,6 @@ export async function otherGlossaries(store: CanvasStore): Promise<OtherTerm[]> 
   const mine = (await listCanvases()).filter((c) => c.id !== store.id && theirs(c, reader));
   const dated = await Promise.all(mine.map(async (c) => ({ c, last: (await listSummary(c)).updatedAt ?? c.createdAt })));
   dated.sort((a, b) => b.last.localeCompare(a.last));
-  const seen = new Set<string>();
   const out: OtherTerm[] = [];
   for (const { c } of dated) {
     const s = await canvasStore(c.id);
@@ -59,9 +59,7 @@ export async function otherGlossaries(store: CanvasStore): Promise<OtherTerm[]> 
     for (const i of (await s.getState()).items) {
       if (i.hidden || (i.kind !== "card" && i.kind !== "image")) continue;
       for (const d of i.defined ?? []) {
-        const k = d.text.trim().toLowerCase();
-        if (seen.has(k)) continue;
-        seen.add(k);
+        // Every place it was looked up: the same word may be on several cards and canvases.
         out.push({ text: d.text, means: d.means, canvasId: c.id, canvasName: c.name, cardId: i.id });
       }
     }

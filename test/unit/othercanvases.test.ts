@@ -43,7 +43,7 @@ describe("F-OTHER-CANVASES: the librarian sees the reader's other canvases", () 
     }
   });
 
-  test("the glossary: words defined on their other canvases, each once, never another's or a trashed one's", async () => {
+  test("the glossary: words defined on their other canvases, every place, never another's or a trashed one's", async () => {
     const here = await C.createCanvas("Topology", "cy");
     const mine = await C.createCanvas("Algebra", "cy");
     const trashed = await C.createCanvas("Gone", "cy");
