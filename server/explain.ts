@@ -2171,7 +2171,7 @@ const INTENT_CRITERIA: Record<Intent, string> = {
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
   redraw: "A request to change a diagram already drawn on the canvas: add something to it, take something out, relabel or correct it. It may name the diagram by number (diagram 2) or as the diagram.",
   edit: "A request to change the card itself: correct, reword, simplify, remove or replace something in its explanation or one of its numbered sources (a mistake, a confusing step, a dead or wrong link).",
-  outside: "The reader doesn't know what the card's subject is at all, or the card reads as written for insiders: they need it from outside, for someone meeting it for the first time, not reworded from the same page.",
+  outside: "The reader says they're lost on this card: it makes no sense to them, or it's all jargon written for insiders, so they need it from scratch, from outside the page.",
   concepts: "A request to open cards on several of the concepts, ideas, methods or terms in what the card is about, or on each item of a list, each explained on its own card. Not a message that says not to open anything, or asks for a plan or a list first.",
   videos: "A request for videos, lectures or talks to watch.",
   links: "A request for pages others have made, to read or to use: articles, notes, textbook chapters, or interactive examples, demos and visualizations someone has built.",
@@ -2227,9 +2227,10 @@ Return JSON only: {"kind": "answer" | "explain" | "relate" | "note" | "concepts"
   up a few cards on the concepts in this paper", "explain the main ideas separately"), or a card for each item of a list
   ("a card for each of these museums", "look them all up"). "request" is what to pick them by ("the key concepts", "every
   item in the list").
-- "outside": they don't know what this is at all, or it reads as written for insiders ("I still have no idea what this
-  is", "this is all jargon", "what even is this", "the why is just history, I don't know what it is"). Rewording the same
-  page won't do: they need it from outside it. "request" restates what they want to understand.
+- "outside": they don't know what this card's own subject is at all, or it reads as written for insiders ("I still have
+  no idea what this is", "this is all jargon", "what even is this", "the why is just history, I don't know what it is").
+  Rewording the same page won't do: they need it from outside it. "request" restates what they want to understand. A
+  question about some other thing, even one the card names ("what is a benchmark?"), is "explain".
 - "edit": they want the card itself changed: something in it is wrong, unclear or unwanted (a step, a claim, a term, the
   name), or one of its numbered sources doesn't work or is no good (a 404, a dead or wrong page, off topic). "request"
   restates the change they want.
