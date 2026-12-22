@@ -352,3 +352,8 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     and then put a max length on it so the model doesn't just try to be lazy and use it all the time." "We should
     just pick one of them and if it doesn't work that well then we can go and pick another one." Picked first: the
     structural one, a brief explanation the model may choose, capped in length. (2026-12-21)
+    A brief answer alone is "limiting". "This is about strategies": (1) brief, then expand from it: "take the output
+    of the brief, go into a new one and say 'I'm trying to answer X and know (brief), can you expand?'"; (2) ask for
+    the brief and a medium explanation at once and combine them, "where we still prioritize" the brief, "a dumb way
+    that works"; (3) brief now, the fuller card written while they read, opened on asking; (4) brief, then where to
+    go next. "There can be other options as well." Tried first: (1). (2026-12-21)

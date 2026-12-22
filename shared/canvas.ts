@@ -231,11 +231,18 @@ export interface SemSection {
  * how to tell, and its neighbors (in `parts`: each one's name, how it differs, an example).
  * Cards from before the choice have no shape, and are concepts.
  */
-export type SemShape = "concept" | "worked" | "formula" | "free" | "kind";
-export const SEM_SHAPES: SemShape[] = ["concept", "worked", "formula", "free", "kind"];
+export type SemShape = "concept" | "worked" | "formula" | "free" | "kind" | "brief";
+export const SEM_SHAPES: SemShape[] = ["concept", "worked", "formula", "free", "kind", "brief"];
+/**
+ * The most words a brief answer holds: about what a chat gives for a quick question. Anything that needs more is a
+ * card (AXIOMS 32), so the brief answer can't be used for everything.
+ */
+export const BRIEF_MOST = 90;
 
 export interface Sem {
   shape?: SemShape;
+  /** The brief answer the reader was told first, read before the rest, which expands on it (AXIOMS 32). */
+  brief?: string;
   /** For any shape but "concept": its sections, in order (piece keys s<i>-<j>, headings cat-s<i>). */
   sections?: SemSection[];
   why: string[];
@@ -1020,6 +1027,8 @@ export interface CardItem extends ItemState {
   clarify?: Clarify;
   /** The form it's explained in, when decided (by the librarian, or the reader asked or switched): one idea, or a kind of thing. */
   form?: "idea" | "kind";
+  /** The reader asked for the whole card (switched its form, said which card, or asked for it in depth): not a brief answer. */
+  full?: boolean;
   /**
    * For a linked page: which paragraphs each piece of its shapes (sem) came from, by the piece's
    * key ("why-0", "what-0", "part-1", "together", "here-2") and paragraph number in pageText.
@@ -1081,6 +1090,8 @@ export interface CardItem extends ItemState {
   rewritten?: boolean;
   /** Done and shown, and its math being mended: a formula didn't parse, or LaTeX was loose in the words. */
   mathFixing?: boolean;
+  /** Its brief answer is shown, and the rest is being written to expand on it. */
+  expanding?: boolean;
   /** This card looks at the work in its box (what it's doing, what that's called) rather than explaining it. */
   look?: boolean;
   work?: WorkLook;

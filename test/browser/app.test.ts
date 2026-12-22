@@ -26,6 +26,7 @@ const sem = explained("eig", "Eigenvectors", 0, 0);
 before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
+    { id: "brif0001", name: "Brief", items: [explained("br", "Abelian group", 0, 0, { sem: { shape: "brief", why: [], what: { gist: "A group in which the order you combine things doesn't matter.\n- It's still a group: closure, grouping, identity, inverses.", details: [] }, parts: [], together: "", here: [], name: "" } }), explained("bx", "Abelian group", 0, 600, { sem: { shape: "kind", brief: "A group in which the order you combine things doesn't matter.", why: [], what: { gist: "Swapping any two members never changes the result.", details: [] }, parts: [{ symbol: "Group", meaning: "order may matter", note: "invertible matrices" }, { symbol: "Ring", meaning: "two operations", note: "the integers" }], together: "", here: [], examples: { is: ["ℤ under addition"], isnt: ["invertible matrices"] }, tell: ["Swap two members."], name: "" } })] },
     {
       id: "xchk0001",
       name: "Cross-checked",
@@ -1239,6 +1240,32 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
       assert.ok(await panel.evaluate((e) => e.classList.contains("tall")), "full screen: full height");
       await p.locator(".max-page .full-btn").click();
       assert.ok(await panel.evaluate((e) => !e.classList.contains("tall")), "and back");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-BRIEF: a brief answer reads as a chat's does, with the whole card in depth", () => {
+  test("its words and a list, no shapes; In depth asks for the whole card", async () => {
+    const p = await open("/c/brif0001");
+    try {
+      const card = p.locator(cardSel("br"));
+      await card.locator(".brief-answer").waitFor();
+      assert.match(await card.locator(".brief-body p").first().innerText(), /^A group in which/);
+      assert.equal(await card.locator(".brief-body p.brief-item").count(), 1, "a list line as a list item");
+      assert.equal(await card.locator(".sem-cat").count(), 0, "no shapes drawn");
+      if (process.env.SHOT) await card.screenshot({ path: process.env.SHOT });
+      const asked = p.waitForRequest((r) => r.url().endsWith("/cards/br/form") && r.method() === "POST");
+      await card.getByRole("button", { name: "In depth" }).click();
+      assert.equal((await asked).postDataJSON().form, "depth");
+      // Expanded: the brief answer first, under the title, then the shapes.
+      const bx = p.locator(cardSel("bx"));
+      await bx.locator(".sem .brief-answer").waitFor();
+      const [t, b, cat] = await Promise.all([bx.locator(".sem-title").first().boundingBox(), bx.locator(".brief-body").boundingBox(), bx.locator(".sem-cat").first().boundingBox()]);
+      assert.ok(t!.y < b!.y && b!.y + b!.height <= cat!.y, "title, then the brief answer, then the shapes");
+      assert.equal(await bx.getByRole("button", { name: "In depth" }).count(), 0, "already in depth");
+      if (process.env.SHOT) await bx.screenshot({ path: process.env.SHOT.replace(".png", "-x.png") });
     } finally {
       await p.context().close();
     }

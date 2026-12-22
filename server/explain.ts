@@ -7,7 +7,7 @@ import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeCluster } from "./cluster.ts";
 import { makeGallery } from "./gallery.ts";
-import { besideFree, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { besideFree, BRIEF_MOST, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { editionSources, wikiEditions } from "./wikieditions.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { actor, assetPath, type CanvasStore, getCanvasInfo, newId, onResume } from "./canvas.ts";
 import { spellSource } from "./spelling.ts";
-import { diagramEndpoint, loadConfig } from "./config.ts";
+import { diagramEndpoint, type Endpoint, loadConfig } from "./config.ts";
 import { logCourses } from "./curriculum.ts";
 import { snap } from "./snap.ts";
 import { exampleNotebook } from "./notebooks.ts";
@@ -53,6 +53,14 @@ Return JSON only, no prose:
             "field": "for a term borrowed from another area, that area; otherwise empty"}],
  "searchQuery": "a short web search query, 2-6 plain words, for BEGINNER material (intro lecture notes, textbook chapters, videos) on the most general idea behind the subject. Never the paper's title, its notation, or terms specific to this page."}`;
 
+/** The brief answer, offered beside the shapes (AXIOMS 32); left out where a card's shape is already set. */
+const BRIEF_OFFER = `- "brief": a question a few plain sentences answer well, at most ${BRIEF_MOST} words. Anything that needs more is one
+  of the shapes below.
+`;
+const BRIEF_JSON = `For "brief":
+{"shape": "brief", "answer": "the answer, at most ${BRIEF_MOST} words; a list as lines starting \\"- \\"", "terms": [...as above], "standIns": [...as above], "good": [...as above]}
+`;
+
 const EXPLAIN = `You are a research librarian with unlimited time, helping a curious, intelligent reader who is not a specialist in this field.
 Your explanation will be drawn as a diagram, not printed as paragraphs, so you return its STRUCTURE: short pieces and how they connect.
 Rules:
@@ -64,7 +72,7 @@ Rules:
 - Be faithful. Don't invent facts. Where a numbered source supports a claim, cite it as [n]. Standard background needs no citation.
 - Every piece is short: one sentence, at most about 20 words. Plain text. Write math as LaTeX between \\( and \\), e.g. \\(\\mathrm{id}_B \\otimes \\Delta\\), never bare symbols with flattened subscripts.
 First choose the shape that fits the subject and what the reader is looking at:
-- "concept": an idea, term, method or thing to understand: why it exists, what it is, its parts, how it's used.
+${BRIEF_OFFER}- "concept": an idea, term, method or thing to understand: why it exists, what it is, its parts, how it's used.
 - "worked": a specific instance with actual values in front of the reader: a problem, a calculation, a formula with
   numbers filled in, someone's working. Say what it is and which values go where, work it through step by step with
   those actual values, then say what the result means. Check every step of the arithmetic. When what's in front of
@@ -96,7 +104,7 @@ For "kind":
  "neighbors": [{"name": "a kind it's set beside or confused with", "differs": "how it differs, one short sentence", "example": "one of those, in a few words"}],
  "name": "what the words of its name mean, or an empty string",
  "terms": [...as above], "standIns": [...as above], "good": [...as above]}
-For any other shape:
+${BRIEF_JSON}For any other shape:
 {"shape": "worked" | "formula" | "free",
  "sections": [{"title": "a short heading", "kind": "steps" | "list" | "math", "items": ["one sentence, or one formula, each"]}],
  "name": "what the words of its name mean, or an empty string",
@@ -301,6 +309,26 @@ function cleanSem(reply: Record<string, unknown>, maxHere = 3, shapes = true): S
   const raw = reply.sections || reply.shape ? reply : unwrapSem(reply);
   // Shaped other than as a concept: titled sections, and nothing in the concept's slots.
   const shape = SEM_SHAPES.find((k) => k === raw.shape);
+  // A brief answer: a few sentences, as a chat gives for a quick question; the card is there in depth.
+  if (shapes && shape === "brief") {
+    const answer = str(raw.answer);
+    if (answer)
+      return {
+        shape,
+        why: [],
+        what: { gist: answer, details: [] },
+        parts: [],
+        together: "",
+        here: [],
+        name: "",
+        ...semTerms(raw.terms),
+        standIns: (Array.isArray(raw.standIns) ? raw.standIns : [])
+          .map((x) => x as Record<string, unknown>)
+          .map((x) => ({ phrase: str(x.phrase), concept: str(x.concept) }))
+          .filter((x) => x.phrase && x.concept)
+          .slice(0, 8),
+      };
+  }
   // A kind of thing: what makes one, examples and near-misses, how to tell, its neighbors (as its parts).
   if (shapes && shape === "kind") {
     const w = (raw.what ?? {}) as Record<string, unknown>;
@@ -436,12 +464,14 @@ async function write(
       : "",
   ].filter(Boolean);
   // A typed question has no page for "how it's used here"; that slot holds how it unfolds instead.
+  // Framed or from outside, its shape is set: no brief answer to choose.
+  const noBrief = (t: string) => t.replace(BRIEF_OFFER, "").replace(BRIEF_JSON, "");
   const system = outside
-    ? EXPLAIN.replace("- For a concept, start with why: the question or problem the idea answers, so it doesn't feel arbitrary.\n", "")
+    ? noBrief(EXPLAIN).replace("- For a concept, start with why: the question or problem the idea answers, so it doesn't feel arbitrary.\n", "")
         .replace(' "why": ["2 to 4 steps forming a chain: the problem, then each step following from the one before"],', ' "why": [],')
         .replace(' "here": ["1 to 3 steps: how it is used on this page specifically"],', ' "here": [],')
     : framing
-    ? EXPLAIN.replace(' "here": ["1 to 3 steps: how it is used on this page specifically"],', ' "here": [],')
+    ? noBrief(EXPLAIN).replace(' "here": ["1 to 3 steps: how it is used on this page specifically"],', ' "here": [],')
     : flow
     ? EXPLAIN.replace(
         ' "here": ["1 to 3 steps: how it is used on this page specifically"],',
@@ -464,11 +494,27 @@ async function write(
   ];
   // The form decided for it (by the librarian before, or the reader's choice): asked for, and held to once.
   const form = !framing && !outside ? card.form : undefined;
-  if (form) messages[1].content += form === "kind" ? `\n\nExplain it as a kind of thing: the "kind" shape.` : `\n\nExplain it as one idea: not the "kind" shape.`;
+  // The reader asked for the whole card: not a brief answer. Decided by the librarian, the form is the card's shape
+  // if it takes one; a brief answer stays open.
+  const full = !framing && !outside && card.full;
+  const asForm = form === "kind" ? `as a kind of thing: the "kind" shape` : form === "idea" ? `as one idea: not the "kind" shape` : "";
+  if (full) messages[1].content += asForm ? `\n\nExplain it ${asForm}, in full: not the "brief" shape.` : `\n\nExplain it in full: not the "brief" shape.`;
+  else if (asForm) messages[1].content += `\n\nIf it needs more than a brief answer, explain it ${asForm}.`;
   let first = await chatJson<Record<string, unknown>>(config.llm, messages);
-  if (form && (first.shape === "kind") !== (form === "kind")) {
-    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: form === "kind" ? 'Use the "kind" shape, as asked. Same JSON rules.' : 'Use a shape other than "kind", as asked. Same JSON rules.' });
+  const strayed = (r: Record<string, unknown>) => (full && r.shape === "brief") || (!!form && r.shape !== "brief" && (r.shape === "kind") !== (form === "kind"));
+  if (strayed(first)) {
+    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: full && first.shape === "brief" ? `Explain it in full, as asked: not the "brief" shape${asForm ? `, ${asForm}` : ""}. Same JSON rules.` : form === "kind" ? 'Use the "kind" shape, as asked. Same JSON rules.' : 'Use a shape other than "kind", as asked. Same JSON rules.' });
     first = await chatJson<Record<string, unknown>>(config.llm, messages);
+  }
+  // A brief answer past its length: sent back once, told why, to be cut down or made a card.
+  const briefWords = (r: Record<string, unknown>) => (r.shape === "brief" ? str(r.answer).split(/\s+/).filter(Boolean).length : 0);
+  if (briefWords(first) > BRIEF_MOST) {
+    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That brief answer is ${briefWords(first)} words; a brief answer holds at most ${BRIEF_MOST}. Cut it down, or, if it needs more, use one of the other shapes. Same JSON rules.` });
+    first = await chatJson<Record<string, unknown>>(config.llm, messages);
+    if (briefWords(first) > BRIEF_MOST) {
+      messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `Still ${briefWords(first)} words: it needs more than a brief answer. Use one of the other shapes. Same JSON rules.` });
+      first = await chatJson<Record<string, unknown>>(config.llm, messages);
+    }
   }
   const maxHere = framing ? 0 : flow ? 6 : 3;
   let sem = cleanSem(first, maxHere, !framing);
@@ -476,7 +522,10 @@ async function write(
     console.warn("explanation without why or what; the reply had:", JSON.stringify(first).slice(0, 600));
     throw new Error("The model's answer had no why and no what");
   }
-  ({ sem, sources } = keepGood(sem, sources, first.good));
+  // A brief answer is shown at once and then expanded on (AXIOMS 32, tried first): its sources are kept whole until
+  // the expansion has said which are good, so both cite the same numbers.
+  const briefFirst = sem.shape === "brief" && !framing && !outside;
+  if (!briefFirst) ({ sem, sources } = keepGood(sem, sources, first.good));
   let climb: number | undefined;
   let rewritten = false;
 
@@ -512,12 +561,40 @@ async function write(
     sem = { ...sem, shape: "concept", sections: undefined, why: [], what: { gist: outside.line, details: [sem.what.gist, ...sem.what.details].filter(Boolean).slice(0, 4) }, parts: outside.premises.map((p) => ({ symbol: p.name, meaning: p.means, note: p.line })), together: "", here: [] };
   // Shown at once; then, if its math fails the formal check, mended where the reader can see it happening.
   const fixing = hasMathFault(sem);
-  if (from && sem.shape !== "kind" && !sem.sections?.length) sem = { ...sem, from };
+  if (from && sem.shape !== "kind" && sem.shape !== "brief" && !sem.sections?.length) sem = { ...sem, from };
   await store.update(card.id, { stage: "done", sem, sources, climb, rewritten, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
   void mapCourses(store, card.id, subject, sources);
   if (fixing) {
     const mended = await mathPass(config.llm, sem);
     await store.update(card.id, { ...(mended !== sem ? { sem: mended } : {}), mathFixing: false });
+    sem = mended;
+  }
+  if (briefFirst) await expandBrief(store, card.id, config.llm, noBrief(system), typeof messages[1].content === "string" ? messages[1].content : lines.join("\n\n"), sem, sources, first.good);
+}
+
+/**
+ * A brief answer, expanded: asked again, told what the reader was just told, to build on it. Drawn under it in the
+ * usual shapes. If that fails, the brief answer stands, with its card a tap away.
+ */
+async function expandBrief(store: CanvasStore, cardId: string, llm: Endpoint, system: string, asked: string, brief: Sem, sources: FoundSource[], good: unknown) {
+  await store.update(cardId, { expanding: true });
+  try {
+    const more = await chatJson<Record<string, unknown>>(llm, [
+      { role: "system", content: system },
+      { role: "user", content: `${asked}\n\nThe reader has just been told, as a brief answer:\n${brief.what.gist}\n\nExpand on it: build on what it says, without repeating it.` },
+    ]);
+    const deep = cleanSem(more, 3, true);
+    if (deep.shape === "brief" || (!deep.why.length && !deep.what.gist && !deep.sections?.length)) throw new Error("the expansion had nothing in it");
+    const terms = [...new Set([...(brief.terms ?? []), ...(deep.terms ?? [])])];
+    const joined: Sem = { ...deep, brief: brief.what.gist, terms, termMeans: { ...brief.termMeans, ...deep.termMeans }, standIns: [...(brief.standIns ?? []), ...(deep.standIns ?? [])].slice(0, 12) };
+    const goods = [...(Array.isArray(good) ? good : []), ...(Array.isArray(more.good) ? more.good : [])];
+    let kept = keepGood(joined, sources, Array.isArray(good) || Array.isArray(more.good) ? goods : undefined);
+    if (hasMathFault(kept.sem)) kept = { ...kept, sem: await mathPass(llm, kept.sem) };
+    await store.update(cardId, { sem: kept.sem, sources: kept.sources, expanding: false });
+  } catch (err) {
+    console.warn("couldn't expand a brief answer:", err instanceof Error ? err.message : err);
+    const kept = keepGood(brief, sources, good);
+    await store.update(cardId, { sem: kept.sem, sources: kept.sources, expanding: false });
   }
 }
 

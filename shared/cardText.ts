@@ -7,6 +7,9 @@ const REGISTER = { term: "Term of art", idiom: "Idiom", casual: "Informal", nota
 const SECTION: Record<"why" | "what" | "parts" | "here", string> = { why: "Why it exists", what: "What it is", parts: "Its parts", here: "How it's used here" };
 
 function semMarkdown(sem: Sem, labels: Partial<Record<keyof typeof SECTION, string>> = {}): string[] {
+  // A brief answer is its words, as it reads: no heading. What expands on it comes after.
+  if (sem.shape === "brief") return [sem.what.gist, ""];
+  if (sem.brief) return [sem.brief, "", ...semMarkdown({ ...sem, brief: undefined }, labels)];
   const out: string[] = [];
   const head = (k: keyof typeof SECTION) => `## ${labels[k] ?? SECTION[k]}`;
   for (const sec of sem.sections ?? [])

@@ -1387,7 +1387,8 @@ app.post("/api/canvases/:cid/cards/:id/redo", async (c) => {
   return c.json({ ok: true });
 });
 
-// The reader switches a card between its two forms (one idea, a kind of thing): explained again in the one they chose.
+// The reader switches a card between its two forms (one idea, a kind of thing), or asks for a brief answer in depth:
+// explained again as they chose.
 // A box on a picture needs its crop from the page, as a retry does.
 app.post("/api/canvases/:cid/cards/:id/form", async (c) => {
   const store = await canvasFor(c);
@@ -1396,9 +1397,9 @@ app.post("/api/canvases/:cid/cards/:id/form", async (c) => {
   if (card?.kind !== "card" || !card.sem || card.origin || card.objectKind || card.relates || card.outside) return c.json({ error: "only an explanation can be switched" }, 404);
   if (card.stage !== "done" && card.stage !== "failed") return c.json({ error: "it's still being written" }, 409);
   const body = (await c.req.json().catch(() => ({}))) as { form?: unknown; marked?: string; crop?: string };
-  if (body.form !== "idea" && body.form !== "kind") return c.json({ error: "form is idea or kind" }, 400);
-  // Not asked again: they've said which they want.
-  await store.update(card.id, { form: body.form, clarify: card.clarify ?? { question: "", options: [], answer: "" } });
+  if (body.form !== "idea" && body.form !== "kind" && body.form !== "depth") return c.json({ error: "form is idea, kind or depth" }, 400);
+  // Not asked again: they've said which they want, and that it's the whole card, not a brief answer.
+  await store.update(card.id, { ...(body.form === "depth" ? {} : { form: body.form }), full: true, clarify: card.clarify ?? { question: "", options: [], answer: "" } });
   if (await restartCard(store, card.id, true)) return c.json({ ok: true });
   if (!body.marked?.startsWith("data:image/") || !body.crop?.startsWith("data:image/")) return c.json({ error: "marked and crop must be image data URLs" }, 400);
   await store.update(card.id, { stage: "reading", error: "", retryAt: "", retries: 0 });
@@ -1430,7 +1431,7 @@ app.post("/api/canvases/:cid/cards/:id/answer", async (c) => {
   // Which kind of card they want: that's the card's form, not something about them.
   if (card.clarify.about === "form") {
     const form = answer === KIND_OF_CARD.kind ? "kind" : answer === KIND_OF_CARD.idea ? "idea" : undefined;
-    await store.update(card.id, { stage: "searching", clarify: { ...card.clarify, answer }, ...(form ? { form } : {}) });
+    await store.update(card.id, { stage: "searching", clarify: { ...card.clarify, answer }, ...(form ? { form, full: true } : {}) });
     void continueAfterAnswer(store, card.id);
     return c.json({ ok: true });
   }

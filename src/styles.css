@@ -2851,3 +2851,13 @@ input.secret { -webkit-text-security: disc; text-security: disc; }
 /* A map from Map it is as wide as its drawing: its words (title, purpose, glance, what's not drawn, the ask box)
    wrap to that width and never set it, or one long line leaves a narrow drawing in a frame mostly empty. */
 .outline-item.spelled-map > .ol-head, .outline-item.spelled-map .sp-body > :not(.sp-drawing) { contain: inline-size; }
+
+/* A brief answer: its words as a chat's answer reads, then the whole card in depth (AXIOMS 32). */
+.brief-answer .sem-title { margin-bottom: 8px; }
+.brief-body p { margin: 0 0 8px; line-height: 1.5; }
+.brief-body p.brief-item { position: relative; padding-left: 16px; margin-bottom: 4px; }
+.brief-body p.brief-item::before { content: "•"; position: absolute; left: 3px; color: var(--muted); }
+.brief-more { display: inline-block; margin-top: 4px; }
+/* Under the title, beside the spine the shapes hang from: in line with their tags, clear of it. */
+.sem > .brief-answer { padding: 6px 0 2px 45px; }
+.sem > .brief-answer .brief-body p:last-child { margin-bottom: 0; }

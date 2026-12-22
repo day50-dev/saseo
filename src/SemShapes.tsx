@@ -62,8 +62,11 @@ export function SemShapes({
   belowParts,
   layout,
   sides,
+  lead,
 }: {
   title: string;
+  /** Read right under the title, before the shapes: a brief answer that what follows expands on. */
+  lead?: ReactNode;
   sem: Sem;
   render: Render;
   /** Anything to show under a piece, by its key ("why-0", "what-0", "part-1", "together", "here-2"). */
@@ -324,6 +327,7 @@ export function SemShapes({
       <div className="sem-title" data-a="title" title="Drag to move this card" onPointerDown={onTitlePointerDown}>
         {withMath(title)}
       </div>
+      {lead}
       <div className="sem-body">
         {secs.map((sec, i) => (
           <div

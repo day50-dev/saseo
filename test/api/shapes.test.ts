@@ -7,7 +7,7 @@ import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv, until } from "../helpers/env.ts";
 import { seed } from "../helpers/seed.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
-import type { CardItem, CanvasState } from "../../shared/canvas.ts";
+import { BRIEF_MOST, type CardItem, type CanvasState } from "../../shared/canvas.ts";
 import { cardMarkdown } from "../../shared/cardText.ts";
 
 const llm = await fakeLlm();
@@ -164,6 +164,39 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     assert.equal(c.form, "kind");
     assert.equal(c.sem!.shape, "kind");
     assert.equal(n, 2, "asked again, once, for the kind shape");
+  });
+
+  test("a brief answer: shown at once, held to its length, then expanded on, told what the reader was told", async () => {
+    llm.on(/decide whether ONE short question/, { form: "a kind of thing", ask: false });
+    const long = Array.from({ length: BRIEF_MOST + 20 }, () => "word").join(" ");
+    const kind = { shape: "kind", what: { gist: "Swapping any two never changes the result.", details: [] }, examples: { is: ["ℤ [1]"], isnt: ["invertible matrices"] }, tell: ["Swap two."], neighbors: [{ name: "Group", differs: "order may matter" }, { name: "Ring", differs: "two operations" }], name: "", good: [1] };
+    let n = 0;
+    llm.on(/unlimited time/, (a) =>
+      /has just been told, as a brief answer/.test(a.user)
+        ? kind
+        : /not the "brief" shape/.test(a.user)
+          ? kind
+          : n++ === 0
+            ? { shape: "brief", answer: long }
+            : { shape: "brief", answer: "A group in which the order you combine things doesn't matter: \\(a+b=b+a\\).\n- It's still a group: closure, grouping, identity, inverses." },
+    );
+    const { answer } = await ask("What's an abelian group?", 21000);
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done" && !x.expanding && x.sem?.brief), 20000, "the brief answer, expanded");
+    assert.match(c.sem!.brief!, /^A group in which/, "the brief answer, kept first");
+    assert.equal(c.sem!.shape, "kind", "expanded in the usual shapes; the kind the librarian took it for is its shape");
+    assert.equal(n, 2, "sent back once for being too long");
+    const asked = llm.askedFor(/unlimited time/);
+    assert.match(asked[0].system, /"brief"[\s\S]*at most 90 words/, "offered, with its length");
+    assert.match(asked[0].user, /If it needs more than a brief answer, explain it as a kind of thing/);
+    const expand = asked.find((x) => /has just been told/.test(x.user))!;
+    assert.match(expand.user, /A group in which the order/, "told what the reader was told");
+    assert.doesNotMatch(expand.system, /"brief"/, "no brief answer offered for the expansion");
+    const md = cardMarkdown(c);
+    assert.ok(md.indexOf("A group in which") < md.indexOf("Swapping any two"), "read brief first, then the rest");
+    // The whole card asked for: no brief answer at all.
+    assert.equal((await s.api("POST", `/api/canvases/shap0001/cards/${answer.id}/form`, { form: "depth" })).status, 200);
+    const deep = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done" && x.full && x.sem?.shape === "kind" && !x.sem.brief), 20000, "in depth");
+    assert.equal(deep.full, true);
   });
 
   test("a finished card can be switched to the other form", async () => {

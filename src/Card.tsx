@@ -280,7 +280,7 @@ export function Card(props: {
   /** Makes the card again from scratch (asked for with a confirmation, since what it holds is replaced). */
   onRedo?: () => void;
   /** Explains the card again as one idea, or as a kind of thing (a category card). */
-  onSwitchForm?: (form: "idea" | "kind") => void;
+  onSwitchForm?: (form: "idea" | "kind" | "depth") => void;
   /** A linked page's shapes drawn again, from the text already read. */
   onReshape?: () => void;
   /** Answers the librarian's question; "" means just explain. */
@@ -430,6 +430,46 @@ export function Card(props: {
   // A page's sections are shapes too: drawn, they show even if the summary above them couldn't be.
   const hasSections = pageCard && (card.sections?.length ?? 0) > 0;
   const showShapes = (Boolean(card.sem) || hasSections) && (!pageCard || view === "shapes");
+  /**
+   * A brief answer reads as a chat's does, first: its words and the + to ask more of it. What expands on it is drawn
+   * under it in the usual shapes (AXIOMS 32); while that's written, it says so.
+   */
+  const briefAnswer = (titled: boolean) => (
+    <div className="brief-answer">
+      {titled && (
+        <div className="sem-title" data-a="title" title="Drag to move this card" onPointerDown={props.onGrab}>
+          {withMath(card.subject ?? "Explanation")}
+        </div>
+      )}
+      <div className="brief-body">
+        {(card.sem!.brief ?? card.sem!.what.gist).split(/\n+/).map((line, i) =>
+          /^\s*[-•]\s+/.test(line) ? (
+            <p key={i} className="brief-item">{withRegister(line.replace(/^\s*[-•]\s+/, ""), card.sem!, sources, emph, props.glossary)}</p>
+          ) : (
+            <p key={i}>{withRegister(line, card.sem!, sources, emph, props.glossary)}</p>
+          ),
+        )}
+        {card.sem!.shape === "brief" && (
+          <>
+            <GrowButton at="what-0" onGrow={props.onGrow} onNote={noteOnPiece("what-0")} />
+            <Grown ext={card.ext ?? []} at="what-0" render={(t) => withRegister(t, card.sem!, sources, emph, props.glossary)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
+          </>
+        )}
+      </div>
+      {card.expanding ? (
+        <p className="brief-more muted" role="status"><span className="spinner" /> Going further…</p>
+      ) : (
+        card.sem!.shape === "brief" &&
+        props.onSwitchForm &&
+        card.stage === "done" && (
+          <button type="button" className="link small brief-more" onClick={() => props.onSwitchForm!("depth")}>
+            In depth
+          </button>
+        )
+      )}
+    </div>
+  );
+
   const [flash, setFlash] = useState<string | null>(null);
   useEffect(() => {
     if (!flash || !showShapes) return;
@@ -885,8 +925,10 @@ export function Card(props: {
         </button>
       )}
       {card.work?.lines && <WorkView work={card.work} done={card.stage === "done"} onExplain={(name, context, y) => void props.onDescend(name, context, y)} onAsk={props.onAsk} />}
-      {showShapes && card.sem && (
+      {showShapes && card.sem?.shape === "brief" && briefAnswer(true)}
+      {showShapes && card.sem && card.sem.shape !== "brief" && (
         <SemShapes
+          lead={card.sem.brief ? briefAnswer(false) : undefined}
           title={card.subject ?? "Explanation"}
           sem={card.sem}
           render={(t) => withRegister(t, card.sem!, sources, emph, props.glossary)}

@@ -2519,7 +2519,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return renderRegion(el, parent.rect, on?.kind === "image" ? turnsOf(on) : 0);
   };
   /** The card explained again in the other form: one idea, or a kind of thing. */
-  const switchForm = async (card: CardItem, form: "idea" | "kind") => {
+  const switchForm = async (card: CardItem, form: "idea" | "kind" | "depth") => {
     try {
       await api.form(card.id, form, boxImages(card));
       await refresh();
