@@ -1841,7 +1841,7 @@ describe("F-REDO: a card rewritten the way the reader says", () => {
     assert.match((await ask.getByLabel("How would you rewrite this?").getAttribute("placeholder")) ?? "", /Less jargon, more succinct, without assuming/);
     await ask.getByRole("button", { name: "Cancel" }).click();
     assert.equal(await ask.count(), 0, "the question closes");
-    assert.deepEqual(redos, [], "nothing redone on Cancel");
+    assert.equal(redos.length, 0, "nothing redone on Cancel");
     assert.ok((await card.locator(".grown-ask").count()) > 0, "the card as it was");
     await card.getByRole("button", { name: "Redo", exact: true }).click();
     await ask.getByLabel("How would you rewrite this?").fill("less jargon");

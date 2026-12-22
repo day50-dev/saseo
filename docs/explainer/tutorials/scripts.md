@@ -170,6 +170,33 @@ Rewritten 2026-12-07: Map it now draws the paper in the shape letters; the old o
 
 ---
 
+## 13. Simple, then complete (about 35 s) · DRAFT, not approved
+
+**Said:** Simple, then complete.
+Ask a question, and the short answer comes first: a few plain sentences, the way a friend would say it.
+While you read it, Sahso writes the complete card behind it.
+When you want more, press Complete: the whole idea, drawn in shapes. Press Simple to come back.
+Try it: press Add, ask a question, and switch between Simple and Complete.
+
+**On screen:** [typing a question; the short answer appearing in seconds, "Writing it…" beside the tabs; pressing
+Complete; the card in shapes; back to Simple]
+
+---
+
+## 14. Your glossary (about 35 s) · DRAFT, not approved
+
+**Said:** Your glossary.
+Some words you'll need again, on this canvas and the next.
+Select a word and press Define: what it means, as it's used right there. From then on it's underlined wherever it
+comes up.
+Press Glossary to see every word you've defined, on this canvas and your others, and where you looked each one up.
+Try it: select a word on any card, and press Define.
+
+**On screen:** [selecting a word; Define; the meaning under it; the word underlined on another card; the Glossary
+panel with "This canvas" and "Your other canvases"; a place link pressed]
+
+---
+
 ## Making them
 
 Each tutorial is recorded for real on saseo.app as a demo visitor, and cut to its narration:

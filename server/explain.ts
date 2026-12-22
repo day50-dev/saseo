@@ -3157,13 +3157,16 @@ async function openRelation(store: CanvasStore, card: CardItem, request: string,
       role: "user",
       content: `They asked: ${said}\nAs understood: ${request}\nThe conversation:\n${(card.chat ?? []).slice(-6).map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text.slice(0, 300)}`).join("\n")}\n\nThe cards (1 is the one they're on):\n${others.map((o, i) => `${i + 1}. ${o.subject}`).join("\n")}`,
     },
-  ]).catch(() => ({ a: 0, b: 0 }));
+  ]).catch((e) => (console.warn("relating: picking the two cards failed:", (e as Error).message), { a: 0, b: 0 }));
   const pick = (v: unknown) => {
     const n = typeof v === "number" ? v : Number(v);
     return Number.isInteger(n) && n >= 1 ? others[n - 1] : undefined;
   };
   const [a, b] = [pick(r.a), pick(r.b)];
-  if (!a || !b || a.id === b.id) return chatAbout(store, card.id);
+  if (!a || !b || a.id === b.id) {
+    console.warn("relating: no two cards picked, answered in words instead:", JSON.stringify(r));
+    return chatAbout(store, card.id);
+  }
   const made = await relate(store, a.id, b.id);
   await store.record({ type: "chat", id: card.id, message: { role: "assistant", text: `Opened a card on how ${a.subject} and ${b.subject} relate.`, at: new Date().toISOString(), ...(made ? { objectId: made.id } : {}) } });
   await store.update(card.id, { chatPending: false });
