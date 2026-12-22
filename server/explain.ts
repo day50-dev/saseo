@@ -511,9 +511,10 @@ async function write(
   // The brief answer is asked with thinking off, so it comes as fast as a chat's; the expansion thinks.
   const firstEp = briefAsk ? { ...config.llm, effort: "none" as const } : config.llm;
   let first = await chatJson<Record<string, unknown>>(firstEp, messages);
-  const strayed = (r: Record<string, unknown>) => (briefAsk ? r.shape !== "brief" : (full && r.shape === "brief") || (!!form && (r.shape === "kind") !== (form === "kind")));
+  // Framed, it's drawn as one idea: titled sections have nowhere to go.
+  const strayed = (r: Record<string, unknown>) => (framing ? !!r.shape && r.shape !== "concept" : briefAsk ? r.shape !== "brief" : (full && r.shape === "brief") || (!!form && (r.shape === "kind") !== (form === "kind")));
   if (strayed(first)) {
-    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: briefAsk ? `Use the "brief" shape, as asked: at most ${BRIEF_MOST} words. Same JSON rules.` : full && first.shape === "brief" ? `Explain it in full, as asked: not the "brief" shape${asForm ? `, ${asForm}` : ""}. Same JSON rules.` : form === "kind" ? 'Use the "kind" shape, as asked. Same JSON rules.' : 'Use a shape other than "kind", as asked. Same JSON rules.' });
+    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: framing ? 'Explain it as one idea: the "concept" shape, with why and what, not titled sections. Same JSON rules.' : briefAsk ? `Use the "brief" shape, as asked: at most ${BRIEF_MOST} words. Same JSON rules.` : full && first.shape === "brief" ? `Explain it in full, as asked: not the "brief" shape${asForm ? `, ${asForm}` : ""}. Same JSON rules.` : form === "kind" ? 'Use the "kind" shape, as asked. Same JSON rules.' : 'Use a shape other than "kind", as asked. Same JSON rules.' });
     first = await chatJson<Record<string, unknown>>(firstEp, messages);
   }
   // A brief answer past its length: sent back once, told why; still past it, cut at the last sentence that fits.
