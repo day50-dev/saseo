@@ -667,6 +667,8 @@ export async function callTurn(
     try {
       if (j0 >= 0 && j1 > j0) r = parseLenient(raw.slice(j0, j1 + 1));
     } catch {}
+    // A bare look-up, written as a tool call rather than in "look": it's the one look-up.
+    if (!r.say && !r.look && !r.actions && typeof (r as { tool?: unknown }).tool === "string") r = { look: [r as Record<string, unknown>] };
     // Written in a tool-call format instead: <function=look> <parameter=tool> canvas </parameter> </function>.
     if (!r.say && !r.look && !r.actions && /<function=[^{]/.test(raw)) r = fromToolCalls(raw);
     const looks = Array.isArray(r.look) ? (r.look as Record<string, unknown>[]).slice(0, 4) : [];
