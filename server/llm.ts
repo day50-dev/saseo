@@ -493,6 +493,39 @@ export function parseLenient<T>(text: string): T {
 
 /** Asks for JSON and parses the first object in the reply, tolerating code fences and prose around it. */
 /**
+ * A reply written in a model's tool-call format rather than as the JSON asked for: each <function=name> is the key
+ * `name`, with its parameters (only one: that value alone). A function written as a JSON object is that object. Null
+ * when there are none.
+ */
+export function asToolCalls(text: string): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {};
+  let found = false;
+  for (const m of text.matchAll(/<function=([^>\n]+?)\s*>([\s\S]*?)(?=<\/function>|<function=|$)/g)) {
+    const name = m[1].trim();
+    if (name.startsWith("{")) {
+      try {
+        Object.assign(out, parseLenient<Record<string, unknown>>(name));
+        found = true;
+      } catch {}
+      continue;
+    }
+    const args: Record<string, unknown> = {};
+    for (const p of m[2].matchAll(/<parameter=([^>\s]+)\s*>([\s\S]*?)<\/parameter>/g)) {
+      const v = p[2].replace(/^\n|\n$/g, "");
+      try {
+        args[p[1]] = /^\s*[[{]/.test(v) ? JSON.parse(v) : v.trim();
+      } catch {
+        args[p[1]] = v;
+      }
+    }
+    const vals = Object.values(args);
+    out[name] = vals.length === 0 ? true : vals.length === 1 ? vals[0] : args;
+    found = true;
+  }
+  return found ? out : null;
+}
+
+/**
  * `onTokens`, when given, streams the first try and reports the tokens received as they come. So
  * does a call inside a card's job (`metered`), which the card shows.
  */
@@ -509,6 +542,9 @@ export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: 
   }
   // A reply that won't parse gets one more try, told why (a long reply sometimes slips).
   for (let attempt = 0; ; attempt++) {
+    // Written as a tool call instead (<function=search> <parameter=query> … </parameter>): it's the same JSON.
+    const called = /^\s*<(tool_call|function=)/.test(text) ? asToolCalls(text) : null;
+    if (called) return unwrapped(called as T);
     const start = text.indexOf("{");
     const end = text.lastIndexOf("}");
     let problem: string;

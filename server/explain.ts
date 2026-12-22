@@ -1133,7 +1133,8 @@ export function lookups(store: CanvasStore, hostId: string, card: CardItem | und
   let next = Math.max(0, ...sources.map((x) => x.n));
   /** One look-up, by what was asked for: what came back, said plainly. */
   const look = async (key: string, v: unknown): Promise<string> => {
-    const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+    // Given as a plain value (a tool call with one parameter): the code to run, or the PDF's id.
+    const o = v && typeof v === "object" ? (v as Record<string, unknown>) : typeof v === "string" ? (key === "run" ? { code: v } : key === "pdf" ? { id: v } : {}) : {};
     if (key === "source") {
       if (!card) return "What this came from: nothing further to read.";
       const here = pdfReading(card) ? await pdfContext(card, about, 20) : card.pageText ? `The page it reads:\n${excerpt(card.pageText, about)}` : "";

@@ -29,6 +29,15 @@ describe("talking to the model", () => {
     assert.deepEqual(await chatJson(ep, [{ role: "user", content: "give json" }]), { a: 1 });
   });
 
+  test("a reply written as tool calls is the same JSON: one parameter its value, several an object", async () => {
+    llm.on(/tool call please/, "<tool_call>\n<function=search>\n<parameter=query>\nspectral radius\n</parameter>\n</function>\n</tool_call>", 1);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "tool call please" }]), { search: "spectral radius" });
+    llm.on(/two params/, '<tool_call>\n<function=run>\n<parameter=language>\npython\n</parameter>\n<parameter=code>\nd = {"a": 1}\nprint(d)\n</parameter>\n</function>\n</tool_call>', 1);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "two params" }]), { run: { language: "python", code: 'd = {"a": 1}\nprint(d)' } });
+    llm.on(/json in the name/, '<tool_call>\n<function={"card": "c1"}\n</function>\n</tool_call>', 1);
+    assert.deepEqual(await chatJson(ep, [{ role: "user", content: "json in the name" }]), { card: "c1" });
+  });
+
   test("malformed JSON is asked for once more, with the reason", async () => {
     llm.on(/broken json/, '{"a": 1,}', 1);
     llm.on(/wasn't valid JSON/, '{"a": 2}', 1);
