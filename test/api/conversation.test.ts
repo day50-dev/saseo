@@ -81,9 +81,10 @@ describe("F-ASK: ask about anything, right where it is", () => {
     assert.equal(llm.askedFor(/talking with a curious/).length, 0, "not answered in words");
   });
 
-  test("how two things relate: a relation card between this one and the other, picked by the model", async () => {
+  test("how two things relate: a relation card between them, both picked by the model", async () => {
     llm.on(/conversation box on a card/, { kind: "relate", request: "the Mizohata–Takeuchi conjecture" });
-    llm.on(/Pick that thing's card from the list/, (a) => ({ n: a.user.split("\n").filter((l) => /^\d+\. /.test(l)).findIndex((l) => /Mizohata/.test(l)) + 1 }));
+    const num = (u: string, re: RegExp) => u.split("\n").filter((l) => /^\d+\. /.test(l)).findIndex((l) => re.test(l)) + 1;
+    llm.on(/Pick the two things' cards/, (a) => ({ a: num(a.user, /Cauchy/), b: num(a.user, /Mizohata/) }));
     assert.equal((await chat("cauchy", "how are they related")).status, 200);
     const c = await settled("cauchy");
     const rel = (await items()).find((i) => i.relates?.includes("cauchy") && i.relates.includes("wiki"));

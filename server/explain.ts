@@ -3138,39 +3138,30 @@ async function openExplained(store: CanvasStore, card: CardItem, request: string
 }
 
 /**
- * How this card's subject relates to another thing the reader has looked at: a relation card between the two. The
- * other one is picked by the model from the canvas's cards; with none to pick, answered in words.
+ * How two things the reader has looked at relate: a relation card between them. Both are picked by the model from the
+ * canvas's cards (this one among them, and cards still being written); with none to pick, answered in words.
  */
 async function openRelation(store: CanvasStore, card: CardItem, request: string, said: string) {
-  const others = (await store.getState()).items
-    .filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.id !== card.id && Boolean(i.sem) && !i.relates && Boolean(i.subject))
-    .slice(-40);
-  let other: CardItem | undefined;
-  if (others.length) {
-    const r = await chatJson<{ n?: unknown }>((await loadConfig()).llm, [
-      {
-        role: "system",
-        content: `A reader asked how the card they're on relates to another thing. Pick that thing's card from the list, by number, or 0 if none is it.
-Return JSON only: {"n": number}`,
-      },
-      {
-        role: "user",
-        content: `The card they're on: ${card.subject}
-They asked: ${said}
-The other thing, as understood: ${request}
-The conversation:
-${(card.chat ?? []).slice(-6).map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text.slice(0, 300)}`).join("\n")}
-
-The cards:
-${others.map((o, i) => `${i + 1}. ${o.subject}`).join("\n")}`,
-      },
-    ]).catch(() => ({ n: 0 }));
-    const n = typeof r.n === "number" ? r.n : Number(r.n);
-    other = Number.isInteger(n) && n >= 1 ? others[n - 1] : undefined;
-  }
-  if (!other) return chatAbout(store, card.id);
-  const made = await relate(store, card.id, other.id);
-  await store.record({ type: "chat", id: card.id, message: { role: "assistant", text: `Opened a card on how ${card.subject} and ${other.subject} relate.`, at: new Date().toISOString(), ...(made ? { objectId: made.id } : {}) } });
+  const all = (await store.getState()).items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && !i.relates && !i.objectKind && Boolean(i.subject));
+  const others = [card, ...all.filter((i) => i.id !== card.id).slice(-40)];
+  const r = await chatJson<{ a?: unknown; b?: unknown }>((await loadConfig()).llm, [
+    {
+      role: "system",
+      content: `A reader, in the conversation on a card, asked how two things relate. Pick the two things' cards from the list, by number: "they" and "these" mean what the conversation was just about. 0 for one that has no card.\nReturn JSON only: {"a": number, "b": number}`,
+    },
+    {
+      role: "user",
+      content: `They asked: ${said}\nAs understood: ${request}\nThe conversation:\n${(card.chat ?? []).slice(-6).map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text.slice(0, 300)}`).join("\n")}\n\nThe cards (1 is the one they're on):\n${others.map((o, i) => `${i + 1}. ${o.subject}`).join("\n")}`,
+    },
+  ]).catch(() => ({ a: 0, b: 0 }));
+  const pick = (v: unknown) => {
+    const n = typeof v === "number" ? v : Number(v);
+    return Number.isInteger(n) && n >= 1 ? others[n - 1] : undefined;
+  };
+  const [a, b] = [pick(r.a), pick(r.b)];
+  if (!a || !b || a.id === b.id) return chatAbout(store, card.id);
+  const made = await relate(store, a.id, b.id);
+  await store.record({ type: "chat", id: card.id, message: { role: "assistant", text: `Opened a card on how ${a.subject} and ${b.subject} relate.`, at: new Date().toISOString(), ...(made ? { objectId: made.id } : {}) } });
   await store.update(card.id, { chatPending: false });
 }
 
