@@ -2869,7 +2869,11 @@ input.secret { -webkit-text-security: disc; text-security: disc; }
 /* The glossary, a panel like search's: this canvas's words, then the reader's other canvases'. */
 a.find-hit { text-decoration: none; }
 .glossary-where { font-style: italic; }
-.glossary-row { display: flex; align-items: flex-start; }
-.glossary-row .find-hit { flex: 1; min-width: 0; }
-.glossary-remove { flex: none; margin: 4px 8px 0 0; opacity: 0.5; }
+/* The × sits in the row's top right corner, over it: the words keep the full width. */
+.glossary-row { position: relative; }
+.glossary-row .find-hit { padding-right: 28px; }
+.glossary-remove { position: absolute; top: 2px; right: 4px; opacity: 0.5; }
 .glossary-row:hover .glossary-remove, .glossary-remove:focus-visible { opacity: 1; }
+.glossary-entry { cursor: default; }
+.glossary-places { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; }
+.glossary-place { font-size: 12px; font-style: italic; padding: 0; }
