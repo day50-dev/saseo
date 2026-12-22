@@ -8,6 +8,7 @@ import { besideFree, CARD_WIDTH, paragraphs, type CardItem, EXTENSION_SHAPES, ty
 import { type CanvasStore, getCanvasInfo, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { chat, type Message, parseLenient } from "./llm.ts";
+import { guide, lookup } from "./guide.ts";
 import { goalsFor } from "./goals.ts";
 import { speak } from "./providers.ts";
 import { languageOf, outputText, runOnce } from "./sandbox.ts";
@@ -196,6 +197,11 @@ weren't told or didn't look up.
   pointed at or selected that they could mean. Don't look for anything else: chatting, or questions about the canvas.
   When you do, say what you see briefly in your answer ("The step where you divide by x…"), so they know you're
   looking at the right thing.
+- {"tool": "guide", "query": "..."} or {"tool": "guide", "section": "title"}: Saseo's own guide, searched. Look when they
+  ask how to do something in Saseo itself, where a button is, or what Saseo can do ("how do I use my Anthropic key",
+  "how do I get my camera on here", "can I connect Zotero"). "query" is the words to search for; you get the sections
+  that match and the titles of the rest. Answer from it, in a sentence or two, naming the buttons as it does; never make
+  up a button or a step it doesn't have.
 - {"tool": "transcript", "id": "..."}: what's said in a video on the canvas, line by line with times. Read it when they
   ask what a video says, or where in it something comes up.
 - {"tool": "pdf", "id": "...", "page": n} or {"tool": "pdf", "id": "...", "find": "words"}: what a PDF on the canvas
@@ -634,6 +640,8 @@ export async function callTurn(
         const goals = (state.goals ?? []).filter((g) => g.status === "open");
         return goals.length ? goals.map((g) => `${g.kind}: ${g.text}${g.cards.includes(pointing.cardId ?? "") ? " (the pointed card is under this)" : ""}`).join("\n") : "No goals yet.";
       }
+      case "guide":
+        return lookup(await guide(), t);
       case "camera":
         return ctx.camera ? "The frame is attached: what their camera showed as they spoke." : "Their camera is off: there's nothing to look at.";
       default:
