@@ -99,7 +99,7 @@ export function Privacy() {
 
       <h3>Taking your information with you</h3>
       <p>
-        On your <a {...linkTo("/profile")}>profile</a>, <strong>Download everything</strong> gives you a zip file of your
+        On your profile's <a {...linkTo("/profile#account")}>Account tab</a>, <strong>Download everything</strong> gives you a zip file of your
         account, what Saseo assumes about you, every canvas you own (as JSON), and every picture and PDF on them.
       </p>
 

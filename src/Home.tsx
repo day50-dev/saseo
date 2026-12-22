@@ -21,8 +21,11 @@ export function ago(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
-/** Your canvases: open, rename, duplicate, or move to the trash, which keeps everything. */
-export function Home() {
+/**
+ * Your canvases: open, rename, duplicate, or move to the trash, which keeps everything. The home page has them under
+ * the start box; /canvases (Canvases, in the header) is the list alone.
+ */
+export function Home({ listOnly = false }: { listOnly?: boolean }) {
   const [list, setList] = useState<CanvasSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,9 +34,9 @@ export function Home() {
   }, []);
 
   useEffect(() => {
-    document.title = "Saseo";
+    document.title = listOnly ? "Your canvases · Saseo" : "Saseo";
     load();
-  }, [load]);
+  }, [load, listOnly]);
 
   // A blank canvas: it asks what you want to start from, and names itself after that.
   const create = async () => {
@@ -76,51 +79,12 @@ export function Home() {
   const shown = found.slice(at * PER_PAGE, (at + 1) * PER_PAGE);
   const trashed = list?.filter((c) => c.trashedAt) ?? [];
 
-  return (
-    <main className="settings home">
-      <HomeHeader />
-      {/* Two columns: what Saseo is, shown (the video and its own shapes), beside what you do here, the
-          question level with the video. On a phone they stack: the video, the question, your canvases and
-          the examples, then the shapes. */}
-      <div className="home-columns">
-      <section className="home-show home-video">
-        <Explainer open />
-      </section>
-      <section className="home-show home-about">
-        <Intro open />
-      </section>
-      <section className="home-start">
-        <h2>What's confusing you?</h2>
-        <StartBox
-          big
-          onStart={async (input) => {
-            try {
-              const c = await canvasesApi.create("");
-              giveTypedStart(c.id, input);
-              navigate(`/c/${c.id}`);
-            } catch (err) {
-              setError(String(err));
-            }
-          }}
-        />
-        <p className="muted">
-          Paste the slide, the paper or the lecture link, or just type the words that lost you. Then drag a box over the part
-          that made no sense.{" "}
-          <button type="button" className="link new-canvas" onClick={create}>
-            Or start with an empty canvas
-          </button>
-        </p>
-      </section>
-      <div className="home-rest">
-      {error && (
-        <p className="error" onClick={() => setError(null)}>
-          {error}
-        </p>
-      )}
+  const canvasList = (
+    <>
       {list === null ? (
         <p className="muted">Loading…</p>
       ) : (
-        live.length > 0 && (
+        (live.length > 0 || listOnly) && (
           <section className="home-canvases">
             <div className="home-canvases-head">
               <h2>Your canvases</h2>
@@ -165,29 +129,10 @@ export function Home() {
           </section>
         )
       )}
-      <Examples
-        label="Try an example"
-        onPick={async (ex: Example) => {
-          try {
-            // A ready-made example opens as a copy, already explored; others start live.
-            const ready = await canvasesApi
-              .preparedExamples()
-              .then((r) => r.prepared.includes(ex.key))
-              .catch(() => false);
-            if (ready) {
-              const c = await canvasesApi.openExample(ex.key, ex.title.slice(0, 60));
-              navigate(`/c/${c.id}`);
-              return;
-            }
-            const c = await canvasesApi.create(ex.title.slice(0, 60));
-            navigate(`/c/${c.id}?example=${ex.key}`);
-          } catch (err) {
-            setError(String(err));
-          }
-        }}
-      />
-      </div>
-      </div>
+    </>
+  );
+  const trash = (
+    <>
       {trashed.length > 0 && (
         <details className="trash">
           <summary>
@@ -220,12 +165,101 @@ export function Home() {
           </ul>
         </details>
       )}
+    </>
+  );
+
+  if (listOnly)
+    return (
+      <main className="settings home canvases-page">
+        <HomeHeader />
+        {error && (
+          <p className="error" onClick={() => setError(null)}>
+            {error}
+          </p>
+        )}
+        {canvasList}
+        {list !== null && !live.length && (
+          <p className="muted">
+            No canvases yet. <a {...linkTo("/")}>Start one</a> from the home page.
+          </p>
+        )}
+        {trash}
+        <HomeFooter />
+      </main>
+    );
+
+  return (
+    <main className="settings home">
+      <HomeHeader />
+      {/* Two columns: what Saseo is, shown (the video and its own shapes), beside what you do here, the
+          question level with the video. On a phone they stack: the video, the question, your canvases and
+          the examples, then the shapes. */}
+      <div className="home-columns">
+      <section className="home-show home-video">
+        <Explainer open />
+      </section>
+      <section className="home-show home-about">
+        <Intro open />
+      </section>
+      <section className="home-start">
+        <h2>What's confusing you?</h2>
+        <StartBox
+          big
+          onStart={async (input) => {
+            try {
+              const c = await canvasesApi.create("");
+              giveTypedStart(c.id, input);
+              navigate(`/c/${c.id}`);
+            } catch (err) {
+              setError(String(err));
+            }
+          }}
+        />
+        <p className="muted">
+          Paste the slide, the paper or the lecture link, or just type the words that lost you. Then drag a box over the part
+          that made no sense.{" "}
+          <button type="button" className="link new-canvas" onClick={create}>
+            Or start with an empty canvas
+          </button>
+        </p>
+      </section>
+      <div className="home-rest">
+      {error && (
+        <p className="error" onClick={() => setError(null)}>
+          {error}
+        </p>
+      )}
+      {canvasList}
+      <Examples
+        label="Try an example"
+        onPick={async (ex: Example) => {
+          try {
+            // A ready-made example opens as a copy, already explored; others start live.
+            const ready = await canvasesApi
+              .preparedExamples()
+              .then((r) => r.prepared.includes(ex.key))
+              .catch(() => false);
+            if (ready) {
+              const c = await canvasesApi.openExample(ex.key, ex.title.slice(0, 60));
+              navigate(`/c/${c.id}`);
+              return;
+            }
+            const c = await canvasesApi.create(ex.title.slice(0, 60));
+            navigate(`/c/${c.id}?example=${ex.key}`);
+          } catch (err) {
+            setError(String(err));
+          }
+        }}
+      />
+      </div>
+      </div>
+      {trash}
       <HomeFooter />
     </main>
   );
 }
 
-/** The foot of the home page and its other pages: the source, the docs, privacy and terms. */
+/** The foot of the home page and its other pages: the source, the docs, pricing, privacy and terms. */
 export function HomeFooter() {
   return (
     <footer className="home-foot muted small">
@@ -233,12 +267,12 @@ export function HomeFooter() {
         Open Source
       </a>{" "}
       ·{" "}
-      <a {...linkTo("/docs")}>Docs</a> · <a {...linkTo("/privacy")}>Privacy policy</a> · <a {...linkTo("/terms")}>Terms of use</a>
+      <a {...linkTo("/docs")}>Docs</a> · <a {...linkTo("/pricing")}>Pricing</a> · <a {...linkTo("/privacy")}>Privacy policy</a> · <a {...linkTo("/terms")}>Terms of use</a>
     </footer>
   );
 }
 
-/** The home page's header, on its other pages too: the name (back home), then Papers, Pricing, Settings, and your profile (or signing up). */
+/** The home page's header, on its other pages too: the name (back home), then Canvases, Papers, Settings, and your profile (or signing up). */
 export function HomeHeader() {
   const me = useMe();
   const admin = useIsAdmin();
@@ -252,8 +286,8 @@ export function HomeHeader() {
         </a>
       </h1>
       <span className="home-links">
+        <a {...linkTo("/canvases")}>Canvases</a>
         <a {...linkTo("/papers")}>Papers</a>
-        <a {...linkTo("/pricing")}>Pricing</a>
         {(admin || !me.accounts) && <a {...linkTo("/settings")}>Settings</a>}
         {anonymous && (
           <span className="save-link">

@@ -967,7 +967,17 @@ describe("the home page", () => {
     await p.getByRole("link", { name: "Terms of use" }).click();
     await p.waitForURL(/\/terms$/);
     await p.getByRole("heading", { name: "Terms of use" }).waitFor();
-    assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "the header, as on the home page");
+    assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "at the foot, as on the home page");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+
+  test("Canvases, in the header, is the list of your canvases alone", async () => {
+    const p = await open("/");
+    await p.locator(".home-links").getByRole("link", { name: "Canvases" }).click();
+    await p.waitForURL(/\/canvases$/);
+    await p.getByRole("heading", { name: "Your canvases" }).waitFor();
+    assert.equal(await p.getByText("What's confusing you?").count(), 0, "no start box: just the list");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
@@ -977,7 +987,7 @@ describe("the home page", () => {
     await p.getByRole("link", { name: "Pricing" }).click();
     await p.waitForURL(/\/pricing$/);
     await p.getByText("Free. Unlimited. No signup needed.").waitFor();
-    assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "the header, as on the home page");
+    assert.equal(await p.getByRole("link", { name: "Pricing" }).count(), 1, "at the foot, as on the home page");
     // Your own Claude or OpenAI key, per account, is said, with the way to it.
     await p.getByText(/sign in and add your own API key/).waitFor();
     assert.equal(await p.locator(".pricing-more").getByRole("link", { name: "account page" }).getAttribute("href"), "/profile#models");

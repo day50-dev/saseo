@@ -2903,3 +2903,4 @@ a.find-hit { text-decoration: none; }
 .glossary-place { font-size: 12px; font-style: italic; padding: 0; }
 /* Redo asks how: a line typed into it, said to the model. */
 .redo-confirm input { width: 100%; box-sizing: border-box; margin: 4px 0; }
+.canvases-page .home-canvases { margin-top: 28px; }

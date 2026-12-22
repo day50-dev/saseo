@@ -57,6 +57,7 @@ export function App() {
   else if (route.page === "go") page = <Go />;
   else if (route.page === "zotero") page = <ZoteroPage />;
   else if (route.page === "pricing") page = <Pricing />;
+  else if (route.page === "canvases") page = <Home listOnly />;
   else if (route.page === "docs") page = <Docs />;
   else if (route.page === "papers") page = <Papers />;
   else if (route.page === "privacy") page = <Privacy />;

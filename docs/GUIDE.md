@@ -694,8 +694,8 @@ Words: new canvas, switch canvas, other canvases, canvas list, jump
 Words: rename, canvas name, duplicate, copy canvas, trash, restore, delete forever, recover
 
 - On a canvas, click its name in the toolbar to rename it. Its address stays the same.
-- On the home page, under **Your canvases**, each has **Rename**, **Duplicate**, **Trash** and **Delete**.
-- **Trash** can be undone: open **Trash** at the bottom of the home page and press **Restore**. A trashed canvas also says **Restore it** at its top.
+- Press **Canvases** at the top of the home page (or look under **Your canvases** further down it): each has **Rename**, **Duplicate**, **Trash** and **Delete**.
+- **Trash** can be undone: open **Trash** at the bottom of the list and press **Restore**. A trashed canvas also says **Restore it** at its top.
 - **Delete**, **Delete forever** and **Empty trash** can't be undone.
 - With more than six canvases, a box finds one by name. A new canvas is named after what it was started with.
 
