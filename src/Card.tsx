@@ -1225,6 +1225,8 @@ export const panelWidth = () => (panelSet ? Math.min(panelMax(), Math.max(PANEL_
 let beforeFull: number | null = null;
 /** On a phone, whether the panel's sheet is pulled up to full height, and setting it. */
 const SheetTall = createContext<[boolean, (t: boolean) => void]>([false, () => {}]);
+/** Whether the sheet was last left at full height: the next thing opened in the panel opens the same way. */
+let sheetTall = false;
 
 export function FullButton() {
   const [wide, setWide] = useState(() => panelWidth() >= innerWidth);
@@ -1258,7 +1260,11 @@ export function FullButton() {
 }
 
 export function MaxPage({ title, onRestore, children }: { title: string; onRestore?: () => void; children: ReactNode }) {
-  const [tall, setTall] = useState(false);
+  const [tall, setTallHere] = useState(() => sheetTall);
+  const setTall = (t: boolean) => {
+    sheetTall = t;
+    setTallHere(t);
+  };
   // Its right edge drags it wider or narrower, as a side panel in a map app does.
   const resize = (e: React.PointerEvent) => {
     if (e.button !== 0) return;

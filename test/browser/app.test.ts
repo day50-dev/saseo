@@ -1245,6 +1245,32 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
   });
 });
 
+describe("F-PANEL-FULL-KEPT: full screen is kept going from one thing to the next in the panel", () => {
+  test("on a phone, full height; an arrow to the next card, still full height", async () => {
+    const p = await open("/c/time0001", 360, 760, { touch: true });
+    try {
+      await p.locator(cardSel("t1")).locator(".max-btn").click();
+      const panel = p.locator(".max-page");
+      await panel.locator(".panel-pad").waitFor();
+      await panel.locator(".full-btn").click();
+      assert.ok(await panel.evaluate((e) => e.classList.contains("tall")), "full screen");
+      const first = await panel.locator("[data-card-id]").first().getAttribute("data-card-id");
+      const ways = [".pad-right", ".pad-down", ".pad-left", ".pad-up"];
+      for (const w of ways) {
+        const b = panel.locator(`.panel-pad ${w}`);
+        if (await b.isEnabled()) {
+          await b.click();
+          break;
+        }
+      }
+      await until(async () => (await p.locator(".max-page [data-card-id]").first().getAttribute("data-card-id")) !== first, 3000, "on to another card");
+      assert.ok(await p.locator(".max-page").evaluate((e) => e.classList.contains("tall")), "still full screen");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-HEAD-MENU: on a phone a card's tools in the panel drop down from one button", () => {
   test("only the button, the arrows, full screen and × in the row; the tools open below it and close on a tap away", async () => {
     const p = await open("/c/time0001", 360, 760, { touch: true });
