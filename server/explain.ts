@@ -2163,8 +2163,8 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 export type Intent = "answer" | "explain" | "relate" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
-  answer: "A question about this card itself, answered in words: a detail of what it says, a quick check, a clarification.",
-  explain: "A question about a subject, idea, term or method (what it is, how it works, why), to be explained on a card of its own beside this one.",
+  answer: "Only a question about what this card itself says, answered in words: why a line says what it does, whether a step is right, what it means here. Not a question about a subject (that's explain), nor how two things relate (that's relate).",
+  explain: "A question about a subject, idea, term or method (what is X, how does X work, why does X happen), even one the card mentions: explained on a card of its own beside this one.",
   relate: "A question about how this card's subject relates to, differs from or connects with another thing the reader has been looking at.",
   shapemap: "A request for a map of ideas, laid out on the canvas: something explained, compared or worked through as a map (do that in a map, map it out, map how these differ). Not a map of places on the earth.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
@@ -2235,7 +2235,9 @@ Return JSON only: {"kind": "answer" | "explain" | "relate" | "note" | "concepts"
 - "redraw": they want a diagram already on the canvas changed: something added to it (this concept, these words, a label),
   taken out, relabeled or corrected. They may name it by its number ("diagram 3") or say "the diagram". "request" restates the
   change ("add the bias term to each hidden neuron"). A new drawing is "diagram".
-- "answer": anything else: a question about this card itself (a detail of what it says, a quick check). Always "answer" when they say not to open or make anything ("don't open cards"), or ask what
+- "answer": anything else: only a question about what this card itself says (why a line says what it does, whether a
+  step is right, what it means here). "What is X" is "explain", even when the card mentions X; "how are they related"
+  is "relate". Always "answer" when they say not to open or make anything ("don't open cards"), or ask what
   you'd do, what you have, or for a list first ("tell me your plan first", "list the ones you'd open"): answer in words.
 A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
 decide by that, and restate it in "request".`;
