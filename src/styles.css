@@ -2517,6 +2517,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .max-page .doc-head-tools { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; }
 .max-page .doc-head-title { flex: 0 0 100%; min-width: 0; font-weight: 600; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
 .max-page .doc-bar { flex: none; }
+/* A video watched in the panel: as wide as the panel, what was said under it filling the rest. */
+.max-page .video-item.in-panel { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; border-radius: 0; box-shadow: none; outline: none; }
+.max-page .video-item.in-panel .video-frame { flex: none; width: 100%; height: auto; }
+.max-page .video-item.in-panel .video-bar { flex: none; }
+.max-page .video-item.in-panel .video-said { zoom: 1; flex: 1 1 auto; height: auto !important; min-height: 96px; }
 /* Find, at the top in the panel, where a PDF viewer has it; never folded away there. */
 .max-page .doc-head .doc-find { flex: 1 1 100px; max-width: 240px; min-width: 0; margin: 0 0 0 auto; }
 .max-page .doc-head .remove-btn { margin-left: auto; }

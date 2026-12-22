@@ -11,6 +11,22 @@ export const SAID_H = 96; // and by what's being said, under the bar (on screen,
 // The IFrame API's errors for "the owner doesn't allow playing this on other sites".
 const NOT_EMBEDDABLE = new Set([101, 150, 152, 153]);
 
+// Moved into the panel or back, a player is made again: it picks up where the last one was, playing if it was.
+const handoff = new Map<string, { t: number; playing: boolean }>();
+const keep = (id: string, p: YTPlayer | undefined) => {
+  if (!p) return;
+  try {
+    handoff.set(id, { t: p.getCurrentTime(), playing: p.getPlayerState() === 1 });
+  } catch {}
+};
+const resume = (id: string, p: YTPlayer) => {
+  const h = handoff.get(id);
+  if (!h) return;
+  handoff.delete(id);
+  if (h.t > 0) p.seekTo(h.t, true);
+  if (h.playing) p.playVideo();
+};
+
 export function VideoPlayer({
   item,
   z,
@@ -23,8 +39,14 @@ export function VideoPlayer({
   mapped,
   canvasId,
   onExplain,
+  inPanel = false,
+  onPanel,
 }: {
   canvasId: string;
+  /** Read in the panel, beside the canvas, rather than in its place on it. */
+  inPanel?: boolean;
+  /** In the panel: its button to close it. */
+  onPanel?: () => void;
   /** Words selected in what was said, near `t` seconds in: stop there and explain them. */
   onExplain?: (words: string, t: number) => Promise<void>;
   item: ImageItem;
@@ -64,12 +86,32 @@ export function VideoPlayer({
 
   return (
     <div
-      className={`video-item ${selected ? "selected" : ""}`}
+      className={`video-item ${selected ? "selected" : ""}${inPanel ? " in-panel" : ""}`}
       data-video-id={item.id}
-      style={{ left: item.x, top: item.y, width: item.w, zIndex: z, display: item.collapsed ? "none" : undefined }}
+      style={inPanel ? undefined : { left: item.x, top: item.y, width: item.w, zIndex: z, display: item.collapsed ? "none" : undefined }}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="video-frame" style={{ height: item.h }}>
+      {inPanel && (
+        // As a PDF's in the panel: its button and × on top, the title under them.
+        <div className="doc-head">
+          <span className="doc-head-tools">
+            {onPanel && (
+              <button type="button" className="icon-btn max-btn on" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
+                <i className="bi bi-layout-sidebar-inset" aria-hidden />
+              </button>
+            )}
+          </span>
+          {onPanel && (
+            <button type="button" className="remove-btn" onClick={onPanel} title="Close the panel (Esc)">
+              ×
+            </button>
+          )}
+          <span className="doc-head-title" title={v.title}>
+            ▶ {v.title}
+          </span>
+        </div>
+      )}
+      <div className="video-frame" style={inPanel ? { aspectRatio: `${item.w} / ${item.h}` } : { height: item.h }}>
         {own ? (
           <OwnCopy item={item} onReady={() => setReady(true)} />
         ) : waiting ? (
@@ -103,8 +145,8 @@ export function VideoPlayer({
         <span className="muted small">{busy ? "Getting the frame and what was said…" : `${own && !v.videoId.startsWith("saseo-") ? "Playing the librarian's copy. " : ""}Stop, then box anything in the frame, or select words from what was said.`}</span>
       </div>
       <Said item={item} canvasId={canvasId} onExplain={onExplain} />
-      <div className="video-resize" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />
-      <div className="video-resize-grip" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />
+      {!inPanel && <div className="video-resize" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />}
+      {!inPanel && <div className="video-resize-grip" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />}
     </div>
   );
 }
@@ -127,7 +169,10 @@ function YouTubeEmbed({ item, onReady, onBlocked }: { item: ImageItem; onReady: 
         height: "100%",
         playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
         events: {
-          onReady: () => cb.current.onReady(),
+          onReady: () => {
+            resume(item.id, p);
+            cb.current.onReady();
+          },
           onError: (e) => {
             if (NOT_EMBEDDABLE.has(e.data ?? 0)) cb.current.onBlocked();
           },
@@ -137,6 +182,7 @@ function YouTubeEmbed({ item, onReady, onBlocked }: { item: ImageItem; onReady: 
     });
     return () => {
       gone = true;
+      keep(item.id, players.get(item.id));
       players.get(item.id)?.destroy();
       players.delete(item.id);
       el.remove();
@@ -164,6 +210,7 @@ function OwnCopy({ item, onReady }: { item: ImageItem; onReady: () => void }) {
     };
     players.set(item.id, p);
     return () => {
+      keep(item.id, p);
       players.delete(item.id);
     };
   }, [item.id]);
@@ -179,7 +226,11 @@ function OwnCopy({ item, onReady }: { item: ImageItem; onReady: () => void }) {
       poster={!own && item.asset ? assetUrl(item.asset) : undefined}
       controls
       preload="metadata"
-      onLoadedMetadata={onReady}
+      onLoadedMetadata={() => {
+        const p = players.get(item.id);
+        if (p) resume(item.id, p);
+        onReady();
+      }}
     />
   );
 }

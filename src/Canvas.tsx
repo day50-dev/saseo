@@ -1851,7 +1851,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (s) avoid = { box: { left: s.left - g, right: s.right + g, top: s.top - g, bottom: s.bottom + g }, w: root.w, h: cardHeight(root), x0: root.x, y0: root.y };
     }
     const kind = byId.get(rootId)?.kind;
-    const doc = root?.kind === "image" && Boolean(root.doc);
+    // A PDF or a video: its title bar opens it in the panel.
+    const doc = root?.kind === "image" && Boolean(root.doc || (root.video && !root.camera));
     setDrag({
       ids, start: toWorld(e.clientX, e.clientY), orig, avoid, dx: 0, dy: 0, shift: e.shiftKey,
       ...(!only && ((farOut && kind === "card") || kind === "ink") ? { pickOnClick: rootId } : {}),
@@ -3092,7 +3093,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     shown.flatMap((i) => {
       if (("hidden" in i && i.hidden) || folded.has(i.id)) return [];
       if (i.kind === "card") return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: drawnHeight(i) }];
-      if (i.kind === "image" && i.doc) return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h }];
+      if (i.kind === "image" && (i.doc || (i.video && !i.camera))) return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h }];
       if (i.kind === "outline") {
         const el = document.querySelector<HTMLElement>(`[data-outline-id="${CSS.escape(i.id)}"]`);
         return [{ id: i.id, x: i.x, y: i.y, w: el?.offsetWidth ?? i.w, h: el?.offsetHeight ?? 600 }];
@@ -3164,7 +3165,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const follow = (id: string) => {
     // With the panel open, what's followed opens there too, as picking another place does on a map.
     const to = byId.get(id);
-    const panel = maxed && maxed !== id && (to?.kind === "card" || to?.kind === "outline" || (to?.kind === "image" && to.doc)) ? id : maxed;
+    const panel = maxed && maxed !== id && (to?.kind === "card" || to?.kind === "outline" || (to?.kind === "image" && (to.doc || (to.video && !to.camera)))) ? id : maxed;
     if (panel !== maxed) setMaxed(panel);
     history.replaceState({ ...(history.state ?? {}), saseo: { view, selected, panel: maxed } }, "", location.href);
     history.pushState({ saseo: { to: id, panel } }, "", `${location.pathname}${location.search}#${id}`);
@@ -4687,11 +4688,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               )),
             )}
           {images
-            .filter((img) => img.video && !img.collapsed)
-            .map((img) => (
+            .filter((img) => img.video && (!img.collapsed || maxed === img.id))
+            .map((img) => {
+              const player = (inPanel: boolean) => (
               <VideoPlayer
                 key={img.id}
                 item={img}
+                inPanel={inPanel}
+                onPanel={() => (inPanel ? setMaxed(null) : openPanel(img.id))}
                 z={rank.get(img.id)}
                 selected={selected === img.id || picked.has(img.id)}
                 onStop={async (t) => void (await stopAt(img, t))}
@@ -4703,7 +4707,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onMap={() => void mapIt(img)}
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
               />
-            ))}
+              );
+              // Watched in the panel, as a PDF is read there: its place on the canvas marked.
+              if (maxed === img.id)
+                return (
+                  <Fragment key={img.id}>
+                    <PanelSpot x={img.x} y={img.y} w={img.w} h={img.h + STOP_BAR} z={rank.get(img.id)} title={img.video!.title} onGrab={viewOnly ? undefined : (e) => startMove(img.id, e)} />
+                    <MaxPage title={img.video!.title} onRestore={() => setMaxed(null)}>
+                      {player(true)}
+                    </MaxPage>
+                  </Fragment>
+                );
+              return player(false);
+            })}
           {images
             .filter((img) => img.camera && !img.collapsed)
             .map((img) => (
@@ -4956,6 +4972,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   </button>{" "}
                   <span className="image-name" title={img.moment.title}>
                     {withMath(img.moment.title)}
+                  </span>
+                </>
+              ) : img.video && !img.collapsed && !img.camera && !img.moment ? (
+                <>
+                  {/* Watch in the panel: where a PDF and a card keep the same button. */}
+                  <button
+                    type="button"
+                    className={`link max-btn grip-panel${maxed === img.id ? " on" : ""}`}
+                    onClick={() => (maxed === img.id ? setMaxed(null) : openPanel(img.id))}
+                    title={maxed === img.id ? "Close the panel (Esc)" : "Watch this video in the panel, beside the canvas"}
+                    aria-label={maxed === img.id ? "Close the panel" : "Watch in the panel"}
+                  >
+                    <i className={`bi ${maxed === img.id ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
+                  </button>
+                  <span className="image-name" title={img.video.title}>
+                    ▶ {img.video.title}
+                    {img.video.channel && !img.video.videoId.startsWith("saseo-") ? ` · ${img.video.channel}` : ""}
                   </span>
                 </>
               ) : img.video && img.video.videoId.startsWith("saseo-") ? (
