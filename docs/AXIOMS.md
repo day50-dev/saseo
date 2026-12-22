@@ -357,3 +357,10 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     the brief and a medium explanation at once and combine them, "where we still prioritize" the brief, "a dumb way
     that works"; (3) brief now, the fuller card written while they read, opened on asking; (4) brief, then where to
     go next. "There can be other options as well." Tried first: (1). (2026-12-21)
+
+33. **Control and data, separated.** "The shapes aren't used as an aesthetics or branding decision." Someone has a
+    lot to understand: "the concepts, the vocabulary, what they do, how they interact, how they're related... The
+    dimensionality is too high." The shapes take one channel at a time. "If information was a networking protocol
+    it'd never be designed in the way we usually do it. Control and data would be separated cleanly. That's also
+    what saseo does, and like in networking systems it only makes sense with high complexity. Low complexity you can
+    just do regex and string parsing, stupid solutions, but this doesn't work at scale." (2026-12-21)
