@@ -20,7 +20,7 @@
  {
   "id": "t01_04",
   "voice": "oxford",
-  "text": "In Sahso, select the words you don't follow, and they get a card of their own, explained at your level, right beside where you found them.",
+  "text": "In Sahso, select the words you don't follow and press Explain, and they get a card of their own, explained at your level, right beside where you found them.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -345,7 +345,7 @@
  {
   "id": "t09_08",
   "voice": "oxford",
-  "text": "Try it: stop the video, click your email at the top of the home page, and connect Zotero.",
+  "text": "Try it: click your email at the top of the home page, and connect Zotero.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  },
  {
@@ -508,6 +508,72 @@
   "id": "t12_07",
   "voice": "oxford",
   "text": "Try it: press the clock, and point at the first step.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t13_01",
+  "voice": "oxford",
+  "text": "Simple, then complete.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t13_02",
+  "voice": "oxford",
+  "text": "Ask a question, and the short answer comes first: a few plain sentences, the way a friend would say it.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t13_03",
+  "voice": "oxford",
+  "text": "While you read it, Sahso writes the complete card behind it.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t13_04",
+  "voice": "oxford",
+  "text": "When you want more, press Complete: the whole idea, drawn in shapes. Press Simple to come back.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t13_05",
+  "voice": "oxford",
+  "text": "Try it: press Add, ask a question, and switch between Simple and Complete.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t14_01",
+  "voice": "oxford",
+  "text": "Your glossary.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t14_02",
+  "voice": "oxford",
+  "text": "Some words you'll need again, on this canvas and the next.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t14_03",
+  "voice": "oxford",
+  "text": "Select a word and press Define: what it means, as it's used right there.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t14_04",
+  "voice": "oxford",
+  "text": "From then on it's underlined wherever it comes up.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t14_05",
+  "voice": "oxford",
+  "text": "Press Glossary to see every word you've defined, on this canvas and your others, and where you looked each one up.",
+  "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
+ },
+ {
+  "id": "t14_06",
+  "voice": "oxford",
+  "text": "Try it: select a word on any card, and press Define.",
   "direction": "Same educated Southern English man as always. Read it like a radio announcer: plain, even and steady, clear diction, no acting, no drama."
  }
 ]

@@ -68,6 +68,14 @@ describe("F-CALL-1: the glance is small", () => {
     assert.match(glance(), /Pointing at: place 2 of 2 on the map: Berlin, on "Lagrange's life" \(map card\)/);
   });
 
+  test("growing is offered only on a piece pointed at: a card's short answer has none", async () => {
+    llm.on(/voice call/, { say: "ok", actions: [] });
+    await turn("show me an example", { cardId: "eig" });
+    assert.doesNotMatch(llm.askedFor(/voice call/).at(-1)!.system, /"kind": "grow"/);
+    await turn("show me an example", { cardId: "eig", key: "what-0" });
+    assert.match(llm.askedFor(/voice call/).at(-1)!.system, /"kind": "grow"/);
+  });
+
   test("not pointing at anything is said", async () => {
     llm.on(/voice call/, { say: "ok", actions: [] });
     await turn("hello there");

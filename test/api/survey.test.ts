@@ -152,7 +152,7 @@ describe("F-SURVEY: a question answered by several approaches opens as a row", (
     llm.on(/only frames/, { shape: "free", sections: [{ title: "Why it's hard", kind: "list", items: ["No one was there."] }] }, 1);
     const { answer } = await ask("How do we know past climate?", 0, 4000);
     const frame = await until(async () => (await cards()).find((c) => c.id === answer.id && (c.stage === "done" || c.stage === "failed")), 20000, "the framing card");
-    assert.equal(frame.stage, "done", frame.error);
+    assert.equal(frame.stage, "done", frame.error ?? "");
     assert.ok(frame.sem!.what.gist || frame.sem!.why.length, "drawn as one idea");
     assert.equal(llm.askedFor(/the "concept" shape, with why and what/).length, 1, "sent back once, told why");
   });

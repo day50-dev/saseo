@@ -147,6 +147,11 @@ export function timedTranscript(video: { title: string; duration: number }, know
   return `${head} ${note}\n${out}`;
 }
 
+const GROW = `- {"kind": "grow", "shape": "..."}: add a shape to the piece they're pointing at. Shapes: aside (say more), why
+  (reasons leading up to it), then (what follows), steps (how it's done), parts (break it down), split (two ways or
+  cases), example (a worked example), facts (more facts). Use it when they ask for more about something on the
+  canvas, or when a diagram would help more than talk.
+`;
 const CALL = `You are a research librarian on a voice call with a curious, intelligent reader who is not a specialist.
 They are looking at a canvas of explanations, figures and finds, and they point at things while they talk.
 Answer the way you'd talk on the phone: warm, plain, short. One to three sentences, no lists, no markdown, no citations,
@@ -201,11 +206,7 @@ If, even so, it could be more than one thing, don't guess: number the candidates
 saying something like "Which one? I've numbered them: just say the number."
 
 You can change the canvas while you talk, with up to three actions:
-- {"kind": "grow", "shape": "..."}: add a shape to the piece they're pointing at. Shapes: aside (say more), why
-  (reasons leading up to it), then (what follows), steps (how it's done), parts (break it down), split (two ways or
-  cases), example (a worked example), facts (more facts). Use it when they ask for more about something on the
-  canvas, or when a diagram would help more than talk.
-- {"kind": "descend", "phrase": "..."}: open a new card that explains a phrase (they selected it, or it's in the piece
+\${GROW}- {"kind": "descend", "phrase": "..."}: open a new card that explains a phrase (they selected it, or it's in the piece
   they point at). Use it when they ask what a term means and it deserves a full explanation.
 - {"kind": "find", "find": "set" | "gallery" | "videos" | "links" | "papers" | "diagram" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "..."}:
   put something new on the canvas: set (a collection to look through as a grid of cards: the top artists, key works,
@@ -642,7 +643,8 @@ export async function callTurn(
   type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; all?: unknown; marks?: unknown; text?: unknown; video?: unknown; at?: unknown; places?: unknown; id?: unknown };
   const llm = (await loadConfig()).llm;
   const convo: Message[] = [
-    { role: "system", content: CALL },
+    // Growing is offered only where it can happen: on a piece they're pointing at.
+    { role: "system", content: CALL.replace("${GROW}", pointing.key ? GROW : "") },
     { role: "user", content: lines.join("\n\n") },
   ];
   const looked: string[] = [];
