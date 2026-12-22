@@ -107,7 +107,7 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     assert.equal(c.sem!.sections, undefined);
   });
 
-  test("a kind of thing: what makes one, examples and near-misses, how to tell, its neighbors", async () => {
+  test("a kind of thing: what makes one, examples, how to tell, its neighbors (near-misses are OPEN-28)", async () => {
     llm.on(/unlimited time/, {
       shape: "kind",
       what: { gist: "A function that has a complex derivative at every point around each point where it's defined.", details: ["Near each point it's a power series."] },
@@ -127,7 +127,8 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     assert.equal(sem.shape, "kind");
     assert.match(sem.what.gist, /complex derivative/, "what makes one");
     assert.equal(sem.examples!.is.length, 4, "up to four that are one");
-    assert.deepEqual(sem.examples!.isnt, ["the conjugate z̄", "|z|²: a derivative at 0 only"]);
+    assert.deepEqual(sem.examples!.isnt, [], "near-misses not kept: OPEN-28");
+    assert.doesNotMatch(llm.askedFor(/unlimited time/)[0].system, /look like one but/, "nor asked for");
     assert.equal(sem.tell!.length, 3);
     assert.deepEqual(sem.parts.map((p) => [p.symbol, p.note]), [["Entire", "e^z"], ["Meromorphic", "1/z"]], "its neighbors, each with an example");
     assert.deepEqual(sem.why, [], "no reason to exist: a kind isn't a concept with an origin");
@@ -135,7 +136,8 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     // Read as drawn, in the plain pages and by an assistant: what makes one, the examples, how to tell, its neighbors.
     const md = cardMarkdown(c);
     const at = (t: string) => md.indexOf(t);
-    for (const t of ["## What makes one", "## Examples", "## Looks like one, isn't", "## How to tell", "## Its neighbors"]) assert.ok(at(t) >= 0, `${t} in the plain text`);
+    assert.equal(md.includes("Looks like one"), false);
+    for (const t of ["## What makes one", "## Examples", "## How to tell", "## Its neighbors"]) assert.ok(at(t) >= 0, `${t} in the plain text`);
     assert.ok(at("## What makes one") < at("## Examples") && at("## Examples") < at("## How to tell") && at("## How to tell") < at("## Its neighbors"), "in the order it's drawn");
   });
 

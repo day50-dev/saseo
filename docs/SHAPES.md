@@ -125,11 +125,17 @@ The marks the letters are drawn with:
   what holomorphic dynamics was, the reader wanted "holomorphic refers to…", some examples, and how to tell
   (the user, 2026-12-16); a concept's "Why it exists" is the wrong type for a kind (AXIOMS 2b).
 - **Spelling:** no new letter. Four tags off the title's bus, in order: *What makes one*, a Description;
-  *Examples, and near-misses*, a Label on each group ("Is one", "Looks like one, isn't") with a dotted Aside bend
-  into each; *How to tell*, the angular bend and a Numeral per step; *Its neighbors*, a horizontal Category,
+  *Examples*, a dotted Aside bend into each (near-misses, never decided, are spec OPEN-28); *How to tell*, the angular bend and a Numeral per step; *Its neighbors*, a horizontal Category,
   each neighbor with how it differs and an example. Comparison, not dichotomy (AXIOMS 10b).
 - **Mockup:** [docs/mockups/category-card](mockups/category-card/index.html), on the holomorphic card.
 - **Code:** the "kind" shape: `cleanSem` in `server/explain.ts`, `KIND_SECTIONS` in `src/SemShapes.tsx`.
+
+### Brief answer (words, no shape)
+- **Means:** a question a few plain sentences answer well (AXIOMS 32). The model chooses it, held to 90 words; then
+  it's expanded on, told what the reader was told.
+- **Spelling:** no letter: its words under the title, in line with the tags and clear of the spine. What expands on
+  it follows in its own spelling.
+- **Code:** the "brief" shape: `cleanSem` and `expandBrief` in `server/explain.ts`; `briefAnswer` in `src/Card.tsx`.
 
 ### Intro
 - **Means:** an opening that orients before the parts: a center bus from the title, with the

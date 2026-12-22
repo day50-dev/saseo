@@ -65,7 +65,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.27 · working draft · 2026-12-16 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.28 · working draft · 2026-12-21 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -241,7 +241,8 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <p class="section-note">Fixed arrangements of letters for a kind of material. A spelling adds no letter.</p>
 <div class="tablewrap"><table>
   <tr><th>Spelling</th><th>For</th><th>Spelled</th></tr>
-  <tr><td>Category card <span class="code">kind · built 2026-12-16</span></td><td>A kind of thing, not a single idea: a property or class (holomorphic, a prime number, a parliamentary system), or a field among its neighbors. Asked what holomorphic dynamics was, the reader wanted what "holomorphic" refers to, some examples, and how to tell (the user, 2026-12-16).</td><td>Four tags off the title's bus, in order: <b>What makes one</b>, a Description; <b>Examples, and near-misses</b>, a Label on each group ("Is one", "Looks like one, isn't") with a dotted Aside into each; <b>How to tell</b>, the angular bend and a Numeral per step; <b>Its neighbors</b>, each with how it differs and an example. Comparison, not dichotomy: things set beside their neighbors, not a yes-or-no (the user, 2026-12-11). One kind, once, never a taxonomy (the user, 2026-12-15).</td></tr>
+  <tr><td>Category card <span class="code">kind · built 2026-12-16</span></td><td>A kind of thing, not a single idea: a property or class (holomorphic, a prime number, a parliamentary system), or a field among its neighbors. Asked what holomorphic dynamics was, the reader wanted what "holomorphic" refers to, some examples, and how to tell (the user, 2026-12-16).</td><td>Four tags off the title's bus, in order: <b>What makes one</b>, a Description; <b>Examples</b>, a dotted Aside into each; <b>How to tell</b>, the angular bend and a Numeral per step; <b>Its neighbors</b>, each with how it differs and an example. Comparison, not dichotomy: things set beside their neighbors, not a yes-or-no (the user, 2026-12-11). One kind, once, never a taxonomy (the user, 2026-12-15).</td></tr>
+  <tr><td>Brief answer <span class="code">brief · built 2026-12-21</span></td><td>A question a few plain sentences answer well (AXIOMS 32): "it's about appropriateness". The model chooses it, held to at most 90 words so it isn't used for everything; then a second call, told what the reader was told, expands on it (the strategy tried first, of several kept in AXIOMS 32).</td><td>No letter: its words, under the title, in line with the tags and clear of the spine; a list as lines. What expands on it follows in its own spelling. Words are not a shape, and none is drawn for them.</td></tr>
 </table></div>
 
 <h2>Where letters meet</h2>
@@ -431,6 +432,9 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="n">OPEN-27</td><td>Emphasis: what's surprising or very important</td>
   <td>From a reader's handwritten notes (2026-12-16): a double underline "when something is surprising or very important. Kinda for emphasis", and stickers for what they really need to remember. The language has no emphasis yet. "Doing an emphasis pass is reasonable" (the user, 2026-12-16): a pass over a map or card that marks the few things that are surprising or matter most. To decide: whether the model or the reader marks them (or both), how few, and the mark. A double underline sits under the words; any mark must leave how they read unchanged (a mark never touches the label). Perhaps one of the adjectives of OPEN-26. <b>Direction (the user, 2026-12-16):</b> the model marks it, in the background, from the reader's goals and what's known of them, and it must be free to mark nothing: studying for the California bar and looking at zoology cards, "nothing here is emphasized for the user". Every mark is justified, and the reason shows when it's pointed at. When the reader sets a new goal, the canvas is gone over again for it. Drawn "as increasing the font weight for now, or maybe highlighting it". <b>Built the same day:</b> a highlighter under the words, the reason on hover, at most four marks to a card, judged again only when the goals change; tested with the real model, the bar against two zoology cards gave none, and a contracts card gave three.</td></tr>
 
+  <tr><td class="n">OPEN-28</td><td>Near-misses on a category card: things that look like one but aren't</td>
+  <td>Built into the category card on 2026-12-16 as a second group of examples under a Label each ("Is one", "Looks like one, isn't") and written into this spec as settled, though it wasn't the user's: asked what holomorphic dynamics was, the reader wanted what "holomorphic" refers to, some examples, and how to tell. "Is one / looks like one is your invention, that's out of spec. If we want to have it then we spec it" (the user, 2026-12-21). Taken out of the spelling and the code until decided. The case for it: a near-miss shows where the edge of a kind is (the conjugate z̄ beside holomorphic functions), which is where misconceptions sit (AXIOMS 31). To decide: whether a category card has them, and if so how they're drawn and labeled.</td></tr>
+
   <tr><td class="n">OPEN-20</td><td>A schema of the elements</td>
   <td>Each letter an element; a spelling a document of them. ECOS, written that way:
 <pre class="xml">&lt;spelling&gt;
@@ -469,6 +473,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.28</td><td>Spellings: the brief answer, its words under the title, expanded on in the card's own spelling (AXIOMS 32). The category card's near-misses and their Labels, never decided, taken out (OPEN-28)</td></tr>
   <tr><td class="code">0.27</td><td>The reader's marks: one look for everything the reader adds (pink, an edge, a soft shadow; words in Mali semibold, a dark grey edge on a dark card)</td></tr>
   <tr><td class="code">0.26</td><td>OPEN-27, emphasis: from the reader's goals, in the background, free to mark nothing, every mark with its reason; built as a highlighter</td></tr>
   <tr><td class="code">0.25</td><td>Lines told apart at a glance: between cards, solid lines one weight, broken lines plainly broken. The boxes: adjectives from words for ideas, abstract, never touching the label (OPEN-26). Emphasis, from a reader's double underline (OPEN-27). Never in the language: node shapes, enclosures, clusters. Spellings: the category card</td></tr>

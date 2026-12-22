@@ -19,10 +19,10 @@ const SECTIONS: Section[] = [
   { key: "here", label: "How it's used here" },
 ];
 
-/** A kind of thing: what makes one, examples and near-misses, how to tell, and its neighbors side by side. */
+/** A kind of thing: what makes one, examples, how to tell, and its neighbors side by side. Near-misses are OPEN-28. */
 const KIND_SECTIONS: Section[] = [
   { key: "what", label: "What makes one" },
-  { key: "ex", label: "Examples, and near-misses" },
+  { key: "ex", label: "Examples" },
   { key: "tell", label: "How to tell" },
   { key: "parts", label: "Its neighbors" },
 ];
@@ -106,7 +106,7 @@ export function SemShapes({
         : s.key === "parts"
           ? sem.parts.length
           : s.key === "ex"
-            ? (sem.examples?.is.length ?? 0) + (sem.examples?.isnt.length ?? 0)
+            ? (sem.examples?.is.length ?? 0)
             : s.key === "tell"
               ? sem.tell?.length
               : sem.here.length,
@@ -211,8 +211,8 @@ export function SemShapes({
           d.plain.push(`M${busX + 12} ${top} L${busX} ${top + 12} V${descs[descs.length - 1].y + LINE_MID}`);
           for (const t of descs) d.thin.push(`M${busX} ${t.y + LINE_MID} H${Math.max(busX + 6, t.x - 3 - ARROW)}`);
         } else if (s.key === "ex") {
-          // Examples, and near-misses: under each group's Label, a dotted aside bend into each, entering travelling right.
-          for (const t of [...all("is-"), ...all("isnt-")]) {
+          // Examples: a dotted aside bend into each, entering travelling right.
+          for (const t of all("is-")) {
             const y = t.y + LINE_MID;
             const end = t.x - 3 - ARROW;
             const x0 = end - 14;
@@ -383,11 +383,9 @@ export function SemShapes({
                 ))}
               {s.key === "ex" && (
                 <div className="sem-ex">
-                  {(["is", "isnt"] as const).map((g) =>
+                  {(["is"] as const).map((g) =>
                     sem.examples?.[g].length ? (
                       <div key={g} className={`sem-ex-col sem-ex-${g}`}>
-                        {/* A Label: the one place words name a connection. */}
-                        <span className="sem-label">{g === "is" ? "Is one" : "Looks like one, isn't"}</span>
                         {sem.examples[g].map((t, i) => (
                           <div key={i} className="sem-ex-item" data-a={`${g}-${i}`}>
                             {render(t)}

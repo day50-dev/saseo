@@ -1474,13 +1474,13 @@ describe("F-SHAPE: an explanation in sections", () => {
 });
 
 describe("F-KIND: a category card, for a kind of thing", () => {
-  test("what makes one, examples and near-misses under their labels, how to tell by numerals, its neighbors side by side", async () => {
+  test("what makes one, examples, how to tell by numerals, its neighbors side by side (near-misses are OPEN-28)", async () => {
     const p = await open("/c/shap0001");
     const card = p.locator(cardSel("k1"));
     await card.waitFor();
-    assert.deepEqual(await card.locator(".sem-cat").allTextContents(), ["What makes one", "Examples, and near-misses", "How to tell", "Its neighbors"]);
-    assert.deepEqual(await card.locator(".sem-label").allTextContents(), ["Is one", "Looks like one, isn't"], "a Label names each group");
-    await until(async () => (await card.locator("path.sem-aside-bend").count()) === 5, 5000, "a dotted aside into each of the five");
+    assert.deepEqual(await card.locator(".sem-cat").allTextContents(), ["What makes one", "Examples", "How to tell", "Its neighbors"]);
+    assert.equal(await card.locator(".sem-label").count(), 0, "no labels: near-misses are OPEN-28");
+    await until(async () => (await card.locator("path.sem-aside-bend").count()) === 3, 5000, "a dotted aside into each of the three examples");
     assert.equal(await card.locator(".sem-numeral").count(), 3, "a numeral per step");
     assert.equal(await card.locator('[data-a^="part-"]').count(), 2, "its neighbors");
     assert.notEqual(await card.locator("path.sem-aside-bend").first().evaluate((e) => getComputedStyle(e).strokeDasharray), "none", "asides are dotted");

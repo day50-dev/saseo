@@ -26,7 +26,6 @@ function semMarkdown(sem: Sem, labels: Partial<Record<keyof typeof SECTION, stri
   if (sem.shape !== "kind") parts();
   if (sem.here.length) out.push(head("here"), ...sem.here.map((s, i) => `${i + 1}. ${s}`), "");
   if (sem.examples?.is.length) out.push("## Examples", ...sem.examples.is.map((t) => `- ${t}`), "");
-  if (sem.examples?.isnt.length) out.push("## Looks like one, isn't", ...sem.examples.isnt.map((t) => `- ${t}`), "");
   if (sem.tell?.length) out.push("## How to tell", ...sem.tell.map((t, i) => `${i + 1}. ${t}`), "");
   if (sem.shape === "kind") parts();
   if (sem.name) out.push(`**The name:** ${sem.name}`, "");

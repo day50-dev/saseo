@@ -82,8 +82,8 @@ ${BRIEF_OFFER}- "concept": an idea, term, method or thing to understand: why it 
   is, and when it holds.
 - "kind": a kind of thing more than a single idea: a property or class that things have or belong to (holomorphic, a
   prime number, a parliamentary system), or a field or system among its neighbors (epidemiology beside virology,
-  socialism beside communism). Say what makes something one, show things that are and things that look like one but
-  aren't, how to tell, and what it's set beside and how it differs.
+  socialism beside communism). Say what makes something one, show things that are one, how to tell, and what it's
+  set beside and how it differs.
 - "free": anything that fits none of these: 2 to 5 sections, titled by you.
 Return JSON only, no prose. For "concept":
 {"shape": "concept",
@@ -99,7 +99,7 @@ Return JSON only, no prose. For "concept":
 For "kind":
 {"shape": "kind",
  "what": {"gist": "what makes something one, one sentence in familiar terms", "details": ["0 to 2 more: what that means in practice"]},
- "examples": {"is": ["2 to 4 things that are one, each with a few words on why"], "isnt": ["1 to 3 things that look like one but aren't, each with what fails"]},
+ "examples": {"is": ["2 to 4 things that are one, each with a few words on why"]},
  "tell": ["2 to 4 steps in order: how to tell whether something is one"],
  "neighbors": [{"name": "a kind it's set beside or confused with", "differs": "how it differs, one short sentence", "example": "one of those, in a few words"}],
  "name": "what the words of its name mean, or an empty string",
@@ -347,7 +347,8 @@ function cleanSem(reply: Record<string, unknown>, maxHere = 3, shapes = true): S
         parts: neighbors.length >= 2 ? neighbors : [],
         together: "",
         here: [],
-        examples: { is: strs(ex.is, 4), isnt: strs(ex.isnt, 3) },
+        // Near-misses (things that look like one but aren't) are OPEN-28: not asked for, not kept.
+        examples: { is: strs(ex.is, 4), isnt: [] },
         tell: strs(raw.tell, 4),
         name: str(raw.name),
         ...semTerms(raw.terms),
@@ -1004,7 +1005,7 @@ function semPieceAt(sem: Sem, key: string): string {
     "cat-why": `${sem.from ? `Why ${sem.from} needs it` : "Why it exists"}:\n${sem.why.join("\n")}`,
     "cat-what": `${sem.shape === "kind" ? "What makes one" : "What it is"}:\n${[sem.what.gist, ...sem.what.details].join("\n")}`,
     "cat-parts": `${sem.shape === "kind" ? "Its neighbors" : "Its parts"}:\n${sem.parts.map((p) => `${p.symbol}: ${p.meaning}`).join("\n")}`,
-    "cat-ex": `Examples:\n${(sem.examples?.is ?? []).join("\n")}\nLooks like one, isn't:\n${(sem.examples?.isnt ?? []).join("\n")}`,
+    "cat-ex": `Examples:\n${(sem.examples?.is ?? []).join("\n")}`,
     "cat-tell": `How to tell:\n${(sem.tell ?? []).join("\n")}`,
     "cat-here": `How it's used:\n${sem.here.join("\n")}`,
   };
