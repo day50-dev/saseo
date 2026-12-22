@@ -364,3 +364,5 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     it'd never be designed in the way we usually do it. Control and data would be separated cleanly. That's also
     what saseo does, and like in networking systems it only makes sense with high complexity. Low complexity you can
     just do regex and string parsing, stupid solutions, but this doesn't work at scale." (2026-12-21)
+    The shapes' open premise: they were made by a tutor of autistic students, who often need to take one channel of
+    information at a time. The point holds for everyone once the material is complex enough. (2026-12-21)
