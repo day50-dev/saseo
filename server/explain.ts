@@ -2192,7 +2192,8 @@ const INTENT = `A reader typed a message in the conversation box on a card about
 Decide what they want: an answer in words, or an object made for them.
 Return JSON only: {"kind": "answer" | "explain" | "relate" | "note" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
 - "explain": they ask about a subject, idea, term or method: what it is, how it works, why ("what is an abelian group",
-  "how does backprop work"). It's explained on a card of its own beside this one. "request" names the subject.
+  "how does backprop work"). It's explained on a card of its own beside this one. "request" is the subject's name alone,
+  as the field names it ("Abelian group", "SNARE protein"): it titles the card.
 - "relate": they ask how this relates to, differs from or connects with another thing they've been looking at ("how are
   they related", "how is this different from a group"). "request" names the other thing, as said or as the
   conversation makes clear.
