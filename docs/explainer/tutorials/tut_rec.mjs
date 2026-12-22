@@ -23,7 +23,7 @@ export async function call(method, path, data) {
 }
 const items = async (cid = CID) => (await call("get", `/api/canvases/${cid}`)).items;
 
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${DIR}${process.env.CAM ?? "cam.y4m"}`] });
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${DIR}silence.wav`, `--use-file-for-fake-video-capture=${DIR}${process.env.CAM ?? "cam.y4m"}`] });
 async function newCtx() {
   const ctx = await browser.newContext({
     ...({ storageState: `${DIR}state.json` }),
@@ -181,7 +181,7 @@ async function open(page, pct = 100, path = `/c/${CID}`) {
   await page.goto(`${SITE}${path}`);
   if (path.startsWith("/c/")) {
     await page.waitForSelector(".stage");
-    if (!process.env.EMPTY) await page.locator(".card-item, .image-item, .source-image").first().waitFor();
+    if (!process.env.EMPTY) await page.waitForFunction(() => [...document.querySelectorAll(".card-item, .image-item, .source-image, .video-item")].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 90000 });
     await sleep(2500);
     if (pct !== 100) await zoomTo(page, { x: W / 2, y: H / 2 }, pct, 10);
     await sleep(300);
@@ -222,6 +222,8 @@ const waitFor = async (check, ms = 600000, every = 3000) => {
   }
 };
 const card = (id) => `.card-item[data-card-id="${id}"]`;
+/** Explain, in the menu selected words get. */
+const EXPLAIN = '.descend-wrap button:has-text("Explain")';
 /** A card that stopped to ask the reader something: answered on screen with its first choice, as a person would. */
 async function answerAsks(page) {
   const a = (await items()).find((i) => i.kind === "card" && !i.hidden && i.stage === "asking" && i.clarify);
@@ -287,15 +289,20 @@ scenes["t01-term"] = async (page, mark) => {
   const first = (await items()).find((i) => i.kind === "card" && i.sem && !i.hidden);
   await bring(page, card(first.id), 120, 90, 10, 0, 0);
   await sleep(1500);
+  // The first of these words the card says, as shown (its short answer).
+  let words1 = null;
+  const body1 = (await page.locator(`${card(first.id)} .brief-body`).count()) ? `${card(first.id)} .brief-body` : card(first.id);
+  for (const w of (process.env.WORDS ?? "linear transformation|matrix").split("|")) if (await wordsAt(page, body1, w)) { words1 = w; break; }
+  log("words", words1);
   mark("start");
   await sleep(2500);
-  await selectWords(page, card(first.id), "linear transformation");
+  await selectWords(page, body1, words1);
   mark("selected");
   await sleep(900);
-  await clickOn(page, `${card(first.id)} .descend`, 700);
+  await clickOn(page, `${card(first.id)} ${EXPLAIN}`, 700);
   mark("explain");
   await cursor(page, 1800, 1000, 700);
-  const second = await written(page, "linear transformation");
+  const second = await written(page, words1);
   mark("written");
   await sleep(1500);
   await bring(page, card(second.id), 820, 90, 1600, 0, 0);
@@ -304,12 +311,13 @@ scenes["t01-term"] = async (page, mark) => {
   await sleep(3000);
   // A term inside the new card: the first of these it uses.
   let words = null;
-  for (const w of ["vector space", "scalar", "matrix", "function", "vector addition", "grid", "rule"]) if (await wordsAt(page, card(second.id), w)) { words = w; break; }
+  const body2 = (await page.locator(`${card(second.id)} .brief-body`).count()) ? `${card(second.id)} .brief-body` : card(second.id);
+  for (const w of ["vector space", "scalar", "vector", "function", "vector addition", "grid", "rule"]) if (w !== words1 && await wordsAt(page, body2, w)) { words = w; break; }
   log("second words", words);
-  await selectWords(page, card(second.id), words);
+  await selectWords(page, body2, words);
   mark("selected2");
   await sleep(900);
-  await clickOn(page, `${card(second.id)} .descend`, 700);
+  await clickOn(page, `${card(second.id)} ${EXPLAIN}`, 700);
   mark("explain2");
   await cursor(page, 1800, 1000, 700);
   const third = await written(page, words);
@@ -352,25 +360,42 @@ scenes["t02-plus"] = async (page, mark) => {
   await open(page, 100);
   const first = (await items()).find((i) => i.kind === "card" && i.sem && !i.hidden && !i.parentId) ?? (await items()).find((i) => i.kind === "card" && i.sem && !i.hidden);
   const sel = card(first.id);
-  // The card's "How it unfolds" in view.
-  const w = await wordsAt(page, sel, "Start with a vector in space");
-  await glide(page, { x: w.x0, y: w.y0 }, { x: 320, y: 330 }, 10);
+  await bring(page, sel, 120, 90, 10, 0, 0);
   await sleep(1500);
   mark("start");
-  await sleep(2500);
-  // A question of their own, on one line.
-  const line1 = "Check if the new vector";
-  const w1 = await wordsAt(page, sel, line1);
-  await cursor(page, w1.x0 + 60, w1.y0, 900);
+  await sleep(2000);
+  // The whole idea, in shapes: Complete.
+  const tab = `${sel} button[role=tab]:has-text("Complete")`;
+  if (await page.locator(tab).count()) {
+    await clickOn(page, tab, 800);
+    mark("complete");
+    await sleep(2500);
+  }
+  // The pluses: one per piece. A line of "what it is", then another.
+  const pluses = page.locator(`${sel} .grow-btn`);
+  const n = await pluses.count();
+  log("pluses", n);
+  const onLine = async (i) => {
+    if (typeof i === "string") i = Number((await plusBy(page, sel, i)).split("nth=")[1]);
+    const b = await pluses.nth(i).boundingBox();
+    if (b.y > 900 || b.y < 120) {
+      await glide(page, { x: b.x, y: b.y }, { x: b.x, y: 420 }, 1200);
+      await sleep(600);
+    }
+    const b2 = await pluses.nth(i).boundingBox();
+    await cursor(page, b2.x - 260, b2.y + b2.height / 2, 900);
+    await sleep(700);
+    return `${sel} .grow-btn >> nth=${i}`;
+  };
+  const i1 = process.env.LINE1 ?? 4, i2 = process.env.LINE2 ?? 6;
+  const b1 = await onLine(i1);
   mark("hover");
-  await sleep(700);
-  const b1 = await plusBy(page, sel, line1);
   const before1 = ((await items()).find((i) => i.id === first.id).ext ?? []).map((e) => e.id);
   await clickOn(page, b1, 700);
   mark("menu");
   await sleep(1800);
-  await clickOn(page, ".grow-menu .grow-ask input", 600);
-  await typeIn(page, "why would it ever point the opposite way?", 16);
+  await clickOn(page, '.grow-menu [placeholder="Your own question"]', 600);
+  await typeIn(page, process.env.ASK ?? "why would it ever point the opposite way?", 16);
   await sleep(500);
   await page.keyboard.press("Enter");
   mark("asked");
@@ -380,14 +405,7 @@ scenes["t02-plus"] = async (page, mark) => {
   await sleep(4000);
   mark("read");
   // "Why?" on another line.
-  const line2 = "That stretch factor is the eigenvalue";
-  const w2 = await wordsAt(page, sel, line2);
-  await glide(page, { x: w2.x0, y: w2.y0 }, { x: 320, y: 420 }, 1400);
-  await sleep(600);
-  const w2b = await wordsAt(page, sel, line2);
-  await cursor(page, w2b.x0 + 60, w2b.y0, 900);
-  await sleep(500);
-  const b2 = await plusBy(page, sel, line2);
+  const b2 = await onLine(typeof i2 === "string" ? i2 : i2 + (await pluses.count()) - n);
   const before2 = ((await items()).find((i) => i.id === first.id).ext ?? []).map((e) => e.id);
   await clickOn(page, b2, 700);
   mark("menu2");
@@ -404,7 +422,9 @@ scenes["t02-plus"] = async (page, mark) => {
 
 // 3. Guiding the exploration: Goals, a goal of your own, something it needs, walking its cards, done.
 scenes["t03-goals"] = async (page, mark) => {
-  await open(page, 70);
+  await open(page, 85);
+  const first = (await items()).find((i) => i.kind === "card" && i.sem && !i.hidden);
+  await bring(page, card(first.id), 520, 90, 10, 0, 0);
   await sleep(1500);
   mark("start");
   await sleep(2500);
@@ -414,35 +434,33 @@ scenes["t03-goals"] = async (page, mark) => {
   await sleep(2500);
   await clickOn(page, ".goals-panel .goal-new", 800);
   await sleep(400);
-  await typeIn(page, "understand what eigenvectors are good for", 16);
+  const GOAL = process.env.GOAL ?? "understand what eigenvectors are good for";
+  await typeIn(page, GOAL, 16);
   await sleep(400);
   await page.keyboard.press("Enter");
   mark("added");
   await sleep(2000);
-  // Something it needs, under it.
-  const row = '.goals-panel li:has(.goal-words:text-is("understand what eigenvectors are good for"))';
-  await over(page, `${row} >> .goal-text >> nth=0`, 800);
-  await sleep(500);
-  await clickOn(page, `${row} >> button[title="Add something it needs"] >> nth=0`, 600);
-  await sleep(400);
-  await typeIn(page, "see a real use, like Google's PageRank", 16);
-  await sleep(400);
-  await page.keyboard.press("Enter");
-  mark("sub");
+  // Looking through it: what's written next is written for it.
+  const row = `.goals-panel li:has(.goal-words:text-is("${GOAL}"))`;
+  await clickOn(page, `${row} >> .goal-text >> nth=0`, 900);
+  mark("lens");
   await sleep(2500);
-  // A goal the librarian started: walk through its cards.
-  const first = '.goals-panel .goal-tree > li >> nth=0';
-  await clickOn(page, `${first} >> .goal-text >> nth=0`, 900);
-  mark("walk");
-  await sleep(2500);
-  await clickOn(page, `${first} >> .goal-text >> nth=0`, 400);
-  await sleep(2500);
-  // Done with it.
-  await over(page, `${first} >> .goal-text >> nth=0`, 600);
-  await sleep(400);
-  await clickOn(page, `${first} >> button[title="Got it: done"] >> nth=0`, 600);
-  mark("done");
-  await sleep(3500);
+  await clickOn(page, ".goals-btn", 700);
+  await sleep(1200);
+  const body = (await page.locator(`${card(first.id)} .brief-body`).count()) ? `${card(first.id)} .brief-body` : card(first.id);
+  let words = null;
+  for (const w of (process.env.WORDS ?? "eigenvalue|matrix").split("|")) if (await wordsAt(page, body, w)) { words = w; break; }
+  await selectWords(page, body, words);
+  mark("selected");
+  await sleep(900);
+  await clickOn(page, `${card(first.id)} ${EXPLAIN}`, 700);
+  mark("explain");
+  await cursor(page, 1800, 1000, 700);
+  const second = await written(page, words);
+  mark("written");
+  await sleep(1500);
+  await bring(page, card(second.id), 820, 90, 1600, 0, 0);
+  await sleep(7000);
   mark("end");
 };
 
@@ -464,9 +482,10 @@ const turns = (page) => page.locator(".call-turn.librarian").count();
 // 4. Focusing hands free: a call; pointing at a piece and asking; asking for a video.
 scenes["t04-call"] = async (page, mark) => {
   await open(page, 85);
-  const first = (await items()).find((i) => i.kind === "card" && i.sem && !i.hidden && i.subject === "Eigenvector");
+  const first = (await items()).find((i) => i.kind === "card" && i.sem && !i.hidden && (i.subject ?? "").toLowerCase().includes(process.env.SUBJECT ?? "eigenvector"));
   const sel = card(first.id);
-  const w = await wordsAt(page, sel, "The amount of stretching is called the");
+  const POINT = process.env.POINT;
+  const w = await wordsAt(page, sel, POINT);
   await glide(page, { x: w.x0, y: w.y0 }, { x: 500, y: 300 }, 10);
   await sleep(1500);
   mark("start");
@@ -477,7 +496,7 @@ scenes["t04-call"] = async (page, mark) => {
   mark("listening");
   await sleep(1500);
   // Pointing at a piece, then asking about it.
-  const w2 = await wordsAt(page, sel, "The amount of stretching is called the");
+  const w2 = await wordsAt(page, sel, POINT);
   await cursor(page, w2.x0 + 80, w2.y0, 900);
   mark("point");
   await sleep(1200);
@@ -491,7 +510,7 @@ scenes["t04-call"] = async (page, mark) => {
   const before = (await items()).length;
   const n1 = await turns(page);
   // Still pointing at the eigenvector card's line.
-  const w3 = await wordsAt(page, sel, "The amount of stretching is called the");
+  const w3 = await wordsAt(page, sel, POINT);
   await cursor(page, w3.x0 + 140, w3.y0, 500);
   await speak(page, "can you find a short video on this?");
   mark("asked2");
@@ -598,7 +617,7 @@ scenes["t05-fixed"] = async (page, mark) => {
 
 // 7. Rearranging your space: Shift-drag a box round cards, move them together, Delete, Undo.
 scenes["t07-arrange"] = async (page, mark) => {
-  await open(page, 45);
+  await open(page, 62);
   const its = (await items()).filter((i) => i.kind === "card" && !i.hidden);
   // The cards to the right of the first one: the descents.
   const boxes = [];
@@ -611,7 +630,7 @@ scenes["t07-arrange"] = async (page, mark) => {
   for (const c of its) { const b = await box(page, card(c.id)); if (b) now.push({ id: c.id, ...b }); }
   now.sort((a, b) => a.x - b.x);
   // The right-hand columns only: the explanation card has everything hanging from it.
-  const rest = now.filter((b) => b.x > now[1].x + now[1].width + 10);
+  const rest = now.slice(1).filter((b) => b.x + b.width < 1900 && b.y < 900);
   const x0 = Math.min(...rest.map((b) => b.x)) - 40, y0 = Math.min(...rest.map((b) => b.y)) - 40;
   const x1 = Math.max(...rest.map((b) => b.x + b.width)) + 40, y1 = Math.min(1040, Math.max(...rest.map((b) => b.y + 300)));
   log("box", x0, y0, x1, y1, rest.map((r) => r.id));
@@ -649,7 +668,7 @@ scenes["t07-arrange"] = async (page, mark) => {
 // 8. Comparing two ideas: drag from one card's circle to another, ask how they differ.
 scenes["t08-relate"] = async (page, mark) => {
   await open(page, 55);
-  const its = (await items()).filter((i) => i.kind === "card" && !i.hidden);
+  const its = (await items()).filter((i) => i.kind === "card" && !i.hidden && i.sem);
   const lt = its.find((i) => /linear transformation/i.test(i.subject ?? i.selection ?? ""));
   const vs = its.find((i) => /vector space/i.test(i.subject ?? i.selection ?? ""));
   log("from", lt.id, "to", vs.id);
@@ -838,7 +857,7 @@ scenes["t06-camera"] = async (page, mark) => {
   await sleep(800);
   await clickOn(page, ".add-menu .tb-menu-toggle", 800);
   await sleep(500);
-  await clickOn(page, ".add-menu .camera-btn", 700);
+  await clickOn(page, ".camera-btn", 700);
   mark("camera");
   await page.waitForFunction(() => document.querySelector(".camera-item video")?.videoWidth > 0, null, { timeout: 30000 });
   await cursor(page, 1800, 1000, 600);
@@ -885,7 +904,10 @@ scenes["t12-timeline"] = async (page, mark) => {
   await sleep(1500);
   mark("start");
   await sleep(3000);
-  await clickOn(page, ".timeline-btn", 900);
+  await clickOn(page, ".edit-menu .tb-menu-toggle, .edit-menu", 900);
+  await sleep(600);
+  mark("edit");
+  await clickOn(page, ".tl-toggle-list", 800);
   await page.locator(".tl-step").first().waitFor();
   mark("open");
   await sleep(2500);
@@ -942,6 +964,101 @@ scenes["t03-lens"] = async (page, mark) => {
   mark("end");
 };
 
+// 13. Simple, then complete: the short answer first, the whole card written behind it.
+scenes["t13-brief"] = async (page, mark) => {
+  await open(page, 100);
+  await sleep(1000);
+  mark("start");
+  await sleep(1500);
+  await clickOn(page, ".start-box textarea, .start-box input", 900, 0.3);
+  mark("ask");
+  await typeIn(page, process.env.QUESTION ?? "Why does ice float?", 18);
+  await sleep(400);
+  await page.keyboard.press("Enter");
+  mark("asked");
+  await cursor(page, 1800, 1000, 700);
+  const a = await waitFor(async () => {
+    const its = await items();
+    for (const i of its) if (i.kind === "card" && i.stage === "asking" && i.clarify && !i.clarify.answer) await call("post", `/api/canvases/${CID}/cards/${i.id}/answer`, { answer: "" });
+    const c = its.find((i) => i.kind === "card" && !i.hidden && i.parentId && i.sem);
+    return c && c.stage === "done" ? c : null;
+  }, 400000, 1000);
+  await sleep(800);
+  await bring(page, card(a.id), 480, 90, 1400, 0, 0);
+  mark("brief");
+  // Read while the rest is written.
+  await waitFor(async () => !(await items()).find((i) => i.id === a.id).expanding, 600000, 1000);
+  mark("expanded");
+  await sleep(1500);
+  await clickOn(page, `${card(a.id)} button[role=tab]:has-text("Complete")`, 900);
+  mark("complete");
+  await sleep(2500);
+  const b = await box(page, card(a.id));
+  await glide(page, { x: 960, y: 700 }, { x: 960, y: 700 - Math.min(500, Math.max(0, b.height - 900)) }, 2500);
+  await sleep(3000);
+  mark("shapes");
+  await bring(page, card(a.id), 480, 90, 1400, 0, 0);
+  await sleep(600);
+  await clickOn(page, `${card(a.id)} button[role=tab]:has-text("Simple")`, 900);
+  mark("simple");
+  await sleep(4000);
+  mark("end");
+};
+
+// 14. Your glossary: Define on a word, its underline elsewhere, the Glossary across canvases.
+scenes["t14-glossary"] = async (page, mark) => {
+  await open(page, 100);
+  const its = await items();
+  const first = its.find((i) => i.kind === "card" && i.sem && !i.hidden && !i.parentId) ?? its.find((i) => i.kind === "card" && i.sem && !i.hidden);
+  await bring(page, card(first.id), 120, 90, 10, 0, 0);
+  await sleep(1500);
+  const body = (await page.locator(`${card(first.id)} .brief-body`).count()) ? `${card(first.id)} .brief-body` : card(first.id);
+  let word = null;
+  for (const w of (process.env.WORDS ?? "eigenvalue|scalar").split("|")) if (await wordsAt(page, body, w)) { word = w; break; }
+  log("word", word);
+  mark("start");
+  await sleep(2500);
+  await selectWords(page, body, word);
+  mark("selected");
+  await sleep(900);
+  await clickOn(page, `${card(first.id)} .descend-wrap button:has-text("Define")`, 700);
+  mark("define");
+  await cursor(page, 1800, 1000, 700);
+  await page.locator(`${card(first.id)} .gloss-pop`).waitFor({ timeout: 30000 });
+  await waitFor(async () => !(await page.locator(`${card(first.id)} .gloss-pop .spinner`).count()) && (await page.locator(`${card(first.id)} .gloss-pop`).innerText()).length > word.length + 20, 120000, 500);
+  mark("defined");
+  await sleep(5000);
+  await page.keyboard.press("Escape");
+  await sleep(800);
+  // Underlined where it comes up: another card that says it.
+  const other = (await items()).find((i) => i.kind === "card" && !i.hidden && i.id !== first.id && i.sem);
+  if (other) {
+    await bring(page, card(other.id), 820, 90, 1500, 0, 0);
+    await sleep(1500);
+    const g = page.locator(`${card(other.id)} .glossed[data-gloss="${word.toLowerCase()}"]`).first();
+    if (await g.count()) {
+      const gb = await g.boundingBox();
+      await cursor(page, gb.x + gb.width / 2, gb.y + gb.height / 2, 900);
+      mark("underlined");
+      await sleep(3000);
+    }
+  }
+  await clickOn(page, 'button:has-text("Glossary ·")', 900);
+  mark("glossary");
+  await page.locator(".glossary-panel").waitFor();
+  await sleep(2500);
+  const row = page.locator(".glossary-panel .glossary-row").nth(3);
+  if (await row.count()) {
+    const rb = await row.boundingBox();
+    await cursor(page, rb.x + 80, rb.y + rb.height / 2, 1000);
+    await sleep(1500);
+    await glide(page, { x: rb.x, y: rb.y }, { x: rb.x, y: rb.y }, 10);
+  }
+  mark("others");
+  await sleep(4000);
+  mark("end");
+};
+
 // ---- the runner ----
 const which = process.argv[2];
 const name = process.env.NAME ?? which;
@@ -967,6 +1084,9 @@ const mark = async (m) => {
 };
 try {
   await scenes[which](page, mark);
+} catch (e) {
+  console.error("scene failed:", e);
+  throw e;
 } finally {
   const v = page.video();
   await ctx.close();

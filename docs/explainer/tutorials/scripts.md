@@ -170,7 +170,7 @@ Rewritten 2026-12-07: Map it now draws the paper in the shape letters; the old o
 
 ---
 
-## 13. Simple, then complete (about 35 s) · DRAFT, not approved
+## 13. Simple, then complete (about 35 s)
 
 **Said:** Simple, then complete.
 Ask a question, and the short answer comes first: a few plain sentences, the way a friend would say it.
@@ -183,7 +183,7 @@ Complete; the card in shapes; back to Simple]
 
 ---
 
-## 14. Your glossary (about 35 s) · DRAFT, not approved
+## 14. Your glossary (about 35 s)
 
 **Said:** Your glossary.
 Some words you'll need again, on this canvas and the next.
