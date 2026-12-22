@@ -278,7 +278,8 @@ export function Card(props: {
   onRemove: () => void;
   onRetry: () => void;
   /** Makes the card again from scratch (asked for with a confirmation, since what it holds is replaced). */
-  onRedo?: () => void;
+  /** Rewrite the card, the way the reader says (nothing said: made again from scratch). */
+  onRedo?: (how: string) => void;
   /** Explains the card again as one idea, or as a kind of thing (a category card). */
   onSwitchForm?: (form: "idea" | "kind" | "depth") => void;
   /** A linked page's shapes drawn again, from the text already read. */
@@ -715,16 +716,6 @@ export function Card(props: {
           onMaximize={props.onMaximize}
           extra={
             <>
-            {/* In a phone's panel the row has no room for it: it goes in the menu. */}
-            {card.climb !== undefined && (
-              <span
-                className={`badge menu-badge ${card.climb < 0.5 ? "ok" : "fail"}`}
-                title="Checked by the decision model: is this explanation easier than what it explains, or more difficult?"
-              >
-                {card.climb < 0.5 ? "easier" : "difficult"} · {Math.round((1 - card.climb) * 100)}%
-                {card.rewritten ? " · rewritten once" : ""}
-              </span>
-            )}
         {props.onMap && (
           <button
             type="button"
@@ -742,7 +733,7 @@ export function Card(props: {
             <button
               type="button"
               className={`icon-btn card-redo-btn${confirmRedo ? " on" : ""}`}
-              title="Redo: make this card again from scratch"
+              title="Rewrite this card, the way you say"
               aria-label="Redo"
               aria-expanded={confirmRedo}
               onClick={() => setConfirmRedo(!confirmRedo)}
@@ -751,20 +742,43 @@ export function Card(props: {
               <span className="menu-word">Redo</span>
             </button>
             {confirmRedo && (
-              <span className="redo-confirm" role="alertdialog" aria-label="Redo this card?" onPointerDown={(e) => e.stopPropagation()}>
-                <span>Make this card again? What it holds now, and anything grown from it, will be replaced.</span>
+              <form
+                className="redo-confirm"
+                role="dialog"
+                aria-label="Rewrite this card"
+                onPointerDown={(e) => e.stopPropagation()}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const how = new FormData(e.currentTarget).get("how");
+                  setConfirmRedo(false);
+                  props.onRedo!(typeof how === "string" ? how.trim() : "");
+                }}
+              >
+                <label htmlFor={`redo-how-${card.id}`}>How would you rewrite this?</label>
+                <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder="Less jargon, more succinct, without assuming calculus…" onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
+                <span className="muted small">What it holds now, and anything grown from it, will be replaced.</span>
                 <span className="redo-confirm-actions">
                   <button type="button" className="secondary" onClick={() => setConfirmRedo(false)}>
                     Cancel
                   </button>
-                  <button type="button" className="danger" onClick={() => (setConfirmRedo(false), props.onRedo!())}>
-                    Redo
+                  <button type="submit" className="danger">
+                    Rewrite
                   </button>
                 </span>
-              </span>
+              </form>
             )}
           </span>
         )}
+            {/* Beside redo: how easy the card reads. In a phone's panel the row has no room for it: it goes in the menu. */}
+            {card.climb !== undefined && (
+              <span
+                className={`badge menu-badge ${card.climb < 0.5 ? "ok" : "fail"}`}
+                title="Checked by the decision model: is this explanation easier than what it explains, or more difficult?"
+              >
+                {card.climb < 0.5 ? "easier" : "difficult"} · {Math.round((1 - card.climb) * 100)}%
+                {card.rewritten ? " · rewritten once" : ""}
+              </span>
+            )}
             </>
           }
         />
@@ -772,15 +786,6 @@ export function Card(props: {
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
         <h3 title={props.miniature ? (card.subject ?? undefined) : undefined} className={props.peek ? "peek" : undefined}>{props.peek ? props.peek : showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
         </div>
-        {card.climb !== undefined && (
-          <span
-            className={`badge ${card.climb < 0.5 ? "ok" : "fail"}`}
-            title="Checked by the decision model: is this explanation easier than what it explains, or more difficult?"
-          >
-            {card.climb < 0.5 ? "easier" : "difficult"} · {Math.round((1 - card.climb) * 100)}%
-            {card.rewritten ? " · rewritten once" : ""}
-          </span>
-        )}
         <button
           type="button"
           className="remove-btn"

@@ -241,7 +241,7 @@ export function canvasApi(cid: string) {
     /** Explains a card again as one idea or as a kind of thing (a box on a picture sends its crop, as for a retry). */
     form: (cardId: string, form: "idea" | "kind" | "depth", images?: { marked: string; crop: string }) => post(`${base}/cards/${cardId}/form`, { form, ...images }).then((r) => json<{ ok: true }>(r)),
     /** Makes a card again from scratch: what it holds, and what grew from it, is replaced (a box sends its crop). */
-    redo: (cardId: string, images?: { marked: string; crop: string }) => post(`${base}/cards/${cardId}/redo`, { ...(images ?? {}) }).then((r) => json<{ ok: true }>(r)),
+    redo: (cardId: string, images?: { marked: string; crop: string }, how = "") => post(`${base}/cards/${cardId}/redo`, { ...(images ?? {}), how }).then((r) => json<{ ok: true }>(r)),
     retry: (cardId: string, images?: { marked: string; crop: string }, auto = false) =>
       post(`${base}/cards/${cardId}/retry`, { ...(images ?? {}), ...(auto ? { auto } : {}) }).then((r) => json<{ ok: true }>(r)),
 

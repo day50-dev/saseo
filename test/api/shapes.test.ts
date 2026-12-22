@@ -170,6 +170,16 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     assert.equal(n, 2, "asked again, once, for the brief answer");
   });
 
+  test("Redo, the way the reader says: what they typed reaches the model when it's written again", async () => {
+    llm.on(/unlimited time/, { shape: "brief", answer: "A short answer." });
+    const { answer } = await ask("a monoid", 18000);
+    await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done" && !x.expanding), 20000, "written");
+    const before = llm.askedFor(/unlimited time/).length;
+    assert.equal((await s.api("POST", `/api/canvases/shap0001/cards/${answer.id}/redo`, { how: "less jargon, more succinct" })).status, 200);
+    await until(async () => (llm.askedFor(/unlimited time/).length > before ? true : null), 20000, "written again");
+    assert.match(llm.askedFor(/unlimited time/)[before].user, /They asked for it written again, this way: less jargon, more succinct/);
+  });
+
   test("a brief answer: shown at once, held to its length, then expanded on, told what the reader was told", async () => {
     llm.on(/decide whether ONE short question/, { form: "a kind of thing", ask: false });
     const long = Array.from({ length: BRIEF_MOST + 20 }, () => "word").join(" ");

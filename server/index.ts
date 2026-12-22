@@ -1379,8 +1379,10 @@ app.post("/api/canvases/:cid/cards/:id/redo", async (c) => {
   const card = await store.findItem(c.req.param("id"));
   if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
   if (card.stage !== "done" && card.stage !== "failed") return c.json({ error: "it's still being written" }, 409);
-  const body = (await c.req.json().catch(() => ({}))) as { marked?: string; crop?: string };
-  await store.update(card.id, { ext: [] });
+  const body = (await c.req.json().catch(() => ({}))) as { marked?: string; crop?: string; how?: unknown };
+  // How the reader would rewrite it ("less jargon, more succinct"): kept on the card, said to the model when it's written.
+  const how = typeof body.how === "string" ? body.how.trim().slice(0, 500) : "";
+  await store.update(card.id, { ext: [], rewriteAs: how });
   if (await restartCard(store, card.id, true)) return c.json({ ok: true });
   if (!body.marked?.startsWith("data:image/") || !body.crop?.startsWith("data:image/")) return c.json({ error: "marked and crop must be image data URLs" }, 400);
   await store.update(card.id, { stage: "reading", error: "", retryAt: "", retries: 0 });

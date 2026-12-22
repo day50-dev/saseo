@@ -363,7 +363,7 @@ kbd {
 .card-tools { flex: 1 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 22px; }
 /* A head's tools in a row; on a phone's panel, a list dropped down from one button. */
 .head-menu { display: contents; }
-.menu-word, .badge.menu-badge { display: none; }
+.menu-word { display: none; }
 .head-menu-btn { display: none !important; }
 .card-head-main h3 { order: 1; flex: 0 0 100%; line-height: 22px; overflow-wrap: anywhere; }
 .card-head-main h3:empty { display: none; }
@@ -2794,9 +2794,6 @@ mark.emph {
 .max-page :is(.card-head, .ol-head) .panel-pad { right: 112px; }
 .max-page :is(.card-head, .ol-head) .full-btn { right: 80px; }
 .max-page :is(.card-head, .ol-head) > .remove-btn { right: 28px; }
-/* In the panel, the easier/difficult badge goes with the tools on the left, clear of the buttons pinned at the right. */
-.max-page .card-head > .badge { display: none; }
-.max-page .card-tools .badge.menu-badge { display: inline-block; }
 /* A box on a page in the panel, being drawn or drawn already: over the page's picture and its words. */
 .doc-scroll-page .doc-boxing, .doc-scroll-page .doc-region { z-index: 4; }
 .doc-scroll-page .doc-region { pointer-events: none; }
@@ -2830,7 +2827,6 @@ mark.emph {
   .max-page :is(.doc-head-title, .ol-title, .card-head h3)::-webkit-scrollbar { display: none; }
 }
 @media (max-width: 640px) {
-  .max-page .card-head > .badge { display: none; }
   .max-page .head-menu.open .badge.menu-badge { display: block; align-self: flex-start; margin: 4px 8px; width: auto; min-height: 0; padding: 2px 8px; }
 }
 /* Words the reader looked up, wherever they come up: a faint underline; tapped, what they mean. */
@@ -2880,3 +2876,5 @@ a.find-hit { text-decoration: none; }
 .glossary-entry { cursor: default; }
 .glossary-places { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; }
 .glossary-place { font-size: 12px; font-style: italic; padding: 0; }
+/* Redo asks how: a line typed into it, said to the model. */
+.redo-confirm input { width: 100%; box-sizing: border-box; margin: 4px 0; }

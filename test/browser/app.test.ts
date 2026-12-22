@@ -1828,23 +1828,26 @@ describe("F-UNTANGLE: Tidy up is never silent", () => {
   });
 });
 
-describe("F-REDO: a card made again from scratch, after a yes", () => {
-  test("Redo asks first; Cancel leaves it be; yes makes it again, and what grew from it goes", async () => {
+describe("F-REDO: a card rewritten the way the reader says", () => {
+  test("Redo asks how; Cancel leaves it be; Rewrite sends what they typed, and what grew from it goes", async () => {
     const p = await open("/c/redo0001");
     const card = p.locator(cardSel("rd1"));
     await card.locator(".grown-ask").first().waitFor();
-    const redos: string[] = [];
-    p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.method()));
+    const redos: { how?: string }[] = [];
+    p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.postDataJSON()));
     await card.getByRole("button", { name: "Redo", exact: true }).click();
-    const ask = card.getByRole("alertdialog", { name: "Redo this card?" });
+    const ask = card.getByRole("dialog", { name: "Rewrite this card" });
     await ask.waitFor();
+    assert.match((await ask.getByLabel("How would you rewrite this?").getAttribute("placeholder")) ?? "", /Less jargon, more succinct, without assuming/);
     await ask.getByRole("button", { name: "Cancel" }).click();
     assert.equal(await ask.count(), 0, "the question closes");
     assert.deepEqual(redos, [], "nothing redone on Cancel");
     assert.ok((await card.locator(".grown-ask").count()) > 0, "the card as it was");
     await card.getByRole("button", { name: "Redo", exact: true }).click();
-    await ask.getByRole("button", { name: "Redo" }).click();
+    await ask.getByLabel("How would you rewrite this?").fill("less jargon");
+    await ask.getByRole("button", { name: "Rewrite" }).click();
     await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
+    assert.equal(redos[0].how, "less jargon", "what they typed goes with it");
     await until(async () => ((await card.locator(".grown-ask").count()) === 0 ? true : null), 8000, "what grew from it gone");
     await p.context().close();
   });

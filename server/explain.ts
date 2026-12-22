@@ -451,6 +451,7 @@ async function write(
     `Subject: ${subject}`,
     `What the reader selected: ${quoted}`,
     told ? `${told}\nPitch the explanation to that: where they are starting from and what they are trying to do.` : "",
+    card.rewriteAs ? `They asked for it written again, this way: ${card.rewriteAs}` : "",
     context ? `How they got here:\n${context}` : "",
     topic ? `The page is about: ${topic}` : "",
     path.length
