@@ -346,3 +346,9 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     with a whole card is a freight truck for a flat-rate envelope: "it's about appropriateness". "We need to also
     have something to bootstrap up to that, so that the interface graduates into it as the interactions become
     more complicated." (2026-12-21)
+    The freight analogy is the user's way of saying it, not the discriminator the model is given: "that cutesy
+    analogy I don't think is a good discriminator." Ways to decide, all worth keeping: how many concepts it needs
+    (a few or many); how long it takes to explain (brief or in depth); or imposed structurally, "an explain brief
+    and then put a max length on it so the model doesn't just try to be lazy and use it all the time." "We should
+    just pick one of them and if it doesn't work that well then we can go and pick another one." Picked first: the
+    structural one, a brief explanation the model may choose, capped in length. (2026-12-21)
