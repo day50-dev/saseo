@@ -366,3 +366,5 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     just do regex and string parsing, stupid solutions, but this doesn't work at scale." (2026-12-21)
     The shapes' open premise: they were made by a tutor of autistic students, who often need to take one channel of
     information at a time. The point holds for everyone once the material is complex enough. (2026-12-21)
+    The product's hypothesis, in the user's words: "the tricks that autistic, ADHD, or people with learning
+    disability use are generally beneficial, just often unnecessary." (2026-12-21)
