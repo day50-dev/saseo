@@ -2015,6 +2015,17 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .profile-who { display: flex; gap: 20px; align-items: flex-start; margin: 8px 0 8px; }
 .profile-picture { border-radius: 50%; flex: none; background: var(--line); }
 .profile-who p { margin: 6px 0; }
+/* On a phone, the picture sits beside the name only; the rest runs the full width under them. */
+@media (max-width: 600px) {
+  .profile-who { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: end; }
+  .profile-who > div { display: contents; }
+  .profile-who > div > :not(.profile-name) { grid-column: 1 / -1; }
+  .profile-picture { width: 56px; height: 56px; }
+  .profile-name input { min-width: 0; width: 100%; }
+  .profile-name { min-width: 0; }
+  .profile-who > div > p { margin: 4px 0; }
+  .profile-who > div > .profile-password { margin: 8px 0; }
+}
 .profile-name { display: flex; gap: 10px; align-items: flex-end; }
 .profile-name label { display: flex; flex-direction: column; gap: 4px; margin-top: 0; } /* level with the picture beside it */
 .profile-name input { min-width: 220px; }
