@@ -499,23 +499,24 @@ async function write(
   // if it takes one; a brief answer stays open.
   const full = !framing && !outside && card.full;
   const asForm = form === "kind" ? `as a kind of thing: the "kind" shape` : form === "idea" ? `as one idea: not the "kind" shape` : "";
+  // Brief first (AXIOMS 32, the strategy tried first): a question not asked for in full is answered briefly, then
+  // expanded on. The form decided for it is the expansion's.
+  const briefAsk = !framing && !outside && !full;
+  const asked = typeof messages[1].content === "string" ? messages[1].content : lines.join("\n\n");
   if (full) messages[1].content += asForm ? `\n\nExplain it ${asForm}, in full: not the "brief" shape.` : `\n\nExplain it in full: not the "brief" shape.`;
-  else if (asForm) messages[1].content += `\n\nIf it needs more than a brief answer, explain it ${asForm}.`;
+  else if (briefAsk) messages[1].content += `\n\nAnswer it first as a brief answer: the "brief" shape, at most ${BRIEF_MOST} words. It's expanded on after.`;
   let first = await chatJson<Record<string, unknown>>(config.llm, messages);
-  const strayed = (r: Record<string, unknown>) => (full && r.shape === "brief") || (!!form && r.shape !== "brief" && (r.shape === "kind") !== (form === "kind"));
+  const strayed = (r: Record<string, unknown>) => (briefAsk ? r.shape !== "brief" : (full && r.shape === "brief") || (!!form && (r.shape === "kind") !== (form === "kind")));
   if (strayed(first)) {
-    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: full && first.shape === "brief" ? `Explain it in full, as asked: not the "brief" shape${asForm ? `, ${asForm}` : ""}. Same JSON rules.` : form === "kind" ? 'Use the "kind" shape, as asked. Same JSON rules.' : 'Use a shape other than "kind", as asked. Same JSON rules.' });
+    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: briefAsk ? `Use the "brief" shape, as asked: at most ${BRIEF_MOST} words. Same JSON rules.` : full && first.shape === "brief" ? `Explain it in full, as asked: not the "brief" shape${asForm ? `, ${asForm}` : ""}. Same JSON rules.` : form === "kind" ? 'Use the "kind" shape, as asked. Same JSON rules.' : 'Use a shape other than "kind", as asked. Same JSON rules.' });
     first = await chatJson<Record<string, unknown>>(config.llm, messages);
   }
-  // A brief answer past its length: sent back once, told why, to be cut down or made a card.
+  // A brief answer past its length: sent back once, told why; still past it, cut at the last sentence that fits.
   const briefWords = (r: Record<string, unknown>) => (r.shape === "brief" ? str(r.answer).split(/\s+/).filter(Boolean).length : 0);
   if (briefWords(first) > BRIEF_MOST) {
-    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That brief answer is ${briefWords(first)} words; a brief answer holds at most ${BRIEF_MOST}. Cut it down, or, if it needs more, use one of the other shapes. Same JSON rules.` });
+    messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That brief answer is ${briefWords(first)} words; a brief answer holds at most ${BRIEF_MOST}. Cut it down: the rest is said when it's expanded on. Same JSON rules.` });
     first = await chatJson<Record<string, unknown>>(config.llm, messages);
-    if (briefWords(first) > BRIEF_MOST) {
-      messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `Still ${briefWords(first)} words: it needs more than a brief answer. Use one of the other shapes. Same JSON rules.` });
-      first = await chatJson<Record<string, unknown>>(config.llm, messages);
-    }
+    if (briefWords(first) > BRIEF_MOST) first = { ...first, answer: cutToWords(str(first.answer), BRIEF_MOST) };
   }
   const maxHere = framing ? 0 : flow ? 6 : 3;
   let sem = cleanSem(first, maxHere, !framing);
@@ -570,7 +571,20 @@ async function write(
     await store.update(card.id, { ...(mended !== sem ? { sem: mended } : {}), mathFixing: false });
     sem = mended;
   }
-  if (briefFirst) await expandBrief(store, card.id, config.llm, noBrief(system), typeof messages[1].content === "string" ? messages[1].content : lines.join("\n\n"), sem, sources, first.good);
+  if (briefFirst) await expandBrief(store, card.id, config.llm, noBrief(system), asForm ? `${asked}\n\nExplain it ${asForm}.` : asked, sem, sources, first.good);
+}
+
+/** Words cut to at most `most`, at the end of the last sentence that fits (or at the word, if none does). */
+export function cutToWords(text: string, most: number): string {
+  const words = text.split(/(\s+)/);
+  let n = 0;
+  let out = "";
+  for (const w of words) {
+    if (/\S/.test(w) && ++n > most) break;
+    out += w;
+  }
+  const end = Math.max(out.lastIndexOf(". "), out.lastIndexOf(".\n"), out.endsWith(".") ? out.length - 1 : -1);
+  return end > out.length / 2 ? out.slice(0, end + 1).trim() : `${out.trim()}…`;
 }
 
 /**

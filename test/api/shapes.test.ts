@@ -157,15 +157,17 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     assert.equal(((await s.api("GET", "/api/canvases/shap0001")).body as { reader?: unknown[] }).reader?.length ?? 0, notesBefore, "which card they wanted isn't kept as something about them");
   });
 
-  test("decided it's a kind: no question, and held to it once if the explanation strays", async () => {
+  test("decided it's a kind: no question; brief first, held to it once if it strays, then expanded as a kind", async () => {
     llm.on(/decide whether ONE short question/, { form: "a kind of thing", ask: false });
     let n = 0;
-    llm.on(/unlimited time/, () => (n++ === 0 ? { shape: "concept", why: ["x"], what: { gist: "An idea.", details: [] }, parts: [], here: [], name: "" } : { shape: "kind", what: { gist: "What makes a system parliamentary.", details: [] }, examples: { is: ["UK"], isnt: ["US"] }, tell: ["Who picks the leader?"], neighbors: [{ name: "Presidential", differs: "separate election" }, { name: "Semi-presidential", differs: "both" }], name: "" }));
+    const kind = { shape: "kind", what: { gist: "What makes a system parliamentary.", details: [] }, examples: { is: ["UK"] }, tell: ["Who picks the leader?"], neighbors: [{ name: "Presidential", differs: "separate election" }, { name: "Semi-presidential", differs: "both" }], name: "" };
+    llm.on(/unlimited time/, (a) => (/has just been told/.test(a.user) ? kind : n++ === 0 ? kind : { shape: "brief", answer: "A system where the leader comes from the legislature." }));
     const { answer } = await ask("a parliamentary system", 15000);
-    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done"), 20000, "the card");
+    const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done" && !x.expanding && x.sem?.brief), 20000, "the card");
     assert.equal(c.form, "kind");
     assert.equal(c.sem!.shape, "kind");
-    assert.equal(n, 2, "asked again, once, for the kind shape");
+    assert.equal(c.sem!.brief, "A system where the leader comes from the legislature.");
+    assert.equal(n, 2, "asked again, once, for the brief answer");
   });
 
   test("a brief answer: shown at once, held to its length, then expanded on, told what the reader was told", async () => {
@@ -189,9 +191,10 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     assert.equal(n, 2, "sent back once for being too long");
     const asked = llm.askedFor(/unlimited time/);
     assert.match(asked[0].system, /"brief"[\s\S]*at most 90 words/, "offered, with its length");
-    assert.match(asked[0].user, /If it needs more than a brief answer, explain it as a kind of thing/);
+    assert.match(asked[0].user, /Answer it first as a brief answer/, "always brief first, though the librarian took it for a kind");
     const expand = asked.find((x) => /has just been told/.test(x.user))!;
     assert.match(expand.user, /A group in which the order/, "told what the reader was told");
+    assert.match(expand.user, /Explain it as a kind of thing/, "the kind is the expansion's shape");
     assert.doesNotMatch(expand.system, /"brief"/, "no brief answer offered for the expansion");
     const md = cardMarkdown(c);
     assert.ok(md.indexOf("A group in which") < md.indexOf("Swapping any two"), "read brief first, then the rest");
