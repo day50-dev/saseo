@@ -218,7 +218,8 @@ export async function makeMap(request: string, about: string, previous?: PlaceMa
     ...(areas.length ? { areas } : {}),
     ...(regions ? { regions } : {}),
     ...(sources.length ? { sources } : {}),
-    ...(r.fromMemory === true ? { fromMemory: true } : {}),
+    // Figures with no source cited are from memory, whatever the reply says.
+    ...(r.fromMemory === true || ((regions || places.some((p) => p.value !== undefined)) && !sources.length) ? { fromMemory: true } : {}),
     ...(missing.length ? { missing } : {}),
   };
 }
