@@ -523,15 +523,19 @@ Words: diagram, drawing, illustration, figure, sketch, picture of
 - Drag a box over part of a diagram to have it explained, as on any picture.
 - Ask any card to change it ("add this concept to diagram 3").
 
-## Show places on a map
+## Draw on a map: places, lines and colored regions
 
-Words: map, maps, geographic map, world map, places, where is, where are, location, route, journey, countries, regions, borders
+Words: map, maps, geographic map, world map, choropleth, heat map, colored map, by county, by state, by country, data on a map, places, where is, route, current, flow, migration, countries, regions, borders
 
-- Ask for one in a card's box, or in the start box: "show me where the gyres are on a map", "map the route of the Silk Road", "which countries were in the Warsaw Pact?". A map card opens beside the card.
-- Places are marked with a note each, colored by kind, with a key when there's more than one kind. A route joins its places in order; countries or regions are outlined.
-- The places are listed under the map; click one to fly to it.
-- A place that couldn't be found exactly is marked **roughly placed**. Outlines are today's borders.
-- Ask the map card for a change ("add Hawaii", "show the 1914 front line") and it's redone in place; the earlier one is kept.
+- Ask for one in a card's box, or in the start box. A map card opens beside the card.
+- A map draws with three things, whichever your question needs:
+  - **Regions colored by a number**: "minimum wage by state", "population by country", "median rent by London borough". A key shows what each shade means.
+  - **Lines**: currents, flows, migrations, routes, fronts. Arrows show which way they run. "Draw the five gyres as their currents."
+  - **Places**: dots with a note each, sized by a number when there is one ("earthquakes over magnitude 7 since 2000"). A route joins them in order.
+- The librarian looks up the numbers first, and lists the pages they came from under the map. If any came from its own memory instead, the map says so: check those.
+- Region outlines cover the world's countries and, inside a country, its states or provinces and its counties or districts, as far down as the open data goes (England stops at boroughs). Point at a region to see its name and number.
+- A name that matches no region, or more than one, is listed under **Couldn't find** rather than guessed. A place that couldn't be found exactly is marked **roughly placed**.
+- Ask the map card for a change ("by state instead", "add Hawaii") and it's redone in place; the earlier one is kept.
 ## Sort many things into a cluster chart
 
 Words: cluster, clustering, group, classify, sort, categorize many things, kinds

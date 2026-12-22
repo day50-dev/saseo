@@ -399,7 +399,7 @@ export const objectSummary = (c: CardItem): string => {
   if (!o) return "";
   switch (o.type) {
     case "map":
-      return `A map${o.route ? " of a route, in order" : ""}. Places: ${o.places.map((p, i) => `${i + 1}. ${p.name}${p.note ? ` (${p.note})` : ""}`).join("; ")}${o.areas?.length ? `. Outlined: ${o.areas.map((a) => a.name).join(", ")}` : ""}`;
+      return `A map${o.route ? " of a route, in order" : ""}. Places: ${o.places.map((p, i) => `${i + 1}. ${p.name}${p.note ? ` (${p.note})` : ""}`).join("; ")}${o.areas?.length ? `. Outlined: ${o.areas.map((a) => a.name).join(", ")}` : ""}${o.lines?.length ? `. Lines: ${o.lines.map((l) => l.name).join(", ")}` : ""}${o.regions ? `. Regions colored by ${o.regions.measure}${o.regions.unit ? ` (${o.regions.unit})` : ""}: ${o.regions.title}, ${Object.keys(o.regions.values).length} with a value` : ""}`;
     case "graph":
       return `A graph of ${o.nodes.length} nodes. Nodes: ${o.nodes.map((n) => n.label).join(", ")}. Edges: ${o.edges.slice(0, 40).map((e) => `${e.from}→${e.to}${e.label ? ` (${e.label})` : ""}`).join(", ")}`;
     case "playground":

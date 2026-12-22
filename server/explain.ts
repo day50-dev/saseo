@@ -2788,7 +2788,15 @@ export function makeObject(store: CanvasStore, cardId: string) {
     } else if (card.objectKind === "map") {
       await store.update(cardId, { stage: "writing" });
       const before = card.replaced?.object.type === "map" ? card.replaced.object : undefined;
-      const m = await makeMap(request, about.text, before, (stage) => void store.update(cardId, { stage }));
+      // Its numbers are looked up the way a grow looks things up: what it finds becomes the card's sources.
+      const { items } = await store.getState();
+      const looks = {
+        keys: LOOKS,
+        tools: growTools(false, false),
+        look: lookups(store, cardId, card, items, card.sources ?? [], request),
+        sources: async () => ((await store.findItem(cardId)) as CardItem | undefined)?.sources ?? [],
+      };
+      const m = await makeMap(request, about.text, before, (stage) => void store.update(cardId, { stage }), looks);
       await store.update(cardId, { stage: "done", subject: m.title, object: { type: "map", ...m } });
     }
   });

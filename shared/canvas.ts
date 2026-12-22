@@ -774,12 +774,26 @@ export interface PlaceMap {
     group?: string;
     /** The geocoder couldn't find it: placed where the model thought, to be checked. */
     approximate?: boolean;
+    /** A number that sizes its dot (a quake's magnitude, a city's population), said in `sized`. */
+    value?: number;
   }[];
+  /** What the places' values are. */
+  sized?: { measure: string; unit?: string };
   /** Join the places in order: a route, a journey, a front line's advance. */
   route?: boolean;
+  /** Lines drawn on the earth: currents, flows, routes, fronts, as [lat, lon] points in order; arrows when it runs one way. */
+  lines?: { name: string; note?: string; group?: string; arrows?: boolean; points: [number, number][] }[];
   /** Countries or regions outlined, as GeoJSON geometry (today's borders). */
   areas?: { name: string; group?: string; geometry: unknown }[];
-  /** Names the geocoder couldn't find at all. */
+  /**
+   * Regions colored by a number (minimum wage by county): the boundary set (server/boundaries.ts, drawn from
+   * /api/boundaries/<set>), what the number is, and each region's value by its id in the set.
+   */
+  regions?: { set: string; title: string; source: string; measure: string; unit?: string; values: Record<string, number> };
+  /** Where its numbers came from; `fromMemory` when the model filled them from what it knows. */
+  sources?: { title: string; url: string }[];
+  fromMemory?: boolean;
+  /** Names the geocoder couldn't find at all, and regions no outline matched. */
   missing?: string[];
 }
 

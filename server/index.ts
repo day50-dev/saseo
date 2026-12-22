@@ -56,6 +56,7 @@ import { languageOf, restartSession, runInSession } from "./sandbox.ts";
 import { spendingOn, spentOn } from "./spend.ts";
 import { chatJson, decideYesNo, metered, modelLoad, stoppable, systemOneConfigured, tokensPerSecond } from "./llm.ts";
 import { sectionsOf } from "./guide.ts";
+import { boundaryGeojson } from "./boundaries.ts";
 import { referenceHref, referencesSelected } from "../shared/paperrefs.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listEmbedModels, listModels, runSearch, testEmbed, testLlm, testSystemOne, testTts } from "./providers.ts";
@@ -106,7 +107,7 @@ app.get("/api/handoff", async (c) => {
 // content hash and carry nothing private, mail from the mail server, which carries its own token, and the list
 // of Saseo's own tutorials, which Docs shows to anyone.
 app.use("/api/*", async (c, next) => {
-  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path === "/api/youtube/iframe_api" || c.req.path.startsWith("/api/videos/") || c.req.path === "/api/tutorials" || c.req.path === "/api/version") return next();
+  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path === "/api/youtube/iframe_api" || c.req.path.startsWith("/api/boundaries/") || c.req.path.startsWith("/api/videos/") || c.req.path === "/api/tutorials" || c.req.path === "/api/version") return next();
   const user = await currentUser(c.req.raw);
   if (!user) return c.json({ error: "sign in first" }, 401);
   c.set("user", user);
@@ -513,6 +514,13 @@ app.post("/api/canvases/:cid/seen", async (c) => {
   const latest = (await store.getState()).seq;
   await markSeen(store.id, c.get("user").id, Math.min(typeof seq === "number" ? seq : latest, latest));
   return c.json({ ok: true });
+});
+
+// A set of region outlines a map colors by a number (server/boundaries.ts): kept sets only, the same for everyone.
+app.get("/api/boundaries/:key", async (c) => {
+  const geojson = await boundaryGeojson(c.req.param("key"));
+  if (!geojson) return c.json({ error: "no such boundary set" }, 404);
+  return c.body(geojson, 200, { "Content-Type": "application/geo+json", "Cache-Control": "public, max-age=604800" });
 });
 
 // YouTube's player loader, served from here: fetched from youtube.com straight, it sets YouTube's cookies before

@@ -104,8 +104,21 @@ describe("F-MAP: maps", () => {
     "Nowhere, Atlantis": null,
     Atlantis: null,
   };
+  // A small boundary set: two states, three counties (two named Lawrence).
+  const square = (x: number, y: number, d = 1) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
+  const gb = (props: object[], geoms: object[]) => ({ type: "FeatureCollection", features: props.map((p, i) => ({ type: "Feature", properties: p, geometry: geoms[i] })) });
+  const boundaries: Record<string, unknown> = {
+    "https://www.geoboundaries.org/api/current/gbOpen/USA/ADM2/": { boundaryName: "United States", boundaryType: "ADM2", boundarySource: "Census", boundaryLicense: "public domain", simplifiedGeometryGeoJSON: "https://gb.test/usa2.geojson" },
+    "https://www.geoboundaries.org/api/current/gbOpen/USA/ADM1/": { boundaryName: "United States", boundaryType: "ADM1", boundarySource: "Census", boundaryLicense: "public domain", simplifiedGeometryGeoJSON: "https://gb.test/usa1.geojson" },
+    "https://gb.test/usa1.geojson": gb([{ shapeID: "AL", shapeName: "Alabama" }, { shapeID: "OH", shapeName: "Ohio" }], [square(0, 0, 10), square(20, 0, 10)]),
+    "https://gb.test/usa2.geojson": gb(
+      [{ shapeID: "c1", shapeName: "Lawrence" }, { shapeID: "c2", shapeName: "Lawrence" }, { shapeID: "c3", shapeName: "Jefferson" }],
+      [square(1, 1), square(21, 1), square(3, 3)],
+    ),
+  };
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (boundaries[url]) return Response.json(boundaries[url]);
     if (!url.startsWith("https://nominatim.openstreetmap.org/")) return real(input, init);
     const q = new URL(url).searchParams.get("q")!;
     geocoded.push(`${q}|${(init?.headers as Record<string, string>)["User-Agent"]}`);
@@ -139,5 +152,30 @@ describe("F-MAP: maps", () => {
     assert.deepEqual(m.areas!.map((a) => a.name), ["France"]);
     assert.deepEqual(m.missing, ["Atlantis", "Mordor"]);
     assert.ok(geocoded.every((g) => g.endsWith("|Librarian/1.0 (study canvas)")), "identifies itself to the geocoder");
+  });
+
+  test("points, lines and areas: a lookup first, then arrowed lines and regions colored by a number, matched by name and state", async () => {
+    // Newest rule first: the map, answering the lookups' results; before it, the lookups.
+    llm.on(/Look up more if you need to, or return the map/, {
+      title: "Minimum wage and the river",
+      lines: [{ name: "The river", arrows: true, points: [[1, 1], [2, 2], [3, 3]] }, { name: "Too short", points: [[1, 1]] }],
+      regions: { country: "USA", level: 2, measure: "Minimum wage", unit: "$ an hour", values: [{ name: "Lawrence (Ohio)", value: 10.45 }, { name: "Jefferson County", value: 7.25 }, { name: "Lawrence", value: 9 }, { name: "Atlantis", value: 1 }] },
+      sources: [2],
+    }, 1);
+    llm.on(/You make a map/, { search: "minimum wage by county", boundaries: { country: "USA", level: 2 } }, 1);
+    const looked: string[] = [];
+    const m = await makeMap("minimum wage by county", "Wages", undefined, undefined, {
+      keys: ["search"],
+      tools: "- {\"search\": \"query\"}: the web.",
+      look: async (k, v) => (looked.push(`${k}:${v}`), "[2] State minimum wages: ..."),
+      sources: async () => [{ n: 1, title: "Not cited", url: "https://a.test" }, { n: 2, title: "State minimum wages", url: "https://b.test" }],
+    });
+    assert.deepEqual(looked, ["search:minimum wage by county"]);
+    const toldRegions = llm.asked.find((a) => /Look up more if you need to/.test(a.user));
+    assert.match(toldRegions!.user, /Lawrence \(Alabama\); Lawrence \(Ohio\); Jefferson \(Alabama\)/, "the regions were listed, each with its state");
+    assert.deepEqual(m.lines, [{ name: "The river", arrows: true, points: [[1, 1], [2, 2], [3, 3]] }]);
+    assert.deepEqual(m.regions, { set: "USA-2", title: "United States, level 2", source: "geoBoundaries (Census), public domain", measure: "Minimum wage", unit: "$ an hour", values: { c2: 10.45, c3: 7.25 } });
+    assert.deepEqual(m.missing, ["Lawrence", "Atlantis"], "an ambiguous name and an unknown one are said, not guessed");
+    assert.deepEqual(m.sources, [{ title: "State minimum wages", url: "https://b.test" }], "only what it cited");
   });
 });

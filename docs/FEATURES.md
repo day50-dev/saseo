@@ -129,6 +129,7 @@ Each feature has an ID. The tests carry the same ID in their `describe` names, s
 | ID | Feature | Checked by |
 |---|---|---|
 | F-MAP | Places come from the geocoder, which is told who is asking. A hit more than 600 km from the model's guess, or no hit at all, falls back to the guess, flagged as approximate. Places with neither go under "Couldn't find", as do areas with no outline. A route keeps its order. In the page, places are listed in order, the roughly placed one says so, and clicking a place goes to it. | `unit/figures` (geocoder stubbed), `browser/app` |
+| F-MAP-DATA | A map draws with what maps have: points (sized by a value), lines (currents, flows, routes; arrows when one way; continuous across the date line) and areas (a few outlined, or a set of regions shaded by a number in about five steps at its quantiles, with a key). The model looks its numbers up first, as a grow does (cited sources only are kept; numbers from memory are said), and can list a boundary set's regions. Boundary sets: the world's countries (Natural Earth) or a country's levels (geoBoundaries), fetched once and kept, each region with the state it's in, so names that repeat are told apart; a name that matches nothing, or more than one region, is said, not guessed. | `unit/figures` (boundaries stubbed) |
 
 ## F-CALL: calling the librarian
 
