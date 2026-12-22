@@ -2159,10 +2159,12 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | ObjectKind;
+export type Intent = "answer" | "explain" | "relate" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
-  answer: "A question to be answered in words.",
+  answer: "A question about this card itself, answered in words: a detail of what it says, a quick check, a clarification.",
+  explain: "A question about a subject, idea, term or method (what it is, how it works, why), to be explained on a card of its own beside this one.",
+  relate: "A question about how this card's subject relates to, differs from or connects with another thing the reader has been looking at.",
   shapemap: "A request for a map of ideas, laid out on the canvas: something explained, compared or worked through as a map (do that in a map, map it out, map how these differ). Not a map of places on the earth.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
   redraw: "A request to change a diagram already drawn on the canvas: add something to it, take something out, relabel or correct it. It may name the diagram by number (diagram 2) or as the diagram.",
@@ -2187,7 +2189,12 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "note" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "explain" | "relate" | "note" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
+- "explain": they ask about a subject, idea, term or method: what it is, how it works, why ("what is an abelian group",
+  "how does backprop work"). It's explained on a card of its own beside this one. "request" names the subject.
+- "relate": they ask how this relates to, differs from or connects with another thing they've been looking at ("how are
+  they related", "how is this different from a group"). "request" names the other thing, as said or as the
+  conversation makes clear.
 - "videos": they ask for videos, lectures or talks to watch.
 - "links": they ask for pages others have made: to read (articles, notes, chapters) or to use (interactive examples,
   demos, visualizations people have built).
@@ -2226,7 +2233,7 @@ Return JSON only: {"kind": "answer" | "note" | "concepts" | "outside" | "edit" |
 - "redraw": they want a diagram already on the canvas changed: something added to it (this concept, these words, a label),
   taken out, relabeled or corrected. They may name it by its number ("diagram 3") or say "the diagram". "request" restates the
   change ("add the bias term to each hidden neuron"). A new drawing is "diagram".
-- "answer": anything else. Always "answer" when they say not to open or make anything ("don't open cards"), or ask what
+- "answer": anything else: a question about this card itself (a detail of what it says, a quick check). Always "answer" when they say not to open or make anything ("don't open cards"), or ask what
   you'd do, what you have, or for a list first ("tell me your plan first", "list the ones you'd open"): answer in words.
 A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
 decide by that, and restate it in "request".`;
@@ -2946,6 +2953,8 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   const { kind, request } = decided ?? (await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6)));
   if (kind === "answer") return chatAbout(store, cardId);
   if (kind === "concepts") return openConcepts(store, card, request);
+  if (kind === "explain") return openExplained(store, card, request);
+  if (kind === "relate") return openRelation(store, card, request, last.text);
   if (kind === "outside") return openOutside(store, card, request, last.text);
   if (kind === "edit") return editCard(store, card, request, last.text);
   if (kind === "redraw") return redrawDiagram(store, card, request, last.text);
@@ -2986,7 +2995,7 @@ async function mapChat(store: CanvasStore, mapId: string, decided?: { kind: Inte
     await store.update(mapId, { chatPending: false });
     return;
   }
-  if (kind === "answer" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || kind === "outside" || !reading) return chatAbout(store, mapId);
+  if (kind === "answer" || kind === "explain" || kind === "relate" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || kind === "outside" || !reading) return chatAbout(store, mapId);
   const object = await addObject(store, reading, kind, request);
   await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id } });
   await store.update(mapId, { chatPending: false });
@@ -3116,6 +3125,53 @@ async function openConcepts(store: CanvasStore, card: CardItem, request: string)
     await store.update(card.id, { chatPending: false });
   }
   for (const c of made) void explainSelection(store, c.id).catch(() => {});
+}
+
+/** A question about a subject, asked in a card's conversation: explained on a card of its own beside it. */
+async function openExplained(store: CanvasStore, card: CardItem, request: string) {
+  const at = await placeBeside(store, card);
+  const child: CardItem = { kind: "card", id: newId(), parentId: card.id, branch: "part", selection: request, x: at.x, y: at.y, w: CARD_WIDTH, stage: "reading", subject: request };
+  await store.add(child);
+  await store.record({ type: "chat", id: card.id, message: { role: "assistant", text: `Opened a card on ${request}.`, at: new Date().toISOString(), objectId: child.id } });
+  await store.update(card.id, { chatPending: false });
+  void explainSelection(store, child.id).catch(() => {});
+}
+
+/**
+ * How this card's subject relates to another thing the reader has looked at: a relation card between the two. The
+ * other one is picked by the model from the canvas's cards; with none to pick, answered in words.
+ */
+async function openRelation(store: CanvasStore, card: CardItem, request: string, said: string) {
+  const others = (await store.getState()).items
+    .filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.id !== card.id && Boolean(i.sem) && !i.relates && Boolean(i.subject))
+    .slice(-40);
+  let other: CardItem | undefined;
+  if (others.length) {
+    const r = await chatJson<{ n?: unknown }>((await loadConfig()).llm, [
+      {
+        role: "system",
+        content: `A reader asked how the card they're on relates to another thing. Pick that thing's card from the list, by number, or 0 if none is it.
+Return JSON only: {"n": number}`,
+      },
+      {
+        role: "user",
+        content: `The card they're on: ${card.subject}
+They asked: ${said}
+The other thing, as understood: ${request}
+The conversation:
+${(card.chat ?? []).slice(-6).map((m) => `${m.role === "user" ? "Reader" : "You"}: ${m.text.slice(0, 300)}`).join("\n")}
+
+The cards:
+${others.map((o, i) => `${i + 1}. ${o.subject}`).join("\n")}`,
+      },
+    ]).catch(() => ({ n: 0 }));
+    const n = typeof r.n === "number" ? r.n : Number(r.n);
+    other = Number.isInteger(n) && n >= 1 ? others[n - 1] : undefined;
+  }
+  if (!other) return chatAbout(store, card.id);
+  const made = await relate(store, card.id, other.id);
+  await store.record({ type: "chat", id: card.id, message: { role: "assistant", text: `Opened a card on how ${card.subject} and ${other.subject} relate.`, at: new Date().toISOString(), ...(made ? { objectId: made.id } : {}) } });
+  await store.update(card.id, { chatPending: false });
 }
 
 /** Puts a card that will hold videos, reading, papers or a diagram beside `from`; returns it at once. */
@@ -3324,7 +3380,7 @@ export async function startStatement(store: CanvasStore, answerId: string, input
     if (now?.kind === "card" && !now.hidden) await mapRequest(store, now, decided!.request || input);
     return;
   }
-  if (kind && kind !== "answer" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note" && kind !== "outside") {
+  if (kind && kind !== "answer" && kind !== "explain" && kind !== "relate" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note" && kind !== "outside") {
     const request = decided!.request || input;
     await store.update(answerId, { objectKind: kind, request, subject: request, ...(kind === "set" || kind === "gallery" ? { w: SOURCE_WIDTH } : {}) });
     return makeObject(store, answerId);

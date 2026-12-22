@@ -71,6 +71,26 @@ describe("F-ASK: ask about anything, right where it is", () => {
     assert.match(asked.system, /Eigenvectors in one line/, "the card's explanation went with it");
   });
 
+  test("a question about a subject: the model makes it a card beside this one, not a paragraph", async () => {
+    llm.on(/conversation box on a card/, { kind: "explain", request: "Abelian group" });
+    assert.equal((await chat("cauchy", "What is an abelian group")).status, 200);
+    const c = await settled("cauchy");
+    const kid = (await items()).find((i) => i.parentId === "cauchy" && i.subject === "Abelian group");
+    assert.ok(kid, "a card on it, from this one");
+    assert.equal(c.chat!.at(-1)!.objectId, kid!.id, "the reply points at it");
+    assert.equal(llm.askedFor(/talking with a curious/).length, 0, "not answered in words");
+  });
+
+  test("how two things relate: a relation card between this one and the other, picked by the model", async () => {
+    llm.on(/conversation box on a card/, { kind: "relate", request: "the Mizohata–Takeuchi conjecture" });
+    llm.on(/Pick that thing's card from the list/, (a) => ({ n: a.user.split("\n").filter((l) => /^\d+\. /.test(l)).findIndex((l) => /Mizohata/.test(l)) + 1 }));
+    assert.equal((await chat("cauchy", "how are they related")).status, 200);
+    const c = await settled("cauchy");
+    const rel = (await items()).find((i) => i.relates?.includes("cauchy") && i.relates.includes("wiki"));
+    assert.ok(rel, "a relation card between the two");
+    assert.equal(c.chat!.at(-1)!.objectId, rel!.id);
+  });
+
   test("an empty message is refused; one sent while it's still answering is kept, and answered next", async () => {
     assert.equal((await chat("eig", "  ")).status, 400);
     llm.on(/conversation box on a card/, { kind: "answer", request: "x" });
