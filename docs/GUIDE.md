@@ -525,12 +525,13 @@ Words: diagram, drawing, illustration, figure, sketch, picture of
 
 ## Show places on a map
 
-Words: geographic map, places, route, countries, regions, where is, location
+Words: map, maps, geographic map, world map, places, where is, where are, location, route, journey, countries, regions, borders
 
-- Ask a card for a map of places, a route, or regions.
-- The places are listed in order; click one to show it on the map.
+- Ask for one in a card's box, or in the start box: "show me where the gyres are on a map", "map the route of the Silk Road", "which countries were in the Warsaw Pact?". A map card opens beside the card.
+- Places are marked with a note each, colored by kind, with a key when there's more than one kind. A route joins its places in order; countries or regions are outlined.
+- The places are listed under the map; click one to fly to it.
 - A place that couldn't be found exactly is marked **roughly placed**. Outlines are today's borders.
-
+- Ask the map card for a change ("add Hawaii", "show the 1914 front line") and it's redone in place; the earlier one is kept.
 ## Sort many things into a cluster chart
 
 Words: cluster, clustering, group, classify, sort, categorize many things, kinds
