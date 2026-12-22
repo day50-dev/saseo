@@ -677,14 +677,16 @@ export async function callTurn(
   if (looked.length) console.log(`call looked up: ${looked.join(", ")}`);
   // The microphone heard the video, not them: no answer.
   if (r.ignore === true && !r.say) return { say: "", ignored: true, ...(looked.length ? { looked } : {}) };
+  // A bare action, written as a tool call rather than in "actions": it's the one action.
+  if (!r.say && !r.actions && !r.action && typeof (r as Action).kind === "string") r = { say: "", actions: [r as Action] };
   if (!r.say && !r.actions && !r.action) {
     // Plain words, minus a template's brackets or a stray code fence.
     const plain = raw.replace(/```\w*|```/g, "").replace(/^\s*\[|\]\s*$/g, "").trim();
     r = { say: /^[{[]/.test(plain) ? "" : plain.slice(0, 600) };
   }
   if (!String(r.say ?? "").trim()) console.warn(`call reply not understood: ${raw.replace(/\s+/g, " ").slice(0, 400)}`);
-  let spoken = String(r.say ?? "").trim() || "Sorry, I didn't catch that. Could you say it again?";
   const actions = (Array.isArray(r.actions) ? r.actions : r.action ? [r.action] : []).slice(0, 3);
+  let spoken = String(r.say ?? "").trim() || (actions.length ? "Okay." : "Sorry, I didn't catch that. Could you say it again?");
   const done: string[] = [];
   const removed: string[] = [];
   let marks: Mark[] = [];

@@ -157,6 +157,13 @@ describe("F-CALL-4: what it does on the canvas", () => {
     assert.deepEqual(did, ["find eig map Lagrange's travels @Matrices stretch space", "find eig videos x @Matrices stretch space"]);
   });
 
+  test("an action written as a bare tool call is done, not read out", async () => {
+    llm.on(/voice call/, '<tool_call> <function={"kind": "find", "find": "videos", "request": "sin x"} </parameter> </function> </tool_call>', 1);
+    const r = await turn("find a video on this");
+    assert.deepEqual(did, ["find g2 videos sin x"]);
+    assert.equal(r.say, "Okay.");
+  });
+
   test("with nothing pointed at, beside the newest card", async () => {
     llm.on(/voice call/, { say: "ok", actions: [{ kind: "find", find: "plot", request: "sin x" }] });
     await turn("plot sine");
