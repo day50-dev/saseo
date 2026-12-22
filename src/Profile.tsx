@@ -200,15 +200,18 @@ export function Profile() {
                       </button>
                     </p>
                   </form>
-                ) : (
-                  <p>
-                    <button type="button" className="secondary" onClick={() => setChanging(true)}>
+                ) : null)}
+              {/* Plain links, not buttons: neither is pressed by accident. */}
+              <p className="profile-actions">
+                {via.includes(PROVIDER.credential) && !changing && (
+                  <>
+                    <button type="button" className="link" onClick={() => setChanging(true)}>
                       Change password
                     </button>
-                  </p>
-                ))}
-              <p>
-                <button type="button" className="secondary" onClick={() => void signOut()}>
+                    <span className="muted" aria-hidden="true">·</span>
+                  </>
+                )}
+                <button type="button" className="link" onClick={() => void signOut()}>
                   Sign out
                 </button>
               </p>
