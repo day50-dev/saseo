@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The interface graduates</title>
+<style>
+/* The app's dark palette (src/styles.css), as in the category card's mockup. */
+:root {
+  --bg: #161615; --card: #20201e; --text: #ecebe6; --muted: #9c9a92; --line: #3a3936;
+  --sem-line: #a9c2ea; --sem-why: #3d6aa6; --sem-what: #6a5799; --sem-parts: #2b7470;
+  --link: #8ab4f8; --read: #d6b25e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f0f0e; color: var(--text); font: 15px/1.45 "Noto Sans", system-ui, sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 6px; }
+h2 { font-size: 17px; margin: 34px 0 4px; }
+.note { color: var(--muted); font-size: 14px; max-width: 920px; margin: 0 0 14px; }
+.note b { color: var(--text); font-weight: 600; }
+
+.path { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 22px; align-items: start; }
+.step { display: flex; flex-direction: column; gap: 8px; }
+.ask { font-size: 13px; color: var(--muted); }
+.ask b { color: var(--text); font-weight: 600; }
+.ask .n { display: inline-block; min-width: 20px; height: 20px; border-radius: 99px; background: #2d2d2a; color: var(--text); text-align: center; font-size: 12px; line-height: 20px; margin-right: 6px; }
+
+/* A phone's screen: the toolbar, then what's on the canvas. */
+.screen { width: 340px; max-width: 100%; height: 600px; background: var(--bg); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+.bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 12px; flex: none; }
+.bar .logo { background: #3a5fa0; color: #fff; font-weight: 700; padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+.bar .b { border: 1px solid #3e5f96; color: var(--link); padding: 2px 7px; border-radius: 6px; }
+.bar .b.new { box-shadow: 0 0 0 2px var(--read); }
+.bar .t { margin-left: auto; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.canvas { flex: 1; position: relative; overflow: hidden; background-image: radial-gradient(#2c2c29 1px, transparent 1px); background-size: 18px 18px; }
+.inputbox { flex: none; margin: 8px 10px 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--muted); font-size: 13px; background: var(--card); }
+
+/* An envelope: one answer, the width of the screen, as a chat's is. */
+.thread { position: absolute; inset: 10px 10px auto 10px; display: flex; flex-direction: column; gap: 10px; }
+.you { align-self: flex-end; background: #2a2c31; border-radius: 12px 12px 2px 12px; padding: 6px 10px; font-size: 13.5px; max-width: 85%; }
+.answer { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+.answer p { margin: 0 0 6px; }
+.answer ol { margin: 4px 0 6px; padding-left: 20px; }
+.answer li { margin: 1px 0; }
+.more { color: var(--link); font-size: 12.5px; display: flex; gap: 12px; margin-top: 4px; }
+.m { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", serif; font-style: italic; }
+.mr { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", serif; }
+
+/* Freight: cards on the canvas, each hanging from where it was asked. */
+.cv { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 11.5px; }
+.cv .h { font-weight: 600; font-size: 12px; color: var(--link); }
+.cv.small { color: #cfccc3; }
+.wire { position: absolute; border-left: 1.5px solid var(--sem-line); }
+.wire.h { border-left: none; border-top: 1.5px solid var(--sem-line); }
+.slide { position: absolute; background: #f3f1ea; color: #222; border-radius: 3px; padding: 6px 7px; font: 9.5px/1.3 Georgia, serif; }
+.slide b { font-size: 10.5px; }
+.focus { position: absolute; border: 1.5px dashed var(--sem-line); border-radius: 2px; }
+
+/* The card in the panel: a concept's spelling (SHAPES.md: Why it exists, What it is, Its parts). */
+.panel { position: absolute; left: 0; right: 0; bottom: 0; top: 150px; background: var(--card); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; padding: 10px 12px; overflow: hidden; font-size: 12.5px; }
+.sem-title { display: inline-block; font-size: 15px; font-weight: 600; color: var(--link); padding: 0 18px 2px 0; border-bottom: 2.5px solid var(--sem-line); }
+.body { position: relative; margin-left: 8px; padding-left: 16px; border-left: 2px solid var(--sem-line); margin-top: 4px; }
+.facet { position: relative; padding-top: 9px; }
+.facet::before { content: ""; position: absolute; left: -16px; top: 19px; width: 10px; border-top: 2px solid var(--sem-line); }
+.facet::after { content: ""; position: absolute; left: -7px; top: 15px; border: 4.5px solid transparent; border-left: 6px solid var(--sem-line); border-right: 0; }
+.sem-cat { display: inline-block; padding: 1px 8px; font-size: 12px; font-weight: 600; color: #fff; background: var(--c); border-bottom: 2.5px solid color-mix(in srgb, var(--c) 55%, #000); }
+.desc { margin: 6px 0 0 8px; border-left: 2px solid var(--sem-line); display: flex; flex-direction: column; gap: 4px; }
+.dl { position: relative; padding-left: 16px; }
+.dl::before { content: ""; position: absolute; left: 0; top: 8px; width: 8px; border-top: 2px solid var(--sem-line); }
+.dl::after { content: ""; position: absolute; left: 7px; top: 4px; border: 4px solid transparent; border-left: 5px solid var(--sem-line); border-right: 0; }
+.parts-row { margin: 8px 0 0 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 2px solid var(--sem-line); padding-top: 8px; }
+.part { padding: 4px 6px; background: color-mix(in srgb, var(--sem-parts) 16%, transparent); font-size: 11.5px; }
+.part b { display: block; }
+.part span { color: #cfccc3; }
+.label { display: inline-block; font-size: 10.5px; font-weight: 600; color: var(--sem-line); border: 1.5px solid var(--sem-line); border-radius: 99px; padding: 0 7px; margin: 6px 0 2px 6px; }
+.aside-row { display: flex; gap: 3px; margin-left: 6px; font-size: 11.5px; }
+.aside-row svg { width: 18px; height: 15px; flex: none; margin-top: -3px; }
+.aside-row svg path.l { fill: none; stroke: var(--sem-line); stroke-width: 1.6; stroke-dasharray: 2 2.6; }
+.aside-row svg path.h { fill: var(--sem-line); }
+
+/* What the model was asked, and what it said: the mockup's own notes, not on the screen. */
+.read { border-left: 3px solid var(--read); padding: 4px 10px; font-size: 13px; color: #d8d4c6; max-width: 340px; }
+.read .k { color: var(--read); font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<main>
+<h1>The interface graduates</h1>
+<p class="note">One inquiry, on a phone. <b>Not by how many questions:</b> after each one the model is asked what the
+inquiry needs now, an <b>envelope</b> (a short answer, as a chat gives) or <b>freight</b> (several ideas to hold at
+once, how they connect, a misconception to catch), and the screen is drawn from that. Trivial questions can come
+tenth; a hard one can come first (second row). The yellow notes are the model's read, shown here only to explain
+the mockup. Only catalogued letters are drawn: the concept's and the category card's spellings, the Description bend, Category, Label and
+Aside (docs/SHAPES.md). AXIOMS 32.</p>
+
+<h2>Starting small</h2>
+<div class="path">
+
+  <div class="step">
+    <div class="ask"><span class="n">1</span><b>"What's an abelian group?"</b></div>
+    <div class="screen">
+      <div class="bar"><span class="logo">사서</span><span class="t">Abelian group</span></div>
+      <div class="canvas">
+        <div class="thread">
+          <div class="you">What's an abelian group?</div>
+          <div class="answer">
+            <p>A <b>group</b> in which the order you combine things doesn't matter: <span class="m">a</span> + <span class="m">b</span> = <span class="m">b</span> + <span class="m">a</span>.</p>
+            <p>A group is a set with one way of combining two members, where:</p>
+            <ol>
+              <li>combining two members gives a member (closure);</li>
+              <li>grouping doesn't matter: (<span class="m">a</span>+<span class="m">b</span>)+<span class="m">c</span> = <span class="m">a</span>+(<span class="m">b</span>+<span class="m">c</span>);</li>
+              <li>one member changes nothing (identity);</li>
+              <li>every member has one that undoes it (inverse).</li>
+            </ol>
+            <p><b>Abelian</b> adds one rule: order doesn't matter either.</p>
+            <div class="more"><span>+ Examples</span><span>+ Near-misses</span><span>+ Its neighbors</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="inputbox">Ask about this…</div>
+    </div>
+    <div class="read"><span class="k">Envelope</span> One idea, built on one other (group). A short answer, the
+      parent first; the rest of the card is there to open, not pushed.</div>
+  </div>
+
+  <div class="step">
+    <div class="ask"><span class="n">2</span><b>"Is ℤ/5 one?"</b></div>
+    <div class="screen">
+      <div class="bar"><span class="logo">사서</span><span class="t">Abelian group</span></div>
+      <div class="canvas">
+        <div class="thread">
+          <div class="answer" style="opacity:.55">A <b>group</b> in which the order you combine things doesn't matter… <span style="color:var(--link)">more</span></div>
+          <div class="you">Is ℤ/5 one?</div>
+          <div class="answer">
+            <p>Yes. Its members are 0 to 4, added with wrap-around at 5: <span class="mr">3 + 4 = 2</span>, and <span class="mr">4 + 3 = 2</span> too.</p>
+            <p>0 changes nothing, and each member has an undo: 2 and 3 cancel, as do 1 and 4.</p>
+          </div>
+        </div>
+      </div>
+      <div class="inputbox">Ask about this…</div>
+    </div>
+    <div class="read"><span class="k">Envelope</span> A yes-or-no about one example. Still a chat's size: nothing
+      yet to arrange or connect.</div>
+  </div>
+
+  <div class="step">
+    <div class="ask"><span class="n">3</span><b>"My course says every finitely generated abelian group is a direct sum of cyclic groups. Why is that a big deal?"</b></div>
+    <div class="screen">
+      <div class="bar"><span class="logo">사서</span><span class="b">+ Add</span><span class="b new">Arrange</span><span class="t">Abelian group</span></div>
+      <div class="canvas">
+        <div class="cv small" style="left:12px; top:12px; width:120px; height:72px"><div class="h">Abelian group</div>A group where order doesn't matter</div>
+        <div class="cv small" style="left:12px; top:96px; width:120px; height:46px"><div class="h">ℤ/5</div>Yes: 3 + 4 = 4 + 3</div>
+        <div class="wire" style="left:70px; top:84px; height:12px"></div>
+        <div class="wire h" style="left:132px; top:34px; width:40px"></div>
+        <div class="cv" style="left:172px; top:16px; width:150px"><div class="h">The structure theorem</div>Every one is built from cyclic pieces</div>
+        <div class="panel">
+          <div class="sem-title">The structure theorem</div>
+          <div class="body">
+            <div class="facet" style="--c: var(--sem-why)">
+              <div class="sem-cat">Why it exists</div>
+              <div class="desc"><div class="dl">Most kinds of group can't be listed. This kind can: every one is named by a short list of numbers.</div></div>
+            </div>
+            <div class="facet" style="--c: var(--sem-what)">
+              <div class="sem-cat">What it is</div>
+              <div class="desc"><div class="dl"><span class="m">G</span> ≅ <span class="mr">ℤ</span><sup class="m">r</sup> ⊕ <span class="mr">ℤ</span>/<span class="m">n</span><sub>1</sub> ⊕ … ⊕ <span class="mr">ℤ</span>/<span class="m">n<sub>k</sub></span>, each <span class="m">n<sub>i</sub></span> dividing the next; the numbers are unique.</div></div>
+            </div>
+            <div class="facet" style="--c: var(--sem-parts)">
+              <div class="sem-cat">Its parts</div>
+              <div class="parts-row">
+                <div class="part"><b>Finitely generated</b><span>a few members make all the rest</span></div>
+                <div class="part"><b>Cyclic group</b><span>made by one member: ℤ or ℤ/<span class="m">n</span></span></div>
+                <div class="part"><b>Direct sum</b><span>pairs, combined place by place</span></div>
+                <div class="part"><b>The numbers</b><span><span class="m">r</span> and the <span class="m">n<sub>i</sub></span>: the group's whole identity</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="read"><span class="k">Freight</span> Four ideas to hold at once, and "why is that a big deal" asks
+      how they fit. The screen graduates: the first two answers become small cards, the new one hangs from them,
+      and Arrange appears now that there's something to arrange.</div>
+  </div>
+
+  <div class="step">
+    <div class="ask"><span class="n">4</span><b>Adds the slides from that lecture</b></div>
+    <div class="screen">
+      <div class="bar"><span class="logo">사서</span><span class="b">+ Add</span><span class="b">Arrange</span><span class="t">Lecture 7</span></div>
+      <div class="canvas">
+        <div class="slide" style="left:12px; top:14px; width:150px; height:112px"><b>Lecture 7</b><br>Finitely generated abelian groups<br><br>Thm. <i>G</i> ≅ ℤ<sup>r</sup> ⊕ ℤ/<i>n</i><sub>1</sub> ⊕ … ⊕ ℤ/<i>n<sub>k</sub></i>, <i>n</i><sub>1</sub> | <i>n</i><sub>2</sub> | … | <i>n<sub>k</sub></i></div>
+        <div class="focus" style="left:16px; top:70px; width:142px; height:32px"></div>
+        <div class="wire h" style="left:162px; top:86px; width:16px"></div>
+        <div class="cv" style="left:178px; top:54px; width:148px; height:78px"><div class="h">The structure theorem</div>Every one is built from cyclic pieces</div>
+        <div class="slide" style="left:12px; top:140px; width:150px; height:96px"><b>Slide 9</b><br>Torsion and free parts<br><br>ℚ is not f.g.</div>
+        <div class="cv small" style="left:178px; top:146px; width:148px; height:62px"><div class="h">Abelian group</div>A group where order doesn't matter</div>
+        <div class="cv small" style="left:178px; top:222px; width:148px; height:46px"><div class="h">ℤ/5</div>Yes: 3 + 4 = 4 + 3</div>
+        <div class="wire" style="left:250px; top:132px; height:14px"></div>
+        <div class="wire" style="left:250px; top:208px; height:14px"></div>
+        <div class="answer" style="position:absolute; left:12px; right:12px; bottom:12px; font-size:12.5px">
+          Your card on the theorem now hangs from the slide that states it. Slide 9 says ℚ isn't finitely generated:
+          that's where the theorem stops applying. <span style="color:var(--link)">Map the lecture</span>
+        </div>
+      </div>
+      <div class="inputbox">Ask about this…</div>
+    </div>
+    <div class="read"><span class="k">Freight</span> The lecture itself is now on the canvas. What was asked hangs from
+      where the lecture says it, and the next step (a map of the whole lecture) is offered, not done.</div>
+  </div>
+
+</div>
+
+<h2>Starting big</h2>
+<div class="path">
+  <div class="step">
+    <div class="ask"><span class="n">1</span><b>"I'm lost in lecture 7: why does the structure theorem need 'finitely generated', and why does ℚ break it?"</b></div>
+    <div class="screen">
+      <div class="bar"><span class="logo">사서</span><span class="b">+ Add</span><span class="t">Lecture 7</span></div>
+      <div class="canvas">
+        <div class="cv" style="left:12px; top:14px; width:200px"><div class="h">Finitely generated</div>ℚ: no finite set makes all of it</div>
+        <div class="panel" style="top:80px">
+          <div class="sem-title">Finitely generated</div>
+          <div style="color:var(--muted); font-size:12px; margin-top:3px">What the structure theorem needs: it builds a group from finitely many cyclic pieces, so a group no finite set makes has nothing to build from.</div>
+          <div class="body">
+            <div class="facet" style="--c: var(--sem-what)">
+              <div class="sem-cat">What makes one</div>
+              <div class="desc">
+                <div class="dl">A few members, combined and undone, make every member.</div>
+                <div class="dl">ℚ fails it: finitely many fractions have a common denominator <span class="m">d</span>, and 1/(2<span class="m">d</span>) is never reached.</div>
+              </div>
+            </div>
+            <div class="facet" style="--c: var(--sem-parts)">
+              <div class="sem-cat">Examples, and near-misses</div><br>
+              <span class="label">Is one</span>
+              <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span>ℤ², made by (1,0) and (0,1)</span></div>
+              <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span>ℤ/6, made by 1</span></div>
+              <span class="label">Looks like one, isn't</span>
+              <div class="aside-row"><svg viewBox="0 0 24 20"><path class="l" d="M2 0 Q2 12 14 12 H18"/><path class="h" d="M18 8 L23 12 L18 16 z"/></svg><span>ℚ: abelian, but no finite set makes it, and it isn't a sum of cyclic groups</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="read"><span class="k">Freight</span> The first question already holds several ideas and names a
+      misconception to catch (that the theorem covers every abelian group). It goes straight to a card, and offers
+      to bring the lecture in.</div>
+  </div>
+</div>
+</main>
+</body>
+</html>
