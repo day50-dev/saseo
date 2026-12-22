@@ -42,4 +42,19 @@ describe("F-OTHER-CANVASES: the librarian sees the reader's other canvases", () 
       assert.doesNotMatch(no, /Secret plans/);
     }
   });
+
+  test("the glossary: words defined on their other canvases, each once, never another's or a trashed one's", async () => {
+    const here = await C.createCanvas("Topology", "cy");
+    const mine = await C.createCanvas("Algebra", "cy");
+    const trashed = await C.createCanvas("Gone", "cy");
+    const theirs = await C.createCanvas("Not theirs", "dee");
+    const def = (id: string, text: string, means: string): CardItem => ({ ...card(id, text), defined: [{ text, means }] });
+    await (await C.canvasStore(mine.id))!.add(def("m1", "abelian", "Order doesn't matter."));
+    await (await C.canvasStore(trashed.id))!.add(def("t1", "torsion", "Finite order."));
+    await (await C.canvasStore(theirs.id))!.add(def("x1", "secret", "Not for them."));
+    await C.updateCanvas(trashed.id, { trashed: true });
+    const store = (await C.canvasStore(here.id))!;
+    const terms = await C.actor.run({ id: "cy", name: "Cy" }, () => O.otherGlossaries(store));
+    assert.deepEqual(terms, [{ text: "abelian", means: "Order doesn't matter.", canvasId: mine.id, canvasName: "Algebra", cardId: "m1" }]);
+  });
 });

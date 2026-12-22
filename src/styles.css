@@ -2865,3 +2865,7 @@ input.secret { -webkit-text-security: disc; text-security: disc; }
 /* On a brief answer's Simple tab, the courses and pages found, folded away. */
 .simple-more { margin-top: 10px; }
 .simple-more > summary { cursor: pointer; padding: 4px 0; }
+
+/* The glossary, a panel like search's: this canvas's words, then the reader's other canvases'. */
+a.find-hit { text-decoration: none; }
+.glossary-where { font-style: italic; }

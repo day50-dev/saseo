@@ -4134,7 +4134,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <div className="tb-group" role="group" aria-label="Goals">
           {viewOnly && timelineButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
-          {glossary.size > 0 && <GlossaryList glossary={glossary} onShow={focusOn} />}
+          {!viewOnly && <GlossaryList glossary={glossary} onShow={focusOn} others={api.otherGlossaries} />}
           <button
             type="button"
             className={goalsOpen ? "on goals-btn" : "secondary goals-btn"}
@@ -6066,34 +6066,80 @@ function relHead(p: Pt, dir: Pt, kind: "arrow" | "bar" | "hollow"): string {
 }
 
 /** The toolbar's list of bookmarked cards: pick one to go to it. */
-/** The canvas's glossary: every word the reader had defined, what it means, and the card it was asked from. */
-function GlossaryList({ glossary, onShow }: { glossary: Glossary; onShow: (id: string) => void }) {
+/**
+ * The glossary: every word the reader had defined on this canvas, then on their other canvases (a larger topic spans
+ * canvases), each with what it means and where it was looked up. A panel down the right, as search is.
+ */
+function GlossaryList({ glossary, onShow, others }: { glossary: Glossary; onShow: (id: string) => void; others: () => Promise<{ terms: { text: string; means: string; canvasId: string; canvasName: string; cardId: string }[] }> }) {
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState<React.CSSProperties>({});
-  const ref = useRef<HTMLDivElement>(null);
+  const [words, setWords] = useState("");
+  const [elsewhere, setElsewhere] = useState<Awaited<ReturnType<typeof others>>["terms"]>([]);
   useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener("pointerdown", away);
-    return () => window.removeEventListener("pointerdown", away);
-  }, [open]);
+    let live = true;
+    others().then((r) => live && setElsewhere(r.terms), () => {});
+    return () => void (live = false);
+  }, [others, open]);
+  const has = (t: { text: string; means: string }) => !words.trim() || `${t.text} ${t.means}`.toLowerCase().includes(words.trim().toLowerCase());
   const terms = [...glossary.values()].sort((a, b) => a.text.localeCompare(b.text));
+  const rest = elsewhere.filter((t) => !glossary.has(t.text.toLowerCase())).sort((a, b) => a.text.localeCompare(b.text));
+  if (!terms.length && !rest.length) return null;
+  const here = terms.filter(has);
+  const there = rest.filter(has);
   return (
-    <div className="bookmarks glossary" ref={ref}>
-      <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="The words you had defined on this canvas" onClick={(e) => (setAt(dropBelow(e.currentTarget, "right")), setOpen(!open))}>
-        Glossary · {terms.length}
+    <>
+      <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="The words you had defined, here and on your other canvases" onClick={() => setOpen(!open)}>
+        Glossary · {terms.length + rest.length}
       </button>
       {open && (
-        <div className="switcher-menu bookmarks-menu glossary-menu" role="menu" style={at} ref={keepOnScreen}>
-          {terms.map((t) => (
-            <button key={t.text} type="button" role="menuitem" className="link switcher-item glossary-item" title="Go to where you looked it up" onClick={() => (setOpen(false), onShow(t.cardId))}>
-              <b>{withMath(t.text)}</b>
-              <span>{withMath(t.means)}</span>
+        <div className="find-panel glossary-panel" role="complementary" aria-label="Glossary" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+          <div className="find-bar" role="search">
+            <i className="bi bi-journal-text muted find-glass" aria-hidden />
+            <input autoFocus value={words} placeholder="Glossary" aria-label="Filter the glossary" onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
+            <button type="button" className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={() => setOpen(false)}>
+              ×
             </button>
-          ))}
+          </div>
+          <div className="find-groups">
+            {!here.length && !there.length && <p className="muted small find-none">No word here says that.</p>}
+            {here.length > 0 && (
+              <section className="find-group" aria-label="This canvas">
+                <h3>
+                  This canvas <span className="muted">{here.length}</span>
+                </h3>
+                <ul>
+                  {here.map((t) => (
+                    <li key={t.text}>
+                      <button type="button" className="find-hit" title="Go to where you looked it up" onClick={() => onShow(t.cardId)}>
+                        <span className="find-hit-title">{withMath(t.text)}</span>
+                        <span className="find-hit-snippet muted small">{withMath(t.means)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {there.length > 0 && (
+              <section className="find-group" aria-label="Your other canvases">
+                <h3>
+                  Your other canvases <span className="muted">{there.length}</span>
+                </h3>
+                <ul>
+                  {there.map((t) => (
+                    <li key={`${t.canvasId}:${t.text}`}>
+                      <a className="find-hit" href={`/c/${t.canvasId}#${t.cardId}`} title={`Go to where you looked it up, on ${t.canvasName}`}>
+                        <span className="find-hit-title">{withMath(t.text)}</span>
+                        <span className="find-hit-snippet muted small">{withMath(t.means)}</span>
+                        <span className="find-hit-snippet muted small glossary-where">{t.canvasName}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

@@ -3689,8 +3689,8 @@ describe("F-PICK-MENU: picked words get what's done with words; the shapes stay 
     await pop.getByText("The edge where land meets the sea.").waitFor();
     await p.keyboard.press("Escape");
     // The canvas's glossary lists it.
-    await p.getByRole("button", { name: /Glossary · 1/ }).click();
-    await p.locator(".glossary-menu").getByText("The edge where land meets the sea.").waitFor();
+    await p.getByRole("button", { name: /^Glossary · / }).click();
+    await p.locator(".glossary-panel").getByText("The edge where land meets the sea.").waitFor();
     await p.keyboard.press("Escape");
     await p.mouse.click(5, 300);
     // The + on the piece has the shapes, and a note of your own.
@@ -6027,8 +6027,8 @@ describe("F-PDF-HIGHLIGHT: words selected in a PDF can be highlighted, noted, or
       assert.match(def.text, /crease by crease/);
       assert.equal(llm.askedFor(/asked what they mean/).at(-1)!.user.includes("crease by crease"), true);
       await p.keyboard.press("Escape");
-      await p.getByRole("button", { name: /Glossary · 1/ }).click();
-      await p.locator(".glossary-menu").getByText("Folding one fold at a time.").waitFor();
+      await p.getByRole("button", { name: /^Glossary · / }).click();
+      await p.locator(".glossary-panel").getByText("Folding one fold at a time.").waitFor();
       // Or a question of your own about the words: typing it keeps the menu, and it's answered on a card.
       await p.keyboard.press("Escape");
       await p.mouse.click(5, 300);

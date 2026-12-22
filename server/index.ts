@@ -58,6 +58,7 @@ import { referenceHref, referencesSelected } from "../shared/paperrefs.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listEmbedModels, listModels, runSearch, testEmbed, testLlm, testSystemOne, testTts } from "./providers.ts";
 import { addToLibrary, beginLink, finishLink, getLink, linkWithKey, listLibrary, safeBack, signInAvailable, unlink } from "./zotero.ts";
+import { otherGlossaries } from "./othercanvases.ts";
 
 
 const app = new Hono<{ Variables: { user: User } }>();
@@ -1509,6 +1510,13 @@ app.post("/api/canvases/:cid/:kind{cards|docs}/:id/define", async (c) => {
     console.warn("defining failed:", (e as Error).message);
     return c.json({ error: "Couldn't define it just now." }, 502);
   }
+});
+
+// The words defined on the reader's other canvases, for the glossary: a larger topic spans canvases.
+app.get("/api/canvases/:cid/glossary/others", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  return c.json({ terms: await otherGlossaries(store) });
 });
 
 // Words the reader highlights in a whole PDF, for themselves: the whole list, as for a card.
