@@ -433,7 +433,8 @@ async function write(
   quoted: string,
   topic: string | undefined,
   path: string[],
-  sources: FoundSource[],
+  /** The pages found, or the search still running: a brief answer doesn't wait for it (AXIOMS 32). */
+  found: FoundSource[] | Promise<FoundSource[]>,
   context = "",
   flow = false,
   /** The question is answered by these approaches, each on a card of its own: this card frames it. */
@@ -442,10 +443,11 @@ async function write(
   outside?: OutsideFrame,
 ) {
   const config = await loadConfig();
+  let sources: FoundSource[] = Array.isArray(found) ? found : [];
   const told = await readerNotes(store, card);
   // Grabbed from something (a lecture, a PDF, a page): its why and its use are that source's (AXIOMS 28).
   const from = outside || framing || flow || card.relates ? undefined : await grabbedFrom(store, card);
-  const lines = [
+  const linesWith = (sources: FoundSource[] | null) => [
     `Subject: ${subject}`,
     `What the reader selected: ${quoted}`,
     told ? `${told}\nPitch the explanation to that: where they are starting from and what they are trying to do.` : "",
@@ -454,7 +456,9 @@ async function write(
     path.length
       ? `The reader got here by asking about: ${path.join(" → ")} → ${subject}. They don't know these yet, so don't lean on them.`
       : "",
-    sources.length
+    sources === null
+      ? "The pages are still being found: answer from standard knowledge, citing nothing."
+      : sources.length
       ? `Sources found:\n${sources.map((s) => `[${s.n}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n")}`
       : "No sources were found; rely on standard knowledge.",
     outside
@@ -464,6 +468,13 @@ async function write(
       ? `This card only frames the question. Each of these approaches gets a card of its own beside it, so don't explain them here: ${framing.approaches.map((a) => a.name).join("; ")}. Say why the question is hard and what kind of answer it has. Name each approach once where it fits, written exactly as given here: the reader goes from those words to its card.`
       : "",
   ].filter(Boolean);
+  const form = !framing && !outside ? card.form : undefined;
+  const full = !framing && !outside && card.full;
+  // Brief first (AXIOMS 32, the strategy tried first): a question not asked for in full is answered briefly, then
+  // expanded on. The form decided for it is the expansion's. The brief answer is written while the pages are found.
+  const briefAsk = !framing && !outside && !full;
+  if (!briefAsk || Array.isArray(found)) sources = await found;
+  const lines = linesWith(briefAsk && !Array.isArray(found) ? null : sources);
   // A typed question has no page for "how it's used here"; that slot holds how it unfolds instead.
   // Framed or from outside, its shape is set: no brief answer to choose.
   const noBrief = (t: string) => t.replace(BRIEF_OFFER, "").replace(BRIEF_JSON, "");
@@ -493,16 +504,7 @@ async function write(
     { role: "system", content: system },
     { role: "user", content: lines.join("\n\n") },
   ];
-  // The form decided for it (by the librarian before, or the reader's choice): asked for, and held to once.
-  const form = !framing && !outside ? card.form : undefined;
-  // The reader asked for the whole card: not a brief answer. Decided by the librarian, the form is the card's shape
-  // if it takes one; a brief answer stays open.
-  const full = !framing && !outside && card.full;
   const asForm = form === "kind" ? `as a kind of thing: the "kind" shape` : form === "idea" ? `as one idea: not the "kind" shape` : "";
-  // Brief first (AXIOMS 32, the strategy tried first): a question not asked for in full is answered briefly, then
-  // expanded on. The form decided for it is the expansion's.
-  const briefAsk = !framing && !outside && !full;
-  const asked = typeof messages[1].content === "string" ? messages[1].content : lines.join("\n\n");
   if (full) messages[1].content += asForm ? `\n\nExplain it ${asForm}, in full: not the "brief" shape.` : `\n\nExplain it in full: not the "brief" shape.`;
   else if (briefAsk) messages[1].content += `\n\nAnswer it first as a brief answer: the "brief" shape, at most ${BRIEF_MOST} words. It's expanded on after.`;
   // The brief answer is asked with thinking off, so it comes as fast as a chat's; the expansion thinks.
@@ -529,6 +531,8 @@ async function write(
   // A brief answer is shown at once and then expanded on (AXIOMS 32, tried first): its sources are kept whole until
   // the expansion has said which are good, so both cite the same numbers.
   const briefFirst = sem.shape === "brief" && !framing && !outside;
+  // The pages, found meanwhile: the expansion is written from them.
+  sources = await found;
   if (!briefFirst) ({ sem, sources } = keepGood(sem, sources, first.good));
   let climb: number | undefined;
   let rewritten = false;
@@ -573,6 +577,7 @@ async function write(
     await store.update(card.id, { ...(mended !== sem ? { sem: mended } : {}), mathFixing: false });
     sem = mended;
   }
+  const asked = linesWith(sources).join("\n\n");
   if (briefFirst) await expandBrief(store, card.id, config.llm, noBrief(system), asForm ? `${asked}\n\nExplain it ${asForm}.` : asked, sem, sources, first.good);
 }
 
@@ -876,9 +881,10 @@ async function finishRegion(store: CanvasStore, cardId: string) {
   let card = (await store.findItem(cardId)) as CardItem;
   const subject = card.subject ?? "this";
   const { pageText, terms = [] } = card;
-  await store.update(cardId, { stage: "searching" });
-  const sources = await searchFor(cardId, card.searchQuery ?? `${subject} introduction`);
-  await store.update(cardId, { stage: "writing", sources });
+  // Searched while the brief answer is written (AXIOMS 32): neither waits for the other.
+  const sources = searchFor(cardId, card.searchQuery ?? `${subject} introduction`);
+  await store.update(cardId, { stage: "writing" });
+  void sources.then((s) => store.update(cardId, { sources: s }));
   card = (await store.findItem(cardId)) as CardItem;
   const context = [
     await momentNote(store, card),
@@ -1611,26 +1617,37 @@ async function finishSelection(store: CanvasStore, cardId: string) {
   const answering = flow && parent?.kind === "card" && selection === (parent.pageText ?? parent.subject);
   const survey = answering ? (card.survey ?? (await surveyOf(selection, context))) : false;
   if (answering && card.survey === undefined) await store.update(cardId, { survey, ...(survey ? { subject: selection } : {}) });
-  const [linked, found] = await Promise.all([
+  const searching = Promise.all([
     card.outside ? null : linkedArticle(store, card).catch(() => null),
     searchFor(cardId, survey ? selection : (card.searchQuery ?? `${selection} explained introduction`)),
-  ]);
-  // Words that are a link in the Wikipedia article they were picked from lead to that article first.
-  let sources = linked ? [linked, ...found.filter((f) => f.url !== linked.url)].map((s, i) => ({ ...s, n: i + 1 })) : found;
-  // From outside (AXIOMS 13c): its Wikipedia article in other languages too, then where it sits and what it takes
-  // for granted, found from all of them before a word of the explanation is written.
-  let frame: OutsideFrame | undefined;
-  if (card.outside) {
-    const editions = await wikiEditions(card.subject ?? selection).catch(() => []);
-    const seen = new Set(sources.map((x) => x.url));
-    sources = [...sources, ...editionSources(editions.filter((e) => !seen.has(e.url)), sources.length + 1)];
-    await store.update(cardId, { sources });
-    frame = await frameOutside(card.subject ?? selection, outsideNote(card), sources);
-    if (frame) await store.update(cardId, { outside: { ...card.outside, ...frame } });
-  }
-  await store.update(cardId, { stage: "writing", sources });
+  ]).then(([linked, found]) =>
+    // Words that are a link in the Wikipedia article they were picked from lead to that article first.
+    linked ? [linked, ...found.filter((f) => f.url !== linked.url)].map((s, i) => ({ ...s, n: i + 1 })) : found,
+  );
   const guidance = register ? `${REGISTER_GUIDANCE[register.register]}${register.means ? ` (${register.means})` : ""}` : "";
-  await write(store, card, survey ? selection : (card.subject ?? selection), quoted, topic, path, sources, [context, guidance].filter(Boolean).join("\n\n"), flow, survey || undefined, frame);
+  const writeWith = (sources: FoundSource[] | Promise<FoundSource[]>, frame?: OutsideFrame) =>
+    write(store, card, survey ? selection : (card.subject ?? selection), quoted, topic, path, sources, [context, guidance].filter(Boolean).join("\n\n"), flow, survey || undefined, frame);
+  if (!card.outside && !survey) {
+    // A brief answer is written while the pages are found (AXIOMS 32): neither waits for the other.
+    await store.update(cardId, { stage: "writing" });
+    void searching.then((sources) => store.update(cardId, { sources }));
+    await writeWith(searching);
+  } else {
+    let sources = await searching;
+    // From outside (AXIOMS 13c): its Wikipedia article in other languages too, then where it sits and what it takes
+    // for granted, found from all of them before a word of the explanation is written.
+    let frame: OutsideFrame | undefined;
+    if (card.outside) {
+      const editions = await wikiEditions(card.subject ?? selection).catch(() => []);
+      const seen = new Set(sources.map((x) => x.url));
+      sources = [...sources, ...editionSources(editions.filter((e) => !seen.has(e.url)), sources.length + 1)];
+      await store.update(cardId, { sources });
+      frame = await frameOutside(card.subject ?? selection, outsideNote(card), sources);
+      if (frame) await store.update(cardId, { outside: { ...card.outside, ...frame } });
+    }
+    await store.update(cardId, { stage: "writing", sources });
+    await writeWith(sources, frame);
+  }
   void pointAt(store, cardId);
   if (survey) void openSurvey(store, cardId, survey);
 }
