@@ -427,6 +427,8 @@ export function Card(props: {
   const pageCard = card.origin?.kind === "page" && card.stage === "done";
   const looksShown = useMemo(() => distinctLooks(card.looks), [card.looks]);
   const [view, setView] = useState<"shapes" | "page">("shapes");
+  // A brief answer and what expands on it: two tabs, Simple first, the reader's to switch (AXIOMS 32).
+  const [depth, setDepth] = useState<"simple" | "complete">("simple");
   // A page's sections are shapes too: drawn, they show even if the summary above them couldn't be.
   const hasSections = pageCard && (card.sections?.length ?? 0) > 0;
   const showShapes = (Boolean(card.sem) || hasSections) && (!pageCard || view === "shapes");
@@ -456,9 +458,7 @@ export function Card(props: {
           </>
         )}
       </div>
-      {card.expanding ? (
-        <p className="brief-more muted" role="status"><span className="spinner" /> Going further…</p>
-      ) : (
+      {!card.expanding && (
         card.sem!.shape === "brief" &&
         props.onSwitchForm &&
         card.stage === "done" && (
@@ -925,10 +925,24 @@ export function Card(props: {
         </button>
       )}
       {card.work?.lines && <WorkView work={card.work} done={card.stage === "done"} onExplain={(name, context, y) => void props.onDescend(name, context, y)} onAsk={props.onAsk} />}
-      {showShapes && card.sem?.shape === "brief" && briefAnswer(true)}
-      {showShapes && card.sem && card.sem.shape !== "brief" && (
+      {showShapes && card.sem && (card.sem.shape === "brief" ? card.expanding : !!card.sem.brief) && (
+        <div className="view-switch depth-switch" role="tablist" onPointerDown={(e) => e.stopPropagation()}>
+          <button type="button" role="tab" aria-selected={depth === "simple"} className={depth === "simple" ? "on" : ""} onClick={() => setDepth("simple")}>
+            Simple
+          </button>
+          <button type="button" role="tab" aria-selected={depth === "complete"} className={depth === "complete" ? "on" : ""} disabled={card.sem.shape === "brief"} onClick={() => setDepth("complete")}>
+            Complete
+          </button>
+          {card.expanding && (
+            <span className="muted small">
+              <span className="spinner" /> Writing it…
+            </span>
+          )}
+        </div>
+      )}
+      {showShapes && card.sem && (card.sem.shape === "brief" || (card.sem.brief && depth === "simple")) && briefAnswer(true)}
+      {showShapes && card.sem && card.sem.shape !== "brief" && !(card.sem.brief && depth === "simple") && (
         <SemShapes
-          lead={card.sem.brief ? briefAnswer(false) : undefined}
           title={card.subject ?? "Explanation"}
           sem={card.sem}
           render={(t) => withRegister(t, card.sem!, sources, emph, props.glossary)}
