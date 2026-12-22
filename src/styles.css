@@ -2794,9 +2794,9 @@ mark.emph {
 .max-page :is(.card-head, .ol-head) .panel-pad { right: 112px; }
 .max-page :is(.card-head, .ol-head) .full-btn { right: 80px; }
 .max-page :is(.card-head, .ol-head) > .remove-btn { right: 28px; }
-/* The badge stays clear of the buttons pinned at the head's right (the arrows, full screen, ×): left of them, or on
-   the row under them when there's no room. */
-.max-page .card-head > .badge { margin-right: 162px; }
+/* In the panel, the easier/difficult badge goes with the tools on the left, clear of the buttons pinned at the right. */
+.max-page .card-head > .badge { display: none; }
+.max-page .card-tools .badge.menu-badge { display: inline-block; }
 /* A box on a page in the panel, being drawn or drawn already: over the page's picture and its words. */
 .doc-scroll-page .doc-boxing, .doc-scroll-page .doc-region { z-index: 4; }
 .doc-scroll-page .doc-region { pointer-events: none; }
