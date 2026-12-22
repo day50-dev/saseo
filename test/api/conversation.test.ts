@@ -71,6 +71,16 @@ describe("F-ASK: ask about anything, right where it is", () => {
     assert.match(asked.system, /Eigenvectors in one line/, "the card's explanation went with it");
   });
 
+  test("F-GUIDE: a question about Saseo itself is answered from its guide", async () => {
+    llm.on(/conversation box on a card/, { kind: "saseo", request: "use my Anthropic key" });
+    llm.on(/talking with a curious/, "Open your profile, then Models.");
+    await chat("eig", "how do I use my anthropic key here?");
+    const c = await settled("eig");
+    assert.equal(c.chat!.at(-1)!.text, "Open your profile, then Models.");
+    const asked = llm.askedFor(/talking with a curious/)[0];
+    assert.match(asked.system, /Use your own model/, "the guide's section on it went with the question");
+  });
+
   test("a question about a subject: the model makes it a card beside this one, not a paragraph", async () => {
     llm.on(/conversation box on a card/, { kind: "explain", request: "Abelian group" });
     assert.equal((await chat("cauchy", "What is an abelian group")).status, 200);

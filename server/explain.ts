@@ -26,6 +26,7 @@ import { goalLens, goalsFor } from "./goals.ts";
 import { bestRead, editVersion, hashText, pageVersion, READ_FORMAT, readOf, remember } from "./pagecache.ts";
 import { sectionsOf, statementOf } from "../shared/outline.ts";
 import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
+import { guide, lookup } from "./guide.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { matchWikiLink, pageHead, Permanent, unescapeHtml, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
 import { embedPassages, passagesOf, passageText, searchPassages } from "./passages.ts";
@@ -2128,7 +2129,11 @@ Rules:
   made, say what to ask for ("ask for a card on each").`;
 
 /** Answers the learner's latest message in a card's conversation, with everything known about the card. */
-export async function chatAbout(store: CanvasStore, cardId: string) {
+/**
+ * A card's or map's conversation answered in words. `guided`: the parts of Saseo's own guide that match a question
+ * about Saseo itself ("how do I use my Anthropic key"), answered from them.
+ */
+export async function chatAbout(store: CanvasStore, cardId: string, guided?: string) {
   const config = await loadConfig();
   // A map's conversation is answered the same way, from what describes it (its boxes and its source).
   const item = await store.findItem(cardId);
@@ -2140,7 +2145,7 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
     const sources = (card.sources ?? []).map((s) => `[${s.n}] ${s.title} (${s.url})\n${s.snippet}`).join("\n\n");
     const history: Message[] = (card.chat ?? []).slice(-20).map((m) => ({ role: m.role, content: m.text }));
     const reply = await chat(config.llm, [
-      { role: "system", content: `${CHAT}\n\nThe card:\n${about.text}${sources ? `\n\nIts sources:\n${sources}` : ""}${card.gdoc ? `\n\n${gdocChangesText(card)}` : ""}${told ? `\n\n${told}` : ""}` },
+      { role: "system", content: `${CHAT}\n\nThe card:\n${about.text}${sources ? `\n\nIts sources:\n${sources}` : ""}${card.gdoc ? `\n\n${gdocChangesText(card)}` : ""}${told ? `\n\n${told}` : ""}${guided ? `\n\nThey're asking about Saseo itself. Saseo's guide, where it matches:\n${guided}\nAnswer from it, naming the buttons as it does; never make up a button or a step it doesn't have.` : ""}` },
       ...history,
     ]);
     await store.record({ type: "chat", id: cardId, message: { role: "assistant", text: reply.trim(), at: new Date().toISOString() } });
@@ -2162,10 +2167,11 @@ export async function chatAbout(store: CanvasStore, cardId: string) {
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "explain" | "relate" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | ObjectKind;
+export type Intent = "answer" | "saseo" | "explain" | "relate" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "Only a question about what this card itself says, answered in words: why a line says what it does, whether a step is right, what it means here. Not a question about a subject (that's explain), nor how two things relate (that's relate).",
+  saseo: "A question about Saseo itself, the app they're using: how to do something in it, where a button is, what it can do (use their own API key, put a camera on, share a canvas, connect Zotero).",
   explain: "A question about a subject, idea, term or method (what is X, how does X work, why does X happen), even one the card mentions: explained on a card of its own beside this one.",
   relate: "A question about how this card's subject relates to, differs from or connects with another thing the reader has been looking at.",
   shapemap: "A request for a map of ideas, laid out on the canvas: something explained, compared or worked through as a map (do that in a map, map it out, map how these differ). Not a map of places on the earth.",
@@ -2192,7 +2198,9 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "explain" | "relate" | "note" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "saseo" | "explain" | "relate" | "note" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
+- "saseo": they ask about Saseo itself, the app they're using: how to do something in it, where a button is, what it
+  can do ("how do I use my Anthropic key", "how do I get my camera on here", "can I share this"). "request" restates it.
 - "explain": they ask about a subject, idea, term or method: what it is, how it works, why ("what is an abelian group",
   "how does backprop work"). It's explained on a card of its own beside this one. "request" is the subject's name alone,
   as the field names it ("Abelian group", "SNARE protein"): it titles the card.
@@ -2244,6 +2252,9 @@ Return JSON only: {"kind": "answer" | "explain" | "relate" | "note" | "concepts"
   you'd do, what you have, or for a list first ("tell me your plan first", "list the ones you'd open"): answer in words.
 A message that refers back ("so a card for each", "try that again", "yes, do that") asks for what the conversation was about:
 decide by that, and restate it in "request".`;
+
+/** The guide's sections that match a question about Saseo, whole, and the titles of the rest. */
+const guideFor = async (query: string) => lookup(await guide(), { query });
 
 export async function decideIntent(text: string, about: string, before: { role: string; text: string }[] = []): Promise<{ kind: Intent; request: string }> {
   const config = await loadConfig();
@@ -2959,6 +2970,7 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   }
   const { kind, request } = decided ?? (await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6)));
   if (kind === "answer") return chatAbout(store, cardId);
+  if (kind === "saseo") return chatAbout(store, cardId, await guideFor(request || last.text));
   if (kind === "concepts") return openConcepts(store, card, request);
   if (kind === "explain") return openExplained(store, card, request);
   if (kind === "relate") return openRelation(store, card, request, last.text);
@@ -3002,6 +3014,7 @@ async function mapChat(store: CanvasStore, mapId: string, decided?: { kind: Inte
     await store.update(mapId, { chatPending: false });
     return;
   }
+  if (kind === "saseo") return chatAbout(store, mapId, await guideFor(request || last.text));
   if (kind === "answer" || kind === "explain" || kind === "relate" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || kind === "outside" || !reading) return chatAbout(store, mapId);
   const object = await addObject(store, reading, kind, request);
   await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id } });
@@ -3373,6 +3386,11 @@ export async function startStatement(store: CanvasStore, answerId: string, input
     if (split && (await openShape(store, answerId, input, shape, split.parts, split.make, decided?.kind))) return;
   }
   const kind = decided?.kind;
+  // A question about Saseo itself: answered from its guide, in the card's conversation.
+  if (kind === "saseo") {
+    await store.update(answerId, { stage: "done", subject: decided!.request || input, chat: [{ role: "user", text: input, at: new Date().toISOString() }], chatPending: true });
+    return handleChat(store, answerId, decided!);
+  }
   // A map asked for at the start: the card explains it, and the map is made from that card.
   if (kind === "shapemap") {
     await store.update(answerId, { selection: input });
