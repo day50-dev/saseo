@@ -9,6 +9,7 @@ import { type Context, Hono, type Next } from "hono";
 import { randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
+import { strToU8, Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { Readable } from "node:stream";
 import path from "node:path";
 import { likelyHeight, KIND_OF_CARD, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type RelationKind, CARD_WIDTH, EXTENSION_SHAPES, type NotebookCell, substantive, type Extension, MOMENT_WIDTH, VIDEO_WIDTH, type CanvasInfo, type CanvasLink, SOURCE_WIDTH, type CanvasSummary, type Role, type CardItem, type CardMark, MARK_PIECE, PLAY_REPAIRS, repairsOf, type Goal, type ImageItem, type Item, type NoteItem, type InkItem, inkFrom, type OutlineItem, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, stepSpan, type Move, type Rect, type RegionItem, TINTS, type Tint, type CardHighlight, type PdfHighlight, type ClusterChart, clusterGroupAt } from "../shared/canvas.ts";
@@ -2619,6 +2620,59 @@ app.post("/api/me/profile/:id", async (c) => {
 app.get("/api/me/profile/download", async (c) => {
   c.header("content-disposition", 'attachment; filename="saseo-profile.json"');
   return c.json(await getProfile(c.get("user").id));
+});
+
+// Everything someone has here, to take with them: their account, what's assumed about them, each canvas they own as
+// JSON (all of it, hidden things too), and every file those canvases hold (pictures, PDFs, snapshots), as one zip.
+app.get("/api/me/export", async (c) => {
+  const user = c.get("user");
+  const mine = (await listCanvases()).filter((info) => roleOf(info, user, AUTH_ON) === "owner");
+  const zip = new Zip();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(out) {
+      zip.ondata = (err, chunk, final) => {
+        if (err) return out.error(err);
+        out.enqueue(chunk);
+        if (final) out.close();
+      };
+      const json = (name: string, value: unknown) => {
+        const f = new ZipDeflate(name, { level: 6 });
+        zip.add(f);
+        f.push(strToU8(JSON.stringify(value, null, 2)), true);
+      };
+      try {
+        json("account.json", { name: user.name ?? null, email: user.email ?? null, exported: new Date().toISOString() });
+        json("about-you.json", await getProfile(user.id));
+        const files = new Set<string>();
+        const used = new Set<string>();
+        for (const info of mine) {
+          const store = await canvasStore(info.id);
+          if (!store) continue;
+          const state = await store.getState();
+          const text = JSON.stringify(state);
+          for (const m of text.matchAll(/[0-9a-f]{16}\.(?:png|jpe?g|webp|gif|pdf)/g)) files.add(m[0]);
+          // Named for the canvas, readable in a file list; the id keeps two of the same name apart.
+          const base = `${(info.name || "Untitled").replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 60) || "Untitled"} (${info.id})`;
+          const name = used.has(base) ? `${base} ${used.size}` : base;
+          used.add(name);
+          json(`canvases/${name}.json`, { ...infoFor(info, "owner"), ...state });
+        }
+        for (const name of files) {
+          const at = assetPath(name);
+          const bytes = at ? await readFile(at.file).catch(() => null) : null;
+          if (!bytes) continue;
+          // Pictures and PDFs are compressed already: stored as they are.
+          const f = new ZipPassThrough(`files/${name}`);
+          zip.add(f);
+          f.push(new Uint8Array(bytes), true);
+        }
+        zip.end();
+      } catch (err) {
+        out.error(err);
+      }
+    },
+  });
+  return c.body(stream, 200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="saseo-export-${new Date().toISOString().slice(0, 10)}.zip"`, "Cache-Control": "no-store" });
 });
 
 app.delete("/api/me/profile", async (c) => {

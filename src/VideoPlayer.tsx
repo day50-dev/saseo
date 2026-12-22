@@ -168,6 +168,8 @@ function YouTubeEmbed({ item, onReady, onBlocked }: { item: ImageItem; onReady: 
     youtubeApi().then((YT) => {
       if (gone) return;
       const p = new YT.Player(el, {
+        // YouTube's privacy-enhanced player: no YouTube cookies until the video is played.
+        host: "https://www.youtube-nocookie.com",
         videoId,
         width: "100%",
         height: "100%",

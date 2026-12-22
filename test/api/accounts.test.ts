@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
+import { unzipSync, strFromU8 } from "fflate";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
 import { testEnv } from "../helpers/env.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
@@ -51,7 +52,8 @@ function person() {
     } catch {}
     return { status: r.status, body };
   };
-  return { send };
+  const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+  return { send, cookie };
 }
 const password = "test-password-123";
 
@@ -153,6 +155,37 @@ describe("F-HOST: accounts", () => {
     assert.equal((await person().send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password: "changed-pass-123" })).status, 200);
     // Back as it was, for the tests after.
     assert.equal((await here.send("POST", "/api/auth/change-password", { currentPassword: "changed-pass-123", newPassword: password })).status, 200);
+  });
+
+  test("F-EXPORT: everything someone has, as one zip: their account, each canvas they own, and the files on them", async () => {
+    const me = person();
+    assert.equal((await me.send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password })).status, 200);
+    const cid = (await me.send("POST", "/api/canvases", { name: "My notes / week 1" })).body.id as string;
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
+    const form = new FormData();
+    form.append("file", new File([png], "board.png", { type: "image/png" }));
+    for (const [k, v] of Object.entries({ x: 0, y: 0, w: 400, h: 300, naturalW: 800, naturalH: 600 })) form.append(k, String(v));
+    const up = await fetch(`${s.url}/api/canvases/${cid}/images`, { method: "POST", headers: { origin: s.url, cookie: me.cookie() }, body: form });
+    assert.equal(up.status, 200, await up.clone().text());
+    const r = await fetch(`${s.url}/api/me/export`, { headers: { cookie: me.cookie() } });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get("content-disposition") ?? "", /attachment; filename="saseo-export-\d{4}-\d\d-\d\d\.zip"/);
+    const zip = unzipSync(new Uint8Array(await r.arrayBuffer()));
+    const names = Object.keys(zip);
+    assert.equal(JSON.parse(strFromU8(zip["account.json"])).email, "reader@example.test");
+    assert.ok(names.includes("about-you.json"));
+    const canvas = names.find((n) => n.startsWith("canvases/") && n.includes(cid))!;
+    assert.ok(canvas, `the canvas is in it: ${names.join(", ")}`);
+    const state = JSON.parse(strFromU8(zip[canvas]));
+    assert.equal(state.name, "My notes / week 1");
+    const image = state.items.find((i: { kind: string }) => i.kind === "image");
+    assert.deepEqual([...zip[`files/${image.asset}`]], [...png], "the picture, byte for byte");
+    // Only what's theirs: nobody else's canvases.
+    const other = person();
+    await other.send("POST", "/api/auth/sign-in/email", { email: "visitor@example.test", password: "a-new-password-456" });
+    const theirs = (await other.send("POST", "/api/canvases", { name: "Not yours" })).body.id as string;
+    const again = unzipSync(new Uint8Array(await (await fetch(`${s.url}/api/me/export`, { headers: { cookie: me.cookie() } })).arrayBuffer()));
+    assert.ok(!Object.keys(again).some((n) => n.includes(theirs)));
   });
 
   test("anyone can delete their own account, and the canvases they own go with it", async () => {

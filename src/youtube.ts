@@ -15,6 +15,7 @@ interface YTNamespace {
     el: HTMLElement,
     opts: {
       videoId: string;
+      host?: string;
       width?: string | number;
       height?: string | number;
       playerVars?: Record<string, unknown>;

@@ -4,7 +4,7 @@ import { type ReactNode, useEffect } from "react";
 import { HomeFooter, HomeHeader } from "./Home.tsx";
 import { linkTo } from "./router.ts";
 
-const UPDATED = "December 2, 2026";
+const UPDATED = "December 22, 2026";
 const CONTACT = "https://github.com/day50-dev/saseo/issues";
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
@@ -86,7 +86,22 @@ export function Privacy() {
       </ul>
 
       <h3>Cookies</h3>
-      <p>Saseo uses a cookie only to keep you signed in.</p>
+      <p>
+        Saseo sets one cookie, to keep you signed in (or, without an account, to keep your canvases yours), and one more only
+        for whoever runs the server, while they're unlocked in Settings. Both are needed for Saseo to work, so it doesn't ask
+        first. Nothing tracks you, and there are no advertising or analytics cookies. Your choices, like light or dark and the
+        call's voice, stay in your own browser and are never sent to us.
+      </p>
+      <p>
+        Videos on a canvas play in YouTube's privacy-enhanced mode: YouTube sets no cookies until you play one, and once you
+        do, YouTube's own privacy policy covers what it collects.
+      </p>
+
+      <h3>Taking your information with you</h3>
+      <p>
+        On your <a {...linkTo("/profile")}>profile</a>, <strong>Download everything</strong> gives you a zip file of your
+        account, what Saseo assumes about you, every canvas you own (as JSON), and every picture and PDF on them.
+      </p>
 
       <h3>Deleting things</h3>
       <p>

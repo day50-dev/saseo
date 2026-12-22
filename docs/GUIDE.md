@@ -883,8 +883,9 @@ Words: sign in, log in, sign up, create account, register, password, forgot pass
 
 ## Take your work with you
 
-Words: export, take out, copy, download, keep my work, leave, lock-in
+Words: export, take out, copy, download, download everything, zip, backup, my data, data export, keep my work, leave, lock-in, GDPR
 
+- **Download everything**, on your profile's **Account** tab, gives you one zip file: your account, what Saseo assumes about you, every canvas you own (each as a JSON file, hidden things included), and every picture and PDF on them, in **files**. Without an account it's on the profile too, for the canvases in this browser.
 - **Copy text** on any card copies its contents as text.
 - **Link to it** gives a card its own address, to keep or share.
 - A canvas's share link can be read by AI assistants as plain pages.

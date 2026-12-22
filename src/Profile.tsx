@@ -215,6 +215,12 @@ export function Profile() {
                   Sign out
                 </button>
               </p>
+              <p className="small">
+                <a href="/api/me/export" download>
+                  Download everything
+                </a>
+                <span className="muted">: your account, every canvas you own, and the pictures and PDFs on them, as a zip.</span>
+              </p>
               <p className="muted small">
                 Your picture comes from{" "}
                 <a href="https://gravatar.com" target="_blank" rel="noreferrer">
@@ -227,7 +233,11 @@ export function Profile() {
         ) : (
           <p>
             You haven't made an account, so your canvases are tied to this browser. <a {...linkTo("/signup")}>Sign up</a> to keep them
-            on any device; it's free.
+            on any device; it's free.{" "}
+            <a href="/api/me/export" download>
+              Download everything
+            </a>{" "}
+            on them as a zip.
           </p>
         )}
 
