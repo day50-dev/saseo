@@ -444,7 +444,8 @@ export function Card(props: {
         </div>
       )}
       <div className="brief-body">
-        {(card.sem!.brief ?? card.sem!.what.gist).split(/\n+/).map((line, i) =>
+        {/* Markdown's bold markers, which a model writes, aren't shown as asterisks. */}
+        {(card.sem!.brief ?? card.sem!.what.gist).replace(/\*\*([^*\n]+)\*\*/g, "$1").split(/\n+/).map((line, i) =>
           /^\s*[-•]\s+/.test(line) ? (
             <p key={i} className="brief-item">{withRegister(line.replace(/^\s*[-•]\s+/, ""), card.sem!, sources, emph, props.glossary)}</p>
           ) : (
