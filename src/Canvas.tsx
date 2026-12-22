@@ -6090,7 +6090,8 @@ function GlossaryList({ glossary, onShow, others }: { glossary: Glossary; onShow
       <button type="button" className={open ? "on" : "secondary"} aria-expanded={open} title="The words you had defined, here and on your other canvases" onClick={() => setOpen(!open)}>
         Glossary · {terms.length + rest.length}
       </button>
-      {open && (
+      {/* On the page, not in the toolbar: its buttons are the panel's, not the toolbar's. */}
+      {open && createPortal(
         <div className="find-panel glossary-panel" role="complementary" aria-label="Glossary" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
           <div className="find-bar" role="search">
             <i className="bi bi-journal-text muted find-glass" aria-hidden />
@@ -6137,7 +6138,8 @@ function GlossaryList({ glossary, onShow, others }: { glossary: Glossary; onShow
               </section>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
