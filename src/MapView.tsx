@@ -38,7 +38,8 @@ function stepsOf(values: number[]): number[] {
   const n = Math.min(5, new Set(v).size);
   if (n <= 1) return [v[0] ?? 0];
   const cuts = Array.from({ length: n - 1 }, (_, i) => v[Math.floor(((i + 1) * v.length) / n)]);
-  return [...new Set(cuts)];
+  // A cut at the lowest value would leave the first step empty.
+  return [v[0], ...new Set(cuts.filter((c) => c > v[0]))];
 }
 const fmt = (n: number) => new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3, notation: Math.abs(n) >= 1e5 ? "compact" : "standard" }).format(n);
 /** Longitudes made continuous, so a line crossing the date line doesn't jump across the world. */
@@ -64,8 +65,9 @@ export default function MapView({ map }: { map: PlaceMap }) {
   const colorOf = (g?: string) => css(`--fig-${((g ? groups.indexOf(g) : 0) % 6) + 1}`);
   const regionValues = Object.values(map.regions?.values ?? {});
   const steps = useMemo(() => stepsOf(regionValues), [drawn]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stepOf = (v: number) => steps.filter((c) => v >= c).length;
-  const shade = (i: number) => hexA(css("--fig-1"), 0.14 + (0.72 * i) / Math.max(1, steps.length));
+  // steps[0] is the lowest value; step i holds values from steps[i] up to steps[i + 1].
+  const stepOf = (v: number) => Math.max(0, steps.filter((c) => v >= c).length - 1);
+  const shade = (i: number) => hexA(css("--fig-1"), 0.14 + (0.72 * i) / Math.max(1, steps.length - 1));
   const sizedValues = map.places.map((p) => p.value).filter((v): v is number => v !== undefined);
   const [vMin, vMax] = [Math.min(...sizedValues), Math.max(...sizedValues)];
   const radiusOf = (v?: number) => (v === undefined || !sizedValues.length || vMax === vMin ? 6 : 4 + 14 * Math.sqrt((v - vMin) / (vMax - vMin)));
@@ -104,21 +106,25 @@ export default function MapView({ map }: { map: PlaceMap }) {
       }
     }
     // Lines: each in its group's color, named along itself, with arrowheads along its course when it runs one way.
-    const lineAt: LineString[] = [];
+    const lineAt: (LineString | Polygon)[] = [];
     for (const l of map.lines ?? []) {
-      const geometry = new LineString(unwrap(l.points));
+      // A closed line without arrows is a zone (a garbage patch): shaded, with a thinner edge.
+      const closed = !l.arrows && l.points.length > 3 && l.points[0][0] === l.points.at(-1)![0] && l.points[0][1] === l.points.at(-1)![1];
+      const path = unwrap(l.points);
+      const geometry = closed ? new Polygon([path]) : new LineString(path);
       lineAt.push(geometry);
       const c = colorOf(l.group);
       const f = new Feature({ geometry, about: `the line ${l.name}${l.note ? ` (${l.note})` : ""}` });
       f.setStyle((feature: FeatureLike) => {
-        const g = feature.getGeometry() as LineString;
+        const g = feature.getGeometry() as LineString | Polygon;
         const styles = [
           new Style({
-            stroke: new Stroke({ color: c, width: 3 }),
-            text: new Text({ text: l.name, placement: "line", font: "12px sans-serif", fill: new Fill({ color: c }), stroke: new Stroke({ color: halo, width: 3 }), overflow: false }),
+            stroke: new Stroke({ color: c, width: closed ? 1.5 : 3 }),
+            ...(closed ? { fill: new Fill({ color: hexA(c, 0.25) }) } : {}),
+            text: new Text({ text: l.name, placement: closed ? "point" : "line", font: "12px sans-serif", fill: new Fill({ color: c }), stroke: new Stroke({ color: halo, width: 3 }), overflow: false }),
           }),
         ];
-        if (l.arrows) {
+        if (l.arrows && g instanceof LineString) {
           const segments: [number[], number[]][] = [];
           g.forEachSegment((a, b) => void segments.push([a, b]));
           const every = Math.max(1, Math.round(segments.length / 6));
@@ -259,12 +265,12 @@ export default function MapView({ map }: { map: PlaceMap }) {
             {map.regions.measure}
             {map.regions.unit ? ` (${map.regions.unit})` : ""}
           </strong>
-          {[0, ...steps].map((lo, i) => {
-            const hi = steps[i];
+          {steps.map((lo, i) => {
+            const hi = steps[i + 1];
             return (
               <span key={i}>
                 <i style={{ background: shade(i) }} />
-                {hi === undefined ? `${fmt(lo)} and up` : i === 0 ? `under ${fmt(hi)}` : `${fmt(lo)} to ${fmt(hi)}`}
+                {hi === undefined ? (i === 0 ? fmt(lo) : `${fmt(lo)} and up`) : `${fmt(lo)} to under ${fmt(hi)}`}
               </span>
             );
           })}

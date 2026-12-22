@@ -19,8 +19,10 @@ A map draws with three things. Use what the request needs, and nothing just beca
   a three-letter ISO code ("USA", "GBR"), or "world" for the world's countries; and "level": 0 the country, 1 its states or
   provinces, 2 its counties or districts. {"boundaries": {"country": "USA", "level": 2}} lists its regions' names; name
   regions exactly as it does. Give a "value" for each region you have a figure for, and say the "measure" and "unit".
-- "lines": currents, flows, migrations, routes, borders, fronts, each a list of [lat, lon] points in order, enough of them to
-  follow its course (a current along a coast follows the coast), with "arrows": true when it runs one way. A loop closes on its start.
+- "lines": currents, flows, migrations, routes, borders, fronts, each a list of points in order, written with their
+  hemispheres ("32S 120W", "15N 140E"), enough of them to follow its course over the sea or land it belongs to (a current
+  along a coast follows the coast), with "arrows": true when it runs one way. A loop closes on its start. A zone with no
+  name a geocoder knows (a garbage patch, a dead zone, a fishing ground) is a closed line without arrows: it's drawn shaded.
 - "places": points that matter in themselves, with a one-sentence note each. A "value" sizes them (a quake's magnitude, a
   city's population), said in "sized". For each give "name" (its label), "query" (a name a geocoder finds TODAY: "Vukovar,
   Croatia"; for a historical place, its modern equivalent), and your best "lat" and "lon". "route": true joins them in order
@@ -32,7 +34,7 @@ At most 200 places (only the first 30 are checked with the geocoder), 30 lines a
 When you're ready, return the map as JSON:
 {"title": "...", "caption": "one or two sentences on how to read it", "route": false,
  "places": [{"name": "...", "query": "...", "lat": 0, "lon": 0, "note": "...", "group": "...", "value": 0}], "sized": {"measure": "...", "unit": "..."},
- "lines": [{"name": "...", "note": "...", "group": "...", "arrows": true, "points": [[0, 0], [0, 0]]}],
+ "lines": [{"name": "...", "note": "...", "group": "...", "arrows": true, "points": ["32S 120W", "30S 100W"]}],
  "areas": [{"name": "...", "group": "..."}],
  "regions": {"country": "USA", "level": 2, "measure": "...", "unit": "...", "values": [{"name": "...", "value": 0}]},
  "sources": [1], "fromMemory": false}
@@ -68,6 +70,14 @@ function km(a: [number, number], b: [number, number]) {
 
 const ROUNDS = 12;
 
+/** A point on a line: "32S 120W" (or "32°S, 120.5°W"), or [lat, lon]. */
+export function pointOf(pt: unknown): (number | undefined)[] {
+  if (Array.isArray(pt)) return [num(pt[0]), num(pt[1])];
+  const m = /(\d+(?:\.\d+)?)\s*°?\s*([NS])[\s,;/]*(\d+(?:\.\d+)?)\s*°?\s*([EW])/i.exec(String(pt ?? ""));
+  if (!m) return [];
+  return [Number(m[1]) * (/s/i.test(m[2]) ? -1 : 1), Number(m[3]) * (/w/i.test(m[4]) ? -1 : 1)];
+}
+
 export async function makeMap(request: string, about: string, previous?: PlaceMap, onStage?: (s: "searching") => void, looks?: MapLooks): Promise<PlaceMap> {
   const keys = [...(looks?.keys ?? []), "boundaries"];
   const tools = [looks?.tools, `- {"boundaries": {"country": "USA", "level": 2}}: a boundary set's regions, named as the map names them.`].filter(Boolean).join("\n");
@@ -94,10 +104,21 @@ export async function makeMap(request: string, about: string, previous?: PlaceMa
     },
   ];
   let r: Record<string, unknown> = {};
+  let looked = false;
+  let pressed = false;
   for (let round = 0; ; round++) {
     r = await chatJson<Record<string, unknown>>((await loadConfig()).llm, talk);
     const want = r.title === undefined ? keys.filter((k) => r[k] !== undefined && r[k] !== false && r[k] !== "") : [];
+    // Numbers on a map rest on sources (references over recall): a map with figures and nothing looked up goes
+    // back once, to look them up. If it comes back from memory again, it says so.
+    const figures = Array.isArray((r.regions as { values?: unknown } | undefined)?.values) || (Array.isArray(r.places) && r.places.some((p) => num((p as { value?: unknown }).value) !== undefined));
+    if (!want.length && figures && looks && !looked && !pressed && round < ROUNDS) {
+      pressed = true;
+      talk.push({ role: "assistant", content: JSON.stringify(r) }, { role: "user", content: "Those figures aren't from anything you looked up. Look them up first (search, then read the pages that hold them), then return the map, citing them." });
+      continue;
+    }
     if (!want.length || round >= ROUNDS) break;
+    if (want.some((k) => k !== "boundaries")) looked = true;
     if (round === 0) onStage?.("searching");
     const got = await Promise.all(
       want.map(async (k) => {
@@ -144,7 +165,7 @@ export async function makeMap(request: string, about: string, previous?: PlaceMa
   for (const item of (Array.isArray(r.lines) ? r.lines : []).slice(0, 30)) {
     const l = item as Record<string, unknown>;
     const points = (Array.isArray(l.points) ? l.points : [])
-      .map((pt) => (Array.isArray(pt) ? [num(pt[0]), num(pt[1])] : []))
+      .map(pointOf)
       .filter((pt): pt is [number, number] => pt.length === 2 && pt[0] !== undefined && pt[1] !== undefined && Math.abs(pt[0]) <= 90)
       .slice(0, 400);
     const name = str(l.name).slice(0, 80);
@@ -189,7 +210,7 @@ export async function makeMap(request: string, about: string, previous?: PlaceMa
   const sized = r.sized as Record<string, unknown> | undefined;
   return {
     title: str(r.title).slice(0, 120) || request,
-    caption: str(r.caption).slice(0, 400) || undefined,
+    caption: str(r.caption).slice(0, 800) || undefined,
     places,
     ...(places.some((p) => p.value !== undefined) && str(sized?.measure) ? { sized: { measure: str(sized!.measure).slice(0, 80), ...(str(sized!.unit) ? { unit: str(sized!.unit).slice(0, 40) } : {}) } } : {}),
     ...(r.route === true && places.length > 1 ? { route: true } : {}),

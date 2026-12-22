@@ -158,7 +158,7 @@ describe("F-MAP: maps", () => {
     // Newest rule first: the map, answering the lookups' results; before it, the lookups.
     llm.on(/Look up more if you need to, or return the map/, {
       title: "Minimum wage and the river",
-      lines: [{ name: "The river", arrows: true, points: [[1, 1], [2, 2], [3, 3]] }, { name: "Too short", points: [[1, 1]] }],
+      lines: [{ name: "The river", arrows: true, points: [[1, 1], "2N 2E", "3.5S, 3°W"] }, { name: "Too short", points: [[1, 1]] }],
       regions: { country: "USA", level: 2, measure: "Minimum wage", unit: "$ an hour", values: [{ name: "Lawrence (Ohio)", value: 10.45 }, { name: "Jefferson County", value: 7.25 }, { name: "Lawrence", value: 9 }, { name: "Atlantis", value: 1 }] },
       sources: [2],
     }, 1);
@@ -173,9 +173,21 @@ describe("F-MAP: maps", () => {
     assert.deepEqual(looked, ["search:minimum wage by county"]);
     const toldRegions = llm.asked.find((a) => /Look up more if you need to/.test(a.user));
     assert.match(toldRegions!.user, /Lawrence \(Alabama\); Lawrence \(Ohio\); Jefferson \(Alabama\)/, "the regions were listed, each with its state");
-    assert.deepEqual(m.lines, [{ name: "The river", arrows: true, points: [[1, 1], [2, 2], [3, 3]] }]);
+    assert.deepEqual(m.lines, [{ name: "The river", arrows: true, points: [[1, 1], [2, 2], [-3.5, -3]] }], "points with their hemispheres, or as numbers");
     assert.deepEqual(m.regions, { set: "USA-2", title: "United States, level 2", source: "geoBoundaries (Census), public domain", measure: "Minimum wage", unit: "$ an hour", values: { c2: 10.45, c3: 7.25 } });
     assert.deepEqual(m.missing, ["Lawrence", "Atlantis"], "an ambiguous name and an unknown one are said, not guessed");
     assert.deepEqual(m.sources, [{ title: "State minimum wages", url: "https://b.test" }], "only what it cited");
+  });
+
+  test("figures with nothing looked up go back once to be looked up; from memory a second time, it says so", async () => {
+    const quakes = { title: "Quakes", places: [{ name: "Quake", query: "Turin, Italy", lat: 45, lon: 7.7, value: 7.1 }], sized: { measure: "Magnitude" } };
+    llm.on(/Look up more if you need to, or return the map/, { ...quakes, fromMemory: true }, 1);
+    llm.on(/aren't from anything you looked up/, { search: "large earthquakes" }, 1);
+    llm.on(/You make a map/, quakes, 1);
+    const looked: string[] = [];
+    const m = await makeMap("big quakes", "Quakes", undefined, undefined, { keys: ["search"], tools: "", look: async (k) => (looked.push(k), "nothing useful"), sources: async () => [] });
+    assert.deepEqual(looked, ["search"], "sent back, it looked");
+    assert.equal(m.fromMemory, true);
+    assert.equal(m.places[0].value, 7.1);
   });
 });
