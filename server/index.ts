@@ -1512,6 +1512,19 @@ app.post("/api/canvases/:cid/:kind{cards|docs}/:id/define", async (c) => {
   }
 });
 
+// A word taken out of the glossary: off the card or PDF it was defined on.
+app.post("/api/canvases/:cid/undefine/:id", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const item = await store.findItem(c.req.param("id"));
+  if (item?.kind !== "card" && item?.kind !== "image") return c.json({ error: "unknown card" }, 404);
+  const { text } = (await c.req.json().catch(() => ({}))) as { text?: unknown };
+  if (typeof text !== "string" || !text.trim()) return c.json({ error: "text: the word to take out" }, 400);
+  const same = (t: string) => t.trim().toLowerCase();
+  await store.update(item.id, { defined: (item.defined ?? []).filter((d) => same(d.text) !== same(text)) });
+  return c.json({ ok: true });
+});
+
 // The words defined on the reader's other canvases, for the glossary: a larger topic spans canvases.
 app.get("/api/canvases/:cid/glossary/others", async (c) => {
   const store = await canvasFor(c);

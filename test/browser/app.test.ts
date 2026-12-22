@@ -3691,6 +3691,15 @@ describe("F-PICK-MENU: picked words get what's done with words; the shapes stay 
     // The canvas's glossary lists it.
     await p.getByRole("button", { name: /^Glossary · / }).click();
     await p.locator(".glossary-panel").getByText("The edge where land meets the sea.").waitFor();
+    // Find takes the same place: opening it closes the glossary, and the glossary closes it.
+    await p.getByRole("button", { name: "Find on this canvas" }).click();
+    await p.locator(".glossary-panel").waitFor({ state: "detached" });
+    await p.getByRole("button", { name: /^Glossary · / }).click();
+    await p.locator(".find-panel:not(.glossary-panel)").waitFor({ state: "detached" });
+    // And taken out again: off the card, its underline gone.
+    await p.locator(".glossary-panel").getByRole("button", { name: "Take coast out of the glossary" }).click();
+    await until(async () => !((await state("link0002")).find((i) => i.id === "t1") as CardItem).defined?.length, 5000, "off the card");
+    await p.locator(`${cardSel("t1")} .glossed`).first().waitFor({ state: "detached" });
     await p.keyboard.press("Escape");
     await p.mouse.click(5, 300);
     // The + on the piece has the shapes, and a note of your own.

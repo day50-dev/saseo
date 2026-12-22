@@ -166,6 +166,8 @@ export function canvasApi(cid: string) {
     docHighlights: (id: string, highlights: PdfHighlight[]) => post(`${base}/docs/${id}/highlights`, { highlights }).then((r) => json<{ ok: true }>(r)),
     highlights: (id: string, highlights: CardHighlight[]) => post(`${base}/cards/${id}/highlights`, { highlights }).then((r) => json<{ ok: true }>(r)),
     defineDoc: (id: string, text: string, context: string) => post(`${base}/docs/${id}/define`, { text, context }).then((r) => json<{ means: string }>(r)),
+    /** A word out of the glossary, off the card it was defined on: on this canvas or another of the reader's. */
+    undefine: (id: string, text: string, canvasId = cid) => fetch(`/api/canvases/${canvasId}/undefine/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }).then((r) => json<{ ok: true }>(r)),
     otherGlossaries: () => fetch(`${base}/glossary/others`).then((r) => json<{ terms: { text: string; means: string; canvasId: string; canvasName: string; cardId: string }[] }>(r)),
     define: (id: string, text: string, context: string, piece?: string) => post(`${base}/cards/${id}/define`, { text, context, piece }).then((r) => json<{ means: string }>(r)),
     collapse: (ids: string[], collapsed: boolean) =>

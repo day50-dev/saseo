@@ -418,6 +418,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   // Find on the canvas, opened with /.
   const [finding, setFinding] = useState(false);
+  // The glossary takes the same place down the right as find: one or the other is open, never both.
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+  useEffect(() => void (finding && setGlossaryOpen(false)), [finding]);
+  useEffect(() => void (glossaryOpen && setFinding(false)), [glossaryOpen]);
   // Categorize: the cards moved into countries of their kinds, and back again (src/categorize.ts). What's said while
   // it sorts or moves them; and a kind being split by what the reader says.
   const [cat, setCat] = useState<Categorized | null>(null);
@@ -4134,7 +4138,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <div className="tb-group" role="group" aria-label="Goals">
           {viewOnly && timelineButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
-          {!viewOnly && <GlossaryList glossary={glossary} onShow={focusOn} others={api.otherGlossaries} />}
+          {!viewOnly && <GlossaryList open={glossaryOpen} setOpen={setGlossaryOpen} glossary={glossary} onShow={focusOn} others={api.otherGlossaries} onRemove={(id, text, canvasId) => api.undefine(id, text, canvasId).then(refresh, (e) => setError(`Couldn't take it out: ${e}`))} />}
           <button
             type="button"
             className={goalsOpen ? "on goals-btn" : "secondary goals-btn"}
@@ -6070,8 +6074,7 @@ function relHead(p: Pt, dir: Pt, kind: "arrow" | "bar" | "hollow"): string {
  * The glossary: every word the reader had defined on this canvas, then on their other canvases (a larger topic spans
  * canvases), each with what it means and where it was looked up. A panel down the right, as search is.
  */
-function GlossaryList({ glossary, onShow, others }: { glossary: Glossary; onShow: (id: string) => void; others: () => Promise<{ terms: { text: string; means: string; canvasId: string; canvasName: string; cardId: string }[] }> }) {
-  const [open, setOpen] = useState(false);
+function GlossaryList({ open, setOpen, glossary, onShow, others, onRemove }: { open: boolean; setOpen: (open: boolean) => void; glossary: Glossary; onShow: (id: string) => void; onRemove: (id: string, text: string, canvasId?: string) => Promise<unknown>; others: () => Promise<{ terms: { text: string; means: string; canvasId: string; canvasName: string; cardId: string }[] }> }) {
   const [words, setWords] = useState("");
   const [elsewhere, setElsewhere] = useState<Awaited<ReturnType<typeof others>>["terms"]>([]);
   useEffect(() => {
@@ -6079,6 +6082,9 @@ function GlossaryList({ glossary, onShow, others }: { glossary: Glossary; onShow
     others().then((r) => live && setElsewhere(r.terms), () => {});
     return () => void (live = false);
   }, [others, open]);
+  // Taken out: off the card it was defined on; one from another canvas leaves the list here at once.
+  const remove = (id: string, text: string, canvasId?: string) =>
+    void onRemove(id, text, canvasId).then(() => canvasId && setElsewhere((e) => e.filter((t) => !(t.canvasId === canvasId && t.text === text))));
   const has = (t: { text: string; means: string }) => !words.trim() || `${t.text} ${t.means}`.toLowerCase().includes(words.trim().toLowerCase());
   const terms = [...glossary.values()].sort((a, b) => a.text.localeCompare(b.text));
   const rest = elsewhere.filter((t) => !glossary.has(t.text.toLowerCase())).sort((a, b) => a.text.localeCompare(b.text));
@@ -6109,10 +6115,13 @@ function GlossaryList({ glossary, onShow, others }: { glossary: Glossary; onShow
                 </h3>
                 <ul>
                   {here.map((t) => (
-                    <li key={t.text}>
+                    <li key={t.text} className="glossary-row">
                       <button type="button" className="find-hit" title="Go to where you looked it up" onClick={() => onShow(t.cardId)}>
                         <span className="find-hit-title">{withMath(t.text)}</span>
                         <span className="find-hit-snippet muted small">{withMath(t.means)}</span>
+                      </button>
+                      <button type="button" className="icon-btn glossary-remove" title="Take it out of the glossary" aria-label={`Take ${t.text} out of the glossary`} onClick={() => remove(t.cardId, t.text)}>
+                        ×
                       </button>
                     </li>
                   ))}
@@ -6126,12 +6135,15 @@ function GlossaryList({ glossary, onShow, others }: { glossary: Glossary; onShow
                 </h3>
                 <ul>
                   {there.map((t) => (
-                    <li key={`${t.canvasId}:${t.text}`}>
+                    <li key={`${t.canvasId}:${t.text}`} className="glossary-row">
                       <a className="find-hit" href={`/c/${t.canvasId}#${t.cardId}`} title={`Go to where you looked it up, on ${t.canvasName}`}>
                         <span className="find-hit-title">{withMath(t.text)}</span>
                         <span className="find-hit-snippet muted small">{withMath(t.means)}</span>
                         <span className="find-hit-snippet muted small glossary-where">{t.canvasName}</span>
                       </a>
+                      <button type="button" className="icon-btn glossary-remove" title={`Take it out of the glossary (on ${t.canvasName})`} aria-label={`Take ${t.text} out of the glossary`} onClick={() => remove(t.cardId, t.text, t.canvasId)}>
+                        ×
+                      </button>
                     </li>
                   ))}
                 </ul>

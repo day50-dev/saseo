@@ -2869,3 +2869,7 @@ input.secret { -webkit-text-security: disc; text-security: disc; }
 /* The glossary, a panel like search's: this canvas's words, then the reader's other canvases'. */
 a.find-hit { text-decoration: none; }
 .glossary-where { font-style: italic; }
+.glossary-row { display: flex; align-items: flex-start; }
+.glossary-row .find-hit { flex: 1; min-width: 0; }
+.glossary-remove { flex: none; margin: 4px 8px 0 0; opacity: 0.5; }
+.glossary-row:hover .glossary-remove, .glossary-remove:focus-visible { opacity: 1; }
