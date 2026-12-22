@@ -338,3 +338,11 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     (statistics is a way of thinking about data) is taught by emergence, drilling and problem sets, "and hopefully
     it works." For the user it went the other way: hard, sincere work (3–4x the hours of peers who scored 90%+)
     ended in a 9% on an exam. "This is the problem I've been trying to solve for 25 years." (2026-12-21)
+
+32. **The interface graduates.** Saseo is for freight: "if I need to learn five things to understand something
+    or three or keep in mind a number of things or some kind of complex relationship or I don't know what I don't
+    know, or maybe I have a misconception". A 20-page paper, an hour-long graduate lecture. "When we get to like
+    question 5 or 10 in the inquiry we start winning without any real competition." A one-off question answered
+    with a whole card is a freight truck for a flat-rate envelope: "it's about appropriateness". "We need to also
+    have something to bootstrap up to that, so that the interface graduates into it as the interactions become
+    more complicated." (2026-12-21)
