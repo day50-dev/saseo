@@ -337,6 +337,7 @@ export function Pricing() {
           </a>{" "}
           it.
         </p>
+        <p>There's no telemetry, and we don't sell your data or train on it.</p>
         <p>
           We currently do not have any paid services and are not accepting money. Use it for free, unlimited, and{" "}
           <a href="https://github.com/day50-dev/saseo/issues" target="_blank" rel="noreferrer">
