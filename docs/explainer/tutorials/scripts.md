@@ -13,8 +13,8 @@ Each script gives what's **said**, and what's **on screen** in brackets.
 
 **Said:** Understanding a term.
 You're reading an explanation, and one word stops you. The writer thought it was obvious.
-In Saseo, select the words you don't follow, and they get a card of their own, explained at your
-level, right beside where you found them. Saseo also tells you whether it's a strict term with an
+In Saseo, select the words you don't follow and press Explain, and they get a card of their own,
+explained at your level, right beside where you found them. Saseo also tells you whether it's a strict term with an
 exact meaning, or everyday words used loosely, because from the outside you can't tell. And the new
 card works the same way: select inside it to go another level down, as far as you need.
 Try it: on any card on your canvas, select a word you'd like explained.
@@ -133,7 +133,7 @@ If you keep your papers in Zotero, they should be one click from understanding t
 Connect your library once, from your profile. Then open any paper in it as a canvas, and Saseo reads
 it with you. Found something worth keeping while you read? Add it to your Zotero library from the
 card.
-Try it: stop the video, click your email at the top of the home page, and connect Zotero.
+Try it: click your email at the top of the home page, and connect Zotero.
 
 **On screen:** [the profile's Connections; Connect; the library list; opening a paper; "Add to
 Zotero" on a source]
