@@ -42,7 +42,8 @@ export function youtubeApi(): Promise<YTNamespace> {
       resolve(window.YT!);
     };
     const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
+    // From Saseo's server, not youtube.com: no YouTube cookies until a video is played (server/index.ts).
+    s.src = "/api/youtube/iframe_api";
     document.head.append(s);
   });
   return api;

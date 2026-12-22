@@ -106,7 +106,7 @@ app.get("/api/handoff", async (c) => {
 // content hash and carry nothing private, mail from the mail server, which carries its own token, and the list
 // of Saseo's own tutorials, which Docs shows to anyone.
 app.use("/api/*", async (c, next) => {
-  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path.startsWith("/api/videos/") || c.req.path === "/api/tutorials" || c.req.path === "/api/version") return next();
+  if (c.req.path.startsWith("/api/auth/") || c.req.path === "/api/me" || c.req.path === "/api/mail/inbound" || c.req.path.startsWith("/api/assets/") || c.req.path === "/api/youtube/iframe_api" || c.req.path.startsWith("/api/videos/") || c.req.path === "/api/tutorials" || c.req.path === "/api/version") return next();
   const user = await currentUser(c.req.raw);
   if (!user) return c.json({ error: "sign in first" }, 401);
   c.set("user", user);
@@ -513,6 +513,19 @@ app.post("/api/canvases/:cid/seen", async (c) => {
   const latest = (await store.getState()).seq;
   await markSeen(store.id, c.get("user").id, Math.min(typeof seq === "number" ? seq : latest, latest));
   return c.json({ ok: true });
+});
+
+// YouTube's player loader, served from here: fetched from youtube.com straight, it sets YouTube's cookies before
+// anything is played. From here, with the player itself from youtube-nocookie.com, none are set until someone plays one.
+let ytLoader: { at: number; js: string } | null = null;
+app.get("/api/youtube/iframe_api", async (c) => {
+  if (!ytLoader || Date.now() - ytLoader.at > 3_600_000) {
+    const r = await fetch("https://www.youtube.com/iframe_api", { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    const js = r?.ok ? await r.text() : "";
+    if (js) ytLoader = { at: Date.now(), js };
+    else if (!ytLoader) return c.text("// YouTube's player couldn't be loaded.", 502, { "Content-Type": "text/javascript" });
+  }
+  return c.body(ytLoader!.js, 200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=3600" });
 });
 
 app.get("/api/assets/:name", async (c) => {
