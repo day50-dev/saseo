@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { CopyProgress, ImageItem } from "../shared/canvas.ts";
 import { assetUrl } from "./canvasApi.ts";
 import { players, type YTPlayer, youtubeApi } from "./youtube.ts";
+import { PanelPad } from "./PanelPad.tsx";
+import { FullButton } from "./Card.tsx";
 
 export const STOP_BAR = 40; // world pixels under the video taken by its Stop bar
 export const SAID_H = 96; // and by what's being said, under the bar (on screen, like the bar)
@@ -100,6 +102,8 @@ export function VideoPlayer({
                 <i className="bi bi-layout-sidebar-inset" aria-hidden />
               </button>
             )}
+            <PanelPad />
+            <FullButton />
           </span>
           {onPanel && (
             <button type="button" className="remove-btn" onClick={onPanel} title="Close the panel (Esc)">
