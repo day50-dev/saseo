@@ -1003,30 +1003,47 @@ export function Card(props: {
         )}
       </div>
 
-      {card.taught && card.taught.length > 0 && <Taught sightings={card.taught} />}
-
-      {sources.length > 0 && (
-        <section className="found">
-          <h4>Found by the librarian</h4>
-          <ol>
-            {sources.map((s) => (
-              <li key={s.n} value={s.n} className={s.broken ? "found-broken" : undefined}>
-                <a href={s.url} target="_blank" rel="noreferrer">
-                  {s.title || domain(s.url)}
-                </a>{" "}
-                <span className="muted small">{domain(s.url)}</span>{" "}
-                {s.broken ? (
-                  <span className="muted small">· doesn't work: {s.broken}</span>
-                ) : (
-                  <>
-                    <AddLink url={s.url} onAdd={props.onAddLink} /> <AddToZotero item={{ url: s.url, title: s.title }} />
-                  </>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      {/* On Simple, where it's taught and the pages found start folded away; Complete shows them open. */}
+      {(() => {
+        const more = (
+          <>
+          {card.taught && card.taught.length > 0 && <Taught sightings={card.taught} />}
+    
+          {sources.length > 0 && (
+            <section className="found">
+              <h4>Found by the librarian</h4>
+              <ol>
+                {sources.map((s) => (
+                  <li key={s.n} value={s.n} className={s.broken ? "found-broken" : undefined}>
+                    <a href={s.url} target="_blank" rel="noreferrer">
+                      {s.title || domain(s.url)}
+                    </a>{" "}
+                    <span className="muted small">{domain(s.url)}</span>{" "}
+                    {s.broken ? (
+                      <span className="muted small">· doesn't work: {s.broken}</span>
+                    ) : (
+                      <>
+                        <AddLink url={s.url} onAdd={props.onAddLink} /> <AddToZotero item={{ url: s.url, title: s.title }} />
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          </>
+        );
+        const simple = card.sem && (card.sem.shape === "brief" || (card.sem.brief && depth === "simple"));
+        const any = (card.taught?.length ?? 0) > 0 || sources.length > 0;
+        return simple && any ? (
+          <details className="simple-more">
+            <summary className="muted small">Where it's taught, and the pages found</summary>
+            {more}
+          </details>
+        ) : (
+          more
+        );
+      })()}
 
       <div ref={chatRef}>
         <ChatBox card={card} sources={sources} onAsk={props.onAsk} onFocus={props.onFocus} onStop={props.onStop} openedWorking={props.openedWorking} onRetry={props.onChatRetry} onEdit={props.onChatEdit} />
