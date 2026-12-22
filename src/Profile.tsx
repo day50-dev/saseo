@@ -27,6 +27,7 @@ const TABS = [
   { id: "connections", title: "Connections" },
   { id: "preferences", title: "Preferences" },
   { id: "models", title: "Models" },
+  { id: "delete", title: "Delete" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 const tabFromHash = (): Tab => (TABS.find((t) => `#${t.id}` === location.hash)?.id ?? "account");
@@ -300,9 +301,8 @@ export function Profile() {
           </>
         )}
 
-        {tab === "account" && (
+        {tab === "delete" && (
           <>
-        <h3>Deleting</h3>
         <ul className="profile-deleting">
           <li>
             <div>

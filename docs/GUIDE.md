@@ -867,7 +867,7 @@ Words: profile, account, name, sign out, log out, email, picture, avatar
 
 Words: delete account, remove account, delete all canvases, close account, erase data
 
-- In your profile's **Account** tab, under **Deleting**.
+- In your profile, the **Delete** tab (the last one).
 - **Delete all my canvases** deletes every canvas you own, for good.
 - **Delete my account** deletes your account and every canvas you own. Enter your password, or leave it empty if you sign in with Google or GitHub.
 - What you added to someone else's shared canvas stays on theirs. Neither can be undone.
