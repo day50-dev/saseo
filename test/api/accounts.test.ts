@@ -140,6 +140,21 @@ describe("F-HOST: accounts", () => {
     assert.equal((await person().send("POST", "/api/auth/sign-in/email", { email: "visitor@example.test", password: "a-new-password-456" })).status, 200);
   });
 
+  test("a password is changed with the current one, and other devices are signed out", async () => {
+    const here = person();
+    const there = person();
+    assert.equal((await here.send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password })).status, 200);
+    assert.equal((await there.send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password })).status, 200);
+    assert.notEqual((await here.send("POST", "/api/auth/change-password", { currentPassword: "not-my-password", newPassword: "changed-pass-123", revokeOtherSessions: true })).status, 200, "the wrong current one changes nothing");
+    assert.equal((await here.send("POST", "/api/auth/change-password", { currentPassword: password, newPassword: "changed-pass-123", revokeOtherSessions: true })).status, 200);
+    assert.equal((await here.send("GET", "/api/canvases")).status, 200, "still signed in here");
+    assert.notEqual((await there.send("GET", "/api/canvases")).status, 200, "signed out on the other device");
+    assert.notEqual((await person().send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password })).status, 200, "the old password no longer works");
+    assert.equal((await person().send("POST", "/api/auth/sign-in/email", { email: "reader@example.test", password: "changed-pass-123" })).status, 200);
+    // Back as it was, for the tests after.
+    assert.equal((await here.send("POST", "/api/auth/change-password", { currentPassword: "changed-pass-123", newPassword: password })).status, 200);
+  });
+
   test("anyone can delete their own account, and the canvases they own go with it", async () => {
     const leaver = person();
     assert.equal((await leaver.send("POST", "/api/auth/sign-up/email", { email: "leaver@example.test", password, name: "Leaver" })).status, 200);

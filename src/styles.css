@@ -2018,6 +2018,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .profile-name { display: flex; gap: 10px; align-items: flex-end; }
 .profile-name label { display: flex; flex-direction: column; gap: 4px; margin-top: 0; } /* level with the picture beside it */
 .profile-name input { min-width: 220px; }
+.profile-password { display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 8px 0; }
+.profile-password label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.profile-password p { margin: 0; }
 .profile-note { color: var(--ok, inherit); }
 /* A link to another canvas: a card to move, its name the way there; a link back says where it came from. */
 .canvas-link {
@@ -2358,6 +2361,10 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .theme-picker { display: flex; gap: 6px; flex-wrap: wrap; }
 .theme-picker button { display: inline-flex; align-items: center; gap: 6px; }
 .own-model-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0 14px; border-bottom: 1px solid var(--line); }
+/* The profile's tabs: one row, scrolled sideways when it's wider than the screen. */
+.profile-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.profile-tabs::-webkit-scrollbar { display: none; }
+.profile-tabs button { flex: none; white-space: nowrap; }
 .own-model-tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 8px 12px; margin-bottom: -1px; font-weight: 600; }
 .own-model-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
 .own-model-tabs button:hover { color: var(--accent); }

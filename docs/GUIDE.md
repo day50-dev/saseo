@@ -845,12 +845,22 @@ Words: dark mode, light mode, theme, appearance, colors
 - In your profile's **Preferences**, under **Appearance**, pick **System**, **Light** or **Dark**.
 - It's kept in this browser and applies at once.
 
+## Change or reset your password
+
+Words: change password, reset password, new password, forgot password, lost password, can't sign in, locked out, security
+
+- To change it: open your profile, go to **Account**, and press **Change password**. Type your **Current password** and a **New password** (8 characters or more), then press **Change password**.
+- Changing it keeps you signed in here and signs you out on your other devices.
+- Forgot it? On the **Sign in** page, press **Forgot your password?**, type your email and press **Send me a link**. (Signed in? **Sign out** from your profile first.)
+- The email's link opens **Choose a new password**. It works for an hour; an old or used link says so, and you can ask for another.
+- Signed in with Google or GitHub? There's no Saseo password to change; change it with Google or GitHub.
+
 ## Manage your account
 
 Words: profile, account, name, sign out, log out, email, picture, avatar
 
 - Click your email on the home page, or the person icon at the end of a canvas's toolbar.
-- Under **Account**, change your **Name** (people you share with see it) and **Sign out**.
+- Under **Account**, change your **Name** (people you share with see it), **Change password**, and **Sign out**.
 - Your picture comes from Gravatar, by your email address.
 
 ## Delete your canvases or your account

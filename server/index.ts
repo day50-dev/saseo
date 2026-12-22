@@ -2900,17 +2900,20 @@ a { color: var(--ink); }
 </style>
 <main><p class="back"><a href="/docs">← Docs</a></p><h1>Saseo guide</h1>${await marked.parse(intro)}
 <div class="find"><input type="search" placeholder="Find: camera, Zotero, API key, share…" aria-label="Find in the guide"></div>
-<p class="none" hidden>Nothing in the guide has all of those words.</p>
+<p class="none" hidden>Nothing in the guide has those words.</p>
 ${sections.join("\n")}</main>
 <script>
+const STOP = new Set("a an the i me my we to do does how can in on of for it is are be this that what where when with and or here there saseo".split(" "));
 const box = document.querySelector(".find input"), all = [...document.querySelectorAll("section")], none = document.querySelector(".none");
 const go = () => {
-  const words = box.value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-  let shown = 0;
-  for (const s of all) { const on = words.every((w) => s.dataset.find.includes(w)); s.hidden = !on; shown += on; }
-  none.hidden = shown > 0;
-  // Those with the words in their title first; otherwise the guide's own order.
+  // Stems, so "changing" finds "change" and "keys" finds "key".
+  const words = box.value.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w)).map((w) => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w.replace(/s$/, "")));
+  // The sections with the most of the words typed (not necessarily all), those with them in their title first.
+  const has = (s) => words.filter((w) => s.dataset.find.includes(w)).length;
   const titled = (s) => words.filter((w) => s.dataset.title.includes(w)).length;
+  const best = Math.max(0, ...all.map(has));
+  for (const s of all) s.hidden = words.length > 0 && (best === 0 || has(s) < best);
+  none.hidden = !words.length || best > 0;
   for (const s of [...all].sort((a, b) => titled(b) - titled(a) || all.indexOf(a) - all.indexOf(b))) s.parentNode.appendChild(s);
 };
 box.addEventListener("input", go);

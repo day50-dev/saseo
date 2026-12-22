@@ -45,6 +45,9 @@ export function Profile() {
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
 
   useEffect(() => {
     document.title = "Your profile · Saseo";
@@ -73,6 +76,19 @@ export function Profile() {
       setSavedName(name.trim());
       setNote("Your name is changed.");
     });
+
+  const changePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run("password", async () => {
+      if (next.length < 8) throw new Error("The new password needs 8 characters or more.");
+      const res = await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: true });
+      if (res.error) throw new Error(/invalid password/i.test(res.error.message ?? "") ? "That isn't your current password." : (res.error.message ?? "Couldn't change your password."));
+      setChanging(false);
+      setCurrent("");
+      setNext("");
+      setNote("Your password is changed. You're signed out everywhere else.");
+    });
+  };
 
   const disconnectZotero = () =>
     run("zotero", async () => {
@@ -162,6 +178,34 @@ export function Profile() {
                 <span className="muted">Email</span> {me.user!.email}
               </p>
               {via.length > 0 && <p className="muted small">You sign in with {via.join(" or ")}.</p>}
+              {via.includes(PROVIDER.credential) &&
+                (changing ? (
+                  <form className="profile-password" onSubmit={changePassword}>
+                    <label>
+                      <span className="small">Current password</span>
+                      <input type="password" value={current} autoComplete="current-password" required onChange={(e) => setCurrent(e.target.value)} />
+                    </label>
+                    <label>
+                      <span className="small">New password</span>
+                      <input type="password" value={next} autoComplete="new-password" minLength={8} required placeholder="8 characters or more" onChange={(e) => setNext(e.target.value)} />
+                    </label>
+                    <p className="muted small">Forgot your current one? Sign out, then press "Forgot your password?" on the sign-in page.</p>
+                    <p>
+                      <button type="submit" disabled={busy === "password"}>
+                        {busy === "password" ? "Changing…" : "Change password"}
+                      </button>{" "}
+                      <button type="button" className="secondary" onClick={() => (setChanging(false), setCurrent(""), setNext(""))}>
+                        Cancel
+                      </button>
+                    </p>
+                  </form>
+                ) : (
+                  <p>
+                    <button type="button" className="secondary" onClick={() => setChanging(true)}>
+                      Change password
+                    </button>
+                  </p>
+                ))}
               <p>
                 <button type="button" className="secondary" onClick={() => void signOut()}>
                   Sign out
