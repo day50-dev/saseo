@@ -505,17 +505,19 @@ async function write(
   const asked = typeof messages[1].content === "string" ? messages[1].content : lines.join("\n\n");
   if (full) messages[1].content += asForm ? `\n\nExplain it ${asForm}, in full: not the "brief" shape.` : `\n\nExplain it in full: not the "brief" shape.`;
   else if (briefAsk) messages[1].content += `\n\nAnswer it first as a brief answer: the "brief" shape, at most ${BRIEF_MOST} words. It's expanded on after.`;
-  let first = await chatJson<Record<string, unknown>>(config.llm, messages);
+  // The brief answer is asked with thinking off, so it comes as fast as a chat's; the expansion thinks.
+  const firstEp = briefAsk ? { ...config.llm, effort: "none" as const } : config.llm;
+  let first = await chatJson<Record<string, unknown>>(firstEp, messages);
   const strayed = (r: Record<string, unknown>) => (briefAsk ? r.shape !== "brief" : (full && r.shape === "brief") || (!!form && (r.shape === "kind") !== (form === "kind")));
   if (strayed(first)) {
     messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: briefAsk ? `Use the "brief" shape, as asked: at most ${BRIEF_MOST} words. Same JSON rules.` : full && first.shape === "brief" ? `Explain it in full, as asked: not the "brief" shape${asForm ? `, ${asForm}` : ""}. Same JSON rules.` : form === "kind" ? 'Use the "kind" shape, as asked. Same JSON rules.' : 'Use a shape other than "kind", as asked. Same JSON rules.' });
-    first = await chatJson<Record<string, unknown>>(config.llm, messages);
+    first = await chatJson<Record<string, unknown>>(firstEp, messages);
   }
   // A brief answer past its length: sent back once, told why; still past it, cut at the last sentence that fits.
   const briefWords = (r: Record<string, unknown>) => (r.shape === "brief" ? str(r.answer).split(/\s+/).filter(Boolean).length : 0);
   if (briefWords(first) > BRIEF_MOST) {
     messages.push({ role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That brief answer is ${briefWords(first)} words; a brief answer holds at most ${BRIEF_MOST}. Cut it down: the rest is said when it's expanded on. Same JSON rules.` });
-    first = await chatJson<Record<string, unknown>>(config.llm, messages);
+    first = await chatJson<Record<string, unknown>>(firstEp, messages);
     if (briefWords(first) > BRIEF_MOST) first = { ...first, answer: cutToWords(str(first.answer), BRIEF_MOST) };
   }
   const maxHere = framing ? 0 : flow ? 6 : 3;
