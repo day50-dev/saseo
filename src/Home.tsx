@@ -294,6 +294,9 @@ export function Docs() {
       <h2>Docs</h2>
       <ul className="docs-list">
         <li>
+          <a href="/docs/guide">The guide</a>: how to do each thing in Saseo, one short section each, with a box to find one.
+        </li>
+        <li>
           <a href="/docs/spec.html">The shape language</a>: its letters, how they combine, and what's still open.
         </li>
         <li>

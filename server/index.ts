@@ -54,6 +54,7 @@ import { repairView } from "./playground.ts";
 import { languageOf, restartSession, runInSession } from "./sandbox.ts";
 import { spendingOn, spentOn } from "./spend.ts";
 import { chatJson, decideYesNo, metered, modelLoad, stoppable, systemOneConfigured, tokensPerSecond } from "./llm.ts";
+import { sectionsOf } from "./guide.ts";
 import { referenceHref, referencesSelected } from "../shared/paperrefs.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listEmbedModels, listModels, runSearch, testEmbed, testLlm, testSystemOne, testTts } from "./providers.ts";
@@ -2865,6 +2866,55 @@ code { font-size: 0.92em; }
 .back { font-size: 14px; color: var(--muted); }
 </style>
 <main><p class="back"><a href="/docs">← Docs</a></p>${await marked.parse(md)}</main>`);
+});
+
+// Saseo's guide (docs/GUIDE.md), a section per task, as a page of its own under Docs. It's long, so a box at the top
+// narrows it to the sections with every word typed (their hidden "Words:" lines count), and each section has a link.
+app.get("/docs/guide", async (c) => {
+  const md = await readFile(path.resolve("docs", "GUIDE.md"), "utf8").catch(() => "");
+  if (!md) return c.notFound();
+  const intro = md.split(/^## /m)[0].replace(/^# .*$/m, "").trim();
+  const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const sections = await Promise.all(
+    sectionsOf(md).map(async (s) => `<section id="${slug(s.title)}" data-title="${escHtml(s.title.toLowerCase())}" data-find="${escHtml(`${s.title} ${s.words} ${s.text}`.toLowerCase())}"><h2><a href="#${slug(s.title)}">${escHtml(s.title)}</a></h2>${await marked.parse(s.text)}</section>`),
+  );
+  return c.html(`<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saseo Guide</title>
+<style>
+:root { --paper: #fbfaf7; --ink: #1d3557; --fg: #23262d; --muted: #5f6672; --rule: #d9dbe0; --card: #fff; }
+@media (prefers-color-scheme: dark) { :root { --paper: #14171c; --ink: #a9c1e8; --fg: #e4e6ea; --muted: #9aa1ad; --rule: #2c313a; --card: #1c2027; color-scheme: dark; } }
+body { margin: 0; background: var(--paper); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+h1, h2 { color: var(--ink); line-height: 1.25; }
+h1 { font-size: 2.2rem; margin: 0 0 12px; }
+h2 { font-size: 1.25rem; margin: 36px 0 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
+h2 a { color: inherit; text-decoration: none; }
+p, li { overflow-wrap: anywhere; }
+a { color: var(--ink); }
+.back { font-size: 14px; color: var(--muted); }
+.find { position: sticky; top: 0; background: var(--paper); padding: 10px 0; z-index: 1; }
+.find input { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--fg); }
+.none { color: var(--muted); }
+</style>
+<main><p class="back"><a href="/docs">← Docs</a></p><h1>Saseo guide</h1>${await marked.parse(intro)}
+<div class="find"><input type="search" placeholder="Find: camera, Zotero, API key, share…" aria-label="Find in the guide"></div>
+<p class="none" hidden>Nothing in the guide has all of those words.</p>
+${sections.join("\n")}</main>
+<script>
+const box = document.querySelector(".find input"), all = [...document.querySelectorAll("section")], none = document.querySelector(".none");
+const go = () => {
+  const words = box.value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  let shown = 0;
+  for (const s of all) { const on = words.every((w) => s.dataset.find.includes(w)); s.hidden = !on; shown += on; }
+  none.hidden = shown > 0;
+  // Those with the words in their title first; otherwise the guide's own order.
+  const titled = (s) => words.filter((w) => s.dataset.title.includes(w)).length;
+  for (const s of [...all].sort((a, b) => titled(b) - titled(a) || all.indexOf(a) - all.indexOf(b))) s.parentNode.appendChild(s);
+};
+box.addEventListener("input", go);
+</script>`);
 });
 
 // The shape language's specification, linked from Docs, with the drawings it shows; nothing else in docs.
