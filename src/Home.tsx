@@ -225,19 +225,14 @@ export function Home() {
   );
 }
 
-/** The foot of the home page and its other pages: the license, the source, the docs, privacy and terms. */
+/** The foot of the home page and its other pages: the source, the docs, privacy and terms. */
 export function HomeFooter() {
   return (
     <footer className="home-foot muted small">
-      Saseo is open source under the{" "}
-      <a href="https://github.com/day50-dev/saseo/blob/main/LICENSE" target="_blank" rel="noreferrer">
-        MIT license
-      </a>
-      . Copyright © 2026 DA`/50 ·{" "}
       <a href="https://github.com/day50-dev/saseo" target="_blank" rel="noreferrer">
-        github.com/day50-dev/saseo
-      </a>
-      <br />
+        Open Source
+      </a>{" "}
+      ·{" "}
       <a {...linkTo("/docs")}>Docs</a> · <a {...linkTo("/privacy")}>Privacy policy</a> · <a {...linkTo("/terms")}>Terms of use</a>
     </footer>
   );
