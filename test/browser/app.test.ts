@@ -4975,7 +4975,7 @@ describe("F-LIVE: one canvas on a phone and a desktop", () => {
 });
 
 describe("F-CALL-VOICE-WAIT: the natural voice that doesn't answer in 5 seconds gives way to the browser's", () => {
-  test("its hello is said in the browser's voice after the wait, which is said, and the rest of the call uses it", async () => {
+  test("its hello is said in the browser's voice after the wait, which is said; the natural voice stays chosen", async () => {
     llm.reset();
     const p = await open("/c/call0001", 1600, 1000);
     await p.addInitScript(() => localStorage.setItem("librarian.callVoice", "server"));
@@ -5000,10 +5000,11 @@ describe("F-CALL-VOICE-WAIT: the natural voice that doesn't answer in 5 seconds 
     const mic = p.locator(".call-mic.speaking");
     await mic.waitFor({ timeout: 3000 });
     assert.notEqual(await mic.evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(31, 138, 76)", "not the open mic's green");
-    await p.locator(".call-error", { hasText: "browser's voice speaks for the rest of this call" }).waitFor({ timeout: 8000 });
+    await p.locator(".call-error", { hasText: "so the browser's voice said that" }).waitFor({ timeout: 8000 });
     await until(async () => spoke.length > 0 || null, 3000, "the browser's voice said it");
     assert.ok(spoke[0] - t0 >= 4900 && spoke[0] - t0 < 7000, `after about 5 seconds: ${spoke[0] - t0} ms`);
     await p.locator(".call-mic.listening").waitFor({ timeout: 8000 });
+    assert.equal(await p.locator(".call-voice").inputValue(), "server", "a one-time fallback: the natural voice is still the one chosen");
     await p.context().close();
   });
 });
