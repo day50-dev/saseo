@@ -895,6 +895,12 @@ async function open(path: string, width = 1600, height = 1000, opts: { touch?: b
   await page.goto(`${s.url}${path}`);
   return page;
 }
+/** Calls, and waits for its hello to be said (what's said over it isn't heard), as a person would. */
+async function startCall(p: Page) {
+  await p.click(".call-btn");
+  await p.locator(".call-turn.librarian").first().waitFor({ timeout: 8000 });
+  await p.locator(".call-mic.listening").waitFor({ timeout: 8000 });
+}
 const errorsOf = (p: Page) => (p as Page & { errors: string[] }).errors;
 const cardSel = (id: string) => `.card-item[data-card-id="${id}"]`;
 const state = async (cid: string) => ((await s.api("GET", `/api/canvases/${cid}`)).body as CanvasState).items;
@@ -4744,7 +4750,7 @@ describe("F-CALL: a call that numbers things and takes a pick", () => {
     );
     const p = await open("/c/call0001", 2600, 1000);
     await p.locator(cardSel("k2")).waitFor();
-    await p.click(".call-btn");
+    await startCall(p);
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
     await p.waitForTimeout(500);
     const say = (t: string) =>
@@ -4776,7 +4782,7 @@ describe("F-NOTES: a call reads notes", () => {
     const p = await open("/c/cnot0001", 1600, 1000);
     const note = p.locator('.note-item[data-note-id="bps1"]');
     await note.waitFor();
-    await p.click(".call-btn");
+    await startCall(p);
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
     await p.waitForTimeout(500);
     await note.locator(".note-text").hover();
@@ -4868,7 +4874,7 @@ describe("F-CALL-11: the camera on a call", () => {
     llm.on(/voice call/, (a) => (a.messages.length === 4 ? { say: "Yes, that line is right." } : undefined));
     const p = await open("/c/cnot0001", 1600, 1000);
     await p.locator(cardSel("q1")).waitFor();
-    await p.click(".call-btn");
+    await startCall(p);
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
     await p.locator(".call-cam").click();
     await p.waitForFunction(() => (document.querySelector(".camera-item video.camera-live") as HTMLVideoElement | null)?.videoWidth! > 0);
@@ -4903,7 +4909,7 @@ describe("F-CALL-12: finding places in a video on a call", () => {
     const p = await open("/c/vcal0001");
     const video = p.locator(".video-item video");
     await p.waitForFunction(() => (document.querySelector(".video-item video") as HTMLVideoElement | null)?.readyState! >= 1);
-    await p.click(".call-btn");
+    await startCall(p);
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
     const say = (words: string) =>
       p.evaluate((w) => {
@@ -4943,7 +4949,7 @@ describe("F-CALL-7: typing into a call", () => {
     llm.on(/voice call/, { say: "Opening it as a new card.", actions: [{ kind: "open", text: "text 1" }] });
     const p = await open("/c/cnot0001", 1600, 1000);
     await p.locator(cardSel("q1")).waitFor();
-    await p.click(".call-btn");
+    await startCall(p);
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
     const box = p.getByLabel("Text for the librarian");
     await box.fill("What saturates the BPS bound?");
@@ -4976,7 +4982,7 @@ describe("F-CALL-7b: somewhere quiet, typing is a turn", () => {
     llm.on(/voice call/, { say: "Here's what I'd do.", actions: [] });
     const p = await open("/c/cnot0001", 1600, 1000);
     await p.locator(cardSel("q1")).waitFor();
-    await p.click(".call-btn");
+    await startCall(p);
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
     // What's said aloud (the browser's voice, in these tests), counted.
     await p.evaluate(() => {
@@ -5033,7 +5039,7 @@ describe("F-CALL-8: what you say grows on screen, and waits a pause you set", ()
     llm.on(/voice call/, { say: "Here's my answer.", actions: [] });
     const p = await open("/c/cnot0001", 1600, 1000);
     await p.locator(cardSel("q1")).waitFor();
-    await p.click(".call-btn");
+    await startCall(p);
     await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
     const result = (text: string, final: boolean) =>
       p.evaluate(([t, f]) => {

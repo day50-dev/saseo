@@ -213,6 +213,8 @@ function forgetBrowserEarsFailed() {
 const SETTLE_MS = 500;
 const WAIT_KEY = "librarian.callWait";
 const FOLD_KEY = "librarian.callFolded";
+const SILENT_KEY = "librarian.callSilent";
+const HELLOS = ["Hi! What are we looking at?", "Hey there. What's on your mind?", "Hello! What can I help with?", "Hi, I'm here. What are we working on?"];
 /** How long a pause before what you said is sent, in seconds: short for quick back-and-forth, longer to think. */
 export const WAITS = [0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7, 10];
 const DEFAULT_WAIT = 1.5;
@@ -321,8 +323,21 @@ export function CallBar({
   // not seen yet. It's the one way to ask about the whole canvas, so it mustn't wait for a voice.
   // The librarian's voice, off: answers in words on screen only. Sending typed text turns it off (they typed instead of
   // speaking: somewhere quiet), visibly, and it stays off until they turn it back on.
-  const [silent, setSilent] = useState(false);
-  const quiet = useRef(false);
+  // Remembered from call to call: whether it greets aloud depends on it.
+  const [silent, setSilentState] = useState(() => {
+    try {
+      return localStorage.getItem(SILENT_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setSilent = (on: boolean) => {
+    setSilentState(on);
+    try {
+      localStorage.setItem(SILENT_KEY, on ? "1" : "0");
+    } catch {}
+  };
+  const quiet = useRef(silent);
   quiet.current = silent;
   const sendTyped = () => {
     const text = typed.trim().slice(0, 4000);
@@ -600,6 +615,29 @@ export function CallBar({
       setState(listeningOr());
     }
   };
+
+  // Once the microphone is first open, it answers aloud (its voice on): the sound that says "talk now".
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (greeted.current || state !== "listening") return;
+    greeted.current = true;
+    if (quiet.current) return;
+    // Picked up like a phone: a hello, and over to them.
+    const say = HELLOS[Math.floor(Math.random() * HELLOS.length)];
+    queue.current = queue.current.then(async () => {
+      setTurns((t) => [...t, { role: "librarian", text: say }]);
+      const spoken = { text: say, until: Infinity };
+      speaking.current = [...speaking.current.filter((x) => x.until > Date.now()), spoken].slice(-3);
+      deaf.current = true;
+      await speak(say);
+      await new Promise((r) => setTimeout(r, 350));
+      flush.current();
+      deaf.current = false;
+      spoken.until = Date.now() + 4000;
+      setState(listeningOr());
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   // What the librarian has just said, so the recognizer can tell its voice from yours.
   const speaking = useRef<{ text: string; until: number }[]>([]);

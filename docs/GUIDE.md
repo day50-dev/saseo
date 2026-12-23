@@ -262,12 +262,13 @@ Words: emphasis, highlighted words, important, key points, marked for you
 
 Words: call, voice, talk, speak, microphone, phone call, hands free, conversation out loud
 
-- Press the telephone button in the toolbar. The status shows **Listening**.
+- Press the telephone button in the toolbar. The librarian picks up with a short hello: start talking after it.
 - Talk, and point at things on the canvas: "what does this mean?" means the piece under your pointer.
 - It answers aloud, and works the canvas as you talk: it grows pieces, opens cards, finds videos, takes cards off, leaves notes, and collapses or expands cards.
 - It can search the web, and look across your other canvases.
 - If it isn't sure which thing you mean, it numbers the choices on screen: **Say or click one**.
-- **Hang up** ends the call. The browser has to allow the microphone; if speech recognition doesn't work, it suggests Chrome or Edge.
+- It remembers your earlier calls on this canvas: say "where were we?" after hanging up by accident.
+- The phone with an × (**Hang up**) ends the call. The browser has to allow the microphone; if speech recognition doesn't work, it suggests Chrome or Edge.
 
 ## Find something on the canvas by asking
 
@@ -280,9 +281,9 @@ Words: where did I put, find card on call, go to, locate, show me
 
 Words: voice settings, natural voice, browser voice, quiet, mute, pause, timing, interrupt
 
-- **Voice on** / **Voice off**: off, the librarian answers in words on screen only, for somewhere quiet.
+- The speaker button turns the librarian's voice on or off: off, it answers in words on screen only, for somewhere quiet, and doesn't say hello. It stays as you left it for the next call.
 - Where offered, choose **Browser voice** (starts at once) or **Natural voice** (sounds better, takes a moment).
-- **Mute** (or **M**) mutes you. While it talks, the same button is **Interrupt**.
+- The microphone button (or **M**) mutes you. While it talks, the same button is a stop square: **Interrupt**.
 - Your words show as you speak. Nothing is sent until you pause for the time you set.
 - Use − and + beside the bar to set the pause, from 0.5 to 10 seconds. Click the bar while it runs to send at once.
 - **Hide conversation** folds the call's transcript away.
