@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "./Logo.tsx";
 import type { CanvasSummary, Sem } from "../shared/canvas.ts";
 import { Examples, giveTypedStart, StartBox } from "./Canvas.tsx";
-import { canvasesApi } from "./canvasApi.ts";
+import { canvasesApi, type InsideHit } from "./canvasApi.ts";
 import type { Example } from "./examples.ts";
 import { SemShapes } from "./SemShapes.tsx";
 import { linkTo, navigate } from "./router.ts";
@@ -75,14 +75,24 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
   const [page, setPage] = useState(0);
   useEffect(() => setPage(0), [find]);
   // Looking inside them, for words in no name: slower, so asked for; a new search puts it away.
-  const [inside, setInside] = useState<{ q: string; hits: Awaited<ReturnType<typeof canvasesApi.inside>> | null; error?: string } | null>(null);
-  useEffect(() => setInside(null), [find]);
+  // It comes in batches, each shown as it arrives, with how far it's got.
+  const [inside, setInside] = useState<{ q: string; hits: InsideHit[]; done: number; total: number; end: boolean; error?: string } | null>(null);
+  const stopInside = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    stopInside.current?.();
+    setInside(null);
+  }, [find]);
+  useEffect(() => () => stopInside.current?.(), []);
   const lookInside = () => {
     const q = find.trim();
-    setInside({ q, hits: null });
-    canvasesApi.inside(q).then(
-      (hits) => setInside((s) => (s?.q === q ? { q, hits } : s)),
-      (e: Error) => setInside((s) => (s?.q === q ? { q, hits: [], error: e.message } : s)),
+    stopInside.current?.();
+    setInside({ q, hits: [], done: 0, total: live.length, end: false });
+    stopInside.current = canvasesApi.inside(q, (m) =>
+      setInside((s) =>
+        s?.q === q
+          ? { q, hits: [...s.hits, ...m.hits], done: m.done || s.done, total: m.total || s.total, end: Boolean(m.end), error: m.error ? (s.done < s.total || !s.total ? m.error : undefined) : undefined }
+          : s,
+      ),
     );
   };
   const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
@@ -144,21 +154,29 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
             )}
             {inside && (
               <div className="canvas-inside">
-                {inside.hits === null ? (
-                  <p className="muted small">Looking through {live.length} canvases for “{inside.q}”…</p>
+                {!inside.end ? (
+                  <div className="canvas-inside-progress small muted" role="status">
+                    <span>
+                      Looking inside your canvases for “{inside.q}”: {inside.done} of {inside.total} so far{inside.hits.length ? `, on ${inside.hits.length}` : ""}…
+                    </span>
+                    <progress max={inside.total || 1} value={inside.done} />
+                  </div>
                 ) : inside.error ? (
-                  <p className="fail small">Couldn't look inside them: {inside.error}</p>
+                  <p className="fail small">Couldn't finish looking inside them ({inside.error}). What was found is below.</p>
                 ) : !inside.hits.length ? (
                   <p className="muted small">“{inside.q}” isn't on any of your canvases either.</p>
                 ) : (
+                  <p className="muted small">On {inside.hits.length >= 40 ? "at least 40" : inside.hits.length} of your canvases:</p>
+                )}
+                {inside.hits.length > 0 && (
                   <>
-                    <p className="muted small">On {inside.hits.length === 40 ? "at least 40" : inside.hits.length} of your canvases:</p>
                     <ul className="canvas-list">
                       {inside.hits.map((h) => (
                         <li key={h.id} className="canvas-inside-row">
                           <a {...linkTo(`/c/${h.id}`)} className="canvas-title">
                             {h.name}
                           </a>
+                          <div className="muted small">changed {ago(h.updatedAt)}</div>
                           {h.found.map((f) => (
                             <a key={f.id} {...linkTo(`/c/${h.id}#${encodeURIComponent(f.id)}`)} className="canvas-inside-hit small">
                               <span className="muted">{f.label}{f.page ? `, page ${f.page}` : ""} ·</span> {f.title}

@@ -702,7 +702,7 @@ Words: find canvas, search canvases, search all canvases, look inside, which can
 
 - With more than six canvases, **Your canvases** has a box to find one by words in its name.
 - To look for words that are on a canvas rather than in its name, type them and press **Look inside your canvases for "…"** under the list. It reads every canvas you can open (cards, maps, notes, and the words of PDFs and videos on them), so it takes a moment.
-- Each canvas found shows up to three things the words are in; press one to open the canvas there.
+- It looks through twenty canvases at a time and shows what it finds as it goes, with how far it has got. Each canvas found shows when it last changed and up to three things the words are in; press one to open the canvas there.
 
 ## Rename, duplicate, trash or restore a canvas
 

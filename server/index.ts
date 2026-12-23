@@ -305,7 +305,20 @@ app.get("/api/canvases/search", async (c) => {
   const mine = (await listCanvases()).filter((info) => !info.trashedAt && canOpen(info, user));
   const dated = await Promise.all(mine.map(async (info) => ({ info, last: (await listSummary(info)).updatedAt ?? info.createdAt })));
   dated.sort((a, b) => b.last.localeCompare(a.last));
-  return c.json(await searchInside(dated.map((d) => d.info), q));
+  // A message per batch as it's done: what it found, and how many of how many have been looked through.
+  const total = dated.length;
+  c.header("Cache-Control", "no-cache, no-transform");
+  c.header("X-Accel-Buffering", "no");
+  return streamSSE(c, async (stream) => {
+    const send = (v: unknown) => stream.writeSSE({ data: JSON.stringify(v) });
+    await send({ hits: [], done: 0, total });
+    try {
+      await searchInside(dated, q, (hits, done) => void send({ hits, done, total }));
+      await send({ hits: [], done: total, total, end: true });
+    } catch (e) {
+      await send({ error: (e as Error).message, end: true });
+    }
+  });
 });
 
 app.post("/api/canvases", async (c) => {

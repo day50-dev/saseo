@@ -27,15 +27,31 @@ async function said<T>(res: Response): Promise<T> {
   throw new Error(body.error ?? unreachable(res.status) ?? `HTTP ${res.status}`);
 }
 
+/** Canvases found to have the words on them, a batch at a time, with how many of how many have been looked through. */
+export type InsideHit = { id: string; name: string; updatedAt: string; found: { id: string; title: string; label: string; snippet?: string; page?: number }[] };
+export type InsideBatch = { hits: InsideHit[]; done: number; total: number; end?: boolean; error?: string };
+
 /** The list of canvases, and making or renaming one. */
 export const canvasesApi = {
   /** Every canvas you can open, trashed ones included, most recently changed first. */
   list: () => fetch("/api/canvases").then((r) => json<CanvasSummary[]>(r)),
-  /** Every canvas you can open with these words on it (in a card, a map, a note, a PDF, a video), and where. Slow. */
-  inside: (q: string) =>
-    fetch(`/api/canvases/search?q=${encodeURIComponent(q)}`).then((r) =>
-      json<{ id: string; name: string; found: { id: string; title: string; label: string; snippet?: string; page?: number }[] }[]>(r),
-    ),
+  /**
+   * Every canvas you can open with these words on it (in a card, a map, a note, a PDF, a video), and where. Slow, so
+   * it comes in batches as they're looked through; the function returned stops it.
+   */
+  inside: (q: string, on: (m: InsideBatch) => void): (() => void) => {
+    const es = new EventSource(`/api/canvases/search?q=${encodeURIComponent(q)}`);
+    es.onmessage = (e) => {
+      const m = JSON.parse(e.data) as InsideBatch;
+      on(m);
+      if (m.end) es.close();
+    };
+    es.onerror = () => {
+      es.close();
+      on({ hits: [], done: 0, total: 0, end: true, error: "the connection dropped" });
+    };
+    return () => es.close();
+  },
   /** Saseo's own tutorials: id, title and length. */
   tutorials: () => fetch("/api/tutorials").then((r) => json<{ tutorials: { videoId: string; title: string; duration: number }[] }>(r)),
   create: (name: string) => post("/api/canvases", { name }).then((r) => json<CanvasInfo>(r)),

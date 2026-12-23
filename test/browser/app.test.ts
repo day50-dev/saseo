@@ -970,6 +970,7 @@ describe("the home page", () => {
       const row = p.locator(".canvas-inside-row", { hasText: "Algebra odds and ends" });
       await row.waitFor({ timeout: 10000 });
       if (process.env.INSIDE_SHOT) await p.locator(".home-canvases").screenshot({ path: process.env.INSIDE_SHOT });
+      assert.match(await row.innerText(), /changed (just now|\d)/, "when it last changed");
       const hit = row.locator(".canvas-inside-hit").first();
       assert.match(await hit.innerText(), /Notes ·[\s\S]*associative operation/);
       await hit.click();
