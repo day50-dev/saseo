@@ -66,7 +66,8 @@ export function Privacy() {
         <li>
           <strong>Calls.</strong> On a call, your voice is turned into text, either by our own server or by your browser's speech
           recognition, which may send the audio to the browser's maker (Chrome sends it to Google). If you turn the camera on,
-          the frames go to the AI models.
+          the frames go to the AI models. The text of your calls on a canvas (what you said and what the librarian said back,
+          the last 30 calls) is kept with that canvas, so a later call can refer back to it; it goes when the canvas does.
         </li>
         <li>
           <strong>Things from elsewhere.</strong> YouTube videos on a canvas play through YouTube, under YouTube's own policy. If you
@@ -100,7 +101,7 @@ export function Privacy() {
       <h3>Taking your information with you</h3>
       <p>
         On your profile's <a {...linkTo("/profile#account")}>Account tab</a>, <strong>Download everything</strong> gives you a zip file of your
-        account, what Saseo assumes about you, every canvas you own (as JSON), and every picture and PDF on them.
+        account, what Saseo assumes about you, every canvas you own (as JSON), the text of your calls on them, and every picture and PDF on them.
       </p>
 
       <h3>Deleting things</h3>

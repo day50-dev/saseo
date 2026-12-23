@@ -887,6 +887,8 @@ export async function deleteCanvas(id: string): Promise<boolean> {
   if (!gone) return false;
   stores.delete(id);
   await rm(path.join(CANVAS_DIR, `${id}.jsonl`), { force: true });
+  // Its calls go with it.
+  await rm(path.join(DATA_DIR, "calls", `${id.replace(/[^\w-]/g, "")}.json`), { force: true });
   return true;
 }
 

@@ -394,6 +394,8 @@ export function CallBar({
   };
   // Utterances are answered one at a time, in order.
   const queue = useRef<Promise<void>>(Promise.resolve());
+  // This call, by an id of its own: the server keeps its turns, so a later call can refer back to it.
+  const [callId] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
   // Follow the pointer, outlining the piece it's on, so it's clear what "this" will mean.
   useEffect(() => {
@@ -531,7 +533,7 @@ export function CallBar({
       const r = await fetch(`/api/canvases/${encodeURIComponent(canvasId)}/call`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text, pointing, history, context: { ...context, ...(picked !== undefined ? { picked } : {}), ...(sent.length ? { sent } : {}), ...(camera ? { camera } : {}) } }),
+        body: JSON.stringify({ text, pointing, history, call: callId, context: { ...context, ...(picked !== undefined ? { picked } : {}), ...(sent.length ? { sent } : {}), ...(camera ? { camera } : {}) } }),
       });
       const { say, did, removed, marks: numbered, opened, saw, play, show, ignored } = (await r.json()) as {
         say: string;

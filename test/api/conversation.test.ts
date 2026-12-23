@@ -476,6 +476,19 @@ describe("F-CALL over HTTP", () => {
     assert.match(second.system, /"tool": "search"/, "it's told it can");
   });
 
+  test("F-CALL-EARLIER: each call's turns are kept; a new call starts fresh and can read the earlier ones", async () => {
+    llm.on(/voice call/, { say: "We were on the second eigenvector." });
+    await call({ text: "walk me through the eigenvectors", call: "first-call-1" });
+    llm.on(/voice call/, { say: "Right where we left off." });
+    llm.on(/voice call/, { look: [{ tool: "calls" }] }, 1);
+    await call({ text: "where were we before I hung up", call: "second-call-2" });
+    const asked = llm.askedFor(/voice call/);
+    assert.match(asked.at(-2)!.user, /Earlier calls on this canvas: \d+, the last one ended just now\. This call starts fresh/);
+    assert.doesNotMatch(asked.at(-2)!.user, /The call so far/, "fresh, not resumed");
+    assert.match(JSON.stringify(asked.at(-1)!.messages), /Reader: walk me through the eigenvectors\\nYou: We were on the second eigenvector\./, "the earlier call, read back");
+    assert.doesNotMatch(JSON.stringify(asked.at(-1)!.messages), /Reader: where were we before I hung up/, "not this call itself");
+  });
+
   test("finding on a call puts a new card beside what they point at", async () => {
     llm.on(/voice call/, { say: "Plotting it.", actions: [{ kind: "find", find: "plot", request: "x squared" }] });
     llm.on(/You plot mathematics/, { title: "x squared", series: [{ fn: "x^2" }] });

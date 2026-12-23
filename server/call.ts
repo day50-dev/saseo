@@ -203,6 +203,8 @@ weren't told or didn't look up.
 - {"tool": "mycanvas", "id": "..."}: what one of their other canvases holds: its cards, maps, PDFs and notes.
 - {"tool": "recent"}: what they did lately: what they looked at and clicked, newest last.
 - {"tool": "goals"}: what they're after on this canvas.
+- {"tool": "calls"}: the earlier calls on this canvas, what was said in each. Look when they refer to one ("where were
+  we", "before I hung up", "what you said last time").
 - {"tool": "camera"}: a frame from their camera as they spoke, only when their camera is on (you're told). The camera
   shows their own desk, paper or board: what they wrote or drew, often circled, underlined or pointed at with a pen or
   finger. Look when their words are about something there rather than on the canvas ("is this right?", "this part",
@@ -510,6 +512,8 @@ export async function callTurn(
     pdfText?: (pdfId: string) => Promise<{ text: string; pageOf: number[] } | null>;
     /** A web search: pages with their titles and snippets. */
     search?: (query: string) => Promise<FoundSource[]>;
+    /** Earlier calls on this canvas: a line for the glance ("" when none), and the calls themselves. */
+    calls?: { brief: string; read: () => string };
   },
   ctx: CallContext = {},
 ): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; show?: string; ignored?: boolean }> {
@@ -592,6 +596,7 @@ export async function callTurn(
       : "",
     ctx.camera ? `Their camera is on, pointed at their own work: you can look through it with {"tool": "camera"}.` : "",
     ctx.marks?.length && !pick ? `Numbered on screen from your last turn: ${ctx.marks.map((m) => `${m.n} = ${m.label}`).join("; ")}` : "",
+    hooks.calls?.brief ?? "",
     history.length ? `The call so far:\n${history.slice(-8).map((t) => `${t.role === "you" ? "Reader" : "You"}: ${t.text}`).join("\n")}` : "",
     `They just said: "${text}"`,
   ].filter(Boolean);
@@ -655,6 +660,8 @@ export async function callTurn(
       }
       case "guide":
         return lookup(await guide(), t);
+      case "calls":
+        return hooks.calls ? hooks.calls.read() : "No earlier calls on this canvas.";
       case "camera":
         return ctx.camera ? "The frame is attached: what their camera showed as they spoke." : "Their camera is off: there's nothing to look at.";
       default:

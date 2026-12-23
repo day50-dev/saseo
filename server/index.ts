@@ -57,6 +57,7 @@ import { spendingOn, spentOn } from "./spend.ts";
 import { chatJson, decideYesNo, metered, modelLoad, stoppable, systemOneConfigured, tokensPerSecond } from "./llm.ts";
 import { sectionsOf } from "./guide.ts";
 import { boundaryGeojson } from "./boundaries.ts";
+import { earlierBrief, earlierCalls, keepTurn, keptCalls } from "./calls.ts";
 import { referenceHref, referencesSelected } from "../shared/paperrefs.ts";
 import { arxivPdf, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { listEmbedModels, listModels, runSearch, testEmbed, testLlm, testSystemOne, testTts } from "./providers.ts";
@@ -829,7 +830,10 @@ app.get("/api/canvases/:cid/videos/:id/transcript", async (c) => {
 app.post("/api/canvases/:cid/call", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
-  const body = (await c.req.json()) as { text?: string; pointing?: Pointing; history?: Turn[]; context?: CallContext };
+  const body = (await c.req.json()) as { text?: string; pointing?: Pointing; history?: Turn[]; context?: CallContext; call?: string };
+  // Which call this is (the page makes one id per call): its turns are kept, and earlier calls can be read.
+  const callId = typeof body.call === "string" && /^[\w-]{6,64}$/.test(body.call) ? body.call : "";
+  const calls = await keptCalls(store.id);
   // A camera frame is a JPEG of a few hundred kilobytes; anything else is dropped.
   const cam = body.context?.camera;
   if (body.context && cam !== undefined && !(typeof cam === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(cam) && cam.length < 4_000_000)) delete body.context.camera;
@@ -844,6 +848,7 @@ app.post("/api/canvases/:cid/call", async (c) => {
   // A stray syllable or noise gets no answer at all (the call goes on listening).
   if (!substantive(text) && body.context?.picked === undefined) return c.json({ say: "" });
   const turn = await callTurn(store, text, body.pointing ?? {}, Array.isArray(body.history) ? body.history.slice(-12) : [], {
+    calls: { brief: earlierBrief(calls, callId), read: () => earlierCalls(calls, callId) },
     grow: async (card, ext) => {
       await store.edit(card.id, (now) => (now?.kind === "card" ? { ext: [...(now.ext ?? []), ext] } : null));
       void extendPiece(store, card.id, ext.id);
@@ -920,6 +925,7 @@ app.post("/api/canvases/:cid/call", async (c) => {
     console.warn("call turn failed:", err);
     return { say: "Sorry, I lost that one. Could you say it again?", did: undefined };
   });
+  if (callId && !("ignored" in turn && turn.ignored)) await keepTurn(store.id, callId, text, turn.say).catch((e) => console.warn("call not kept:", e));
   return c.json(turn);
 });
 
@@ -2677,6 +2683,8 @@ app.get("/api/me/export", async (c) => {
           const name = used.has(base) ? `${base} ${used.size}` : base;
           used.add(name);
           json(`canvases/${name}.json`, { ...infoFor(info, "owner"), ...state });
+          const calls = await keptCalls(info.id);
+          if (calls.length) json(`calls/${name}.json`, calls);
         }
         for (const name of files) {
           const at = assetPath(name);
