@@ -4987,6 +4987,43 @@ describe("F-LIVE: one canvas on a phone and a desktop", () => {
   });
 });
 
+describe("F-SOCKET: an open canvas hears what happens over one socket, both ways, and doesn't poll", () => {
+  test("a pointer goes up the socket (no POSTs) and shows on the other copy; a change elsewhere arrives without a timer", async () => {
+    const a = await open("/c/livb0001", 1400, 900);
+    const b = await open("/c/livb0001", 1400, 900);
+    // What b's socket brings (in tests both copies are the same reader, whose own pointer isn't drawn: so it's read off the wire).
+    const heard: string[] = [];
+    b.on("websocket", (w) => w.on("framereceived", (f) => heard.push(String(f.payload))));
+    await b.reload();
+    const sockets: string[] = [];
+    a.on("websocket", (w) => sockets.push(w.url()));
+    const posts: string[] = [];
+    a.on("request", (r) => r.method() === "POST" && r.url().includes("/pointer") && posts.push(r.url()));
+    await a.reload();
+    await a.locator(cardSel("l1")).waitFor();
+    await b.locator(cardSel("l1")).waitFor();
+    await until(async () => sockets.some((u) => u.includes("/api/canvases/livb0001/socket")) || null, 5000, "a socket opened");
+    // Two copies open: a's pointer reaches b.
+    await b.waitForTimeout(500);
+    const stage = (await a.locator(".canvas-stage, .stage").first().boundingBox())!;
+    for (let k = 0; k < 6; k++) {
+      await a.mouse.move(stage.x + 300 + k * 20, stage.y + 300);
+      await a.waitForTimeout(120);
+    }
+    await until(async () => heard.some((h) => h.includes('"event":"pointer"') && h.includes('"x"')) || null, 5000, "a's pointer, on b's socket");
+    assert.deepEqual(posts, [], "no pointer POSTs");
+    // Something added elsewhere shows on b, and b isn't fetching the canvas on a timer meanwhile.
+    const gets: number[] = [];
+    b.on("request", (r) => r.method() === "GET" && /\/api\/canvases\/livb0001$/.test(r.url()) && gets.push(Date.now()));
+    await b.waitForTimeout(3500);
+    assert.ok(gets.length <= 1, `no polling while idle: ${gets.length} fetches in 3.5 s`);
+    await s.api("POST", "/api/canvases/livb0001/notes", { text: "Heard over the socket", x: 40, y: 40 });
+    await b.getByText("Heard over the socket").waitFor({ timeout: 3000 });
+    await a.context().close();
+    await b.context().close();
+  });
+});
+
 describe("F-CALL-VOICE-WAIT: the natural voice that doesn't answer in 5 seconds gives way to the browser's", () => {
   test("its hello is said in the browser's voice after the wait, which is said; the natural voice stays chosen", async () => {
     llm.reset();

@@ -869,7 +869,7 @@ export function Card(props: {
           {card.progress && (
             <span className="card-progress">
               {card.progress.tokens > 0 && `${card.progress.tokens.toLocaleString()} tokens · `}
-              {Math.round(card.progress.ms / 1000)} s
+              <Elapsed ms={card.progress.ms} /> s
             </span>
           )}
         </p>
@@ -1594,7 +1594,7 @@ export function ChatBox({
           {card.chatPending && card.progress && (
             <span className="card-progress">
               {card.progress.tokens > 0 && `${card.progress.tokens.toLocaleString()} tokens · `}
-              {Math.round(card.progress.ms / 1000)} s
+              <Elapsed ms={card.progress.ms} /> s
             </span>
           )}
           {onStop && (
@@ -2552,6 +2552,19 @@ function SourceView({ card, onReread, onShowPiece }: { card: CardItem; onReread:
       )}
     </div>
   );
+}
+
+/** Seconds a job has been going: as last heard from the server, counted on here between updates. */
+function Elapsed({ ms }: { ms: number }) {
+  const [from] = useState(() => ({ ms, at: Date.now() }));
+  const base = useRef(from);
+  if (base.current.ms !== ms) base.current = { ms, at: Date.now() };
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <>{Math.round((base.current.ms + Date.now() - base.current.at) / 1000)}</>;
 }
 
 /** When a failed card will try again by itself, counting down; or that it has stopped trying. */

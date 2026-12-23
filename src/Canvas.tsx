@@ -528,36 +528,86 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [pointers, setPointers] = useState<Record<string, { user: string; name: string; x: number; y: number; at: number }>>({});
   const meRef = useRef<string | undefined>(undefined);
   meRef.current = me.user?.id;
+  // What happens on the canvas, as it happens: one socket both ways (where a network won't allow one, the event stream,
+  // with the pointer sent by POST). While neither is up, the canvas looks for changes on a timer instead.
+  const socketRef = useRef<WebSocket | null>(null);
+  const [streamUp, setStreamUp] = useState(false);
   useEffect(() => {
-    if (typeof EventSource === "undefined") return;
-    const es = new EventSource(`/api/canvases/${encodeURIComponent(canvasId)}/live?client=${clientId}`);
+    let closed = false;
     let t: ReturnType<typeof setTimeout> | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let es: EventSource | null = null;
+    let tries = 0;
+    // A change (or work in progress) arrived: fetch the canvas soon, at most a few times a second while they stream.
     const soon = () => {
-      clearTimeout(t);
-      t = setTimeout(refresh, 150);
+      if (t) return;
+      t = setTimeout(() => {
+        t = undefined;
+        refresh();
+      }, 150);
     };
-    es.addEventListener("changed", soon);
-    // Back after a dropped connection: catch up on what was missed.
-    es.addEventListener("open", soon);
-    es.addEventListener("viewers", (e) => setViewers(JSON.parse((e as MessageEvent).data).n));
-    // The others' pointers, as they move (your own, from your other devices, aren't shown).
-    es.addEventListener("pointer", (e) => {
-      const d = JSON.parse((e as MessageEvent).data) as { client: string; user: string; name?: string; x?: number; y?: number; gone?: boolean };
-      if (d.user && d.user === meRef.current) return;
-      setPointers((all) => {
-        const next = { ...all };
-        if (d.gone || d.x === undefined || d.y === undefined) delete next[d.client];
-        else next[d.client] = { user: d.user, name: d.name ?? "Someone", x: d.x, y: d.y, at: Date.now() };
-        return next;
-      });
-    });
-    es.addEventListener("frame", (e) => {
-      const f = JSON.parse((e as MessageEvent).data) as { id: string; at: number };
-      setFrames((all) => ({ ...all, [f.id]: f.at }));
-    });
+    const on = (event: string, data: unknown) => {
+      if (event === "changed") soon();
+      else if (event === "viewers") setViewers((data as { n: number }).n);
+      else if (event === "pointer") {
+        // The others' pointers, as they move (your own, from your other devices, aren't shown).
+        const d = data as { client: string; user: string; name?: string; x?: number; y?: number; gone?: boolean };
+        if (d.user && d.user === meRef.current) return;
+        setPointers((all) => {
+          const next = { ...all };
+          if (d.gone || d.x === undefined || d.y === undefined) delete next[d.client];
+          else next[d.client] = { user: d.user, name: d.name ?? "Someone", x: d.x, y: d.y, at: Date.now() };
+          return next;
+        });
+      } else if (event === "frame") {
+        const f = data as { id: string; at: number };
+        setFrames((all) => ({ ...all, [f.id]: f.at }));
+      }
+    };
+    const stream = () => {
+      if (typeof EventSource === "undefined" || closed) return;
+      es = new EventSource(`/api/canvases/${encodeURIComponent(canvasId)}/live?client=${clientId}`);
+      // Back after a dropped connection: catch up on what was missed.
+      es.addEventListener("open", () => (setStreamUp(true), soon()));
+      es.addEventListener("error", () => setStreamUp(false));
+      for (const ev of ["changed", "viewers", "pointer", "frame"]) es.addEventListener(ev, (e) => on(ev, JSON.parse((e as MessageEvent).data || "null")));
+    };
+    const connect = () => {
+      if (closed) return;
+      if (typeof WebSocket === "undefined") return stream();
+      const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/canvases/${encodeURIComponent(canvasId)}/socket?client=${clientId}`);
+      let opened = false;
+      ws.onopen = () => {
+        opened = true;
+        tries = 0;
+        socketRef.current = ws;
+        setStreamUp(true);
+        soon();
+      };
+      ws.onmessage = (e) => {
+        try {
+          const m = JSON.parse(String(e.data)) as { event: string; data?: unknown };
+          on(m.event, m.data);
+        } catch {}
+      };
+      ws.onclose = () => {
+        if (socketRef.current === ws) socketRef.current = null;
+        setStreamUp(false);
+        if (closed) return;
+        // Never got through: this network doesn't pass sockets, so the event stream instead. Dropped (a restart, a
+        // flaky network): again, soon, then less often.
+        if (!opened && tries++ >= 1) return stream();
+        retry = setTimeout(connect, Math.min(10_000, 1000 * 2 ** Math.min(tries, 4)));
+      };
+    };
+    connect();
     return () => {
+      closed = true;
       clearTimeout(t);
-      es.close();
+      clearTimeout(retry);
+      es?.close();
+      socketRef.current?.close();
+      socketRef.current = null;
     };
   }, [canvasId, clientId, refresh]);
 
@@ -569,13 +619,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     let last = 0;
     let sent: { x: number; y: number } | null = null;
     let t: ReturnType<typeof setTimeout> | undefined;
+    // Up the socket when it's open; else by POST.
+    const sendPointer = (at: { x: number; y: number } | { gone: true }) => {
+      const ws = socketRef.current;
+      if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "pointer", ...at }));
+      else void api.pointer(clientId, at);
+    };
     const send = (e: PointerEvent) => {
       const at = toWorldRef.current?.(e.clientX, e.clientY);
       if (!at) return;
       const go = () => {
         last = Date.now();
         sent = { x: Math.round(at.x), y: Math.round(at.y) };
-        void api.pointer(clientId, sent);
+        sendPointer(sent);
       };
       clearTimeout(t);
       if (Date.now() - last >= 80) go();
@@ -583,7 +639,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     };
     const gone = () => {
       clearTimeout(t);
-      if (sent) void api.pointer(clientId, { gone: true });
+      if (sent) sendPointer({ gone: true });
       sent = null;
     };
     // A finger has no pointer between touches: where it last touched shows, until it goes quiet.
@@ -625,11 +681,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   );
   // While a diagram is being drawn, poll fast enough to watch it appear.
   const drawing = items.some((i) => i.kind === "card" && i.objectKind === "diagram" && isPending(i));
+  // Only while nothing tells it of changes (the socket or the stream down): otherwise they arrive as they happen.
   useEffect(() => {
-    if (!pending) return;
+    if (!pending || streamUp) return;
     const t = setInterval(refresh, drawing ? 350 : 1000);
     return () => clearInterval(t);
-  }, [pending, drawing, refresh]);
+  }, [pending, drawing, refresh, streamUp]);
   // A read PDF's reference list, fetched once per PDF on the canvas (or whose reading is), so "[74]" says what 74 is.
   const [docRefs, setDocRefs] = useState<Record<string, Record<number, string>>>({});
   const askedRefs = useRef(new Set<string>());
@@ -647,10 +704,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // A shared canvas can change under you: look for others' changes every few seconds.
   const shared = role !== "owner" || members.length > 0;
   useEffect(() => {
-    if (!shared || pending) return;
+    if (!shared || pending || streamUp) return;
     const t = setInterval(refresh, 3000);
     return () => clearInterval(t);
-  }, [shared, pending, refresh]);
+  }, [shared, pending, refresh, streamUp]);
 
   // Coming back: what others did since you last looked.
   useEffect(() => {

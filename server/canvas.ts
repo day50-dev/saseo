@@ -38,6 +38,8 @@ const INDEX_PATH = path.join(CANVAS_DIR, "index.json");
 const LEGACY_LOG = path.join(DATA_DIR, "canvas.jsonl");
 export const ASSET_DIR = path.join(DATA_DIR, "assets");
 
+/** How often, at most, work in progress on a canvas is told to the copies open on it. */
+const LIVE_EVERY_MS = 300;
 export const newId = () => randomUUID().slice(0, 8);
 
 // ---- The index of canvases ----
@@ -697,10 +699,25 @@ export class CanvasStore {
     const next = { ...this.live.get(id), ...patch };
     for (const k of Object.keys(next) as (keyof CardItem)[]) if (next[k] === undefined) delete next[k];
     this.live.set(id, next);
+    this.tellLive();
   }
 
   clearLive(id: string) {
     this.live.delete(id);
+    this.tellLive();
+  }
+
+  /** Work in progress changed: the open copies hear of it, a few times a second at most, as it streams. */
+  private liveTold = 0;
+  private liveTimer: ReturnType<typeof setTimeout> | undefined;
+  private tellLive() {
+    if (this.liveTimer) return;
+    const wait = Math.max(0, LIVE_EVERY_MS - (Date.now() - this.liveTold));
+    this.liveTimer = setTimeout(() => {
+      this.liveTimer = undefined;
+      this.liveTold = Date.now();
+      void this.getState().then((s) => changed(this.id, s.seq), () => {});
+    }, wait);
   }
 
   /** A card's job begins: it shows 0 tokens and counts the seconds until endProgress. */

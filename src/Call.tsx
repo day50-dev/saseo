@@ -923,7 +923,10 @@ export function CallBar({
           rec.abort();
           stopMeter();
           if (serverEars) setEars("server");
-          else setError("The microphone hears you, but this browser's speech recognition isn't answering. Try Chrome or Edge.");
+          // Chrome's and Edge's recognizers run on their makers' servers: quiet there, it's the network, not the browser.
+          else if (/Chrome|Edg\//.test(navigator.userAgent))
+            setError(`The microphone hears you, but no words are coming back: the browser's speech recognition runs on ${/Edg\//.test(navigator.userAgent) ? "Microsoft's" : "Google's"} servers, which aren't answering from here. Type in the box above meanwhile, or hang up and call again.`);
+          else setError("The microphone hears you, but this browser's speech recognition isn't answering. Chrome or Edge recognize speech here; meanwhile, type in the box above.");
         }
       }, 80);
     })();
@@ -1216,7 +1219,7 @@ export function CallBar({
         {/* One place, one key: while it speaks, this cuts it off; otherwise it mutes. */}
         <button
           type="button"
-          className={state === "speaking" ? "call-mute interrupting" : "secondary call-mute"}
+          className={state === "speaking" ? "call-mute interrupting" : `secondary call-mute${state === "muted" ? " off" : ""}`}
           onClick={state === "speaking" ? interrupt : toggleMute}
           title={state === "speaking" ? "Stop it talking and listen to you (M)" : state === "muted" ? "Unmute (M)" : "Mute (M)"}
           aria-label={state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"}

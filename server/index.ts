@@ -45,6 +45,7 @@ import { asked, crossCheck, startCrossChecks } from "./crosscheck.ts";
 import { defineWords, checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
 import { latestFrame, listen as listenLive, pointer, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
+import { createNodeWebSocket } from "@hono/node-ws";
 import { GdocError, gdocId } from "./gdocs.ts";
 import { looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
@@ -599,33 +600,79 @@ app.get("/api/canvases/:cid/live", async (c) => {
 
 // Where someone's pointer is, passed on to the other open copies of the canvas, like Figma's: nothing is kept.
 const pointerNames = new Map<string, { name: string; at: number }>();
-app.post("/api/canvases/:cid/pointer", async (c) => {
-  const store = await canvasFor(c);
-  if (!store) return c.json({ error: "unknown canvas" }, 404);
-  const client = (c.req.query("client") ?? "").slice(0, 64);
-  if (!client) return c.json({ error: "client is required" }, 400);
-  const b = (await c.req.json().catch(() => ({}))) as { x?: unknown; y?: unknown; gone?: unknown };
-  const user = c.get("user") as User | null | undefined;
+/** Someone's pointer on a canvas, told to the others there; false if it isn't one. */
+async function sharePointer(cid: string, client: string, user: User | null | undefined, b: { x?: unknown; y?: unknown; gone?: unknown }): Promise<boolean> {
   const who = user?.id ?? client;
   if (b.gone) {
-    pointer(store.id, client, { user: who, gone: true });
-    return c.json({ ok: true });
+    pointer(cid, client, { user: who, gone: true });
+    return true;
   }
-  if (typeof b.x !== "number" || typeof b.y !== "number" || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return c.json({ error: "x and y are required numbers" }, 400);
+  if (typeof b.x !== "number" || typeof b.y !== "number" || !Number.isFinite(b.x) || !Number.isFinite(b.y)) return false;
   // The name the others know them by: as they joined, else their account's, looked up once a minute.
-  const key = `${store.id}/${who}`;
+  const key = `${cid}/${who}`;
   let n = pointerNames.get(key);
   if (!n || Date.now() - n.at > 60_000) {
-    const info = (await listCanvases()).find((x) => x.id === store.id);
+    const info = (await listCanvases()).find((x) => x.id === cid);
     const member = info?.members?.find((m) => m.id === who)?.name;
     const own = user ? nameOf(user.id) || (!isAnonymousUser(user.id) ? user.name : "") : "";
     n = { name: member || own || (info?.owner === who ? info?.ownerName : "") || "Someone", at: Date.now() };
     pointerNames.set(key, n);
     for (const [k, v] of pointerNames) if (Date.now() - v.at > 600_000) pointerNames.delete(k);
   }
-  pointer(store.id, client, { user: who, name: n.name, x: Math.round(b.x), y: Math.round(b.y) });
+  pointer(cid, client, { user: who, name: n.name, x: Math.round(b.x), y: Math.round(b.y) });
+  return true;
+}
+
+app.post("/api/canvases/:cid/pointer", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const client = (c.req.query("client") ?? "").slice(0, 64);
+  if (!client) return c.json({ error: "client is required" }, 400);
+  const b = (await c.req.json().catch(() => ({}))) as { x?: unknown; y?: unknown; gone?: unknown };
+  if (!(await sharePointer(store.id, client, c.get("user") as User | null | undefined, b))) return c.json({ error: "x and y are required numbers" }, 400);
   return c.json({ ok: true });
 });
+
+// One socket per open copy of a canvas, both ways: what happens there comes down it as it happens (changes, work in
+// progress, who's here, their pointers, camera stills), and this copy's pointer goes up it. The stream above and the
+// pointer's POST are for where a socket can't connect.
+const { upgradeWebSocket, injectWebSocket } = createNodeWebSocket({ app });
+app.get(
+  "/api/canvases/:cid/socket",
+  async (c, next) => {
+    const store = await canvasFor(c);
+    if (!store) return c.json({ error: "unknown canvas" }, 404);
+    if (!(c.req.query("client") ?? "")) return c.json({ error: "client is required" }, 400);
+    await next();
+  },
+  upgradeWebSocket((c) => {
+    const cid = c.req.param("cid")!;
+    const client = (c.req.query("client") ?? "").slice(0, 64);
+    const user = c.get("user") as User | null | undefined;
+    let off = () => {};
+    let ping: ReturnType<typeof setInterval> | undefined;
+    return {
+      onOpen(_e, ws) {
+        off = listenLive(cid, { client, send: (event, data) => ws.send(JSON.stringify({ event, data })) });
+        // Now and then, so nothing in between takes it for idle.
+        ping = setInterval(() => ws.send(JSON.stringify({ event: "ping" })), 25_000);
+      },
+      onMessage(e) {
+        let m: { type?: string; x?: unknown; y?: unknown; gone?: unknown };
+        try {
+          m = JSON.parse(String(e.data));
+        } catch {
+          return;
+        }
+        if (m.type === "pointer") void sharePointer(cid, client, user, m);
+      },
+      onClose() {
+        clearInterval(ping);
+        off();
+      },
+    };
+  }),
+);
 
 // A camera's newest still, shared about once a second while another copy of the canvas is open.
 app.post("/api/canvases/:cid/camera/:id/frame", async (c) => {
@@ -3082,9 +3129,10 @@ const port = Number(process.env.PORT ?? 8787);
 void recoverMailJobs().catch((err) => console.error(`mail jobs: ${(err as Error).message}`));
 startCrossChecks();
 startSuggesting();
-serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
+const server = serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
   console.log(`librarian API on http://127.0.0.1:${port} (config: ${CONFIG_PATH}; accounts ${AUTH_ON ? "on" : "off"})`);
 });
+injectWebSocket(server);
 
 // Every page any canvas has read goes into the page store, and then every canvas takes from it
 // the sections it's missing. Loading a canvas also resumes whatever a restart interrupted there.
