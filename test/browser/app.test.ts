@@ -4350,6 +4350,21 @@ describe("F-PARTS-ROWS: many parts", () => {
     const a = (await rows.nth(0).locator(".grown-part").first().boundingBox())!;
     const e = (await rows.nth(1).locator(".grown-part").first().boundingBox())!;
     assert.ok(Math.abs(a.x - e.x) < 2 && Math.abs(a.width - e.width) < 2, "the columns line up");
+    // What they add up to: short, it sits centered; long, it's a block read from the left.
+    const join = block.locator(".grown-together");
+    const centered = async () => join.evaluate((el) => {
+      const r = el.getBoundingClientRect(), q = el.parentElement!.getBoundingClientRect();
+      return Math.abs(r.left + r.width / 2 - (q.left + q.width / 2)) < 3;
+    });
+    assert.ok(await centered(), "short: centered");
+    await join.evaluate((el) => (el.firstChild!.textContent = "A long line of what they add up to, ".repeat(6)));
+    const lines = await join.evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el.firstChild!);
+      return [...r.getClientRects()].map((x) => Math.round(x.left));
+    });
+    assert.ok(lines.length > 2 && new Set(lines).size === 1, `long: every line starts at the left (${lines.join(", ")})`);
+    assert.ok(await centered(), "the block itself still centered under the parts");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
