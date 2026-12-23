@@ -37,7 +37,7 @@ import { useTapToRead } from "./Reader.tsx";
 import { hashOf, MINI_OF, Miniature, type MiniShot } from "./Miniature.tsx";
 import { RefCanvas, RefWay } from "./RefWay.tsx";
 import { NoAccess } from "./NoAccess.tsx";
-import { linkTo, navigate } from "./router.ts";
+import { linkTo, navigate, signLink } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 import { CallBar, canCallWith } from "./Call.tsx";
 import { NotebookPanel } from "./NotebookPanel.tsx";
@@ -4193,7 +4193,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {/* Where the profile would be, once signed in. */}
           {anonymous && (
             <span className="save-link">
-              <a {...linkTo("/signup")}>Sign up</a> <span className="muted">|</span> <a {...linkTo("/signin")}>Sign in</a>
+              <a {...signLink("/signup")}>Sign up</a> <span className="muted">|</span> <a {...signLink("/signin")}>Sign in</a>
             </span>
           )}
         </div>

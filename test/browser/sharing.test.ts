@@ -227,6 +227,24 @@ describe("F-SHARE: sharing in the page", () => {
     await owner.close();
     await visitor.close();
   });
+  test("F-SIGNIN-BACK: signing in from a canvas made without an account goes back to it, now yours", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const vp = await ctx.newPage();
+    await vp.goto(s.url);
+    await vp.locator(".save-link").first().waitFor();
+    const cid = (await (await vp.request.post(`${s.url}/api/canvases`, { data: { name: "Made before signing in" }, headers: { origin: s.url } })).json()).id;
+    await vp.goto(`${s.url}/c/${cid}`);
+    await vp.locator(".save-link").getByText("Sign in").click();
+    await vp.waitForURL(`**/signin?next=*`);
+    await vp.locator('input[type="email"]').fill("owner@example.test");
+    await vp.locator('input[type="password"]').fill("test-password-123");
+    await vp.locator('form button[type="submit"]').click();
+    await vp.waitForURL(`**/c/${cid}`);
+    await vp.locator(".profile-btn").waitFor();
+    const mine = await (await vp.request.get(`${s.url}/api/canvases`)).json();
+    assert.ok(JSON.stringify(mine).includes(cid), "the canvas came with them");
+    await ctx.close();
+  });
   test("F-ACCESS-ASK: someone it isn't shared with asks to be let in; the owner hears and answers", async () => {
     const owner = await browser.newContext({ viewport: { width: 1400, height: 900 } });
     const op = await owner.newPage();

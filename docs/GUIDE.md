@@ -884,7 +884,7 @@ Words: delete account, remove account, delete all canvases, close account, erase
 Words: sign in, log in, sign up, create account, register, password, forgot password, Google, GitHub
 
 - You can use Saseo without an account; your canvases are then tied to this browser.
-- Press **Sign up** to keep them on any device. What you've made so far comes with you.
+- Press **Sign up** (or **Sign in**, at the end of the toolbar) to keep them on any device. What you've made so far comes with you, and you land back on the page you signed in from.
 - Sign in with email and password, or **Continue with Google** / **Continue with GitHub** where offered.
 - **Forgot your password?** emails a link to choose a new one. It works for an hour.
 

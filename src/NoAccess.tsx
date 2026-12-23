@@ -2,7 +2,7 @@
 // from a canvas it was shared from, led them here). Then they can ask its owner to let them in; the
 // owner is emailed, and answers from Share. This page opens the canvas once they're let in.
 import { useEffect, useState } from "react";
-import { linkTo } from "./router.ts";
+import { linkTo, signLink } from "./router.ts";
 
 interface Access {
   exists: boolean;
@@ -80,7 +80,7 @@ export function NoAccess({ canvasId, onIn }: { canvasId: string; onIn: () => voi
       )}
       {!access.signedIn && !access.asked && (
         <p className="muted small">
-          You're not signed in, so they'll see the request as from someone without an account. <a {...linkTo("/signin")}>Sign in</a> first so they know
+          You're not signed in, so they'll see the request as from someone without an account. <a {...signLink("/signin")}>Sign in</a> first so they know
           it's you.
         </p>
       )}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { HomeFooter } from "./Home.tsx";
 import { authClient } from "./session.ts";
+import { afterSignIn } from "./router.ts";
 
 const PROVIDER_LABEL: Record<string, string> = { github: "GitHub", google: "Google" };
 
@@ -83,7 +84,7 @@ export function SignIn({ providers, anonymous }: { providers: string[]; anonymou
         : await authClient.signIn.email({ email, password });
     setBusy(false);
     if (res.error) setError(res.error.message ?? "That didn't work.");
-    else location.href = "/";
+    else location.href = afterSignIn();
   };
 
   const social = providers.filter((p) => p !== "email");
@@ -93,7 +94,7 @@ export function SignIn({ providers, anonymous }: { providers: string[]; anonymou
       <h1>Saseo</h1>
       <p className="muted">
         {anonymous && "What you've made so far comes with you. "}
-        <a href="/">Back</a>
+        <a href={afterSignIn()}>Back</a>
       </p>
       <section className="card">
         <h2>{mode === "in" ? "Sign in" : mode === "forgot" ? "Forgot your password?" : "Saseo is free and unlimited."}</h2>
@@ -112,7 +113,7 @@ export function SignIn({ providers, anonymous }: { providers: string[]; anonymou
                 key={p}
                 type="button"
                 className="secondary"
-                onClick={() => authClient.signIn.social({ provider: p as "github" | "google", callbackURL: "/" })}
+                onClick={() => authClient.signIn.social({ provider: p as "github" | "google", callbackURL: afterSignIn() })}
               >
                 Continue with {PROVIDER_LABEL[p] ?? p}
               </button>

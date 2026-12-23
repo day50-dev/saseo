@@ -4,7 +4,7 @@ import { setTheme, type Theme, useTheme } from "./theme.ts";
 import { useEffect, useState } from "react";
 import { canvasesApi } from "./canvasApi.ts";
 import { HomeFooter, HomeHeader } from "./Home.tsx";
-import { linkTo } from "./router.ts";
+import { linkTo, signLink } from "./router.ts";
 import { authClient, fetchMe, type Me, signOut, useIsAnonymous, useMe } from "./session.ts";
 import { connectZotero } from "./Zotero.tsx";
 import { OwnModels } from "./OwnModel.tsx";
@@ -232,7 +232,7 @@ export function Profile() {
           </section>
         ) : (
           <p>
-            You haven't made an account, so your canvases are tied to this browser. <a {...linkTo("/signup")}>Sign up</a> to keep them
+            You haven't made an account, so your canvases are tied to this browser. <a {...signLink("/signup")}>Sign up</a> to keep them
             on any device; it's free.{" "}
             <a href="/api/me/export" download>
               Download everything

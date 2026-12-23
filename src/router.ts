@@ -69,6 +69,15 @@ export function useRoute(): Route {
 }
 
 /** For <a href> inside the app: plain clicks navigate in place, modified clicks open normally. */
+/** Signing in or up from here: afterwards, back to this page. */
+export const signLink = (path: "/signin" | "/signup") => linkTo(location.pathname === "/" ? path : `${path}?next=${encodeURIComponent(location.pathname + location.search)}`);
+
+/** Where signing in should land: the page it was asked from, if one of ours. */
+export const afterSignIn = () => {
+  const next = new URLSearchParams(location.search).get("next") ?? "";
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+};
+
 export function linkTo(path: string) {
   return {
     href: path,
