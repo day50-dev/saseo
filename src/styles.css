@@ -1638,7 +1638,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   .call-controls { flex-wrap: wrap; gap: 8px; }
   .call-voice { flex: 1 1 0; max-width: none; margin-right: 0; }
   .call-controls .call-spacer { flex: 1 1 0; }
-  .call-actions { margin-left: auto; }
+  .call-actions { flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .call-actions > button { width: auto; height: 32px; font-size: 16px; }
   .call-voice { font: inherit; font-size: 13px; }
 }
 
