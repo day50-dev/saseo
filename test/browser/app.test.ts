@@ -935,6 +935,28 @@ describe("the home page", () => {
     await p.context().close();
   });
 
+  test("on a phone, renaming a long title gives it the row's width and as many lines as it takes", async () => {
+    const long = "Why Code Retrieval Benchmarks Underestimate Their Hidden Positives, and What It Costs";
+    const { body } = await s.api("POST", "/api/canvases", { name: long });
+    const p = await open("/", 390, 844, { touch: true });
+    try {
+      await p.locator(".canvas-find").fill("Hidden Positives");
+      const row = p.locator(".home-canvases .canvas-row", { hasText: "Hidden Positives" });
+      await row.getByRole("button", { name: "Rename" }).click();
+      const box = row.locator(".canvas-rename");
+      await box.waitFor();
+      const [b, r] = [(await box.boundingBox())!, (await row.boundingBox())!];
+      assert.ok(b.width > r.width - 4, `the row's width: ${b.width} of ${r.width}`);
+      assert.ok(b.height > 40, `more than one line: ${b.height}`);
+      assert.equal(await box.evaluate((e) => e.scrollHeight <= e.clientHeight + 2), true, "all of it shows");
+      await box.fill("Hidden positives, renamed");
+      await box.press("Enter");
+      await until(async () => (await s.api("GET", `/api/canvases/${body.id}`)).body.name === "Hidden positives, renamed" || null, 5000, "renamed");
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("with many canvases, one is found by words in its name", async () => {
     const p = await open("/");
     const find = p.locator(".canvas-find");

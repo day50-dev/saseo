@@ -406,14 +406,21 @@ function CanvasRow(props: {
     <li className="canvas-row">
       <div className="canvas-main">
         {editing ? (
-          <input
+          // As wide as the row, and as many lines as the title takes: a long one is read whole while it's changed.
+          <textarea
             autoFocus
-            className="canvas-name-input"
+            rows={1}
+            className="canvas-rename"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            ref={(el) => {
+              if (!el) return;
+              el.style.height = "auto";
+              el.style.height = `${el.scrollHeight + 2}px`;
+            }}
+            onChange={(e) => setDraft(e.target.value.replace(/\n/g, " "))}
             onBlur={done}
             onKeyDown={(e) => {
-              if (e.key === "Enter") done();
+              if (e.key === "Enter") (e.preventDefault(), done());
               if (e.key === "Escape") setEditing(false);
             }}
           />

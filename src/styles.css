@@ -565,6 +565,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 }
 .canvas-name:hover { border-color: var(--line); }
 .canvas-name-input { width: 240px !important; padding: 2px 6px !important; flex-shrink: 0; }
+/* Renaming in the list: as wide as the row, as many lines as the title takes. */
+.canvas-rename { display: block; box-sizing: border-box; width: 100%; padding: 2px 6px; resize: none; overflow: hidden; font: inherit; font-weight: 600; font-size: 16px; line-height: 1.35; }
 .home-head { display: flex; align-items: baseline; justify-content: space-between; }
 /* The home page opens on the question and its box. */
 /* Room to breathe: the question, the box, the hint and the way out each get their own line. */
