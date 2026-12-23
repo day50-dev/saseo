@@ -23,7 +23,7 @@ Words: phone, mobile, go, QR, quick start, hop on a call, open camera
 
 Words: add, paste link, URL, web page, Wikipedia, plus, + Add, insert, put on the canvas
 
-- Press **+ Add** in the toolbar, then **Link, PDF, video or question**. The **+** key does the same.
+- Press **Add** in the toolbar, then **Link, PDF, video or question**. The **+** key does the same.
 - Paste a link or type a question, and press Enter.
 - A web page is read and drawn as a card in shapes. Switch between **Shapes** and **Page** to see its own words.
 - A YouTube link puts the video on the canvas. A PDF or arXiv link puts the PDF there, with a reading of it beside it.
@@ -34,7 +34,7 @@ Words: add, paste link, URL, web page, Wikipedia, plus, + Add, insert, put on th
 
 Words: question, ask, explain something, type a question, what is, how does, compare
 
-- Type your question in the start box (home page, empty canvas, or **+ Add**) and press Enter.
+- Type your question in the start box (home page, empty canvas, or **Add**) and press Enter.
 - The librarian looks things up and writes a card. A short answer comes first. See "Switch between Simple and Complete".
 - "Compare X and Y" opens a card on each, side by side, then a card under them on how they differ.
 - "Noether, Artin and Hilbert" opens a card on each, in a row.
@@ -63,7 +63,7 @@ Words: upload PDF, drop file, drag and drop, paper, document, file
 
 Words: arXiv, papers, research, preprints, search papers, academic
 
-- Press **+ Add**, then **Link, PDF, video or question**. Type your topic and press **Search arXiv for "…"** under the box.
+- Press **Add**, then **Link, PDF, video or question**. Type your topic and press **Search arXiv for "…"** under the box.
 - The **Add from arXiv** panel lists papers. Order them by **Best match** or **Newest**, and add the ones you want.
 - You can paste an arXiv id or link there too. An arXiv link pasted in the start box is simply added as a PDF.
 - arXiv asks for a few seconds between searches, so results can take a moment.
@@ -80,7 +80,7 @@ Words: daily papers, Hugging Face, trending papers, new papers, Papers page
 
 Words: photo, picture, phone camera, snapshot, handwriting, paper, whiteboard, homework, image, screenshot
 
-- Press **+ Add**, then **Photo**. On a phone it opens the camera; on a computer it lets you pick a file.
+- Press **Add**, then **Photo**. On a phone it opens the camera; on a computer it lets you pick a file.
 - On a computer you can also drop an image on the canvas, or paste one (Ctrl+V).
 - Large phone photos are shrunk before sending, keeping handwriting sharp.
 - Use the turn buttons in the picture's header to rotate it left or right.
@@ -224,7 +224,7 @@ Words: highlight, mark, color text, highlighter, remove highlight
 
 Words: note, comment, annotate, sticky note, memo, write something, remember
 
-- Press **+ Add**, then **Note**, or press **N**.
+- Press **Add**, then **Note**, or press **N**.
 - With something selected, the note is about it and lands beside it, joined by a dotted line. With nothing selected, it's a loose note in the middle of the screen.
 - To note on particular words, select them and press **Note**. A piece's + also offers a note.
 - Press Ctrl+Enter (or click away) to save. Escape drops an empty note.
@@ -294,7 +294,7 @@ Words: paste into call, type on a call, send text, link on call, Send now
 
 - On a call, use the box **Paste a link or type something to show the librarian…**.
 - It's shown in the call and sent with your next words. **Send now** sends it as your turn without speaking, and turns the voice off.
-- Refer to it as "the link" or "text 2". Ask to "open it as a new card" and it goes on the canvas as **+ Add** would.
+- Refer to it as "the link" or "text 2". Ask to "open it as a new card" and it goes on the canvas as **Add** would.
 
 ## Use your camera on a call
 
@@ -317,7 +317,7 @@ Words: video call, where do they talk about, find in video, lecture, skip to
 
 Words: camera, webcam, live camera, video feed, document camera, whiteboard, paper
 
-- Press **+ Add**, then **Camera**. Press **Turn on the camera**; a canvas never turns a camera on by itself.
+- Press **Add**, then **Camera**. Press **Turn on the camera**; a canvas never turns a camera on by itself.
 - Hold your paper up to it. Press the speech bubble (**Stop here and ask**) to snap the frame onto the canvas beside it.
 - Drag a box on the snapped photo to have it explained.
 - **⟲ Flip** switches cameras. **Turn off** stops it. The × in its title line closes it (Ctrl+Z brings it back).
@@ -328,7 +328,7 @@ Words: camera, webcam, live camera, video feed, document camera, whiteboard, pap
 Words: phone camera, QR code, scan, mobile, use my phone, second device, document camera
 
 - Press **Share** and scan the QR code with your phone. The canvas opens there.
-- On the phone, press **+ Add**, then **Camera**, and point it at your page.
+- On the phone, press **Add**, then **Camera**, and point it at your page.
 - The canvas on your computer shows the phone's picture: "From your other device, a picture a second".
 - **Stop here and ask** on the computer snaps that picture. A call on the computer looks through it too.
 - **use this one's camera** switches to the computer's own camera.
@@ -337,7 +337,7 @@ Words: phone camera, QR code, scan, mobile, use my phone, second device, documen
 
 Words: YouTube, video, lecture, pause, stop here and ask, frame, moment
 
-- Paste a YouTube link into **+ Add**. The video plays on the canvas.
+- Paste a YouTube link into **Add**. The video plays on the canvas.
 - When something loses you, press the speech bubble under it: **Stop here and ask**.
 - The frame goes on the canvas, joined to what was said around that moment.
 - Drag a box over the part of the frame you don't follow, and it's explained in the context of the lecture.
@@ -570,8 +570,8 @@ Words: set, collection, top ten, list of people, notable works, gallery, picture
 
 Words: sources, found pages, references, + Add, reading, links
 
-- Each page the librarian found shows its site and a **+ Add** button.
-- **+ Add** puts that page on the canvas beside the card, read and drawn in shapes, then says **Added ✓**.
+- Each page the librarian found shows its site and a **Add** button.
+- **Add** puts that page on the canvas beside the card, read and drawn in shapes, then says **Added ✓**.
 - A line leads back to the card that found it.
 - **Taught in** shows courses that teach the subject.
 
@@ -683,7 +683,7 @@ Words: draw, ink, pen, stylus, handwriting, sketch, scribble, Apple Pencil
 
 Words: another canvas, link canvases, connect canvases, reference canvas
 
-- Press **+ Add**, then **Another canvas**, and pick one.
+- Press **Add**, then **Another canvas**, and pick one.
 - It becomes a card that stands for it: what it's about, its goals, and a way to open it.
 - The librarian reads what it holds, so you can relate it to cards here or talk about it on a call.
 
@@ -754,7 +754,7 @@ Words: AI sharing, ChatGPT, Claude, Gemini, assistant, MCP, connector, agent, AI
 
 Words: email, mail in, forward, send to Saseo, attach, By email, school portal
 
-- Press **+ Add**, then **By email** (when offered). It shows Saseo's address and this canvas's id, with **Copy**.
+- Press **Add**, then **By email** (when offered). It shows Saseo's address and this canvas's id, with **Copy**.
 - **Attach something by email** opens an email to it, its subject naming the canvas.
 - Send a PDF, a picture or a link from your account's address. Say where it should go ("left of my notes"); your words are kept as a note.
 - Saseo replies "Got it" at once, then again when it's placed, or with why it wasn't.
@@ -782,7 +782,7 @@ Words: Zotero library, open paper, add to Zotero, save reference, Saseo collecti
 
 Words: Google Docs, shared doc, gdoc, collaborate, write to doc, document
 
-- Paste a Google Doc link into **+ Add**. The card shows the doc's text in shapes, when it was last edited and by whom, and **Open ↗**.
+- Paste a Google Doc link into **Add**. The card shows the doc's text in shapes, when it was last edited and by whom, and **Open ↗**.
 - Share the doc by link, or with the address the card names if Saseo can't open it.
 - While the canvas is open, it checks the doc every minute. **What changed** lists changes, newest first. **Redraw them** redraws the shapes.
 - **Write to the doc**: say what to add, press **Show me**, edit the words, then **Add to the doc**. Nothing is written until then, and it only adds.

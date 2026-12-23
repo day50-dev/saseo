@@ -212,7 +212,7 @@ export const replies = {
   notYours: (from: string) =>
     `I didn't add anything: that canvas belongs to another account, and it isn't shared with ${from} to change. Send it from the address of the account that owns it, or have its owner share it with ${from} (Share, on the canvas).\n\nSaseo`,
   noCanvas: (from: string) =>
-    `I didn't add anything: there's no Saseo account for ${from}, and I couldn't tell which canvas this is for. On the canvas you want it on, open + Add, then By email: it shows the canvas's id. Put that in the subject.\n\nSaseo`,
+    `I didn't add anything: there's no Saseo account for ${from}, and I couldn't tell which canvas this is for. On the canvas you want it on, open Add, then By email: it shows the canvas's id. Put that in the subject.\n\nSaseo`,
   nothing: () => "I got your email, but there's nothing in it to put on a canvas: no attachment, picture or link. Send a PDF, a picture or a link and I'll add it.\n\nSaseo",
   noneMeant: (seen: string[]) => `I read your email, but nothing in it looked like something you meant to add${seen.length ? ` (I saw ${list(seen)})` : ""}. If I got that wrong, say which, or send it again on its own.\n\nSaseo`,
   /** `unopenable`: what they meant but the canvas can't open (a Word file), said with what it can. */

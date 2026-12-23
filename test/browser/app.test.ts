@@ -1088,12 +1088,12 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
 });
 
 describe("F-PROFILE-TABS: the profile page in parts", () => {
-  test("five tabs, one part at a time; the part is kept in the address, so a link opens it", async () => {
+  test("six tabs, one part at a time, Delete last; the part is kept in the address, so a link opens it", async () => {
     const p = await open("/profile");
     const tabs = p.locator(".profile-tabs").getByRole("tab");
     await tabs.first().waitFor();
-    assert.deepEqual(await tabs.allTextContents(), ["Account", "About you", "Connections", "Preferences", "Models"]);
-    assert.equal(await p.getByRole("heading", { name: "Deleting" }).count(), 1, "Account first: who you are, and deleting");
+    assert.deepEqual(await tabs.allTextContents(), ["Account", "About you", "Connections", "Preferences", "Models", "Delete"]);
+    assert.equal(await p.getByRole("heading", { name: "Deleting" }).count(), 0, "Account first: who you are; deleting is its own tab, last");
     assert.equal(await p.getByRole("heading", { name: "Appearance" }).count(), 0);
     await p.locator(".profile-tabs").getByRole("tab", { name: "Preferences" }).click();
     await p.getByRole("heading", { name: "Appearance" }).waitFor();
@@ -5613,7 +5613,9 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await p.locator(".timeline-panel").waitFor({ state: "detached" });
     const tree = p.locator(".tree-tl");
     await tree.waitFor();
-    const boxes = await tree.locator(".tree-tl-box").evaluateAll((bs) => bs.map((b) => ({ id: (b as HTMLElement).dataset.id, x: (b as HTMLElement).offsetLeft, y: (b as HTMLElement).offsetTop, w: (b as HTMLElement).offsetWidth })));
+    // A card taken off since stays in the tree, marked gone (a click shows the canvas as it was then).
+    assert.equal(await tree.locator('.tree-tl-box.gone[data-id="ph"]').count(), 1, "the hidden card, as gone");
+    const boxes = await tree.locator(".tree-tl-box:not(.gone)").evaluateAll((bs) => bs.map((b) => ({ id: (b as HTMLElement).dataset.id, x: (b as HTMLElement).offsetLeft, y: (b as HTMLElement).offsetTop, w: (b as HTMLElement).offsetWidth })));
     assert.deepEqual(boxes.map((b) => b.id), ["pc", "pr", "pu", "pd", "pf"], "one row each, in the order they were made");
     assert.ok(boxes.every((b, i) => i === 0 || b.y > boxes[i - 1].y), "each on its own row, down");
     const at = Object.fromEntries(boxes.map((b) => [b.id, b]));

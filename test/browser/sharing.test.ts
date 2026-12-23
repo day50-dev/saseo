@@ -144,7 +144,7 @@ describe("F-SHARE: sharing in the page", () => {
     await vp.getByLabel("Your name, as others will see it").fill("Vic");
     await vp.getByRole("button", { name: "Join and open it" }).click();
     await vp.locator(".role-chip").getByText("View only").waitFor();
-    assert.equal(await vp.getByRole("button", { name: /\+ Add/ }).count(), 0);
+    assert.equal(await vp.getByRole("button", { name: "Add", exact: true }).count(), 0);
     assert.equal(await vp.getByRole("button", { name: "Undo" }).count(), 0);
     await owner.close();
     await viewer.close();

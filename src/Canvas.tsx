@@ -3989,7 +3989,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         {!viewOnly && (
         <div className="tb-group tb-make" role="group" aria-label="Add to the canvas">
           {/* Everything that puts something on the canvas, in one menu. */}
-          <ToolMenu label="+ Add" className="add-menu" title="Put something on the canvas">
+          <ToolMenu label="Add" className="add-menu" title="Put something on the canvas">
             {(close) => (
               <>
                 <button
