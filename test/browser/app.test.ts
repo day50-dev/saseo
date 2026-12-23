@@ -5013,7 +5013,7 @@ describe("F-CALL-7b: somewhere quiet, typing is a turn", () => {
     // The voice shows off, and stays off until it's turned on.
     const voice = p.getByRole("button", { name: "Librarian's voice" });
     assert.equal(await voice.getAttribute("aria-pressed"), "false");
-    assert.match(await voice.innerText(), /Voice off/);
+    assert.equal(await voice.locator(".bi-volume-mute-fill").count(), 1, "the speaker crossed out");
     await voice.click();
     assert.equal(await voice.getAttribute("aria-pressed"), "true");
     // Spoken to with the voice on: answered aloud.

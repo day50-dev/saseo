@@ -1190,18 +1190,16 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .call-level { width: 8px; height: 100%; background: #fff; border-radius: 3px; transform-origin: bottom; transition: transform 80ms linear; }
 .call-interim { font-style: italic; }
 .call-voice { flex: 1 1 auto; min-width: 0; max-width: 260px; margin-right: auto; font-size: 13px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
-.call-mute { min-width: 8.5em; }
 .call-mute.interrupting { background: var(--accent); color: #fff; border-color: var(--accent); }
-.call-mute kbd { opacity: 0.75; margin-left: 4px; }
 .call-status { flex: 1 1 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call-error { color: var(--fail); font-size: 13px; }
 .call-end { background: transparent; color: var(--fail); border-color: var(--fail); }
 .call-actions { display: flex; align-items: center; gap: 8px; flex: none; }
-.call-actions > button { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+/* Icons alone: a microphone, a speaker, a camera, a phone. */
+.call-actions > button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; font-size: 18px; }
 .call-speak.off { color: var(--muted); }
 /* What "this" means while on a call. */
 .call-pointed { outline: 2px solid #1f8a4c; outline-offset: 2px; border-radius: 4px; }
-@media (hover: none) { .call-mute kbd { display: none; } }
 .danger, .link.danger { color: var(--fail); }
 .empty-trash { margin: 4px 0 6px; }
 
@@ -1641,8 +1639,6 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   .call-voice { flex: 1 1 0; max-width: none; margin-right: 0; }
   .call-controls .call-spacer { flex: 1 1 0; }
   .call-actions { flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-  .call-actions > button { justify-content: center; gap: 4px; min-width: 0; padding-left: 2px; padding-right: 2px; }
-  .call-actions kbd { display: none; }
   .call-voice { font: inherit; font-size: 13px; }
 }
 

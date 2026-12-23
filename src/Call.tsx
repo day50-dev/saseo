@@ -1162,9 +1162,10 @@ export function CallBar({
           type="button"
           className={state === "speaking" ? "call-mute interrupting" : "secondary call-mute"}
           onClick={state === "speaking" ? interrupt : toggleMute}
-          title={state === "speaking" ? "Stop it talking and listen to you (M)" : "Mute or unmute (M)"}
+          title={state === "speaking" ? "Stop it talking and listen to you (M)" : state === "muted" ? "Unmute (M)" : "Mute (M)"}
+          aria-label={state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"}
         >
-          {state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"} <kbd>M</kbd>
+          <i className={`bi ${state === "speaking" ? "bi-stop-fill" : state === "muted" ? "bi-mic-mute-fill" : "bi-mic-fill"}`} aria-hidden />
         </button>
         <button
           type="button"
@@ -1178,20 +1179,21 @@ export function CallBar({
           }}
           title={silent ? "The librarian answers in words on screen only. Click to hear it again." : "The librarian answers aloud. Click to have it answer on screen only (somewhere quiet)."}
         >
-          <i className={`bi ${silent ? "bi-volume-mute" : "bi-volume-up"}`} aria-hidden /> {silent ? "Voice off" : "Voice on"}
+          <i className={`bi ${silent ? "bi-volume-mute-fill" : "bi-volume-up-fill"}`} aria-hidden />
         </button>
         {onCamera && (
           <button
             type="button"
             className="secondary call-cam"
             title="Put your camera on the canvas: hold your paper or board up to it and ask “is this right?”. The librarian looks when your words need it."
+            aria-label="Camera"
             onClick={onCamera}
           >
-            Camera
+            <i className="bi bi-camera-video-fill" aria-hidden />
           </button>
         )}
-        <button type="button" className="call-end" onClick={onClose} title="Hang up">
-          Hang up
+        <button type="button" className="call-end" onClick={onClose} title="Hang up" aria-label="Hang up">
+          <i className="bi bi-telephone-x-fill" aria-hidden />
         </button>
         </span>
       </div>
