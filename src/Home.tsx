@@ -114,8 +114,8 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
                 <input
                   type="search"
                   className="canvas-find"
-                  placeholder={`Find one of your ${live.length}`}
-                  aria-label="Find a canvas by name"
+                  placeholder={`Search your ${live.length} canvases`}
+                  aria-label="Search your canvases"
                   value={find}
                   onChange={(e) => setFind(e.target.value)}
                   onKeyDown={(e) => e.key === "Escape" && setFind("")}
