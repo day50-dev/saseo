@@ -4034,6 +4034,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             )}
           </ToolMenu>
 
+          <div className="history">
+            {editMenu}
+            {findButton}
+          </div>
           {canCall && (
             <button
               type="button"
@@ -4045,10 +4049,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               <i className={calling ? "bi bi-telephone-fill" : "bi bi-telephone"} aria-hidden />
             </button>
           )}
-          <div className="history">
-            {editMenu}
-            {findButton}
-          </div>
         </div>
         )}
         {/* Moving around: the zoom. */}
