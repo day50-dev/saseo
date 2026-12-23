@@ -221,6 +221,9 @@ describe("F-SHARE: sharing in the page", () => {
     await vp.getByRole("button", { name: "View anonymously" }).click();
     await vp.waitForURL(`**/c/${cid}`);
     await vp.locator(".role-chip").getByText("Shared with you").waitFor();
+    // Signing up or in sits at the toolbar's end, where the profile goes once signed in.
+    await vp.locator('.tb-group[aria-label="Goals"] .save-link').getByText("Sign up").waitFor();
+    if (process.env.ANON_SHOT) { await vp.setViewportSize({ width: 412, height: 800 }); await vp.screenshot({ path: process.env.ANON_SHOT }); }
     await owner.close();
     await visitor.close();
   });

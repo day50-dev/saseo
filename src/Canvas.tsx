@@ -3979,11 +3979,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             {viewOnly ? "View only" : "Shared with you"}
           </span>
         )}
-        {anonymous && (
-          <span className="save-link">
-            <a {...linkTo("/signup")}>Sign up</a> <span className="muted">|</span> <a {...linkTo("/signin")}>Sign in</a>
-          </span>
-        )}
         <span className="spacer" />
         {/* Making: what goes on the canvas, the call that does it with you, and taking it back. */}
         {!viewOnly && (
@@ -4194,6 +4189,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             <button type="button" className="secondary profile-btn" title={`Your profile (${me.user.email}): your models, Zotero, appearance, signing out`} aria-label="Your profile" onClick={() => navigate("/profile")}>
               <i className="bi bi-person-circle" aria-hidden />
             </button>
+          )}
+          {/* Where the profile would be, once signed in. */}
+          {anonymous && (
+            <span className="save-link">
+              <a {...linkTo("/signup")}>Sign up</a> <span className="muted">|</span> <a {...linkTo("/signin")}>Sign in</a>
+            </span>
           )}
         </div>
       </div>
