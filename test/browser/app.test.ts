@@ -2638,6 +2638,11 @@ describe("F-READER-NAV: on a phone, the reader goes to the section before or aft
       assert.equal(await next.isDisabled(), true, "nothing after the last");
       await prev.tap();
       await until(async () => (/What it is/.test(await shows()) ? true : null), 3000, "back one");
+      // Up to what it's part of: the sections together, then no further than the card.
+      const up = reader.getByRole("button", { name: "What it's part of" });
+      for (let i = 0; i < 6 && !(await up.isDisabled()); i++) await up.tap();
+      assert.match(await shows(), /Why it exists.*What it is.*How it's used here/, "the whole of it");
+      assert.equal(await up.isDisabled(), true, "nothing above the card");
     } finally {
       await p.context().close();
     }

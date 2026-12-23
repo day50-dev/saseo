@@ -72,6 +72,14 @@ export function neighbours(p: HTMLElement): { prev: HTMLElement | null; next: HT
   return { prev: all[i - 1] ?? null, next: all[i + 1] ?? null };
 }
 
+/** What a passage is part of on its card: the nearest part around it that holds more; null when it's the card. */
+export function parentOf(p: HTMLElement): HTMLElement | null {
+  const item = p.closest<HTMLElement>(ITEM);
+  const len = (p.innerText ?? "").trim().length;
+  for (let e = p.parentElement; e && item && e !== item && item.contains(e); e = e.parentElement) if ((e.innerText ?? "").trim().length > len) return e;
+  return null;
+}
+
 /**
  * Taps to read on a phone, on the canvas's stage. Returns the reader, to be drawn over the canvas;
  * `enabled` says whether a tap reads now (not while drawing in ink).
@@ -147,6 +155,7 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
   useEffect(placeRow, [growAt]);
   // To the section before or after this one on the card: from the top, with no row open.
   const near = neighbours(passage);
+  const up = parentOf(passage);
   const box = useRef<HTMLDivElement>(null);
   const go = (to: HTMLElement | null) => {
     if (!to) return;
@@ -235,6 +244,9 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
     <div className="reader-backdrop" onClick={() => Date.now() - opened.current > 500 && onClose()}>
       <div className="reader" ref={box} role="dialog" aria-label="Reading" onClick={(e) => e.stopPropagation()}>
         <span className="reader-nav">
+          <button type="button" aria-label="What it's part of" title="What it's part of" disabled={!up} onClick={() => go(up)}>
+            <i className="bi bi-chevron-up" aria-hidden />
+          </button>
           <button type="button" aria-label="Previous section" disabled={!near.prev} onClick={() => go(near.prev)}>
             <i className="bi bi-chevron-left" aria-hidden />
           </button>

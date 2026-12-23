@@ -448,7 +448,7 @@ Words: bottom sheet, phone panel, mobile, drag up, sheet, full height
 Words: phone, mobile, tap to read, reader, small screen, touch
 
 - On a phone, tap text in a card, a note or a map to open that passage in a reader over the canvas. A tap on a picture opens it there too.
-- Its arrows go to the section before or after. Words selected in the reader can be explained.
+- Its arrows go to the section before or after, and its up arrow to what that section is part of, up to the whole card. Words selected in the reader can be explained.
 - Pinch to zoom, and drag with two fingers to move. One finger on a card's text also pans.
 
 ## Map a paper, a page or a video
