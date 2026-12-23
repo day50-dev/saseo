@@ -6369,6 +6369,13 @@ describe("F-CROSSCHECK: a background cross-check marks a piece and offers its fi
       const [m1, p1] = [(await mark.boundingBox())!, (await pop.boundingBox())!];
       assert.ok(Math.abs(m1.y - m0.y) > 50, `the canvas moved: ${m0.y} to ${m1.y}`);
       assert.ok(Math.abs(p1.y - (m1.y + m1.height + 6)) < 3, `the pop under its mark: ${p1.y} vs ${m1.y + m1.height}`);
+      // Low on a short screen (a phone), it rises to keep its buttons in reach.
+      await p.setViewportSize({ width: 1400, height: Math.round(m1.y + m1.height + 60) });
+      await p.waitForTimeout(200);
+      const p2 = (await pop.boundingBox())!;
+      const vh = p.viewportSize()!.height;
+      assert.ok(p2.y >= 0 && p2.y + p2.height <= vh + 1, `the pop on screen: ${p2.y}+${p2.height} in ${vh}`);
+      assert.ok(await pop.getByRole("button", { name: /Add the fix/ }).isVisible());
       await pop.getByRole("button", { name: /Add the fix/ }).click();
       await pop.waitFor({ state: "detached", timeout: 3000 });
       await mark.waitFor({ state: "detached", timeout: 3000 });

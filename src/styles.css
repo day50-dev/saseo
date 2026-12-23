@@ -2629,7 +2629,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 }
 .check-mark:hover { background: color-mix(in srgb, var(--fail) 14%, transparent); }
 .check-pop {
-  position: fixed; width: min(380px, calc(100vw - 16px)); max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 12px 14px;
+  position: fixed; width: min(380px, calc(100vw - 16px)); max-height: min(70vh, calc(100dvh - 16px)); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; padding: 12px 14px;
   background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--card-shadow);
   font-size: 14px; line-height: 1.45; text-align: left; font-weight: 400;
 }

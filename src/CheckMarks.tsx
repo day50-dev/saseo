@@ -83,7 +83,8 @@ function CheckMark({ check, render, onAct }: { check: CrossCheck; render: (text:
       if (m && p) {
         const r = m.getBoundingClientRect();
         p.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 400))}px`;
-        p.style.top = `${r.bottom + 6}px`;
+        // Under its mark, but kept on the screen: low on a phone, it rises so its buttons can be reached.
+        p.style.top = `${Math.max(8, Math.min(r.bottom + 6, innerHeight - p.offsetHeight - 8))}px`;
       }
       frame = requestAnimationFrame(follow);
     };
