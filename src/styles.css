@@ -1196,7 +1196,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .call-end { background: transparent; color: var(--fail); border-color: var(--fail); }
 .call-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 /* Icons alone: a microphone, a speaker, a camera, a phone. */
-.call-actions > button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; font-size: 18px; }
+.call-actions > button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 30px; padding: 0; font-size: 15px; }
 .call-speak.off { color: var(--muted); }
 /* What "this" means while on a call. */
 .call-pointed { outline: 2px solid #1f8a4c; outline-offset: 2px; border-radius: 4px; }
@@ -1638,7 +1638,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   .call-controls { flex-wrap: wrap; gap: 8px; }
   .call-voice { flex: 1 1 0; max-width: none; margin-right: 0; }
   .call-controls .call-spacer { flex: 1 1 0; }
-  .call-actions { flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .call-actions { margin-left: auto; }
   .call-voice { font: inherit; font-size: 13px; }
 }
 
