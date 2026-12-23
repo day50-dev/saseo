@@ -3967,7 +3967,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     <RefCanvas.Provider value={refCanvas}>
     <div className="canvas-page">
       <div className="toolbar">
-        <a className="brand" {...linkTo("/")} title="All canvases" aria-label="Saseo: all canvases">
+        <a className="brand" {...linkTo("/canvases")} title="All canvases" aria-label="Saseo: all canvases">
           <Logo />
           <span className="brand-name">Saseo</span>
         </a>
