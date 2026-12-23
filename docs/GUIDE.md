@@ -810,7 +810,7 @@ Words: error, failed, retry, try again, broken, connection lost, offline, reload
 Words: own model, API key, Anthropic key, Claude, OpenAI key, OpenRouter, Groq, Together, bring your own key, language model
 
 - Sign in, open your profile, and go to **Models**. Pick **Language model**.
-- **Speaks**: **OpenAI's API (OpenRouter, Groq, Together, OpenAI…)** or **Anthropic's API**.
+- **Protocol**: **OpenAI's API (OpenRouter, Groq, Together, OpenAI…)** or **Anthropic's API**.
 - **Base URL**: for example `https://openrouter.ai/api/v1` (OpenAI's API) or `https://api.anthropic.com/v1` (Anthropic's API). It must be a public address.
 - **API key (optional)**, then **Model**: type a name, or press **List its models** to pick one.
 - **Try it** tests it. **Save** uses it for everything you ask for from now on.

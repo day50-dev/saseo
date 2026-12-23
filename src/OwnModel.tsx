@@ -114,7 +114,7 @@ export function OwnModel({ kind = "llm", onSet }: { kind?: Kind; onSet?: (own: O
         }}
       >
         {kind === "llm" && <label>
-          <span>Speaks</span>
+          <span>Protocol</span>
           <select value={protocol} onChange={(e) => setProtocol(e.target.value as Protocol)}>
             <option value="openai">OpenAI's API (OpenRouter, Groq, Together, OpenAI…)</option>
             <option value="anthropic">Anthropic's API</option>
