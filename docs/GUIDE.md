@@ -282,7 +282,7 @@ Words: where did I put, find card on call, go to, locate, show me
 Words: voice settings, natural voice, browser voice, quiet, mute, pause, timing, interrupt
 
 - The speaker button turns the librarian's voice on or off: off, it answers in words on screen only, for somewhere quiet, and doesn't say hello. It stays as you left it for the next call.
-- Where offered, choose **Browser voice** (starts at once) or **Natural voice** (sounds better, takes a moment). If the natural voice doesn't answer within 3 seconds, the browser's voice speaks instead for the rest of that call, and it says so.
+- Where offered, choose **Browser voice** (starts at once) or **Natural voice** (sounds better, takes a moment). If the natural voice doesn't answer within 5 seconds, the browser's voice speaks instead for the rest of that call, and it says so.
 - The round light shows the microphone: green while it listens (the bar moves with your voice), gray while muted or while the librarian speaks.
 - The microphone button (or **M**) mutes you. While it talks, the same button is a stop square: **Interrupt**.
 - Your words show as you speak. Nothing is sent until you pause for the time you set.

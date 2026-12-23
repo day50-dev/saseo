@@ -4974,7 +4974,7 @@ describe("F-LIVE: one canvas on a phone and a desktop", () => {
   });
 });
 
-describe("F-CALL-VOICE-WAIT: the natural voice that doesn't answer in 3 seconds gives way to the browser's", () => {
+describe("F-CALL-VOICE-WAIT: the natural voice that doesn't answer in 5 seconds gives way to the browser's", () => {
   test("its hello is said in the browser's voice after the wait, which is said, and the rest of the call uses it", async () => {
     llm.reset();
     const p = await open("/c/call0001", 1600, 1000);
@@ -5000,9 +5000,9 @@ describe("F-CALL-VOICE-WAIT: the natural voice that doesn't answer in 3 seconds 
     const mic = p.locator(".call-mic.speaking");
     await mic.waitFor({ timeout: 3000 });
     assert.notEqual(await mic.evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(31, 138, 76)", "not the open mic's green");
-    await p.locator(".call-error", { hasText: "browser's voice speaks for the rest of this call" }).waitFor({ timeout: 6000 });
+    await p.locator(".call-error", { hasText: "browser's voice speaks for the rest of this call" }).waitFor({ timeout: 8000 });
     await until(async () => spoke.length > 0 || null, 3000, "the browser's voice said it");
-    assert.ok(spoke[0] - t0 >= 2900 && spoke[0] - t0 < 5000, `after about 3 seconds: ${spoke[0] - t0} ms`);
+    assert.ok(spoke[0] - t0 >= 4900 && spoke[0] - t0 < 7000, `after about 5 seconds: ${spoke[0] - t0} ms`);
     await p.locator(".call-mic.listening").waitFor({ timeout: 8000 });
     await p.context().close();
   });

@@ -188,7 +188,7 @@ function wav(chunks: Float32Array[], rate: number): Blob {
 
 type Voice = "server" | "browser";
 /** How long the natural voice has to answer before the browser's speaks instead. */
-const NATURAL_WAIT_MS = 3000;
+const NATURAL_WAIT_MS = 5000;
 const VOICE_KEY = "librarian.callVoice";
 // A browser whose own recognizer failed here (often silently, as on Android Chrome) is remembered,
 // so later calls go straight to the server's and nothing said at the start is lost finding out.
