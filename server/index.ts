@@ -25,7 +25,7 @@ import { type Candidate, candidates, fileKind, type InboundMail, inboundToken, t
 import { sendMail } from "./mail.ts";
 import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
-import { besideOf, type CallContext, callTurn, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
+import { besideOf, type CallContext, callTurn, canListen, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { findOnCanvas } from "./find.ts";
 import { plainCanvas, withPlain } from "./plain.ts";
 import { mcpPost } from "./mcp.ts";
@@ -82,7 +82,7 @@ app.get("/api/me", async (c) => {
   // Zotero is always on offer: by its own sign-in where this server is registered with it, else by pasting a key.
   const link = user ? await getLink(user.id) : null;
   const zotero = { linked: link ? link.username || `Zotero user ${link.userID}` : null, signIn: await signInAvailable(), ...(link?.write === false ? { readOnly: true } : {}) };
-  return c.json({ accounts: AUTH_ON, providers: PROVIDERS, user, speech: { tts: await canSpeak(), stt: Boolean(SPEECH.stt) }, zotero, mailIn });
+  return c.json({ accounts: AUTH_ON, providers: PROVIDERS, user, speech: { tts: await canSpeak(), stt: await canListen() }, zotero, mailIn });
 });
 
 // ---- Moving to a new address ----

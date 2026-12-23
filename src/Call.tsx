@@ -724,7 +724,9 @@ export function CallBar({
         during.current = pointingAt(hovered.current);
       }
     };
+    let networkErrors = 0;
     rec.onresult = (e) => {
+      networkErrors = 0;
       lastResult = Date.now();
       loudMs = 0;
       if (muted.current || deaf.current) return;
@@ -763,6 +765,8 @@ export function CallBar({
         stopped = true;
         stopMeter();
         setError("The browser didn't allow the microphone.");
+      } else if (e.error === "network" && ++networkErrors < 3) {
+        // A phone's recognizer drops its connection now and then: started again (onend), it carries on.
       } else if (e.error === "network" || e.error === "service-not-allowed" || e.error === "language-not-supported" || e.error === "audio-capture") {
         // Its recognizer can't work here: hand over to the server's, or say why nothing is heard.
         stopped = true;
@@ -1151,6 +1155,8 @@ export function CallBar({
           <span className="call-spacer" />
         )}
         <Countdown wait={wait} left={left} onLess={() => setWait(-1)} onMore={() => setWait(1)} onSendNow={() => sendNow.current()} />
+        {/* The call's own buttons: a row of their own on a phone, an icon over a word each. */}
+        <span className="call-actions">
         {/* One place, one key: while it speaks, this cuts it off; otherwise it mutes. */}
         <button
           type="button"
@@ -1158,11 +1164,11 @@ export function CallBar({
           onClick={state === "speaking" ? interrupt : toggleMute}
           title={state === "speaking" ? "Stop it talking and listen to you (M)" : "Mute or unmute (M)"}
         >
-          {state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"} <kbd>M</kbd>
+          <i className={`bi ${state === "speaking" ? "bi-hand-index" : state === "muted" ? "bi-mic-mute" : "bi-mic"}`} aria-hidden /> <span>{state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"}</span> <kbd>M</kbd>
         </button>
         <button
           type="button"
-          className={`secondary call-voice${silent ? " off" : ""}`}
+          className={`secondary call-speak${silent ? " off" : ""}`}
           aria-pressed={!silent}
           aria-label="Librarian's voice"
           onClick={() => {
@@ -1172,7 +1178,7 @@ export function CallBar({
           }}
           title={silent ? "The librarian answers in words on screen only. Click to hear it again." : "The librarian answers aloud. Click to have it answer on screen only (somewhere quiet)."}
         >
-          <i className={`bi ${silent ? "bi-volume-mute" : "bi-volume-up"}`} aria-hidden /> {silent ? "Voice off" : "Voice on"}
+          <i className={`bi ${silent ? "bi-volume-mute" : "bi-volume-up"}`} aria-hidden /> <span>{silent ? "Voice off" : "Voice on"}</span>
         </button>
         {onCamera && (
           <button
@@ -1181,12 +1187,13 @@ export function CallBar({
             title="Put your camera on the canvas: hold your paper or board up to it and ask “is this right?”. The librarian looks when your words need it."
             onClick={onCamera}
           >
-            Camera
+            <i className="bi bi-camera-video" aria-hidden /> <span>Camera</span>
           </button>
         )}
         <button type="button" className="call-end" onClick={onClose} title="Hang up">
-          Hang up
+          <i className="bi bi-telephone-x" aria-hidden /> <span>Hang up</span>
         </button>
+        </span>
       </div>
     </div>
   );

@@ -102,7 +102,8 @@ describe("F-CALL-EARS: when the browser's recognizer can't work", () => {
     await until(() => p.evaluate(() => (window as unknown as { __mics: number }).__mics > 0), 5000, "the microphone opened for the server");
     await p.waitForTimeout(1000);
     const starts = await p.evaluate(() => (window as unknown as { __starts: number }).__starts);
-    assert.equal(starts, 1, "the broken recognizer isn't restarted over and over");
+    // A phone's recognizer drops its connection now and then, so a "network" error is tried again twice before it's given up.
+    assert.equal(starts, 3, "the broken recognizer isn't restarted over and over");
     assert.equal(await p.locator(".call-bar").getByText(/didn't allow|can't recognise/).count(), 0);
     await ctx.close();
   });
@@ -156,6 +157,7 @@ describe("F-CALL-PHONE: the browser's recognizer on a phone", () => {
     await until(() => p.evaluate(() => (window as unknown as { __starts: number }).__starts >= 4), 8000, "started again after each pause");
     assert.equal(await p.evaluate(() => (window as unknown as { __mics: number }).__mics), 0, "the microphone isn't opened a second time");
     assert.equal(await p.locator(".call-bar").getByText(/didn't allow|can't recognise|isn't answering/).count(), 0);
+    if (process.env.CALL_SHOT) await p.locator(".call-bar").screenshot({ path: process.env.CALL_SHOT });
     await ctx.close();
   });
 });

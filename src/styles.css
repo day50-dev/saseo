@@ -1196,6 +1196,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .call-status { flex: 1 1 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call-error { color: var(--fail); font-size: 13px; }
 .call-end { background: transparent; color: var(--fail); border-color: var(--fail); }
+.call-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.call-actions > button { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.call-speak.off { color: var(--muted); }
 /* What "this" means while on a call. */
 .call-pointed { outline: 2px solid #1f8a4c; outline-offset: 2px; border-radius: 4px; }
 @media (hover: none) { .call-mute kbd { display: none; } }
@@ -1629,15 +1632,19 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .settings label select { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
 .settings label > small { display: block; margin-top: 4px; }
 
-/* A call on a phone: the controls take two rows (the microphone, voice and pause; then Mute and
-   Hang up side by side) instead of running off the screen, and the log leaves room for the canvas. */
+/* A call on a phone: the controls take two rows (the microphone, voice and pause; then the call's buttons side by
+   side) instead of running off the screen, and the log leaves room for the canvas. */
 @media (max-width: 700px) {
   .call-bar { width: calc(100% - 16px); bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px 10px; }
   .call-log { max-height: 28vh; }
   .call-controls { flex-wrap: wrap; gap: 8px; }
   .call-voice { flex: 1 1 0; max-width: none; margin-right: 0; }
   .call-controls .call-spacer { flex: 1 1 0; }
-  .call-controls > .call-mute, .call-controls > .call-end { flex: 1 1 calc(50% - 4px); min-width: 0; }
+  /* The call's buttons: an icon over a word each, as a phone's call screen. */
+  .call-actions { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+  .call-actions > button { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; padding: 8px 4px; font-size: 12px; border-radius: 12px; }
+  .call-actions > button .bi { font-size: 20px; }
+  .call-actions > .call-end { background: var(--fail); color: #fff; border-color: var(--fail); }
   .call-voice { font: inherit; font-size: 13px; }
 }
 

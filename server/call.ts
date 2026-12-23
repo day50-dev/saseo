@@ -18,6 +18,19 @@ export const SPEECH = {
   stt: process.env.LIBRARIAN_STT_URL ?? "",
 };
 
+/**
+ * Whether the recognizer answers now (any reply counts; a moment's wait at most), remembered half a minute. A call
+ * offered one that's down loses its first words finding out, so one that isn't answering isn't offered.
+ */
+let heardAt = { at: 0, up: false };
+export const canListen = async () => {
+  if (!SPEECH.stt) return false;
+  if (Date.now() - heardAt.at < 30_000) return heardAt.up;
+  const up = await fetch(SPEECH.stt, { signal: AbortSignal.timeout(1500) }).then(() => true, () => false);
+  heardAt = { at: Date.now(), up };
+  return up;
+};
+
 /** Whether this server can speak aloud: a speech endpoint is set in Settings. */
 export const canSpeak = async () => Boolean((await loadConfig()).tts.baseUrl);
 
