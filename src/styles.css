@@ -1640,11 +1640,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   .call-controls { flex-wrap: wrap; gap: 8px; }
   .call-voice { flex: 1 1 0; max-width: none; margin-right: 0; }
   .call-controls .call-spacer { flex: 1 1 0; }
-  /* The call's buttons: an icon over a word each, as a phone's call screen. */
-  .call-actions { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
-  .call-actions > button { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; padding: 8px 4px; font-size: 12px; border-radius: 12px; }
-  .call-actions > button .bi { font-size: 20px; }
-  .call-actions > .call-end { background: var(--fail); color: #fff; border-color: var(--fail); }
+  .call-actions { flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .call-actions > button { justify-content: center; gap: 4px; min-width: 0; padding-left: 2px; padding-right: 2px; }
+  .call-actions kbd { display: none; }
   .call-voice { font: inherit; font-size: 13px; }
 }
 
