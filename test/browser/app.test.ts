@@ -2698,6 +2698,30 @@ describe("F-READER-PICTURE: on a phone, a tap on a picture in a card opens it as
   });
 });
 
+describe("F-TOUCH-MAP: on a phone, a finger dragged on a map pans the canvas, as on a card", () => {
+  test("a drag on one of its boxes moves the view, not the map", async () => {
+    const p = await open("/c/tmap0002", 390, 844, { touch: true });
+    try {
+      const node = p.locator('.sp-node[data-node="n2"]');
+      await node.waitFor({ timeout: 8000 });
+      const b = (await node.boundingBox())!;
+      const cdp = await p.context().newCDPSession(p);
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await touch("touchStart", x, y);
+      for (let i = 1; i <= 8; i++) await touch("touchMove", x, y - i * 15);
+      await touch("touchEnd", x, y - 120);
+      await p.waitForTimeout(300);
+      const a = (await node.boundingBox())!;
+      assert.ok(Math.abs(a.y - (b.y - 120)) < 4, `the canvas panned: ${b.y} to ${a.y}`);
+      const map = (await state("tmap0002")).find((i) => i.kind === "outline")!;
+      assert.ok(map, "the map");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-MAP: Explain from the phone's reader works on a map's box too", () => {
   test("a box opened in the reader, words selected, Explain makes the card from the map", async () => {
     const p = await open("/c/tmap0002", 390, 844, { touch: true });

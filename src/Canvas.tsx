@@ -1459,7 +1459,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
-  // Touch: two fingers pinch to zoom and pan; one finger on a card's text or a PDF's page pans, since on a phone
+  // Touch: two fingers pinch to zoom and pan; one finger on a card's text, a map, or a PDF's page pans, since on a phone
   // they cover most of the screen and empty canvas is hard to find. A long press still selects text.
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -1487,7 +1487,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         return;
       }
       const t = e.target as HTMLElement;
-      const onCardText = t.closest(".card-item, .doc-item .doc-frame") && !t.closest("button, a, input, textarea, select, label, .card-head, .sem-title, .port, .ask, .pdf-ref-pop");
+      const onCardText = t.closest(".card-item, .outline-item, .doc-item .doc-frame") && !t.closest("button, a, input, textarea, select, label, .card-head, .ol-head, .sem-title, .port, .sp-port, .sp-chat, .ask, .pdf-ref-pop");
       if (onCardText && !inkOnRef.current) {
         pan.current = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
         el.setPointerCapture(e.pointerId);
