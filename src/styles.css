@@ -1163,7 +1163,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .call-turn.you.live { color: var(--text); overflow-wrap: anywhere; }
 .call-turn.you.live .call-interim { color: var(--muted); }
 .call-wait { display: flex; align-items: center; gap: 4px; flex: none; }
-.call-wait-btn { width: 28px; height: 28px; padding: 0; font-size: 16px; line-height: 1; }
+.call-wait-btn { width: 28px; height: 28px; padding: 0; font-size: 16px; line-height: 1; border-color: var(--line); }
 .call-wait-bar {
   position: relative; width: 84px; height: 28px; padding: 0; border-radius: 6px; overflow: hidden;
   border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: default;
@@ -1197,7 +1197,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   background: #1f8a4c; overflow: hidden; padding: 6px 0; box-sizing: border-box;
 }
 .call-mic.talking { background: #c0392b; }
-.call-mic.muted { background: var(--muted); }
+/* Not listening: muted, or deaf while the librarian speaks, or not started yet. */
+.call-mic.muted, .call-mic.speaking, .call-mic.starting { background: var(--muted); }
 .call-level { width: 8px; height: 100%; background: #fff; border-radius: 3px; transform-origin: bottom; transition: transform 80ms linear; }
 .call-interim { font-style: italic; }
 .call-voice { flex: 1 1 auto; min-width: 0; max-width: 260px; margin-right: auto; font-size: 13px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); }

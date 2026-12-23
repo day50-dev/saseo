@@ -4959,6 +4959,40 @@ describe("F-LIVE: one canvas on a phone and a desktop", () => {
   });
 });
 
+describe("F-CALL-VOICE-WAIT: the natural voice that doesn't answer in 3 seconds gives way to the browser's", () => {
+  test("its hello is said in the browser's voice after the wait, which is said, and the rest of the call uses it", async () => {
+    llm.reset();
+    const p = await open("/c/call0001", 1600, 1000);
+    await p.addInitScript(() => localStorage.setItem("librarian.callVoice", "server"));
+    // The natural voice is offered, but never answers.
+    await p.route("**/api/me", async (r) => {
+      const res = await r.fetch();
+      const me = await res.json();
+      await r.fulfill({ response: res, json: { ...me, speech: { ...(me.speech ?? {}), tts: true } } });
+    });
+    await p.route("**/api/speech/say", () => {});
+    const spoke: number[] = [];
+    await p.exposeFunction("__spoke", () => void spoke.push(Date.now()));
+    await p.addInitScript(() => {
+      const say = speechSynthesis.speak.bind(speechSynthesis);
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => ((window as unknown as { __spoke: () => void }).__spoke(), say(u));
+    });
+    await p.reload();
+    await p.locator(".call-btn").waitFor();
+    const t0 = Date.now();
+    await p.click(".call-btn");
+    // While it speaks the mic isn't listening, and its light says so: grey, not green.
+    const mic = p.locator(".call-mic.speaking");
+    await mic.waitFor({ timeout: 3000 });
+    assert.notEqual(await mic.evaluate((e) => getComputedStyle(e).backgroundColor), "rgb(31, 138, 76)", "not the open mic's green");
+    await p.locator(".call-error", { hasText: "browser's voice speaks for the rest of this call" }).waitFor({ timeout: 6000 });
+    await until(async () => spoke.length > 0 || null, 3000, "the browser's voice said it");
+    assert.ok(spoke[0] - t0 >= 2900 && spoke[0] - t0 < 5000, `after about 3 seconds: ${spoke[0] - t0} ms`);
+    await p.locator(".call-mic.listening").waitFor({ timeout: 8000 });
+    await p.context().close();
+  });
+});
+
 describe("F-CALL-11: the camera on a call", () => {
   test("Camera puts the live camera on the canvas; a frame from while you spoke goes with your words, and what it looked at shows in the call", async () => {
     llm.reset();

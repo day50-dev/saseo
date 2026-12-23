@@ -187,6 +187,8 @@ function wav(chunks: Float32Array[], rate: number): Blob {
 }
 
 type Voice = "server" | "browser";
+/** How long the natural voice has to answer before the browser's speaks instead. */
+const NATURAL_WAIT_MS = 3000;
 const VOICE_KEY = "librarian.callVoice";
 // A browser whose own recognizer failed here (often silently, as on Android Chrome) is remembered,
 // so later calls go straight to the server's and nothing said at the start is lost finding out.
@@ -485,24 +487,39 @@ export function CallBar({
     if ("speechSynthesis" in window) speechSynthesis.cancel();
   };
 
+  const browserSay = (text: string) =>
+    new Promise<void>((resolve) => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = navigator.language || "en-US";
+      u.rate = 1.05;
+      u.onend = () => resolve();
+      u.onerror = () => resolve();
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    });
+
   const speak = async (text: string) => {
     setState("speaking");
-    if (voice === "browser") {
-      await new Promise<void>((resolve) => {
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = navigator.language || "en-US";
-        u.rate = 1.05;
-        u.onend = () => resolve();
-        u.onerror = () => resolve();
-        speechSynthesis.cancel();
-        speechSynthesis.speak(u);
-      });
-      return;
-    }
+    if (voice === "browser") return browserSay(text);
+    // The natural voice has a few seconds to answer; slower (or down), the browser's says it, and goes on saying the
+    // rest of this call, so each line doesn't wait again.
+    const slow = new AbortController();
+    const timer = setTimeout(() => slow.abort(), NATURAL_WAIT_MS);
+    let blob: Blob;
     try {
-      const r = await fetch("/api/speech/say", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+      const r = await fetch("/api/speech/say", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }), signal: slow.signal });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const url = URL.createObjectURL(await r.blob());
+      blob = await r.blob();
+    } catch {
+      clearTimeout(timer);
+      if (!("speechSynthesis" in window)) return setError("The natural voice isn't answering, and this browser has no voice of its own.");
+      setVoice("browser");
+      setError(`The natural voice didn't answer within ${NATURAL_WAIT_MS / 1000} seconds, so the browser's voice speaks for the rest of this call.`);
+      return browserSay(text);
+    }
+    clearTimeout(timer);
+    try {
+      const url = URL.createObjectURL(blob);
       audio.current?.pause();
       const a = new Audio(url);
       audio.current = a;
@@ -1178,7 +1195,7 @@ export function CallBar({
         </div>
       )}
       <div className="call-controls">
-        <span className={`call-mic ${state}`} title={state === "muted" ? "Muted" : "The microphone is open"}>
+        <span className={`call-mic ${state}`} title={state === "muted" ? "Muted" : state === "speaking" ? "Not listening while the librarian speaks" : state === "starting" ? "Starting the microphone" : "The microphone is open"}>
           <span className="call-level" style={{ transform: `scaleY(${state === "muted" || state === "speaking" ? 0.08 : Math.max(0.08, level)})` }} />
         </span>
         {serverVoice && "speechSynthesis" in window ? (
