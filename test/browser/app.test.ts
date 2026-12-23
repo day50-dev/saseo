@@ -4117,7 +4117,7 @@ describe("F-FIND-PANEL: / lists what's on the canvas by kind", () => {
   test("opened by the magnifying glass; narrowed as typed, where ticked; a click goes to it", async () => {
     const p = await open("/c/link0002");
     await p.locator(cardSel("t1")).waitFor();
-    // A slow answer: said at once, and a second press doesn't close it.
+    // A slow answer: said at once; a second press closes it, as a toggle (the user, 2026-12-23), and a third opens it again.
     await p.route("**/find?**", async (r) => {
       await new Promise((ok) => setTimeout(ok, 800));
       await r.continue();
@@ -4126,8 +4126,9 @@ describe("F-FIND-PANEL: / lists what's on the canvas by kind", () => {
     const panel = p.locator(".find-panel");
     await panel.getByRole("status").filter({ hasText: "Looking through the canvas" }).waitFor({ timeout: 300 });
     await p.getByRole("button", { name: "Find on this canvas" }).click();
-    assert.equal(await panel.count(), 1, "pressed again, still open");
-    await until(async () => (await p.evaluate(() => document.activeElement?.closest(".find-bar") !== null)), 2000, "back in the search");
+    await panel.waitFor({ state: "detached", timeout: 2000 });
+    await p.getByRole("button", { name: "Find on this canvas" }).click();
+    await until(async () => (await p.evaluate(() => document.activeElement?.closest(".find-bar") !== null)), 2000, "in the search");
     await panel.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
     await p.unroute("**/find?**");
     const cards = panel.getByRole("region", { name: "Cards" });

@@ -3862,7 +3862,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // panels for someone who can only look.
   // Two views of it, each on or off on its own: the list beside the canvas, and the tree across its top third.
   const findButton = (
-    <button type="button" className={finding ? "on find-open" : "secondary find-open"} title={finding ? "Back to the search (/)" : "Find on this canvas (/)"} aria-label="Find on this canvas" aria-pressed={finding} onClick={() => (finding ? document.querySelector<HTMLInputElement>(".find-bar input")?.focus() : setFinding(true))}>
+    <button type="button" className={finding ? "on find-open" : "secondary find-open"} title={finding ? "Close the search" : "Find on this canvas (/)"} aria-label="Find on this canvas" aria-pressed={finding} onClick={() => setFinding(!finding)}>
       <i className="bi bi-search" aria-hidden />
     </button>
   );
