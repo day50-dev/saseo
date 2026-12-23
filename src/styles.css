@@ -719,7 +719,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .canvas-inside-progress { display: flex; flex-direction: column; gap: 6px; }
 .canvas-inside-progress progress { width: 100%; height: 6px; accent-color: var(--accent); }
 .canvas-inside-row { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.canvas-inside-hit { display: block; color: var(--text); font-weight: 400; text-decoration: none; padding-left: 12px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
+.canvas-inside-hit, .canvas-list a.canvas-inside-hit { font-size: 14px; display: block; color: var(--text); font-weight: 400; text-decoration: none; padding-left: 12px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
 .canvas-inside-hit:hover { border-left-color: var(--accent); }
 .canvas-inside-snip { display: block; }
 .canvas-row:hover .canvas-actions { opacity: 1; }
@@ -1967,7 +1967,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .find-hit:hover, .find-hit:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .find-hit-title { font-weight: 500; }
 .find-hit-snippet { line-height: 1.4; }
-.find-hit mark { background: color-mix(in srgb, #e0b000 45%, transparent); color: inherit; border-radius: 2px; }
+.find-hit mark, .canvas-inside-hit mark { background: color-mix(in srgb, #e0b000 45%, transparent); color: inherit; border-radius: 2px; }
 .find-bar input { flex: 1; min-width: 0; width: auto; border: none; background: transparent; color: var(--text); font: inherit; font-size: 16px; outline: none; }
 .find-count { min-width: 64px; text-align: right; margin-right: 4px; white-space: nowrap; }
 ::highlight(find) { background-color: color-mix(in srgb, #e0b000 35%, transparent); }

@@ -973,6 +973,7 @@ describe("the home page", () => {
       assert.match(await row.innerText(), /changed (just now|\d)/, "when it last changed");
       const hit = row.locator(".canvas-inside-hit").first();
       assert.match(await hit.innerText(), /Notes ·[\s\S]*associative operation/);
+      assert.equal((await hit.locator("mark").first().innerText()).toLowerCase(), "monoid", "the word marked");
       await hit.click();
       await p.waitForURL(new RegExp(`/c/${body.id}#`));
       // Another search puts it away.

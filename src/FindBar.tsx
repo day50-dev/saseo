@@ -27,7 +27,7 @@ const savedScopes = (): FindScope[] => {
 const clockOf = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 
 /** The words around a place, the searched-for words marked in them. */
-function marked(text: string, words: string) {
+export function marked(text: string, words: string) {
   const q = words.trim().toLowerCase();
   if (!q) return text;
   const out: React.ReactNode[] = [];

@@ -3,6 +3,7 @@ import { Logo } from "./Logo.tsx";
 import type { CanvasSummary, Sem } from "../shared/canvas.ts";
 import { Examples, giveTypedStart, StartBox } from "./Canvas.tsx";
 import { canvasesApi, type InsideHit } from "./canvasApi.ts";
+import { marked } from "./FindBar.tsx";
 import type { Example } from "./examples.ts";
 import { SemShapes } from "./SemShapes.tsx";
 import { linkTo, navigate } from "./router.ts";
@@ -179,8 +180,8 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
                           <div className="muted small">changed {ago(h.updatedAt)}</div>
                           {h.found.map((f) => (
                             <a key={f.id} {...linkTo(`/c/${h.id}#${encodeURIComponent(f.id)}`)} className="canvas-inside-hit small">
-                              <span className="muted">{f.label}{f.page ? `, page ${f.page}` : ""} ·</span> {f.title}
-                              {f.snippet && <span className="muted canvas-inside-snip">{f.snippet}</span>}
+                              <span className="muted">{f.label}{f.page ? `, page ${f.page}` : ""} ·</span> {marked(f.title, inside.q)}
+                              {f.snippet && <span className="muted canvas-inside-snip">{marked(f.snippet, inside.q)}</span>}
                             </a>
                           ))}
                         </li>
