@@ -6,7 +6,9 @@ import "bootstrap-icons/font/bootstrap-icons.min.css";
 import "@fontsource/mali/latin-600.css";
 import "./styles.css";
 import { startTheme } from "./theme.ts";
+import { nameBadJsonReplies } from "./jsonReplies.ts";
 
+nameBadJsonReplies();
 startTheme();
 
 createRoot(document.getElementById("root")!).render(

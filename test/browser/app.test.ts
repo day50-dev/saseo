@@ -905,6 +905,19 @@ const errorsOf = (p: Page) => (p as Page & { errors: string[] }).errors;
 const cardSel = (id: string) => `.card-item[data-card-id="${id}"]`;
 const state = async (cid: string) => ((await s.api("GET", `/api/canvases/${cid}`)).body as CanvasState).items;
 
+describe("F-JSON-WHERE: a reply that should be data but is a web page says where it came from", () => {
+  test("the error names the address and status, and the console has the details", async () => {
+    const p = await open("/");
+    const logged: string[] = [];
+    p.on("console", (m) => m.type() === "error" && logged.push(m.text()));
+    await p.route("**/api/not-data", (r) => r.fulfill({ status: 502, contentType: "text/html", body: "<!DOCTYPE html><html><body>Proxy Error</body></html>" }));
+    const said = await p.evaluate(() => fetch("/api/not-data").then((r) => r.json()).then(() => "parsed", (e: Error) => e.message));
+    assert.equal(said, "/api/not-data answered 502 with a web page instead of data");
+    assert.ok(logged.some((l) => l.includes("/api/not-data") && l.includes("HTTP 502")), logged.join("\n"));
+    await p.context().close();
+  });
+});
+
 describe("what a box reads", () => {
   test("a slide read whole keeps its lines, and the bare formula in it is drawn", async () => {
     const p = await open("/c/slde0001");
