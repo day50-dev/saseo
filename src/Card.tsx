@@ -1306,6 +1306,8 @@ let beforeFull: number | null = null;
 const SheetTall = createContext<[boolean, (t: boolean) => void]>([false, () => {}]);
 /** Whether the sheet was last left at full height: the next thing opened in the panel opens the same way. */
 let sheetTall = false;
+/** Pulled up further still, over the toolbar too: the whole screen. */
+let sheetCover = false;
 
 export function FullButton() {
   const [wide, setWide] = useState(() => panelWidth() >= innerWidth);
@@ -1340,9 +1342,15 @@ export function FullButton() {
 
 export function MaxPage({ title, onRestore, children }: { title: string; onRestore?: () => void; children: ReactNode }) {
   const [tall, setTallHere] = useState(() => sheetTall);
+  const [cover, setCoverHere] = useState(() => sheetCover);
   const setTall = (t: boolean) => {
     sheetTall = t;
     setTallHere(t);
+    if (!t) setCover(false);
+  };
+  const setCover = (c: boolean) => {
+    sheetCover = c;
+    setCoverHere(c);
   };
   // Its right edge drags it wider or narrower, as a side panel in a map app does.
   const resize = (e: React.PointerEvent) => {
@@ -1392,8 +1400,15 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
       el.style.removeProperty("height");
       // Cancelled: the browser took it, sliding a title along.
       if (u.type === "pointercancel") return;
+      // Up: full height, or over the toolbar too if already full or let go above it. Down: a step back.
       const dy = u.clientY - y0;
-      if (Math.abs(dy) >= 30) setTall(dy < 0);
+      if (Math.abs(dy) < 30) return;
+      const stageTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--stage-top")) || 0;
+      if (dy < 0) {
+        if (tall || u.clientY < stageTop) setCover(true);
+        setTall(true);
+      } else if (cover) setCover(false);
+      else setTall(false);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -1412,7 +1427,7 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
   }, [onRestore]);
   return (
     <OnTop>
-    <div className={`max-page${tall ? " tall" : ""}`} role="complementary" aria-label={title} onPointerDownCapture={sheetDrag} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+    <div className={`max-page${tall ? " tall" : ""}${tall && cover ? " cover" : ""}`} role="complementary" aria-label={title} onPointerDownCapture={sheetDrag} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="max-page-body"><SheetTall.Provider value={[tall, setTall]}>{children}</SheetTall.Provider></div>
       <div
         className="panel-resize"

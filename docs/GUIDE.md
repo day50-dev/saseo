@@ -441,6 +441,7 @@ Words: bottom sheet, phone panel, mobile, drag up, sheet, full height
 
 - On a phone, the panel is a sheet over the bottom of the canvas.
 - Press its head and drag up to make it taller, or down to make it shorter.
+- Drag up again from full height and it covers the toolbar too, the whole screen; drag down to go back.
 - The full-screen button pulls it up to full height.
 - A card's tools drop down from one button at the left of its head.
 

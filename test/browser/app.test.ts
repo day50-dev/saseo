@@ -1245,6 +1245,21 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
       await touch("touchEnd", y - 200);
       await p.waitForTimeout(400);
       assert.ok(await panel.evaluate((e) => e.classList.contains("tall") && !e.classList.contains("sheet-held")), "settled taller");
+      assert.ok(!(await panel.evaluate((e) => e.classList.contains("cover"))), "under the toolbar");
+      // Up again: over the toolbar too, the whole screen; down, back under it.
+      const u = (await title.boundingBox())!;
+      await touch("touchStart", u.y + u.height / 2);
+      for (let k = 1; k <= 3; k++) await touch("touchMove", u.y + u.height / 2 - k * 15);
+      await touch("touchEnd", u.y - 40);
+      await p.waitForTimeout(400);
+      assert.ok(await panel.evaluate((e) => e.classList.contains("cover")), "over the toolbar");
+      assert.ok((await panel.boundingBox())!.y < 2, "the whole screen");
+      const c = (await title.boundingBox())!;
+      await touch("touchStart", c.y + c.height / 2);
+      for (let k = 1; k <= 3; k++) await touch("touchMove", c.y + c.height / 2 + k * 15);
+      await touch("touchEnd", c.y + 60);
+      await p.waitForTimeout(400);
+      assert.ok(await panel.evaluate((e) => e.classList.contains("tall") && !e.classList.contains("cover")), "back under the toolbar");
       const t = (await title.boundingBox())!;
       await touch("touchStart", t.y + t.height / 2);
       for (let k = 1; k <= 10; k++) await touch("touchMove", t.y + k * 20);

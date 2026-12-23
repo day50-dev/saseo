@@ -2565,6 +2565,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
     border-radius: 14px 14px 0 0; box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.18); transition: height 0.25s ease;
   }
   .max-page.tall { height: calc(100dvh - var(--stage-top, 0px) - 12px); }
+  .max-page.tall.cover { height: 100dvh; border-radius: 0; }
   .panel-resize { display: none; }
   /* Its head is what drags it taller or shorter, so a drag there doesn't scroll the page. */
   .max-page :is(.doc-head, .card-head, .ol-head) { touch-action: none; }
