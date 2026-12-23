@@ -1165,7 +1165,7 @@ export function CallBar({
           title={state === "speaking" ? "Stop it talking and listen to you (M)" : state === "muted" ? "Unmute (M)" : "Mute (M)"}
           aria-label={state === "speaking" ? "Interrupt" : state === "muted" ? "Unmute" : "Mute"}
         >
-          <i className={`bi ${state === "speaking" ? "bi-stop-fill" : state === "muted" ? "bi-mic-mute-fill" : "bi-mic-fill"}`} aria-hidden />
+          <i className={`bi ${state === "speaking" ? "bi-stop-fill" : state === "muted" ? "bi-mic-mute" : "bi-mic"}`} aria-hidden />
         </button>
         <button
           type="button"
@@ -1179,7 +1179,7 @@ export function CallBar({
           }}
           title={silent ? "The librarian answers in words on screen only. Click to hear it again." : "The librarian answers aloud. Click to have it answer on screen only (somewhere quiet)."}
         >
-          <i className={`bi ${silent ? "bi-volume-mute-fill" : "bi-volume-up-fill"}`} aria-hidden />
+          <i className={`bi ${silent ? "bi-volume-mute" : "bi-volume-up"}`} aria-hidden />
         </button>
         {onCamera && (
           <button
@@ -1189,11 +1189,11 @@ export function CallBar({
             aria-label="Camera"
             onClick={onCamera}
           >
-            <i className="bi bi-camera-video-fill" aria-hidden />
+            <i className="bi bi-camera-video" aria-hidden />
           </button>
         )}
         <button type="button" className="call-end" onClick={onClose} title="Hang up" aria-label="Hang up">
-          <i className="bi bi-telephone-x-fill" aria-hidden />
+          <i className="bi bi-telephone-x" aria-hidden />
         </button>
         </span>
       </div>
