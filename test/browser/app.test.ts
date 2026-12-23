@@ -957,6 +957,34 @@ describe("the home page", () => {
     }
   });
 
+  test("F-FIND-INSIDE: words in no canvas's name are looked for inside them, when asked; a place found opens there", async () => {
+    const { body } = await s.api("POST", "/api/canvases", { name: "Algebra odds and ends" });
+    await s.api("POST", `/api/canvases/${body.id}/notes`, { text: "A monoid is a set with an associative operation and an identity", x: 0, y: 0 });
+    const p = await open("/");
+    try {
+      const find = p.locator(".canvas-find");
+      await find.waitFor();
+      await find.fill("monoid");
+      await p.getByText("No canvas has “monoid” in its name.").waitFor();
+      await p.getByRole("button", { name: "Look inside your canvases for “monoid”" }).click();
+      const row = p.locator(".canvas-inside-row", { hasText: "Algebra odds and ends" });
+      await row.waitFor({ timeout: 10000 });
+      if (process.env.INSIDE_SHOT) await p.locator(".home-canvases").screenshot({ path: process.env.INSIDE_SHOT });
+      const hit = row.locator(".canvas-inside-hit").first();
+      assert.match(await hit.innerText(), /Notes ·[\s\S]*associative operation/);
+      await hit.click();
+      await p.waitForURL(new RegExp(`/c/${body.id}#`));
+      // Another search puts it away.
+      await p.goBack();
+      await p.locator(".canvas-find").fill("zzzz nothing");
+      await p.getByRole("button", { name: "Look inside your canvases for “zzzz nothing”" }).click();
+      await p.getByText("“zzzz nothing” isn't on any of your canvases either.").waitFor({ timeout: 10000 });
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("with many canvases, one is found by words in its name", async () => {
     const p = await open("/");
     const find = p.locator(".canvas-find");

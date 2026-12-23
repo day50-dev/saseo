@@ -713,6 +713,13 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .canvas-main { flex: 1; min-width: 0; }
 .canvas-title { font-weight: 600; font-size: 16px; }
 .canvas-actions { display: flex; gap: 2px; flex-shrink: 0; opacity: 0.55; }
+/* Looking inside the canvases: each canvas, and under it the things the words are in. */
+.canvas-inside-btn { display: block; margin: 10px 0 0; }
+.canvas-inside { margin-top: 10px; }
+.canvas-inside-row { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.canvas-inside-hit { display: block; color: var(--text); font-weight: 400; text-decoration: none; padding-left: 12px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
+.canvas-inside-hit:hover { border-left-color: var(--accent); }
+.canvas-inside-snip { display: block; }
 .canvas-row:hover .canvas-actions { opacity: 1; }
 .canvas-actions button { font-size: 13px; }
 .trash { margin-top: 24px; }

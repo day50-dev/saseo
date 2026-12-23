@@ -74,6 +74,17 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
   // Ten at a time, newest first; a new search starts again at the first ten.
   const [page, setPage] = useState(0);
   useEffect(() => setPage(0), [find]);
+  // Looking inside them, for words in no name: slower, so asked for; a new search puts it away.
+  const [inside, setInside] = useState<{ q: string; hits: Awaited<ReturnType<typeof canvasesApi.inside>> | null; error?: string } | null>(null);
+  useEffect(() => setInside(null), [find]);
+  const lookInside = () => {
+    const q = find.trim();
+    setInside({ q, hits: null });
+    canvasesApi.inside(q).then(
+      (hits) => setInside((s) => (s?.q === q ? { q, hits } : s)),
+      (e: Error) => setInside((s) => (s?.q === q ? { q, hits: [], error: e.message } : s)),
+    );
+  };
   const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
   const at = Math.min(page, pages - 1);
   const shown = found.slice(at * PER_PAGE, (at + 1) * PER_PAGE);
@@ -124,6 +135,41 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
                 <button type="button" className="secondary" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
                   Older ›
                 </button>
+              </div>
+            )}
+            {words.length > 0 && !inside && (
+              <button type="button" className="link canvas-inside-btn" onClick={lookInside}>
+                Look inside your canvases for “{find.trim()}”
+              </button>
+            )}
+            {inside && (
+              <div className="canvas-inside">
+                {inside.hits === null ? (
+                  <p className="muted small">Looking through {live.length} canvases for “{inside.q}”…</p>
+                ) : inside.error ? (
+                  <p className="fail small">Couldn't look inside them: {inside.error}</p>
+                ) : !inside.hits.length ? (
+                  <p className="muted small">“{inside.q}” isn't on any of your canvases either.</p>
+                ) : (
+                  <>
+                    <p className="muted small">On {inside.hits.length === 40 ? "at least 40" : inside.hits.length} of your canvases:</p>
+                    <ul className="canvas-list">
+                      {inside.hits.map((h) => (
+                        <li key={h.id} className="canvas-inside-row">
+                          <a {...linkTo(`/c/${h.id}`)} className="canvas-title">
+                            {h.name}
+                          </a>
+                          {h.found.map((f) => (
+                            <a key={f.id} {...linkTo(`/c/${h.id}#${encodeURIComponent(f.id)}`)} className="canvas-inside-hit small">
+                              <span className="muted">{f.label}{f.page ? `, page ${f.page}` : ""} ·</span> {f.title}
+                              {f.snippet && <span className="muted canvas-inside-snip">{f.snippet}</span>}
+                            </a>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
             )}
           </section>

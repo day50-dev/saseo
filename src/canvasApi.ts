@@ -31,6 +31,11 @@ async function said<T>(res: Response): Promise<T> {
 export const canvasesApi = {
   /** Every canvas you can open, trashed ones included, most recently changed first. */
   list: () => fetch("/api/canvases").then((r) => json<CanvasSummary[]>(r)),
+  /** Every canvas you can open with these words on it (in a card, a map, a note, a PDF, a video), and where. Slow. */
+  inside: (q: string) =>
+    fetch(`/api/canvases/search?q=${encodeURIComponent(q)}`).then((r) =>
+      json<{ id: string; name: string; found: { id: string; title: string; label: string; snippet?: string; page?: number }[] }[]>(r),
+    ),
   /** Saseo's own tutorials: id, title and length. */
   tutorials: () => fetch("/api/tutorials").then((r) => json<{ tutorials: { videoId: string; title: string; duration: number }[] }>(r)),
   create: (name: string) => post("/api/canvases", { name }).then((r) => json<CanvasInfo>(r)),

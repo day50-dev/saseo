@@ -27,6 +27,7 @@ import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canListen, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
 import { findOnCanvas } from "./find.ts";
+import { searchInside } from "./canvassearch.ts";
 import { plainCanvas, withPlain } from "./plain.ts";
 import { mcpPost } from "./mcp.ts";
 import type { FindScope } from "../shared/canvas.ts";
@@ -294,6 +295,17 @@ app.get("/api/canvases", async (c) => {
     }),
   );
   return c.json(summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+});
+
+// Looking inside every canvas the reader can open, for words not in any name: slower, so the list asks for it.
+app.get("/api/canvases/search", async (c) => {
+  const user = c.get("user");
+  const q = (c.req.query("q") ?? "").trim().slice(0, 200);
+  if (!q) return c.json([]);
+  const mine = (await listCanvases()).filter((info) => !info.trashedAt && canOpen(info, user));
+  const dated = await Promise.all(mine.map(async (info) => ({ info, last: (await listSummary(info)).updatedAt ?? info.createdAt })));
+  dated.sort((a, b) => b.last.localeCompare(a.last));
+  return c.json(await searchInside(dated.map((d) => d.info), q));
 });
 
 app.post("/api/canvases", async (c) => {
