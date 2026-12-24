@@ -1084,6 +1084,9 @@ describe("the home page", () => {
     await p.waitForURL(/\/canvases$/);
     await p.getByRole("heading", { name: "Your canvases" }).waitFor();
     assert.equal(await p.getByText("What's confusing you?").count(), 0, "no start box: just the list");
+    // A new one starts from the top of the list.
+    await p.locator(".home-canvases-head").getByRole("button", { name: "+ New canvas" }).click();
+    await p.waitForURL(/\/c\/[^/]+$/);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

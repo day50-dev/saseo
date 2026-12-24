@@ -82,6 +82,11 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
           <section className="home-canvases">
             <div className="home-canvases-head">
               <h2>Your canvases</h2>
+              {listOnly && (
+                <button type="button" className="canvas-new" onClick={create}>
+                  + New canvas
+                </button>
+              )}
               {live.length > 6 && (
                 <input
                   type="search"
