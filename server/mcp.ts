@@ -19,6 +19,14 @@ const sessions = new Map<string, { name: string; at: number }>();
 /** Writes per link in the last hour, so a confused (or misled) assistant can't flood a canvas. */
 const writes = new Map<string, number[]>();
 const WRITES_AN_HOUR = 60;
+/** One more write through a link to this canvas, if the hour's allowance has room (shared with the GET note link). */
+export function takeWrite(canvasId: string): boolean {
+  const now = Date.now();
+  const recent = (writes.get(canvasId) ?? []).filter((t) => now - t < 3_600_000);
+  if (recent.length >= WRITES_AN_HOUR) return false;
+  writes.set(canvasId, [...recent, now]);
+  return true;
+}
 
 type Rpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
 

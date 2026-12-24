@@ -19,17 +19,17 @@ import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
 import { forgetProfile, getProfile, judge, noteEvidence } from "./profile.ts";
 import { answerRequest, noteAiReader, requestAccess, goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
-import { AUTH_ON, auth, currentUser, initAuth, emailOf, nameOf, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
+import { AUTH_ON, auth, signed, currentUser, initAuth, emailOf, nameOf, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
 import { jobInThread, readThreadReply, type MailJob, startJob, unfinishedJobs, updateJob } from "./mailjobs.ts";
 import { type Candidate, candidates, fileKind, type InboundMail, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
 import { sendMail } from "./mail.ts";
 import { imageSize } from "./gallery.ts";
 import { allSightings } from "./curriculum.ts";
 import { besideOf, type CallContext, callTurn, canListen, canSpeak, listen, type Pointing, say, SPEECH, type Turn } from "./call.ts";
-import { findOnCanvas } from "./find.ts";
+import { findOnCanvas, titleOf } from "./find.ts";
 import { searchInside } from "./canvassearch.ts";
 import { plainCanvas, withPlain } from "./plain.ts";
-import { mcpPost } from "./mcp.ts";
+import { mcpPost, takeWrite } from "./mcp.ts";
 import type { FindScope } from "../shared/canvas.ts";
 import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
@@ -3141,6 +3141,51 @@ app.use("/*", async (c, next) => {
   if (c.req.path.startsWith("/assets/") && c.res.ok) c.header("Cache-Control", "public, max-age=31536000, immutable");
   else if ((c.res.headers.get("content-type") ?? "").includes("text/html")) c.header("Cache-Control", "no-cache");
 });
+// A note left with a GET, for an assistant that can only follow links (ChatGPT): a card's plain page, through a link to
+// edit, offers an address signed for that card, good for ten minutes and once. Nothing is kept until a note comes;
+// the addresses used are remembered only as long as they'd work.
+const NOTE_LINK_MS = 10 * 60_000;
+const notesSpent = new Map<string, number>();
+const noteSig = (token: string, card: string, t: string) => signed("note-link", `${token}:${card}:${t}`);
+function noteLink(origin: string, token: string, card: string): string {
+  const t = String(Date.now());
+  return `${origin}/s/${token}/note?card=${encodeURIComponent(card)}&t=${t}&sig=${noteSig(token, card, t)}`;
+}
+app.get("/s/:token/note", async (c) => {
+  const say = (msg: string, status: 200 | 400 | 403 | 404 | 429 = 200) => c.text(msg, status);
+  const token = c.req.param("token");
+  const { card = "", t = "", sig = "" } = c.req.query();
+  const info = (await listCanvases()).find((x) => !x.trashedAt && x.links?.some((l) => l.token === token));
+  const link = info?.links?.find((l) => l.token === token);
+  if (!info || !link) return say("No canvas at this link.", 404);
+  if (link.role !== "editor") return say("This link lets you read the canvas, not add to it.", 403);
+  const want = noteSig(token, card, t);
+  if (sig.length !== want.length || sig !== want) return say("This note address isn't one Saseo gave out: open the card's page again for a fresh one.", 403);
+  const now = Date.now();
+  for (const [k, at] of notesSpent) if (now - at > NOTE_LINK_MS) notesSpent.delete(k);
+  if (!(now - Number(t) <= NOTE_LINK_MS)) return say("This note address has expired (they last ten minutes): open the card's page again for a fresh one.", 403);
+  if (notesSpent.has(sig)) return say("This note address was already used: open the card's page again for a fresh one.", 403);
+  const b64 = c.req.query("b64");
+  let words = (c.req.query("text") ?? "").trim();
+  if (b64) {
+    try {
+      words = Buffer.from(b64.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8").trim();
+    } catch {
+      return say("The note's base64 didn't decode.", 400);
+    }
+  }
+  words = words.slice(0, 4000);
+  if (words.length < 2) return say("A note needs its words: add text=<the note> (or b64=<the note, base64url>).", 400);
+  const store = await canvasStore(info.id);
+  const on = store ? (await store.view()).items.find((i) => i.id === card && !i.hidden) : undefined;
+  if (!store || !on) return say("No card with that id on this canvas.", 404);
+  if (!takeWrite(info.id)) return say("That's as much as can be added through this link for now: try again in an hour.", 429);
+  notesSpent.set(sig, now);
+  const who = aiReader(c.req.header("user-agent") ?? "", true) ?? "An AI";
+  const note = await actor.run({ id: `ai:${who}`, name: who }, () => addNote(store, { text: words, by: "you", via: "ai", on: { id: on.id } }));
+  return say(note ? `Left the note on "${titleOf(on)}".` : "The note was empty.");
+});
+
 app.use("/*", serveStatic({ root: "./dist" }));
 app.get("*", async (c) => {
   if (c.req.path.startsWith("/api/")) return c.notFound();
@@ -3173,6 +3218,10 @@ app.get("*", async (c) => {
     // Behind the proxy the request reads as http: the address offered is the one people reach, https.
     const here = new URL(c.req.url);
     const origin = /^(localhost|127\.|\[::1\])/.test(here.hostname) ? here.origin : `https://${here.host}`;
+    // A card's page, through a link to edit: how to leave a note on it by following a link.
+    const card = c.req.query("card");
+    if (plain && link?.role === "editor" && card)
+      plain.body += `\n<p><small>For AI assistants that can only open links: to leave a note on this card, open ${noteLink(origin, link.token, card).replace(/&/g, "&amp;")}&amp;text=<i>your note, URL-encoded</i> (or &amp;b64=<i>your note, base64url</i> in place of text). It works once, for ten minutes; open this page again for a fresh one.</small></p>`;
     if (plain) html = withPlain(html, plain, link ? { url: `${origin}/mcp/${link.token}`, canWrite: link.role === "editor" } : undefined);
   }
   return c.html(html);

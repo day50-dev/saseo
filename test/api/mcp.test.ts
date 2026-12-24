@@ -79,3 +79,28 @@ describe("F-MCP: an assistant on a share link", () => {
     assert.equal((await rpc("no-such-token", "initialize")).status, 404);
   });
 });
+
+describe("F-NOTE-LINK: a note left by following a link, for an assistant that can only GET", () => {
+  test("a card's page through a link to edit offers a signed address; it leaves the note once, as the assistant", async () => {
+    const edit = (await s.api("POST", "/api/canvases/mcp00001/links", { role: "editor" })).body.token as string;
+    const look = (await s.api("POST", "/api/canvases/mcp00001/links", { role: "viewer" })).body.token as string;
+    const ua = { "user-agent": "Mozilla/5.0 AppleWebKit/537.36; compatible; ChatGPT-User/1.0; +https://openai.com/bot" };
+    const page = await (await fetch(`${s.url}/s/${edit}/gyres?card=g1`, { headers: ua })).text();
+    const at = page.match(/open (https?:\/\/\S+?\/s\/[^/]+\/note\?card=g1&amp;t=\d+&amp;sig=[\w-]+)/);
+    assert.ok(at, "the address is offered");
+    const url = at[1].replace(/&amp;/g, "&").replace(/^https:\/\/[^/]+/, s.url);
+    const left = await fetch(`${url}&text=${encodeURIComponent("Gyres turn clockwise in the north")}`, { headers: ua });
+    assert.equal(left.status, 200);
+    assert.match(await left.text(), /Left the note on "Ocean gyre"/);
+    const note = (await state()).items.find((i): i is NoteItem => i.kind === "note" && i.text === "Gyres turn clockwise in the north")!;
+    assert.equal(note.on?.id, "g1");
+    assert.equal(note.author?.name, "ChatGPT");
+    assert.equal((await fetch(`${url}&text=again`)).status, 403, "once");
+    const b64 = Buffer.from("Base64 works too").toString("base64url");
+    const fresh = (await (await fetch(`${s.url}/s/${edit}/gyres?card=g2`, { headers: ua })).text()).match(/open (\S+?sig=[\w-]+)/)![1].replace(/&amp;/g, "&").replace(/^https:\/\/[^/]+/, s.url);
+    assert.equal((await fetch(fresh.replace("card=g2", "card=g1") + "&text=moved")).status, 403, "signed for its card only");
+    assert.equal((await fetch(`${fresh}&b64=${b64}`)).status, 200);
+    assert.ok((await state()).items.some((i) => i.kind === "note" && i.text === "Base64 works too"));
+    assert.doesNotMatch(await (await fetch(`${s.url}/s/${look}/gyres?card=g1`, { headers: ua })).text(), /\/note\?card=/, "not through a link to look");
+  });
+});
