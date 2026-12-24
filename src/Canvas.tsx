@@ -4210,7 +4210,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         </div>
         )}
         {/* The panel on the side. */}
-        <div className="tb-group" role="group" aria-label="Goals">
+        <div className="tb-group tb-joined" role="group" aria-label="Goals">
           {viewOnly && timelineButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
           {!viewOnly && <GlossaryList open={glossaryOpen} setOpen={setGlossaryOpen} defined={definedHere} onShow={focusOn} others={api.otherGlossaries} onRemove={(places, text) => Promise.all(places.map((p) => api.undefine(p.cardId, text, p.canvasId))).then(refresh, (e) => setError(`Couldn't take it out: ${e}`))} />}

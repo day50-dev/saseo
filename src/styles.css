@@ -175,6 +175,8 @@ a:where(:visited) { color: var(--visited); }
 /* Controls in groups by what they're for, with a hairline between groups. */
 .tb-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .tb-group + .tb-group { border-left: 1px solid var(--line); padding-left: 10px; margin-left: 2px; }
+/* Arrange, then the panels and you: one run, no rule between them. */
+.tb-group + .tb-group.tb-joined { border-left: none; padding-left: 0; margin-left: 0; }
 .history button { min-width: 32px; }
 /* One size for every control in the bar. */
 .toolbar .tb-group button { font-size: 13px; font-weight: 500; height: 30px; padding: 0 10px; line-height: 1; }
