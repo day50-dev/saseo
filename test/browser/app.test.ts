@@ -26,6 +26,7 @@ const sem = explained("eig", "Eigenvectors", 0, 0);
 before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
+    { id: "hgt00001", name: "Heights", items: [explained("hg", "Eigenvectors", 0, 0)] },
     { id: "name0001", name: "Named", items: [explained("nm", "Characteristic polynomial", 0, 0, { sem: { why: ["People needed a test for eigenvalues"], what: { gist: "A polynomial whose roots are the eigenvalues", details: [] }, parts: [], together: "", here: ["Where it is used"], name: "Characteristic here means identifying: the polynomial identifies the matrix by its eigenvalues." } })] },
     { id: "prep0001", name: "Prepared", items: [explained("p0", "Nothing else read", 0, 0, { prepared: { status: "done", why: "No question accompanied the link, so I'll ask what they want.", read: [] } }), explained("p1", "Two pages read", 0, 700, { prepared: { status: "done", why: "These define the terms it leans on.", read: [{ title: "Linear map", url: "https://en.wikipedia.org/wiki/Linear_map" }, { title: "Matrix", url: "https://en.wikipedia.org/wiki/Matrix_(mathematics)" }] } })] },
     { id: "brif0001", name: "Brief", items: [explained("br", "Abelian group", 0, 0, { sources: [{ n: 1, url: "https://en.wikipedia.org/wiki/Abelian_group", title: "Abelian group", snippet: "", searcher: "web" }], sem: { shape: "brief", why: [], what: { gist: "A group in which the order you combine things doesn't matter.\n- It's still a group: closure, grouping, identity, inverses.", details: [] }, parts: [], together: "", here: [], name: "" } }), explained("bx", "Abelian group", 0, 600, { sem: { shape: "kind", brief: "A group in which the order you combine things doesn't matter.", why: [], what: { gist: "Swapping any two members never changes the result.", details: [] }, parts: [{ symbol: "Group", meaning: "order may matter", note: "invertible matrices" }, { symbol: "Ring", meaning: "two operations", note: "the integers" }], together: "", here: [], examples: { is: ["ℤ under addition"], isnt: ["invertible matrices"] }, tell: ["Swap two members."], name: "" } })] },
@@ -4303,21 +4304,24 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
   });
 });
 
-describe("F-HEIGHTS-KEPT: zoomed out after a reload, cards keep their own heights", () => {
-  test("a card measured once comes back its own height, though zoomed out nothing is measured", async () => {
-    const p = await open("/c/diag0001", 1400, 1000);
-    const card = p.locator(cardSel("eig"));
+describe("F-HEIGHTS-KEPT: zoomed out, on another device, cards keep their own heights", () => {
+  test("a card drawn in full once is drawn its own height zoomed out anywhere, though zoomed out nothing is measured", async () => {
+    const p = await open("/c/hgt00001", 1400, 1000);
+    const card = p.locator(cardSel("hg"));
     await card.waitFor();
-    await p.waitForTimeout(1500);
     const h = await card.evaluate((e) => (e as HTMLElement).offsetHeight);
     assert.ok(h > 250, `measured ${h}`);
-    await p.evaluate(() => localStorage.setItem("librarian.view.diag0001", JSON.stringify({ x: 40, y: 80, scale: 0.12 })));
-    await p.reload();
-    await card.waitFor();
-    await card.locator(".far-box").waitFor();
-    const after = await card.evaluate((e) => (e as HTMLElement).offsetHeight);
-    assert.ok(Math.abs(after - h) < 4, `zoomed out after a reload: ${after}, measured ${h}`);
+    await until(async () => Math.abs((((await state("hgt00001")).find((i) => i.id === "hg") as CardItem).drawnH ?? 0) - h) <= 8 || null, 8000, "its height kept");
     await p.context().close();
+    // Another device, never having drawn it, zoomed far out.
+    const q = await open("/c/hgt00001", 1400, 1000);
+    await q.evaluate(() => localStorage.setItem("librarian.view.hgt00001", JSON.stringify({ x: 40, y: 80, scale: 0.12 })));
+    await q.reload();
+    const far = q.locator(cardSel("hg"));
+    await far.locator(".far-box").waitFor();
+    const after = await far.evaluate((e) => (e as HTMLElement).offsetHeight);
+    assert.ok(Math.abs(after - h) <= 8, `zoomed out elsewhere: ${after}, drawn ${h}`);
+    await q.context().close();
   });
 });
 

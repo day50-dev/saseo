@@ -245,6 +245,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     };
   }, [pdfSel?.imageId, pdfSel?.text]); // eslint-disable-line react-hooks/exhaustive-deps
   const api = useMemo(() => canvasApi(canvasId), [canvasId]);
+  const keepCardHeight = (c: CardItem, h: number) => {
+    if (Math.abs((c.drawnH ?? 0) - h) <= 8) return;
+    clearTimeout(sizeTimers.current[c.id]);
+    sizeTimers.current[c.id] = setTimeout(() => void api.cardHeight(c.id, h).catch(() => {}), 1500);
+  };
   const keepMapSize = (id: string, w: number, h: number) => {
     clearTimeout(sizeTimers.current[id]);
     sizeTimers.current[id] = setTimeout(() => void api.mapSize(id, w, h).catch(() => {}), 1500);
@@ -393,23 +398,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // Explanations asked for but not on the canvas yet: a placeholder shows where each will land,
   // so a selection is answered at once rather than after the server replies.
   const [expected, setExpected] = useState<Pending[]>([]);
-  // How tall each card was drawn, kept on this device: zoomed out, cards are drawn as placeholders and nothing is
-  // measured, so after a reload they'd all be one guessed height. Remembered, they come back their own size.
-  const [heights, setHeights] = useState<Record<string, number>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(`librarian.heights.${canvasId}`) ?? "{}") as Record<string, number>;
-    } catch {
-      return {};
-    }
-  });
-  useEffect(() => {
-    const t = setTimeout(() => {
-      try {
-        localStorage.setItem(`librarian.heights.${canvasId}`, JSON.stringify(heights));
-      } catch {}
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [heights, canvasId]);
+  // How tall each card is drawn here, as measured; one not measured (zoomed out, nothing is) is drawn at the height
+  // it was last drawn at, on any device (its drawnH).
+  const [heights, setHeights] = useState<Record<string, number>>({});
   // A map's drawn size, sent once it has settled (a map drawn grows for a moment as its boxes are placed).
   const sizeTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   /** Maps' widths as drawn: a paper's map grows wider as it's opened. */
@@ -1016,7 +1007,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       });
     } else if (spreadAt && cat) {
       const boxes = new Map<string, ThingBox>();
-      for (const i of moved) if ((i.kind === "card" || i.kind === "image" || i.kind === "outline" || i.kind === "note") && !i.hidden) boxes.set(i.id, { x: i.x, y: i.y, w: i.w, h: i.kind === "image" ? i.h : (heights[i.id] ?? i.h ?? 400) });
+      for (const i of moved) if ((i.kind === "card" || i.kind === "image" || i.kind === "outline" || i.kind === "note") && !i.hidden) boxes.set(i.id, { x: i.x, y: i.y, w: i.w, h: i.kind === "image" ? i.h : (heights[i.id] ?? (i.kind === "card" ? i.drawnH : i.h) ?? 400) });
       const cs = countriesOf(cat.chart, boxes)
         .filter((c) => !c.ids.some((id) => handPlaced.current.has(id)))
         .sort((p, q) => p.y - q.y || p.x - q.x);
@@ -1190,7 +1181,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** How tall a card is, or will be: an unfinished card still grows, so it gets the full reserve. */
   const cardHeight = (c: CardItem) => {
-    const measured = heights[c.id] ?? 0;
+    const measured = heights[c.id] ?? c.drawnH ?? 0;
     return isPending(c) ? Math.max(measured, PENDING_HEIGHT) : measured || PENDING_HEIGHT;
   };
 
@@ -5277,7 +5268,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onToggleCollapse={() => toggleCollapse(c.id)}
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id) || atLineEnd(c.id)}
               onHover={(on) => setHover(on ? c.id : null)}
-              onHeight={(h) => (copy ? (copyHeights.current[c.id] = h) : setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h })))}
+              onHeight={(h) => {
+                if (copy) return void (copyHeights.current[c.id] = h);
+                setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h }));
+                keepCardHeight(c, h);
+              }}
               onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}
               onHighlights={!viewOnly ? (h) => void setHighlights(c, h) : undefined}
               onNoteOn={!viewOnly ? (words, piece, clientY) => noteOnWords(c, words, piece, clientY) : undefined}

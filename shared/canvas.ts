@@ -933,6 +933,8 @@ export interface Survey {
 export interface CardItem extends ItemState {
   kind: "card";
   id: string;
+  /** How tall it was last drawn in full: zoomed out a card isn't measured, so this is the size it's drawn at. */
+  drawnH?: number;
   /** The region or card this explains part of. */
   parentId: string;
   /** For a descent from another card: the words the learner selected there. */

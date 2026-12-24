@@ -2570,6 +2570,18 @@ app.post("/api/canvases/:cid/outlines/:id/open", async (c) => {
 
 /** Makes a map again (it failed, or was left unfinished by a restart). */
 // A map's size as drawn, kept on it so its footprint zoomed out is the size it is open, drawn or not this visit.
+// How tall a card was drawn, once it settles: zoomed out (on any device) it's drawn at that size, not a guess.
+app.post("/api/canvases/:cid/cards/:id/height", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const item = await store.findItem(c.req.param("id"));
+  if (item?.kind !== "card") return c.json({ error: "unknown card" }, 404);
+  const h = Number(((await c.req.json().catch(() => ({}))) as { h?: unknown }).h);
+  if (!(h >= 20 && h <= 50_000)) return c.json({ error: "a height is needed" }, 400);
+  if (Math.abs((item.drawnH ?? 0) - h) > 8) await store.update(item.id, { drawnH: Math.round(h) });
+  return c.json({ ok: true });
+});
+
 app.post("/api/canvases/:cid/outlines/:id/size", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
