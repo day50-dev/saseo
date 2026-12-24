@@ -2471,7 +2471,11 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .reader-body .grown-path > .grown-path-step::after {
   content: ""; position: absolute; left: 13px; top: calc(0.5lh - 5px); border: 5px solid transparent; border-left-color: var(--sem-line); border-right: 0;
 }
-.reader-body > * > svg, .reader-body svg:not(.katex svg) { display: none; }
+.reader-body > * > svg, .reader-body svg:not(.katex svg, .grown-arrow.aside) { display: none; }
+/* An aside's own arrow, in the room to its left: its rows aren't flattened, the bend leads into each. */
+.reader-body .grown-aside-col { margin-left: 4px !important; }
+.reader-body .grown-aside-row { display: flex !important; gap: 6px; }
+.reader-body .grown-aside-row > .grown-arrow.aside { flex: none; width: 22px; height: 18px; margin-top: calc(0.5lh - 12px); }
 .reader-body .katex-display { overflow-x: auto; }
 .reader-body p, .reader-body li, .reader-body div { font-size: inherit; }
 .reader-body h1, .reader-body h2, .reader-body h3, .reader-body h4 { font-size: 20px; margin: 0 0 10px; }

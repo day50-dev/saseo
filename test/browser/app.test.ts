@@ -3841,6 +3841,24 @@ describe("F-READER-KIND: a kind card, read on a phone", () => {
   });
 });
 
+describe("F-READER-ASIDE: an aside, read on a phone", () => {
+  test("keeps its arrow in the room to its left, leading into each line", async () => {
+    const p = await open("/c/askd0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.9 } });
+    await p.locator(`${cardSel("ak1")} .grown-aside-row`).first().waitFor();
+    await p.locator(`${cardSel("ak1")} [data-a="why-0"]`).first().tap({ position: { x: 20, y: 8 } });
+    const row = p.locator(".reader-body .grown-aside-row").first();
+    await row.waitFor({ timeout: 3000 });
+    const { arrow, text } = await p.evaluate(() => {
+      const r = document.querySelector(".reader-body .grown-aside-row")!;
+      const [a, t] = [r.querySelector(".grown-arrow.aside")!.getBoundingClientRect(), r.lastElementChild!.getBoundingClientRect()];
+      return { arrow: { x: a.x, w: a.width }, text: { x: t.x, w: t.width } };
+    });
+    assert.ok(arrow.w > 10 && arrow.x + arrow.w <= text.x + 1, `the arrow, left of the words: ${JSON.stringify({ arrow, text })}`);
+    if (process.env.SHOT_READ) await p.screenshot({ path: process.env.SHOT_READ });
+    await p.context().close();
+  });
+});
+
 describe("F-LINK-TERM: a term that has a card, anywhere in the card", () => {
   test("goes to that card, not to explaining it again", async () => {
     const p = await open("/c/link0002");
