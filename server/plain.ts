@@ -1,7 +1,7 @@
 // A canvas as plain pages, for whatever reads it without running it: a browser with scripts off, or an
 // assistant (ChatGPT, Claude) handed the link. The canvas's page lists its things by kind, each a link to a
 // page of its own with its words, its conversation, and links to the things it hangs from and leads to.
-// It goes in the page's <noscript>, so the app, once running, never shows it.
+// It goes in the page's root, which the app replaces once it runs.
 import { cardMarkdown } from "../shared/cardText.ts";
 import type { Item } from "../shared/canvas.ts";
 import { type SpellNode, spellingJoins } from "../shared/spelling.ts";
@@ -121,13 +121,18 @@ export async function plainCanvas(name: string, items: Item[], base: string, car
   return { title: name, body: [`<p>A canvas on <a href="https://saseo.app/">Saseo</a></p>`, ...body].join("\n") };
 }
 
-/** The app's page with a canvas's plain pages in its <noscript>, and its title. */
+/** The app's page with a canvas's plain pages in its root (the app replaces them), and its title. */
 export function withPlain(html: string, plain: { title: string; body: string }, mcp?: { url: string; canWrite: boolean }): string {
   // Through a share link, an assistant is told the canvas is also a connector for it (MCP), and what that lets it do.
   const forAi = mcp
     ? `\n<p><small>For AI assistants: this canvas is also an MCP server, at <a href="${esc(mcp.url)}">${esc(mcp.url)}</a> (streamable HTTP), to read it${mcp.canWrite ? ", leave notes on its cards and add documents to it" : ""}.</small></p>`
     : "";
-  const noscript = `<noscript><main style="font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 16px">\n${plain.body}${forAi}\n</main></noscript>`;
+  // In the page itself, not a <noscript>: readers that turn pages into text often drop those. The app, once running,
+  // replaces it; until then it's hidden a moment (no-app), so it doesn't flash for people.
+  const main = `<main class="no-app plain-canvas" style="font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 16px">\n<p><small>The no-JavaScript version of Saseo is designed for accessibility and LLMs.</small></p>\n${plain.body}${forAi}\n</main>`;
   const head = mcp ? `<link rel="mcp" href="${esc(mcp.url)}" />\n</head>` : "</head>";
-  return html.replace(/<title>[^<]*<\/title>/, `<title>${esc(plain.title)}</title>`).replace("</head>", head).replace("</body>", `${noscript}\n</body>`);
+  return html
+    .replace(/<title>[^<]*<\/title>/, `<title>${esc(plain.title)}</title>`)
+    .replace("</head>", head)
+    .replace(/<div id="root">[\s\S]*?<\/div>/, () => `<div id="root">\n${main}\n</div>`);
 }

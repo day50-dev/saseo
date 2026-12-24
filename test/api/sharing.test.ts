@@ -136,7 +136,7 @@ describe("F-SHARE: sharing a canvas", () => {
     const page = async (who: ReturnType<typeof person> | null, path: string) => {
       const r = who ? await who.send("GET", path) : { body: await (await fetch(`${s.url}${path}`)).text() };
       const html = String(r.body);
-      return { html, plain: html.match(/<noscript>[\s\S]*<\/noscript>/)?.[0] ?? "" };
+      return { html, plain: html.match(/<main class="no-app plain-canvas"[\s\S]*<\/main>/)?.[0] ?? "" };
     };
     const link = (await owner.send("POST", `/api/canvases/${cid}/links`, { role: "viewer" })).body.token as string;
     const own = await page(owner, `/c/${cid}`);
@@ -144,7 +144,7 @@ describe("F-SHARE: sharing a canvas", () => {
     assert.match(own.plain, /<h2>Notes<\/h2>/);
     assert.match(own.plain, new RegExp(`href="/c/${cid}\\?card=${mine}">Start with the 1974 constitution`));
     assert.match(own.html, /<title>Yugoslavia<\/title>/);
-    assert.equal(own.html.match(/JavaScript/g)?.length, 1, "one line about JavaScript, no more");
+    assert.equal(own.html.match(/JavaScript/g)?.length, 1, "one line about JavaScript (what this version is for), no more");
     // No one signed in, holding only the address: nothing of it.
     assert.equal((await page(null, `/c/${cid}`)).plain, "");
     assert.doesNotMatch((await page(stranger, `/c/${cid}`)).html, /1974/);
