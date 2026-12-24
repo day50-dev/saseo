@@ -179,6 +179,7 @@ Words: technical, jargon, formal, specific, numbers, long, shorter, simpler, lev
 - Beside the redo button, four small bars show those levels, in that order. Tap them (or Redo) to open the rewrite box.
 - In the box, each shows its level as four steps, with **−** and **+** either side to ask for one lower or higher; the one asked for is outlined. Ask on as many as you like; nothing happens until you press **Rewrite**.
 - You can still type anything else in the box. It's rewritten once, then measured again: a mark under a step shows where it was before.
+- The card then says what you asked for. Each request whose changes are known is a link: tap it to see what changed to answer it, such as "The example changed from dice to coins."
 - Saseo never rewrites a card on its own.
 
 ## Ask a card follow-up questions

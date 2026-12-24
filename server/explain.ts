@@ -603,6 +603,37 @@ async function write(
   const asked = linesWith(sources).join("\n\n");
   if (briefFirst) await expandBrief(store, card.id, config.llm, noBrief(system), asForm ? `${asked}\n\nExplain it ${asForm}.` : asked, sem, sources, first.good);
   if (measuring) await measureNow(store, card.id, config.systemOne, subject);
+  await noteChanges(store, card.id, config.llm);
+}
+
+/** After a rewrite: what changed, for each thing the reader asked, in plain sentences they can open from what they asked. */
+async function noteChanges(store: CanvasStore, cardId: string, llm: Endpoint) {
+  const now = await store.findItem(cardId);
+  if (now?.kind !== "card" || !now.semWas || !now.sem || !now.rewriteAsks?.length) return;
+  const asks = now.rewriteAsks;
+  try {
+    const r = await chatJson<{ changes?: { asked?: unknown; notes?: unknown }[] }>(llm, [
+      {
+        role: "system",
+        content:
+          "A reader asked for an explanation to be rewritten. You get the old version, the new one, and each thing they asked for. " +
+          "For each thing asked, say what changed in the explanation to answer it, in one to three short plain sentences a newcomer follows, " +
+          'naming the part and what it was and is now, for instance "The example changed from rolling dice to flipping coins" or "The definition of a limit was expanded from one line to a worked case". ' +
+          'No symbols or notation that the sentence doesn\'t explain, no labels. Reply as JSON: {"changes": [{"asked": <the thing asked, exactly as given>, "notes": [<sentence>, ...]}]}.',
+      },
+      { role: "user", content: JSON.stringify({ asked: asks, before: now.semWas, after: now.sem }) },
+    ]);
+    const changes = asks
+      .map((asked) => {
+        const got = r.changes?.find((c) => c.asked === asked);
+        const notes = Array.isArray(got?.notes) ? got.notes.filter((n): n is string => typeof n === "string" && !!n.trim()).slice(0, 4) : [];
+        return { asked, notes };
+      })
+      .filter((c) => c.notes.length);
+    await store.update(cardId, { changes, semWas: undefined });
+  } catch (err) {
+    console.warn("couldn't note a rewrite's changes:", err instanceof Error ? err.message : err);
+  }
 }
 
 /** How the card reads now, as it finally stands, measured behind it (AXIOMS 34). */

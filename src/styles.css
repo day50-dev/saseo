@@ -791,6 +791,10 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .ask-own { gap: 6px; margin-bottom: 4px; }
 .ask-own input { flex: 1; }
 .told { margin: 8px 0 4px; font-style: italic; font-size: 13.5px; }
+.told .link.on { text-decoration: none; color: var(--text); }
+/* What a rewrite changed for one thing asked: a box for each change. */
+.rewrite-changes { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; }
+.rewrite-changes li { padding: 5px 10px; border-radius: 6px; font-size: 13px; line-height: 1.45; background: color-mix(in srgb, var(--sem-line) 8%, transparent); }
 .save-link { white-space: nowrap; }
 .examples { display: flex; flex-direction: column; gap: 6px; width: min(560px, 90vw); margin: 18px auto 0; pointer-events: auto; }
 .home .examples { margin: 4px 0 20px; width: auto; }

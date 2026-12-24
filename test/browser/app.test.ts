@@ -1971,7 +1971,7 @@ describe("F-REDO: a card rewritten the way the reader says", () => {
     const p = await open("/c/redo0001");
     const card = p.locator(cardSel("rd1"));
     await card.locator(".grown-ask").first().waitFor();
-    const redos: { how?: string }[] = [];
+    const redos: { how?: string; asks?: string[] }[] = [];
     p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.postDataJSON()));
     await card.getByRole("button", { name: "Redo", exact: true }).click();
     const ask = card.getByRole("dialog", { name: "Rewrite this card" });
@@ -2025,7 +2025,30 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     assert.equal((redos[0] as { said?: string }).said, "less formal, much less specific; without assuming calculus");
     // The card says what the reader did, in their terms; not an answer from before, nor what the model was told.
     await card.getByText("You asked for it: less formal, much less specific; without assuming calculus").waitFor({ timeout: 8000 });
+    assert.deepEqual((redos[0] as { asks?: string[] }).asks, ["less formal", "much less specific", "without assuming calculus"], "each thing asked, apart");
     assert.equal(await card.getByText("You told the librarian").count(), 0);
+    // Once the rewrite's changes are noted, each thing asked that has some is a link; it opens what changed, in boxes.
+    await p.route(/\/api\/canvases\/qual0001$/, async (r) => {
+      const res = await r.fetch();
+      const body = await res.json();
+      for (const i of body.items)
+        if (i.id === "ql")
+          Object.assign(i, {
+            stage: "done",
+            rewriteAsks: ["less formal", "much less specific", "without assuming calculus"],
+            changes: [{ asked: "much less specific", notes: ["The example changed from a table of figures to one case in words.", "The numbers were taken out."] }],
+          });
+      await r.fulfill({ response: res, json: body });
+    });
+    await p.reload();
+    const told = card.locator(".told");
+    await told.getByRole("button", { name: "much less specific" }).waitFor();
+    assert.equal(await told.getByRole("button").count(), 1, "only what has changes noted links");
+    assert.equal((await told.innerText()).trim(), "You asked for it: less formal, much less specific; without assuming calculus");
+    await told.getByRole("button", { name: "much less specific" }).click();
+    assert.deepEqual(await card.locator(".rewrite-changes li").allTextContents(), ["The example changed from a table of figures to one case in words.", "The numbers were taken out."]);
+    await told.getByRole("button", { name: "much less specific" }).click();
+    assert.equal(await card.locator(".rewrite-changes").count(), 0, "and closes again");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

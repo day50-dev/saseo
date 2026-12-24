@@ -2594,9 +2594,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** The card made again from scratch, once they've said yes to losing what it holds. */
-  const redoCard = async (card: CardItem, how = "", said = how) => {
+  const redoCard = async (card: CardItem, how = "", said = how, asks: string[] = []) => {
     try {
-      await api.redo(card.id, boxImages(card), how, said);
+      await api.redo(card.id, boxImages(card), how, said, asks);
       await refresh();
     } catch (e) {
       setError(`Couldn't redo it: ${e}`);
@@ -5292,7 +5292,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onDefine={!viewOnly ? (text, context, piece) => define(c, text, context, piece) : undefined}
               glossary={glossary}
               onRetry={() => retry(c)}
-              onRedo={(how, said) => redoCard(c, how, said)}
+              onRedo={(how, said, asks) => redoCard(c, how, said, asks)}
               onSwitchForm={(form) => void switchForm(c, form)}
               onReshape={() => api.reshape(c.id).then(refresh, (e) => setError(`Couldn't draw its shapes: ${e}`))}
               onAnswer={(text) => answer(c, text)}

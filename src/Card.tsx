@@ -281,7 +281,7 @@ export function Card(props: {
   /** Makes the card again from scratch (asked for with a confirmation, since what it holds is replaced). */
   /** Rewrite the card, the way the reader says (nothing said: made again from scratch). */
   /** `how` is said to the model; `said` is what the reader did, in their terms, shown on the card. */
-  onRedo?: (how: string, said?: string) => void;
+  onRedo?: (how: string, said?: string, asks?: string[]) => void;
   /** Explains the card again as one idea, or as a kind of thing (a category card). */
   onSwitchForm?: (form: "idea" | "kind" | "depth") => void;
   /** A linked page's shapes drawn again, from the text already read. */
@@ -758,7 +758,8 @@ export function Card(props: {
                   const how = new FormData(e.currentTarget).get("how");
                   setConfirmRedo(false);
                   const typed = typeof how === "string" ? how.trim() : "";
-                  props.onRedo!([card.levels ? askedInWords(asks, card.levels) : "", typed].filter(Boolean).join("; "), [card.levels ? soFar(asks, card.levels) : "", typed].filter(Boolean).join("; "));
+                  const each = [...(card.levels ? soFar(asks, card.levels).split(", ").filter(Boolean) : []), ...(typed ? [typed] : [])];
+                  props.onRedo!([card.levels ? askedInWords(asks, card.levels) : "", typed].filter(Boolean).join("; "), [card.levels ? soFar(asks, card.levels) : "", typed].filter(Boolean).join("; "), each);
                 }}
               >
                 <label htmlFor={`redo-how-${card.id}`}>How would you rewrite this?</label>
@@ -826,12 +827,11 @@ export function Card(props: {
           <RelationAsked card={card} names={props.relatesNames} />
         </div>
       )}
-      {card.terms && card.terms.length > 0 && <TermsList terms={card.terms} />}
 
       {card.clarify && card.stage === "asking" && <AskView clarify={card.clarify} onAnswer={props.onAnswer} />}
       {/* What the reader did, in their terms: after a rewrite, what they asked for it; otherwise what they answered. */}
       {card.rewriteSaid ? (
-        <p className="small muted told">You asked for it: {card.rewriteSaid}</p>
+        <RewriteAsked card={card} />
       ) : (
         card.clarify?.answer &&
         card.stage !== "asking" && <p className="small muted told">You told the librarian: {card.clarify.answer}</p>
@@ -1494,6 +1494,46 @@ function TermsList({ terms }: { terms: RegisterNote[] }) {
         </span>
       ))}
     </div>
+  );
+}
+
+/**
+ * After a rewrite, what the reader asked of it, in their terms. Each thing asked whose changes are noted is a link:
+ * it opens, under the line, what changed to answer it.
+ */
+function RewriteAsked({ card }: { card: CardItem }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const said = card.rewriteSaid!.replace(/\bmore long\b/g, "longer").replace(/\bless long\b/g, "shorter");
+  const asks = card.rewriteAsks?.length ? card.rewriteAsks : null;
+  const noted = (a: string) => card.changes?.find((c) => c.asked === a);
+  const shown = open ? noted(open) : undefined;
+  return (
+    <>
+      <p className="small muted told">
+        You asked for it:{" "}
+        {asks
+          ? asks.map((a, i) => (
+              <span key={a}>
+                {i > 0 && (i === asks.length - 1 && !/^(much )?(more|less|longer|shorter)/.test(a) ? "; " : ", ")}
+                {noted(a) ? (
+                  <button type="button" className={`link${open === a ? " on" : ""}`} aria-expanded={open === a} onClick={() => setOpen(open === a ? null : a)}>
+                    {a}
+                  </button>
+                ) : (
+                  a
+                )}
+              </span>
+            ))
+          : said}
+      </p>
+      {shown && (
+        <ul className="rewrite-changes">
+          {shown.notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

@@ -1049,6 +1049,12 @@ export interface CardItem extends ItemState {
   rewriteAs?: string;
   /** The same, as the reader did it ("less formal; without calculus"): shown on the card, not what the model was told. */
   rewriteSaid?: string;
+  /** Each thing they asked of that rewrite, in their terms ("much less formal", "without calculus"): each links to its changes. */
+  rewriteAsks?: string[];
+  /** The card as it read before the rewrite: what its changes are noted against. */
+  semWas?: Sem;
+  /** What the rewrite changed, for each thing asked, in plain sentences ("The example changed from dice to coins"). */
+  changes?: { asked: string; notes: string[] }[];
   /**
    * For a linked page: which paragraphs each piece of its shapes (sem) came from, by the piece's
    * key ("why-0", "what-0", "part-1", "together", "here-2") and paragraph number in pageText.
