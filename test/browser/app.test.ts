@@ -5792,10 +5792,10 @@ describe("F-PHONE: it works on a phone", () => {
       const seen = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".photo-btn, .camera-btn")?.className ?? "", [r.x + r.width / 2, r.y + r.height / 2]);
       assert.match(seen, /photo-btn|camera-btn/, "the menu item is what's at that spot");
     }
-    // After the canvas's name, in this order: Share, the zoom, Goals, then Arrange and the rest.
+    // After the call button, in this order: Share, the zoom, Goals, the canvas's name, then Arrange and the rest.
     await p.keyboard.press("Escape");
     const xs = await p.evaluate(() =>
-      [".switcher-toggle", ".share-btn", ".zoom-drop", ".goals-btn", ".arrange-menu", ".help-menu"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? null),
+      [".call-btn", ".share-btn", ".zoom-drop", ".goals-btn", ".canvas-name", ".switcher-toggle", ".arrange-menu", ".help-menu"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? null),
     );
     const shown = xs.filter((x): x is number => x !== null);
     assert.ok(shown.length >= 5, `the toolbar's things found: ${JSON.stringify(xs)}`);

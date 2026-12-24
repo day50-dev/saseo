@@ -54,16 +54,16 @@ describe("F-SHARE: sharing in the page", () => {
     await pp.waitForURL(/\/profile$/);
     await pp.close();
 
-    // On a phone, right after the canvas's name: Share, the zoom, Goals, then the rest.
+    // On a phone, after the call button: Share, the zoom, Goals, the canvas's name, then the rest.
     const phone = await owner.newPage();
     await phone.setViewportSize({ width: 390, height: 844 });
     await phone.goto(`${s.url}/c/${cid}`);
     await phone.locator(".share-btn").waitFor({ timeout: 10000 });
     const xs = await phone.evaluate(() =>
-      [".switcher-toggle", ".share-btn", ".zoom-drop", ".goals-btn", ".arrange-menu", ".help-menu", ".profile-btn"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? -1),
+      [".call-btn", ".share-btn", ".zoom-drop", ".goals-btn", ".canvas-name", ".switcher-toggle", ".arrange-menu", ".help-menu", ".profile-btn"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? -1),
     );
     assert.deepEqual([...xs].sort((a, b) => a - b), xs, `in order: ${JSON.stringify(xs)}`);
-    if (process.env.SHOT_TB) { await phone.locator(".toolbar").evaluate((e) => (e.scrollLeft = 200)); await phone.locator(".toolbar").screenshot({ path: process.env.SHOT_TB }); }
+    if (process.env.SHOT_TB) { await phone.locator(".toolbar").evaluate((e) => (e.scrollLeft = 120)); await phone.locator(".toolbar").screenshot({ path: process.env.SHOT_TB }); }
     await phone.close();
 
     // Share opens straight on a QR code, of a link made on the spot that lets them edit.

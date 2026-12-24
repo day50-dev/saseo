@@ -845,14 +845,15 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   .toolbar .brand { order: -2; }
   .toolbar .tb-make { order: -1; }
   .toolbar .crumb-sep, .toolbar .brand-name { display: none; }
-  /* After the canvas's name: Share, the zoom, Goals; then the rest. */
+  /* After what you add: Share, the zoom, Goals, then the canvas's name; then the rest. */
   .toolbar .tb-joined { display: contents; }
   .toolbar .tb-group + .tb-group { border-left: none; padding-left: 0; margin-left: 0; }
-  .toolbar .tb-joined > *, .toolbar .tb-group[aria-label="Arrange"] { order: 4; }
-  .toolbar .tb-joined > .share-btn { order: 1; }
   .toolbar .tb-group[aria-label="View"] { order: 2; }
+  .toolbar > .canvas-name, .toolbar > .canvas-name-input, .toolbar > .switcher, .toolbar > .role-chip { order: 4; }
+  .toolbar .tb-joined > *, .toolbar .tb-group[aria-label="Arrange"] { order: 5; }
+  .toolbar .tb-joined > .share-btn { order: 1; }
   .toolbar .tb-joined > .goals-btn { order: 3; }
-  .toolbar .tb-joined > .help-menu, .toolbar .tb-joined > .profile-btn, .toolbar .tb-joined > .save-link { order: 5; }
+  .toolbar .tb-joined > .help-menu, .toolbar .tb-joined > .profile-btn, .toolbar .tb-joined > .save-link { order: 6; }
   .start-dock { bottom: 10px; }
   .empty h2 { font-size: 22px; }
 }
