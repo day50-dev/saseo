@@ -1063,7 +1063,7 @@ export function Card(props: {
         <div className="far-box" aria-hidden>
           <div className="far-move" title="Drag to move this card and the cards below it; click to read it in the panel (Shift-click to pick it)" onPointerDown={props.onGrab}>
             {/* Which card this is, readable at this zoom: the words below it are not. */}
-            <div className="far-title">{card.subject ?? card.origin?.title ?? card.selection ?? "…"}</div>
+            <div className="far-title">{withMath(card.subject ?? card.origin?.title ?? card.selection ?? "…")}</div>
             <span>Move</span>
           </div>
           {/* Bare (its words aren't built, and couldn't be read at this zoom anyway): no Select text; Move is the whole card. */}

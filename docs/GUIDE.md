@@ -626,10 +626,9 @@ Words: undo, redo, Edit menu, Ctrl Z, take back
 
 ## A big canvas on a slow computer
 
-Words: slow, laggy, choppy, speed hack, performance, frame rate, old computer
+Words: slow, laggy, choppy, performance, frame rate, old computer
 
-- Under **Edit**, check **Speed hack**: cards and maps well out of view are drawn as empty boxes, and filled in as you scroll to them.
-- It stays on for this browser until you uncheck it.
+- Cards and maps well out of view are drawn as empty boxes, and filled in as you scroll to them, so a big canvas stays quick.
 
 ## Go back in time with the timeline
 

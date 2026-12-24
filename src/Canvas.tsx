@@ -314,14 +314,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // Snap to grid: things dragged land on the canvas's dots, which then follow the canvas (per browser).
   // One card or map shown as a page of its own, filling the window, until it's restored.
   const [maxed, setMaxed] = useState<string | null>(null);
-  // Speed hack (Edit): for a slow computer, cards and maps out of view are drawn as empty boxes, filled when they come in.
-  const [speedHack, setSpeedHack] = useState(() => {
-    try {
-      return localStorage.getItem("librarian.speedHack") === "1";
-    } catch {
-      return false;
-    }
-  });
   const [snap, setSnap] = useState(() => {
     try {
       return localStorage.getItem("librarian.snap") === "1";
@@ -2750,7 +2742,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       title={title}
     >
       {picture && <img src={picture} alt="" draggable={false} />}
-      <div className="far-title">{title}</div>
+      <div className="far-title">{withMath(title)}</div>
     </div>
   );
   const inMini = (id: string, el: ReactNode) => {
@@ -3476,9 +3468,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const sy = b.y * view.scale + view.y;
     return sx + b.w * view.scale > 0 && sx < stageBox.width && sy + b.h * view.scale > 0 && sy < stageBox.height;
   };
-  // With the speed hack on: well out of view (half a screen beyond each edge), so drawn empty.
+  // Well out of view (half a screen beyond each edge): drawn as an empty box, filled as it comes in. A big canvas
+  // stays quick on a slow computer.
   const away = (b: { x: number; y: number; w: number; h: number }) => {
-    if (!speedHack || !stageBox) return false;
+    if (!stageBox) return false;
     const mx = stageBox.width / 2 / view.scale;
     const my = stageBox.height / 2 / view.scale;
     return !inView({ x: b.x - mx, y: b.y - my, w: b.w + 2 * mx, h: b.h + 2 * my });
@@ -4043,26 +4036,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           >
             <i className={`classic-check bi ${treeOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Tree</span>
-          </button>
-          <div className="tb-menu-rule" role="separator" />
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={speedHack}
-            className="tb-item classic speed-hack"
-            title="For a slow computer: cards and maps out of view are drawn empty, and filled in as they come into view"
-            onClick={() => {
-              const on = !speedHack;
-              setSpeedHack(on);
-              try {
-                localStorage.setItem("librarian.speedHack", on ? "1" : "0");
-              } catch {
-                /* kept for this visit only */
-              }
-            }}
-          >
-            <i className={`classic-check bi ${speedHack ? "bi-check-square" : "bi-square"}`} aria-hidden />
-            <span>Speed hack</span>
           </button>
         </>
       )}

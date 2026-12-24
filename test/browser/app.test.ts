@@ -1620,7 +1620,8 @@ describe("F-SHAPE: an explanation in sections", () => {
 
 describe("F-KIND: a category card, for a kind of thing", () => {
   test("what makes one, examples, how to tell by numerals, its neighbors side by side (near-misses are OPEN-28)", async () => {
-    const p = await open("/c/shap0001");
+    // Looking at it: it's well down the canvas, and cards out of view are drawn empty.
+    const p = await open("/c/shap0001", 1600, 1000, { view: { x: 40, y: -1360, scale: 1 } });
     const card = p.locator(cardSel("k1"));
     await card.waitFor();
     assert.deepEqual(await card.locator(".sem-cat").allTextContents(), ["What makes one", "Examples", "How to tell", "Its neighbors"]);
@@ -2373,8 +2374,6 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     assert.ok(end.height < 30, `the last word and its page on one line: ${end.height}`);
     if (process.env.MAPAT_SHOT) await map.locator('.sp-node[data-node="n1"]').screenshot({ path: process.env.MAPAT_SHOT });
     assert.equal(await map.locator('.sp-node[data-node="n2"] .sp-at').count(), 0, "no bookmark where none was found");
-    await at.click();
-    await p.locator(".doc-item.selected").waitFor({ timeout: 5000 });
     assert.equal(await map.locator('.sp-node[data-node="n1"] .katex').count(), 1);
     assert.match((await map.locator(".sp-notdrawn").textContent())!, /comes back round/);
     assert.match((await map.locator(".sp-glance").textContent())!, /forks into two ways/);
@@ -2425,6 +2424,9 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     }
     await p.locator(".doc-map.on").waitFor();
     assert.equal(await p.locator(".doc-map").getAttribute("aria-label"), "Its map");
+    // Its page bookmark goes to the page in the PDF (last: the view goes there, and the maps leave it).
+    await at.click();
+    await p.locator(".doc-item.selected").waitFor({ timeout: 5000 });
     assert.deepEqual(errorsOf(p), []);
     if (process.env.BUS_SHOT) {
       await p.mouse.move(800, 300);
@@ -6853,24 +6855,17 @@ describe("F-CROSSCHECK: a background cross-check marks a piece and offers its fi
   });
 });
 
-describe("F-SPEED-HACK: Edit, Speed hack: cards out of view drawn empty, for a slow computer", () => {
-  test("off, everything's drawn; on, the far card is an empty box until it's in view", async () => {
+describe("F-OFFSCREEN: cards out of view drawn empty, so a big canvas stays quick", () => {
+  test("the far card is an empty box until it's in view; what's in view is drawn", async () => {
     const p = await open("/c/spd00001");
     const near = p.locator(cardSel("sn"));
     const far = p.locator(cardSel("sf"));
     await near.locator(".card-body").waitFor();
-    assert.equal(await far.evaluate((e) => e.classList.contains("bare")), false, "off: drawn");
-    await p.getByRole("button", { name: "Edit" }).click();
-    await p.getByRole("menuitemcheckbox", { name: "Speed hack" }).click();
     await until(async () => ((await far.evaluate((e) => e.classList.contains("bare"))) ? true : null), 3000, "the far card, empty");
-    assert.equal(await near.evaluate((e) => e.classList.contains("bare")), false, "what's in view stays drawn");
     assert.equal(await far.locator(".card-body").count(), 0);
-    // Brought into view, it's filled in.
-    await far.evaluate((e) => e.scrollIntoView());
     await p.mouse.move(800, 500);
     await p.mouse.wheel(0, 6000);
     await until(async () => ((await far.evaluate((e) => !e.classList.contains("bare"))) ? true : null), 5000, "the far card, drawn once in view");
-    assert.equal(await p.evaluate(() => localStorage.getItem("librarian.speedHack")), "1", "kept");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
