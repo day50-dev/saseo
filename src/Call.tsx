@@ -535,7 +535,11 @@ export function CallBar({
   };
 
   type Ctx = ReturnType<typeof contextFor> & { picked?: number };
+  // What failed to send, sent again by a tap on its error.
+  const again = useRef<(() => void) | null>(null);
   const heard = async (said: Blob | string, pointing: Pointing, context?: Ctx) => {
+    again.current = null;
+    setError(null);
     setState("hearing");
     try {
       let text = typeof said === "string" ? said : "";
@@ -561,11 +565,29 @@ export function CallBar({
       frame.current = null;
       const sent = before.flatMap((t) => (t.role === "sent" ? [{ n: t.n, text: t.text, ...(t.seen ? {} : { fresh: true }) }] : [])).slice(-10);
       const history = before.filter((t) => t.role !== "sent").map((t) => ({ role: t.role, text: t.text }));
-      const r = await fetch(`/api/canvases/${encodeURIComponent(canvasId)}/call`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text, pointing, history, call: callId, context: { ...context, ...(picked !== undefined ? { picked } : {}), ...(sent.length ? { sent } : {}), ...(camera ? { camera } : {}) } }),
-      });
+      // What was said is sent again, a moment apart, while the server is briefly away (restarting, say); after that,
+      // the error is shown, and a tap on it sends it once more.
+      const send = () =>
+        fetch(`/api/canvases/${encodeURIComponent(canvasId)}/call`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text, pointing, history, call: callId, context: { ...context, ...(picked !== undefined ? { picked } : {}), ...(sent.length ? { sent } : {}), ...(camera ? { camera } : {}) } }),
+        });
+      let r: Response | null = null;
+      for (const wait of [1000, 2000, 4000, 0]) {
+        r = await send().catch(() => null);
+        if (r && r.status < 500) break;
+        if (wait) await new Promise((ok) => setTimeout(ok, wait));
+      }
+      if (!r || r.status >= 500)
+        again.current = () => {
+          // Said once: the try that failed comes out before it's sent again.
+          const t = turnsRef.current;
+          const k = t.findLastIndex((x) => x.role === "you" && x.text === text);
+          if (k >= 0) turnsRef.current = [...t.slice(0, k), ...t.slice(k + 1)];
+          void heard(text, pointing, context);
+        };
+      if (!r) throw new Error("Couldn't reach Saseo");
       const { say, did, removed, marks: numbered, opened, saw, play, show, ignored } = (await r.json()) as {
         say: string;
         did?: string;
@@ -626,7 +648,7 @@ export function CallBar({
       }
       echoClear.current();
     } catch (e) {
-      setError(String(e));
+      setError(again.current ? "Saseo didn't answer that" : String(e));
     } finally {
       setState(listeningOr());
     }
@@ -1198,7 +1220,24 @@ export function CallBar({
         <button type="button" className="link call-fold" onClick={() => setFolded(!folded)} aria-expanded={!folded}>
           {folded ? "Show conversation" : "Hide conversation"}
         </button>
-        {error && <span className="call-error">{error}</span>}
+        {error &&
+          (again.current ? (
+            <button
+              type="button"
+              className="link call-error"
+              title="Send what you said again"
+              onClick={() => {
+                const go = again.current;
+                again.current = null;
+                setError(null);
+                go?.();
+              }}
+            >
+              {error}. Tap to try again.
+            </button>
+          ) : (
+            <span className="call-error">{error}</span>
+          ))}
       </div>
       {marks.length > 0 && (
         <div className="call-choices">

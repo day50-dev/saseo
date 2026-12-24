@@ -5358,6 +5358,37 @@ describe("F-SOCKET: an open canvas hears what happens over one socket, both ways
   });
 });
 
+describe("F-CALL-RETRY: what you said, when the server didn't answer", () => {
+  test("is sent again on its own; still failing, a tap on the message sends it once more", async () => {
+    llm.reset();
+    llm.on(/voice call/, { say: "Here's your answer.", actions: [] });
+    const p = await open("/c/call0001", 1600, 1000);
+    await startCall(p);
+    await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
+    await p.waitForTimeout(500);
+    // The server away (a restart): every turn answered with a web page.
+    let down = true;
+    let tries = 0;
+    await p.route("**/api/canvases/call0001/call", (r) => (r.request().method() === "POST" && down ? (tries++, r.fulfill({ status: 502, contentType: "text/html", body: "<html>Bad gateway</html>" })) : r.fallback()));
+    await p.evaluate((text) => {
+      const rec = (window as unknown as { __rec: Record<string, (e: unknown) => void> }).__rec;
+      rec.onspeechstart?.({});
+      rec.onresult({ resultIndex: 0, results: [Object.assign({ 0: { transcript: text } }, { isFinal: true })] });
+    }, "what about fifteen years of work");
+    const err = p.locator("button.call-error");
+    await err.waitFor({ timeout: 15000 });
+    assert.ok(tries >= 3, `sent again on its own first: ${tries}`);
+    assert.match(await err.innerText(), /Tap to try again/);
+    assert.doesNotMatch(await err.innerText(), /api|500|502|web page/, "no server talk");
+    down = false;
+    await err.click();
+    await p.locator(".call-turn.librarian", { hasText: "Here's your answer." }).waitFor({ timeout: 8000 });
+    assert.equal(await p.locator(".call-turn.you", { hasText: "fifteen years" }).count(), 1, "what you said, once");
+    assert.equal(await p.locator(".call-error").count(), 0);
+    await p.context().close();
+  });
+});
+
 describe("F-CALL-HELLO-QUIET: a call with the voice off still says hello, on screen", () => {
   test("the hello shows as text and nothing is spoken", async () => {
     llm.reset();

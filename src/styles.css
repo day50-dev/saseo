@@ -1227,6 +1227,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .call-mute.interrupting { background: var(--accent); color: #fff; border-color: var(--accent); }
 .call-status { flex: 1 1 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call-error { color: var(--fail); font-size: 13px; }
+button.call-error { color: var(--fail); text-align: left; padding: 0; white-space: normal; }
 .call-end { background: transparent; color: var(--fail); border-color: var(--fail); }
 .call-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 /* Icons alone: a microphone, a speaker, a camera, a phone. */
