@@ -393,7 +393,23 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // Explanations asked for but not on the canvas yet: a placeholder shows where each will land,
   // so a selection is answered at once rather than after the server replies.
   const [expected, setExpected] = useState<Pending[]>([]);
-  const [heights, setHeights] = useState<Record<string, number>>({});
+  // How tall each card was drawn, kept on this device: zoomed out, cards are drawn as placeholders and nothing is
+  // measured, so after a reload they'd all be one guessed height. Remembered, they come back their own size.
+  const [heights, setHeights] = useState<Record<string, number>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(`librarian.heights.${canvasId}`) ?? "{}") as Record<string, number>;
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(`librarian.heights.${canvasId}`, JSON.stringify(heights));
+      } catch {}
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [heights, canvasId]);
   // A map's drawn size, sent once it has settled (a map drawn grows for a moment as its boxes are placed).
   const sizeTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   /** Maps' widths as drawn: a paper's map grows wider as it's opened. */

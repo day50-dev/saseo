@@ -4303,6 +4303,24 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
   });
 });
 
+describe("F-HEIGHTS-KEPT: zoomed out after a reload, cards keep their own heights", () => {
+  test("a card measured once comes back its own height, though zoomed out nothing is measured", async () => {
+    const p = await open("/c/diag0001", 1400, 1000);
+    const card = p.locator(cardSel("eig"));
+    await card.waitFor();
+    await p.waitForTimeout(1500);
+    const h = await card.evaluate((e) => (e as HTMLElement).offsetHeight);
+    assert.ok(h > 250, `measured ${h}`);
+    await p.evaluate(() => localStorage.setItem("librarian.view.diag0001", JSON.stringify({ x: 40, y: 80, scale: 0.12 })));
+    await p.reload();
+    await card.waitFor();
+    await card.locator(".far-box").waitFor();
+    const after = await card.evaluate((e) => (e as HTMLElement).offsetHeight);
+    assert.ok(Math.abs(after - h) < 4, `zoomed out after a reload: ${after}, measured ${h}`);
+    await p.context().close();
+  });
+});
+
 describe("F-REDO-WAITS: while a card is being written, its rewrite button stays, unavailable, and says so", () => {
   test("rewriting (into another form, say): the button is there, disabled, titled Rewriting…", async () => {
     const p = await open("/c/brif0001");
