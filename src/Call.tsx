@@ -879,6 +879,15 @@ export function CallBar({
     // without any error): after a few seconds of you talking and nothing back, the server's takes over.
     let lastResult = Date.now();
     let loudMs = 0;
+    // Typing or looking at another tab isn't speaking: keys click into the microphone, and a hidden tab's recognizer
+    // goes quiet. Either starts the count again.
+    let asideAt = 0;
+    const aside = () => {
+      asideAt = Date.now();
+      loudMs = 0;
+    };
+    document.addEventListener("keydown", aside, true);
+    document.addEventListener("visibilitychange", aside);
     let meterStream: MediaStream | null = null;
     let meterCtx: AudioContext | null = null;
     let meter: ReturnType<typeof setInterval> | null = null;
@@ -917,8 +926,10 @@ export function CallBar({
         const threshold = Math.max(floor * 3.5, 0.012);
         if (rms < threshold) floor = rms < floor ? floor * 0.9 + rms * 0.1 : floor * 0.995 + rms * 0.005;
         if (muted.current || deaf.current || stateRef.current === "speaking") return;
-        if (rms > threshold) loudMs += dt;
-        if (loudMs > 4000 && Date.now() - lastResult > 6000) {
+        if (document.hidden || Date.now() - asideAt < 3000) return;
+        // Speech without words back, lately: loud time fades while it's quiet, so pauses and silence never add up.
+        loudMs = rms > threshold ? loudMs + dt : Math.max(0, loudMs - dt / 2);
+        if (loudMs > 4000 && Date.now() - lastResult > 6000 && Date.now() - asideAt > 6000) {
           stopped = true;
           rec.abort();
           stopMeter();
@@ -935,6 +946,8 @@ export function CallBar({
     return () => {
       stopped = true;
       earsLive.current = false;
+      document.removeEventListener("keydown", aside, true);
+      document.removeEventListener("visibilitychange", aside);
       stopMeter();
       clearInterval(tick);
       clearInterval(watch);
