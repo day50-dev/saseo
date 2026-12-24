@@ -2693,6 +2693,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 }
 .country-tail { white-space: nowrap; }
 /* No room above (zoomed out, another country or card there): inside the top of its own border, as a map writes it. */
+.country-zone.name-inside > .country-sub {
+  padding: 4px 10px; border-radius: 0 0 10px 0; background: color-mix(in srgb, var(--country) 18%, var(--bg));
+}
 .country.name-inside > .country-head {
   bottom: auto; top: 0; transform-origin: 0 0; padding: 6px 12px 6px 14px; border-radius: 12px 0 12px 0;
   background: color-mix(in srgb, var(--country) 22%, var(--bg));

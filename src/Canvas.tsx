@@ -4550,9 +4550,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             const gripOver = Math.max(0, GRIP / view.scale - ABOVE_IMAGE);
             // The same size on screen at any zoom, as the kind's own name is.
             const band = 34 / view.scale;
+            // Each of a split's kinds wants that band above what's in it, but grows up only into empty room: what's
+            // above it (another of its kinds, a card) stops it, and then its name is written inside it instead.
             const subs = c.subs.map((sub) => {
-              const top = sub.y + SUB_PAD - gripOver - band - 8 / view.scale;
-              return { ...sub, y: top, h: sub.h + (sub.y - top) };
+              const content = sub.y + SUB_PAD;
+              const want = content - gripOver - band - 8 / view.scale;
+              const overlapsX = (b: { x: number; w: number }) => b.x < sub.x + sub.w && sub.x < b.x + b.w;
+              const bottoms = [
+                ...c.subs.filter((o) => o !== sub && overlapsX(o) && o.y + o.h <= content).map((o) => o.y + o.h),
+                ...[...thingBoxes.values()].filter((b) => overlapsX(b) && b.y + b.h <= content).map((b) => b.y + b.h),
+              ];
+              const room = bottoms.length ? Math.max(...bottoms) + 6 / view.scale : -Infinity;
+              const top = Math.min(sub.y, Math.max(want, room));
+              return { ...sub, y: top, h: sub.h + (sub.y - top), inside: want < room };
             });
             const ctop = Math.min(c.y, ...subs.map((z) => z.y - 24 / view.scale));
             // Its name stands above its border at one size on screen, so zoomed out it reaches into whatever's above.
@@ -4631,7 +4641,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 </div>
               </div>
               {subs.map((sub) => (
-                <div key={sub.name} className="country-zone" style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
+                <div key={sub.name} className={`country-zone${sub.inside ? " name-inside" : ""}`} style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
                   {/* Under the country's own name, when that's written inside, rather than beneath it. */}
                   <div className="country-sub" style={{ ...(inside && sub.x < c.x + nameW && sub.y < ctop + nameH ? { marginTop: ctop + nameH - sub.y } : {}) }}>{sub.name}</div>
                 </div>

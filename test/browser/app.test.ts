@@ -6936,6 +6936,14 @@ describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => 
     await p.waitForTimeout(800);
     if (process.env.SHOT_FAR) await p.screenshot({ path: process.env.SHOT_FAR });
     await check("far");
+    // Inside a split, each kind's band grows up only into empty room: its name never on a card, or a kind, above it.
+    const zones = await p.evaluate(() => {
+      const box = [".world .card-item", ".country-zone", ".country-zone > .country-sub"].map((q) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom })));
+      return [...document.querySelectorAll(".country-zone")].map((z, i) => ({ zone: box[1][i], label: box[2][i], inside: z.classList.contains("name-inside"), cards: box[0] }));
+    });
+    assert.ok(zones.some((z) => z.inside), "far out, a stacked kind's name is written inside it");
+    for (const z of zones) for (const c of z.cards) if (c.b <= z.zone.t + 40) assert.ok(!meet(z.label, c), "a split kind's name on a card above it");
+    for (const [i, a] of zones.entries()) for (const [j, b] of zones.entries()) if (i !== j) assert.ok(!meet(a.zone, b.zone), "two split kinds overlap");
     // Dragged by its name to just under the one above (kept where it's put, out of the spreading): its name goes inside.
     const name = (await measures.locator(".country-name").boundingBox())!;
     const above = (await p.locator(".country", { has: p.locator(".country-name", { hasText: "Oceans" }) }).boundingBox())!;
