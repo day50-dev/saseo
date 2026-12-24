@@ -4545,7 +4545,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             // A kind's name has a band of its own at the top of its border, clear of what's in it: a picture's bar keeps
             // its size on screen, so zoomed out it stands taller than the room kept for it, and the band is above that.
             const gripOver = Math.max(0, GRIP / view.scale - ABOVE_IMAGE);
-            const band = 34 * Math.min(1 / view.scale, 3.5);
+            // The same size on screen at any zoom, as the kind's own name is.
+            const band = 34 / view.scale;
             const subs = c.subs.map((sub) => {
               const top = sub.y + SUB_PAD - gripOver - band - 8 / view.scale;
               return { ...sub, y: top, h: sub.h + (sub.y - top) };
@@ -4619,7 +4620,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               </div>
               {subs.map((sub) => (
                 <div key={sub.name} className="country-zone" style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
-                  <div className="country-sub">{sub.name}</div>
+                  <div className="country-sub" style={{ maxWidth: Math.max(60, sub.w * view.scale) }}>{sub.name}</div>
                 </div>
               ))}
               {c.links.map((l) => (

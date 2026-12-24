@@ -4090,6 +4090,15 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
         .some((b) => b.left < r.x + r.width && r.x < b.right && b.top < r.y + r.height && r.y < b.bottom), label);
       assert.equal(covered, false, "its name is clear of what's in it");
     }
+    // Its name is the same size on screen at any zoom, as the country's is: zoomed far out, too.
+    const sub = p.locator(".country-sub").first();
+    const before = (await sub.boundingBox())!.height;
+    await p.mouse.move(800, 500);
+    await p.keyboard.down("Control");
+    for (let k = 0; k < 8; k++) await p.mouse.wheel(0, 400);
+    await p.keyboard.up("Control");
+    await until(async () => ((await p.evaluate(() => Number(getComputedStyle(document.querySelector(".country-sub")!).getPropertyValue("--zoom")))) < 0.2 ? true : null), 5000, "zoomed far out");
+    assert.ok(Math.abs((await sub.boundingBox())!.height - before) < 2, `the same size: ${before} then ${(await sub.boundingBox())!.height}`);
     // Unsplit puts it back together: one kind again, Split offered again; split once more for what follows.
     await p.getByRole("button", { name: "Unsplit" }).click();
     await until(async () => (await p.locator(".country-zone").count()) === 0, 5000, "the kinds' borders gone");
