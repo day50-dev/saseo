@@ -368,3 +368,10 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     information at a time. The point holds for everyone once the material is complex enough. (2026-12-21)
     The product's hypothesis, in the user's words: "the tricks that autistic, ADHD, or people with learning
     disability use are generally beneficial, just often unnecessary." (2026-12-21)
+
+34. **When you can't reasonably assume, build an interface and ask.** The user's axiom from 2004: "you can only go so
+    far with behavioral and heuristic hinting at what the user wants. Asking them when it's ambiguous is the right
+    move." The trap is homogenizing the reader "as some naive summer child", as search engines do: asked about a
+    claim, they answer as if you held it and needed correcting ("gee thanks, not what I'm asking"). What a reader
+    looked at, opened or looked up is a record, not a profile: it doesn't say what they know or where they stand.
+    "We don't know everything the user knows." Where it's ambiguous, Saseo asks rather than infers. (2026-12-23)
