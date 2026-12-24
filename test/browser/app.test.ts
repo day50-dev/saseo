@@ -27,6 +27,7 @@ before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
     { id: "hgt00001", name: "Heights", items: [explained("hg", "Eigenvectors", 0, 0)] },
+    { id: "catf0001", name: "Kinds far out", items: [0, 1, 2, 3, 4, 5].map((k) => explained(`cf${k}`, `Thing ${k}`, (k % 2) * 900, Math.floor(k / 2) * 500)) },
     { id: "spd00001", name: "Speed hack", items: [explained("sn", "Near", 0, 0), explained("sf", "Far", 0, 6000)] },
     // A brief answer whose expansion was in flight when the server stopped.
     { id: "expd0001", name: "Cut off", items: [explained("ex", "Pass@k", 0, 0, { expanding: true, sem: { shape: "brief", why: [], what: { gist: "The chance that at least one of k tries works.", details: [] }, parts: [], together: "", here: [], name: "" } })] },
@@ -4099,6 +4100,20 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     await p.keyboard.up("Control");
     await until(async () => ((await p.evaluate(() => Number(getComputedStyle(document.querySelector(".country-sub")!).getPropertyValue("--zoom")))) < 0.2 ? true : null), 5000, "zoomed far out");
     assert.ok(Math.abs((await sub.boundingBox())!.height - before) < 2, `the same size: ${before} then ${(await sub.boundingBox())!.height}`);
+    // Zoomed out, a name with no room above its border is written inside it, and no name lies on another country.
+    if (process.env.SHOT_FAR) await p.screenshot({ path: process.env.SHOT_FAR });
+    const heads = await p.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>(".country")].map((c) => {
+        const r = c.getBoundingClientRect();
+        const h = c.querySelector(".country-head")!.getBoundingClientRect();
+        return { inside: c.classList.contains("name-inside"), c: { l: r.left, t: r.top, r: r.right, b: r.bottom }, h: { l: h.left, t: h.top, r: h.right, b: h.bottom } };
+      }),
+    );
+    for (const [i, x] of heads.entries()) {
+      if (x.inside) assert.ok(x.h.t >= x.c.t - 1 && x.h.l >= x.c.l - 1, "inside its own border");
+      for (const [j, y] of heads.entries())
+        if (i !== j) assert.ok(!(x.h.l < y.c.r && y.c.l < x.h.r && x.h.t < y.c.b && y.c.t < x.h.b), "a name never on another country");
+    }
     // Unsplit puts it back together: one kind again, Split offered again; split once more for what follows.
     await p.getByRole("button", { name: "Unsplit" }).click();
     await until(async () => (await p.locator(".country-zone").count()) === 0, 5000, "the kinds' borders gone");
@@ -6866,6 +6881,75 @@ describe("F-OFFSCREEN: cards out of view drawn empty, so a big canvas stays quic
     await p.mouse.move(800, 500);
     await p.mouse.wheel(0, 6000);
     await until(async () => ((await far.evaluate((e) => !e.classList.contains("bare"))) ? true : null), 5000, "the far card, drawn once in view");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => {
+  test("spread apart with room for a split's names; one dragged close has its name written inside", async () => {
+    llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Oceans and their currents", note: "" }, { name: "Measures", note: "" }, { name: "Everything else", note: "" }] });
+    llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map((_, i, all) => (all.length === 2 ? i + 1 : Math.floor(i / 2) + 1)) }));
+    llm.on(/wants it split up/, { groups: [{ name: "Tall ones", note: "" }, { name: "Short ones", note: "" }] });
+    const p = await open("/c/catf0001");
+    await p.locator(cardSel("cf0")).waitFor();
+    await p.getByRole("button", { name: "Arrange" }).click();
+    await p.getByRole("menuitemcheckbox", { name: "Categorize" }).click();
+    await until(async () => ((await p.locator(".country").count()) === 3 ? true : null), 10000, "three kinds");
+    await p.getByRole("status").waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
+    // One kind just under another, close, and split.
+    const box = (id: string) => p.evaluate((sel) => { const e = document.querySelector<HTMLElement>(sel)!; return { x: e.offsetLeft, y: e.offsetTop, h: e.offsetHeight }; }, cardSel(id));
+    const [a0, a1] = [await box("cf0"), await box("cf1")];
+    const below = Math.max(a0.y + a0.h, a1.y + a1.h) + 160;
+    await s.api("POST", "/api/canvases/catf0001/move", { moves: [{ id: "cf2", x: a0.x, y: below }, { id: "cf3", x: a1.x, y: below }] });
+    await until(async () => ((await box("cf2")).y === below ? true : null), 5000, "moved under");
+    const measures = p.locator(".country", { has: p.locator(".country-name", { hasText: "Measures" }) });
+    await measures.getByRole("button", { name: "Split" }).click();
+    await p.getByLabel("Split Measures by").fill("their height");
+    await p.getByLabel("Split Measures by").press("Enter");
+    await until(async () => ((await p.locator(".country-zone").count()) === 2 ? true : null), 10000, "split");
+    await p.getByRole("status").waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
+    const look = () =>
+      p.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".country")].map((c) => {
+          const r = c.getBoundingClientRect();
+          const h = c.querySelector(".country-head")!.getBoundingClientRect();
+          return { inside: c.classList.contains("name-inside"), c: { l: r.left, t: r.top, r: r.right, b: r.bottom }, h: { l: h.left, t: h.top, r: h.right, b: h.bottom } };
+        }),
+      );
+    const meet = (x: { l: number; t: number; r: number; b: number }, y: { l: number; t: number; r: number; b: number }) => x.l < y.r - 1 && y.l + 1 < x.r && x.t < y.b - 1 && y.t + 1 < x.b;
+    const check = async (label: string) => {
+      const all = await look();
+      for (const [i, x] of all.entries())
+        for (const [j, y] of all.entries())
+          if (i !== j) {
+            assert.ok(!meet(x.h, y.c), `${label}: a name on another kind`);
+            assert.ok(!meet(x.c, y.c), `${label}: two kinds' borders overlap`);
+          }
+      return all;
+    };
+    await check("close");
+    await p.mouse.move(800, 500);
+    await p.keyboard.down("Control");
+    for (let k = 0; k < 10; k++) await p.mouse.wheel(0, 400);
+    await p.keyboard.up("Control");
+    await p.waitForTimeout(800);
+    if (process.env.SHOT_FAR) await p.screenshot({ path: process.env.SHOT_FAR });
+    await check("far");
+    // Dragged by its name to just under the one above (kept where it's put, out of the spreading): its name goes inside.
+    const name = (await measures.locator(".country-name").boundingBox())!;
+    const above = (await p.locator(".country", { has: p.locator(".country-name", { hasText: "Oceans" }) }).boundingBox())!;
+    const was = (await measures.boundingBox())!;
+    await p.mouse.move(name.x + 10, name.y + 10);
+    await p.mouse.down();
+    await p.mouse.move(name.x + 10 + (above.x - was.x), name.y + 10 + (above.y + above.height + 6 - was.y), { steps: 8 });
+    await p.mouse.up();
+    await p.waitForTimeout(600);
+    if (process.env.SHOT_FAR2) await p.screenshot({ path: process.env.SHOT_FAR2 });
+    const after = await look();
+    const m = after.find((x) => x.inside);
+    assert.ok(m, "the dragged kind's name inside its border");
+    assert.ok(m.h.t >= m.c.t - 1 && m.h.l >= m.c.l - 1, "inside its own border");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

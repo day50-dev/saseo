@@ -1025,7 +1025,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const cap = NAME_MAX();
       const tall = (c: (typeof cs)[number]) => {
         const lines = Math.max(1, Math.ceil((c.name.length * 12.5) / (cap - 20)));
-        return lines * 26 + 14;
+        // Split, its kinds' names stand in a band of their own above what's in them, the same size on screen too.
+        return lines * 26 + 14 + (c.subs.length ? 34 + 8 + 24 + Math.max(0, GRIP - ABOVE_IMAGE * spreadAt) : 0);
       };
       let dy = 0;
       let lastBottom = -Infinity;
@@ -1042,7 +1043,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           shift = x - c.x;
           for (const id of c.ids) by.set(id, { dx: shift, dy });
           // A name wraps at a share of the screen (a phone's is narrow), so only that much room is needed.
-          end = x + Math.max(c.w, (Math.min(c.name.length * 12.5, cap) + 30) / spreadAt) + 30 / spreadAt;
+          // A split's kinds' names run past their borders as far as they're long: room for them too.
+          const subsEnd = Math.max(0, ...c.subs.map((z) => z.x - c.x + (z.name.length * 9.5 + 40) / spreadAt));
+          end = x + Math.max(c.w, (Math.min(c.name.length * 12.5, cap) + 30) / spreadAt, subsEnd) + 30 / spreadAt;
         }
         lastBottom = Math.max(...row.map((c) => c.y + c.h)) + dy + 20 / spreadAt;
       }
@@ -4552,9 +4555,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               return { ...sub, y: top, h: sub.h + (sub.y - top) };
             });
             const ctop = Math.min(c.y, ...subs.map((z) => z.y - 24 / view.scale));
+            // Its name stands above its border at one size on screen, so zoomed out it reaches into whatever's above.
+            // Then, as on a map, it's written inside its country instead, on a band of its color, over the tops of
+            // what's there (by then only empty boxes).
+            const nameW = Math.min(NAME_MAX(), c.name.length * 12.5 + 44) / view.scale;
+            const nameH = 34 / view.scale;
+            const above = { x: c.x, y: ctop - nameH, w: nameW, h: nameH };
+            const hits = (b: { x: number; y: number; w: number; h: number }) => b.x < above.x + above.w && above.x < b.x + b.w && b.y < above.y + above.h && above.y < b.y + b.h;
+            const inside =
+              countries.some((o) => o.g !== c.g && hits(o)) || [...thingBoxes].some(([id, b]) => !c.ids.includes(id) && hits(b));
             return (
             <Fragment key={`country-${c.g}`}>
-              <div className="country" style={{ left: c.x, top: ctop, width: c.w, height: c.h + (c.y - ctop), ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
+              <div className={`country${inside ? " name-inside" : ""}`} style={{ left: c.x, top: ctop, width: c.w, height: c.h + (c.y - ctop), ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
                 <div className="country-head" onContextMenu={(e) => e.preventDefault()}>
                   {(() => {
                     // The name's last word carries Split with it, so it always sits just after the name.
@@ -4620,7 +4632,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               </div>
               {subs.map((sub) => (
                 <div key={sub.name} className="country-zone" style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
-                  <div className="country-sub" style={{ maxWidth: Math.max(60, sub.w * view.scale) }}>{sub.name}</div>
+                  {/* Under the country's own name, when that's written inside, rather than beneath it. */}
+                  <div className="country-sub" style={{ ...(inside && sub.x < c.x + nameW && sub.y < ctop + nameH ? { marginTop: ctop + nameH - sub.y } : {}) }}>{sub.name}</div>
                 </div>
               ))}
               {c.links.map((l) => (
