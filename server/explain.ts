@@ -7,7 +7,7 @@ import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeCluster } from "./cluster.ts";
 import { makeGallery } from "./gallery.ts";
-import { besideFree, BRIEF_MOST, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video, type Levels, LEVEL_COUNT } from "../shared/canvas.ts";
+import { besideFree, BRIEF_MOST, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semAsRead, semPieces, editSem, type Survey, type Video, type Levels, LEVEL_COUNT } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { editionSources, wikiEditions } from "./wikieditions.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
@@ -621,7 +621,7 @@ async function noteChanges(store: CanvasStore, cardId: string, llm: Endpoint) {
           'naming the part and what it was and is now, for instance "The example changed from rolling dice to flipping coins" or "The definition of a limit was expanded from one line to a worked case". ' +
           'No symbols or notation that the sentence doesn\'t explain, no labels. Reply as JSON: {"changes": [{"asked": <the thing asked, exactly as given>, "notes": [<sentence>, ...]}]}.',
       },
-      { role: "user", content: JSON.stringify({ asked: asks, before: now.semWas, after: now.sem }) },
+      { role: "user", content: `Asked for:\n${asks.map((a) => `- ${a}`).join("\n")}\n\nBefore:\n${semAsRead(now.semWas)}\n\nAfter:\n${semAsRead(now.sem)}` },
     ]);
     const changes = asks
       .map((asked) => {

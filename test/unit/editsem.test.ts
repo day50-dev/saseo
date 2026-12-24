@@ -28,3 +28,11 @@ test("takes a piece out, and leaves the original alone", () => {
   assert.deepEqual(sem.here, ["h0"]);
   assert.deepEqual(editSem(sem, "why-9", "x"), sem, "an unknown key changes nothing");
 });
+
+test("an explanation as read: the card's headings and words, none of its field names or what's kept behind it", async () => {
+  const { semAsRead } = await import("../../shared/canvas.ts");
+  const read = semAsRead({ ...sem, terms: ["hidden term"], standIns: [{ phrase: "p", concept: "c" }] });
+  assert.match(read, /^T\n- a\n- b\n\nWhy it exists\n- w0\n- w1\n\nWhat it is\n- g\n- d0\n- d1\n\nIts parts\n- x: m: n\n- Put together: t\n\nHow it's used here\n- h0\n\nThe name\n- nm$/);
+  assert.doesNotMatch(read, /gist|hidden term|standIns|"/);
+  assert.match(semAsRead({ ...sem, sections: [], brief: "short" }), /^The short answer\n- short/);
+});

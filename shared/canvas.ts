@@ -313,6 +313,29 @@ export function editSem(sem: Sem, key: string, text: string | null): Sem {
   return out;
 }
 
+/**
+ * An explanation as the reader sees it: under the card's own headings, in reading order, in plain text. What's kept
+ * behind it (its terms, which words stand in for which) isn't here: only what's read.
+ */
+export function semAsRead(sem: Sem): string {
+  const block = (title: string, lines: string[]) => (lines.filter(Boolean).length ? `${title}\n${lines.filter(Boolean).map((l) => `- ${l}`).join("\n")}` : "");
+  const kind = sem.shape === "kind";
+  const parts = sem.parts.map((p) => [p.symbol, p.meaning, p.note].filter(Boolean).join(": "));
+  return [
+    sem.brief ? block("The short answer", [sem.brief]) : "",
+    ...(sem.sections ?? []).map((sec) => block(sec.title, sec.items)),
+    block("Why it exists", sem.why),
+    block(kind ? "What makes one" : "What it is", [sem.what.gist, ...sem.what.details]),
+    kind ? block("Examples", sem.examples?.is ?? []) : "",
+    kind ? block("How to tell", sem.tell ?? []) : "",
+    block(kind ? "Its neighbors" : "Its parts", [...parts, sem.together ? `Put together: ${sem.together}` : ""]),
+    block("How it's used here", sem.here),
+    block("The name", [sem.name]),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 /** An explanation in one line: its gist, or the first thing a sectioned one says. */
 export const semGist = (sem: Sem): string => sem.what.gist || sem.sections?.[0]?.items[0] || "";
 
