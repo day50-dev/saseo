@@ -2906,7 +2906,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         const before = keptAt();
         setCatSay("Moving them into their kinds…");
         const moves = itemMoves(categorizeLayout(k.chart, laidBoxes()));
-        if (moves.length) await api.move(moves);
+        if (moves.length) await api.move(moves, false, true);
         await api.categorized(true, before);
         setCat({ ...k, on: true, before });
         handPlaced.current.clear();
@@ -2961,7 +2961,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     try {
       const r = await api.splitBorder(String(g), by);
       const moves = itemMoves(categorizeLayout(r.chart, laidBoxes()));
-      if (moves.length) await api.move(moves);
+      if (moves.length) await api.move(moves, false, true);
       setCat({ ...cat, chart: r.chart });
       handPlaced.current.clear();
       await refresh();
@@ -2982,7 +2982,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     try {
       const r = await api.unsplitBorder(String(g));
       const moves = itemMoves(categorizeLayout(r.chart, laidBoxes()));
-      if (moves.length) await api.move(moves);
+      if (moves.length) await api.move(moves, false, true);
       setCat({ ...cat, chart: r.chart });
       handPlaced.current.clear();
       await refresh();

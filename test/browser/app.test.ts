@@ -4114,9 +4114,16 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       for (const [j, y] of heads.entries())
         if (i !== j) assert.ok(!(x.h.l < y.c.r && y.c.l < x.h.r && x.h.t < y.c.b && y.c.t < x.h.b), "a name never on another country");
     }
-    // Unsplit puts it back together: one kind again, Split offered again; split once more for what follows.
+    // Unsplit puts it back together: one kind again, Split offered again; split once more for what follows. It works
+    // even when an explanation already sits on what it explains (put there by hand, or by an older layout).
+    const t1 = ((await s.api("GET", "/api/canvases/link0002")).body as CanvasState).items.find((i) => i.id === "t1") as CardItem;
+    await s.api("POST", "/api/canvases/link0002/move", { moves: [{ id: "t2", x: t1.x + 40, y: t1.y + 40 }], free: true });
+    const sent: { free?: boolean }[] = [];
+    p.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/link0002/move")) sent.push(r.postDataJSON()); });
     await p.getByRole("button", { name: "Unsplit" }).click();
     await until(async () => (await p.locator(".country-zone").count()) === 0, 5000, "the kinds' borders gone");
+    assert.equal(await p.getByText(/Couldn't unsplit/).count(), 0, "unsplit isn't refused");
+    assert.ok(sent.length && sent.every((b) => b.free), "the kinds' layout is put down as laid out, like Tidy up");
     await p.locator(".country-head .split-btn[aria-label='Split']").first().waitFor({ timeout: 5000 });
     await p.locator(".country-head .split-btn").first().click();
     await p.getByRole("menuitem", { name: "Into the kinds among them" }).click();
