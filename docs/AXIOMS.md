@@ -375,3 +375,10 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     claim, they answer as if you held it and needed correcting ("gee thanks, not what I'm asking"). What a reader
     looked at, opened or looked up is a record, not a profile: it doesn't say what they know or where they stand.
     "We don't know everything the user knows." Where it's ambiguous, Saseo asks rather than infers. (2026-12-23)
+    Following from it: **no silent rewrites.** "It's ok to guess as long as the user can easily correct." What a
+    check finds about a card is shown as badges of its qualities, chosen for the topic: "perhaps 'abstract' or
+    'formal' or 'general/specific'", and the reader can ask for more or less of each ("more abstraction"). Their
+    taps mold what's written next: "the users interactions help mold the prompt so we hit it better next time." The
+    user built the like in an entertainment product (qualities with − and + to ask for more or less of each); "we
+    don't necessarily want the same interface". Open: which qualities, how they're shown, how taps carry forward.
+    (2026-12-23)
