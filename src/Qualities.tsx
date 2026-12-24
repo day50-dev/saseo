@@ -21,7 +21,8 @@ export function soFar(asks: Asks, now: Levels): string {
   return QUALITIES.filter((q) => asks[q.key])
     .map((q) => {
       const d = asks[q.key]! - now[q.key];
-      return `${Math.abs(d) >= 2 ? "much " : ""}${d > 0 ? "more" : "less"} ${q.label.toLowerCase()}`;
+      const word = q.key === "long" ? (d > 0 ? "longer" : "shorter") : `${d > 0 ? "more" : "less"} ${q.label.toLowerCase()}`;
+      return `${Math.abs(d) >= 2 ? "much " : ""}${word}`;
     })
     .join(", ");
 }
