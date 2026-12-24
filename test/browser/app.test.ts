@@ -1923,7 +1923,7 @@ describe("F-UNTANGLE: Tidy up is never silent", () => {
       await p.locator(cardSel("kx1")).waitFor();
       await p.getByRole("button", { name: "Arrange" }).click();
       await p.getByRole("menuitem", { name: "Tidy up" }).click();
-      await p.getByRole("status").filter({ hasText: "Nothing overlaps, so nothing moved." }).waitFor({ timeout: 3000 });
+      await p.getByRole("status").filter({ hasText: "Everything is already in its place, so nothing moved." }).waitFor({ timeout: 3000 });
     } finally {
       await p.context().close();
     }

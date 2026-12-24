@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { tidyLayout } from "./tidyLayout.ts";
 import { AddCardIcon, DefineIcon, GrowMenu, HighlightIcon, NoteIcon } from "./Grow.tsx";
 import { FindBar } from "./FindBar.tsx";
 import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W, separate, SUB_PAD } from "./categorize.ts";
@@ -2099,30 +2100,25 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const i = byId.get(id);
       if (!i || (i.kind === "note" && i.on)) boxes.delete(id);
     }
-    const pos = new Map([...boxes].map(([id, b]) => [id, { ...b }]));
-    for (let pass = 0; pass < 2000; pass++) {
-      const order = [...pos.entries()].sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x);
-      let fixed = false;
-      outer: for (let i = 0; i < order.length; i++)
-        for (let j = i + 1; j < order.length; j++) {
-          const [, a] = order[i];
-          const [, b] = order[j];
-          if (a.x < b.x + b.w && b.x < a.x + a.w && b.y < a.y + a.h + STACK_GAP) {
-            b.y = a.y + a.h + STACK_GAP;
-            fixed = true;
-            break outer;
-          }
-        }
-      if (!fixed) break;
-    }
-    const changed = [...pos].filter(([id, b]) => b.y !== boxes.get(id)!.y).map(([id]) => id);
+    // By the links: what was opened from a card to its right, how two relate under the two, then no overlaps (tidyLayout).
+    // A survey's approaches keep their row; what the learner placed by hand stays where they put it.
+    const pos = tidyLayout(
+      boxes,
+      [...boxes.keys()].map((id) => {
+        const i = byId.get(id);
+        if (i?.kind !== "card") return { id };
+        return { id, parent: i.branch ? undefined : i.parentId || undefined, relates: i.relates, pinned: Boolean(i.held) };
+      }),
+    );
+    const changed = [...pos].filter(([id, b]) => Math.round(b.y) !== Math.round(boxes.get(id)!.y) || Math.round(b.x) !== Math.round(boxes.get(id)!.x)).map(([id]) => id);
     // Never silent: nothing to move is said.
     if (!changed.length) {
-      setCatSay("Nothing overlaps, so nothing moved.");
-      setTimeout(() => setCatSay((s) => (s === "Nothing overlaps, so nothing moved." ? "" : s)), 3000);
+      const said = "Everything is already in its place, so nothing moved.";
+      setCatSay(said);
+      setTimeout(() => setCatSay((s) => (s === said ? "" : s)), 3000);
       return;
     }
-    const to = itemMoves(changed.map((id) => ({ id, x: pos.get(id)!.x, y: Math.round(pos.get(id)!.y) })));
+    const to = itemMoves(changed.map((id) => ({ id, x: Math.round(pos.get(id)!.x), y: Math.round(pos.get(id)!.y) })));
     const from = to.map((m) => ({ id: m.id, x: (byId.get(m.id) as { x: number }).x, y: (byId.get(m.id) as { y: number }).y }));
     const held = new Set(to.filter((m) => (byId.get(m.id) as { held?: boolean } | undefined)?.held).map((m) => m.id));
     // The machine's placing for its own cards; the learner's own are moved as theirs.
