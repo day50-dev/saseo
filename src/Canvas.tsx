@@ -1049,6 +1049,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         }
         lastBottom = Math.max(...row.map((c) => c.y + c.h)) + dy + 20 / spreadAt;
       }
+      // A note on a card goes where its card goes.
+      for (const i of moved) if (i.kind === "note" && i.on && by.has(i.on.id) && !by.has(i.id)) by.set(i.id, by.get(i.on.id)!);
       spreadShift.current = by;
       spreadScale.current = spreadAt;
       moved = moved.map((i) => {

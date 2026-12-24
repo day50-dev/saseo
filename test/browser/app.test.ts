@@ -6891,8 +6891,16 @@ describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => 
     llm.on(/wants to see what kinds of things are on it/, { groups: [{ name: "Oceans and their currents", note: "" }, { name: "Measures", note: "" }, { name: "Everything else", note: "" }] });
     llm.on(/Put each thing in the group it fits best/, (a) => ({ groups: a.user.split("The things:\n")[1].split("\n").map((_, i, all) => (all.length === 2 ? i + 1 : Math.floor(i / 2) + 1)) }));
     llm.on(/wants it split up/, { groups: [{ name: "Tall ones", note: "" }, { name: "Short ones", note: "" }] });
+    // A note left on a card: it keeps its place beside its card however the kinds are spread.
+    await s.api("POST", "/api/canvases/catf0001/notes", { text: "Pinned here", on: { id: "cf2" } });
     const p = await open("/c/catf0001");
     await p.locator(cardSel("cf0")).waitFor();
+    const offset = () =>
+      p.evaluate(() => {
+        const n = [...document.querySelectorAll<HTMLElement>("[data-note-id]")].find((e) => e.textContent?.includes("Pinned here"))!;
+        const c = document.querySelector<HTMLElement>('[data-card-id="cf2"]')!;
+        return { dx: n.offsetLeft - c.offsetLeft, dy: n.offsetTop - c.offsetTop };
+      });
     await p.getByRole("button", { name: "Arrange" }).click();
     await p.getByRole("menuitemcheckbox", { name: "Categorize" }).click();
     await until(async () => ((await p.locator(".country").count()) === 3 ? true : null), 10000, "three kinds");
@@ -6929,6 +6937,7 @@ describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => 
       return all;
     };
     await check("close");
+    const closeOffset = await offset();
     await p.mouse.move(800, 500);
     await p.keyboard.down("Control");
     for (let k = 0; k < 10; k++) await p.mouse.wheel(0, 400);
@@ -6936,6 +6945,7 @@ describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => 
     await p.waitForTimeout(800);
     if (process.env.SHOT_FAR) await p.screenshot({ path: process.env.SHOT_FAR });
     await check("far");
+    assert.deepEqual(await offset(), closeOffset, "the note on a card moved with it");
     // Inside a split, each kind's band grows up only into empty room: its name never on a card, or a kind, above it.
     const zones = await p.evaluate(() => {
       const box = [".world .card-item", ".country-zone", ".country-zone > .country-sub"].map((q) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom })));
