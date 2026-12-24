@@ -111,7 +111,6 @@ Words: select text, explain a term, jargon, word, descend, go deeper, definition
 
 - Select words in any card, then press **Explain**.
 - They get a card of their own, right beside where you found them, written at your level.
-- The card says what kind of words they are: **Term of art** (a strict technical term), **Idiom**, **Informal** (everyday words used loosely) or **Loosened notation**.
 - The new card works the same way: select inside it to go another level down.
 - If the words already have a card, you're offered **Go to its card** instead.
 - A person, place or event you select is framed as its role in what the page is about.

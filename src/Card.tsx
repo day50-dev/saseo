@@ -826,11 +826,6 @@ export function Card(props: {
           <RelationAsked card={card} names={props.relatesNames} />
         </div>
       )}
-      {card.register && (
-        <div ref={bannerRef}>
-          <RegisterBanner note={card.register} />
-        </div>
-      )}
       {card.terms && card.terms.length > 0 && <TermsList terms={card.terms} />}
 
       {card.clarify && card.stage === "asking" && <AskView clarify={card.clarify} onAnswer={props.onAnswer} />}
