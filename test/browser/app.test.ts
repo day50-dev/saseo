@@ -4303,6 +4303,27 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
   });
 });
 
+describe("F-REDO-WAITS: while a card is being written, its rewrite button stays, unavailable, and says so", () => {
+  test("rewriting (into another form, say): the button is there, disabled, titled Rewriting…", async () => {
+    const p = await open("/c/brif0001");
+    // The card as the server shows it while it's being rewritten.
+    await p.route(/\/api\/canvases\/brif0001$/, async (r) => {
+      const res = await r.fetch();
+      const body = await res.json();
+      for (const i of body.items) if (i.id === "bx") i.stage = "writing";
+      await r.fulfill({ response: res, json: body });
+    });
+    await p.reload();
+    const btn = p.locator(cardSel("bx")).locator(".card-redo-btn");
+    await btn.waitFor();
+    assert.equal(await btn.isDisabled(), true);
+    assert.equal(await btn.getAttribute("title"), "Rewriting…");
+    const done = p.locator(cardSel("br")).locator(".card-redo-btn");
+    assert.equal(await done.isDisabled(), false, "a finished card's is available");
+    await p.context().close();
+  });
+});
+
 describe("F-ASIDE-CORNER: the line into The name turns cleanly", () => {
   test("the bus stops where the curve into the aside begins: no overlap at the corner", async () => {
     const p = await open("/c/name0001");

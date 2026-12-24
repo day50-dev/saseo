@@ -729,14 +729,16 @@ export function Card(props: {
             <span className="menu-word">{props.mapped ? "Its map" : "Map it"}</span>
           </button>
         )}
-        {props.onRedo && (card.stage === "done" || card.stage === "failed") && (
+        {props.onRedo && (
           <span className="redo-wrap">
+            {/* While it's being written (or rewritten, into another form, say), it stays where it is, unavailable, and says why. */}
             <button
               type="button"
               className={`icon-btn card-redo-btn${confirmRedo ? " on" : ""}`}
-              title="Rewrite this card, the way you say"
-              aria-label="Redo"
+              title={card.stage === "done" || card.stage === "failed" ? "Rewrite this card, the way you say" : "Rewriting…"}
+              aria-label={card.stage === "done" || card.stage === "failed" ? "Redo" : "Rewriting"}
               aria-expanded={confirmRedo}
+              disabled={card.stage !== "done" && card.stage !== "failed"}
               onClick={() => setConfirmRedo(!confirmRedo)}
             >
               <i className="bi bi-arrow-repeat" aria-hidden />
