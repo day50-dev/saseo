@@ -314,6 +314,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // Snap to grid: things dragged land on the canvas's dots, which then follow the canvas (per browser).
   // One card or map shown as a page of its own, filling the window, until it's restored.
   const [maxed, setMaxed] = useState<string | null>(null);
+  // Speed hack (Edit): for a slow computer, cards and maps out of view are drawn as empty boxes, filled when they come in.
+  const [speedHack, setSpeedHack] = useState(() => {
+    try {
+      return localStorage.getItem("librarian.speedHack") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [snap, setSnap] = useState(() => {
     try {
       return localStorage.getItem("librarian.snap") === "1";
@@ -3468,6 +3476,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const sy = b.y * view.scale + view.y;
     return sx + b.w * view.scale > 0 && sx < stageBox.width && sy + b.h * view.scale > 0 && sy < stageBox.height;
   };
+  // With the speed hack on: well out of view (half a screen beyond each edge), so drawn empty.
+  const away = (b: { x: number; y: number; w: number; h: number }) => {
+    if (!speedHack || !stageBox) return false;
+    const mx = stageBox.width / 2 / view.scale;
+    const my = stageBox.height / 2 / view.scale;
+    return !inView({ x: b.x - mx, y: b.y - my, w: b.w + 2 * mx, h: b.h + 2 * my });
+  };
   // Seen (scrolled to, or it came where you were looking): its marker goes.
   const seenArrivals = arrived.filter((id) => {
     const i = byId.get(id);
@@ -4028,6 +4043,26 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           >
             <i className={`classic-check bi ${treeOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Tree</span>
+          </button>
+          <div className="tb-menu-rule" role="separator" />
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={speedHack}
+            className="tb-item classic speed-hack"
+            title="For a slow computer: cards and maps out of view are drawn empty, and filled in as they come into view"
+            onClick={() => {
+              const on = !speedHack;
+              setSpeedHack(on);
+              try {
+                localStorage.setItem("librarian.speedHack", on ? "1" : "0");
+              } catch {
+                /* kept for this visit only */
+              }
+            }}
+          >
+            <i className={`classic-check bi ${speedHack ? "bi-check-square" : "bi-square"}`} aria-hidden />
+            <span>Speed hack</span>
           </button>
         </>
       )}
@@ -4660,7 +4695,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               history={() => api.noteHistory(n.id)}
             />,
           ))}
-          {outlines.map((m) => iconic && maxed !== m.id && !m.collapsed && !miniOf.has(m.id) ? footprint(m.id, { "data-outline-id": m.id }, { x: m.x, y: m.y, w: Math.max(m.w, widths[m.id] ?? 0), h: heights[m.id] ?? m.h ?? 400 }, m.title ?? "Map", undefined, m.tint) : inMini(m.id,
+          {outlines.map((m) => (iconic || away({ x: m.x, y: m.y, w: Math.max(m.w, widths[m.id] ?? 0), h: heights[m.id] ?? m.h ?? 400 })) && maxed !== m.id && !m.collapsed && !miniOf.has(m.id) ? footprint(m.id, { "data-outline-id": m.id }, { x: m.x, y: m.y, w: Math.max(m.w, widths[m.id] ?? 0), h: heights[m.id] ?? m.h ?? 400 }, m.title ?? "Map", undefined, m.tint) : inMini(m.id,
             <OutlineView
               key={m.id}
               item={m}
@@ -5328,7 +5363,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               maximized={!copy && maxed === c.id}
               onMaximize={copy ? undefined : () => (maxed === c.id ? setMaxed(null) : openPanel(c.id))}
               farOut={farOut && !(!copy && maxed === c.id)}
-              bare={!copy && iconic && !c.collapsed && !miniOf.has(c.id) ? { h: cardHeight(c) } : undefined}
+              bare={!copy && (iconic || (maxed !== c.id && away({ x: c.x, y: c.y, w: c.w, h: cardHeight(c) }))) && !c.collapsed && !miniOf.has(c.id) ? { h: cardHeight(c) } : undefined}
               onResize={(e) => startResize(c.id, e)}
               resizeArmed={resizeArmed === c.id}
               onPortDown={(side, e) => startLink(c.id, side, e)}

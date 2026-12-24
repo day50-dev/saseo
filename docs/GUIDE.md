@@ -624,6 +624,13 @@ Words: undo, redo, Edit menu, Ctrl Z, take back
 - Undo covers adding, removing, moving, colors, highlights, goals and more.
 - Ctrl+Y also redoes.
 
+## A big canvas on a slow computer
+
+Words: slow, laggy, choppy, speed hack, performance, frame rate, old computer
+
+- Under **Edit**, check **Speed hack**: cards and maps well out of view are drawn as empty boxes, and filled in as you scroll to them.
+- It stays on for this browser until you uncheck it.
+
 ## Go back in time with the timeline
 
 Words: timeline, history, tree, what happened, restore, earlier version, replay

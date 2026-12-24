@@ -27,6 +27,7 @@ before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
     { id: "hgt00001", name: "Heights", items: [explained("hg", "Eigenvectors", 0, 0)] },
+    { id: "spd00001", name: "Speed hack", items: [explained("sn", "Near", 0, 0), explained("sf", "Far", 0, 6000)] },
     // A brief answer whose expansion was in flight when the server stopped.
     { id: "expd0001", name: "Cut off", items: [explained("ex", "Pass@k", 0, 0, { expanding: true, sem: { shape: "brief", why: [], what: { gist: "The chance that at least one of k tries works.", details: [] }, parts: [], together: "", here: [], name: "" } })] },
     {
@@ -6849,5 +6850,28 @@ describe("F-CROSSCHECK: a background cross-check marks a piece and offers its fi
     } finally {
       await p.context().close();
     }
+  });
+});
+
+describe("F-SPEED-HACK: Edit, Speed hack: cards out of view drawn empty, for a slow computer", () => {
+  test("off, everything's drawn; on, the far card is an empty box until it's in view", async () => {
+    const p = await open("/c/spd00001");
+    const near = p.locator(cardSel("sn"));
+    const far = p.locator(cardSel("sf"));
+    await near.locator(".card-body").waitFor();
+    assert.equal(await far.evaluate((e) => e.classList.contains("bare")), false, "off: drawn");
+    await p.getByRole("button", { name: "Edit" }).click();
+    await p.getByRole("menuitemcheckbox", { name: "Speed hack" }).click();
+    await until(async () => ((await far.evaluate((e) => e.classList.contains("bare"))) ? true : null), 3000, "the far card, empty");
+    assert.equal(await near.evaluate((e) => e.classList.contains("bare")), false, "what's in view stays drawn");
+    assert.equal(await far.locator(".card-body").count(), 0);
+    // Brought into view, it's filled in.
+    await far.evaluate((e) => e.scrollIntoView());
+    await p.mouse.move(800, 500);
+    await p.mouse.wheel(0, 6000);
+    await until(async () => ((await far.evaluate((e) => !e.classList.contains("bare"))) ? true : null), 5000, "the far card, drawn once in view");
+    assert.equal(await p.evaluate(() => localStorage.getItem("librarian.speedHack")), "1", "kept");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
   });
 });
