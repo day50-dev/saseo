@@ -956,6 +956,9 @@ onResume((store, items) => {
     if (c.sections?.some((sec) => sec.status === "working" || drewNothing(sec))) void shapeSections(store, c.id);
     if (c.looking === "working") void pointAt(store, c.id);
     for (const e of c.ext ?? []) if (e.status === "working") void extendPiece(store, c.id, e.id);
+    // A brief answer whose expansion was cut off by the restart: nothing is writing it any more, so it no longer says so.
+    // The brief answer stands, with In depth to ask for the whole card.
+    if (c.expanding) void store.update(c.id, { expanding: false });
   }
 });
 

@@ -27,6 +27,8 @@ before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
     { id: "hgt00001", name: "Heights", items: [explained("hg", "Eigenvectors", 0, 0)] },
+    // A brief answer whose expansion was in flight when the server stopped.
+    { id: "expd0001", name: "Cut off", items: [explained("ex", "Pass@k", 0, 0, { expanding: true, sem: { shape: "brief", why: [], what: { gist: "The chance that at least one of k tries works.", details: [] }, parts: [], together: "", here: [], name: "" } })] },
     {
       id: "qual0001",
       name: "How it reads",
@@ -2037,6 +2039,16 @@ describe("F-QUALITIES-WORKING: while a card is rewritten, its small bars stay an
     assert.ok(await glyph.isDisabled());
     assert.equal(await glyph.getAttribute("title"), "Rewriting…");
     assert.match(await glyph.locator("i").first().evaluate((e) => getComputedStyle(e).animationName), /quality-breathe/);
+    await p.context().close();
+  });
+});
+
+describe("F-EXPAND-CUT: an expansion cut off by a restart doesn't say it's still being written", () => {
+  test("the brief answer stands, with In depth to ask for the whole card", async () => {
+    const p = await open("/c/expd0001");
+    const card = p.locator(cardSel("ex"));
+    await card.getByRole("button", { name: "In depth" }).waitFor({ timeout: 5000 });
+    assert.equal(await card.getByText("Writing it…").count(), 0);
     await p.context().close();
   });
 });
