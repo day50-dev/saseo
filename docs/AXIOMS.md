@@ -380,5 +380,10 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     'formal' or 'general/specific'", and the reader can ask for more or less of each ("more abstraction"). Their
     taps mold what's written next: "the users interactions help mold the prompt so we hit it better next time." The
     user built the like in an entertainment product (qualities with − and + to ask for more or less of each); "we
-    don't necessarily want the same interface". Open: which qualities, how they're shown, how taps carry forward.
-    (2026-12-23)
+    don't necessarily want the same interface". (2026-12-23)
+    Settled the same day: a reader who taps is fixing this card ("the card in question has a problem so they
+    certainly want the card to be addressed"), so it's rewritten, then scored again; the other qualities will often
+    move too, "which might be fine". Unlike the entertainment product's one tap per attempt, here the reader "should
+    be able to stack the modifiers before asking for the rewrite so more formal, more jargon... or whatever they
+    decide". Version 1 has a fixed set of qualities, "relatively mutually exclusive" and in service of the product's
+    goals. Open: which qualities, how they're shown, how taps carry forward to later cards. (2026-12-23)
