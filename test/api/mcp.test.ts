@@ -86,7 +86,7 @@ describe("F-NOTE-LINK: a note left by following a link, for an assistant that ca
     const look = (await s.api("POST", "/api/canvases/mcp00001/links", { role: "viewer" })).body.token as string;
     const ua = { "user-agent": "Mozilla/5.0 AppleWebKit/537.36; compatible; ChatGPT-User/1.0; +https://openai.com/bot" };
     const page = await (await fetch(`${s.url}/s/${edit}/gyres?card=g1`, { headers: ua })).text();
-    const at = page.match(/open (https?:\/\/\S+?\/s\/[^/]+\/note\?card=g1&amp;t=\d+&amp;sig=[\w-]+)/);
+    const at = page.match(/needed: (https?:\/\/\S+?\/s\/[^/]+\/note\?card=g1&amp;t=\d+&amp;sig=[\w-]+)/);
     assert.ok(at, "the address is offered");
     const url = at[1].replace(/&amp;/g, "&").replace(/^https:\/\/[^/]+/, s.url);
     const left = await fetch(`${url}&text=${encodeURIComponent("Gyres turn clockwise in the north")}`, { headers: ua });
@@ -106,7 +106,7 @@ describe("F-NOTE-LINK: a note left by following a link, for an assistant that ca
     const cardPage = await (await fetch(`${s.url}/s/${edit}/gyres?card=g1`, { headers: ua })).text();
     assert.match(cardPage, /<h2>Notes on it<\/h2><ul><li id="note-\w+">Gyres turn clockwise in the north <small>\(ChatGPT\)<\/small><\/li>/);
     const b64 = Buffer.from("Base64 works too").toString("base64url");
-    const fresh = (await (await fetch(`${s.url}/s/${edit}/gyres?card=g2`, { headers: ua })).text()).match(/open (\S+?sig=[\w-]+)/)![1].replace(/&amp;/g, "&").replace(/^https:\/\/[^/]+/, s.url);
+    const fresh = (await (await fetch(`${s.url}/s/${edit}/gyres?card=g2`, { headers: ua })).text()).match(/needed: (\S+?sig=[\w-]+)/)![1].replace(/&amp;/g, "&").replace(/^https:\/\/[^/]+/, s.url);
     assert.equal((await fetch(fresh.replace("card=g2", "card=g1") + "&text=moved")).status, 403, "signed for its card only");
     assert.equal((await fetch(`${fresh}&b64=${b64}`)).status, 200);
     assert.ok((await state()).items.some((i) => i.kind === "note" && i.text === "Base64 works too"));

@@ -3233,7 +3233,7 @@ app.get("*", async (c) => {
     // A card's page, through a link to edit: how to leave a note on it by following a link.
     const card = c.req.query("card");
     if (plain && link?.role === "editor" && card)
-      plain.body += `\n<p><small>For AI assistants that can only open links: to leave a note on this card, open ${noteLink(origin, link.token, card).replace(/&/g, "&amp;")}&amp;text=<i>your note, URL-encoded</i> (or &amp;b64=<i>your note, base64url</i> in place of text). It works once, for ten minutes; open this page again for a fresh one.</small></p>`;
+      plain.body += `\n<p><small>For AI assistants: to leave a note on this card, just open this link; no MCP or other tools are needed: ${noteLink(origin, link.token, card).replace(/&/g, "&amp;")}&amp;text=<i>your note, URL-encoded</i> (or &amp;b64=<i>your note, base64url</i> in place of text). It works once, for ten minutes; open this page again for a fresh one.</small></p>`;
     if (plain) html = withPlain(html, plain, link ? { url: `${origin}/mcp/${link.token}`, canWrite: link.role === "editor" } : undefined);
     // An assistant, or a scriptable browser one drives (Lightpanda), gets the plain pages alone: run, the app would
     // leave it at Loading…. HeadlessChrome isn't on it: that's Saseo's own tests, and people's tools of all sorts.
