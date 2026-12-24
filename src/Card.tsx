@@ -1257,14 +1257,16 @@ export function Card(props: {
             }
             return (
               <div className="descend-row">
+                {/* What it does: makes a card on the words, or goes to the one they have. Drawn like the choices beside it. */}
                 {haveCard(picked.text) ? (
-                  // Words that already have a card: the way there, not a second card on the same words.
-                  <button type="button" className="descend" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
+                  <button type="button" role="menuitem" className="descend secondary descend-mine" title="These words have a card: go to it" onMouseDown={(e) => e.preventDefault()} onClick={goTo}>
+                    <GoToCardIcon />
                     Go to its card
                   </button>
                 ) : (
-                  <button type="button" className="descend" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
-                    Explain “{picked.text.length > 60 && !/\\[(\[]|\$/.test(picked.text) ? `${picked.text.slice(0, 60)}…` : withMath(picked.text)}”
+                  <button type="button" role="menuitem" className="descend secondary descend-mine" title="Explain these words on a card of their own" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
+                    <AddCardIcon />
+                    Explain
                   </button>
                 )}
                 {mine("descend secondary descend-mine")}
