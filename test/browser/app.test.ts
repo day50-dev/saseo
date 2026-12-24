@@ -4342,6 +4342,10 @@ describe("F-REDO-WAITS: while a card is being written, its rewrite button stays,
     assert.equal(await btn.getAttribute("title"), "Rewriting…");
     const done = p.locator(cardSel("br")).locator(".card-redo-btn");
     assert.equal(await done.isDisabled(), false, "a finished card's is available");
+    // What's happening is a box of its own: it reads as what's being done to the whole card.
+    const stage = p.locator(cardSel("bx")).locator(".card-stage");
+    await stage.waitFor();
+    assert.notEqual(await stage.evaluate((e) => getComputedStyle(e).borderTopStyle), "none", "boxed");
     await p.context().close();
   });
 });

@@ -303,7 +303,12 @@ a:where(:visited) { color: var(--visited); }
   font-size: 10px; vertical-align: baseline; position: relative; top: -0.55em; line-height: 0; text-decoration: none; margin: 0 1px;
   padding: 0 4px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
-.card-stage { margin: 10px 0 0; display: flex; align-items: center; gap: 8px; }
+/* Work under way on the card (written, rewritten, fixed): a box of its own, so it reads as what's happening to all of it. */
+.card-stage {
+  margin: 10px 0 12px; display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
 .spinner {
   width: 12px; height: 12px; border-radius: 50%; display: inline-block;
   border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
