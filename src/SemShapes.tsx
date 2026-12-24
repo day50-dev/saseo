@@ -136,7 +136,8 @@ export function SemShapes({
       if (title && cats.length) {
         const busX = 10;
         const top = title.y + title.h;
-        const last = aside ? aside.y + LINE_MID : cats[cats.length - 1].y + cats[cats.length - 1].h / 2;
+        // Into the aside the bus turns with a curve (below): it stops where the curve begins, so the two don't overlap at the corner.
+        const last = aside ? aside.y + LINE_MID - 8 : cats[cats.length - 1].y + cats[cats.length - 1].h / 2;
         d.plain.push(`M${busX + 14} ${top} L${busX} ${top + 14} V${last}`);
         for (const cat of cats) d.thick.push(`M${busX} ${cat.y + cat.h / 2} H${Math.max(busX + 6, cat.x - 2 - ARROW)}`);
         if (aside) {

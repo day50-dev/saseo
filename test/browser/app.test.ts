@@ -26,6 +26,7 @@ const sem = explained("eig", "Eigenvectors", 0, 0);
 before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
+    { id: "name0001", name: "Named", items: [explained("nm", "Characteristic polynomial", 0, 0, { sem: { why: ["People needed a test for eigenvalues"], what: { gist: "A polynomial whose roots are the eigenvalues", details: [] }, parts: [], together: "", here: ["Where it is used"], name: "Characteristic here means identifying: the polynomial identifies the matrix by its eigenvalues." } })] },
     { id: "prep0001", name: "Prepared", items: [explained("p0", "Nothing else read", 0, 0, { prepared: { status: "done", why: "No question accompanied the link, so I'll ask what they want.", read: [] } }), explained("p1", "Two pages read", 0, 700, { prepared: { status: "done", why: "These define the terms it leans on.", read: [{ title: "Linear map", url: "https://en.wikipedia.org/wiki/Linear_map" }, { title: "Matrix", url: "https://en.wikipedia.org/wiki/Matrix_(mathematics)" }] } })] },
     { id: "brif0001", name: "Brief", items: [explained("br", "Abelian group", 0, 0, { sources: [{ n: 1, url: "https://en.wikipedia.org/wiki/Abelian_group", title: "Abelian group", snippet: "", searcher: "web" }], sem: { shape: "brief", why: [], what: { gist: "A group in which the order you combine things doesn't matter.\n- It's still a group: closure, grouping, identity, inverses.", details: [] }, parts: [], together: "", here: [], name: "" } }), explained("bx", "Abelian group", 0, 600, { sem: { shape: "kind", brief: "A group in which the order you combine things doesn't matter.", why: [], what: { gist: "Swapping any two members never changes the result.", details: [] }, parts: [{ symbol: "Group", meaning: "order may matter", note: "invertible matrices" }, { symbol: "Ring", meaning: "two operations", note: "the integers" }], together: "", here: [], examples: { is: ["ℤ under addition"], isnt: ["invertible matrices"] }, tell: ["Swap two members."], name: "" } })] },
     {
@@ -4298,6 +4299,21 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
     // A paper whose summary couldn't be drawn still shows its sections.
     await p.locator(`${cardSel("op2")} .ol`).waitFor();
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-ASIDE-CORNER: the line into The name turns cleanly", () => {
+  test("the bus stops where the curve into the aside begins: no overlap at the corner", async () => {
+    const p = await open("/c/name0001");
+    const card = p.locator(cardSel("nm"));
+    await card.locator(".sem-aside").waitFor();
+    const ends = await card.evaluate((c) => {
+      const bus = [...c.querySelectorAll<SVGPathElement>("path.sem-bus")].map((e) => e.getAttribute("d") ?? "").find((d) => /^M\S+ \S+ L10 \S+ V/.test(d))!;
+      const curve = [...c.querySelectorAll<SVGPathElement>("path.sem-edge")].map((e) => e.getAttribute("d") ?? "").find((d) => d.startsWith("M10 ") && d.includes(" Q"))!;
+      return { busEnd: Number(bus.split("V").pop()), curveStart: Number(curve.split(" ")[1]) };
+    });
+    assert.equal(ends.busEnd, ends.curveStart, JSON.stringify(ends));
     await p.context().close();
   });
 });
