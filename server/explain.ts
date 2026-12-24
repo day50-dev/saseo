@@ -127,7 +127,7 @@ const QUALITY_QUESTIONS: Record<keyof Qualities, string> = {
   long: "Is this explanation long and detailed, rather than short and to the point?",
 };
 
-async function measure(ep: Parameters<typeof decideYesNo>[0], subject: string, sem: Sem): Promise<Qualities> {
+export async function measure(ep: Parameters<typeof decideYesNo>[0], subject: string, sem: Sem): Promise<Qualities> {
   const state = { subject, explanation: semText(sem) };
   const keys = Object.keys(QUALITY_QUESTIONS) as (keyof Qualities)[];
   const got = await Promise.all(keys.map((k) => decideYesNo(ep, state, QUALITY_QUESTIONS[k])));
