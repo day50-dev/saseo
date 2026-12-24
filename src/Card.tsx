@@ -2226,7 +2226,7 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
           summary={
             <>
               <span className="ol-title">
-                <span className="ol-num">{n.num}</span>
+                {n.num && <span className="ol-num">{n.num}</span>}
                 {withMath(n.name)}
                 {count && <span className="ol-count">{count}</span>}
                 <SectionStatus sec={sec} />

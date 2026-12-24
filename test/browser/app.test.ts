@@ -4301,6 +4301,35 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
   });
 });
 
+describe("F-OUTLINE-EDGE: a page's sections line up", () => {
+  test("in the side panel: the opening line, each title and its summary line start at one edge; what's inside, at the ▸'s", async () => {
+    const p = await open("/c/outl0002", 1400, 1000);
+    await p.locator(cardSel("wp")).locator(".max-btn").click();
+    const ol = p.locator(".max-page .ol");
+    await ol.waitFor();
+    await ol.locator(":scope > .ol-front > summary").click();
+    const lefts = await ol.evaluate((root) => {
+      const x0 = root.getBoundingClientRect().left;
+      const out: Record<string, (number | null)[]> = {};
+      for (const [k, q] of Object.entries({ front: ":scope > .ol-front > summary", titles: ":scope > .ol-sec > summary .ol-title", hints: ":scope > .ol-sec > summary .ol-hint", inside: ":scope > .ol-sec[open] > .ol-body .grown-label, :scope > .ol-sec[open] > .ol-body .page-block" })) {
+        out[k] = [...root.querySelectorAll(q)].filter((e) => e.getBoundingClientRect().width > 0).map((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const r = [...range.getClientRects()].find((x) => x.width > 0);
+          return r ? Math.round(r.left - x0) : null;
+        });
+      }
+      return out as { front: number[]; titles: number[]; hints: number[]; inside: number[] };
+    });
+    assert.ok(lefts.titles.length && lefts.hints.length && lefts.inside.length, JSON.stringify(lefts));
+    // Names and their summary lines at one edge, past the ▸; what's inside at the ▸'s own edge (F-OUTLINE-LEFT).
+    const names = [...lefts.front, ...lefts.titles, ...lefts.hints];
+    assert.deepEqual([...new Set(names)], [names[0]], `names at one edge: ${JSON.stringify(lefts)}`);
+    assert.deepEqual([...new Set(lefts.inside)], [0], `contents at the ▸'s edge: ${JSON.stringify(lefts)}`);
+    await p.context().close();
+  });
+});
+
 describe("F-OUTLINE-NESTED: a page's headings nested as the page nests them", () => {
   test("sections hold their subsections, and a section with only subsections still opens to them", async () => {
     const p = await open("/c/outl0002");

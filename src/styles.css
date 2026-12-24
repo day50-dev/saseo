@@ -1981,7 +1981,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol summary::-webkit-details-marker { display: none; }
 .ol summary::before { content: "▶"; display: inline-block; width: 14px; font-size: 10px; color: var(--muted); transition: transform 0.15s; vertical-align: 2px; }
 .ol details[open] > summary::before { transform: rotate(90deg); }
-.ol-front > summary { color: var(--muted); font-size: 13px; padding: 6px 0; }
+.ol-front > summary { color: var(--muted); font-size: 13px; padding: 6px 0 6px 18px; }
 .ol-front-head { font-size: 12px; font-weight: 600; color: var(--sem-line); margin-top: 8px; }
 .ol-sec.ol-depth-1 { border-top: 1px solid var(--line); }
 .ol-sec > summary { padding: 9px 0 7px 18px; list-style: none; }
@@ -1989,7 +1989,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* The ▸ hangs in a gutter of its own, so a section's name and the line under it start at one edge. */
 /* The outline's own ▶ (turned down when open, above), hung in the gutter: a box its own width, so it turns about its
    middle and stays put, then the gap to the name. */
-.ol-sec > summary::before { width: 10px; margin: 0 8px 0 -18px; text-align: center; font-weight: 400; }
+.ol-sec > summary::before, .ol-front > summary::before { width: 10px; margin: 0 8px 0 -18px; text-align: center; font-weight: 400; }
 .ol-title { font-weight: 700; color: var(--text); }
 .ol-depth-1 > summary .ol-title { font-size: 17px; }
 .ol-depth-2 > summary { padding: 6px 0 4px 18px; }
@@ -2000,7 +2000,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .ol-sec[open] > summary .ol-hint { display: none; }
 .ol-body { padding: 0 0 8px 18px; }
 /* Opened, a top section's contents start where its ▾ is: the room goes to what's inside, not to an indent (the user, 2026-12-17). */
-.ol-depth-1 > .ol-body { padding-left: 0; }
+/* An open section's contents start at its own left edge, under its ▾ (the user, 2026-12-17): all of them, grown or read. */
+.ol-depth-1 > .ol-body, .ol-front > .ol-body { padding-left: 0; }
+.ol-body .grown-facts { margin-left: 0; }
 .ol-depth-1 > .ol-body > .page-block, .ol-depth-1 > .ol-body > :not(.ol-sec) > .page-block { margin-left: 0; }
 .ol-depth-2 > .ol-body, .ol-depth-3 > .ol-body { border-left: 2px solid color-mix(in srgb, var(--sem-line) 25%, transparent); margin-left: 6px; padding-left: 10px; }
 .ol-stmt { margin: 5px 0; }
