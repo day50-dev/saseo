@@ -32,7 +32,7 @@ before(async () => {
     {
       id: "qual0001",
       name: "How it reads",
-      items: [explained("ql", "Hidden positives", 0, 0, { levels: { technical: 3, formal: 3, specific: 4, long: 2 }, levelsWas: { technical: 3, formal: 2, specific: 4, long: 3 } })],
+      items: [explained("ql", "Hidden positives", 0, 0, { levels: { technical: 3, formal: 3, specific: 4, long: 2 }, levelsWas: { technical: 3, formal: 2, specific: 4, long: 3 }, clarify: { question: "Why?", options: [], answer: "I'm taking a course" } })],
     },
     { id: "name0001", name: "Named", items: [explained("nm", "Characteristic polynomial", 0, 0, { sem: { why: ["People needed a test for eigenvalues"], what: { gist: "A polynomial whose roots are the eigenvalues", details: [] }, parts: [], together: "", here: ["Where it is used"], name: "Characteristic here means identifying: the polynomial identifies the matrix by its eigenvalues." } })] },
     { id: "prep0001", name: "Prepared", items: [explained("p0", "Nothing else read", 0, 0, { prepared: { status: "done", why: "No question accompanied the link, so I'll ask what they want.", read: [] } }), explained("p1", "Two pages read", 0, 700, { prepared: { status: "done", why: "These define the terms it leans on.", read: [{ title: "Linear map", url: "https://en.wikipedia.org/wiki/Linear_map" }, { title: "Matrix", url: "https://en.wikipedia.org/wiki/Matrix_(mathematics)" }] } })] },
@@ -2019,6 +2019,10 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     await ask.getByRole("button", { name: "Rewrite" }).click();
     await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
     assert.equal(redos[0].how, "Formal: worked examples (it's step-by-step argument now); Specific: the idea, with an example (it's figures and numbers now); without assuming calculus");
+    assert.equal((redos[0] as { said?: string }).said, "less formal, much less specific; without assuming calculus");
+    // The card says what the reader did, in their terms; not an answer from before, nor what the model was told.
+    await card.getByText("You asked for it: less formal, much less specific; without assuming calculus").waitFor({ timeout: 8000 });
+    assert.equal(await card.getByText("You told the librarian").count(), 0);
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

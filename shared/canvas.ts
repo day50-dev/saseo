@@ -1047,6 +1047,8 @@ export interface CardItem extends ItemState {
   full?: boolean;
   /** How the reader asked for it to be rewritten, in their words (Redo): said to the model when it's written. */
   rewriteAs?: string;
+  /** The same, as the reader did it ("less formal; without calculus"): shown on the card, not what the model was told. */
+  rewriteSaid?: string;
   /**
    * For a linked page: which paragraphs each piece of its shapes (sem) came from, by the piece's
    * key ("why-0", "what-0", "part-1", "together", "here-2") and paragraph number in pageText.

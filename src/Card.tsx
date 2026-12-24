@@ -1,4 +1,4 @@
-import { askedInWords, QualityGlyph, QualityMeters, type Asks } from "./Qualities.tsx";
+import { askedInWords, QualityGlyph, QualityMeters, soFar, type Asks } from "./Qualities.tsx";
 import { texText } from "./texText.ts";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { OnTop } from "./OnTop.tsx";
@@ -280,7 +280,8 @@ export function Card(props: {
   onRetry: () => void;
   /** Makes the card again from scratch (asked for with a confirmation, since what it holds is replaced). */
   /** Rewrite the card, the way the reader says (nothing said: made again from scratch). */
-  onRedo?: (how: string) => void;
+  /** `how` is said to the model; `said` is what the reader did, in their terms, shown on the card. */
+  onRedo?: (how: string, said?: string) => void;
   /** Explains the card again as one idea, or as a kind of thing (a category card). */
   onSwitchForm?: (form: "idea" | "kind" | "depth") => void;
   /** A linked page's shapes drawn again, from the text already read. */
@@ -756,7 +757,8 @@ export function Card(props: {
                   e.preventDefault();
                   const how = new FormData(e.currentTarget).get("how");
                   setConfirmRedo(false);
-                  props.onRedo!([card.levels ? askedInWords(asks, card.levels) : "", typeof how === "string" ? how.trim() : ""].filter(Boolean).join("; "));
+                  const typed = typeof how === "string" ? how.trim() : "";
+                  props.onRedo!([card.levels ? askedInWords(asks, card.levels) : "", typed].filter(Boolean).join("; "), [card.levels ? soFar(asks, card.levels) : "", typed].filter(Boolean).join("; "));
                 }}
               >
                 <label htmlFor={`redo-how-${card.id}`}>How would you rewrite this?</label>
@@ -832,10 +834,12 @@ export function Card(props: {
       {card.terms && card.terms.length > 0 && <TermsList terms={card.terms} />}
 
       {card.clarify && card.stage === "asking" && <AskView clarify={card.clarify} onAnswer={props.onAnswer} />}
-      {card.clarify?.answer && card.stage !== "asking" && (
-        <p className="small muted told">
-          You told the librarian: {card.clarify.answer}
-        </p>
+      {/* What the reader did, in their terms: after a rewrite, what they asked for it; otherwise what they answered. */}
+      {card.rewriteSaid ? (
+        <p className="small muted told">You asked for it: {card.rewriteSaid}</p>
+      ) : (
+        card.clarify?.answer &&
+        card.stage !== "asking" && <p className="small muted told">You told the librarian: {card.clarify.answer}</p>
       )}
       {/* What the librarian decided to read besides the page before drawing it, and why: never a silent wait. */}
       {card.prepared?.status === "working" && (

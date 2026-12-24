@@ -17,7 +17,7 @@ export function askedInWords(asks: Asks, now: Levels): string {
 }
 
 /** Short, for the box: "less formal, much less specific". The levels' names are only said to the model. */
-function soFar(asks: Asks, now: Levels): string {
+export function soFar(asks: Asks, now: Levels): string {
   return QUALITIES.filter((q) => asks[q.key])
     .map((q) => {
       const d = asks[q.key]! - now[q.key];
