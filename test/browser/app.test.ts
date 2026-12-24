@@ -3789,6 +3789,12 @@ describe("F-PARTS: a formula's parts", () => {
     const standin = card.locator(".sem-standin").first();
     assert.equal(await standin.locator(".katex").count(), 1, "math, not LaTeX");
     assert.doesNotMatch((await standin.textContent())!, /\\\(|\\Re/);
+    // Clicked, its plain words and the choices for it sit together in one box.
+    await standin.click();
+    const menu = p.locator(".descend-wrap");
+    await menu.locator(".descend-plain").waitFor({ timeout: 3000 });
+    assert.equal(await menu.evaluate((m) => getComputedStyle(m).borderTopWidth), "1px");
+    if (process.env.SHOT_PLAIN) await p.screenshot({ path: process.env.SHOT_PLAIN });
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
@@ -3804,6 +3810,17 @@ describe("F-TERM-TAP: a marked word, tapped on a phone", () => {
     await term.tap();
     await p.locator(".descend-wrap").first().waitFor({ timeout: 3000 });
     assert.equal(await p.locator(".reader").count(), 0, "no reading sheet");
+    // Its choices in one box, a caret on top pointing at the word.
+    const boxed = await p.evaluate(() => {
+      const m = document.querySelector(".descend-wrap")!;
+      const w = document.querySelector('[data-a="why-0"] .sem-term')!.getBoundingClientRect();
+      const r = m.getBoundingClientRect();
+      const c = getComputedStyle(m, "::before");
+      const x = r.x + parseFloat(c.left) + 6;
+      return { border: getComputedStyle(m).borderTopWidth, caret: x >= w.x - 2 && x <= w.right + 2, gap: r.y - w.bottom };
+    });
+    assert.ok(boxed.border === "1px" && boxed.caret && boxed.gap > 4 && boxed.gap < 20, `boxed, caret on the word: ${JSON.stringify(boxed)}`);
+    if (process.env.SHOT_TAP0) await p.screenshot({ path: process.env.SHOT_TAP0 });
     // In the reading sheet too, the same menu, there at the word.
     await p.keyboard.press("Escape");
     await p.locator(`${cardSel("t1")} .sem-step, ${cardSel("t1")} .sem-desc`).last().tap();

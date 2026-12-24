@@ -572,7 +572,7 @@ export function Card(props: {
     // Words in a piece that can grow: what grows from them is offered there too, a card of their own among it.
     const host = node?.closest<HTMLElement>("[data-x], [data-a]");
     const growAt = host?.querySelector(":scope > .grow, :scope > .from-page > .grow") ? (host.dataset.x ?? host.dataset.a) : undefined;
-    setPicked({ text: text.slice(0, 200), whole: text.slice(0, 2000), context, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece, growAt });
+    setPicked({ text: text.slice(0, 200), whole: text.slice(0, 2000), context, top: (r.bottom - box.top) / scale + 10, left: Math.max(16, (r.left - box.left) / scale - 10), clientY: r.top, plain, piece, growAt });
   };
 
   // Words picked to explain somewhere else that shows this card (the phone's reader): explained as if
@@ -661,7 +661,7 @@ export function Card(props: {
       const box = ref.current.getBoundingClientRect();
       const scale = box.height / ref.current.offsetHeight || 1;
       const r = g.getBoundingClientRect();
-      setGloss({ text: found.text, means: found.means, top: (r.bottom - box.top) / scale + 6, left: Math.max(16, (r.left - box.left) / scale - 10) });
+      setGloss({ text: found.text, means: found.means, top: (r.bottom - box.top) / scale + 10, left: Math.max(16, (r.left - box.left) / scale - 10) });
       return;
     }
     const t = (e.target as HTMLElement).closest<HTMLElement>(".sem-term, .sem-standin");
@@ -1482,7 +1482,11 @@ function keepInside(el: HTMLElement | null) {
   const card = el?.offsetParent as HTMLElement | null;
   if (!el || !card) return;
   const over = el.offsetLeft + el.offsetWidth - (card.clientWidth - 16);
-  if (over > 0) el.style.left = `${Math.max(16, el.offsetLeft - over)}px`;
+  if (over <= 0) return;
+  const left = Math.max(16, el.offsetLeft - over);
+  // A menu's caret stays on the words when the menu is pulled back.
+  el.style.setProperty("--caret", `${14 + el.offsetLeft - left}px`);
+  el.style.left = `${left}px`;
 }
 
 /** Says up front whether the selected words were a strict term or casual language (principle 9). */

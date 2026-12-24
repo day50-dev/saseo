@@ -329,8 +329,18 @@ a:where(:visited) { color: var(--visited); }
 .descend.sent b { font-weight: 600; flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 .descend.sent .sent-go { margin-left: auto; padding-left: 8px; color: var(--accent); font-weight: 600; }
 /* A stand-in's plain words sit above the Explain button. */
-.descend-wrap { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: calc(100% - 32px); }
-.descend-wrap .descend { position: static; max-width: 100%; }
+.descend-wrap {
+  position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 32px);
+  box-sizing: border-box; padding: 6px; border-radius: 10px; background: var(--card); --edge: color-mix(in srgb, var(--text) 24%, transparent); border: 1px solid var(--edge);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+/* The caret points up at the words the menu is for. */
+.descend-wrap::before {
+  content: ""; position: absolute; top: -6px; left: var(--caret, 14px); width: 10px; height: 10px; transform: rotate(45deg);
+  background: var(--card); border-left: 1px solid var(--edge); border-top: 1px solid var(--edge);
+}
+.descend-wrap .descend { position: static; max-width: 100%; box-shadow: none; }
+.descend-wrap .descend-plain { box-shadow: none; }
 /* Explain, and beside it what the reader can do with the words for themselves: highlight them, leave a note. */
 .descend-row { display: flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }
 .descend-row .descend { position: static; }
@@ -1032,7 +1042,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   display: flex; flex-direction: column; gap: 6px; font-size: 13px; cursor: default;
 }
 /* Offered on picked words, the menu sits where the Explain button would. */
-.descend-wrap > .grow-menu { position: static; }
+.descend-wrap > .grow-menu { position: static; padding: 0; border: 0; box-shadow: none; background: transparent; }
 .grow-shapes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .grow-shapes button {
   display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; font-size: 13px; text-align: left;
