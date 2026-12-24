@@ -360,7 +360,7 @@ kbd {
 
 .history { display: flex; gap: 4px; flex-shrink: 0; }
 .history button { font-size: 13px; padding: 4px 10px; font-weight: 500; }
-.toolbar > button, .toolbar > a, .toolbar > strong { flex-shrink: 0; }
+.toolbar > button:not(.canvas-name), .toolbar > a, .toolbar > strong { flex-shrink: 0; }
 .toolbar .hint { flex: 1 1 0; }
 @media (max-width: 1360px) { .toolbar .hint { display: none; } }
 
@@ -580,7 +580,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .brand { font-weight: 700; color: var(--text); text-decoration: none; flex-shrink: 0; }
 .canvas-name {
   background: none; border: 1px solid transparent; color: var(--text); font-weight: 600; padding: 2px 6px;
-  max-width: 260px; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+  /* As long as the toolbar has room for; cut short only when it hasn't. */
+  max-width: none; min-width: 80px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .canvas-name:hover { border-color: var(--line); }
 .canvas-name-input { width: 240px !important; padding: 2px 6px !important; flex-shrink: 0; }
@@ -852,6 +853,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   .toolbar { overflow-x: auto; gap: 10px; padding: 6px 10px; scrollbar-width: none; }
   .toolbar::-webkit-scrollbar { display: none; }
   .toolbar > * { flex-shrink: 0; }
+  .toolbar > .canvas-name { max-width: 260px; }
   .toolbar .hint, .toolbar .spacer { display: none; }
   /* Photo and Camera first, where a thumb reaches without scrolling: the logo, then what you add, then the canvas's name. */
   .toolbar .brand { order: -2; }

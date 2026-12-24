@@ -260,6 +260,11 @@ before(async () => {
       ],
     },
     {
+      id: "nlng0001",
+      name: "WorkX: A Privacy-first and Efficient Harness for On-Device Agents",
+      items: [explained("nm", "A paper", 0, 0)],
+    },
+    {
       id: "spin0001",
       name: "Spinning",
       items: [
@@ -3808,6 +3813,24 @@ describe("F-PARTS: a formula's parts", () => {
     if (process.env.SHOT_PLAIN) await p.screenshot({ path: process.env.SHOT_PLAIN });
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-NAME-ROOM: a canvas's long name in the toolbar", () => {
+  test("shown whole when there's room, cut short only when there isn't", async () => {
+    for (const [w, whole] of [[1800, true], [1000, false]] as const) {
+      const p = await open("/c/nlng0001", w, 700);
+      await p.locator(".toolbar > .canvas-name", { hasText: "WorkX" }).waitFor();
+      const got = await p.evaluate(() => {
+        const n = document.querySelector<HTMLElement>(".toolbar > .canvas-name")!;
+        const bar = document.querySelector<HTMLElement>(".toolbar")!;
+        return { cut: n.scrollWidth > n.clientWidth + 1, over: bar.scrollWidth > bar.clientWidth + 1 };
+      });
+      if (process.env.SHOT_NAME) await p.screenshot({ path: process.env.SHOT_NAME.replace(".png", `${w}.png`), clip: { x: 0, y: 0, width: w, height: 60 } });
+      assert.equal(got.cut, !whole, `at ${w}: ${JSON.stringify(got)}`);
+      assert.equal(got.over, false, `the buttons all fit at ${w}`);
+      await p.context().close();
+    }
   });
 });
 
