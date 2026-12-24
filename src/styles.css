@@ -344,7 +344,9 @@ a:where(:visited) { color: var(--visited); }
 /* Explain, and beside it what the reader can do with the words for themselves: highlight them, leave a note. */
 .descend-row { display: flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }
 .descend-row .descend { position: static; }
-.descend-row .descend-mine { flex: none; background: var(--card); }
+.descend-row .descend-mine { flex: none; background: var(--card); display: inline-flex; align-items: center; gap: 6px; }
+.descend-row .descend-mine .grow-icon { stroke: currentColor; width: 18px; height: 15px; }
+.descend-row .descend { line-height: 1.2; }
 .descend-plain {
   font-size: 13px; padding: 4px 10px; border-radius: 7px; background: var(--card); color: var(--text);
   border: 1px solid color-mix(in srgb, #b06a1d 45%, transparent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
