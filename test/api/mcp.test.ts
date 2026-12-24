@@ -104,3 +104,19 @@ describe("F-NOTE-LINK: a note left by following a link, for an assistant that ca
     assert.doesNotMatch(await (await fetch(`${s.url}/s/${look}/gyres?card=g1`, { headers: ua })).text(), /\/note\?card=/, "not through a link to look");
   });
 });
+
+describe("F-PLAIN-AGENTS: an assistant, or a browser it drives, gets the plain pages without the app", () => {
+  test("no app script for ChatGPT or Lightpanda; the app for everyone else", async () => {
+    const look = (await s.api("POST", "/api/canvases/mcp00001/links", { role: "viewer" })).body.token as string;
+    const get = async (ua: string) => (await fetch(`${s.url}/s/${look}/gyres`, { headers: { "user-agent": ua } })).text();
+    for (const ua of ["Mozilla/5.0 AppleWebKit/537.36; compatible; ChatGPT-User/1.0", "Lightpanda/1.0"]) {
+      const html = await get(ua);
+      assert.doesNotMatch(html, /<script/, ua);
+      assert.match(html, /<main class="plain-canvas"/, "shown at once");
+      assert.match(html, /Ekman pumping/);
+    }
+    const people = await get("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36");
+    assert.match(people, /<script/);
+    assert.match(people, /<main class="no-app plain-canvas"/);
+  });
+});
