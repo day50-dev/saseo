@@ -49,6 +49,7 @@ interface Drawn {
   plain: string[]; // lines without arrowheads (bus segments)
   story: string[]; // filled story-arrow polygons
   dotted: string[]; // aside bends: dotted, with arrowheads (AXIOMS 9a)
+  turn: string[]; // the bus turning into the name line at its end: the bus's width, with an arrowhead
 }
 
 export function SemShapes({
@@ -93,7 +94,7 @@ export function SemShapes({
   onTitlePointerDown?: (e: React.PointerEvent) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<Drawn>({ thick: [], thin: [], plain: [], story: [], dotted: [] });
+  const [drawn, setDrawn] = useState<Drawn>({ thick: [], thin: [], plain: [], turn: [], story: [], dotted: [] });
   const marker = `sem-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
   // A sectioned explanation (worked, formula, free) is drawn first: its sections in order.
@@ -127,7 +128,7 @@ export function SemShapes({
       const all = (prefix: string) =>
         Array.from(el.querySelectorAll<HTMLElement>(`[data-a^="${prefix}"]`)).map((n) => box(n.dataset.a!)!);
 
-      const d: Drawn = { thick: [], thin: [], plain: [], story: [], dotted: [] };
+      const d: Drawn = { thick: [], thin: [], plain: [], turn: [], story: [], dotted: [] };
       const title = box("title");
       const cats = [...secs.map((_, i) => `s${i}`), ...present.map((s) => s.key)].map((k) => box(`cat-${k}`)).filter((b): b is Box => !!b);
       const aside = box("aside");
@@ -143,7 +144,8 @@ export function SemShapes({
         if (aside) {
           const y = aside.y + LINE_MID;
           const end = Math.max(busX + 8, aside.x - 2 - ARROW);
-          d.thin.push(`M${busX} ${y - 8} Q${busX} ${y} ${Math.min(busX + 6, end - 2)} ${y} H${end}`);
+          // The trunk itself turning: its own width, not a branch's.
+          d.turn.push(`M${busX} ${y - 8} Q${busX} ${y} ${Math.min(busX + 6, end - 2)} ${y} H${end}`);
         }
       }
 
@@ -313,6 +315,9 @@ export function SemShapes({
         ))}
         {drawn.thick.map((p, i) => (
           <path key={`k${i}`} d={p} className="sem-bus thick" markerEnd={`url(#${marker})`} />
+        ))}
+        {drawn.turn.map((p, i) => (
+          <path key={`u${i}`} d={p} className="sem-bus" markerEnd={`url(#${marker})`} />
         ))}
         {drawn.thin.map((p, i) => (
           <path key={`t${i}`} d={p} className="sem-edge" markerEnd={`url(#${marker})`} />

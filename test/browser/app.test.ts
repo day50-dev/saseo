@@ -4310,10 +4310,14 @@ describe("F-ASIDE-CORNER: the line into The name turns cleanly", () => {
     await card.locator(".sem-aside").waitFor();
     const ends = await card.evaluate((c) => {
       const bus = [...c.querySelectorAll<SVGPathElement>("path.sem-bus")].map((e) => e.getAttribute("d") ?? "").find((d) => /^M\S+ \S+ L10 \S+ V/.test(d))!;
-      const curve = [...c.querySelectorAll<SVGPathElement>("path.sem-edge")].map((e) => e.getAttribute("d") ?? "").find((d) => d.startsWith("M10 ") && d.includes(" Q"))!;
-      return { busEnd: Number(bus.split("V").pop()), curveStart: Number(curve.split(" ")[1]) };
+      const paths = [...c.querySelectorAll<SVGPathElement>("path")];
+      const curveEl = paths.find((e) => (e.getAttribute("d") ?? "").startsWith("M10 ") && (e.getAttribute("d") ?? "").includes(" Q"))!;
+      const busEl = paths.find((e) => e.getAttribute("d") === bus)!;
+      const curve = curveEl.getAttribute("d")!;
+      return { busEnd: Number(bus.split("V").pop()), curveStart: Number(curve.split(" ")[1]), busWidth: getComputedStyle(busEl).strokeWidth, curveWidth: getComputedStyle(curveEl).strokeWidth };
     });
     assert.equal(ends.busEnd, ends.curveStart, JSON.stringify(ends));
+    assert.equal(ends.curveWidth, ends.busWidth, "the turn is the trunk's own width");
     await p.context().close();
   });
 });
