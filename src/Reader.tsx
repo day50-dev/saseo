@@ -19,6 +19,8 @@ export const EXPLAIN_EVENT = "saseo:explain";
  * own words). Sent on the piece in the original (it bubbles); the card listens for it.
  */
 export const GROW_EVENT = "saseo:grow";
+/** A marked word tapped in the reader: the card shows its menu for it, in the reader (detail: host, top, left). */
+export const PICK_EVENT = "saseo:pick";
 /** A piece of a card that can be grown from: a line of its shapes, or of what was grown. */
 const PIECE = "[data-a], [data-x]";
 const keyOf = (el: HTMLElement) => el.dataset.a ?? el.dataset.x ?? "";
@@ -163,8 +165,29 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
     onGo(to);
     box.current?.scrollTo({ top: 0 });
   };
+  // The same node in the original, by the path of child positions from the copy's root.
+  const original = (n: Node): Element => {
+    const b = body.current;
+    const path: number[] = [];
+    for (let x: Node | null = n; x && b && x !== b.firstChild; x = x.parentNode) path.unshift(Array.prototype.indexOf.call(x.parentNode?.childNodes ?? [], x));
+    let there: Node | null = passage;
+    for (const i of path) there = there?.childNodes[i] ?? null;
+    return there instanceof Element ? there : (there?.parentElement ?? passage);
+  };
+  // Closed, or on to another passage: a word's menu shown here goes with it.
+  useEffect(() => () => void passage.dispatchEvent(new CustomEvent(PICK_EVENT, { bubbles: true, detail: {} })), [passage]);
   const tapped = (e: React.MouseEvent) => {
     const t = e.target as Element;
+    // A marked word: its menu, as on the canvas, here at the word.
+    const word = t.closest(".sem-term, .sem-standin");
+    const host = box.current;
+    if (word && host && body.current?.contains(word) && !window.getSelection()?.toString()) {
+      const r = word.getBoundingClientRect();
+      const h = host.getBoundingClientRect();
+      original(word).dispatchEvent(new CustomEvent(PICK_EVENT, { bubbles: true, detail: { host, top: r.bottom - h.top + host.scrollTop + 6, left: Math.max(8, r.left - h.left - 10) } }));
+      return;
+    }
+    passage.dispatchEvent(new CustomEvent(PICK_EVENT, { bubbles: true, detail: {} }));
     // Not the browser's click that follows the tap that opened it, nor a selection, a link or the row itself.
     if (Date.now() - opened.current < 500 || window.getSelection()?.toString() || t.closest(".grow-row, a, button")) return;
     const piece = t.closest<HTMLElement>(PIECE);

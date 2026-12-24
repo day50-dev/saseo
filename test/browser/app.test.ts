@@ -3804,7 +3804,20 @@ describe("F-TERM-TAP: a marked word, tapped on a phone", () => {
     await term.tap();
     await p.locator(".descend-wrap").first().waitFor({ timeout: 3000 });
     assert.equal(await p.locator(".reader").count(), 0, "no reading sheet");
+    // In the reading sheet too, the same menu, there at the word.
+    await p.keyboard.press("Escape");
+    await p.locator(`${cardSel("t1")} .sem-step, ${cardSel("t1")} .sem-desc`).last().tap();
+    await p.locator(".reader-body .sem-term").waitFor({ timeout: 3000 });
+    await p.waitForTimeout(600);
+    await p.locator(".reader-body .sem-term").tap();
+    const menu = p.locator(".reader .descend-wrap");
+    await menu.waitFor({ timeout: 3000 });
+    const [w, m] = [await p.locator(".reader-body .sem-term").boundingBox(), await menu.boundingBox()];
+    assert.ok(m!.y > w!.y && m!.y - (w!.y + w!.height) < 40, `under the word: ${JSON.stringify({ w, m })}`);
     if (process.env.SHOT_TAP) await p.screenshot({ path: process.env.SHOT_TAP });
+    await menu.getByRole("menuitem", { name: "Highlight" }).tap();
+    await menu.waitFor({ state: "detached", timeout: 3000 });
+    await until(async () => (await s.api("GET", "/api/canvases/tapt0001")).body.items.some((i: { highlights?: unknown[] }) => i.highlights?.length), 5000, "highlighted from the sheet");
     await p.context().close();
   });
 });

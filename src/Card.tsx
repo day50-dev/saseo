@@ -10,7 +10,7 @@ import { cardMarkdown } from "../shared/cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
-import { EXPLAIN_EVENT, GROW_EVENT } from "./Reader.tsx";
+import { EXPLAIN_EVENT, GROW_EVENT, PICK_EVENT } from "./Reader.tsx";
 import { RefWay } from "./RefWay.tsx";
 import { citedEntry, figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
 import { createPortal } from "react-dom";
@@ -383,7 +383,7 @@ export function Card(props: {
       window.removeEventListener("keydown", key);
     };
   }, [gloss]);
-  const [picked, setPicked] = useState<{ text: string; whole: string; context: string; top: number; left: number; clientY: number; plain?: string; piece?: string; growAt?: string } | null>(null);
+  const [picked, setPicked] = useState<{ text: string; whole: string; context: string; top: number; left: number; clientY: number; plain?: string; piece?: string; growAt?: string; host?: HTMLElement } | null>(null);
   // Explanations asked for from this card that haven't landed yet: the button stays where it was,
   // turned into a working chip, so a press shows something at once.
   // Zoomed far out, Select text was chosen: the hover box steps aside until the pointer leaves.
@@ -594,6 +594,27 @@ export function Card(props: {
     };
     el.addEventListener(EXPLAIN_EVENT, asked);
     return () => el.removeEventListener(EXPLAIN_EVENT, asked);
+  }, []);
+
+  // A marked word tapped in the phone's reader: its menu, as a tap here gives, shown there at the word.
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const asked = (e: Event) => {
+      const t = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>(".sem-term, .sem-standin") : null;
+      const d = (e as CustomEvent<{ host: HTMLElement; top: number; left: number }>).detail;
+      e.stopPropagation();
+      // Tapped elsewhere in the reader, or it closed: a menu shown there goes.
+      if (!t || !d?.host) return setPicked((p) => (p?.host ? null : p));
+      const text = (t.dataset.explain ?? t.textContent ?? "").trim();
+      if (!text) return;
+      pickRef.current(text, t.getBoundingClientRect(), t, t.dataset.plain);
+      setPicked((p) => p && { ...p, host: d.host, top: d.top, left: d.left });
+    };
+    el.addEventListener(PICK_EVENT, asked);
+    return () => el.removeEventListener(PICK_EVENT, asked);
   }, []);
 
   // A line tapped in the phone's reader asks to grow from it, as its + here would.
@@ -1129,8 +1150,9 @@ export function Card(props: {
           {gloss.means && <span className="muted small">In the glossary</span>}
         </div>
       )}
-      {picked && (
-        // A stand-in shows its plain words above the offer to explain the real term.
+      {picked && portalTo(picked.host, (
+        // A stand-in shows its plain words above the offer to explain the real term. Tapped in the phone's reader,
+        // it's shown there, at the word.
         <div key={`${picked.top}:${picked.left}`} className="descend-wrap" ref={keepInside} style={{ top: picked.top, left: picked.left }}>
           {picked.plain && <div className="descend-plain">“{picked.plain}”</div>}
           {(() => {
@@ -1250,7 +1272,7 @@ export function Card(props: {
             );
           })()}
         </div>
-      )}
+      ))}
     </div>
   );
   return props.maximized ? (
@@ -1451,6 +1473,11 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
 }
 
 /** A button placed under selected words, pulled back left if it would run past the card's edge. */
+/** Drawn where it is, or in another place that shows this card (the phone's reader). */
+function portalTo(host: HTMLElement | undefined, el: ReactNode) {
+  return host ? createPortal(el, host) : el;
+}
+
 function keepInside(el: HTMLElement | null) {
   const card = el?.offsetParent as HTMLElement | null;
   if (!el || !card) return;
