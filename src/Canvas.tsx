@@ -3112,9 +3112,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   // The panel sits over the canvas from the canvas's top edge down, under the bar above it.
+  // Kept up as the bar's height changes (it wraps on a phone, fonts arrive, the phone turns), so nothing leaves a gap under it.
   useEffect(() => {
-    const top = stageRef.current?.getBoundingClientRect().top ?? 0;
-    document.documentElement.style.setProperty("--stage-top", `${Math.max(0, top)}px`);
+    const set = () => {
+      const top = stageRef.current?.getBoundingClientRect().top ?? 0;
+      document.documentElement.style.setProperty("--stage-top", `${Math.max(0, top)}px`);
+    };
+    set();
+    const bar = stageRef.current?.parentElement?.querySelector(".toolbar");
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(set) : null;
+    if (bar && ro) ro.observe(bar);
+    addEventListener("resize", set);
+    return () => {
+      ro?.disconnect();
+      removeEventListener("resize", set);
+    };
   }, [maxed, treeOpen]);
   useEffect(() => {
     document.documentElement.style.setProperty("--tree-h", `${treeHeight()}px`);

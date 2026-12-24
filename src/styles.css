@@ -1224,7 +1224,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 /* ---- Notebook beside the canvas ---- */
 .nb-panel {
-  position: fixed; top: 52px; right: 0; bottom: 0; z-index: 2000000;
+  position: fixed; top: var(--stage-top, 52px); right: 0; bottom: 0; z-index: 2000000;
   background: var(--card); border-left: 1px solid var(--line); box-shadow: -6px 0 24px rgba(0, 0, 0, 0.12);
   display: flex; flex-direction: column; min-width: 320px;
 }
@@ -1330,7 +1330,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 /* Goals: the lens you pick for what is written next, down the left, over the canvas. */
 .goals-panel {
-  position: fixed; top: 52px; left: 0; bottom: 0; z-index: 1999999; width: min(380px, 92vw);
+  position: fixed; top: var(--stage-top, 52px); left: 0; bottom: 0; z-index: 1999999; width: min(380px, 92vw);
   background: var(--card); border-right: 1px solid var(--line); box-shadow: 6px 0 24px rgba(0, 0, 0, 0.12);
   display: flex; flex-direction: column; gap: 8px; padding: 10px 0; overflow-y: auto; overflow-x: hidden;
 }
@@ -1618,7 +1618,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   background: var(--who); color: #fff; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; white-space: nowrap;
 }
 .changes-panel {
-  position: fixed; top: 52px; right: 0; bottom: 0; z-index: 1999999; width: min(380px, 92vw);
+  position: fixed; top: var(--stage-top, 52px); right: 0; bottom: 0; z-index: 1999999; width: min(380px, 92vw);
   background: var(--card); border-left: 1px solid var(--line); box-shadow: -6px 0 24px rgba(0, 0, 0, 0.12);
   display: flex; flex-direction: column; padding: 10px 0; overflow-y: auto;
 }
@@ -1832,7 +1832,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 
 /* The timeline: everything that happened, oldest at the top, on a rail of dots. */
 .timeline-panel {
-  position: fixed; top: 52px; right: 0; bottom: 0; z-index: 1999999; width: min(360px, 92vw);
+  position: fixed; top: var(--stage-top, 52px); right: 0; bottom: 0; z-index: 1999999; width: min(360px, 92vw);
   background: var(--card); border-left: 1px solid var(--line); box-shadow: -6px 0 24px rgba(0, 0, 0, 0.12);
   display: flex; flex-direction: column; padding: 10px 0 0;
 }

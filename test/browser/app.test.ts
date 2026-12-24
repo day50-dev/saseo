@@ -4325,6 +4325,22 @@ describe("F-HEIGHTS-KEPT: zoomed out, on another device, cards keep their own he
   });
 });
 
+describe("F-PANEL-UNDER-BAR: a side panel meets the toolbar, with no gap, on a phone too", () => {
+  test("Goals opens flush under the toolbar, however tall the toolbar is", async () => {
+    const p = await open("/c/diag0001", 412, 900);
+    await p.locator(cardSel("eig")).waitFor();
+    const goals = p.getByRole("button", { name: /^Goals/ });
+    await goals.scrollIntoViewIfNeeded();
+    await goals.click();
+    const panel = p.locator(".goals-panel");
+    await panel.waitFor();
+    const bar = (await p.locator(".toolbar").boundingBox())!;
+    const box = (await panel.boundingBox())!;
+    assert.ok(Math.abs(box.y - (bar.y + bar.height)) <= 1, `panel top ${box.y}, toolbar bottom ${bar.y + bar.height}`);
+    await p.context().close();
+  });
+});
+
 describe("F-REDO-WAITS: while a card is being written, its rewrite button stays, unavailable, and says so", () => {
   test("rewriting (into another form, say): the button is there, disabled, titled Rewriting…", async () => {
     const p = await open("/c/brif0001");
