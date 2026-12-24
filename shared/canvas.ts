@@ -1103,9 +1103,13 @@ export interface CardItem extends ItemState {
   facets?: Facets;
   sem?: Sem;
   sources?: FoundSource[];
-  /** Probability from the System One check that the explanation climbs (0 = clearly descends). */
+  /** Older cards: the System One check that the explanation climbs (0 = clearly descends). No longer made or shown. */
   climb?: number;
   rewritten?: boolean;
+  /** How it reads, measured once it's written (AXIOMS 34): shown when the reader would rewrite it, to ask for more or less. */
+  qualities?: Qualities;
+  /** What was measured before the reader's last rewrite, so they can see whether it moved the way they asked. */
+  qualitiesWas?: Qualities;
   /** Done and shown, and its math being mended: a formula didn't parse, or LaTeX was loose in the words. */
   mathFixing?: boolean;
   /** Its brief answer is shown, and the rest is being written to expand on it. */
@@ -1795,3 +1799,15 @@ export interface FindGroup {
   label: string;
   hits: FindHit[];
 }
+
+/**
+ * How a card reads, each 0 to 1 (AXIOMS 34): measured, never set. A fixed set in version 1, in this order everywhere it's
+ * drawn, so the small bars beside redo come to be read as the meters in the rewrite box.
+ */
+export type Qualities = { technical: number; formal: number; specific: number; long: number };
+export const QUALITIES: { key: keyof Qualities; label: string; more: string; less: string }[] = [
+  { key: "technical", label: "Technical", more: "more technical", less: "less technical" },
+  { key: "formal", label: "Formal", more: "more formal", less: "less formal" },
+  { key: "specific", label: "Specific", more: "more specific", less: "less specific" },
+  { key: "long", label: "Long", more: "longer", less: "shorter" },
+];

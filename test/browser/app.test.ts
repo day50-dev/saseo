@@ -27,6 +27,11 @@ before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
     { id: "hgt00001", name: "Heights", items: [explained("hg", "Eigenvectors", 0, 0)] },
+    {
+      id: "qual0001",
+      name: "How it reads",
+      items: [explained("ql", "Hidden positives", 0, 0, { qualities: { technical: 0.72, formal: 0.66, specific: 0.8, long: 0.62 }, qualitiesWas: { technical: 0.5, formal: 0.4, specific: 0.9, long: 0.7 } })],
+    },
     { id: "name0001", name: "Named", items: [explained("nm", "Characteristic polynomial", 0, 0, { sem: { why: ["People needed a test for eigenvalues"], what: { gist: "A polynomial whose roots are the eigenvalues", details: [] }, parts: [], together: "", here: ["Where it is used"], name: "Characteristic here means identifying: the polynomial identifies the matrix by its eigenvalues." } })] },
     { id: "prep0001", name: "Prepared", items: [explained("p0", "Nothing else read", 0, 0, { prepared: { status: "done", why: "No question accompanied the link, so I'll ask what they want.", read: [] } }), explained("p1", "Two pages read", 0, 700, { prepared: { status: "done", why: "These define the terms it leans on.", read: [{ title: "Linear map", url: "https://en.wikipedia.org/wiki/Linear_map" }, { title: "Matrix", url: "https://en.wikipedia.org/wiki/Matrix_(mathematics)" }] } })] },
     { id: "brif0001", name: "Brief", items: [explained("br", "Abelian group", 0, 0, { sources: [{ n: 1, url: "https://en.wikipedia.org/wiki/Abelian_group", title: "Abelian group", snippet: "", searcher: "web" }], sem: { shape: "brief", why: [], what: { gist: "A group in which the order you combine things doesn't matter.\n- It's still a group: closure, grouping, identity, inverses.", details: [] }, parts: [], together: "", here: [], name: "" } }), explained("bx", "Abelian group", 0, 600, { sem: { shape: "kind", brief: "A group in which the order you combine things doesn't matter.", why: [], what: { gist: "Swapping any two members never changes the result.", details: [] }, parts: [{ symbol: "Group", meaning: "order may matter", note: "invertible matrices" }, { symbol: "Ring", meaning: "two operations", note: "the integers" }], together: "", here: [], examples: { is: ["ℤ under addition"], isnt: ["invertible matrices"] }, tell: ["Swap two members."], name: "" } })] },
@@ -1977,6 +1982,38 @@ describe("F-REDO: a card rewritten the way the reader says", () => {
     await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
     assert.equal(redos[0].how, "less jargon", "what they typed goes with it");
     await until(async () => ((await card.locator(".grown-ask").count()) === 0 ? true : null), 8000, "what grew from it gone");
+    await p.context().close();
+  });
+});
+
+describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it (AXIOMS 34)", () => {
+  test("small bars beside redo open the rewrite box; its meters stack asks into one rewrite", async () => {
+    const p = await open("/c/qual0001");
+    const card = p.locator(cardSel("ql"));
+    const glyph = card.locator(".quality-glyph");
+    await glyph.waitFor();
+    assert.equal(await glyph.locator(".quality-glyph-track").count(), 4, "four, in order");
+    const box = (await glyph.boundingBox())!;
+    assert.ok(Math.abs(box.width - 60) < 1 && Math.abs(box.height - 18) < 1, `60 by 18: ${box.width} by ${box.height}`);
+    assert.match((await glyph.getAttribute("title")) ?? "", /Technical 72% · Formal 66% · Specific 80% · Long 62%/);
+    assert.equal(await card.locator(".quality-meters").count(), 0, "no meters on the card itself");
+    const redos: { how?: string }[] = [];
+    p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.postDataJSON()));
+    await glyph.click();
+    const ask = card.getByRole("dialog", { name: "Rewrite this card" });
+    const meters = ask.locator(".quality-meter");
+    assert.equal(await meters.count(), 4);
+    assert.match(await meters.nth(1).innerText(), /FORMAL[\s\S]*66% was 40%/i, "what it was before the last rewrite");
+    await ask.getByRole("button", { name: "Ask for it more formal" }).click();
+    await ask.getByRole("button", { name: "Ask for it less specific" }).click();
+    await ask.getByRole("button", { name: "Ask for it less specific" }).click();
+    await ask.getByText("So far: more formal, much less specific").waitFor();
+    if (process.env.QUAL_SHOT) await card.screenshot({ path: process.env.QUAL_SHOT });
+    await ask.getByLabel("How would you rewrite this?").fill("without assuming calculus");
+    await ask.getByRole("button", { name: "Rewrite" }).click();
+    await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
+    assert.equal(redos[0].how, "more formal, much less specific; without assuming calculus");
+    assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
 });

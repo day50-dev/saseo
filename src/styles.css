@@ -2939,3 +2939,23 @@ a.find-hit { text-decoration: none; }
 /* Redo asks how: a line typed into it, said to the model. */
 .redo-confirm input { width: 100%; box-sizing: border-box; margin: 4px 0; }
 .canvases-page .home-canvases { margin-top: 28px; }
+
+/* How a card reads (AXIOMS 34). Beside redo, the meters in miniature: four bars, 60 by 18, dim; it opens the rewrite box. */
+.quality-glyph { display: inline-flex; flex-direction: column; justify-content: space-between; width: 60px; height: 18px; padding: 0; margin: 0 4px; border: 0; background: none; cursor: pointer; flex-shrink: 0; align-self: center; }
+.quality-glyph:disabled { cursor: default; opacity: 0.5; }
+.quality-glyph-track { display: block; height: 3px; border-radius: 1.5px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; }
+.quality-glyph-track i, .quality-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.quality-glyph-track i { opacity: 0.5; }
+.quality-glyph:hover:not(:disabled) .quality-glyph-track i { opacity: 0.8; }
+/* In the rewrite box: a meter each, − and + under it to ask for less or more. */
+.quality-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 6px 0 2px; }
+.quality-name { font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+.quality-bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.quality-bar i { opacity: 0.75; }
+.quality-ctl { display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; margin-top: 6px; }
+.redo-confirm .quality-ctl button { width: 30px; height: 26px; padding: 0; font-size: 15px; line-height: 1; }
+.quality-ctl button.on { border-color: var(--accent); color: var(--accent); background: var(--on); }
+.quality-read { text-align: center; font-size: 12px; white-space: nowrap; padding: 0 4px; }
+.quality-read b { color: var(--accent); font-weight: 600; }
+.quality-so-far { display: block; margin-top: 4px; }
+.redo-confirm:has(.quality-meters) { width: 380px; max-width: calc(100vw - 24px); }

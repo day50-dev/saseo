@@ -1522,7 +1522,8 @@ app.post("/api/canvases/:cid/cards/:id/redo", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { marked?: string; crop?: string; how?: unknown };
   // How the reader would rewrite it ("less jargon, more succinct"): kept on the card, said to the model when it's written.
   const how = typeof body.how === "string" ? body.how.trim().slice(0, 500) : "";
-  await store.update(card.id, { ext: [], rewriteAs: how });
+  // What it read as before, kept so the rewrite box can show whether it moved the way they asked.
+  await store.update(card.id, { ext: [], rewriteAs: how, qualitiesWas: card.qualities, qualities: undefined });
   if (await restartCard(store, card.id, true)) return c.json({ ok: true });
   if (!body.marked?.startsWith("data:image/") || !body.crop?.startsWith("data:image/")) return c.json({ error: "marked and crop must be image data URLs" }, 400);
   await store.update(card.id, { stage: "reading", error: "", retryAt: "", retries: 0 });

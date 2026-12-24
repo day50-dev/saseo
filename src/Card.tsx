@@ -1,3 +1,4 @@
+import { askedInWords, QualityGlyph, QualityMeters, type Asks } from "./Qualities.tsx";
 import { texText } from "./texText.ts";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { OnTop } from "./OnTop.tsx";
@@ -66,7 +67,7 @@ const STAGE_TEXT: Record<CardStage, string> = {
   asking: "Has a question for you",
   searching: "Looking for good material…",
   writing: "Writing an explanation from what was found…",
-  checking: "Checking it's easier than what it explains…",
+  checking: "Measuring how it reads…",
   done: "",
   failed: "",
 };
@@ -387,6 +388,7 @@ export function Card(props: {
   // Zoomed far out, Select text was chosen: the hover box steps aside until the pointer leaves.
   const [textMode, setTextMode] = useState(false);
   const [confirmRedo, setConfirmRedo] = useState(false);
+  const [asks, setAsks] = useState<Asks>({});
   useEffect(() => {
     if (!props.farOut) setTextMode(false);
   }, [props.farOut]);
@@ -739,7 +741,7 @@ export function Card(props: {
               aria-label={card.stage === "done" || card.stage === "failed" ? "Redo" : "Rewriting"}
               aria-expanded={confirmRedo}
               disabled={card.stage !== "done" && card.stage !== "failed"}
-              onClick={() => setConfirmRedo(!confirmRedo)}
+              onClick={() => (setAsks({}), setConfirmRedo(!confirmRedo))}
             >
               <i className="bi bi-arrow-repeat" aria-hidden />
               <span className="menu-word">Redo</span>
@@ -754,11 +756,13 @@ export function Card(props: {
                   e.preventDefault();
                   const how = new FormData(e.currentTarget).get("how");
                   setConfirmRedo(false);
-                  props.onRedo!(typeof how === "string" ? how.trim() : "");
+                  props.onRedo!([askedInWords(asks), typeof how === "string" ? how.trim() : ""].filter(Boolean).join("; "));
                 }}
               >
                 <label htmlFor={`redo-how-${card.id}`}>How would you rewrite this?</label>
-                <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder="Less jargon, more succinct, without assuming calculus…" onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
+                {card.qualities && <QualityMeters now={card.qualities} was={card.qualitiesWas} asks={asks} setAsks={setAsks} />}
+                {askedInWords(asks) && <span className="small quality-so-far"><span className="muted">So far:</span> {askedInWords(asks)}</span>}
+                <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder={card.qualities ? "Anything else? Without assuming calculus…" : "Less jargon, more succinct, without assuming calculus…"} onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
                 <span className="muted small">What it holds now, and anything grown from it, will be replaced.</span>
                 <span className="redo-confirm-actions">
                   <button type="button" className="secondary" onClick={() => setConfirmRedo(false)}>
@@ -772,15 +776,9 @@ export function Card(props: {
             )}
           </span>
         )}
-            {/* Beside redo: how easy the card reads. In a phone's panel the row has no room for it: it goes in the menu. */}
-            {card.climb !== undefined && (
-              <span
-                className={`badge menu-badge ${card.climb < 0.5 ? "ok" : "fail"}`}
-                title="Checked by the decision model: is this explanation easier than what it explains, or more difficult?"
-              >
-                {card.climb < 0.5 ? "easier" : "difficult"} · {Math.round((1 - card.climb) * 100)}%
-                {card.rewritten ? " · rewritten once" : ""}
-              </span>
+            {/* Beside redo: how it reads, the rewrite box's meters in miniature; opens it. */}
+            {props.onRedo && card.qualities && (
+              <QualityGlyph q={card.qualities} disabled={card.stage !== "done" && card.stage !== "failed"} onOpen={() => (setAsks({}), setConfirmRedo(true))} />
             )}
             </>
           }

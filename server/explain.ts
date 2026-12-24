@@ -1,5 +1,5 @@
 // The librarian's loop for one card: read the region, go fish, write a descending
-// explanation from what was found, then check that it doesn't climb.
+// explanation from what was found, then measure how it reads (AXIOMS 34).
 import { otherCanvases, readOtherCanvas } from "./othercanvases.ts";
 import { profileNotes, readerOf } from "./profile.ts";
 import { hasMathFault, mathPass } from "./mathpass.ts";
@@ -7,7 +7,7 @@ import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeCluster } from "./cluster.ts";
 import { makeGallery } from "./gallery.ts";
-import { besideFree, BRIEF_MOST, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video } from "../shared/canvas.ts";
+import { besideFree, BRIEF_MOST, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video, type Qualities } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { editionSources, wikiEditions } from "./wikieditions.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
@@ -118,8 +118,21 @@ A stand-in means the same as its term, so the sentence still reads right with th
 interesting zeros" for non-trivial zeros). A word for its kind ("a function", "a conjecture") isn't a stand-in.
 For a concept, use "parts" only when the subject is a formula or a compound whose pieces each mean something (2 to 5 parts); otherwise return [].`;
 
-const CLIMB_QUESTION =
-  "Does this explanation rely on terms or ideas that are more specialized or obscure than its subject, without explaining them in plain words?";
+// How a card reads (AXIOMS 34), each a yes-or-no whose likelihood is the reading. Measured, shown when the reader would
+// rewrite it; never acted on by itself.
+const QUALITY_QUESTIONS: Record<keyof Qualities, string> = {
+  technical: "Is this explanation written in the field's own technical terms, rather than in everyday words?",
+  formal: "Does this explanation reason formally, by definitions, notation and steps, rather than by pictures, analogies and examples?",
+  specific: "Does this explanation dwell on particular cases, figures and numbers, rather than on the overall idea and how its parts connect?",
+  long: "Is this explanation long and detailed, rather than short and to the point?",
+};
+
+async function measure(ep: Parameters<typeof decideYesNo>[0], subject: string, sem: Sem): Promise<Qualities> {
+  const state = { subject, explanation: semText(sem) };
+  const keys = Object.keys(QUALITY_QUESTIONS) as (keyof Qualities)[];
+  const got = await Promise.all(keys.map((k) => decideYesNo(ep, state, QUALITY_QUESTIONS[k])));
+  return Object.fromEntries(keys.map((k, i) => [k, Math.round(got[i] * 100) / 100])) as Qualities;
+}
 
 async function ancestry(store: CanvasStore, card: CardItem): Promise<{ path: string[]; topic?: string; root?: CardItem }> {
   const path: string[] = [];
@@ -537,35 +550,11 @@ async function write(
   // The pages, found meanwhile: the expansion is written from them.
   sources = await found;
   if (!briefFirst) ({ sem, sources } = keepGood(sem, sources, first.good));
-  let climb: number | undefined;
-  let rewritten = false;
-
+  // Measured, never acted on: no silent rewrite (AXIOMS 34). The reader sees it when they'd rewrite it.
+  let qualities: Qualities | undefined;
   if (systemOneConfigured(config.systemOne)) {
     await store.update(card.id, { stage: "checking", sem, sources });
-    const check = (s: Sem) => decideYesNo(config.systemOne, { subject, explanation: semText(s) }, CLIMB_QUESTION);
-    try {
-      climb = await check(sem);
-      if (climb >= 0.5) {
-        messages.push(
-          { role: "assistant", content: JSON.stringify(sem) },
-          {
-            role: "user",
-            content:
-              "A check found this climbs: it leans on terms more specialized than the subject. Rewrite it using only more familiar ideas, glossing anything technical in everyday words. Same JSON, in the same shape.",
-          },
-        );
-        const second = cleanSem(await chatJson<Record<string, unknown>>(config.llm, messages), maxHere, !framing);
-        const secondClimb = await check(second);
-        rewritten = true;
-        // Keep whichever version the check judged to climb less.
-        if (secondClimb < climb) {
-          sem = second;
-          climb = secondClimb;
-        }
-      }
-    } catch {
-      // The check is advisory; a failure leaves the draft as written.
-    }
+    qualities = await measure(config.systemOne, subject, sem).catch(() => undefined);
   }
   // From outside, what kind of thing it is opens it and what it takes for granted are its parts: placed as found.
   if (outside)
@@ -573,7 +562,7 @@ async function write(
   // Shown at once; then, if its math fails the formal check, mended where the reader can see it happening.
   const fixing = hasMathFault(sem);
   if (from && sem.shape !== "kind" && sem.shape !== "brief" && !sem.sections?.length) sem = { ...sem, from };
-  await store.update(card.id, { stage: "done", sem, sources, climb, rewritten, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
+  await store.update(card.id, { stage: "done", sem, sources, qualities, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
   void mapCourses(store, card.id, subject, sources);
   if (fixing) {
     const mended = await mathPass(config.llm, sem);

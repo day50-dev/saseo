@@ -166,20 +166,21 @@ Words: plus, +, grow, grow menu, more detail, why, steps, examples, break it dow
 
 Words: redo, rewrite, simpler, less jargon, shorter, regenerate, try again, different explanation
 
-- Press **Redo** (the circular arrows) on the card's top row.
+- Press **Redo** (the circular arrows) on the card's top row, or the four small bars beside it.
 - It asks **How would you rewrite this?** Type how, such as "Less jargon, more succinct, without assuming calculus", or leave it empty.
 - Press **Rewrite**. What the card holds now, and anything grown from it, is replaced. **Cancel** leaves it be.
 - Only a card that is finished or failed can be redone.
 - A map's Redo revises the map instead of starting over.
 
-## See whether a card reads easier
+## Ask for a card more or less technical, formal, specific or long
 
-Words: easier badge, difficult, difficulty, readability, rewritten once, level
+Words: technical, jargon, formal, specific, numbers, long, shorter, simpler, level, readability, meters, bars, easier
 
-- Beside the redo button, a badge reads **easier** or **difficult**, with a percentage.
-- It says whether the explanation is easier than what it explains, or harder.
-- **rewritten once** means Saseo rewrote it once to make it easier.
-- In a phone's panel, the badge is in the card's tools menu.
+- Once a card is written, Saseo measures how it reads: how **Technical**, **Formal**, **Specific** and **Long** it is.
+- Beside the redo button, four small bars show those readings, in that order. Tap them (or Redo) to open the rewrite box.
+- In the box, each has a meter, with **−** and **+** to ask for less or more. Taps add up, on as many as you like; nothing happens until you press **Rewrite**.
+- You can still type anything else in the box. It's rewritten once, then measured again: the meters show the new readings beside what they were.
+- Saseo never rewrites a card on its own.
 
 ## Ask a card follow-up questions
 
