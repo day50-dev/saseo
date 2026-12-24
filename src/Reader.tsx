@@ -35,7 +35,7 @@ const TAP_MS = 450;
 const TAP_SLOP = 10;
 const ITEM = "[data-card-id], [data-note-id], [data-outline-id]";
 /** What a tap on does something itself, so it isn't a tap to read. */
-const ACTIVE = "button, a, input, textarea, select, label, summary, [contenteditable=true], .resize-handle, .port";
+const ACTIVE = "button, a, input, textarea, select, label, summary, [contenteditable=true], .resize-handle, .port, .sem-term, .sem-standin, .glossed";
 
 /** A phone: a coarse pointer on a narrow screen. */
 export const isPhone = () =>

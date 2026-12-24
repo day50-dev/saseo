@@ -578,6 +578,11 @@ explained("op2", "Another paper", 1200, 0, {
       ],
     },
     {
+      id: "tapt0001",
+      name: "A term to tap",
+      items: [explained("t1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: [], name: "", terms: ["wave height"] } })],
+    },
+    {
       id: "hili0001",
       name: "Highlights",
       items: [explained("h1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: ["Measure the wave height at the coast"], name: "", terms: [] } })],
@@ -3785,6 +3790,40 @@ describe("F-PARTS: a formula's parts", () => {
     assert.equal(await standin.locator(".katex").count(), 1, "math, not LaTeX");
     assert.doesNotMatch((await standin.textContent())!, /\\\(|\\Re/);
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-TERM-TAP: a marked word, tapped on a phone", () => {
+  test("offers to explain it, as clicking it does", async () => {
+    const p = await open("/c/tapt0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.9 } });
+    await p.locator(cardSel("t1")).waitFor();
+    const term = p.locator(`${cardSel("t1")} [data-a="why-0"] .sem-term`);
+    await term.waitFor();
+    // Its menu, straight away: not the reading sheet a tap elsewhere on the card opens.
+    await term.tap();
+    await p.locator(".descend-wrap").first().waitFor({ timeout: 3000 });
+    assert.equal(await p.locator(".reader").count(), 0, "no reading sheet");
+    if (process.env.SHOT_TAP) await p.screenshot({ path: process.env.SHOT_TAP });
+    await p.context().close();
+  });
+});
+
+describe("F-READER-KIND: a kind card, read on a phone", () => {
+  test("its steps keep their numerals beside them, and its neighbors have room between lines", async () => {
+    const p = await open("/c/brif0001", 390, 844, { touch: true, view: { x: 10, y: -420, scale: 0.7 } });
+    await p.locator(cardSel("bx")).waitFor();
+    await p.locator(cardSel("bx")).getByText("Complete", { exact: true }).tap();
+    await p.locator(`${cardSel("bx")} .sem-part-meaning`).first().tap();
+    await p.locator(".reader-body .sem-part").first().waitFor({ timeout: 3000 });
+    const got = await p.evaluate(() => {
+      const step = getComputedStyle(document.querySelector(".reader-body .sem-tell-step")!);
+      const part = getComputedStyle(document.querySelector(".reader-body .sem-part-meaning")!);
+      return { display: step.display, lh: parseFloat(part.lineHeight), fs: parseFloat(part.fontSize) };
+    });
+    assert.equal(got.display, "flex", "the numeral beside its step");
+    assert.ok(got.lh >= got.fs * 1.3, `room between lines: ${JSON.stringify(got)}`);
+    if (process.env.SHOT_READ) await p.screenshot({ path: process.env.SHOT_READ });
     await p.context().close();
   });
 });
