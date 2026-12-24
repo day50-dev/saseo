@@ -1003,6 +1003,31 @@ describe("the home page", () => {
     }
   });
 
+  test("F-FIND-ELSEWHERE: from a canvas's own search, the search goes on into your other canvases, this one first", async () => {
+    const other = (await s.api("POST", "/api/canvases", { name: "Semigroups and such" })).body;
+    await s.api("POST", `/api/canvases/${other.id}/notes`, { text: "Every group is a monoid with inverses", x: 0, y: 0 });
+    const here = (await s.api("POST", "/api/canvases", { name: "Rings" })).body;
+    await s.api("POST", `/api/canvases/${here.id}/notes`, { text: "A ring's multiplication makes a monoid", x: 0, y: 0 });
+    const p = await open(`/c/${here.id}`);
+    try {
+      await p.getByRole("button", { name: "Find on this canvas" }).click();
+      const panel = p.locator(".find-panel");
+      await panel.locator(".find-bar input").fill("monoid");
+      // This canvas's own find, first.
+      await panel.locator(".find-hit").first().waitFor({ timeout: 5000 });
+      await panel.getByRole("button", { name: "Look inside your other canvases for “monoid”" }).click();
+      const row = panel.locator(".canvas-inside-row", { hasText: "Semigroups and such" });
+      await row.waitFor({ timeout: 10000 });
+      assert.equal(await panel.locator(".canvas-inside-row", { hasText: "Rings" }).count(), 0, "not this one again");
+      if (process.env.ELSEWHERE_SHOT) await panel.screenshot({ path: process.env.ELSEWHERE_SHOT });
+      await row.locator(".canvas-inside-hit").first().click();
+      await p.waitForURL(new RegExp(`/c/${other.id}#`));
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("with many canvases, one is found by words in its name", async () => {
     const p = await open("/");
     const find = p.locator(".canvas-find");

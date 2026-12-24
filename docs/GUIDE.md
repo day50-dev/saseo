@@ -664,12 +664,13 @@ Words: zoom, pan, scroll, move around, minimap, navigate, reset view
 
 ## Find something on a canvas
 
-Words: search, find, look for, Ctrl F, slash, where is
+Words: search, find, look for, Ctrl F, slash, where is, other canvases, everywhere
 
 - Press the search button in the toolbar, or press **/**.
 - Everything on the canvas is listed by kind, narrowed as you type. Tick where to look: **Titles**, **Cards**, **PDFs and videos**.
 - Enter goes to the next place; Shift+Enter to the one before. Escape closes it.
 - A PDF opens at the page the words are on; a video's hit says when it's said.
+- Under what's on this canvas, **Look inside your other canvases** carries the same search on into the rest of yours, without leaving this one. Each place found opens there.
 
 ## Draw on the canvas
 

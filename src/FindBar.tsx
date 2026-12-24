@@ -3,6 +3,7 @@
 // words appear on the canvas is marked too; Enter (or
 // the arrows) goes to the next one, zoomed in to read, and Shift+Enter to the one before. Places in a
 // closed section count too: going to one opens it.
+import { LookInside } from "./LookInside.tsx";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { FindGroup, FindHit, FindScope } from "../shared/canvas.ts";
 import { findAll } from "./marks";
@@ -90,6 +91,7 @@ export function FindBar({
   onGo,
   belowTree,
   version,
+  canvasId,
 }: {
   world: () => Element | null;
   stage: () => HTMLElement | null;
@@ -104,6 +106,8 @@ export function FindBar({
   belowTree?: boolean;
   /** The canvas's count of changes: what's listed is looked for again, quietly, only when it moves. */
   version: number;
+  /** This canvas: below what's on it, the search can be taken on into your other canvases, which leave it out. */
+  canvasId?: string;
 }) {
   const [words, setWords] = useState("");
   const [scopes, setScopes] = useState<FindScope[]>(savedScopes);
@@ -331,6 +335,8 @@ export function FindBar({
               </ul>
             </section>
           ))}
+          {/* This canvas first; then, if asked, the others (signed in: they're yours to look through). */}
+          {canvasId && words.trim() && !busy && <LookInside q={words} except={canvasId} />}
         </div>
       )}
     </div>

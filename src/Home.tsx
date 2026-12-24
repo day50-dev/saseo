@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Logo } from "./Logo.tsx";
 import type { CanvasSummary, Sem } from "../shared/canvas.ts";
 import { Examples, giveTypedStart, StartBox } from "./Canvas.tsx";
-import { canvasesApi, type InsideHit } from "./canvasApi.ts";
-import { marked } from "./FindBar.tsx";
+import { canvasesApi } from "./canvasApi.ts";
 import type { Example } from "./examples.ts";
 import { SemShapes } from "./SemShapes.tsx";
 import { linkTo, navigate } from "./router.ts";
@@ -12,15 +11,9 @@ import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
 /** Canvases listed at once on the home page; the rest are a page away. */
 const PER_PAGE = 10;
 
-/** "3 minutes ago", "yesterday", or a date. */
-export function ago(iso: string): string {
-  const s = (Date.now() - Date.parse(iso)) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 172800) return "yesterday";
-  return new Date(iso).toLocaleDateString();
-}
+import { ago } from "./ago.ts";
+import { LookInside } from "./LookInside.tsx";
+export { ago };
 
 /**
  * Your canvases: open, rename, duplicate, or move to the trash, which keeps everything. The home page has them under
@@ -75,27 +68,6 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
   // Ten at a time, newest first; a new search starts again at the first ten.
   const [page, setPage] = useState(0);
   useEffect(() => setPage(0), [find]);
-  // Looking inside them, for words in no name: slower, so asked for; a new search puts it away.
-  // It comes in batches, each shown as it arrives, with how far it's got.
-  const [inside, setInside] = useState<{ q: string; hits: InsideHit[]; done: number; total: number; end: boolean; error?: string } | null>(null);
-  const stopInside = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    stopInside.current?.();
-    setInside(null);
-  }, [find]);
-  useEffect(() => () => stopInside.current?.(), []);
-  const lookInside = () => {
-    const q = find.trim();
-    stopInside.current?.();
-    setInside({ q, hits: [], done: 0, total: live.length, end: false });
-    stopInside.current = canvasesApi.inside(q, (m) =>
-      setInside((s) =>
-        s?.q === q
-          ? { q, hits: [...s.hits, ...m.hits], done: m.done || s.done, total: m.total || s.total, end: Boolean(m.end), error: m.error ? (s.done < s.total || !s.total ? m.error : undefined) : undefined }
-          : s,
-      ),
-    );
-  };
   const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
   const at = Math.min(page, pages - 1);
   const shown = found.slice(at * PER_PAGE, (at + 1) * PER_PAGE);
@@ -148,49 +120,7 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
                 </button>
               </div>
             )}
-            {words.length > 0 && !inside && (
-              <button type="button" className="link canvas-inside-btn" onClick={lookInside}>
-                Look inside your canvases for “{find.trim()}”
-              </button>
-            )}
-            {inside && (
-              <div className="canvas-inside">
-                {!inside.end ? (
-                  <div className="canvas-inside-progress small muted" role="status">
-                    <span>
-                      Looking inside your canvases for “{inside.q}”: {inside.done} of {inside.total} so far{inside.hits.length ? `, on ${inside.hits.length}` : ""}…
-                    </span>
-                    <progress max={inside.total || 1} value={inside.done} />
-                  </div>
-                ) : inside.error ? (
-                  <p className="fail small">Couldn't finish looking inside them ({inside.error}). What was found is below.</p>
-                ) : !inside.hits.length ? (
-                  <p className="muted small">“{inside.q}” isn't on any of your canvases either.</p>
-                ) : (
-                  <p className="muted small">On {inside.hits.length >= 40 ? "at least 40" : inside.hits.length} of your canvases:</p>
-                )}
-                {inside.hits.length > 0 && (
-                  <>
-                    <ul className="canvas-list">
-                      {inside.hits.map((h) => (
-                        <li key={h.id} className="canvas-inside-row">
-                          <a {...linkTo(`/c/${h.id}`)} className="canvas-title">
-                            {h.name}
-                          </a>
-                          <div className="muted small">changed {ago(h.updatedAt)}</div>
-                          {h.found.map((f) => (
-                            <a key={f.id} {...linkTo(`/c/${h.id}#${encodeURIComponent(f.id)}`)} className="canvas-inside-hit small">
-                              <span className="muted">{f.label}{f.page ? `, page ${f.page}` : ""} ·</span> {marked(f.title, inside.q)}
-                              {f.snippet && <span className="muted canvas-inside-snip">{marked(f.snippet, inside.q)}</span>}
-                            </a>
-                          ))}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            )}
+            {words.length > 0 && <LookInside q={find} total={live.length} />}
           </section>
         )
       )}

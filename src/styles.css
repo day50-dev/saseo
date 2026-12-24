@@ -1970,6 +1970,12 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .find-group h3 { margin: 10px 12px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
 .find-group h3 .muted { font-weight: 400; margin-left: 4px; }
 .find-group ul { list-style: none; margin: 0; padding: 0; }
+/* Your other canvases, under this one's finds: at the panel's own margins and sizes, set off by a rule. */
+.find-groups .canvas-inside-btn { margin: 12px 12px 4px; white-space: normal; text-align: left; overflow-wrap: anywhere; max-width: calc(100% - 24px); }
+.find-groups .canvas-inside { margin: 12px 0 0; padding: 8px 12px 0; border-top: 1px solid var(--line); }
+.find-groups .canvas-inside .canvas-list { margin: 0; padding: 0; }
+.find-groups .canvas-inside .canvas-title { font-size: 14px; font-weight: 600; }
+.find-groups .canvas-inside-row:last-child { border-bottom: none; }
 .find-hit { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 5px 12px 5px 20px; border: none; border-radius: 0; background: none; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
 .find-hit.on { box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .find-hit:hover, .find-hit:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
