@@ -2942,7 +2942,14 @@ a.find-hit { text-decoration: none; }
 
 /* How a card reads (AXIOMS 34). Beside redo, the meters in miniature: four bars, 60 by 18, dim; it opens the rewrite box. */
 .quality-glyph { display: inline-flex; flex-direction: column; justify-content: space-between; width: 60px; height: 18px; padding: 0; margin: 0 4px; border: 0; background: none; cursor: pointer; flex-shrink: 0; align-self: center; }
-.quality-glyph:disabled { cursor: default; opacity: 0.5; }
+.quality-glyph:disabled { cursor: default; }
+/* Being rewritten: the bars breathe, one after another, until the new readings come. */
+.quality-glyph.working .quality-glyph-track i { animation: quality-breathe 1.6s ease-in-out infinite; }
+.quality-glyph.working .quality-glyph-track:nth-child(2) i { animation-delay: 0.15s; }
+.quality-glyph.working .quality-glyph-track:nth-child(3) i { animation-delay: 0.3s; }
+.quality-glyph.working .quality-glyph-track:nth-child(4) i { animation-delay: 0.45s; }
+@keyframes quality-breathe { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .quality-glyph.working .quality-glyph-track i { animation: none; opacity: 0.35; } }
 .quality-glyph-track { display: block; height: 3px; border-radius: 1.5px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; }
 .quality-glyph-track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .quality-glyph-track i { opacity: 0.5; }

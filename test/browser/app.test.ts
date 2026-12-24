@@ -2022,6 +2022,25 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
   });
 });
 
+describe("F-QUALITIES-WORKING: while a card is rewritten, its small bars stay and breathe", () => {
+  test("the readings it had, animated, unavailable, titled Rewriting…", async () => {
+    const p = await open("/c/qual0001");
+    await p.route(/\/api\/canvases\/qual0001$/, async (r) => {
+      const res = await r.fetch();
+      const body = await res.json();
+      for (const i of body.items) if (i.id === "ql") Object.assign(i, { stage: "writing", levels: undefined });
+      await r.fulfill({ response: res, json: body });
+    });
+    await p.reload();
+    const glyph = p.locator(cardSel("ql")).locator(".quality-glyph");
+    await glyph.waitFor();
+    assert.ok(await glyph.isDisabled());
+    assert.equal(await glyph.getAttribute("title"), "Rewriting…");
+    assert.match(await glyph.locator("i").first().evaluate((e) => getComputedStyle(e).animationName), /quality-breathe/);
+    await p.context().close();
+  });
+});
+
 describe("F-PATH-ARROW: a path's story arrow lands on its first line", () => {
   test("the arrow's tip is over the first line's opening words, not the gap before them", async (t) => {
     const p = await open("/c/askd0001");

@@ -776,8 +776,13 @@ export function Card(props: {
           </span>
         )}
             {/* Beside redo: how it reads, the rewrite box's meters in miniature; opens it. */}
-            {props.onRedo && card.levels && (
-              <QualityGlyph l={card.levels} disabled={card.stage !== "done" && card.stage !== "failed"} onOpen={() => (setAsks({}), setConfirmRedo(true))} />
+            {/* While it's rewritten, the readings it had stay, breathing: this is what's being worked on. */}
+            {props.onRedo && (card.levels ?? card.levelsWas) && (
+              <QualityGlyph
+                l={(card.levels ?? card.levelsWas)!}
+                working={card.stage !== "done" && card.stage !== "failed"}
+                onOpen={() => (setAsks({}), setConfirmRedo(true))}
+              />
             )}
             </>
           }

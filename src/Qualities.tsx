@@ -29,9 +29,10 @@ function soFar(asks: Asks, now: Levels): string {
 const said = (l: Levels) => QUALITIES.map((x) => `${x.label} ${l[x.key]} of ${LEVEL_COUNT}`).join(" · ");
 
 /** The meters in miniature: four bars, 60 by 18, dim, each filled to its level. Opens the rewrite box. */
-export function QualityGlyph({ l, onOpen, disabled }: { l: Levels; onOpen: () => void; disabled?: boolean }) {
+export function QualityGlyph({ l, onOpen, working }: { l: Levels; onOpen: () => void; working?: boolean }) {
+  const label = working ? "Rewriting…" : `How it reads: ${said(l)}. Rewrite it`;
   return (
-    <button type="button" className="quality-glyph" title={`How it reads: ${said(l)}. Rewrite it`} aria-label={`How it reads: ${said(l)}. Rewrite it`} disabled={disabled} onClick={onOpen}>
+    <button type="button" className={`quality-glyph${working ? " working" : ""}`} title={label} aria-label={label} disabled={working} onClick={onOpen}>
       {QUALITIES.map((x) => (
         <span key={x.key} className="quality-glyph-track">
           <i style={{ width: `${(l[x.key] / LEVEL_COUNT) * 100}%` }} />
