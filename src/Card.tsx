@@ -446,16 +446,17 @@ export function Card(props: {
       )}
       <div className="brief-body">
         {/* Markdown's bold markers, which a model writes, aren't shown as asterisks. */}
-        {(card.sem!.brief ?? card.sem!.what.gist).replace(/\*\*([^*\n]+)\*\*/g, "$1").split(/\n+/).map((line, i) =>
-          /^\s*[-•]\s+/.test(line) ? (
-            <p key={i} className="brief-item">{withRegister(line.replace(/^\s*[-•]\s+/, ""), card.sem!, sources, emph, props.glossary)}</p>
+        {(card.sem!.brief ?? card.sem!.what.gist).replace(/\*\*([^*\n]+)\*\*/g, "$1").split(/\n+/).filter((l) => l.trim()).map((line, i, all) => {
+          // The + ends the last line, as it ends a piece everywhere else: not a line of its own.
+          const plus = card.sem!.shape === "brief" && i === all.length - 1 && <GrowButton at="what-0" onGrow={props.onGrow} onNote={noteOnPiece("what-0")} />;
+          return /^\s*[-•]\s+/.test(line) ? (
+            <p key={i} className="brief-item">{withRegister(line.replace(/^\s*[-•]\s+/, ""), card.sem!, sources, emph, props.glossary)}{plus}</p>
           ) : (
-            <p key={i}>{withRegister(line, card.sem!, sources, emph, props.glossary)}</p>
-          ),
-        )}
+            <p key={i}>{withRegister(line, card.sem!, sources, emph, props.glossary)}{plus}</p>
+          );
+        })}
         {card.sem!.shape === "brief" && (
           <>
-            <GrowButton at="what-0" onGrow={props.onGrow} onNote={noteOnPiece("what-0")} />
             <Grown ext={card.ext ?? []} at="what-0" render={(t) => withRegister(t, card.sem!, sources, emph, props.glossary)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
           </>
         )}

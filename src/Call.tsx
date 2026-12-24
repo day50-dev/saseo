@@ -637,9 +637,9 @@ export function CallBar({
   useEffect(() => {
     if (greeted.current || state !== "listening") return;
     greeted.current = true;
-    if (quiet.current) return;
-    // Picked up like a phone: a hello, and over to them.
+    // Picked up like a phone: a hello, and over to them. With its voice off, the hello is on screen only.
     const say = HELLOS[Math.floor(Math.random() * HELLOS.length)];
+    if (quiet.current) return void setTurns((t) => [...t, { role: "librarian", text: say }]);
     queue.current = queue.current.then(async () => {
       setTurns((t) => [...t, { role: "librarian", text: say }]);
       const spoken = { text: say, until: Infinity };
@@ -1104,7 +1104,8 @@ export function CallBar({
     queue.current = queue.current.then(() => heard(`Number ${m.n}`, { cardId: m.cardId, ...(m.key ? { key: m.key } : {}) }, context));
   };
 
-  return (
+  // On the page itself, not inside the canvas: above everything on it, the minimap included, so hanging up is always in reach.
+  return createPortal(
     <div className="call-bar" onPointerDown={(e) => e.stopPropagation()}>
       {marks.length > 0 && <Marks marks={marks} onPick={pick} />}
       {!folded && (
@@ -1256,7 +1257,8 @@ export function CallBar({
         </button>
         </span>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

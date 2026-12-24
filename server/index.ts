@@ -119,10 +119,49 @@ app.use("/api/*", async (c, next) => {
 
 // The build being served, named by its main script (which is named by its contents): an open tab compares it with its
 // own and says when Saseo has been updated since it was loaded.
+/** The build being served: its main script, named by its contents. */
+const currentBuild = async () => /\/assets\/index-[^"']+\.js/.exec(await readFile("./dist/index.html", "utf8").catch(() => ""))?.[0] ?? null;
+
 app.get("/api/version", async (c) => {
-  const html = await readFile("./dist/index.html", "utf8").catch(() => "");
   c.header("Cache-Control", "no-store");
-  return c.json({ build: /\/assets\/index-[^"']+\.js/.exec(html)?.[0] ?? null });
+  return c.json({ build: await currentBuild() });
+});
+
+// The site's own events, for every page: the build being served (said on connecting, so a page that reconnects after a
+// deploy hears it's out of date) and how fast the model is streaming, said only when it changes.
+const siteListeners = new Set<(event: string, data: unknown) => void>();
+let lastRate = "";
+let rateTimer: ReturnType<typeof setInterval> | undefined;
+const rateNow = () => JSON.stringify({ tps: tokensPerSecond(), ...modelLoad() });
+app.get("/api/events", (c) => {
+  c.header("Cache-Control", "no-cache, no-transform");
+  c.header("X-Accel-Buffering", "no");
+  return streamSSE(c, async (stream) => {
+    let open = true;
+    const send = (event: string, data: unknown) => void stream.writeSSE({ event, data: JSON.stringify(data) }).catch(() => (open = false));
+    send("version", { build: await currentBuild() });
+    send("rate", JSON.parse(rateNow()));
+    siteListeners.add(send);
+    // One look a second for everyone, only while someone is listening; told only when the number moves.
+    rateTimer ??= setInterval(() => {
+      const now = rateNow();
+      if (now === lastRate) return;
+      lastRate = now;
+      for (const l of siteListeners) l("rate", JSON.parse(now));
+    }, 1000);
+    stream.onAbort(() => {
+      open = false;
+    });
+    while (open) {
+      await stream.write(": ping\n\n").catch(() => (open = false));
+      await stream.sleep(25_000);
+    }
+    siteListeners.delete(send);
+    if (!siteListeners.size) {
+      clearInterval(rateTimer);
+      rateTimer = undefined;
+    }
+  });
 });
 
 // Models, keys and searchers are shared by everyone, so only admins (who gave the administrator

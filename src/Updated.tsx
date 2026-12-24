@@ -1,11 +1,10 @@
 // Saseo was deployed again since this tab loaded: said, with a way to reload. Never reloaded for you, since that could
-// lose something half typed. Checked every few minutes and when the tab comes back into view.
+// lose something half typed. Heard from the server each time the tab connects to it, which a deploy (a restart) makes it do again.
 import { useEffect, useState } from "react";
+import { onSite } from "./siteEvents.ts";
 
 /** The build this tab is running: its main script, which is named by its contents. None in development. */
 const running = () => document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.getAttribute("src") ?? null;
-
-const EVERY_MS = 3 * 60_000;
 
 export function Updated() {
   const [newer, setNewer] = useState(false);
@@ -13,18 +12,10 @@ export function Updated() {
   useEffect(() => {
     const mine = running();
     if (!mine) return;
-    const check = () =>
-      fetch("/api/version", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((v: { build?: string | null } | null) => v?.build && v.build !== mine && setNewer(true))
-        .catch(() => {});
-    const t = setInterval(check, EVERY_MS);
-    const back = () => document.visibilityState === "visible" && void check();
-    document.addEventListener("visibilitychange", back);
-    return () => {
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", back);
-    };
+    return onSite("version", (v) => {
+      const build = (v as { build?: string | null }).build;
+      if (build && build !== mine) setNewer(true);
+    });
   }, []);
   if (!newer || closed) return null;
   return (

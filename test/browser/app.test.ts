@@ -1350,6 +1350,9 @@ describe("F-BRIEF: a brief answer reads as a chat's does; Simple and Complete as
       await card.locator(".brief-answer").waitFor();
       assert.match(await card.locator(".brief-body p").first().innerText(), /^A group in which/);
       assert.equal(await card.locator(".brief-body p.brief-item").count(), 1, "a list line as a list item");
+      // The + ends the last line, not a line of its own.
+      assert.equal(await card.locator(".brief-body > .grow").count(), 0, "no + on a line of its own");
+      assert.equal(await card.locator(".brief-body p:last-of-type .grow-btn").count(), 1, "the + ends the last line");
       assert.equal(await card.locator(".sem-cat").count(), 0, "no shapes drawn");
       assert.equal(await card.locator(".found").isVisible(), false, "the pages found folded away on Simple");
       await card.locator(".simple-more > summary").click();
@@ -1873,12 +1876,13 @@ describe("F-UPDATED: an open tab says when Saseo has been updated", () => {
     const p = await open("/c/askx0001");
     try {
       await p.locator(cardSel("kx1")).waitFor();
-      const ask = () => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-      await ask();
-      await p.waitForTimeout(500);
+      // The site's event stream says the build on connecting: the same one, nothing.
+      await p.waitForTimeout(800);
       assert.equal(await p.locator(".updated-note").count(), 0, "the same build: nothing said");
-      await p.route("**/api/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "/assets/index-NEWER.js" }) }));
-      await ask();
+      // After a deploy it reconnects and hears a newer one.
+      await p.route("**/api/events", (r) => r.fulfill({ status: 200, contentType: "text/event-stream", body: `event: version\ndata: ${JSON.stringify({ build: "/assets/index-NEWER.js" })}\n\n` }));
+      await p.reload();
+      await p.locator(cardSel("kx1")).waitFor();
       const note = p.locator(".updated-note");
       await note.waitFor({ timeout: 3000 });
       assert.match(await note.innerText(), /Saseo was updated/);
@@ -3586,6 +3590,16 @@ describe("F-MAP-SHAPES-PAGE: Map it spells a linked page in the shape letters", 
     await map.locator('.sp-node[data-node="n1"] .grow-btn').click();
     await map.locator('.sp-node[data-node="n1"] .grow-menu button', { hasText: "Say more" }).click();
     await map.locator('.sp-node[data-node="n1"] .grown', { hasText: "Coriolis bends it" }).waitFor({ timeout: 8000 });
+    // What grew is detail: no bigger and no brighter than the point's own gist.
+    const look = await map.evaluate(() => {
+      const node = document.querySelector('.sp-node[data-node="n1"]')!;
+      const says = node.querySelector(".sp-says");
+      const text = [...node.querySelectorAll(".grown *")].find((e) => e.childElementCount === 0 && e.textContent?.includes("Coriolis"))!;
+      return [says, text].map((el) => el && { size: parseFloat(getComputedStyle(el).fontSize), color: getComputedStyle(el).color });
+    }).then(([says, grown]) => ({ says, grown: grown! }));
+    assert.ok(look.says, "the point has its gist");
+    assert.ok(look.grown.size <= look.says!.size, `grown ${look.grown.size}px vs gist ${look.says!.size}px`);
+    assert.equal(look.grown.color, look.says!.color);
     assert.match(asked, /Wind makes the gyre: Ekman pumping turns the water/, "the box is the piece");
     assert.match(asked, /Plastic gathers in it is set against|is set against/, "the whole map is the explanation");
     const grown = ((await state("chnk0001")).find((i) => i.kind === "outline") as { ext?: { at: string; status: string }[] }).ext ?? [];
@@ -5021,6 +5035,37 @@ describe("F-SOCKET: an open canvas hears what happens over one socket, both ways
     await b.getByText("Heard over the socket").waitFor({ timeout: 3000 });
     await a.context().close();
     await b.context().close();
+  });
+});
+
+describe("F-CALL-HELLO-QUIET: a call with the voice off still says hello, on screen", () => {
+  test("the hello shows as text and nothing is spoken", async () => {
+    llm.reset();
+    const p = await open("/c/call0001", 1600, 1000);
+    await p.addInitScript(() => {
+      localStorage.setItem("librarian.callSilent", "1");
+      (window as unknown as { __spoken: number }).__spoken = 0;
+      const say = speechSynthesis.speak.bind(speechSynthesis);
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => ((window as unknown as { __spoken: number }).__spoken++, say(u));
+    });
+    await p.reload();
+    await p.locator(".call-btn").waitFor();
+    await p.click(".call-btn");
+    await p.locator(".call-turn.librarian").first().waitFor({ timeout: 8000 });
+    assert.match(await p.locator(".call-turn.librarian").first().innerText(), /\?/);
+    assert.equal(await p.evaluate(() => (window as unknown as { __spoken: number }).__spoken), 0);
+    // Where the call and the minimap overlap (a narrow window), the call's buttons are on top: hang-up is always reachable.
+    await p.setViewportSize({ width: 960, height: 1080 });
+    await p.waitForTimeout(300);
+    const onTop = await p.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>(".call-bar button")].every((b) => {
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !hit || b.contains(hit) || !hit.closest(".minimap");
+      }),
+    );
+    assert.ok(onTop, "no call button is under the minimap");
+    await p.context().close();
   });
 });
 
