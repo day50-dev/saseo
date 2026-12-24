@@ -114,7 +114,10 @@ export async function plainCanvas(name: string, items: Item[], base: string, car
       ...(rel.length ? [`<p>How these relate: ${rel.map(link).join(" and ")}</p>`] : []),
       ...(leads.length ? [`<h2>Leads to</h2><ul>${leads.map((x) => `<li>${link(x.id)}</li>`).join("")}</ul>`] : []),
     ];
-    return { title: `${titleOf(i)} · ${name}`, body: [top, `<article>${markdownHtml(thingMarkdown(i))}</article>`, ...around].join("\n") };
+    // Notes left on it, by people or assistants: so whoever left one can see it there.
+    const notes = items.filter((n): n is Extract<Item, { kind: "note" }> => n.kind === "note" && !n.hidden && n.on?.id === i.id);
+    const noted = notes.length ? [`<h2>Notes on it</h2><ul>${notes.map((n) => `<li id="note-${esc(n.id)}">${inline(n.text)}${n.author?.name ? ` <small>(${esc(n.author.name)})</small>` : ""}</li>`).join("")}</ul>`] : [];
+    return { title: `${titleOf(i)} · ${name}`, body: [top, `<article>${markdownHtml(thingMarkdown(i))}</article>`, ...noted, ...around].join("\n") };
   }
   const groups = await findOnCanvas(shown, "", []);
   const body = [`<h1>${esc(name)}</h1>`, ...groups.map((g) => `<h2>${esc(g.label)}</h2>\n<ul>${g.hits.map((h) => `<li>${link(h.id)}</li>`).join("")}</ul>`)];

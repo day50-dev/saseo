@@ -3145,7 +3145,8 @@ app.use("/*", async (c, next) => {
 // edit, offers an address signed for that card, good for ten minutes and once. Nothing is kept until a note comes;
 // the addresses used are remembered only as long as they'd work.
 const NOTE_LINK_MS = 10 * 60_000;
-const notesSpent = new Map<string, number>();
+/** Used note addresses, with what they left: a reader that fetches twice gets the same answer, not "already used". */
+const notesSpent = new Map<string, { at: number; text: string; answer: Promise<{ msg: string; ok: boolean }> }>();
 const noteSig = (token: string, card: string, t: string) => signed("note-link", `${token}:${card}:${t}`);
 function noteLink(origin: string, token: string, card: string): string {
   const t = String(Date.now());
@@ -3162,9 +3163,8 @@ app.get("/s/:token/note", async (c) => {
   const want = noteSig(token, card, t);
   if (sig.length !== want.length || sig !== want) return say("This note address isn't one Saseo gave out: open the card's page again for a fresh one.", 403);
   const now = Date.now();
-  for (const [k, at] of notesSpent) if (now - at > NOTE_LINK_MS) notesSpent.delete(k);
+  for (const [k, v] of notesSpent) if (now - v.at > NOTE_LINK_MS) notesSpent.delete(k);
   if (!(now - Number(t) <= NOTE_LINK_MS)) return say("This note address has expired (they last ten minutes): open the card's page again for a fresh one.", 403);
-  if (notesSpent.has(sig)) return say("This note address was already used: open the card's page again for a fresh one.", 403);
   const b64 = c.req.query("b64");
   let words = (c.req.query("text") ?? "").trim();
   if (b64) {
@@ -3175,15 +3175,27 @@ app.get("/s/:token/note", async (c) => {
     }
   }
   words = words.slice(0, 4000);
+  const spent = notesSpent.get(sig);
+  if (spent) return spent.text === words ? spent.answer.then((a) => say(a.msg, a.ok ? 200 : 400)) : say("This note address was already used for another note: open the card's page again for a fresh one.", 403);
   if (words.length < 2) return say("A note needs its words: add text=<the note> (or b64=<the note, base64url>).", 400);
   const store = await canvasStore(info.id);
   const on = store ? (await store.view()).items.find((i) => i.id === card && !i.hidden) : undefined;
   if (!store || !on) return say("No card with that id on this canvas.", 404);
   if (!takeWrite(info.id)) return say("That's as much as can be added through this link for now: try again in an hour.", 429);
-  notesSpent.set(sig, now);
+  // Marked used before it's written, so a second fetch of the same address waits for this one's answer.
   const who = aiReader(c.req.header("user-agent") ?? "", true) ?? "An AI";
-  const note = await actor.run({ id: `ai:${who}`, name: who }, () => addNote(store, { text: words, by: "you", via: "ai", on: { id: on.id } }));
-  return say(note ? `Left the note on "${titleOf(on)}".` : "The note was empty.");
+  const here = new URL(c.req.url);
+  const origin = /^(localhost|127\.|\[::1\])/.test(here.hostname) ? here.origin : `https://${here.host}`;
+  const answer = actor
+    .run({ id: `ai:${who}`, name: who }, () => addNote(store, { text: words, by: "you", via: "ai", on: { id: on.id } }))
+    .then((note) =>
+      note
+        ? { ok: true, msg: `Done: your note was added to the card "${titleOf(on)}". It's listed under "Notes on it" on the card's page: ${origin}/s/${token}?card=${encodeURIComponent(on.id)}#note-${note.id}` }
+        : { ok: false, msg: "The note was empty." },
+    );
+  notesSpent.set(sig, { at: now, text: words, answer });
+  const a = await answer;
+  return say(a.msg, a.ok ? 200 : 400);
 });
 
 app.use("/*", serveStatic({ root: "./dist" }));

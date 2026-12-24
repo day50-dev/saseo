@@ -91,11 +91,20 @@ describe("F-NOTE-LINK: a note left by following a link, for an assistant that ca
     const url = at[1].replace(/&amp;/g, "&").replace(/^https:\/\/[^/]+/, s.url);
     const left = await fetch(`${url}&text=${encodeURIComponent("Gyres turn clockwise in the north")}`, { headers: ua });
     assert.equal(left.status, 200);
-    assert.match(await left.text(), /Left the note on "Ocean gyre"/);
+    const said = await left.text();
+    assert.match(said, /^Done: your note was added to the card "Ocean gyre"\. It's listed under "Notes on it" on the card's page: \S+\?card=g1#note-\w+$/);
     const note = (await state()).items.find((i): i is NoteItem => i.kind === "note" && i.text === "Gyres turn clockwise in the north")!;
     assert.equal(note.on?.id, "g1");
     assert.equal(note.author?.name, "ChatGPT");
-    assert.equal((await fetch(`${url}&text=again`)).status, 403, "once");
+    // The same address and note again (a reader that fetches twice) is the same answer, and no second note.
+    const again = await fetch(`${url}&text=${encodeURIComponent("Gyres turn clockwise in the north")}`);
+    assert.equal(again.status, 200);
+    assert.equal(await again.text(), said);
+    assert.equal((await state()).items.filter((i) => i.kind === "note" && i.text === "Gyres turn clockwise in the north").length, 1);
+    assert.equal((await fetch(`${url}&text=another`)).status, 403, "once, for one note");
+    // The card's page shows it, where the answer points.
+    const cardPage = await (await fetch(`${s.url}/s/${edit}/gyres?card=g1`, { headers: ua })).text();
+    assert.match(cardPage, /<h2>Notes on it<\/h2><ul><li id="note-\w+">Gyres turn clockwise in the north <small>\(ChatGPT\)<\/small><\/li>/);
     const b64 = Buffer.from("Base64 works too").toString("base64url");
     const fresh = (await (await fetch(`${s.url}/s/${edit}/gyres?card=g2`, { headers: ua })).text()).match(/open (\S+?sig=[\w-]+)/)![1].replace(/&amp;/g, "&").replace(/^https:\/\/[^/]+/, s.url);
     assert.equal((await fetch(fresh.replace("card=g2", "card=g1") + "&text=moved")).status, 403, "signed for its card only");
