@@ -312,7 +312,7 @@ a:where(:visited) { color: var(--visited); }
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .spinner {
-  width: 12px; height: 12px; border-radius: 50%; display: inline-block;
+  width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; /* never squeezed into an oval beside long words */
   border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -906,6 +906,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 }
 .offscreen > .offscreen-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .offscreen > .spinner { flex: none; }
+/* A section's spinner, a little apart from its name. */
+.sec-spin { margin-left: 8px; vertical-align: middle; }
 .add-btn kbd { opacity: 0.7; margin-left: 4px; }
 @media (max-width: 700px) { .add-btn kbd { display: none; } }
 

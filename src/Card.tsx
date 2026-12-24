@@ -2225,7 +2225,7 @@ const RetrySections = createContext<(() => void) | null>(null);
 
 function SectionStatus({ sec }: { sec?: PageSection }) {
   const retry = useContext(RetrySections);
-  if (sec?.status === "working") return <span className="spinner" />;
+  if (sec?.status === "working") return <span className="spinner sec-spin" />;
   if (sec?.status === "failed")
     return (
       <span className="muted small">

@@ -260,6 +260,17 @@ before(async () => {
       ],
     },
     {
+      id: "spin0001",
+      name: "Spinning",
+      items: [
+        explained("sp", "A paper", 0, 0, {
+          origin: { kind: "page", title: "A paper", url: "https://example.org/paper" },
+          pageText: "Some words.",
+          sections: [{ title: "2 Related Work; 3 WorkX Framework; 3.1 Harness Design; 3.1.1 WorkX Capabilities; 3.1.2 On-Device and Cloud Harnesses", start: 0, end: 0, status: "working", blocks: [] }],
+        }),
+      ],
+    },
+    {
       id: "blks0001",
       name: "Page blocks",
       items: [
@@ -3796,6 +3807,24 @@ describe("F-PARTS: a formula's parts", () => {
     assert.equal(await menu.evaluate((m) => getComputedStyle(m).borderTopWidth), "1px");
     if (process.env.SHOT_PLAIN) await p.screenshot({ path: process.env.SHOT_PLAIN });
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-SPINNER-ROUND: a section still being drawn", () => {
+  test("its spinner stays round beside a long title, a little apart from it", async () => {
+    const p = await open("/c/spin0001", 500, 800);
+    await p.locator(cardSel("sp")).waitFor();
+    // A section's spinner is drawn only while it's being written (a fixture's is failed by then): drawn here as a section's row draws it.
+    const got = await p.evaluate(() => {
+      const row = document.createElement("summary");
+      row.style.cssText = "display: flex; width: 200px; font-size: 40px";
+      row.innerHTML = '<span>2 Related Work; 3 WorkX Framework; 3.1 Harness Design</span><span class="spinner sec-spin"></span>';
+      document.querySelector(".page-section")!.appendChild(row);
+      const [t, sp] = [row.firstElementChild!.getBoundingClientRect(), row.lastElementChild!.getBoundingClientRect()];
+      return { w: sp.width, h: sp.height, gap: sp.left - t.right };
+    });
+    assert.ok(Math.abs(got.w - got.h) < 1 && got.gap >= 5, `round, apart: ${JSON.stringify(got)}`);
     await p.context().close();
   });
 });
