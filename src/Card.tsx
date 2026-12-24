@@ -831,24 +831,7 @@ export function Card(props: {
       {card.clarify && card.stage === "asking" && <AskView clarify={card.clarify} onAnswer={props.onAnswer} />}
       {/* What the reader did, in their terms: after a rewrite, what they asked for it; otherwise what they answered. */}
       {card.rewriteSaid ? (
-        <p className="small muted told">
-          You asked for it:{" "}
-          {card.rewriteSaid.split(/(; )/).map((part, i) =>
-            i === 0 && card.levels && card.levelsWas && part.split(", ").every((w) => ASKED.test(w)) ? (
-              part.split(", ").map((w, j) => (
-                <span key={j}>
-                  {j > 0 && ", "}
-                  {/* Each one opens the meters: where it was, where it is now. */}
-                  <button type="button" className="link" onClick={() => (setAsks({}), setConfirmRedo(true))}>
-                    {w}
-                  </button>
-                </span>
-              ))
-            ) : (
-              <span key={i}>{part}</span>
-            ),
-          )}
-        </p>
+        <p className="small muted told">You asked for it: {card.rewriteSaid}</p>
       ) : (
         card.clarify?.answer &&
         card.stage !== "asking" && <p className="small muted told">You told the librarian: {card.clarify.answer}</p>
@@ -1476,9 +1459,6 @@ function keepInside(el: HTMLElement | null) {
 }
 
 /** Says up front whether the selected words were a strict term or casual language (principle 9). */
-/** One step asked of the meters, as soFar words it: "much less formal", "longer". */
-const ASKED = /^(much )?((more|less) (technical|formal|specific)|longer|shorter)$/;
-
 function RegisterBanner({ note }: { note: RegisterNote }) {
   const r = REGISTERS[note.register];
   const loose = note.register === "casual" || note.register === "notation";

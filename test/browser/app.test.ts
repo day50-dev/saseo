@@ -2026,16 +2026,6 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     // The card says what the reader did, in their terms; not an answer from before, nor what the model was told.
     await card.getByText("You asked for it: less formal, much less specific; without assuming calculus").waitFor({ timeout: 8000 });
     assert.equal(await card.getByText("You told the librarian").count(), 0);
-    // Once it's measured again, each thing asked for is a link to the meters: where it was, where it is now.
-    await p.route(/\/api\/canvases\/qual0001$/, async (r) => {
-      const res = await r.fetch();
-      const body = await res.json();
-      for (const i of body.items) if (i.id === "ql") Object.assign(i, { stage: "done", levels: { technical: 3, formal: 2, specific: 2, long: 2 } });
-      await r.fulfill({ response: res, json: body });
-    });
-    await p.reload();
-    await card.locator(".told").getByRole("button", { name: "much less specific" }).click();
-    await card.locator(".quality-meters .quality-steps i.was").first().waitFor();
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
