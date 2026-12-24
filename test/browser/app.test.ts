@@ -26,6 +26,7 @@ const sem = explained("eig", "Eigenvectors", 0, 0);
 before(async () => {
   seed(env.LIBRARIAN_DATA, [
     { id: "diag0001", name: "Diagram", items: [sem] },
+    { id: "prep0001", name: "Prepared", items: [explained("p0", "Nothing else read", 0, 0, { prepared: { status: "done", why: "No question accompanied the link, so I'll ask what they want.", read: [] } }), explained("p1", "Two pages read", 0, 700, { prepared: { status: "done", why: "These define the terms it leans on.", read: [{ title: "Linear map", url: "https://en.wikipedia.org/wiki/Linear_map" }, { title: "Matrix", url: "https://en.wikipedia.org/wiki/Matrix_(mathematics)" }] } })] },
     { id: "brif0001", name: "Brief", items: [explained("br", "Abelian group", 0, 0, { sources: [{ n: 1, url: "https://en.wikipedia.org/wiki/Abelian_group", title: "Abelian group", snippet: "", searcher: "web" }], sem: { shape: "brief", why: [], what: { gist: "A group in which the order you combine things doesn't matter.\n- It's still a group: closure, grouping, identity, inverses.", details: [] }, parts: [], together: "", here: [], name: "" } }), explained("bx", "Abelian group", 0, 600, { sem: { shape: "kind", brief: "A group in which the order you combine things doesn't matter.", why: [], what: { gist: "Swapping any two members never changes the result.", details: [] }, parts: [{ symbol: "Group", meaning: "order may matter", note: "invertible matrices" }, { symbol: "Ring", meaning: "two operations", note: "the integers" }], together: "", here: [], examples: { is: ["ℤ under addition"], isnt: ["invertible matrices"] }, tell: ["Swap two members."], name: "" } })] },
     {
       id: "xchk0001",
@@ -4297,6 +4298,18 @@ describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
     // A paper whose summary couldn't be drawn still shows its sections.
     await p.locator(`${cardSel("op2")} .ol`).waitFor();
     assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-ALSO-READ: what else was read for a card is listed, not why", () => {
+  test("nothing read: no line; pages read: their names, without the model's reasoning", async () => {
+    const p = await open("/c/prep0001");
+    await p.locator(cardSel("p1")).waitFor();
+    assert.equal(await p.locator(cardSel("p0")).locator(".prepared").count(), 0);
+    assert.equal(await p.getByText("No question accompanied the link").count(), 0);
+    const line = p.locator(cardSel("p1")).locator(".prepared");
+    assert.equal((await line.innerText()).trim(), "Also read: Linear map, Matrix.");
     await p.context().close();
   });
 });

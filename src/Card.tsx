@@ -839,26 +839,21 @@ export function Card(props: {
           <span className="spinner" /> Deciding what else to read first…
         </p>
       )}
-      {card.prepared && card.prepared.status !== "working" && card.prepared.why && (
+      {/* What else was read for it, if anything: just the pages. Why it chose them is the model's reasoning, kept, not shown. */}
+      {card.prepared?.status === "done" && card.prepared.read?.length ? (
         <p className="small muted prepared">
-          {card.prepared.read?.length ? (
-            <>
-              Also read:{" "}
-              {card.prepared.read.map((r, i) => (
-                <Fragment key={r.url}>
-                  {i > 0 && ", "}
-                  <a href={r.url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()}>
-                    {r.title}
-                  </a>
-                </Fragment>
-              ))}
-              . {card.prepared.why}
-            </>
-          ) : (
-            card.prepared.why
-          )}
+          Also read:{" "}
+          {card.prepared.read.map((r, k) => (
+            <Fragment key={r.url}>
+              {k > 0 && ", "}
+              <a href={r.url} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()}>
+                {r.title}
+              </a>
+            </Fragment>
+          ))}
+          .
         </p>
-      )}
+      ) : null}
       {card.mathFixing && card.stage === "done" && (
         <p className="muted card-stage">
           <span className="spinner" /> Fixing any math syntax issues…
