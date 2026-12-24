@@ -1995,7 +1995,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     assert.equal(await glyph.locator(".quality-glyph-track").count(), 4, "four, in order");
     const box = (await glyph.boundingBox())!;
     assert.ok(Math.abs(box.width - 60) < 1 && Math.abs(box.height - 18) < 1, `60 by 18: ${box.width} by ${box.height}`);
-    assert.match((await glyph.getAttribute("title")) ?? "", /Technical: the field's terms · Formal: step-by-step argument · Specific: figures and numbers · Long: a paragraph/);
+    assert.match((await glyph.getAttribute("title")) ?? "", /Technical 3 of 4 · Formal 3 of 4 · Specific 4 of 4 · Long 2 of 4/);
     assert.equal(await card.locator(".quality-meters").count(), 0, "no meters on the card itself");
     const redos: { how?: string }[] = [];
     p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.postDataJSON()));
@@ -2004,12 +2004,13 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     const meters = ask.locator(".quality-meter");
     assert.equal(await meters.count(), 4);
     assert.equal(await meters.nth(1).locator(".quality-steps i.on").count(), 3, "filled to its level");
-    assert.match(await meters.nth(1).innerText(), /step-by-step argument[\s\S]*was worked examples/, "what it was before the last rewrite");
+    assert.equal(await meters.nth(1).locator(".quality-steps i.was").count(), 1, "where it was before the last rewrite, marked");
+    assert.doesNotMatch(await ask.innerText(), /worked examples|figures and numbers/, "the levels' names stay internal");
     assert.ok(await ask.getByRole("button", { name: "Ask for more: Specific" }).isDisabled(), "no level past the last");
     await ask.getByRole("button", { name: "Ask for less: Formal" }).click();
     await ask.getByRole("button", { name: "Ask for less: Specific" }).click();
     await ask.getByRole("button", { name: "Ask for less: Specific" }).click();
-    await ask.getByText("So far: formal → worked examples, specific → the idea, with an example").waitFor();
+    await ask.getByText("So far: less formal, much less specific").waitFor();
     assert.equal(await meters.nth(2).locator(".quality-steps i.to").count(), 1, "the level asked for, outlined");
     if (process.env.QUAL_SHOT) await card.screenshot({ path: process.env.QUAL_SHOT });
     await ask.getByLabel("How would you rewrite this?").fill("without assuming calculus");

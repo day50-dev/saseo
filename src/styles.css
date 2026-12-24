@@ -2952,14 +2952,16 @@ a.find-hit { text-decoration: none; }
 .quality-name { font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
 /* A level is a step: four, filled to where it is; the one asked for is outlined. */
 .quality-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
-.quality-steps i { height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.quality-steps i { height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--text) 12%, transparent); }
 .quality-steps i.on { background: color-mix(in srgb, var(--accent) 75%, transparent); }
 .quality-steps i.to { outline: 1.5px solid var(--accent); outline-offset: 1px; }
-.quality-ctl { display: grid; grid-template-columns: 30px 1fr 30px; align-items: start; margin-top: 6px; }
+/* Where it was before the last rewrite: a mark under that step. */
+.quality-steps i.was { box-shadow: 0 4px 0 -1px var(--muted); }
+.quality-ctl { display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; gap: 8px; }
 .redo-confirm .quality-ctl button { width: 30px; height: 26px; padding: 0; font-size: 15px; line-height: 1; }
 .quality-read { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 12px; line-height: 1.3; padding: 2px 4px 0; }
 .quality-read .muted { font-size: 11px; }
 .quality-read b { color: var(--accent); font-weight: 600; }
 .redo-confirm .quality-ctl button:disabled { opacity: 0.35; }
 .quality-so-far { grid-column: 1 / -1; }
-.redo-confirm:has(.quality-meters) { width: 380px; max-width: calc(100vw - 24px); }
+.redo-confirm:has(.quality-meters) { width: 320px; max-width: calc(100vw - 24px); }

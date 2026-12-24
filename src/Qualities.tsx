@@ -16,14 +16,17 @@ export function askedInWords(asks: Asks, now: Levels): string {
     .join("; ");
 }
 
-/** Short, for the box: "formal → worked examples, specific → the big idea". */
-function soFar(asks: Asks): string {
+/** Short, for the box: "less formal, much less specific". The levels' names are only said to the model. */
+function soFar(asks: Asks, now: Levels): string {
   return QUALITIES.filter((q) => asks[q.key])
-    .map((q) => `${q.label.toLowerCase()} → ${name(q.key, asks[q.key]!)}`)
+    .map((q) => {
+      const d = asks[q.key]! - now[q.key];
+      return `${Math.abs(d) >= 2 ? "much " : ""}${d > 0 ? "more" : "less"} ${q.label.toLowerCase()}`;
+    })
     .join(", ");
 }
 
-const said = (l: Levels) => QUALITIES.map((x) => `${x.label}: ${name(x.key, l[x.key])}`).join(" · ");
+const said = (l: Levels) => QUALITIES.map((x) => `${x.label} ${l[x.key]} of ${LEVEL_COUNT}`).join(" · ");
 
 /** The meters in miniature: four bars, 60 by 18, dim, each filled to its level. Opens the rewrite box. */
 export function QualityGlyph({ l, onOpen, disabled }: { l: Levels; onOpen: () => void; disabled?: boolean }) {
@@ -38,7 +41,7 @@ export function QualityGlyph({ l, onOpen, disabled }: { l: Levels; onOpen: () =>
   );
 }
 
-/** In the rewrite box: each quality's level (and before the last rewrite, if there was one), − and + to ask another. */
+/** In the rewrite box: four steps for each, filled to its level, − and + either side to ask one lower or higher. */
 export function QualityMeters({ now, was, asks, setAsks }: { now: Levels; was?: Levels; asks: Asks; setAsks: (a: Asks) => void }) {
   const step = (k: keyof Levels, d: number) => {
     const to = Math.max(1, Math.min(LEVEL_COUNT, (asks[k] ?? now[k]) + d));
@@ -49,32 +52,29 @@ export function QualityMeters({ now, was, asks, setAsks }: { now: Levels; was?: 
       {QUALITIES.map((x) => {
         const at = now[x.key];
         const to = asks[x.key];
+        const before = was && was[x.key] !== at ? was[x.key] : undefined;
         return (
           <div key={x.key} className="quality-meter">
             <div className="quality-name">{x.label}</div>
-            <div className="quality-steps" role="meter" aria-label={x.label} aria-valuemin={1} aria-valuemax={LEVEL_COUNT} aria-valuenow={at} aria-valuetext={name(x.key, at)}>
-              {x.levels.map((_, i) => (
-                <i key={i} className={`${i < at ? "on" : ""}${to === i + 1 ? " to" : ""}`} />
-              ))}
-            </div>
             <div className="quality-ctl">
-              <button type="button" className="secondary" disabled={(to ?? at) <= 1} aria-label={`Ask for less: ${x.label}`} title={(to ?? at) > 1 ? name(x.key, (to ?? at) - 1) : undefined} onClick={() => step(x.key, -1)}>
+              <button type="button" className="secondary" disabled={(to ?? at) <= 1} aria-label={`Ask for less: ${x.label}`} onClick={() => step(x.key, -1)}>
                 −
               </button>
-              <span className="quality-read">
-                {name(x.key, at)}
-                {was && was[x.key] !== at && <span className="muted">was {name(x.key, was[x.key])}</span>}
-              </span>
-              <button type="button" className="secondary" disabled={(to ?? at) >= LEVEL_COUNT} aria-label={`Ask for more: ${x.label}`} title={(to ?? at) < LEVEL_COUNT ? name(x.key, (to ?? at) + 1) : undefined} onClick={() => step(x.key, 1)}>
+              <div className="quality-steps" role="meter" aria-label={x.label} aria-valuemin={1} aria-valuemax={LEVEL_COUNT} aria-valuenow={at} title={before ? `Before the last rewrite: ${before} of ${LEVEL_COUNT}` : undefined}>
+                {x.levels.map((_, i) => (
+                  <i key={i} className={`${i < at ? "on" : ""}${to === i + 1 ? " to" : ""}${before === i + 1 ? " was" : ""}`} />
+                ))}
+              </div>
+              <button type="button" className="secondary" disabled={(to ?? at) >= LEVEL_COUNT} aria-label={`Ask for more: ${x.label}`} onClick={() => step(x.key, 1)}>
                 +
               </button>
             </div>
           </div>
         );
       })}
-      {soFar(asks) && (
+      {soFar(asks, now) && (
         <span className="small quality-so-far">
-          <span className="muted">So far:</span> {soFar(asks)}
+          <span className="muted">So far:</span> {soFar(asks, now)}
         </span>
       )}
     </div>

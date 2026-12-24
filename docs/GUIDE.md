@@ -178,8 +178,8 @@ Words: technical, jargon, formal, specific, numbers, long, shorter, simpler, lev
 
 - Once a card is written, Saseo measures how it reads, as one of four levels for each of **Technical** (everyday words to specialist shorthand), **Formal** (pictures and analogies to definitions and notation), **Specific** (the big idea to figures and numbers) and **Long** (a few lines to a full page).
 - Beside the redo button, four small bars show those levels, in that order. Tap them (or Redo) to open the rewrite box.
-- In the box, each has a meter, with **−** and **+** to ask for a level lower or higher; the one asked for is outlined. Ask on as many as you like; nothing happens until you press **Rewrite**.
-- You can still type anything else in the box. It's rewritten once, then measured again: the meters say what each level was before.
+- In the box, each shows its level as four steps, with **−** and **+** either side to ask for one lower or higher; the one asked for is outlined. Ask on as many as you like; nothing happens until you press **Rewrite**.
+- You can still type anything else in the box. It's rewritten once, then measured again: a mark under a step shows where it was before.
 - Saseo never rewrites a card on its own.
 
 ## Ask a card follow-up questions
