@@ -7,7 +7,7 @@ import { addNote } from "./notes.ts";
 import { makeSet } from "./sets.ts";
 import { makeCluster } from "./cluster.ts";
 import { makeGallery } from "./gallery.ts";
-import { besideFree, BRIEF_MOST, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video, type Qualities } from "../shared/canvas.ts";
+import { besideFree, BRIEF_MOST, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DIRECTED, RELATION_ASK, RELATION_MARK, type RelationKind, CARD_WIDTH, SOURCE_WIDTH, EXTENSION_SHAPES, RETRY_TRIES, retryDelay, type Extension, type ExtensionShape, type PageSection, headingOf, paragraphs, type CardItem, type CardMark, type FoundSource, type ImageItem, type Item, type ObjectKind, type OutlineItem, type Paper, relEnd, mapBox, type Rect, type Register, type RegisterNote, type Sem, type SemSection, SEM_SHAPES, semGist, semPieces, editSem, type Survey, type Video, type Levels, LEVEL_COUNT } from "../shared/canvas.ts";
 import { spellingText } from "../shared/spelling.ts";
 import { editionSources, wikiEditions } from "./wikieditions.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
@@ -118,20 +118,55 @@ A stand-in means the same as its term, so the sentence still reads right with th
 interesting zeros" for non-trivial zeros). A word for its kind ("a function", "a conjecture") isn't a stand-in.
 For a concept, use "parts" only when the subject is a formula or a compound whose pieces each mean something (2 to 5 parts); otherwise return [].`;
 
-// How a card reads (AXIOMS 34), each a yes-or-no whose likelihood is the reading. Measured, shown when the reader would
-// rewrite it; never acted on by itself.
-const QUALITY_QUESTIONS: Record<keyof Qualities, string> = {
-  technical: "Is this explanation written in the field's own technical terms, rather than in everyday words?",
-  formal: "Does this explanation reason formally, by definitions, notation and steps, rather than by pictures, analogies and examples?",
-  specific: "Does this explanation dwell on particular cases, figures and numbers, rather than on the overall idea and how its parts connect?",
-  long: "Is this explanation long and detailed, rather than short and to the point?",
+// How a card reads (AXIOMS 34): for each quality, which of its levels the card is at, picked by the decision model from
+// descriptions of each. Measured, shown when the reader would rewrite it; never acted on by itself.
+const LEVEL_QUESTIONS: Record<keyof Levels, { ask: string; levels: string[] }> = {
+  technical: {
+    ask: "Which words does this explanation use?",
+    levels: [
+      "Everyday words only; no terms of the field.",
+      "Mostly everyday words, with a few of the field's terms, each explained.",
+      "The field's own terms, used freely, mostly without explaining them.",
+      "Specialist shorthand: dense jargon, symbols or abbreviations only an insider would follow.",
+    ],
+  },
+  formal: {
+    ask: "How does this explanation reason?",
+    levels: [
+      "By pictures, analogies and everyday comparisons.",
+      "By worked examples: showing it happen in a case or two.",
+      "By a step-by-step argument, each step following from the last.",
+      "By definitions and notation, stated precisely, as in a textbook or paper.",
+    ],
+  },
+  specific: {
+    ask: "What does this explanation dwell on?",
+    levels: [
+      "The big idea: what it is and how its parts connect, with no particular cases.",
+      "The idea, made concrete with an example.",
+      "Several particular cases, worked through.",
+      "Figures and numbers: quantities, percentages, measurements, results.",
+    ],
+  },
+  long: {
+    ask: "How long is this explanation?",
+    levels: ["A few lines.", "About a paragraph.", "A few paragraphs.", "A full page or more."],
+  },
 };
 
-export async function measure(ep: Parameters<typeof decideYesNo>[0], subject: string, sem: Sem): Promise<Qualities> {
+export async function measure(ep: Parameters<typeof decideChoice>[0], subject: string, sem: Sem): Promise<Levels> {
   const state = { subject, explanation: semText(sem) };
-  const keys = Object.keys(QUALITY_QUESTIONS) as (keyof Qualities)[];
-  const got = await Promise.all(keys.map((k) => decideYesNo(ep, state, QUALITY_QUESTIONS[k])));
-  return Object.fromEntries(keys.map((k, i) => [k, Math.round(got[i] * 100) / 100])) as Qualities;
+  const keys = Object.keys(LEVEL_QUESTIONS) as (keyof Levels)[];
+  const got = await Promise.all(
+    keys.map(async (k) => {
+      const q = LEVEL_QUESTIONS[k];
+      const { choice } = await decideChoice(ep, state, q.ask, Object.fromEntries(q.levels.map((d, i) => [String(i + 1), d])));
+      const n = Number.parseInt(choice, 10);
+      if (!(n >= 1 && n <= LEVEL_COUNT)) throw new Error(`no level for ${k}: ${choice}`);
+      return n;
+    }),
+  );
+  return Object.fromEntries(keys.map((k, i) => [k, got[i]])) as Levels;
 }
 
 async function ancestry(store: CanvasStore, card: CardItem): Promise<{ path: string[]; topic?: string; root?: CardItem }> {
@@ -551,10 +586,10 @@ async function write(
   sources = await found;
   if (!briefFirst) ({ sem, sources } = keepGood(sem, sources, first.good));
   // Measured, never acted on: no silent rewrite (AXIOMS 34). The reader sees it when they'd rewrite it.
-  let qualities: Qualities | undefined;
+  let levels: Levels | undefined;
   if (systemOneConfigured(config.systemOne)) {
     await store.update(card.id, { stage: "checking", sem, sources });
-    qualities = await measure(config.systemOne, subject, sem).catch(() => undefined);
+    levels = await measure(config.systemOne, subject, sem).catch(() => undefined);
   }
   // From outside, what kind of thing it is opens it and what it takes for granted are its parts: placed as found.
   if (outside)
@@ -562,7 +597,7 @@ async function write(
   // Shown at once; then, if its math fails the formal check, mended where the reader can see it happening.
   const fixing = hasMathFault(sem);
   if (from && sem.shape !== "kind" && sem.shape !== "brief" && !sem.sections?.length) sem = { ...sem, from };
-  await store.update(card.id, { stage: "done", sem, sources, qualities, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
+  await store.update(card.id, { stage: "done", sem, sources, levels, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
   void mapCourses(store, card.id, subject, sources);
   if (fixing) {
     const mended = await mathPass(config.llm, sem);

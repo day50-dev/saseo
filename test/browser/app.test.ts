@@ -30,7 +30,7 @@ before(async () => {
     {
       id: "qual0001",
       name: "How it reads",
-      items: [explained("ql", "Hidden positives", 0, 0, { qualities: { technical: 0.72, formal: 0.66, specific: 0.8, long: 0.62 }, qualitiesWas: { technical: 0.5, formal: 0.4, specific: 0.9, long: 0.7 } })],
+      items: [explained("ql", "Hidden positives", 0, 0, { levels: { technical: 3, formal: 3, specific: 4, long: 2 }, levelsWas: { technical: 3, formal: 2, specific: 4, long: 3 } })],
     },
     { id: "name0001", name: "Named", items: [explained("nm", "Characteristic polynomial", 0, 0, { sem: { why: ["People needed a test for eigenvalues"], what: { gist: "A polynomial whose roots are the eigenvalues", details: [] }, parts: [], together: "", here: ["Where it is used"], name: "Characteristic here means identifying: the polynomial identifies the matrix by its eigenvalues." } })] },
     { id: "prep0001", name: "Prepared", items: [explained("p0", "Nothing else read", 0, 0, { prepared: { status: "done", why: "No question accompanied the link, so I'll ask what they want.", read: [] } }), explained("p1", "Two pages read", 0, 700, { prepared: { status: "done", why: "These define the terms it leans on.", read: [{ title: "Linear map", url: "https://en.wikipedia.org/wiki/Linear_map" }, { title: "Matrix", url: "https://en.wikipedia.org/wiki/Matrix_(mathematics)" }] } })] },
@@ -1995,7 +1995,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     assert.equal(await glyph.locator(".quality-glyph-track").count(), 4, "four, in order");
     const box = (await glyph.boundingBox())!;
     assert.ok(Math.abs(box.width - 60) < 1 && Math.abs(box.height - 18) < 1, `60 by 18: ${box.width} by ${box.height}`);
-    assert.match((await glyph.getAttribute("title")) ?? "", /Technical 72% · Formal 66% · Specific 80% · Long 62%/);
+    assert.match((await glyph.getAttribute("title")) ?? "", /Technical: the field's terms · Formal: step-by-step argument · Specific: figures and numbers · Long: a paragraph/);
     assert.equal(await card.locator(".quality-meters").count(), 0, "no meters on the card itself");
     const redos: { how?: string }[] = [];
     p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.postDataJSON()));
@@ -2003,16 +2003,19 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     const ask = card.getByRole("dialog", { name: "Rewrite this card" });
     const meters = ask.locator(".quality-meter");
     assert.equal(await meters.count(), 4);
-    assert.match(await meters.nth(1).innerText(), /FORMAL[\s\S]*66% was 40%/i, "what it was before the last rewrite");
-    await ask.getByRole("button", { name: "Ask for it more formal" }).click();
-    await ask.getByRole("button", { name: "Ask for it less specific" }).click();
-    await ask.getByRole("button", { name: "Ask for it less specific" }).click();
-    await ask.getByText("So far: more formal, much less specific").waitFor();
+    assert.equal(await meters.nth(1).locator(".quality-steps i.on").count(), 3, "filled to its level");
+    assert.match(await meters.nth(1).innerText(), /step-by-step argument[\s\S]*was worked examples/, "what it was before the last rewrite");
+    assert.ok(await ask.getByRole("button", { name: "Ask for more: Specific" }).isDisabled(), "no level past the last");
+    await ask.getByRole("button", { name: "Ask for less: Formal" }).click();
+    await ask.getByRole("button", { name: "Ask for less: Specific" }).click();
+    await ask.getByRole("button", { name: "Ask for less: Specific" }).click();
+    await ask.getByText("So far: formal → worked examples, specific → the idea, with an example").waitFor();
+    assert.equal(await meters.nth(2).locator(".quality-steps i.to").count(), 1, "the level asked for, outlined");
     if (process.env.QUAL_SHOT) await card.screenshot({ path: process.env.QUAL_SHOT });
     await ask.getByLabel("How would you rewrite this?").fill("without assuming calculus");
     await ask.getByRole("button", { name: "Rewrite" }).click();
     await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
-    assert.equal(redos[0].how, "more formal, much less specific; without assuming calculus");
+    assert.equal(redos[0].how, "Formal: worked examples (it's step-by-step argument now); Specific: the idea, with an example (it's figures and numbers now); without assuming calculus");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

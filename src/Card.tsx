@@ -756,13 +756,12 @@ export function Card(props: {
                   e.preventDefault();
                   const how = new FormData(e.currentTarget).get("how");
                   setConfirmRedo(false);
-                  props.onRedo!([askedInWords(asks), typeof how === "string" ? how.trim() : ""].filter(Boolean).join("; "));
+                  props.onRedo!([card.levels ? askedInWords(asks, card.levels) : "", typeof how === "string" ? how.trim() : ""].filter(Boolean).join("; "));
                 }}
               >
                 <label htmlFor={`redo-how-${card.id}`}>How would you rewrite this?</label>
-                {card.qualities && <QualityMeters now={card.qualities} was={card.qualitiesWas} asks={asks} setAsks={setAsks} />}
-                {askedInWords(asks) && <span className="small quality-so-far"><span className="muted">So far:</span> {askedInWords(asks)}</span>}
-                <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder={card.qualities ? "Anything else? Without assuming calculus…" : "Less jargon, more succinct, without assuming calculus…"} onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
+                {card.levels && <QualityMeters now={card.levels} was={card.levelsWas} asks={asks} setAsks={setAsks} />}
+                <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder={card.levels ? "Anything else? Without assuming calculus…" : "Less jargon, more succinct, without assuming calculus…"} onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
                 <span className="muted small">What it holds now, and anything grown from it, will be replaced.</span>
                 <span className="redo-confirm-actions">
                   <button type="button" className="secondary" onClick={() => setConfirmRedo(false)}>
@@ -777,8 +776,8 @@ export function Card(props: {
           </span>
         )}
             {/* Beside redo: how it reads, the rewrite box's meters in miniature; opens it. */}
-            {props.onRedo && card.qualities && (
-              <QualityGlyph q={card.qualities} disabled={card.stage !== "done" && card.stage !== "failed"} onOpen={() => (setAsks({}), setConfirmRedo(true))} />
+            {props.onRedo && card.levels && (
+              <QualityGlyph l={card.levels} disabled={card.stage !== "done" && card.stage !== "failed"} onOpen={() => (setAsks({}), setConfirmRedo(true))} />
             )}
             </>
           }

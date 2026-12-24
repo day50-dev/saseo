@@ -1,68 +1,82 @@
-// How a card reads (AXIOMS 34): measured once it's written, shown only when the reader would rewrite it. In the rewrite
-// box, a meter for each, with − and + to ask for less or more, stacked before one rewrite. Beside redo, the same meters
-// in miniature, in the same order, so after a few rewrites the small bars are read without labels.
-import { QUALITIES, type Qualities } from "../shared/canvas.ts";
+// How a card reads (AXIOMS 34): measured once it's written, shown only when the reader would rewrite it. Each quality is
+// at one of a few named levels. In the rewrite box, a meter for each, with − and + to ask for a level lower or higher,
+// stacked before one rewrite. Beside redo, the same meters in miniature, in the same order, so after a few rewrites the
+// small bars are read without labels.
+import { LEVEL_COUNT, QUALITIES, type Levels } from "../shared/canvas.ts";
 
-export type Asks = Partial<Record<keyof Qualities, number>>;
+/** The level the reader asks each quality to be at, where it differs from what was measured. */
+export type Asks = Partial<Record<keyof Levels, number>>;
 
-const pct = (v: number) => Math.round(v * 100);
+const name = (k: keyof Levels, n: number) => QUALITIES.find((q) => q.key === k)!.levels[n - 1];
 
-/** The reader's stacked taps, in words for the model: "more formal, much less specific". */
-export function askedInWords(asks: Asks): string {
+/** The reader's asks, in words for the model: "Formal: worked examples (it's step-by-step argument now)". */
+export function askedInWords(asks: Asks, now: Levels): string {
   return QUALITIES.filter((q) => asks[q.key])
-    .map((q) => {
-      const n = asks[q.key]!;
-      const how = Math.abs(n) >= 3 ? "far " : Math.abs(n) === 2 ? "much " : "";
-      return how + (n > 0 ? q.more : q.less);
-    })
+    .map((q) => `${q.label}: ${name(q.key, asks[q.key]!)} (it's ${name(q.key, now[q.key])} now)`)
+    .join("; ");
+}
+
+/** Short, for the box: "formal → worked examples, specific → the big idea". */
+function soFar(asks: Asks): string {
+  return QUALITIES.filter((q) => asks[q.key])
+    .map((q) => `${q.label.toLowerCase()} → ${name(q.key, asks[q.key]!)}`)
     .join(", ");
 }
 
-/** The meters in miniature: four bars, 60 by 18, dim. Opens the rewrite box. */
-export function QualityGlyph({ q, onOpen, disabled }: { q: Qualities; onOpen: () => void; disabled?: boolean }) {
-  const said = QUALITIES.map((x) => `${x.label} ${pct(q[x.key])}%`).join(" · ");
+const said = (l: Levels) => QUALITIES.map((x) => `${x.label}: ${name(x.key, l[x.key])}`).join(" · ");
+
+/** The meters in miniature: four bars, 60 by 18, dim, each filled to its level. Opens the rewrite box. */
+export function QualityGlyph({ l, onOpen, disabled }: { l: Levels; onOpen: () => void; disabled?: boolean }) {
   return (
-    <button type="button" className="quality-glyph" title={`How it reads: ${said}. Rewrite it`} aria-label={`How it reads: ${said}. Rewrite it`} disabled={disabled} onClick={onOpen}>
+    <button type="button" className="quality-glyph" title={`How it reads: ${said(l)}. Rewrite it`} aria-label={`How it reads: ${said(l)}. Rewrite it`} disabled={disabled} onClick={onOpen}>
       {QUALITIES.map((x) => (
         <span key={x.key} className="quality-glyph-track">
-          <i style={{ width: `${pct(q[x.key])}%` }} />
+          <i style={{ width: `${(l[x.key] / LEVEL_COUNT) * 100}%` }} />
         </span>
       ))}
     </button>
   );
 }
 
-/** In the rewrite box: what was measured (and before the last rewrite, if there was one), with − and + to stack asks. */
-export function QualityMeters({ now, was, asks, setAsks }: { now: Qualities; was?: Qualities; asks: Asks; setAsks: (a: Asks) => void }) {
-  const step = (k: keyof Qualities, d: number) => {
-    const n = (asks[k] ?? 0) + d;
-    setAsks({ ...asks, [k]: Math.max(-3, Math.min(3, n)) || undefined });
+/** In the rewrite box: each quality's level (and before the last rewrite, if there was one), − and + to ask another. */
+export function QualityMeters({ now, was, asks, setAsks }: { now: Levels; was?: Levels; asks: Asks; setAsks: (a: Asks) => void }) {
+  const step = (k: keyof Levels, d: number) => {
+    const to = Math.max(1, Math.min(LEVEL_COUNT, (asks[k] ?? now[k]) + d));
+    setAsks({ ...asks, [k]: to === now[k] ? undefined : to });
   };
   return (
     <div className="quality-meters" role="group" aria-label="How it reads">
       {QUALITIES.map((x) => {
-        const n = asks[x.key] ?? 0;
+        const at = now[x.key];
+        const to = asks[x.key];
         return (
           <div key={x.key} className="quality-meter">
             <div className="quality-name">{x.label}</div>
-            <div className="quality-bar" role="meter" aria-label={x.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(now[x.key])}>
-              <i style={{ width: `${pct(now[x.key])}%` }} />
+            <div className="quality-steps" role="meter" aria-label={x.label} aria-valuemin={1} aria-valuemax={LEVEL_COUNT} aria-valuenow={at} aria-valuetext={name(x.key, at)}>
+              {x.levels.map((_, i) => (
+                <i key={i} className={`${i < at ? "on" : ""}${to === i + 1 ? " to" : ""}`} />
+              ))}
             </div>
             <div className="quality-ctl">
-              <button type="button" className={`secondary${n < 0 ? " on" : ""}`} aria-label={`Ask for it ${x.less}`} title={`Ask for it ${x.less}`} onClick={() => step(x.key, -1)}>
+              <button type="button" className="secondary" disabled={(to ?? at) <= 1} aria-label={`Ask for less: ${x.label}`} title={(to ?? at) > 1 ? name(x.key, (to ?? at) - 1) : undefined} onClick={() => step(x.key, -1)}>
                 −
               </button>
               <span className="quality-read">
-                {pct(now[x.key])}%{was && <span className="muted"> was {pct(was[x.key])}%</span>}
-                {n !== 0 && <b>{` ${n > 0 ? "+" : "−"}${Math.abs(n) > 1 ? Math.abs(n) : ""}`}</b>}
+                {name(x.key, at)}
+                {was && was[x.key] !== at && <span className="muted">was {name(x.key, was[x.key])}</span>}
               </span>
-              <button type="button" className={`secondary${n > 0 ? " on" : ""}`} aria-label={`Ask for it ${x.more}`} title={`Ask for it ${x.more}`} onClick={() => step(x.key, 1)}>
+              <button type="button" className="secondary" disabled={(to ?? at) >= LEVEL_COUNT} aria-label={`Ask for more: ${x.label}`} title={(to ?? at) < LEVEL_COUNT ? name(x.key, (to ?? at) + 1) : undefined} onClick={() => step(x.key, 1)}>
                 +
               </button>
             </div>
           </div>
         );
       })}
+      {soFar(asks) && (
+        <span className="small quality-so-far">
+          <span className="muted">So far:</span> {soFar(asks)}
+        </span>
+      )}
     </div>
   );
 }

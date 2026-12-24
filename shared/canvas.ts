@@ -1106,10 +1106,12 @@ export interface CardItem extends ItemState {
   /** Older cards: the System One check that the explanation climbs (0 = clearly descends). No longer made or shown. */
   climb?: number;
   rewritten?: boolean;
+  /** Older cards: readings as likelihoods, before levels. Not shown. */
+  qualities?: Record<string, number>;
   /** How it reads, measured once it's written (AXIOMS 34): shown when the reader would rewrite it, to ask for more or less. */
-  qualities?: Qualities;
+  levels?: Levels;
   /** What was measured before the reader's last rewrite, so they can see whether it moved the way they asked. */
-  qualitiesWas?: Qualities;
+  levelsWas?: Levels;
   /** Done and shown, and its math being mended: a formula didn't parse, or LaTeX was loose in the words. */
   mathFixing?: boolean;
   /** Its brief answer is shown, and the rest is being written to expand on it. */
@@ -1801,13 +1803,16 @@ export interface FindGroup {
 }
 
 /**
- * How a card reads, each 0 to 1 (AXIOMS 34): measured, never set. A fixed set in version 1, in this order everywhere it's
- * drawn, so the small bars beside redo come to be read as the meters in the rewrite box.
+ * How a card reads, each a level from 1 to 4 (AXIOMS 34): measured, never set. A fixed set in version 1, in this order
+ * everywhere it's drawn, so the small bars beside redo come to be read as the meters in the rewrite box. A few named
+ * levels, not a percentage: "100 graduated levels of how formal something is is a ludicrous idea" (the user,
+ * 2026-12-23). The levels and their names are a first try, expected to change.
  */
-export type Qualities = { technical: number; formal: number; specific: number; long: number };
-export const QUALITIES: { key: keyof Qualities; label: string; more: string; less: string }[] = [
-  { key: "technical", label: "Technical", more: "more technical", less: "less technical" },
-  { key: "formal", label: "Formal", more: "more formal", less: "less formal" },
-  { key: "specific", label: "Specific", more: "more specific", less: "less specific" },
-  { key: "long", label: "Long", more: "longer", less: "shorter" },
+export type Levels = { technical: number; formal: number; specific: number; long: number };
+export const LEVEL_COUNT = 4;
+export const QUALITIES: { key: keyof Levels; label: string; levels: [string, string, string, string] }[] = [
+  { key: "technical", label: "Technical", levels: ["everyday words", "a few terms, explained", "the field's terms", "specialist shorthand"] },
+  { key: "formal", label: "Formal", levels: ["pictures and analogies", "worked examples", "step-by-step argument", "definitions and notation"] },
+  { key: "specific", label: "Specific", levels: ["the big idea", "the idea, with an example", "cases worked through", "figures and numbers"] },
+  { key: "long", label: "Long", levels: ["a few lines", "a paragraph", "a few paragraphs", "a full page"] },
 ];

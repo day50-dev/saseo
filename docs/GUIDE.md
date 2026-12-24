@@ -176,10 +176,10 @@ Words: redo, rewrite, simpler, less jargon, shorter, regenerate, try again, diff
 
 Words: technical, jargon, formal, specific, numbers, long, shorter, simpler, level, readability, meters, bars, easier
 
-- Once a card is written, Saseo measures how it reads: how **Technical**, **Formal**, **Specific** and **Long** it is.
-- Beside the redo button, four small bars show those readings, in that order. Tap them (or Redo) to open the rewrite box.
-- In the box, each has a meter, with **−** and **+** to ask for less or more. Taps add up, on as many as you like; nothing happens until you press **Rewrite**.
-- You can still type anything else in the box. It's rewritten once, then measured again: the meters show the new readings beside what they were.
+- Once a card is written, Saseo measures how it reads, as one of four levels for each of **Technical** (everyday words to specialist shorthand), **Formal** (pictures and analogies to definitions and notation), **Specific** (the big idea to figures and numbers) and **Long** (a few lines to a full page).
+- Beside the redo button, four small bars show those levels, in that order. Tap them (or Redo) to open the rewrite box.
+- In the box, each has a meter, with **−** and **+** to ask for a level lower or higher; the one asked for is outlined. Ask on as many as you like; nothing happens until you press **Rewrite**.
+- You can still type anything else in the box. It's rewritten once, then measured again: the meters say what each level was before.
 - Saseo never rewrites a card on its own.
 
 ## Ask a card follow-up questions
