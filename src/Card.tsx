@@ -780,7 +780,7 @@ export function Card(props: {
             {props.onRedo && (card.levels ?? card.levelsWas) && (
               <QualityGlyph
                 l={(card.levels ?? card.levelsWas)!}
-                working={card.stage !== "done" && card.stage !== "failed"}
+                working={(card.stage !== "done" && card.stage !== "failed") || !!card.measuring}
                 onOpen={() => (setAsks({}), setConfirmRedo(true))}
               />
             )}

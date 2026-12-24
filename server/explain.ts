@@ -585,19 +585,15 @@ async function write(
   // The pages, found meanwhile: the expansion is written from them.
   sources = await found;
   if (!briefFirst) ({ sem, sources } = keepGood(sem, sources, first.good));
-  // Measured, never acted on: no silent rewrite (AXIOMS 34). The reader sees it when they'd rewrite it.
-  let levels: Levels | undefined;
-  if (systemOneConfigured(config.systemOne)) {
-    await store.update(card.id, { stage: "checking", sem, sources });
-    levels = await measure(config.systemOne, subject, sem).catch(() => undefined);
-  }
   // From outside, what kind of thing it is opens it and what it takes for granted are its parts: placed as found.
   if (outside)
     sem = { ...sem, shape: "concept", sections: undefined, why: [], what: { gist: outside.line, details: [sem.what.gist, ...sem.what.details].filter(Boolean).slice(0, 4) }, parts: outside.premises.map((p) => ({ symbol: p.name, meaning: p.means, note: p.line })), together: "", here: [] };
   // Shown at once; then, if its math fails the formal check, mended where the reader can see it happening.
   const fixing = hasMathFault(sem);
   if (from && sem.shape !== "kind" && sem.shape !== "brief" && !sem.sections?.length) sem = { ...sem, from };
-  await store.update(card.id, { stage: "done", sem, sources, levels, ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
+  // Measured once it's readable, behind it, never acted on (AXIOMS 34): not a step the reader waits through.
+  const measuring = systemOneConfigured(config.systemOne);
+  await store.update(card.id, { stage: "done", sem, sources, ...(measuring ? { measuring: true } : {}), ...(flow ? { flow: true } : {}), ...(fixing ? { mathFixing: true } : {}) });
   void mapCourses(store, card.id, subject, sources);
   if (fixing) {
     const mended = await mathPass(config.llm, sem);
@@ -606,6 +602,14 @@ async function write(
   }
   const asked = linesWith(sources).join("\n\n");
   if (briefFirst) await expandBrief(store, card.id, config.llm, noBrief(system), asForm ? `${asked}\n\nExplain it ${asForm}.` : asked, sem, sources, first.good);
+  if (measuring) await measureNow(store, card.id, config.systemOne, subject);
+}
+
+/** How the card reads now, as it finally stands, measured behind it (AXIOMS 34). */
+async function measureNow(store: CanvasStore, cardId: string, ep: Parameters<typeof decideChoice>[0], subject: string) {
+  const now = await store.findItem(cardId);
+  const levels = now?.kind === "card" && now.sem ? await measure(ep, subject, now.sem).catch(() => undefined) : undefined;
+  await store.update(cardId, { ...(levels ? { levels } : {}), measuring: false });
 }
 
 /** Words cut to at most `most`, at the end of the last sentence that fits (or at the word, if none does). */
@@ -959,6 +963,7 @@ onResume((store, items) => {
     // A brief answer whose expansion was cut off by the restart: nothing is writing it any more, so it no longer says so.
     // The brief answer stands, with In depth to ask for the whole card.
     if (c.expanding) void store.update(c.id, { expanding: false });
+    if (c.measuring) void store.update(c.id, { measuring: false });
   }
 });
 

@@ -1108,6 +1108,8 @@ export interface CardItem extends ItemState {
   rewritten?: boolean;
   /** Older cards: readings as likelihoods, before levels. Not shown. */
   qualities?: Record<string, number>;
+  /** Being measured, behind the finished card: its small bars breathe meanwhile. */
+  measuring?: boolean;
   /** How it reads, measured once it's written (AXIOMS 34): shown when the reader would rewrite it, to ask for more or less. */
   levels?: Levels;
   /** What was measured before the reader's last rewrite, so they can see whether it moved the way they asked. */
