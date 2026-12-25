@@ -2846,7 +2846,8 @@ mark.emph {
 .suggest-sent li:has(input:not(:checked)) > span { opacity: 0.55; }
 
 /* Saseo was updated since the tab loaded: a note at the top, with Reload. */
-.updated-note { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); font-size: 14px; }
+/* Over everything, menus and panels included: it is the one way to the new version. */
+.updated-note { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3000001; white-space: nowrap; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); font-size: 14px; }
 
 /* Far out (under 40%): a card, map or PDF is its footprint and its name, nothing inside it built. */
 .footprint { position: absolute; box-sizing: border-box; background: var(--card); border: calc(1px / var(--zoom, 1)) solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: move; }
