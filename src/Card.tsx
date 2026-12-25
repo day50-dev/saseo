@@ -2116,7 +2116,7 @@ function PageSections({
     return (
       <>
         {(sec.blocks ?? []).map((b) => (
-          <div key={b.id}>
+          <div key={b.id} className="page-block">
             <ShapeBlock
               block={b}
               ext={all}
