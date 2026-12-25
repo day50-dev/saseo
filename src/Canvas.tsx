@@ -5360,6 +5360,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onGrab={(e) => (!copy && maxed === c.id ? undefined : startMove(c.id, e))}
               onSpotGrab={copy || viewOnly ? undefined : (e) => startMove(c.id, e)}
               maximized={!copy && maxed === c.id}
+              spotH={drawnHeight(c)}
               onMaximize={copy ? undefined : () => (maxed === c.id ? setMaxed(null) : openPanel(c.id))}
               farOut={farOut && !(!copy && maxed === c.id)}
               bare={!copy && (iconic || (maxed !== c.id && away({ x: c.x, y: c.y, w: c.w, h: cardHeight(c) }))) && !c.collapsed && !miniOf.has(c.id) ? { h: cardHeight(c) } : undefined}

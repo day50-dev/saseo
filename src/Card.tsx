@@ -251,6 +251,8 @@ export function Card(props: {
   onHeight: (h: number) => void;
   /** Shown in the classic view, as a page of its own filling the window, until put back. */
   maximized?: boolean;
+  /** Its height on the canvas, as the canvas knows it: its spot there while it's in the panel, measured or not. */
+  spotH?: number;
   onMaximize?: () => void;
   /** Resolves to the new card's id once it's on the canvas. */
   onDescend: (text: string, context: string, clientY: number, piece?: string) => Promise<string | undefined>;
@@ -1279,7 +1281,7 @@ export function Card(props: {
   );
   return props.maximized ? (
     <>
-      <PanelSpot x={card.x} y={card.y} w={card.w} h={lastH.current} z={props.z} title={card.subject ?? card.selection ?? "Card"} onGrab={props.onSpotGrab} />
+      <PanelSpot x={card.x} y={card.y} w={card.w} h={props.spotH || lastH.current} z={props.z} title={card.subject ?? card.selection ?? "Card"} onGrab={props.onSpotGrab} />
       <MaxPage title={card.subject ?? "Card"} onRestore={props.onMaximize}>
         {page}
       </MaxPage>

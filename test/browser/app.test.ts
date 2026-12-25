@@ -6345,6 +6345,34 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     }
   });
 
+  test("a card opened in the panel while zoomed out, never drawn whole, keeps its spot its height on the canvas", async () => {
+    const p = await open("/c/padd0001", 1500, 1000);
+    try {
+      const card = p.locator(cardSel("pr"));
+      await card.waitFor();
+      await p.waitForTimeout(400);
+      const h = await card.evaluate((e) => (e as HTMLElement).offsetHeight);
+      // Zoomed out, far enough that its cards are drawn as their names only.
+      await p.locator(".zoom-drop > button").click();
+      await p.getByRole("dialog", { name: "Zoom" }).getByRole("slider", { name: "Zoom" }).fill(String(Math.log(0.05)));
+      await p.keyboard.press("Escape");
+      await p.waitForTimeout(1500);
+      // Loaded that far out: drawn as their names from the first.
+      await p.reload();
+      await p.waitForTimeout(1000);
+      await p.evaluate(() => {
+        history.pushState({ saseo: { to: "pr", panel: "pr" } }, "", "#pr");
+        dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+      });
+      const spot = p.locator(".stage .panel-spot");
+      await spot.waitFor();
+      const s = await spot.evaluate((e) => (e as HTMLElement).offsetHeight);
+      assert.ok(Math.abs(s - h) < 6, `its spot ${s} tall, as the card is ${h}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("the panel's pad goes to the nearest card each way, and opens it in the panel", async () => {
     const p = await open("/c/padd0001", 1500, 1000);
     await p.locator(cardSel("pc")).locator(".max-btn").click();
