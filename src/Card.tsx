@@ -10,7 +10,7 @@ import { cardMarkdown } from "../shared/cardText.ts";
 import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
-import { EXPLAIN_EVENT, GROW_EVENT, PICK_EVENT } from "./Reader.tsx";
+import { EXPLAIN_EVENT, GROW_EVENT, PICK_EVENT, sheetLetGo } from "./Reader.tsx";
 import { RefWay } from "./RefWay.tsx";
 import { citedEntry, figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
 import { createPortal } from "react-dom";
@@ -1423,6 +1423,7 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
       window.removeEventListener("pointercancel", up);
       el.classList.remove("sheet-held");
       el.style.removeProperty("height");
+      sheetLetGo();
       // Cancelled: the browser took it, sliding a title along.
       if (u.type === "pointercancel") return;
       // Up: full height, or over the toolbar too if already full or let go above it. Down: a step back, or closed.

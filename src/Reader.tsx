@@ -39,6 +39,10 @@ const ITEM = "[data-card-id], [data-note-id], [data-outline-id]";
 /** What a tap on does something itself, so it isn't a tap to read. */
 const ACTIVE = "button, a, input, textarea, select, label, summary, [contenteditable=true], .resize-handle, .port, .sem-term, .sem-standin, .glossed";
 
+/** When a finger last let go of the panel after dragging it: a lift just after isn't a tap on what's under it. */
+let draggedAt = 0;
+export const sheetLetGo = () => void (draggedAt = Date.now());
+
 /** A phone: a coarse pointer on a narrow screen. */
 export const isPhone = () =>
   typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches) && window.innerWidth < 768;
@@ -109,7 +113,7 @@ export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () =
       fingers = Math.max(0, fingers - 1);
       const s = start;
       start = null;
-      if (!s || e.pointerId !== s.id || Date.now() - s.at > TAP_MS || !isPhone() || !on.current()) return;
+      if (!s || e.pointerId !== s.id || Date.now() - s.at > TAP_MS || Date.now() - draggedAt < 800 || !isPhone() || !on.current()) return;
       if (s.target.closest(ACTIVE) || window.getSelection()?.toString()) return;
       const p = passageAt(s.target);
       if (p) setPassage(p);

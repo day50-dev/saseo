@@ -1404,6 +1404,9 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
       for (let k = 1; k <= 10; k++) await touch("touchMove", d.y + k * 20);
       await touch("touchEnd", d.y + 200);
       await panel.waitFor({ state: "detached", timeout: 3000 });
+      // The finger let go over the canvas: that isn't a tap there, so nothing opens to read.
+      await p.waitForTimeout(600);
+      assert.equal(await p.locator(".reader").count(), 0, "no reader opened by the drag that closed it");
     } finally {
       await p.context().close();
     }
@@ -1517,6 +1520,31 @@ describe("F-PANEL-FOLDED: a collapsed card reads in full in the panel", () => {
       await page.getByText("Folded up in one line").waitFor({ timeout: 5000 });
       assert.equal(await page.locator(".fold-btn").count(), 0, "no Collapse in the panel");
       assert.equal(await page.locator(".mini-frame, .folded-count").count(), 0, "no miniature in the panel");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-SHEET-FLICK: a map's panel flicked down on a phone closes, and nothing else opens", () => {
+  test("a quick flick down from its shortest: the panel closes; no reader over the canvas", async () => {
+    const p = await open("/c/spne0001", 360, 760, { touch: true });
+    try {
+      await p.locator(".outline-item .max-btn").first().waitFor();
+      await p.locator(".outline-item .max-btn").first().evaluate((b) => (b as HTMLElement).click());
+      const panel = p.locator(".max-page");
+      await panel.waitFor();
+      await p.waitForTimeout(500);
+      const t = (await p.locator(".max-page .ol-title").first().boundingBox())!;
+      const x = t.x + 30, y = t.y + t.height / 2;
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 120 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 260 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await panel.waitFor({ state: "detached", timeout: 3000 });
+      await p.waitForTimeout(800);
+      assert.equal(await p.locator(".reader").count(), 0, "no reader opened by the flick");
     } finally {
       await p.context().close();
     }
