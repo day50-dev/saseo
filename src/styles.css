@@ -2455,7 +2455,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* Reading on a phone: a tapped passage at a comfortable size, laid out to the screen (Reader.tsx). */
 .reader-backdrop { position: fixed; inset: 0; z-index: 1000001; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; }
 .reader { position: relative; width: 100%; max-height: 88vh; overflow-y: auto; background: var(--card); color: var(--text); border-radius: 14px 14px 0 0; padding: 44px 18px 28px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.3); overscroll-behavior: contain; }
-.reader-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--muted); font-size: 20px; padding: 6px 10px; }
+/* Its × as the panel's is: the same round button, in the same corner. */
+.reader-close { position: absolute; top: 10px; right: 12px; }
 /* The section before and after this one on the card, across from the close. */
 .reader-nav { position: absolute; top: 8px; left: 10px; display: flex; gap: 4px; }
 .reader-nav button { background: none; border: none; color: var(--sem-line); font-size: 20px; padding: 6px 12px; }

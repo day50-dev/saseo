@@ -190,6 +190,7 @@ before(async () => {
     { id: "pick0001", name: "Pick", items: [explained("k1", "Keep this", 0, 0), explained("k2", "Delete this", 900, 0), explained("k3", "And this", 1700, 0)] },
     { id: "pick0002", name: "Pick all", items: [explained("a1", "One", 0, 0), explained("a2", "Two", 900, 0)] },
     { id: "chat0001", name: "Chat", items: [explained("c1", "Eigenvalues", 0, 0)] },
+    { id: "rfar0001", name: "Far tap", items: [explained("eig", "Eigenvectors", 0, 0)] },
     {
       id: "spne0001",
       name: "A paper's spine",
@@ -2841,6 +2842,43 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
       await p.waitForTimeout(300);
       assert.equal(await reader.count(), 0);
       assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READER-FAR: zoomed out on a phone, a title opens the panel and words open the reader, never both", () => {
+  test("at 50%, a tap on a card's title opens the panel only; on its words, the reader only", async () => {
+    const p = await open("/c/rfar0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("eig"));
+      await card.waitFor({ timeout: 8000 });
+      await p.locator(".zoom-drop > button").click();
+      // From where the canvas starts, whatever an earlier visit left it at.
+      await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Reset" }).click();
+      await p.getByRole("dialog", { name: "Zoom" }).getByRole("slider", { name: "Zoom" }).fill(String(Math.log(0.5)));
+      await p.mouse.click(5, 300);
+      await card.getByText("A detail about Eigenvectors").first().waitFor({ timeout: 5000 });
+      await p.getByRole("dialog", { name: "Zoom" }).waitFor({ state: "detached" });
+      await p.waitForTimeout(400);
+      // A tap on its words opens them to read, and not the panel too.
+      await card.getByText("A detail about Eigenvectors").first().tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      await p.waitForTimeout(400);
+      assert.equal(await p.locator(".max-page").count(), 0, "no panel under it");
+      // Its × is the panel's: the same round button.
+      const [rc, cls] = await p.locator(".reader-close").evaluate((b) => [getComputedStyle(b).borderRadius, b.className]);
+      assert.ok(rc === "50%" && /remove-btn/.test(cls), `a round ×: ${rc} ${cls}`);
+      await p.locator(".reader-close").tap();
+      await reader.waitFor({ state: "detached" });
+      await p.waitForTimeout(600);
+      // A tap on its title opens it in the panel, and not the reader too.
+      await card.locator(".card-head").first().tap();
+      await p.locator(".max-page").waitFor({ timeout: 3000 });
+      await p.waitForTimeout(500);
+      assert.equal(await p.locator(".reader").count(), 0, "no reader over it");
     } finally {
       await p.context().close();
     }

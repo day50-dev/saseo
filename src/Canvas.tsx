@@ -34,7 +34,7 @@ import { addPaperMacros, withMath } from "./MathText.tsx";
 import { EXAMPLES, type Example, exampleByKey } from "./examples.ts";
 import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
-import { useTapToRead } from "./Reader.tsx";
+import { justRead, useTapToRead } from "./Reader.tsx";
 import { hashOf, MINI_OF, Miniature, type MiniShot } from "./Miniature.tsx";
 import { RefCanvas, RefWay } from "./RefWay.tsx";
 import { NoAccess } from "./NoAccess.tsx";
@@ -420,7 +420,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [focusNext, setFocusNext] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   // On a phone, a tap on text opens it to read at a comfortable size (Reader.tsx).
-  const reader = useTapToRead(stageRef, () => !inkOnRef.current);
+  // Zoomed out, a tap on a title opens it in the panel, not to read; a tap on its words opens them to read, not the panel.
+  const farOutRef = useRef(false);
+  const reader = useTapToRead(stageRef, () => !inkOnRef.current, () => !farOutRef.current);
   const imgRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -459,6 +461,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const panning = spaceHeld;
   // Below this zoom the words are too small to read: cards offer Move or Select text on hover.
   const farOut = view.scale < FAR_OUT;
+  farOutRef.current = farOut;
   const iconic = view.scale < ICONIC;
 
   useEffect(() => {
@@ -2173,7 +2176,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (Math.abs(d.dx) + Math.abs(d.dy) < 3) {
       // A click on a card or map far out (or a PDF's title bar) opens it in the panel; Shift-click (or a click on ink) picks it, or
       // unpicks it, like a Shift-drag box round it.
-      if (d.open && !d.shift) return openPanel(d.open);
+      if (d.open && !d.shift && !justRead()) return openPanel(d.open);
       const id = d.pickOnClick;
       if (id) setPicked((was) => (was.has(id) ? new Set([...was].filter((x) => x !== id)) : new Set([...was, id])));
       return;

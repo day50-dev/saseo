@@ -42,6 +42,9 @@ const ACTIVE = "button, a, input, textarea, select, label, summary, [contentedit
 /** When a finger last let go of the panel after dragging it: a lift just after isn't a tap on what's under it. */
 let draggedAt = 0;
 export const sheetLetGo = () => void (draggedAt = Date.now());
+/** When a tap last opened something to read: the canvas doesn't also take that tap to open the panel. */
+let readAt = 0;
+export const justRead = () => Date.now() - readAt < 400;
 
 /** A phone: a coarse pointer on a narrow screen. */
 export const isPhone = () =>
@@ -90,10 +93,12 @@ export function parentOf(p: HTMLElement): HTMLElement | null {
  * Taps to read on a phone, on the canvas's stage. Returns the reader, to be drawn over the canvas;
  * `enabled` says whether a tap reads now (not while drawing in ink).
  */
-export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () => boolean) {
+export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () => boolean, readHeads: () => boolean = () => true) {
   const [passage, setPassage] = useState<HTMLElement | null>(null);
   const on = useRef(enabled);
   on.current = enabled;
+  const heads = useRef(readHeads);
+  heads.current = readHeads;
 
   useEffect(() => {
     const el = stage.current;
@@ -115,8 +120,10 @@ export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () =
       start = null;
       if (!s || e.pointerId !== s.id || Date.now() - s.at > TAP_MS || Date.now() - draggedAt < 800 || !isPhone() || !on.current()) return;
       if (s.target.closest(ACTIVE) || window.getSelection()?.toString()) return;
+      // A title is for opening the whole of it, in the panel, when that's what a tap there does.
+      if (s.target.closest(".card-head, .ol-head, .sem-title") && !heads.current()) return;
       const p = passageAt(s.target);
-      if (p) setPassage(p);
+      if (p) (readAt = Date.now()), setPassage(p);
     };
     const cancel = () => ((start = null), (fingers = 0));
     el.addEventListener("pointerdown", down, true);
@@ -281,8 +288,8 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
             <i className="bi bi-chevron-right" aria-hidden />
           </button>
         </span>
-        <button type="button" className="reader-close" aria-label="Close" onClick={onClose}>
-          <i className="bi bi-x-lg" aria-hidden />
+        <button type="button" className="remove-btn reader-close" aria-label="Close" title="Close" onClick={onClose}>
+          ×
         </button>
         <div className="reader-body" ref={body} onClick={tapped} />
         {host && createPortal(<GrowMenu onGrow={grow} wide />, host)}
