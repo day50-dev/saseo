@@ -1932,7 +1932,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       // A click opens it in the panel only where the whole of it is what's clicked: far out, where a card is a tile, or a
       // PDF's title bar. Close in, a card's border and title are for moving it; a click there that misses a ▸ opened the
       // panel by accident (the user, 2026-12-16). Its panel button opens it.
-      ...(!only && (((kind === "card" || kind === "outline") && farOut) || doc) ? { open: rootId } : {}),
+      // On a phone, a tap on its head (not a button) opens it too: there's no hover to find the panel button by.
+      ...(!only && (((kind === "card" || kind === "outline") && (farOut || (e.pointerType === "touch" && (e.target as HTMLElement).closest?.(".card-head, .ol-head")))) || doc) ? { open: rootId } : {}),
       ...(only ? { free: true } : {}),
     });
     stageRef.current?.setPointerCapture(e.pointerId);

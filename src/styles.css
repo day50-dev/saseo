@@ -2476,6 +2476,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .reader-body .grown-fact + .grown-fact, .reader-body .grown-step + .grown-step, .reader-body .grown-path-step + .grown-path-step,
 .reader-body .grown-aside-row + .grown-aside-row, .reader-body .sem-desc + .sem-desc, .reader-body .sem-step + .sem-step,
 .reader-body .sem-part + .sem-part { margin-top: 10px !important; }
+/* A numbered step's numeral sits on its own line above it here: the room before the next numeral sets each step apart. */
+.reader-body .grown-step + .grown-step, .reader-body .sem-tell-step + .sem-tell-step { margin-top: 26px !important; }
 /* On a card, a section's arrows are drawn over it (hidden here) and a path's steps each step right; on a phone that
    leaves a wide gap under the heading and lines snaking across a narrow screen. Here every section's lines take the
    compact form a block of facts has: one line down the side, a small arrow into each, all at one indent. */

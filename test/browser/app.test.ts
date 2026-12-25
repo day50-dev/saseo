@@ -2885,6 +2885,30 @@ describe("F-READER-FAR: zoomed out on a phone, a title opens the panel and words
   });
 });
 
+describe("F-HEAD-TAP: close in on a phone, a tap on a card's head opens it in the panel", () => {
+  test("at 100%, a tap beside its head buttons opens the panel", async () => {
+    const p = await open("/c/rfar0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("eig"));
+      await card.waitFor({ timeout: 8000 });
+      await p.locator(".zoom-drop > button").click();
+      await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Reset" }).click();
+      await p.mouse.click(5, 300);
+      await p.getByRole("dialog", { name: "Zoom" }).waitFor({ state: "detached" });
+      await p.waitForTimeout(400);
+      const head = (await card.locator(".card-head").first().boundingBox())!;
+      const tools = (await card.locator(".card-tools").first().boundingBox())!;
+      const last = await card.locator(".card-tools button").evaluateAll((bs) => Math.max(...bs.map((b) => b.getBoundingClientRect().right)));
+      const x = last + 30;
+      assert.ok(x < Math.min(head.x + head.width, 390) - 40, `an empty spot beside the buttons: ${x}`);
+      await p.touchscreen.tap(x, tools.y + tools.height / 2);
+      await p.locator(".max-page").waitFor({ timeout: 3000 });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-LINES: on a phone, a shape's lines are each set apart", () => {
   test("flattened for the phone, the lines of a block don't run together", async () => {
     const p = await open("/c/rdfc0001", 390, 844, { touch: true });
@@ -2899,6 +2923,17 @@ describe("F-READER-LINES: on a phone, a shape's lines are each set apart", () =>
       const [a, b] = [(await lines.nth(0).boundingBox())!, (await lines.nth(1).boundingBox())!];
       const gap = b.y - (a.y + a.height);
       assert.ok(gap >= 8, `set apart: ${Math.round(gap)}px between them`);
+      // A numbered step's numeral sits above its words: the next one starts well clear of the last one's words.
+      const stepGap = await reader.evaluate((r) => {
+        const body = r.querySelector(".reader-body")!;
+        const box = document.createElement("div");
+        box.className = "grown-steps";
+        box.innerHTML = '<div class="grown-step"><span class="grown-numeral">1</span><span>One</span></div><div class="grown-step"><span class="grown-numeral">2</span><span>Two</span></div>';
+        body.append(box);
+        const [a, b] = [...box.children].map((c) => c.getBoundingClientRect());
+        return b.top - a.bottom;
+      });
+      assert.ok(stepGap >= 20, `steps set apart: ${Math.round(stepGap)}px`);
     } finally {
       await p.context().close();
     }
