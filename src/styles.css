@@ -2942,10 +2942,10 @@ mark.emph {
 }
 @media (max-width: 640px) {
   /* A title in a phone's panel on one line: a finger slides along it to read the rest. */
-  .max-page :is(.doc-head-title, .ol-title, .card-head h3) {
+  .max-page :is(.doc-head-title, .ol-head .ol-title, .card-head h3) {
     white-space: nowrap; overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; text-overflow: clip; scrollbar-width: none; touch-action: pan-x;
   }
-  .max-page :is(.doc-head-title, .ol-title, .card-head h3)::-webkit-scrollbar { display: none; }
+  .max-page :is(.doc-head-title, .ol-head .ol-title, .card-head h3)::-webkit-scrollbar { display: none; }
 }
 @media (max-width: 640px) {
   .max-page .head-menu.open .badge.menu-badge { display: block; align-self: flex-start; margin: 4px 8px; width: auto; min-height: 0; padding: 2px 8px; }

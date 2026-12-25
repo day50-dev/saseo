@@ -2909,6 +2909,33 @@ describe("F-HEAD-TAP: close in on a phone, a tap on a card's head opens it in th
   });
 });
 
+describe("F-PANEL-OL-WRAP: on a phone, a paper's long section names wrap in the panel", () => {
+  test("the panel doesn't scroll sideways", async () => {
+    const p = await open("/c/outl0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("op"));
+      await card.waitFor({ timeout: 8000 });
+      await p.locator(".zoom-drop > button").click();
+      await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Reset" }).click();
+      await p.getByRole("dialog", { name: "Zoom" }).getByRole("slider", { name: "Zoom" }).fill(String(Math.log(0.5)));
+      await p.mouse.click(5, 300);
+      await p.getByRole("dialog", { name: "Zoom" }).waitFor({ state: "detached" });
+      await p.waitForTimeout(400);
+      await card.locator(".card-head").first().tap();
+      const body = p.locator(".max-page .card-body");
+      await body.locator(".ol-sec .ol-title").first().waitFor({ timeout: 5000 });
+      const [sw, cw] = await body.evaluate((b) => {
+        const t = b.querySelector(".ol-sec .ol-title")!;
+        t.append(" Harness Engine: Evolving Execution Strategies for Efficient Task Completion");
+        return [b.scrollWidth, b.clientWidth];
+      });
+      assert.ok(sw <= cw + 1, `no sideways scroll: ${sw} wide in ${cw}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-LINES: on a phone, a shape's lines are each set apart", () => {
   test("flattened for the phone, the lines of a block don't run together", async () => {
     const p = await open("/c/rdfc0001", 390, 844, { touch: true });
