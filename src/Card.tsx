@@ -1402,7 +1402,7 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
     el.addEventListener("pointercancel", up);
   };
   // On a phone the panel is a sheet over the canvas. Pressing its head takes hold of it (its top edge lights up), then
-  // it follows the thumb, and on letting go settles taller (dragged up) or shorter (down). Heard before what's inside
+  // it follows the thumb, and on letting go settles taller (dragged up) or shorter (down); down from its shortest, it closes. Heard before what's inside
   // the head, which would otherwise take the press for itself.
   const sheetDrag = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
@@ -1423,7 +1423,7 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
       el.style.removeProperty("height");
       // Cancelled: the browser took it, sliding a title along.
       if (u.type === "pointercancel") return;
-      // Up: full height, or over the toolbar too if already full or let go above it. Down: a step back.
+      // Up: full height, or over the toolbar too if already full or let go above it. Down: a step back, or closed.
       const dy = u.clientY - y0;
       if (Math.abs(dy) < 30) return;
       const stageTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--stage-top")) || 0;
@@ -1431,7 +1431,8 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
         if (tall || u.clientY < stageTop) setCover(true);
         setTall(true);
       } else if (cover) setCover(false);
-      else setTall(false);
+      else if (tall) setTall(false);
+      else onRestore?.();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);

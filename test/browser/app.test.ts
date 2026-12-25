@@ -1397,6 +1397,13 @@ describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter",
       assert.ok(await panel.evaluate((e) => e.classList.contains("tall")), "full screen: full height");
       await p.locator(".max-page .full-btn").click();
       assert.ok(await panel.evaluate((e) => !e.classList.contains("tall")), "and back");
+      // Down from its shortest, it closes.
+      await p.waitForTimeout(400); // settled
+      const d = (await title.boundingBox())!;
+      await touch("touchStart", d.y + d.height / 2);
+      for (let k = 1; k <= 10; k++) await touch("touchMove", d.y + k * 20);
+      await touch("touchEnd", d.y + 200);
+      await panel.waitFor({ state: "detached", timeout: 3000 });
     } finally {
       await p.context().close();
     }
