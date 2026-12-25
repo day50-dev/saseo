@@ -1486,6 +1486,9 @@ describe("F-HEAD-MENU: on a phone a card's tools in the panel drop down from one
       const bm = p.locator(".max-page .bookmark-btn");
       assert.ok(await bm.isVisible(), "dropped down");
       assert.ok((await bm.boundingBox())!.y > b.y + b.height, "below the button");
+      // Its top-left corner under the button's: lined up with it, just below.
+      const menu = (await p.locator(".max-page .head-menu.open").boundingBox())!;
+      assert.ok(Math.abs(menu.x - b.x) <= 1 && menu.y - (b.y + b.height) >= 2 && menu.y - (b.y + b.height) <= 8, `the menu under the button: ${JSON.stringify({ menu, b })}`);
       // Every tool's icon in one column, and every word starting at one edge.
       const edges = await p.locator(".max-page .head-menu.open .menu-word").evaluateAll((ws) =>
         ws.filter((w) => (w as HTMLElement).offsetParent).map((w) => {
