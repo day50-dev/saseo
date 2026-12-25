@@ -2940,6 +2940,27 @@ describe("F-READER-LINES: on a phone, a shape's lines are each set apart", () =>
   });
 });
 
+describe("F-READER-EDGE: on a phone, what's read starts at the reader's edge", () => {
+  test("a block of parts isn't indented as it is on its card", async () => {
+    const p = await open("/c/blks0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("pb"));
+      await card.waitFor({ timeout: 8000 });
+      await card.getByText("part a").first().tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      const [edge, part] = await reader.evaluate((r) => {
+        const body = r.querySelector(".reader-body")!.getBoundingClientRect().left;
+        const el = r.querySelector(".grown-parts-row") ?? r.querySelector(".grown-part");
+        return [body, el!.getBoundingClientRect().left];
+      });
+      assert.ok(part - edge < 4, `the parts at the edge: ${Math.round(part - edge)}px in`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-PATH: on a phone, a path is a compact line, not a staircase", () => {
   test("its steps at one indent down one line, close under the heading", async () => {
     const p = await open("/c/rdpa0001", 390, 844, { touch: true });
