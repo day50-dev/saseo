@@ -2134,6 +2134,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
   position: fixed; z-index: 3000000; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 10px 8px 6px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
+.zoom-drop-pop .zoom-step { padding: 6px 8px; color: var(--muted); font-size: 16px; line-height: 1; text-decoration: none; }
+.zoom-drop-pop .zoom-step:hover { color: var(--text); }
 .zoom-drop-pop input[type="range"] { writing-mode: vertical-lr; direction: rtl; height: 180px; width: 22px; margin: 0; accent-color: var(--accent); }
 .tb-menu-list hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; }
 .tb-menu-list p { margin: 4px 8px 6px; }

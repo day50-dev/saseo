@@ -6631,7 +6631,9 @@ function ZoomDrop({ scale, onZoom, onReset }: { scale: number; onZoom: (scale: n
       {at &&
         createPortal(
           <div className="zoom-drop-pop" role="dialog" aria-label="Zoom" ref={drop} style={{ top: at.top, left: at.left }}>
-            <i className="bi bi-zoom-in muted" aria-hidden />
+            <button type="button" className="link zoom-step" aria-label="Zoom in" title="Zoom in" onClick={() => onZoom(Math.min(MAX_ZOOM, scale * 1.25))}>
+              <i className="bi bi-zoom-in" aria-hidden />
+            </button>
             <input
               type="range"
               aria-label="Zoom"
@@ -6641,7 +6643,9 @@ function ZoomDrop({ scale, onZoom, onReset }: { scale: number; onZoom: (scale: n
               value={Math.log(scale)}
               onChange={(e) => onZoom(Math.min(MAX_ZOOM, Math.max(minZoom(), Math.exp(Number(e.target.value)))))}
             />
-            <i className="bi bi-zoom-out muted" aria-hidden />
+            <button type="button" className="link zoom-step" aria-label="Zoom out" title="Zoom out" onClick={() => onZoom(Math.max(minZoom(), scale / 1.25))}>
+              <i className="bi bi-zoom-out" aria-hidden />
+            </button>
             <button type="button" className="link small" onClick={onReset} title="Back to where the canvas starts, at 100%">
               Reset
             </button>

@@ -4204,6 +4204,12 @@ describe("F-ZOOM-DROP: the zoom's percent drops down a slider", () => {
     assert.notEqual(await pct.textContent(), "200%", "the keys move it too");
     await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Reset" }).click();
     await until(async () => (await pct.textContent()) === "100%", 3000, "back to 100%");
+    // The magnifiers at its ends step it.
+    await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Zoom in" }).click();
+    await until(async () => (await pct.textContent()) === "125%", 3000, "the + steps in");
+    await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Zoom out" }).click();
+    await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Zoom out" }).click();
+    await until(async () => (await pct.textContent()) === "80%", 3000, "the − steps out");
     await p.keyboard.press("Escape");
     await p.getByRole("dialog", { name: "Zoom" }).waitFor({ state: "detached" });
     assert.deepEqual(errorsOf(p), []);
