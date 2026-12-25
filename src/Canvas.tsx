@@ -3166,15 +3166,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // The pad in the panel's top row: the nearest thing that reads in the panel, each way from what's open there.
   // Where things are drawn (categorized and zoomed out, the countries are spread apart from where their cards are
   // kept), and only what's on the canvas: nothing hidden, nothing folded into a miniature.
+  const mapSize = (m: OutlineItem) => ({ w: Math.max(m.w, widths[m.id] ?? 0), h: heights[m.id] ?? m.h ?? 400 });
   const panelBoxes = () =>
     shown.flatMap((i) => {
       if (("hidden" in i && i.hidden) || folded.has(i.id)) return [];
       if (i.kind === "card") return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: drawnHeight(i) }];
       if (i.kind === "image" && (i.doc || (i.video && !i.camera))) return [{ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h }];
-      if (i.kind === "outline") {
-        const el = document.querySelector<HTMLElement>(`[data-outline-id="${CSS.escape(i.id)}"]`);
-        return [{ id: i.id, x: i.x, y: i.y, w: el?.offsetWidth ?? i.w, h: el?.offsetHeight ?? 600 }];
-      }
+      // A map's size as on the canvas, never as drawn in the panel, where it's a page of the panel's width.
+      if (i.kind === "outline") return [{ id: i.id, x: i.x, y: i.y, ...mapSize(i) }];
       return [];
     });
   // Categorized, a link in a country stands in for its card there: the arrows go to it as to the card itself, and
@@ -4708,6 +4707,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onGrab={(e) => (maxed === m.id ? undefined : startMove(m.id, e))}
               onSpotGrab={viewOnly ? undefined : (e) => startMove(m.id, e)}
               maximized={maxed === m.id}
+              spot={mapSize(m)}
               onMaximize={() => (maxed === m.id ? setMaxed(null) : openPanel(m.id))}
               onHeight={(h, w) => {
                 setHeights((all) => (all[m.id] === h ? all : { ...all, [m.id]: h }));

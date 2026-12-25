@@ -43,22 +43,30 @@ export function PanelPad() {
 }
 
 /**
- * The nearest of `others` from `from` in a direction: its middle within 60° of that way, nearest counting
- * sideways distance double, so straight across beats near but off to the side.
+ * The nearest of `others` from `from` in a direction, edge to edge, not middle to middle: a tall map goes right to
+ * what's beside its top as readily as to what's beside its bottom, and back. Only what's past that edge counts,
+ * within 60° of the way, nearest counting the sideways gap (none where their spans share any) double, so straight
+ * across beats near but off to the side.
  */
 export function nextWay<T extends { x: number; y: number; w: number; h: number }>(from: T, others: T[], way: Way): T | undefined {
-  const cx = from.x + from.w / 2;
-  const cy = from.y + from.h / 2;
-  const [ux, uy] = way === "left" ? [-1, 0] : way === "right" ? [1, 0] : way === "up" ? [0, -1] : [0, 1];
+  const flat = way === "left" || way === "right";
+  // Along the way: where `from` ends; across it: the span it covers.
+  const edge = way === "left" ? -from.x : way === "right" ? from.x + from.w : way === "up" ? -from.y : from.y + from.h;
+  const [lo, hi] = flat ? [from.y, from.y + from.h] : [from.x, from.x + from.w];
+  const sign = way === "left" || way === "up" ? -1 : 1;
   let best: T | undefined;
   let bs = Infinity;
   for (const o of others) {
     if (o === from) continue;
-    const dx = o.x + o.w / 2 - cx;
-    const dy = o.y + o.h / 2 - cy;
-    const along = dx * ux + dy * uy;
-    const side = Math.abs(dx * uy - dy * ux);
-    if (along <= 0 || side > along * 1.73) continue;
+    // Past the edge: its middle beyond it. How far: from that edge to its own nearer edge.
+    const mid = sign * (flat ? o.x + o.w / 2 : o.y + o.h / 2) - edge;
+    if (mid <= 0) continue;
+    const near = flat ? (sign > 0 ? o.x : -(o.x + o.w)) : sign > 0 ? o.y : -(o.y + o.h);
+    const along = Math.max(0, near - edge);
+    // Sideways: the gap between its span and `from`'s, none where they share any.
+    const [olo, ohi] = flat ? [o.y, o.y + o.h] : [o.x, o.x + o.w];
+    const side = ohi < lo ? lo - ohi : olo > hi ? olo - hi : 0;
+    if (side > Math.max(along, mid) * 1.73) continue;
     const score = along + 2 * side;
     if (score < bs) (bs = score), (best = o);
   }

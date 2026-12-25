@@ -78,6 +78,8 @@ export function OutlineView(props: {
   onNodePortDown?: (node: string, e: React.PointerEvent) => void;
   /** For a linked page's map: the page's paragraphs, which its chunks are made of. */
   paras?: string[];
+  /** Its size on the canvas, as the canvas knows it: its spot there while it's in the panel. */
+  spot?: { w: number; h: number };
 }) {
   const { item, lit } = props;
   const o = item.outline;
@@ -339,7 +341,7 @@ export function OutlineView(props: {
   );
   return props.maximized ? (
     <>
-      <PanelSpot x={item.x} y={item.y} w={size.current.w} h={size.current.h} title={item.title} onGrab={props.onSpotGrab} />
+      <PanelSpot x={item.x} y={item.y} w={props.spot?.w ?? size.current.w} h={props.spot?.h ?? size.current.h} title={item.title} onGrab={props.onSpotGrab} />
       <MaxPage title={item.title} onRestore={props.onMaximize}>
         {page}
       </MaxPage>

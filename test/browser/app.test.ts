@@ -6325,6 +6325,26 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await p.context().close();
   });
 
+  test("a map in the panel keeps its spot on the canvas its own size, and the pad goes from where it is there", async () => {
+    const p = await open("/c/spne0001", 1500, 1000);
+    try {
+      const map = p.locator('.stage [data-outline-id="smap"]');
+      await map.waitFor();
+      await p.waitForTimeout(500);
+      const before = await map.evaluate((e) => ({ w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight }));
+      await map.locator(".max-btn").first().evaluate((b) => (b as HTMLElement).click());
+      const spot = p.locator(".stage .panel-spot");
+      await spot.waitFor();
+      const s = await spot.evaluate((e) => ({ w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight }));
+      assert.ok(Math.abs(s.w - before.w) < 4 && Math.abs(s.h - before.h) < 4, `its spot its size on the canvas: ${JSON.stringify(s)} vs ${JSON.stringify(before)}`);
+      // The PDF beside it, to the left.
+      await p.locator(".max-page .panel-pad .pad-left").click();
+      await p.locator(".max-page .doc-item").waitFor({ timeout: 5000 });
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("the panel's pad goes to the nearest card each way, and opens it in the panel", async () => {
     const p = await open("/c/padd0001", 1500, 1000);
     await p.locator(cardSel("pc")).locator(".max-btn").click();
