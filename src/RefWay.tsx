@@ -87,7 +87,7 @@ export function RefWay({ entry, href, onRead, from }: { entry: string; href: str
         </button>
       )}
       <a href={to} target="_blank" rel="noreferrer">
-        Open it <i className="bi bi-box-arrow-up-right" aria-hidden />
+        <i className="bi bi-box-arrow-up-right" aria-hidden /> Open it
       </a>
       {found.title && (!linked || found.refused) && (
         <span className="muted ref-found" title={found.title}>
