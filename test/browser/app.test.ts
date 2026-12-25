@@ -3257,6 +3257,17 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
       await panel.locator('button[aria-label="Zoom in"]').click();
       assert.equal(await panel.locator(".doc-zoom-fit").innerText(), "125%");
       assert.ok((await pages.first().boundingBox())!.width > first.width * 1.2, "zoomed in");
+      // Two fingers pinched apart on the pages zoom them, not the whole window.
+      assert.equal(await panel.locator(".doc-scroll").evaluate((el) => getComputedStyle(el).touchAction), "pan-x pan-y", "the browser's own pinch is off here");
+      await panel.locator(".doc-scroll").evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+        for (const [type, d] of [["touchstart", 50], ["touchmove", 65], ["touchmove", 80], ["touchend", 0]] as const) {
+          const t = d ? [new Touch({ identifier: 1, target: el, clientX: cx - d, clientY: cy }), new Touch({ identifier: 2, target: el, clientX: cx + d, clientY: cy })] : [];
+          el.dispatchEvent(new TouchEvent(type, { touches: t, targetTouches: t, changedTouches: t, bubbles: true, cancelable: true }));
+        }
+      });
+      assert.equal(await panel.locator(".doc-zoom-fit").innerText(), "200%", "pinched apart 1.6 times");
       // Find is at the top, and Ctrl+F goes to it.
       await p.keyboard.press("Control+f");
       assert.ok(await panel.locator(".doc-head .doc-find input").evaluate((el) => el === document.activeElement), "Ctrl+F is the PDF's Find");

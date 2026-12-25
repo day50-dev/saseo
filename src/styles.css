@@ -2620,7 +2620,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .max-page .doc-head .remove-btn { margin-left: auto; }
 .max-page .doc-head .doc-find + .remove-btn { margin-left: 0; }
 .doc-scroll-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); }
-.doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+.doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 .doc-scroll-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; width: max-content; min-width: 100%; box-sizing: border-box; }
 .doc-scroll-page { position: relative; flex: none; }
 .doc-zoom { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }

@@ -568,7 +568,7 @@ const ZOOM_MAX = 4;
 
 /**
  * A PDF in the panel, the way a PDF viewer shows one: every page, one under the next, scrolled through; each
- * drawn as it comes near. Zoomed by its buttons, or a pinch (Ctrl and the wheel); 100% is the panel's width.
+ * drawn as it comes near. Zoomed by its buttons, or a pinch (two fingers, or Ctrl and the wheel); 100% is the panel's width.
  * The page across the top third of the view is the page read, so the pager, Find and the canvas follow it.
  */
 function PdfScroll({
@@ -740,8 +740,32 @@ function PdfScroll({
       e.preventDefault();
       zoomNow.current.zoomTo(zoomNow.current.scale * Math.exp(-e.deltaY / 300));
     };
+    // Two fingers on a touch screen do the same: the pages zoom, the page around them stays put.
+    let pinch: { d: number; s: number } | null = null;
+    const apart = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const start = (e: TouchEvent) => {
+      pinch = e.touches.length === 2 ? { d: apart(e.touches), s: zoomNow.current.scale } : null;
+    };
+    const move = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      zoomNow.current.zoomTo(pinch.s * (apart(e.touches) / (pinch.d || 1)));
+    };
+    const end = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinch = null;
+    };
     el.addEventListener("wheel", wheel, { passive: false });
-    return () => el.removeEventListener("wheel", wheel);
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+    };
   }, []);
 
   const w = Math.round(fit * scale);
