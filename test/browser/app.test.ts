@@ -2523,6 +2523,17 @@ describe("F-PAPER-LINKS: a paper's [n] and Fig. n in its reading go to the refer
       assert.match((await pop.textContent())!, /B\. Author\. AnyUp/);
       assert.equal(await pop.getByRole("link", { name: /Open it/ }).getAttribute("href"), "https://arxiv.org/abs/2510.01234");
       assert.equal(await pop.getByRole("button", { name: "+ Add" }).count(), 1);
+      // A long "Found:" line is cut short inside the popup, not run out past it.
+      const spill = await pop.evaluate((d) => {
+        const f = document.createElement("span");
+        f.className = "muted ref-found";
+        f.textContent = "Found: " + "A very long title of another copy of the paper ".repeat(6);
+        d.querySelector(".ref-way")!.appendChild(f);
+        const out = f.getBoundingClientRect().right - d.getBoundingClientRect().right;
+        f.remove();
+        return out;
+      });
+      assert.ok(spill <= 0, `the Found line stays in the popup: ${spill}px past it`);
       await pop.getByRole("button", { name: "Close" }).click();
       const fig = card.locator(".paper-fig");
       assert.equal(await fig.count(), 1);
