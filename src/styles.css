@@ -2914,6 +2914,10 @@ mark.emph {
   .max-page .doc-head .full-btn { top: 10px; right: 52px; }
   .max-page .doc-head .remove-btn { top: 10px; right: 12px; }
   .max-page .doc-head .doc-find { margin-right: 164px; }
+  /* A card's or a map's in the same spots as a PDF's. */
+  .max-page :is(.card-head, .ol-head) .panel-pad { top: 8px; right: 84px; }
+  .max-page :is(.card-head, .ol-head) .full-btn { top: 10px; right: 52px; }
+  .max-page :is(.card-head, .ol-head) > .remove-btn { top: 10px; right: 12px; }
 }
 @media (max-width: 640px) {
   .max-page .head-menu-btn { display: inline-flex !important; }

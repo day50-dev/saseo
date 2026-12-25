@@ -1560,6 +1560,36 @@ describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read
     for (const k of ["pad", "full", "close"] as const)
       assert.ok(Math.abs(card[k].x - pdf[k].x) < 3 && Math.abs(card[k].y - pdf[k].y) < 3, `${k}: card ${JSON.stringify(card[k])} vs PDF ${JSON.stringify(pdf[k])}`);
   });
+  test("on a phone too", async () => {
+    const at = async (path: string, openIt: (p: Page) => Promise<void>) => {
+      const p = await open(path, 360, 760, { touch: true });
+      try {
+        await openIt(p);
+        const pad = p.locator(".max-page .panel-pad");
+        await pad.waitFor();
+        await p.waitForTimeout(400);
+        return { pad: (await pad.boundingBox())!, full: (await p.locator(".max-page .full-btn").boundingBox())!, close: (await p.locator(".max-page .remove-btn").first().boundingBox())!, panel: (await p.locator(".max-page").boundingBox())! };
+      } finally {
+        await p.context().close();
+      }
+    };
+    const card = await at("/c/time0001", async (p) => {
+      await p.locator(cardSel("t1")).waitFor();
+      await p.locator(cardSel("t1")).locator(".max-btn").evaluate((b) => (b as HTMLElement).click());
+    });
+    const map = await at("/c/spne0001", async (p) => {
+      await p.locator(".outline-item .max-btn").first().waitFor();
+      await p.locator(".outline-item .max-btn").first().evaluate((b) => (b as HTMLElement).click());
+      if (process.env.SHOT) {
+        await p.waitForTimeout(500);
+        await p.screenshot({ path: process.env.SHOT });
+      }
+    });
+    const pdf = await at("/c/pexp0001", async (p) => p.locator(".image-grip .grip-panel").first().click());
+    for (const [name, o] of [["card", card], ["map", map]] as const)
+      for (const k of ["pad", "full", "close"] as const)
+        assert.ok(Math.abs(o[k].x - pdf[k].x) < 3 && Math.abs(o[k].y - o.panel.y - (pdf[k].y - pdf.panel.y)) < 3, `${k}: ${name} ${JSON.stringify(o[k])} vs PDF ${JSON.stringify(pdf[k])}`);
+  });
 });
 
 describe("F-TIMELINE: what happened, in order", () => {
