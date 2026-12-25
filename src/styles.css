@@ -2467,7 +2467,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .reader-body img { width: 100%; height: auto !important; }
 .reader-body div, .reader-body section, .reader-body ul, .reader-body ol { display: block !important; position: static !important; width: auto !important; height: auto !important; transform: none !important; }
 /* A numbered step keeps its numeral beside it, the wrapped lines clear of it. */
-.reader-body .sem-tell-step { display: flex !important; }
+.reader-body .sem-tell-step, .reader-body .grown-fact { display: flex !important; }
 /* Its text is larger here than on the canvas: the line height grows with it, not the canvas's fixed one. */
 .reader-body .sem-part, .reader-body .sem-tell-step, .reader-body .sem-ex-item { line-height: 1.4; }
 .reader-body li { position: static !important; width: auto !important; }

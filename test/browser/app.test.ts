@@ -2923,6 +2923,13 @@ describe("F-READER-LINES: on a phone, a shape's lines are each set apart", () =>
       const [a, b] = [(await lines.nth(0).boundingBox())!, (await lines.nth(1).boundingBox())!];
       const gap = b.y - (a.y + a.height);
       assert.ok(gap >= 8, `set apart: ${Math.round(gap)}px between them`);
+      // Each line's arrow is drawn into it, its words clear of the line down the side.
+      const inset = await lines.nth(0).evaluate((f) => {
+        const col = f.parentElement!.getBoundingClientRect().left;
+        const words = f.querySelector(".grown-piece")!.getBoundingClientRect().left;
+        return [words - col, f.querySelector(".grown-fact-arrow")!.getBoundingClientRect().width];
+      });
+      assert.ok(inset[0] >= 18 && inset[1] >= 12, `words ${Math.round(inset[0])}px clear, arrow ${inset[1]}px`);
       // A numbered step's numeral sits above its words: the next one starts well clear of the last one's words.
       const stepGap = await reader.evaluate((r) => {
         const body = r.querySelector(".reader-body")!;
