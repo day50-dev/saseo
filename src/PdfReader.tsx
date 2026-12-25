@@ -411,9 +411,24 @@ export function PdfReader({
       .filter((b) => b.page === n)
       .map((b) => <span key={`box:${b.id}`} className="region doc-region" data-region-id={b.id} style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }} aria-hidden />),
   ];
+  /** In the panel, the reference's popup is moved to where all of it shows: in from the sides, above its line if below would run off. */
+  const fitPop = (el: HTMLElement | null) => {
+    const view = el?.closest(".doc-scroll");
+    if (!el || !view) return;
+    el.style.translate = "";
+    const v = view.getBoundingClientRect();
+    const left = Math.max(v.left, 0) + 8, right = Math.min(v.right, innerWidth) - 8, top = Math.max(v.top, 0) + 8, bottom = Math.min(v.bottom, innerHeight) - 8;
+    const r = el.getBoundingClientRect();
+    let dx = 0, dy = 0;
+    if (r.right > right) dx = right - r.right;
+    if (r.left + dx < left) dx = left - r.left;
+    if (r.bottom > bottom) dy = -(r.height + 28);
+    if (r.top + dy < top) dy = top - r.top;
+    el.style.translate = `${dx}px ${dy}px`;
+  };
   const citedPop = (n: number) =>
     cited?.page === n && (
-              <span className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>
+              <span ref={fitPop} className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>
                 <span className="paper-ref-entry">{cited.entry}</span>
                 <span className="paper-ref-actions">
                   <RefWay entry={cited.entry} href={referenceHref(cited.entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setCited(null)) : undefined} />

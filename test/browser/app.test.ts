@@ -3334,6 +3334,33 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       await p.context().close();
     }
   });
+  test("in the panel, zoomed in, \"[1]\" near the right edge opens its popup all on screen", async () => {
+    const p = await open("/c/pptr0001", 1400, 1000);
+    try {
+      await p.locator(".doc-sheet .textLayer a.pdf-pointer").first().waitFor({ timeout: 15000 });
+      await p.locator(".image-name").first().click();
+      const scroll = p.locator(".doc-scroll").first();
+      await scroll.waitFor({ timeout: 5000 });
+      for (let i = 0; i < 4; i++) await p.locator('button[aria-label="Zoom in"]').first().click();
+      const link = scroll.locator("a.pdf-pointer", { hasText: "1" }).first();
+      await link.waitFor({ timeout: 10000 });
+      // The pointer brought to the view's right edge.
+      await scroll.evaluate((el) => {
+        const a = [...el.querySelectorAll<HTMLElement>("a.pdf-pointer")].find((x) => /1/.test(x.textContent ?? ""))!;
+        const v = el.getBoundingClientRect(), r = a.getBoundingClientRect();
+        el.scrollLeft += r.right - (v.right - 30);
+        el.scrollTop += r.bottom - (v.bottom - 60);
+      });
+      await link.click();
+      const pop = p.locator(".pdf-ref-pop");
+      await pop.waitFor({ timeout: 5000 });
+      const [v, r] = await Promise.all([scroll.boundingBox(), pop.boundingBox()]);
+      assert.ok(r!.x >= v!.x - 1 && r!.x + r!.width <= v!.x + v!.width + 1, `inside left and right: ${JSON.stringify([v, r])}`);
+      assert.ok(r!.y >= v!.y - 1 && r!.y + r!.height <= v!.y + v!.height + 1, `inside top and bottom: ${JSON.stringify([v, r])}`);
+    } finally {
+      await p.context().close();
+    }
+  });
 });
 
 describe("F-PDF-BOX: shift-drag on a PDF's page boxes part of it, explained on the page taken out", () => {
