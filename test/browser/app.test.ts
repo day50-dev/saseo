@@ -3277,6 +3277,15 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
       assert.ok((await pages.first().boundingBox())!.width > first.width * 1.2, "zoomed in");
       // Two fingers pinched apart on the pages zoom them, not the whole window.
       assert.equal(await panel.locator(".doc-scroll").evaluate((el) => getComputedStyle(el).touchAction), "pan-x pan-y", "the browser's own pinch is off here");
+      // Where in its page the middle of the view is, in the page's own pixels at 100%.
+      const spotAt = () =>
+        panel.locator(".doc-scroll").evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const pg = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).find((e) => e.matches(".doc-scroll-page"))!;
+          const b = pg.getBoundingClientRect();
+          return Number((pg as HTMLElement).dataset.page) * 10000 + ((r.y + r.height / 2 - b.top) / b.height) * 1000 + ((r.x + r.width / 2 - b.left) / b.width) * 1000;
+        });
+      const spotBefore = await spotAt();
       await panel.locator(".doc-scroll").evaluate((el) => {
         const r = el.getBoundingClientRect();
         const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
@@ -3285,7 +3294,9 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
           el.dispatchEvent(new TouchEvent(type, { touches: t, targetTouches: t, changedTouches: t, bubbles: true, cancelable: true }));
         }
       });
+      const spotAfter = await spotAt();
       assert.equal(await panel.locator(".doc-zoom-fit").innerText(), "200%", "pinched apart 1.6 times");
+      assert.ok(Math.abs(spotAfter - spotBefore) < 4, `the spot between the fingers stays under them: ${spotBefore} then ${spotAfter}`);
       // Find is at the top, and Ctrl+F goes to it.
       await p.keyboard.press("Control+f");
       assert.ok(await panel.locator(".doc-head .doc-find input").evaluate((el) => el === document.activeElement), "Ctrl+F is the PDF's Find");

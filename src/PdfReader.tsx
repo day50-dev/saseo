@@ -724,16 +724,26 @@ function PdfScroll({
   }, [page, fit]);
 
   // Zooming, or the panel's width changing, keeps the same part of the same page at the top of the view.
-  const anchor = useRef<{ k: number; f: number; x: number } | null>(null);
-  const hold = () => {
+  // A pinch keeps the spot between the fingers under them instead.
+  const anchor = useRef<{ k: number; f: number; x: number; at?: { fx: number; vx: number; vy: number } } | null>(null);
+  const hold = (point?: { x: number; y: number }) => {
     const el = box.current!;
     if (anchor.current) return;
+    if (point) {
+      const v = el.getBoundingClientRect();
+      const under = document.elementsFromPoint(point.x, point.y).find((e) => e.matches(".doc-scroll-page")) as HTMLElement | undefined;
+      if (under && el.contains(under)) {
+        const r = under.getBoundingClientRect();
+        anchor.current = { k: Number(under.dataset.page), f: (point.y - r.top) / (r.height || 1), x: 0, at: { fx: (point.x - r.left) / (r.width || 1), vx: point.x - v.left, vy: point.y - v.top } };
+        return;
+      }
+    }
     const k = reported.current || page;
     const p = pageEl(k);
     if (p) anchor.current = { k, f: (el.scrollTop - p.offsetTop) / (p.offsetHeight || 1), x: (el.scrollLeft + el.clientWidth / 2) / (el.scrollWidth || 1) };
   };
-  const zoomTo = (to: number) => {
-    hold();
+  const zoomTo = (to: number, point?: { x: number; y: number }) => {
+    hold(point);
     setScale(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, to)));
   };
   useLayoutEffect(() => {
@@ -742,6 +752,11 @@ function PdfScroll({
     const el = box.current;
     const p = a && pageEl(a.k);
     if (!a || !el || !p) return;
+    if (a.at) {
+      el.scrollTop = p.offsetTop + a.f * p.offsetHeight - a.at.vy;
+      el.scrollLeft = p.offsetLeft + a.at.fx * p.offsetWidth - a.at.vx;
+      return;
+    }
     el.scrollTop = p.offsetTop + a.f * p.offsetHeight;
     el.scrollLeft = a.x * el.scrollWidth - el.clientWidth / 2;
   }, [scale, fit]);
@@ -753,9 +768,9 @@ function PdfScroll({
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      zoomNow.current.zoomTo(zoomNow.current.scale * Math.exp(-e.deltaY / 300));
+      zoomNow.current.zoomTo(zoomNow.current.scale * Math.exp(-e.deltaY / 300), { x: e.clientX, y: e.clientY });
     };
-    // Two fingers on a touch screen do the same: the pages zoom, the page around them stays put.
+    // Two fingers on a touch screen do the same: the pages zoom about the point between them, the page around them stays put.
     let pinch: { d: number; s: number } | null = null;
     const apart = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     const start = (e: TouchEvent) => {
@@ -764,7 +779,8 @@ function PdfScroll({
     const move = (e: TouchEvent) => {
       if (!pinch || e.touches.length !== 2) return;
       e.preventDefault();
-      zoomNow.current.zoomTo(pinch.s * (apart(e.touches) / (pinch.d || 1)));
+      const t = e.touches;
+      zoomNow.current.zoomTo(pinch.s * (apart(t) / (pinch.d || 1)), { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
     };
     const end = (e: TouchEvent) => {
       if (e.touches.length < 2) pinch = null;
