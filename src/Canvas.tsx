@@ -3252,6 +3252,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
   const focusRef = useRef(focusOn);
   focusRef.current = focusOn;
+  const byIdRef = useRef(byId);
+  byIdRef.current = byId;
   const panelRef = useRef(openPanel);
   panelRef.current = openPanel;
   // Slow work done while you were in another tab: a notification and a count in the tab's title.
@@ -3360,8 +3362,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         if ("panel" in step) setMaxed(null);
         focusRef.current(step.to);
       }
-      // An address with #<card> typed or pasted in: go to that card.
-      else if (location.hash.length > 1) focusRef.current(decodeURIComponent(location.hash.slice(1)));
+      // An address with #<card> typed or pasted in: go to that card. One naming nothing here (left by a link inside a
+      // page) is passed over.
+      else if (location.hash.length > 1 && byIdRef.current.has(decodeURIComponent(location.hash.slice(1)))) focusRef.current(decodeURIComponent(location.hash.slice(1)));
     };
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);

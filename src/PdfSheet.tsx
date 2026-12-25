@@ -91,6 +91,11 @@ export function PdfSheet({
         enableDetailCanvas: false,
       });
       pv.setPdfPage(pg);
+      // A link to elsewhere in the PDF ("#subsection.5.1") turns its pages, never the window's address: that address
+      // names what's open on the canvas, and Back walks through it.
+      el.addEventListener("click", (e) => {
+        if ((e.target as Element).closest?.('a[href^="#"]')) e.preventDefault();
+      }, true);
       el.style.transform = `scale(${1 / zoom})`;
       view.current = { pv, base };
       await pv.draw();

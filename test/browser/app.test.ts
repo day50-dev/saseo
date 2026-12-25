@@ -3435,6 +3435,38 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
   });
 });
 
+describe("F-PDF-INNER-LINK: a link inside a PDF turns its pages, never the address", () => {
+  test("a click on a \"#subsection\" link leaves the address alone; an address naming nothing here is passed over", async () => {
+    const p = await open("/c/pexp0001", 1400, 1000);
+    try {
+      await p.locator(".doc-sheet .page").first().waitFor({ timeout: 15000 });
+      const before = await p.evaluate(() => location.hash);
+      await p.locator(".doc-sheet .page").first().evaluate((page) => {
+        const a = document.createElement("a");
+        a.href = "#subsection.5.1";
+        a.textContent = "5.1";
+        a.className = "inner-test-link";
+        a.style.cssText = "position:absolute;left:10px;top:10px;z-index:99";
+        page.appendChild(a);
+      });
+      await p.locator(".inner-test-link").evaluate((a) => (a as HTMLElement).click());
+      assert.equal(await p.evaluate(() => location.hash), before, "the address unchanged");
+      // Back to an address that names nothing on the canvas: nothing opens, nothing moves.
+      const view = await p.locator(".zoom-drop > button").textContent();
+      await p.evaluate(() => {
+        history.pushState(null, "", "#subsection.5.1");
+        dispatchEvent(new PopStateEvent("popstate", { state: null }));
+      });
+      await p.waitForTimeout(500);
+      assert.equal(await p.locator(".max-page, .reader").count(), 0, "nothing opened");
+      assert.equal(await p.locator(".zoom-drop > button").textContent(), view, "the view as it was");
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
   test("\"[1]\" says what it cites, with the way to it; \"Table 1\" turns to the page its caption is on", async () => {
     const p = await open("/c/pptr0001", 1400, 1000);
