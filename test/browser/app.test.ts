@@ -2503,6 +2503,8 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
     // An aside is no hanging label: it has a box's circle and +, and its arrow is dotted, leaving clear of the circle.
     assert.equal(await map.locator('.sp-line[data-line="n5"] .sp-port').count(), 1);
     assert.equal(await map.locator('.sp-line[data-line="n5"] .grow-btn').count(), 1);
+    // Not left hanging over the lines: it has the map's ground.
+    assert.notEqual(await map.locator('.sp-line[data-line="n5"]').evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)", "an aside has a background");
     assert.ok((await map.locator(".sp-strokes path.sp-rung").count()) >= 1, "the aside's arrow is dotted");
     {
       const n4 = (await map.locator('.sp-node[data-node="n4"]').boundingBox())!;

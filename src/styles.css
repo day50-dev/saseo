@@ -2360,9 +2360,11 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* What grew under a point is detail: never bigger or brighter than the point's own gist. */
 .sp-node .grown { font-size: 12.5px; color: var(--muted); }
 .reader-body .sp-node .grown { font-size: inherit; }
-.sp-line { position: absolute; box-sizing: border-box; font-size: 12.5px; line-height: 1.35; padding-right: 26px; }
+.sp-line { position: absolute; box-sizing: border-box; font-size: 12.5px; line-height: 1.35; padding: 4px 26px 5px 8px; border-radius: 3px; background: var(--card); }
+/* An aside isn't left hanging over the lines: it has the map's ground, without a box's border. */
+.outline-item.spelled-map .sp-line { background: color-mix(in srgb, var(--sem-line) 7%, var(--card)); }
 /* An aside or a description has a box's handles: its circle near the top of its right edge, its + at the bottom. */
-.sp-line > .sp-port { top: 9px; }
+.sp-line > .sp-port { top: 11px; }
 .sp-line > .sp-grow { position: absolute; bottom: 0; right: 0; }
 .sp-notdrawn { margin-top: 10px; }
 .sp-notdrawn ul { margin: 4px 0 0; padding-left: 18px; }
