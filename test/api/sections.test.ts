@@ -73,6 +73,16 @@ describe("F-SECTIONS-RETRY: a section the model fails is tried again before it's
     assert.equal(three.blocks?.[0]?.label, "Drawn again");
   });
 
+  test("when drawing them fails, the card says why, in words to act on", async () => {
+    llm.on(/RESTRUCTURING a whole page/, { why: [], what: { gist: "", details: [] }, parts: [], together: "", here: [] });
+    assert.equal((await s.api("POST", "/api/canvases/secs0003/cards/pg3/reshape", {})).status, 200);
+    const card = await until(async () => {
+      const c = ((await s.api("GET", "/api/canvases/secs0003")).body as CanvasState).items.find((i) => i.id === "pg3") as CardItem;
+      return c.shaping === "failed" && c.shapingError ? c : undefined;
+    }, 15000, "the failure and its reason");
+    assert.equal(card.shapingError, "the model answered, but with nothing to draw");
+  });
+
   test("a page whose shapes failed has its shapes drawn again, from the text it has, by Try again", async () => {
     llm.on(/RESTRUCTURING a whole page/, { why: ["Why it matters."], what: { gist: "What it is.", details: [] }, parts: [], together: "", here: [], from: { "why-0": ["P1"] } });
     assert.equal((await s.api("POST", "/api/canvases/secs0003/cards/pg3/reshape", {})).status, 200);

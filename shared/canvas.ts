@@ -1085,6 +1085,8 @@ export interface CardItem extends ItemState {
   anchors?: Record<string, number[]>;
   /** For a linked page: its shapes are being drawn, or couldn't be. */
   shaping?: "working" | "failed" | "done";
+  /** Why drawing its shapes failed, in plain words. */
+  shapingError?: string;
   /**
    * For an explanation of something on an image: where on that image (`lookImage`) each piece
    * points, in the image's natural pixels, by piece key. Shown beside the piece, so "the diagram"

@@ -606,3 +606,23 @@ export async function decideYesNo(ep: Endpoint, state: unknown, instructions: st
   if (typeof p !== "number") throw new Error("System One: no answer in response");
   return p;
 }
+
+/**
+ * Why a request to the model failed, in plain words a reader can act on: too slow, refused, busy, unreadable. What
+ * isn't one of these is said as it came.
+ */
+export function whyFailed(err: unknown): string {
+  const m = err instanceof Error ? err.message : String(err);
+  const http = /HTTP (\d{3})/.exec(m)?.[1];
+  if (/too slow/i.test(m)) return "the model took too long to answer, three times";
+  if (/into a loop/i.test(m)) return "the model's answer kept repeating itself";
+  if (/isn't configured/i.test(m)) return "no language model is set up (Settings)";
+  if (/didn't return JSON|malformed JSON/i.test(m)) return "the model's answer wasn't in a form Saseo could read";
+  if (http === "429") return "the model's server is busy right now (HTTP 429)";
+  if (http === "401" || http === "403") return `the model's server turned down the key (HTTP ${http}); if it's your own model, check it in your profile`;
+  if (http === "404") return "the model's server doesn't know that model or address (HTTP 404)";
+  if (http === "413") return "the page is too long for the model (HTTP 413)";
+  if (http && http >= "500") return `the model's server had an error (HTTP ${http})`;
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|socket/i.test(m)) return "Saseo couldn't reach the model's server";
+  return m;
+}

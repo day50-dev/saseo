@@ -940,7 +940,7 @@ export function Card(props: {
           )}
           {card.shaping === "failed" && (
             <>
-              <span className="fail small">Couldn't draw its shapes.</span>
+              <span className="fail small">Couldn't draw its shapes{card.shapingError ? `: ${card.shapingError}` : ""}.</span>
               {props.onReshape && (
                 <button type="button" className="secondary small" onClick={props.onReshape}>
                   ↻ Try again

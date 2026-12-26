@@ -25,7 +25,7 @@ import { exampleNotebook } from "./notebooks.ts";
 import { goalLens, goalsFor } from "./goals.ts";
 import { bestRead, editVersion, hashText, pageVersion, READ_FORMAT, readOf, remember } from "./pagecache.ts";
 import { sectionsOf, statementOf } from "../shared/outline.ts";
-import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped } from "./llm.ts";
+import { chat, chatJson, chatStream, decideChoice, decideYesNo, type Message, metered, systemOneConfigured, wasStopped, whyFailed } from "./llm.ts";
 import { guide, lookup } from "./guide.ts";
 import { arxivPaper, parseArxivId, searchArxiv } from "./arxiv.ts";
 import { matchWikiLink, pageHead, Permanent, unescapeHtml, readPage as readWebPage, wikiLead, wikiLinks, withSourceMacros } from "./pages.ts";
@@ -4001,7 +4001,7 @@ export async function shapePage(store: CanvasStore, cardId: string) {
     await store.update(cardId, { sem: doc.shape.sem, anchors: doc.shape.anchors, shaping: "done" });
     return;
   }
-  await store.update(cardId, { shaping: "working" });
+  await store.update(cardId, { shaping: "working", shapingError: undefined });
   try {
     const paras = paragraphs(card.pageText);
     // The whole page, always: a long page has each paragraph shortened rather than its end cut off,
@@ -4027,7 +4027,7 @@ export async function shapePage(store: CanvasStore, cardId: string) {
       },
     ]);
     const sem = cleanSem(raw, 6);
-    if (!sem.why.length && !sem.what.gist) throw new Error("no shapes in the answer");
+    if (!sem.why.length && !sem.what.gist) throw new Error("the model answered, but with nothing to draw");
     const found: Record<string, number[]> = {};
     const from = raw.from && typeof raw.from === "object" ? (raw.from as Record<string, unknown>) : {};
     for (const [key, v] of Object.entries(from)) {
@@ -4050,13 +4050,14 @@ export async function shapePage(store: CanvasStore, cardId: string) {
       const ok = [...new Set(ns)].filter((n) => n < paras.length);
       if (/^(why|what|part|here)-\d+$|^together$/.test(key) && ok.length) anchors[key] = ok.slice(0, 4);
     }
-    await store.update(cardId, { sem, anchors, shaping: "done" });
+    await store.update(cardId, { sem, anchors, shaping: "done", shapingError: undefined });
     const read = readOf(card);
     if (url && read) await editVersion(url, read, (v) => ({ ...v, shape: { sem, anchors } })).catch(() => {});
     // The page itself may be course material (lecture notes, a syllabus).
     const title = card.origin?.title ?? card.subject ?? "";
     if (url) void mapCourses(store, cardId, card.subject ?? title, [{ n: 1, url, title, snippet: card.pageText.slice(0, 600), searcher: "page" }]);
-  } catch {
-    await store.update(cardId, { shaping: "failed" });
+  } catch (err) {
+    console.warn("drawing a page's shapes failed:", cardId, err instanceof Error ? err.message : err);
+    await store.update(cardId, { shaping: "failed", shapingError: whyFailed(err) });
   }
 }
