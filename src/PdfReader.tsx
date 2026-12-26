@@ -255,6 +255,15 @@ export function PdfReader({
       (e.target as HTMLElement).closest<HTMLElement>("a.pdf-pointer") ??
       document.elementsFromPoint(e.clientX, e.clientY).find((el): el is HTMLElement => el instanceof HTMLElement && el.matches("a.pdf-pointer")) ??
       null;
+    // A link to a web page (a reference's arXiv page, a dataset): what it points to opens on the canvas, beside this,
+    // not in another tab. A press and hold still offers the browser's own ways to open it.
+    const web = a ? null : (e.target as HTMLElement).closest<HTMLAnchorElement>('.annotationLayer a[href^="http"]');
+    if (web && onAddLink) {
+      e.preventDefault();
+      e.stopPropagation();
+      void onAddLink(web.href);
+      return;
+    }
     if (!a) return;
     e.preventDefault();
     e.stopPropagation();

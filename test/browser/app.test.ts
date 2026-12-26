@@ -1353,8 +1353,8 @@ describe("F-MINIMAP: the whole canvas, small", () => {
   });
 });
 
-describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page opens it", () => {
-  test("a tap on the link opens its page in a new tab", async () => {
+describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page opens it on the canvas", () => {
+  test("a tap on the link (or just above it) starts it beside the PDF, not in another tab", async () => {
     const p = await open("/c/pweb0001", 360, 760, { touch: true });
     try {
       await p.locator(".image-grip .grip-panel").first().click();
@@ -1367,12 +1367,13 @@ describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page opens it", () =
       const b = (await link.boundingBox())!;
       // Just above the link, where a fingertip lands as often as on it.
       const x = Math.max(b.x, 0) + 30, y = b.y - 6;
-      const opened = p.context().waitForEvent("page", { timeout: 4000 }).catch(() => null);
+      const tabs = p.context().pages().length;
+      const asked = p.waitForRequest((r) => r.method() === "POST" && (r.postData() ?? "").includes("arxiv.org/abs/2609.19969"), { timeout: 4000 });
       await p.touchscreen.tap(x, y);
-      const tab = await opened;
-      assert.ok(tab, `a new tab: what's under the finger is ${await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + "." + e.className : ""; }, [x, y])} at ${Math.round(x)},${Math.round(y)} box ${JSON.stringify(b)}`);
-      await tab.waitForURL(/arxiv\.org\/abs\/2609\.19969/, { timeout: 4000 }).catch(() => {});
-      assert.match(tab.url(), /arxiv\.org\/abs\/2609\.19969|about:blank/);
+      const req = await asked;
+      assert.match(req.postData() ?? "", /"from":"kdoc"/, "started from the PDF, beside it");
+      await p.waitForTimeout(500);
+      assert.equal(p.context().pages().length, tabs, "no other tab");
     } finally {
       await p.context().close();
     }
