@@ -11,7 +11,7 @@ import { splitTabulars } from "./tabular.ts";
 import { distinctLooks } from "./looks.ts";
 import { createContext, Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useContext, useRef, useState } from "react";
 import { EXPLAIN_EVENT, GROW_EVENT, PICK_EVENT, sheetLetGo } from "./Reader.tsx";
-import { RefWay } from "./RefWay.tsx";
+import { EntryText, RefWay } from "./RefWay.tsx";
 import { citedEntry, figuresOf, pdfAtPage, type Pointer, pointersIn, referenceHref, referencesOf } from "../shared/paperrefs.ts";
 import { createPortal } from "react-dom";
 import { GraphView, PlotView, TableView } from "./Figures.tsx";
@@ -2222,7 +2222,7 @@ function RefLink({ text, entry, onAddLink, named }: { text: string; entry: strin
       {open && (
         <span className="paper-ref-pop" role="dialog" aria-label={`Reference ${text}`} onPointerDown={(e) => e.stopPropagation()}>
           <span className="paper-ref-entry">
-            {!named && <strong>[{text}]</strong>} {entry}
+            {!named && <strong>[{text}]</strong>} <EntryText entry={entry} />
           </span>
           <span className="paper-ref-actions">
             <RefWay entry={entry} href={href} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setOpen(false)) : undefined} />

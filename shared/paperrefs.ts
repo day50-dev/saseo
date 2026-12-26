@@ -26,8 +26,31 @@ export function referencesOf(paras: string[]): Map<number, string> {
   return out;
 }
 
+/**
+ * A reference copied out of a PDF has its web addresses broken where its lines wrapped: "proceedings.neurips. cc/paper/
+ * …b952a de25c…-Conference. html.". Each is joined up again: a piece after a break that ends in . / - _ = ? & #, or a
+ * piece with any of those inside it, carries the address on; after a dot, only a lowercase piece (an ending like
+ * "html", "cc"), so the next sentence ("Accessed …") isn't taken in.
+ */
+export function mendUrls(entry: string): string {
+  return entry.replace(/https?:\/\/\S+(?:\s+\S+)*/g, (run) => {
+    const parts = run.split(/\s+/);
+    let url = parts[0];
+    let k = 1;
+    for (; k < parts.length; k++) {
+      const next = parts[k];
+      const inside = /^[\w%~-]*[\/=?&#-][\w\/=?&#%~.,-]*$/.test(next) && !/^[A-Z][a-z]+[.,]?$/.test(next);
+      const carries = /[\/\-_=?&#]$/.test(url) ? /^[\w%~]/.test(next) : /\.$/.test(url) ? /^[a-z][a-z0-9]{0,11}[\/.,]?[\w\/.-]*$/.test(next) : false;
+      if (!(inside || carries)) break;
+      url += next;
+    }
+    return [url, ...parts.slice(k)].join(" ");
+  });
+}
+
 /** Where a reference can be read: its DOI, its arXiv page, a link in it, or else a search for it. */
-export function referenceHref(entry: string): string {
+export function referenceHref(raw: string): string {
+  const entry = mendUrls(raw);
   const doi = /\b(10\.\d{4,9}\/[^\s,;"<>]+[^\s,;".<>)\]])/.exec(entry);
   if (doi) return `https://doi.org/${doi[1]}`;
   const arxiv = /arxiv(?:\.org\/(?:abs|pdf)\/|:\s*)(\d{4}\.\d{4,5}|[a-z-]+\/\d{7})/i.exec(entry);

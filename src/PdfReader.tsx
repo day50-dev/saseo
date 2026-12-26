@@ -5,7 +5,7 @@ import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-d
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PdfSheet } from "./PdfSheet.tsx";
-import { RefWay } from "./RefWay.tsx";
+import { EntryText, RefWay } from "./RefWay.tsx";
 import { PanelPad } from "./PanelPad.tsx";
 import { FullButton } from "./Card.tsx";
 import { withMath } from "./MathText.tsx";
@@ -438,7 +438,7 @@ export function PdfReader({
   const citedPop = (n: number) =>
     cited?.page === n && (
               <span ref={fitPop} className="paper-ref-pop pdf-ref-pop" role="dialog" aria-label={`Reference ${cited.text}`} style={{ left: `${Math.min(cited.x, 0.55) * 100}%`, top: `${cited.y * 100}%` }} onPointerDown={(e) => e.stopPropagation()}>
-                <span className="paper-ref-entry">{cited.entry}</span>
+                <span className="paper-ref-entry"><EntryText entry={cited.entry} /></span>
                 <span className="paper-ref-actions">
                   <RefWay entry={cited.entry} href={referenceHref(cited.entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setCited(null)) : undefined} />
                   <button type="button" className="link small" aria-label="Close" onClick={() => setCited(null)}>

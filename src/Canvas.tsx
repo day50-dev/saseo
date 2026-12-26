@@ -36,7 +36,7 @@ import { ago } from "./Home.tsx";
 import { lostConnection } from "./api.ts";
 import { justRead, useTapToRead } from "./Reader.tsx";
 import { hashOf, MINI_OF, Miniature, type MiniShot } from "./Miniature.tsx";
-import { RefCanvas, RefWay } from "./RefWay.tsx";
+import { EntryText, RefCanvas, RefWay } from "./RefWay.tsx";
 import { NoAccess } from "./NoAccess.tsx";
 import { linkTo, navigate, signLink } from "./router.ts";
 import { useIsAdmin, useIsAnonymous, useMe } from "./session.ts";
@@ -5504,7 +5504,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 <div key={i} className="pdf-ref">
                   <span className="pdf-ref-entry" title={r.entry}>
                     {r.n ? <strong>[{r.n}] </strong> : null}
-                    {r.entry}
+                    <EntryText entry={r.entry} />
                   </span>
                   <RefWay
                     entry={r.entry}

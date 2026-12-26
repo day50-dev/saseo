@@ -1,6 +1,7 @@
 // The way to the work a reference points to: its own link, or, when the entry has none, the paper found
 // for it (server/findref.ts): read here, opened, or, if it can't be found, looked up.
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { mendUrls } from "../shared/paperrefs.ts";
 
 interface Found {
   href?: string;
@@ -98,3 +99,22 @@ export function RefWay({ entry, href, onRead, from }: { entry: string; href: str
     </span>
   );
 }
+
+/** A reference as written, its web addresses (joined up where the PDF broke them) as links. */
+export function EntryText({ entry }: { entry: string }) {
+  const text = mendUrls(entry);
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"]+[^\s<>".,;)\]]/g)) {
+    if (m.index! > at) out.push(text.slice(at, m.index));
+    out.push(
+      <a key={m.index} href={m[0]} target="_blank" rel="noreferrer" className="ref-url" onPointerDown={(e) => e.stopPropagation()}>
+        {m[0]}
+      </a>,
+    );
+    at = m.index! + m[0].length;
+  }
+  out.push(text.slice(at));
+  return <>{out}</>;
+}
+

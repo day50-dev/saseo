@@ -16,6 +16,13 @@ describe("F-PAPER-LINKS: a paper's references and figures", () => {
     assert.deepEqual([...referencesOf(["## Bibliography", "1. One.", "2. Two."]).entries()], [[1, "One."], [2, "Two."]]);
     assert.equal(referencesOf(["## Bibliography", "Unnumbered one.", "Unnumbered two."]).get(2), "Unnumbered two.");
   });
+  test("a web address broken where the PDF's lines wrapped is joined up again; what follows it isn't taken in", () => {
+    const e = "Guohao Li. Camel. In NeurIPS, 2023. URL https://proceedings.neurips. cc/paper/2023/hash/a3621ee907def47c1b952a de25c67698-Abstract-Conference. html.";
+    assert.equal(referenceHref(e), "https://proceedings.neurips.cc/paper/2023/hash/a3621ee907def47c1b952ade25c67698-Abstract-Conference.html");
+    assert.equal(referenceHref("URL https://openreview.net/forum? id=abc123."), "https://openreview.net/forum?id=abc123");
+    assert.equal(referenceHref("See https://example.org/a. Accessed 2023."), "https://example.org/a");
+    assert.equal(referenceHref("https://github.com/foo/ bar. 2021."), "https://github.com/foo/bar");
+  });
   test("figures: a caption's PDF page, or a web page's picture", () => {
     const f = figuresOf(["Text.", "Figure 2: The pipeline.", "Fig. 3. Results", "![Figure 4: A cat](https://x/cat.png)"], [1, 3, 5, 0]);
     assert.deepEqual(f.get(2), { page: 3 });
