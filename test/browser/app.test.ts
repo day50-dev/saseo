@@ -3520,6 +3520,15 @@ describe("F-REL-OUT: a line from a box inside a map leaves it clear of the map's
         const at = nodes.map(([n, b]) => `${n}:${Math.round(b.left)},${Math.round(b.top)}`);
         return { hit, at };
       });
+      // Out of the middle of its side.
+      const start = await p.locator('path.relation[data-card="cr"]').first().evaluate((el) => {
+        const g = el as SVGPathElement;
+        const m = g.getScreenCTM()!;
+        const pt = g.getPointAtLength(0);
+        return pt.y * m.d + m.f;
+      });
+      const n1 = (await p.locator('[data-outline-id="cm1"] [data-node="n1"]').boundingBox())!;
+      assert.ok(Math.abs(start - (n1.y + n1.height / 2)) < 2, `from the middle of its side: ${start} vs ${n1.y + n1.height / 2}`);
       if (process.env.SHOT_COL) await p.screenshot({ path: process.env.SHOT_COL });
       assert.deepEqual(r.hit, [], `no line over another box: ${JSON.stringify(r)}`);
     } finally {

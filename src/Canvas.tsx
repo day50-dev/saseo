@@ -6246,7 +6246,7 @@ function relRoute(from: RBox, to: Pt, level = 0.5): Routed {
 function relRouteSide(from: RBox, to: Pt): Routed {
   const right = to.x >= from.x + from.w / 2;
   const sx = right ? 1 : -1;
-  const p = { x: right ? from.x + from.w : from.x, y: from.y + Math.min(from.h / 2, 22) };
+  const p = { x: right ? from.x + from.w : from.x, y: from.y + from.h / 2 };
   const dir = to.y >= p.y ? 1 : -1;
   // Straight across first, past the box, so it's seen leaving the box's side.
   const tx = (to.x - p.x) * sx < 24 ? p.x + sx * 24 : to.x;
