@@ -3834,8 +3834,15 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const src = byId.get(m.sourceId);
       if (src?.kind !== "image" && src?.kind !== "card") return [];
       const members = [m, ...facets];
-      // Into the middle of each as it's drawn: a map is as wide as its boxes make it, not its stored width.
-      const centers = members.map((f) => f.x + (relBox(f.id)?.w ?? f.w) / 2);
+      // Into the middle of each as it's drawn: a map is as wide as its boxes make it, not its stored width. One packed
+      // under another is reached where nothing sits above it: the gap where the card above it ends.
+      const wide = (f: OutlineItem) => relBox(f.id)?.w ?? f.w;
+      const centers = members.map((f) => {
+        const over = members.filter((o) => o !== f && o.y + (o.h ?? 0) <= f.y && o.x < f.x + wide(f) && f.x < o.x + wide(o));
+        const clear = (x: number) => !over.some((o) => x > o.x - 20 && x < o.x + wide(o) + 20);
+        const tries = [f.x + wide(f) / 2, ...over.map((o) => o.x + wide(o) + 40), f.x + 20];
+        return tries.find((x) => x >= f.x + 20 && x <= f.x + wide(f) - 20 && clear(x)) ?? f.x + wide(f) / 2;
+      });
       const top = Math.min(...members.map((f) => f.y));
       // From the source's foot when the cards are under it. Beside it, out of its circle, up and over what's between
       // (its reading), so the bus is seen to come from the source and nothing else.

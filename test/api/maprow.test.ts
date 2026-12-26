@@ -29,20 +29,29 @@ after(async () => {
 
 const items = async () => ((await s.api("GET", C)).body as CanvasState).items as OutlineItem[];
 
-describe("F-MAP-ROW: a map's cards don't overlap when one grows", () => {
-  test("the first grows: the facets after it move along, keeping their gap; others are left alone", async () => {
+const meet = (a: OutlineItem, b: OutlineItem) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h! && b.y < a.y + a.h!;
+
+describe("F-MAP-ROW: a map's cards are packed like the timeline's boxes, never on each other", () => {
+  test("one drawn wider than it was placed: they're packed in turn on a top row and one under it, nothing overlapping, a gap above each lower card for its line", async () => {
     assert.equal((await s.api("POST", `${C}/outlines/m1/size`, { w: 1500, h: 420 })).status, 200);
-    const at = Object.fromEntries((await items()).map((i) => [i.id, i]));
-    assert.equal(at.f1.x, 700 + 1500 + 80);
-    assert.equal(at.f2.x, at.f1.x + 420 + 80);
+    const all = await items();
+    const at = Object.fromEntries(all.map((i) => [i.id, i]));
+    const row = [at.m1, at.f1, at.f2];
+    assert.equal(at.m1.x, 700, "the first stays where it was");
+    assert.equal(at.m1.y, 100);
+    assert.equal(at.f2.y, 100, "the third on the top row");
+    assert.equal(at.f1.y, 100 + 420 + 80, "the second under them");
+    for (const a of row) for (const b of row) if (a !== b) assert.ok(!meet(a, b), `${a.id} on ${b.id}`);
+    assert.ok(at.f1.x >= at.m1.x + 750, "at least halfway along the one before");
+    assert.ok(at.f1.x + at.f1.w > at.m1.x + at.m1.w + 40, "ends past it: its line drops in the gap");
+    assert.ok(at.f2.x >= at.m1.x + at.m1.w + 80);
     assert.equal(at.other.x, 1300, "not one of the map's cards");
+    assert.equal(at.other.y, 3000);
   });
-  test("a facet grows: only those after it move", async () => {
-    const before = Object.fromEntries((await items()).map((i) => [i.id, i.x]));
-    await s.api("POST", `${C}/outlines/f1/size`, { w: 900, h: 400 });
-    const at = Object.fromEntries((await items()).map((i) => [i.id, i.x]));
-    assert.equal(at.m1, before.m1);
-    assert.equal(at.f1, before.f1);
-    assert.equal(at.f2, before.f1 + 900 + 80);
+  test("left alone while nothing runs into anything", async () => {
+    const was = Object.fromEntries((await items()).map((i) => [i.id, [i.x, i.y]]));
+    await s.api("POST", `${C}/outlines/f1/size`, { w: 440, h: 410 });
+    const now = Object.fromEntries((await items()).map((i) => [i.id, [i.x, i.y]]));
+    assert.deepEqual(now, was);
   });
 });

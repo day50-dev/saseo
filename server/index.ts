@@ -2586,26 +2586,40 @@ app.post("/api/canvases/:cid/cards/:id/height", async (c) => {
 });
 
 /**
- * A map's cards, the first and its facets, stand side by side: placed at the width they had then, they're drawn as
- * wide as their boxes make them, so one that grew pushes those after it along, never onto them.
+ * A map's cards, the first and its facets, packed as the timeline packs its boxes: in turn on a top row and a row
+ * under it, each starting at least halfway along the one before and ending past it, so a tall and a short sit together
+ * and the bus's drop to a lower card comes down in the gap where the card above it ends, crossing none. Placed when made,
+ * at the width they had then, they're drawn as wide as their boxes make them: once they run into each other, they're
+ * packed again.
  */
+const MAP_GAP = 80;
+export function packMapRow(row: { id: string; x: number; y: number; w: number; h: number }[]): { id: string; x: number; y: number }[] {
+  if (!row.length) return [];
+  const top = row.filter((_, k) => k % 2 === 0);
+  const lowY = row[0].y + Math.max(...top.map((c) => c.h)) + MAP_GAP;
+  const xs: number[] = [row[0].x];
+  for (let k = 1; k < row.length; k++) {
+    const before = row[k - 1];
+    const bx = xs[k - 1];
+    const same = k >= 2 ? xs[k - 2] + row[k - 2].w + MAP_GAP : -Infinity;
+    xs.push(Math.round(Math.max(same, bx + before.w / 2, bx + before.w - row[k].w + 60)));
+  }
+  return row.map((c, k) => ({ id: c.id, x: xs[k], y: k % 2 === 0 ? row[0].y : lowY }));
+}
+
 async function spaceMapRow(store: CanvasStore, firstId: string): Promise<void> {
   const { items } = await store.getState();
   const row = items
     .filter((i): i is OutlineItem => i.kind === "outline" && !i.hidden && (i.id === firstId || i.facetOf === firstId))
-    .map((i) => ({ ...i }))
-    .sort((a, b) => a.x - b.x);
-  const moves: { id: string; x: number; y: number }[] = [];
-  for (let k = 1; k < row.length; k++) {
-    const prev = row[k - 1];
-    const cur = row[k];
-    const side = cur.y < prev.y + (prev.h ?? 400) && prev.y < cur.y + (cur.h ?? 400);
-    const room = prev.x + prev.w + 80;
-    if (side && cur.x < room) {
-      cur.x = room;
-      moves.push({ id: cur.id, x: room, y: cur.y });
-    }
-  }
+    .sort((a, b) => (a.id === firstId ? -1 : b.id === firstId ? 1 : (a.at ?? "").localeCompare(b.at ?? "") || a.x - b.x))
+    .map((i) => ({ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h ?? 400 }));
+  if (row.length < 2) return;
+  // Left as it is while nothing runs into anything: only cards drawn wider than they were placed are packed again.
+  const meet = row.some((a, i) => row.some((b, j) => i < j && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
+  const oneRow = row.length > 2 && row.every((c) => c.y === row[0].y);
+  if (!meet && !oneRow) return;
+  const at = packMapRow(row);
+  const moves = at.filter((m, k) => m.x !== row[k].x || m.y !== row[k].y);
   if (moves.length) await store.moveItems(moves, true, true);
 }
 
