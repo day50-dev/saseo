@@ -282,10 +282,40 @@ before(async () => {
       ],
     },
     {
+      // A map whose boxes stand in a column, and a card asking how the top one and another card relate.
+      id: "rcol0001",
+      name: "A column of boxes",
+      items: [
+        {
+          kind: "outline",
+          id: "cm1",
+          sourceId: "gone",
+          unit: "para",
+          span: { from: 0, to: -1, atFrom: 0 },
+          title: "Three stages",
+          x: 0,
+          y: 0,
+          w: 640,
+          outlineState: "done",
+          at: "2026-12-07T10:00:00Z",
+          spelled: {
+            nodes: [
+              { id: "n1", name: "Mid-training", says: "Broad skills first" },
+              { id: "n2", name: "Fine-tuning", says: "Then supervised turns" },
+              { id: "n3", name: "Annealing", says: "Then safety" },
+            ],
+            letters: [{ letter: "story", from: "n1", to: "n2" }, { letter: "story", from: "n2", to: "n3" }],
+          },
+        } as never,
+        explained("cx", "Replay", 900, -300),
+        { ...explained("cr", "Replay keeps the skills", 900, 500), parentId: "cx", relates: ["cm1~n1", "cx"] } as never,
+      ],
+    },
+    {
       // Parts that together make one thing, said in a sentence under them.
       id: "togr0001",
       name: "Parts together",
-      items: [explained("tg1", "A benchmark", 0, 0, { sem: { why: [], what: { gist: "A benchmark in one line", details: [] }, parts: [{ symbol: "reference website", meaning: "a replica to explore" }, { symbol: "hidden tests", meaning: "offline tests" }], together: "Agents explore the reference and hidden tests score it", here: [], name: "", terms: [] } })],
+      items: [explained("tg1", "A benchmark", 0, 0, { sem: { why: [], what: { gist: "A benchmark in one line", details: [] }, parts: [{ symbol: "reference website", meaning: "a replica to explore", note: "" }, { symbol: "hidden tests", meaning: "offline tests", note: "" }], together: "Agents explore the reference and hidden tests score it", here: [], name: "", terms: [] } })],
     },
     {
       id: "blks0001",
@@ -3424,6 +3454,26 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
         return { inMap: !!document.elementsFromPoint(x, y).find((e) => e.closest?.("[data-outline-id]")), line: top === g };
       });
       assert.ok(seen.inMap, "the line starts inside the map");
+      // Out of each box the way that runs over none of the map's other boxes.
+      {
+        const over = await p.evaluate((id) => {
+          const ends = ["n2", "n3"];
+          const others = [...document.querySelectorAll<HTMLElement>('[data-outline-id="tm1"] [data-node]')].filter((n) => !ends.includes(n.dataset.node!)).map((n) => [n.dataset.node, n.getBoundingClientRect()] as const);
+          const hit: string[] = [];
+          for (const el of document.querySelectorAll<SVGPathElement>(`path.relation[data-card="${id}"]`)) {
+            const m = el.getScreenCTM()!;
+            for (let l = 0; l < el.getTotalLength(); l += 3) {
+              const pt = el.getPointAtLength(l);
+              const x = pt.x * m.a + m.e;
+              const y = pt.y * m.d + m.f;
+              for (const [n, r] of others) if (x > r.left + 2 && x < r.right - 2 && y > r.top + 2 && y < r.bottom - 2 && !hit.includes(n!)) hit.push(n!);
+            }
+          }
+          return hit;
+        }, boxes.id);
+        assert.deepEqual(over, [], "no line runs over another box of the map");
+      }
+      if (process.env.SHOT_REL) await p.screenshot({ path: process.env.SHOT_REL });
       assert.ok(seen.line, "and is drawn on top there");
     } finally {
       await p.context().close();
@@ -3441,6 +3491,37 @@ describe("F-FAR-TITLE: zoomed out, a card's title shows without pointing at it",
       const seen = await p.locator('[data-card-id="rc1"] .far-title span').first().evaluate((e) => getComputedStyle(e).visibility);
       assert.equal(seen, "visible", "the title's words");
       assert.equal(await p.locator('[data-card-id="rc1"] .far-move > span').evaluate((e) => getComputedStyle(e).visibility), "hidden", "Move waits for a hover");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-REL-OUT: a line from a box inside a map leaves it clear of the map's other boxes", () => {
+  test("from a box with others under it, it leaves by its side, not down over them", async () => {
+    const p = await open("/c/rcol0001", 1600, 1000, { view: { x: 40, y: 360, scale: 0.8 } });
+    try {
+      await p.locator('[data-outline-id="cm1"] [data-node="n3"]').waitFor({ timeout: 8000 });
+      await until(async () => ((await p.locator('path.relation[data-card="cr"]').count()) >= 2 ? true : undefined), 5000, "the lines");
+      await p.waitForTimeout(300);
+      const r = await p.evaluate(() => {
+        const nodes = [...document.querySelectorAll<HTMLElement>('[data-outline-id="cm1"] [data-node]')].map((n) => [n.dataset.node, n.getBoundingClientRect()] as const);
+        const others = nodes.filter(([n]) => n !== "n1");
+        const hit: string[] = [];
+        for (const el of document.querySelectorAll<SVGPathElement>('path.relation[data-card="cr"]')) {
+          const m = el.getScreenCTM()!;
+          for (let l = 0; l < el.getTotalLength(); l += 3) {
+            const pt = el.getPointAtLength(l);
+            const x = pt.x * m.a + m.e;
+            const y = pt.y * m.d + m.f;
+            for (const [n, b] of others) if (x > b.left + 2 && x < b.right - 2 && y > b.top + 2 && y < b.bottom - 2 && !hit.includes(n!)) hit.push(n!);
+          }
+        }
+        const at = nodes.map(([n, b]) => `${n}:${Math.round(b.left)},${Math.round(b.top)}`);
+        return { hit, at };
+      });
+      if (process.env.SHOT_COL) await p.screenshot({ path: process.env.SHOT_COL });
+      assert.deepEqual(r.hit, [], `no line over another box: ${JSON.stringify(r)}`);
     } finally {
       await p.context().close();
     }

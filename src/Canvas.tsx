@@ -3588,6 +3588,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (c.relates) {
       const kind = c.relKind ?? "relates";
       const boxes = c.relates.map((id) => (folded.has(relEnd(id).id) ? null : relBox(id)));
+      // A box inside a map is left the way that crosses the fewest of the map's other boxes: by its foot, or by its side
+      // when its foot would run down over the boxes under it.
+      const route = (b: RBox, to: Pt, level?: number) => {
+        const end = relEnd(c.relates![boxes.indexOf(b as never)] ?? "");
+        const foot = relRoute(b, to, level);
+        if (!end.node) return foot;
+        const map = byId.get(end.id);
+        const others = map?.kind === "outline" ? (map.spelled?.nodes ?? []).filter((n) => n.id !== end.node).map((n) => relBox(`${end.id}~${n.id}`)).filter((r): r is RBox => !!r) : [];
+        const side = relRouteSide(b, to);
+        return crossings(side.d, others) < crossings(foot.d, others) ? side : foot;
+      };
       const card = { x: c.x, y: c.y, w: c.w, h: drawnHeight(c) };
       const lit = hover === c.id || c.relates.some((id) => hover === id);
       const cls = (extra = "") => `connector relation rel-${kind}${extra}${lit ? " lit" : ""}`;
@@ -3602,19 +3613,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         // Y-connector: both run to a junction over the card, and one stem carries on into it.
         const entry = relEntry(card, boxes.find(Boolean) ?? card);
         const j = { x: entry.x, y: entry.y - 30 * entry.dir };
-        boxes.forEach((b, i) => b && draw(`${c.id}-${i}`, relRoute(b, j), null));
+        boxes.forEach((b, i) => b && draw(`${c.id}-${i}`, route(b, j), null));
         out.push(<path key={`${c.id}-stem`} d={`M${j.x} ${j.y} L${entry.x} ${entry.y - 9 * entry.dir}`} className={cls()} />);
         out.push(<path key={`${c.id}-stem-h`} d={relHead({ x: entry.x, y: entry.y }, { x: 0, y: entry.dir }, "arrow")} className="rel-head rel-relates" />);
       } else if (kind === "differs" || kind === "disputes") {
         // Each into its own side of the card, kept apart: they are compared, not joined.
-        boxes.forEach((b, i) => b && draw(`${c.id}-${i}`, relRoute(b, relEntry(card, b, i === 0 ? 0.34 : 0.68), i === 0 ? 0.4 : 0.6), kind === "disputes" ? "bar" : "arrow"));
+        boxes.forEach((b, i) => b && draw(`${c.id}-${i}`, route(b, relEntry(card, b, i === 0 ? 0.34 : 0.68), i === 0 ? 0.4 : 0.6), kind === "disputes" ? "bar" : "arrow"));
       } else if (kind === "leads") {
         // Path: from the one that leads into the card, and out of the card on into the other.
         const f = c.relFrom;
         boxes.forEach((b, i) => {
           if (!b) return;
-          if (f === undefined) return draw(`${c.id}-${i}`, relRoute(b, relEntry(card, b)), null);
-          if (i === f) draw(`${c.id}-${i}`, relRoute(b, relEntry(card, b)), "arrow");
+          if (f === undefined) return draw(`${c.id}-${i}`, route(b, relEntry(card, b)), null);
+          if (i === f) draw(`${c.id}-${i}`, route(b, relEntry(card, b)), "arrow");
           else draw(`${c.id}-${i}`, relRouteOut(card, b), "arrow");
         });
       } else {
@@ -3623,7 +3634,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         boxes.forEach((b, i) => {
           if (!b) return;
           const whole = f !== undefined && i !== f;
-          draw(`${c.id}-${i}`, relRoute(b, relEntry(card, b, i === 0 ? 0.4 : 0.6)), whole ? "arrow" : null, whole ? " rel-whole" : "");
+          draw(`${c.id}-${i}`, route(b, relEntry(card, b, i === 0 ? 0.4 : 0.6)), whole ? "arrow" : null, whole ? " rel-whole" : "");
         });
       }
       return out;
@@ -6226,6 +6237,47 @@ function relRoute(from: RBox, to: Pt, level = 0.5): Routed {
   const sx = Math.sign(dx);
   const r = Math.min(14, Math.abs(dx) / 2, Math.abs(m - p.y), Math.abs(to.y - m));
   return { d: `M${p.x} ${p.y} V${m - dir * r} L${p.x + sx * r} ${m} H${to.x - sx * r} L${to.x} ${m + dir * r} V${to.y}`, end: to, dir: { x: 0, y: dir } };
+}
+
+/**
+ * From a box inside a map: out of its side facing where it goes, across at its own height, then down (or up) into it.
+ * Out of its foot, the line would run down through the boxes under it on the map.
+ */
+function relRouteSide(from: RBox, to: Pt): Routed {
+  const right = to.x >= from.x + from.w / 2;
+  const sx = right ? 1 : -1;
+  const p = { x: right ? from.x + from.w : from.x, y: from.y + Math.min(from.h / 2, 22) };
+  const dir = to.y >= p.y ? 1 : -1;
+  // Straight across first, past the box, so it's seen leaving the box's side.
+  const tx = (to.x - p.x) * sx < 24 ? p.x + sx * 24 : to.x;
+  const r = Math.min(14, Math.abs(tx - p.x) / 2, Math.abs(to.y - p.y) / 2);
+  const end = { x: tx, y: to.y };
+  return { d: `M${p.x} ${p.y} H${tx - sx * r} L${tx} ${p.y + dir * r} V${to.y}${tx !== to.x ? ` H${to.x}` : ""}`, end: tx !== to.x ? to : end, dir: { x: 0, y: dir } };
+}
+
+/** How many of these boxes a connector (straight runs: M, H, V, L) passes through. */
+function crossings(d: string, boxes: RBox[]): number {
+  const pts: Pt[] = [];
+  let at: Pt = { x: 0, y: 0 };
+  for (const [, cmd, args] of d.matchAll(/([MLHV])([^MLHV]*)/g)) {
+    const n = args.trim().split(/[\s,]+/).map(Number);
+    at = cmd === "H" ? { x: n[0], y: at.y } : cmd === "V" ? { x: at.x, y: n[0] } : { x: n[0], y: n[1] };
+    pts.push(at);
+  }
+  const hits = (r: RBox) =>
+    pts.some((a, i) => {
+      const b = pts[i + 1];
+      if (!b) return false;
+      // Along the run, a step at a time: enough for runs between boxes a few pixels apart.
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+      for (let k = 0; k <= steps; k++) {
+        const x = a.x + ((b.x - a.x) * k) / steps;
+        const y = a.y + ((b.y - a.y) * k) / steps;
+        if (x > r.x + 2 && x < r.x + r.w - 2 && y > r.y + 2 && y < r.y + r.h - 2) return true;
+      }
+      return false;
+    });
+  return boxes.filter(hits).length;
 }
 
 /** Out of the card's side toward a box, across, and into the box from below (or above). */
