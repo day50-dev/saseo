@@ -2497,14 +2497,14 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* The room under the title for its bus (hidden here) isn't needed either: sections start at the title's edge. */
 .reader-body .sem-body { padding-left: 0 !important; }
 .reader-body .sem-kids, .reader-body .grown-path { margin: 10px 0 0 6px !important; padding-left: 0 !important; border-left: 2px solid var(--sem-line); }
-.reader-body .sem-kids > .sem-step, .reader-body .sem-kids > .sem-desc, .reader-body .sem-kids > .sem-part,
+.reader-body .sem-kids > .sem-step, .reader-body .sem-kids > .sem-desc, .reader-body .sem-kids > .sem-part, .reader-body .sem-kids > .sem-together,
 .reader-body .grown-path > .grown-path-step { margin-left: 0 !important; position: relative !important; padding-left: 22px; }
-.reader-body .sem-kids > .sem-step::before, .reader-body .sem-kids > .sem-desc::before, .reader-body .sem-kids > .sem-part::before,
+.reader-body .sem-kids > .sem-step::before, .reader-body .sem-kids > .sem-desc::before, .reader-body .sem-kids > .sem-part::before, .reader-body .sem-kids > .sem-together::before,
 .reader-body .grown-path > .grown-path-step::before {
   /* At the middle of the first line (half its line height), not near its baseline. */
   content: ""; position: absolute; left: 0; top: calc(0.5lh - 1px); width: 14px; height: 2px; background: var(--sem-line);
 }
-.reader-body .sem-kids > .sem-step::after, .reader-body .sem-kids > .sem-desc::after, .reader-body .sem-kids > .sem-part::after,
+.reader-body .sem-kids > .sem-step::after, .reader-body .sem-kids > .sem-desc::after, .reader-body .sem-kids > .sem-part::after, .reader-body .sem-kids > .sem-together::after,
 .reader-body .grown-path > .grown-path-step::after {
   content: ""; position: absolute; left: 13px; top: calc(0.5lh - 5px); border: 5px solid transparent; border-left-color: var(--sem-line); border-right: 0;
 }

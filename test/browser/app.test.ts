@@ -282,6 +282,12 @@ before(async () => {
       ],
     },
     {
+      // Parts that together make one thing, said in a sentence under them.
+      id: "togr0001",
+      name: "Parts together",
+      items: [explained("tg1", "A benchmark", 0, 0, { sem: { why: [], what: { gist: "A benchmark in one line", details: [] }, parts: [{ symbol: "reference website", meaning: "a replica to explore" }, { symbol: "hidden tests", meaning: "offline tests" }], together: "Agents explore the reference and hidden tests score it", here: [], name: "", terms: [] } })],
+    },
+    {
       id: "blks0001",
       name: "Page blocks",
       items: [
@@ -3069,6 +3075,32 @@ describe("F-READER-EDGE: on a phone, what's read starts at the reader's edge", (
         return [body, el!.getBoundingClientRect().left];
       });
       assert.ok(part - edge < 4, `the parts at the edge: ${Math.round(part - edge)}px in`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READER-TOGETHER: on a phone, what the parts make together keeps clear of the line down the side", () => {
+  test("its words start past the line, an arrow into them like the lines around it", async () => {
+    const p = await open("/c/togr0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.9 } });
+    try {
+      const card = p.locator(cardSel("tg1"));
+      await card.locator(".sem-together").waitFor({ timeout: 8000 });
+      await card.locator(".sem-together").tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      const r = await reader.evaluate((el) => {
+        const t = el.querySelector(".reader-body .sem-together") as HTMLElement | null;
+        if (!t) return null;
+        const kids = t.parentElement!.getBoundingClientRect().left;
+        const range = document.createRange();
+        range.selectNodeContents(t);
+        return { gap: range.getClientRects()[0].left - kids, arrow: getComputedStyle(t, "::after").content !== "none", kids: t.parentElement!.className };
+      });
+      assert.ok(r, "the sentence is in what's read");
+      assert.ok(r!.gap >= 18, `clear of the line: ${JSON.stringify(r)}`);
+      assert.ok(r!.arrow, "an arrow into it");
     } finally {
       await p.context().close();
     }
