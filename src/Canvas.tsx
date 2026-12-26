@@ -3794,7 +3794,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // Which card a line leads to, for tests and for recordings that reveal a card with its line.
     return [...hitBand(c.id, d, [c.id, c.parentId]), <path key={c.id} data-card={c.id} d={d} className={`connector descent${lit ? " lit" : ""}${spot ? " from-spot" : ""}`} />, ...heads];
   };
-  const connectors = visibleCards.flatMap(connectorsOf);
+  // A line to a box inside a map runs over the map to reach it: drawn under, the map's card hides where it points.
+  const intoMap = (c: CardItem) => Boolean(c.relates?.some((id) => relEnd(id).node));
+  const connectors = visibleCards.filter((c) => !intoMap(c)).flatMap(connectorsOf);
+  const mapConnectors = visibleCards.filter(intoMap).flatMap(connectorsOf);
   // The lines among what a collapsed card folds, drawn with it, out of sight, for its miniature: the
   // collapsed card drawn as its expanded copy is, and nothing for the page to find by.
   miniLines.current = true;
@@ -4768,6 +4771,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               paras={m.unit === "para" ? pageParas(m.sourceId) : undefined}
             />,
           ))}
+          {mapConnectors.length > 0 && <svg className="connectors over-maps">{mapConnectors}</svg>}
           {sourceSpots.length > 0 && <svg className="connectors source-spots">{sourceSpots}</svg>}
           {inks.map((k) => (
             <svg

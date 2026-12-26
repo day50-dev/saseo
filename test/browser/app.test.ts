@@ -3356,6 +3356,23 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
       assert.deepEqual(boxes.relates, ["tm1~n2", "tm1~n3"]);
       // Its lines run to the two boxes themselves.
       await until(async () => ((await p.locator(`path.relation[data-card="${boxes.id}"]`).count()) >= 2 ? true : undefined), 5000, "a line from each box");
+      // Seen where it reaches the box: drawn over the map, not hidden under its card.
+      const seen = await p.locator(`path.relation[data-card="${boxes.id}"]`).first().evaluate((el) => {
+        const g = el as SVGPathElement;
+        const m = g.getScreenCTM()!;
+        const pt = g.getPointAtLength(0);
+        const x = pt.x * m.a + m.e;
+        const y = pt.y * m.d + m.f;
+        // Lines can't be pointed at; let this one be, to see what's on top where it starts.
+        g.style.pointerEvents = "stroke";
+        (g.ownerSVGElement as SVGSVGElement).style.pointerEvents = "auto";
+        const top = document.elementFromPoint(x, y);
+        g.style.pointerEvents = "";
+        (g.ownerSVGElement as SVGSVGElement).style.pointerEvents = "";
+        return { inMap: !!document.elementsFromPoint(x, y).find((e) => e.closest?.("[data-outline-id]")), line: top === g };
+      });
+      assert.ok(seen.inMap, "the line starts inside the map");
+      assert.ok(seen.line, "and is drawn on top there");
     } finally {
       await p.context().close();
     }

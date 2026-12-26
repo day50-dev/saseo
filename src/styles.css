@@ -251,6 +251,7 @@ a:where(:visited) { color: var(--visited); }
 /* Zoomed out: where on its source a card came from. Kept a few pixels thick on screen at any zoom
    (--zoom is the world's scale; SVG's own non-scaling stroke doesn't see a CSS transform). */
 .connectors.source-spots { z-index: 99999; }
+.connectors.over-maps { z-index: 99998; }
 /* Solid: a card came from there (AXIOMS 9d). One weight for all of them, a few pixels on screen at any zoom: whether the
    exact words were marked changes where the line starts, never how heavy it is (weight is kept free to mean something). */
 .connector.descent, .connector.from-spot, .source-run { fill: none; stroke: var(--accent); stroke-width: calc(2.5px / var(--zoom, 1)); opacity: 0.8; }
