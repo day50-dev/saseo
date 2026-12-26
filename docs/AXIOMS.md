@@ -387,3 +387,7 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     be able to stack the modifiers before asking for the rewrite so more formal, more jargon... or whatever they
     decide". Version 1 has a fixed set of qualities, "relatively mutually exclusive" and in service of the product's
     goals. Open: which qualities, how they're shown, how taps carry forward to later cards. (2026-12-23)
+35. **A list of things isn't elaborations.** "This shape makes sense if we want elaborations but we don't always want
+    that." An arrow into each line says each one tells you something about what it's under: "if it's concepts sure
+    do this but list of things, like list of authors, it's dumb." How a list of things is drawn instead is open:
+    no design yet. (2026-12-26)
