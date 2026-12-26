@@ -1343,6 +1343,11 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* Only the words and links catch the pointer, as a PDF viewer has it; the rest of the page is the canvas's. */
 .pdf-sheet .page { pointer-events: none; }
 .pdf-sheet :is(.textLayer span, .textLayer br, .textLayer .endOfContent, .annotationLayer section, .annotationLayer a) { pointer-events: auto; }
+/* A link in a paper is a line of small type, thinner than a fingertip: on a touch screen it catches a tap a little
+   above and below it too, so the tap opens it rather than starting to select its words. */
+@media (pointer: coarse) {
+  .pdf-sheet .linkAnnotation > a::after { content: ""; position: absolute; inset: -10px -4px; }
+}
 .textLayer span.doc-hit { background: rgba(255, 196, 0, 0.38); }
 /* What's offered for words selected in a PDF: explaining them, and for a reference the work it points to. */
 .pdf-sel { position: fixed; z-index: 3000000; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(520px, calc(100vw - 32px)); }

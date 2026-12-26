@@ -1,16 +1,21 @@
 // A small real PDF, one line of text on each page, for tests that read and cut PDFs with poppler.
-export function makePdf(pages: string[]): Buffer {
+export function makePdf(pages: string[], links: Record<number, string> = {}): Buffer {
   const objs: string[] = [];
   const n = pages.length;
   // 1 catalog, 2 pages, 3 font, then a page and its content stream for each page.
   objs.push("<< /Type /Catalog /Pages 2 0 R >>");
   objs.push(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => `${4 + i * 2} 0 R`).join(" ")}] >>`);
   objs.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  // A page given a link has one over its line: a URI annotation, as a paper's reference links are.
+  const extra: string[] = [];
   pages.forEach((text, i) => {
     const stream = `BT /F1 24 Tf 72 720 Td (${text.replace(/[()\\]/g, "\\$&")}) Tj ET`;
-    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`);
+    const url = links[i];
+    const annot = url ? ` /Annots [${4 + n * 2 + extra.push(`<< /Type /Annot /Subtype /Link /Rect [72 712 540 744] /Border [0 0 0] /A << /S /URI /URI (${url}) >> >>`) - 1} 0 R]` : "";
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R${annot} >>`);
     objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
   });
+  objs.push(...extra);
   let out = "%PDF-1.4\n";
   const offsets: number[] = [];
   objs.forEach((o, i) => {

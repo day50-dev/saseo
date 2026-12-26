@@ -71,6 +71,11 @@ before(async () => {
       items: [{ kind: "image", id: "ldoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Cranes", doc: { file: "0123456789abcdf0.pdf", pages: 3, url: "https://example.org/cranes.pdf", title: "Cranes" } } as ImageItem],
     },
     {
+      id: "pweb0001",
+      name: "A link in a PDF",
+      items: [{ kind: "image", id: "kdoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Linked", doc: { file: "0123456789abcdf1.pdf", pages: 2, url: "https://example.org/linked.pdf", title: "Linked" } } as ImageItem],
+    },
+    {
       id: "pexp0001",
       name: "Explain in a PDF",
       items: [{ kind: "image", id: "edoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem],
@@ -882,6 +887,7 @@ explained("op2", "Another paper", 1200, 0, {
       [["Last we fold a crane from one square."], ["So any flat shape has a crease pattern."]],
     ]),
   );
+  writeFileSync(path.join(env.LIBRARIAN_DATA, "assets", "0123456789abcdf1.pdf"), makePdf(["See https://arxiv.org/abs/2609.19969", "Page two"], { 0: "https://arxiv.org/abs/2609.19969" }));
   writeFileSync(
     path.join(env.LIBRARIAN_DATA, "assets", "0123456789abcdf0.pdf"),
     makeParagraphPdf([
@@ -1344,6 +1350,32 @@ describe("F-MINIMAP: the whole canvas, small", () => {
     assert.ok(top, "the map is over the panel");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page opens it", () => {
+  test("a tap on the link opens its page in a new tab", async () => {
+    const p = await open("/c/pweb0001", 360, 760, { touch: true });
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      // Zoomed in, as a reference list is read on a phone.
+      for (let k = 0; k < 5; k++) await p.locator(".max-page").getByRole("button", { name: "Zoom in" }).click();
+      await p.waitForTimeout(1500);
+      const link = p.locator(".max-page .annotationLayer a[href^='https://arxiv.org']").first();
+      await link.waitFor({ state: "attached", timeout: 8000 });
+      await link.scrollIntoViewIfNeeded();
+      const b = (await link.boundingBox())!;
+      // Just above the link, where a fingertip lands as often as on it.
+      const x = Math.max(b.x, 0) + 30, y = b.y - 6;
+      const opened = p.context().waitForEvent("page", { timeout: 4000 }).catch(() => null);
+      await p.touchscreen.tap(x, y);
+      const tab = await opened;
+      assert.ok(tab, `a new tab: what's under the finger is ${await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + "." + e.className : ""; }, [x, y])} at ${Math.round(x)},${Math.round(y)} box ${JSON.stringify(b)}`);
+      await tab.waitForURL(/arxiv\.org\/abs\/2609\.19969/, { timeout: 4000 }).catch(() => {});
+      assert.match(tab.url(), /arxiv\.org\/abs\/2609\.19969|about:blank/);
+    } finally {
+      await p.context().close();
+    }
   });
 });
 
