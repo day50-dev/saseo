@@ -4153,7 +4153,7 @@ describe("F-BOX: a list of things is a box of things, and one dragged out of it 
       await p.mouse.move(r.x + r.width + 200, s.y + 60, { steps: 6 });
       await p.mouse.up();
       const made = await until(async () => (await state("boxs0001")).find((i) => i.id !== "bx" && JSON.stringify(i).includes("B Jones")), 10000, "a card for B Jones");
-      assert.ok(made.x > 0, "placed out where it was let go, beside the paper");
+      assert.ok((made as CardItem).x > 0, "placed out where it was let go, beside the paper");
     } finally {
       await p.context().close();
     }

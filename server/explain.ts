@@ -910,20 +910,15 @@ export function explainRegion(store: CanvasStore, cardId: string, images: { mark
       { type: "image_url" as const, image_url: { url: images.marked } },
       { type: "image_url" as const, image_url: { url: images.crop } },
     ];
-    const id = await chatJson<{
-      transcription?: string;
-      subject?: string;
-      topic?: string;
-      searchQuery?: string;
-      pageText?: string;
-      terms?: unknown;
-    }>(
-      config.llm,
-      [
+    type Identified = { transcription?: string; subject?: string; topic?: string; searchQuery?: string; pageText?: string; terms?: unknown };
+    const identify = (llm: typeof config.llm) =>
+      chatJson<Identified>(llm, [
         { role: "system", content: known ? `${IDENTIFY}\nThe page's own text is given, so return "pageText" as an empty string.` : IDENTIFY },
         { role: "user", content },
-      ],
-    );
+      ]);
+    let id = await identify(config.llm);
+    // An answer that doesn't say what was selected is asked once more, thinking at least at medium.
+    if (!id.subject?.trim()) id = await identify({ ...config.llm, effort: config.llm.effort === "high" ? "high" : "medium" });
     if (card.selection) id.transcription = card.selection;
     else if (typeof id.transcription === "string") id.transcription = unescapeTwice(id.transcription);
     const subject = id.subject?.trim() || "this";

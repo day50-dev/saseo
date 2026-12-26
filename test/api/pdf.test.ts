@@ -89,6 +89,21 @@ describe("F-PDF: reading a PDF and taking pages out", () => {
     assert.match(card.pageText, /Gauss on the second page/, "the PDF's text is kept, not the model's reading");
   });
 
+  test("a box the answer doesn't name is asked once more, thinking harder, so its card isn't titled \"this\"", async () => {
+    const page = (await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 2, x: 700, y: 1900 })).body.image;
+    let n = 0;
+    llm.on(/selected part of an image/, () => (n++ === 0 ? { transcription: "", subject: "", topic: "pages", pageText: "", terms: [] } : { transcription: "U1 < U2", subject: "The ladder of work units", topic: "pages", pageText: "", terms: [], searchQuery: "work units" }));
+    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const r = await s.api("POST", "/api/canvases/pdfs0001/regions", { imageId: page.id, rect: { x: 0, y: 0, w: 50, h: 20 }, card: { x: 1400, y: 1900 }, marked: PNG, crop: PNG });
+    let card;
+    for (let i = 0; i < 100; i++) {
+      card = (await s.api("GET", "/api/canvases/pdfs0001")).body.items.find((x: { id: string }) => x.id === r.body.card.id);
+      if (card?.subject) break;
+      await new Promise((ok) => setTimeout(ok, 50));
+    }
+    assert.equal(card.subject, "The ladder of work units");
+    assert.equal(n, 2);
+  });
   test("a box with a shape picked is explained, then the shape grows from that, about what's in the box", async () => {
     const page = (await s.api("POST", `/api/canvases/pdfs0001/docs/${docId}/pages`, { page: 3, x: 700, y: 2000 })).body.image;
     llm.on(/selected part of an image/, { transcription: "The third page", subject: "Page three", topic: "pages", pageText: "", terms: [], searchQuery: "page three" });
