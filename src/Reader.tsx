@@ -190,7 +190,7 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
   const tapped = (e: React.MouseEvent) => {
     const t = e.target as Element;
     // A marked word: its menu, as on the canvas, here at the word.
-    const word = t.closest(".sem-term, .sem-standin");
+    const word = t.closest(".sem-term, .sem-standin, .glossed");
     const host = box.current;
     if (word && host && body.current?.contains(word) && !window.getSelection()?.toString()) {
       const r = word.getBoundingClientRect();

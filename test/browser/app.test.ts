@@ -605,6 +605,12 @@ explained("op2", "Another paper", 1200, 0, {
       items: [explained("t1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: [], name: "", terms: ["wave height"] } })],
     },
     {
+      // A word in the glossary, to tap in the phone's reader.
+      id: "glrd0001",
+      name: "A defined word",
+      items: [explained("gl1", "Tsunamis", 0, 0, { sem: { why: ["The wave grows near the shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: [], name: "", terms: [] }, defined: [{ text: "shore", means: "Where a wave reaches land." }] } as never)],
+    },
+    {
       id: "hili0001",
       name: "Highlights",
       items: [explained("h1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: ["Measure the wave height at the coast"], name: "", terms: [] } })],
@@ -4291,6 +4297,26 @@ describe("F-TERM-TAP: a marked word, tapped on a phone", () => {
     await menu.waitFor({ state: "detached", timeout: 3000 });
     await until(async () => (await s.api("GET", "/api/canvases/tapt0001")).body.items.some((i: { highlights?: unknown[] }) => i.highlights?.length), 5000, "highlighted from the sheet");
     await p.context().close();
+  });
+});
+
+describe("F-READER-GLOSS: a word in the glossary, tapped in the phone's reader", () => {
+  test("shows what it means, there at the word, as a tap on the card does", async () => {
+    const p = await open("/c/glrd0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.9 } });
+    try {
+      await p.locator(`${cardSel("gl1")} .glossed`).waitFor();
+      await p.locator(`${cardSel("gl1")} .sem-step, ${cardSel("gl1")} .sem-desc, ${cardSel("gl1")} [data-a="why-0"]`).last().tap();
+      const word = p.locator(".reader-body .glossed");
+      await word.waitFor({ timeout: 3000 });
+      await p.waitForTimeout(600);
+      await word.tap();
+      const pop = p.locator(".reader .gloss-pop");
+      await pop.getByText("Where a wave reaches land.").waitFor({ timeout: 3000 });
+      const [w, m] = [(await word.boundingBox())!, (await pop.boundingBox())!];
+      assert.ok(m.y > w.y && m.y - (w.y + w.height) < 40, `under the word: ${JSON.stringify({ w, m })}`);
+    } finally {
+      await p.context().close();
+    }
   });
 });
 

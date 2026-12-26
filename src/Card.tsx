@@ -373,7 +373,7 @@ export function Card(props: {
   const { card, onHeight } = props;
   const ref = useRef<HTMLDivElement>(null);
   // What picked words mean, shown where they were picked: being found, found, or not.
-  const [gloss, setGloss] = useState<{ text: string; top: number; left: number; means?: string; failed?: boolean } | null>(null);
+  const [gloss, setGloss] = useState<{ text: string; top: number; left: number; means?: string; failed?: boolean; host?: HTMLElement } | null>(null);
   useEffect(() => {
     if (!gloss) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".gloss-pop, .glossed") && setGloss(null);
@@ -601,15 +601,27 @@ export function Card(props: {
   // A marked word tapped in the phone's reader: its menu, as a tap here gives, shown there at the word.
   const pickRef = useRef(pick);
   pickRef.current = pick;
+  const glossaryRef = useRef(props.glossary);
+  glossaryRef.current = props.glossary;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const asked = (e: Event) => {
-      const t = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>(".sem-term, .sem-standin") : null;
+      const t = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>(".sem-term, .sem-standin, .glossed") : null;
       const d = (e as CustomEvent<{ host: HTMLElement; top: number; left: number }>).detail;
       e.stopPropagation();
       // Tapped elsewhere in the reader, or it closed: a menu shown there goes.
-      if (!t || !d?.host) return setPicked((p) => (p?.host ? null : p));
+      if (!t || !d?.host) {
+        setGloss((g) => (g?.host ? null : g));
+        return setPicked((p) => (p?.host ? null : p));
+      }
+      // A word in the glossary: what it means, there at the word, as a tap here shows.
+      if (t.classList.contains("glossed")) {
+        const found = glossaryRef.current?.get(t.dataset.gloss ?? "");
+        setPicked((p) => (p?.host ? null : p));
+        if (found) setGloss({ text: found.text, means: found.means, top: d.top, left: d.left, host: d.host });
+        return;
+      }
       const text = (t.dataset.explain ?? t.textContent ?? "").trim();
       if (!text) return;
       pickRef.current(text, t.getBoundingClientRect(), t, t.dataset.plain);
@@ -1137,7 +1149,7 @@ export function Card(props: {
           </button>
         );
       })}
-      {gloss && (
+      {gloss && portalTo(gloss.host, (
         <div className="gloss-pop" role="dialog" aria-label={`What “${gloss.text}” means`} style={{ top: gloss.top, left: gloss.left }} onPointerDown={(e) => e.stopPropagation()}>
           <b>{withMath(gloss.text)}</b>
           {gloss.means ? (
@@ -1151,7 +1163,7 @@ export function Card(props: {
           )}
           {gloss.means && <span className="muted small">In the glossary</span>}
         </div>
-      )}
+      ))}
       {picked && portalTo(picked.host, (
         // A stand-in shows its plain words above the offer to explain the real term. Tapped in the phone's reader,
         // it's shown there, at the word.
