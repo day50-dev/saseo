@@ -7,7 +7,7 @@ import { HomeFooter, HomeHeader } from "./Home.tsx";
 import { linkTo, signLink } from "./router.ts";
 import { authClient, fetchMe, type Me, signOut, useIsAnonymous, useMe } from "./session.ts";
 import { connectZotero } from "./Zotero.tsx";
-import { OwnModels } from "./OwnModel.tsx";
+import { OwnModels, ThinkingPicker } from "./OwnModel.tsx";
 import { AboutYou } from "./AboutYou.tsx";
 import { SuggestByEmail } from "./SuggestByEmail.tsx";
 
@@ -305,6 +305,11 @@ export function Profile() {
 
         {tab === "models" && (
           <>
+        <h3>How hard it thinks</h3>
+        <p className="muted small">
+          Off is fastest. More thinking can do better on hard questions, but takes longer. Checking your canvases always thinks at Medium.
+        </p>
+        <ThinkingPicker />
         <h3>Your own models</h3>
         <p className="muted small">
           Use your own servers and keys in place of Saseo's, each on its own. Keys stay on Saseo's server and are never shown again; a server

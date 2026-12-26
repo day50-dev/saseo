@@ -3,7 +3,7 @@ import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { actor } from "./canvas.ts";
 import { checkUrl } from "./pages.ts";
-import { anyHost, userModel } from "./usermodel.ts";
+import { anyHost, userModel, userThinking, type Thinking } from "./usermodel.ts";
 import {
   type ConfigUpdate,
   type KeyUpdate,
@@ -114,8 +114,10 @@ function defaults(): Config {
  * admin pages use loadSystemConfig.
  */
 export async function loadConfig(): Promise<Config> {
-  const config = await loadSystemConfig();
+  const system = await loadSystemConfig();
   const id = actor.getStore()?.id;
+  // How hard it thinks, as the person asking set it (off unless they did); a call that needs more or less says so.
+  const config: Config = { ...system, llm: { ...system.llm, effort: EFFORT[await userThinking(id)] } };
   if (!id) return config;
   const [llm, embed, decision] = await Promise.all([userModel(id, "llm"), userModel(id, "embed"), userModel(id, "decision")]);
   for (const own of [llm, embed, decision]) if (own) await stillPublic(own.baseUrl);
@@ -123,13 +125,16 @@ export async function loadConfig(): Promise<Config> {
   if (llm)
     out = {
       ...out,
-      llm: { ...llm, timeoutSeconds: config.llm.timeoutSeconds },
+      llm: { ...llm, timeoutSeconds: config.llm.timeoutSeconds, effort: config.llm.effort },
       diagram: { ...config.diagram, baseUrl: "", apiKey: "", model: "", protocol: llm.protocol },
     };
   if (embed) out = { ...out, embed: { baseUrl: embed.baseUrl, model: embed.model, apiKey: embed.apiKey } };
   if (decision) out = { ...out, systemOne: { ...decision, protocol: "openai", timeoutSeconds: config.systemOne.timeoutSeconds || 30 } };
   return out;
 }
+
+/** A person's thinking level as sent to the model (reasoning_effort). */
+const EFFORT: Record<Thinking, NonNullable<Endpoint["effort"]>> = { off: "none", low: "low", medium: "medium", high: "high" };
 
 /** A person's base URL is checked again now and then, in case its name now points somewhere private. */
 const checkedAt = new Map<string, number>();

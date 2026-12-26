@@ -35,7 +35,7 @@ import { around, captions, clock, heardAround, heardCaptions, hearWhole, isOwnVi
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
 import { pdfReferences, readPdf } from "./pdftext.ts";
 import { alreadyHere, findReference, type FoundRef, freeCopy, type Held, isReference } from "./findref.ts";
-import { kindOf, proposed, setUserModel, toPublicModel, userModel } from "./usermodel.ts";
+import { kindOf, proposed, setUserModel, toPublicModel, userModel, userThinking, setUserThinking, thinkingOf } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { emphasizeCanvas } from "./emphasis.ts";
 import { marked } from "marked";
@@ -2910,6 +2910,15 @@ app.post("/api/canvases/:cid/suggest", async (c) => {
   if (!u.email || u.anonymous) return c.json({ error: "Suggestions come by email: sign up with one first." }, 409);
   void suggestAndSend(info.id, u.id).catch((e) => console.warn("suggest:", e instanceof Error ? e.message : e));
   return c.json({ ok: true, say: "Looking. It can take a few minutes; it comes by email." }, 202);
+});
+
+// How hard the model thinks for what this person asks: off (the default, fastest), low, medium or high.
+app.get("/api/me/thinking", async (c) => c.json({ thinking: await userThinking(c.get("user").id) }));
+app.put("/api/me/thinking", async (c) => {
+  const t = thinkingOf(((await c.req.json().catch(() => ({}))) as { thinking?: unknown }).thinking);
+  if (!t) return c.json({ error: "off, low, medium or high" }, 400);
+  await setUserThinking(c.get("user").id, t);
+  return c.json({ thinking: t });
 });
 
 app.get("/api/me/model", async (c) => {

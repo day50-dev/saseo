@@ -31,7 +31,15 @@ export const KINDS = ["llm", "embed", "decision"] as const;
 export type Kind = (typeof KINDS)[number];
 export const kindOf = (v: unknown): Kind => KINDS.find((k) => k === v) ?? "llm";
 
-type Owned = Partial<Record<Kind, UserModel>>;
+/**
+ * How hard the language model thinks for the work a person asks for: off is fastest, and the default. Whatever their
+ * model, Saseo's or their own. Cross-checks think at medium whatever this is (server/crosscheck.ts).
+ */
+export const THINKING = ["off", "low", "medium", "high"] as const;
+export type Thinking = (typeof THINKING)[number];
+export const thinkingOf = (v: unknown): Thinking | undefined => THINKING.find((t) => t === v);
+
+type Owned = Partial<Record<Kind, UserModel>> & { thinking?: Thinking };
 
 /** Tests only: their stand-in model runs on this machine, which a real person's never may. */
 const ANY_HOST = process.env.LIBRARIAN_OWN_MODEL_ANY_HOST === "1";
@@ -113,10 +121,24 @@ export async function proposed(
   return { protocol, baseUrl, model, apiKey };
 }
 
-/** Sets or clears one of a person's models; with no kind, clears them all. */
+export async function userThinking(userId: string | undefined): Promise<Thinking> {
+  return (userId && (await all())[userId]?.thinking) || "off";
+}
+
+export async function setUserThinking(userId: string, t: Thinking): Promise<void> {
+  const models = { ...(await all()) };
+  const own: Owned = { ...models[userId] };
+  if (t === "off") delete own.thinking;
+  else own.thinking = t;
+  if (Object.keys(own).length) models[userId] = own;
+  else delete models[userId];
+  await save(models);
+}
+
+/** Sets or clears one of a person's models; with no kind, clears them all (how hard it thinks is kept). */
 export async function setUserModel(userId: string, m: UserModel | null, kind?: Kind): Promise<void> {
   const models = { ...(await all()) };
-  const own: Owned = kind ? { ...models[userId] } : {};
+  const own: Owned = kind ? { ...models[userId] } : models[userId]?.thinking ? { thinking: models[userId]!.thinking } : {};
   if (kind && m) own[kind] = m;
   else if (kind) delete own[kind];
   if (Object.keys(own).length) models[userId] = own;

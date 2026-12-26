@@ -17,6 +17,8 @@ export interface Asked {
   stream: boolean;
   /** Asked for JSON mode (response_format). */
   json: boolean;
+  /** How hard it was asked to think (reasoning_effort), if it was. */
+  effort?: string;
 }
 
 type Reply = string | object | ((a: Asked) => string | object | undefined | Promise<string | object | undefined>);
@@ -209,6 +211,7 @@ export async function fakeLlm() {
       json: b.response_format?.type === "json_object" || b.tool_choice?.function?.name === "answer",
       tool: b.tool_choice?.function?.name === "answer",
       tools: b.tools,
+      ...(b.reasoning_effort ? { effort: String(b.reasoning_effort) } : {}),
     };
     // A server without tools (or JSON mode) says so; Saseo asks again without them.
     if (a.tool && refuseJson) return json(400, { error: "tools are not supported" });

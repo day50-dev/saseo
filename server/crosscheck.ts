@@ -80,7 +80,8 @@ export async function crossCheck(store: CanvasStore, hostId: string, keys?: stri
     { role: "system", content: CHECK },
     { role: "user", content: `${lines.join("\n\n")}\n\n${growTools(false, false)}\nWhen you have what you need, return the findings.` },
   ];
-  const llm = (await loadConfig()).llm;
+  // Checking is judging: it thinks at medium, however the reader set it for the rest.
+  const llm = { ...(await loadConfig()).llm, effort: "medium" as const };
   const open = new Set(left.map(([k]) => k));
   let findings: CrossCheck[] | null = null;
   for (let round = 0; round <= GROW_ROUNDS; round++) {

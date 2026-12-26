@@ -1,0 +1,56 @@
+// F-THINKING: how hard the model thinks is set on the account: off unless the person sets it, for whatever model does
+// their work (Saseo's or their own); cross-checks think at medium whatever it's set to.
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { fakeLlm } from "../helpers/fakeLlm.ts";
+import { testEnv, until } from "../helpers/env.ts";
+import { explained, seed } from "../helpers/seed.ts";
+import { startServer, type TestServer } from "../helpers/server.ts";
+
+
+const llm = await fakeLlm();
+const env = testEnv(llm.url, { SANDBOX_LOCAL: "1" });
+let s: TestServer;
+before(async () => {
+  seed(env.LIBRARIAN_DATA, [{ id: "thnk0001", name: "Thinking", items: [explained("a", "Eigenvectors", 0, 0), explained("b", "Rotations", 900, 0)] }]);
+  s = await startServer(env);
+});
+after(async () => {
+  await s?.stop();
+  await llm.close();
+});
+
+const relateAndWait = async () => {
+  llm.reset();
+  const r = await s.api("POST", "/api/canvases/thnk0001/relate", { a: "a", b: "b", x: 400, y: 900 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  // Its first asks of the model are enough to see how it was asked.
+  await until(async () => (llm.asked.some((x) => !/careful peer reviewer/.test(x.system)) ? true : undefined), 15000, "the model asked");
+  await new Promise((r) => setTimeout(r, 300));
+  return llm.asked.filter((a) => !/careful peer reviewer/.test(a.system));
+};
+
+describe("F-THINKING: how hard it thinks, set on the account", () => {
+  test("off unless set: the model is asked not to think", async () => {
+    assert.deepEqual((await s.api("GET", "/api/me/thinking")).body, { thinking: "off" });
+    const asked = await relateAndWait();
+    assert.ok(asked.length > 0);
+    assert.ok(asked.every((a) => a.effort === "none"), JSON.stringify(asked.map((a) => a.effort)));
+  });
+  test("set to high, its work is asked to think hard; a level it doesn't know is refused", async () => {
+    assert.equal((await s.api("PUT", "/api/me/thinking", { thinking: "high" })).status, 200);
+    assert.equal((await s.api("PUT", "/api/me/thinking", { thinking: "lots" })).status, 400);
+    assert.deepEqual((await s.api("GET", "/api/me/thinking")).body, { thinking: "high" });
+    const asked = await relateAndWait();
+    // A call that chooses its own (a quick first answer, asked with thinking off) keeps it; the rest think hard.
+    const relating = asked.filter((a) => /dragged a connection/.test(a.system));
+    assert.ok(relating.length && relating.every((a) => a.effort === "high"), JSON.stringify(asked.map((a) => [a.effort, a.system.slice(0, 60)])));
+  });
+  test("a cross-check thinks at medium whatever it's set to", async () => {
+    llm.reset();
+    llm.on(/careful peer reviewer/, { findings: [] });
+    await s.api("POST", "/api/canvases/thnk0001/cards/a/checks", {});
+    await until(async () => (llm.askedFor(/careful peer reviewer/).length ? true : undefined), 15000, "the check");
+    assert.ok(llm.askedFor(/careful peer reviewer/).every((a) => a.effort === "medium"));
+  });
+});

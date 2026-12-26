@@ -48,6 +48,44 @@ async function call(method: string, url: string, body?: unknown) {
   return data;
 }
 
+type Thinking = "off" | "low" | "medium" | "high";
+
+/** How hard the language model thinks for what you ask, Saseo's or your own: off is fastest. */
+export function ThinkingPicker() {
+  const [thinking, setThinking] = useState<Thinking | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    call("GET", "/api/me/thinking").then((d) => setThinking(d.thinking), (e) => setError(String(e.message ?? e)));
+  }, []);
+  const pick = (t: Thinking) => {
+    const was = thinking;
+    setThinking(t);
+    setError("");
+    call("PUT", "/api/me/thinking", { thinking: t }).catch((e) => {
+      setThinking(was);
+      setError(`Couldn't change it: ${e.message ?? e}`);
+    });
+  };
+  const options: { t: Thinking; label: string }[] = [
+    { t: "off", label: "Off" },
+    { t: "low", label: "Low" },
+    { t: "medium", label: "Medium" },
+    { t: "high", label: "High" },
+  ];
+  return (
+    <>
+      <div className="theme-picker thinking-picker" role="radiogroup" aria-label="How hard it thinks">
+        {options.map((o) => (
+          <button key={o.t} type="button" role="radio" aria-checked={thinking === o.t} className={thinking === o.t ? "on" : "secondary"} disabled={!thinking} onClick={() => pick(o.t)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="fail small">{error}</p>}
+    </>
+  );
+}
+
 export function OwnModel({ kind = "llm", onSet }: { kind?: Kind; onSet?: (own: Own | null) => void }) {
   const about = ABOUT[kind];
   const q = `?for=${kind}`;

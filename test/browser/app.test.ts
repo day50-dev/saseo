@@ -1286,6 +1286,25 @@ describe("F-PROFILE-TABS: the profile page in parts", () => {
   });
 });
 
+describe("F-THINKING-PICK: how hard it thinks, on the profile's Models tab", () => {
+  test("Off to start; a level picked is kept", async () => {
+    const p = await open("/profile#models");
+    try {
+      const pick = p.getByRole("radiogroup", { name: "How hard it thinks" });
+      await pick.getByRole("radio", { name: "Off" }).and(p.locator('[aria-checked="true"]')).waitFor();
+      if (process.env.SHOT_THINK) await p.screenshot({ path: process.env.SHOT_THINK });
+      await pick.getByRole("radio", { name: "Medium" }).click();
+      await until(async () => ((await s.api("GET", "/api/me/thinking")).body.thinking === "medium" ? true : undefined), 5000, "kept");
+      await p.reload();
+      await pick.getByRole("radio", { name: "Medium" }).and(p.locator('[aria-checked="true"]')).waitFor();
+      await pick.getByRole("radio", { name: "Off" }).click();
+      await until(async () => ((await s.api("GET", "/api/me/thinking")).body.thinking === "off" ? true : undefined), 5000, "back to off");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-OWN-MODEL: your own model, on the profile page", () => {
   test("is offered, says the default is in use, and refuses an address inside the server's own network", async () => {
     const p = await open("/profile#models");
