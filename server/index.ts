@@ -1519,7 +1519,14 @@ app.post("/api/canvases/:cid/cards/:id/redo", async (c) => {
   const card = await store.findItem(c.req.param("id"));
   if (card?.kind !== "card") return c.json({ error: "unknown card" }, 404);
   if (card.stage !== "done" && card.stage !== "failed") return c.json({ error: "it's still being written" }, 409);
-  const body = (await c.req.json().catch(() => ({}))) as { marked?: string; crop?: string; how?: unknown; said?: unknown; asks?: unknown[] };
+  const body = (await c.req.json().catch(() => ({}))) as { marked?: string; crop?: string; how?: unknown; said?: unknown; asks?: unknown[]; thinking?: unknown };
+  // How hard it thinks for this rewrite, when they chose it in the rewrite box: all the work it starts thinks that hard.
+  const thinking = thinkingOf(body.thinking);
+  const who = actor.getStore();
+  return thinking && who ? actor.run({ ...who, thinking }, () => redo(c, store, card, body)) : redo(c, store, card, body);
+});
+
+async function redo(c: Context, store: CanvasStore, card: CardItem, body: { marked?: string; crop?: string; how?: unknown; said?: unknown; asks?: unknown[] }) {
   // How the reader would rewrite it ("less jargon, more succinct"): kept on the card, said to the model when it's written.
   const how = typeof body.how === "string" ? body.how.trim().slice(0, 500) : "";
   // What it read as before, kept so the rewrite box can show whether it moved the way they asked.
@@ -1531,7 +1538,7 @@ app.post("/api/canvases/:cid/cards/:id/redo", async (c) => {
   await store.update(card.id, { stage: "reading", error: "", retryAt: "", retries: 0 });
   void (card.boxQuestion ? askAboutBox : card.look ? lookAtWork : explainRegion)(store, card.id, { marked: body.marked, crop: body.crop });
   return c.json({ ok: true });
-});
+}
 
 // The reader switches a card between its two forms (one idea, a kind of thing), or asks for a brief answer in depth:
 // explained again as they chose.

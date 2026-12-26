@@ -1691,6 +1691,8 @@ export interface ShareLink {
 export interface Actor {
   id: string;
   name: string;
+  /** How hard the model thinks for this one piece of work, when the person chose it for it (a rewrite). */
+  thinking?: "off" | "low" | "medium" | "high";
 }
 
 /**

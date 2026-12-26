@@ -116,8 +116,9 @@ function defaults(): Config {
 export async function loadConfig(): Promise<Config> {
   const system = await loadSystemConfig();
   const id = actor.getStore()?.id;
-  // How hard it thinks, as the person asking set it (off unless they did); a call that needs more or less says so.
-  const config: Config = { ...system, llm: { ...system.llm, effort: EFFORT[await userThinking(id)] } };
+  // How hard it thinks: as chosen for this piece of work, else as the person asking set it (off unless they did);
+  // a call that needs more or less says so.
+  const config: Config = { ...system, llm: { ...system.llm, effort: EFFORT[actor.getStore()?.thinking ?? (await userThinking(id))] } };
   if (!id) return config;
   const [llm, embed, decision] = await Promise.all([userModel(id, "llm"), userModel(id, "embed"), userModel(id, "decision")]);
   for (const own of [llm, embed, decision]) if (own) await stillPublic(own.baseUrl);

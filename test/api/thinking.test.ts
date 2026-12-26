@@ -46,6 +46,13 @@ describe("F-THINKING: how hard it thinks, set on the account", () => {
     const relating = asked.filter((a) => /dragged a connection/.test(a.system));
     assert.ok(relating.length && relating.every((a) => a.effort === "high"), JSON.stringify(asked.map((a) => [a.effort, a.system.slice(0, 60)])));
   });
+  test("a rewrite asked to think at a level thinks at that level, whatever the account has; the account's own is unchanged", async () => {
+    assert.equal((await s.api("PUT", "/api/me/thinking", { thinking: "off" })).status, 200);
+    llm.reset();
+    assert.equal((await s.api("POST", "/api/canvases/thnk0001/cards/b/redo", { how: "simpler", said: "simpler", asks: [], thinking: "high" })).status, 200);
+    await until(async () => (llm.asked.some((a) => !/careful peer reviewer/.test(a.system) && a.effort === "high") ? true : undefined), 15000, "rewritten thinking hard");
+    assert.deepEqual((await s.api("GET", "/api/me/thinking")).body, { thinking: "off" });
+  });
   test("a cross-check thinks at medium whatever it's set to", async () => {
     llm.reset();
     llm.on(/careful peer reviewer/, { findings: [] });

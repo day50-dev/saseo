@@ -1355,7 +1355,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .textLayer span.doc-hit { background: rgba(255, 196, 0, 0.38); }
 /* What's offered for words selected in a PDF: explaining them, and for a reference the work it points to. */
 .pdf-sel { position: fixed; z-index: 3000000; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(520px, calc(100vw - 32px)); }
-.pdf-sel { flex-direction: row; flex-wrap: wrap; }
+.pdf-sel { flex-direction: row; flex-wrap: wrap; padding: 8px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
 .pdf-sel .pdf-ref { flex-basis: 100%; }
 .pdf-sel .pdf-explain, .pdf-sel .pdf-find, .pdf-sel .descend-mine { position: static; max-width: 100%; }
 .pdf-sel .descend-mine { background: var(--card); }
@@ -3053,3 +3053,8 @@ a.find-hit { text-decoration: none; }
 .grown-thing.lifting { opacity: 0.4; }
 .grown-thing-sep { color: var(--muted); margin-right: 5px; }
 .grown-thing-lifted { position: fixed; z-index: 1000000; pointer-events: none; transform: translate(-50%, -60%) rotate(-2deg); background: var(--card); color: var(--text); border: 1.5px solid var(--sem-line); border-radius: 4px; padding: 2px 8px; font-size: 14px; box-shadow: 0 6px 18px #000a; white-space: nowrap; }
+
+/* How hard it thinks for this rewrite: a step for each level above Off; the level said in words. */
+.thinking-steps { grid-template-columns: repeat(3, 1fr); }
+.thinking-word { color: var(--text); margin-left: 4px; }
+.quality-meters.thinking-meter { margin-top: 0; }

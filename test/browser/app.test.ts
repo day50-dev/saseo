@@ -2243,8 +2243,15 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.postDataJSON()));
     await glyph.click();
     const ask = card.getByRole("dialog", { name: "Rewrite this card" });
-    const meters = ask.locator(".quality-meter");
+    const meters = ask.locator(".quality-meters:not(.thinking-meter) .quality-meter");
     assert.equal(await meters.count(), 4);
+    // How hard it thinks for this rewrite: where the account has it (off), raised for this one.
+    const think = ask.locator(".thinking-meter");
+    assert.match(await think.innerText(), /Thinking\s+Off/i);
+    assert.ok(await ask.getByRole("button", { name: "Think less" }).isDisabled());
+    await ask.getByRole("button", { name: "Think more" }).click();
+    await ask.getByRole("button", { name: "Think more" }).click();
+    assert.match(await think.innerText(), /Thinking\s+Medium/i);
     assert.equal(await meters.nth(1).locator(".quality-steps i.on").count(), 3, "filled to its level");
     assert.equal(await meters.nth(1).locator(".quality-steps i.was").count(), 1, "where it was before the last rewrite, marked");
     assert.doesNotMatch(await ask.innerText(), /worked examples|figures and numbers/, "the levels' names stay internal");
@@ -2260,6 +2267,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
     assert.equal(redos[0].how, "Formal: worked examples (it's step-by-step argument now); Specific: the idea, with an example (it's figures and numbers now); without assuming calculus");
     assert.equal((redos[0] as { said?: string }).said, "less formal, much less specific; without assuming calculus");
+    assert.equal((redos[0] as { thinking?: string }).thinking, "medium", "this rewrite thinks at what was chosen");
     // The card says what the reader did, in their terms; not an answer from before, nor what the model was told.
     await card.getByText("You asked for it: less formal, much less specific; without assuming calculus").waitFor({ timeout: 8000 });
     assert.deepEqual((redos[0] as { asks?: string[] }).asks, ["less formal", "much less specific", "without assuming calculus"], "each thing asked, apart");

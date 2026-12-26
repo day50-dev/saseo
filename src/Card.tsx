@@ -1,4 +1,4 @@
-import { askedInWords, QualityGlyph, QualityMeters, soFar, type Asks } from "./Qualities.tsx";
+import { askedInWords, QualityGlyph, QualityMeters, soFar, THINKING_LEVELS, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
 import { texText } from "./texText.ts";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { OnTop } from "./OnTop.tsx";
@@ -283,7 +283,7 @@ export function Card(props: {
   /** Makes the card again from scratch (asked for with a confirmation, since what it holds is replaced). */
   /** Rewrite the card, the way the reader says (nothing said: made again from scratch). */
   /** `how` is said to the model; `said` is what the reader did, in their terms, shown on the card. */
-  onRedo?: (how: string, said?: string, asks?: string[]) => void;
+  onRedo?: (how: string, said?: string, asks?: string[], thinking?: ThinkingLevel) => void;
   /** Explains the card again as one idea, or as a kind of thing (a category card). */
   onSwitchForm?: (form: "idea" | "kind" | "depth") => void;
   /** A linked page's shapes drawn again, from the text already read. */
@@ -392,6 +392,20 @@ export function Card(props: {
   const [textMode, setTextMode] = useState(false);
   const [confirmRedo, setConfirmRedo] = useState(false);
   const [asks, setAsks] = useState<Asks>({});
+  // How hard the rewrite thinks: where the account has it, unless changed in the rewrite box for this one.
+  const [thinkingNow, setThinkingNow] = useState<ThinkingLevel>("off");
+  const [thinkTo, setThinkTo] = useState<ThinkingLevel | undefined>();
+  useEffect(() => {
+    if (!confirmRedo) return;
+    let live = true;
+    fetch("/api/me/thinking")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && THINKING_LEVELS.includes(d?.thinking) && setThinkingNow(d.thinking))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [confirmRedo]);
   useEffect(() => {
     if (!props.farOut) setTextMode(false);
   }, [props.farOut]);
@@ -777,7 +791,7 @@ export function Card(props: {
               aria-label={card.stage === "done" || card.stage === "failed" ? "Redo" : "Rewriting"}
               aria-expanded={confirmRedo}
               disabled={card.stage !== "done" && card.stage !== "failed"}
-              onClick={() => (setAsks({}), setConfirmRedo(!confirmRedo))}
+              onClick={() => (setAsks({}), setThinkTo(undefined), setConfirmRedo(!confirmRedo))}
             >
               <i className="bi bi-arrow-repeat" aria-hidden />
               <span className="menu-word">Redo</span>
@@ -794,11 +808,12 @@ export function Card(props: {
                   setConfirmRedo(false);
                   const typed = typeof how === "string" ? how.trim() : "";
                   const each = [...(card.levels ? soFar(asks, card.levels).split(", ").filter(Boolean) : []), ...(typed ? [typed] : [])];
-                  props.onRedo!([card.levels ? askedInWords(asks, card.levels) : "", typed].filter(Boolean).join("; "), [card.levels ? soFar(asks, card.levels) : "", typed].filter(Boolean).join("; "), each);
+                  props.onRedo!([card.levels ? askedInWords(asks, card.levels) : "", typed].filter(Boolean).join("; "), [card.levels ? soFar(asks, card.levels) : "", typed].filter(Boolean).join("; "), each, thinkTo);
                 }}
               >
                 <label htmlFor={`redo-how-${card.id}`}>How would you rewrite this?</label>
                 {card.levels && <QualityMeters now={card.levels} was={card.levelsWas} asks={asks} setAsks={setAsks} />}
+                <ThinkingMeter at={thinkingNow} to={thinkTo} setTo={setThinkTo} />
                 <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder={card.levels ? "Anything else? Without assuming calculus…" : "Less jargon, more succinct, without assuming calculus…"} onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
                 <span className="muted small">What it holds now, and anything grown from it, will be replaced.</span>
                 <span className="redo-confirm-actions">
@@ -819,7 +834,7 @@ export function Card(props: {
               <QualityGlyph
                 l={(card.levels ?? card.levelsWas)!}
                 working={(card.stage !== "done" && card.stage !== "failed") || !!card.measuring}
-                onOpen={() => (setAsks({}), setConfirmRedo(true))}
+                onOpen={() => (setAsks({}), setThinkTo(undefined), setConfirmRedo(true))}
               />
             )}
             </>
