@@ -2585,6 +2585,30 @@ app.post("/api/canvases/:cid/cards/:id/height", async (c) => {
   return c.json({ ok: true });
 });
 
+/**
+ * A map's cards, the first and its facets, stand side by side: placed at the width they had then, they're drawn as
+ * wide as their boxes make them, so one that grew pushes those after it along, never onto them.
+ */
+async function spaceMapRow(store: CanvasStore, firstId: string): Promise<void> {
+  const { items } = await store.getState();
+  const row = items
+    .filter((i): i is OutlineItem => i.kind === "outline" && !i.hidden && (i.id === firstId || i.facetOf === firstId))
+    .map((i) => ({ ...i }))
+    .sort((a, b) => a.x - b.x);
+  const moves: { id: string; x: number; y: number }[] = [];
+  for (let k = 1; k < row.length; k++) {
+    const prev = row[k - 1];
+    const cur = row[k];
+    const side = cur.y < prev.y + (prev.h ?? 400) && prev.y < cur.y + (cur.h ?? 400);
+    const room = prev.x + prev.w + 80;
+    if (side && cur.x < room) {
+      cur.x = room;
+      moves.push({ id: cur.id, x: room, y: cur.y });
+    }
+  }
+  if (moves.length) await store.moveItems(moves, true, true);
+}
+
 app.post("/api/canvases/:cid/outlines/:id/size", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
@@ -2595,6 +2619,7 @@ app.post("/api/canvases/:cid/outlines/:id/size", async (c) => {
   const h = Number(body.h);
   if (!(w >= 100 && w <= 20_000 && h >= 40 && h <= 50_000)) return c.json({ error: "a width and a height are needed" }, 400);
   if (Math.abs(item.w - w) > 4 || Math.abs((item.h ?? 0) - h) > 4) await store.update(item.id, { w: Math.round(w), h: Math.round(h) });
+  await spaceMapRow(store, item.facetOf ?? item.id);
   return c.json({ ok: true });
 });
 
