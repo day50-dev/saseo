@@ -1380,6 +1380,39 @@ describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page opens it on the
   });
 });
 
+describe("F-PDF-RELOAD: reloaded, a PDF read in the panel is as it was left", () => {
+  test("the panel open, the same zoom, the same spot on the page", async () => {
+    const p = await open("/c/pweb0001", 360, 760, { touch: true });
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const fitBtn = p.locator(".max-page .doc-zoom-fit");
+      await fitBtn.waitFor();
+      for (let k = 0; k < 3; k++) await p.locator(".max-page").getByRole("button", { name: "Zoom in" }).click();
+      const zoom = await fitBtn.innerText();
+      const scroll = p.locator(".max-page .doc-scroll");
+      await p.waitForTimeout(800);
+      await scroll.evaluate((el) => { el.scrollTop = 300; el.scrollLeft = 120; });
+      await p.waitForTimeout(800);
+      const was = await scroll.evaluate((el) => [el.scrollTop, el.scrollLeft]);
+      await p.reload();
+      await fitBtn.waitFor({ timeout: 8000 });
+      assert.equal(await fitBtn.innerText(), zoom, "the same zoom");
+      await p.waitForTimeout(1500);
+      const now = await scroll.evaluate((el) => [el.scrollTop, el.scrollLeft]);
+      assert.ok(Math.abs(now[0] - was[0]) < 12 && Math.abs(now[1] - was[1]) < 12, `the same spot: ${was} then ${now}`);
+      // Closed, it stays closed on the next reload.
+      await p.locator(".max-page .remove-btn").first().click();
+      await p.locator(".max-page").waitFor({ state: "detached" });
+      await p.reload();
+      await p.locator(".image-grip .grip-panel").first().waitFor({ timeout: 8000 });
+      await p.waitForTimeout(800);
+      assert.equal(await p.locator(".max-page").count(), 0, "closed stays closed");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-SHEET-DRAG: on a phone the panel's head drags it taller or shorter", () => {
   test("a press on a PDF's head lights its edge; it follows the finger; let go, it settles taller, and drags back down", async () => {
     const p = await open("/c/pexp0001", 360, 760, { touch: true });
@@ -7381,6 +7414,33 @@ describe("F-VIDEO-SAID: what's being said is under the video, to select and ask 
       assert.equal(asked.parentId, said0.id, "explained from what was said at that moment");
       assert.equal(await v.evaluate((el: HTMLVideoElement) => el.paused), true, "the video paused");
       assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-CROSSCHECK-AWAY: a cross-check opened in the panel goes with a tap outside it, undecided", () => {
+  test("a tap elsewhere in the panel closes it; the check is still open, its mark still there", async () => {
+    const p = await open("/c/xchk0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator('.card-item[data-card-id="xc"]');
+      await card.waitFor({ timeout: 8000 });
+      await card.locator(".card-head").first().tap();
+      const panel = p.locator(".max-page");
+      const mark = panel.locator(".check-mark").first();
+      await mark.waitFor({ timeout: 5000 });
+      await mark.click();
+      const pop = p.locator(".check-pop");
+      await pop.waitFor();
+      // Outside it, inside the panel: its top edge.
+      const t = (await panel.boundingBox())!;
+      assert.ok(await p.evaluate(([x, y]) => !document.elementFromPoint(x, y)?.closest(".check-pop") && !!document.elementFromPoint(x, y)?.closest(".max-page"), [t.x + 6, t.y + 4]), "a spot in the panel, outside it");
+      await p.touchscreen.tap(t.x + 6, t.y + 4);
+      await pop.waitFor({ state: "detached", timeout: 3000 });
+      assert.ok(await mark.isVisible(), "its mark still there");
+      const card0 = (await state("xchk0001")).find((i) => i.id === "xc") as CardItem;
+      assert.equal(card0.checks?.[0].status ?? "open", "open", "nothing decided");
     } finally {
       await p.context().close();
     }

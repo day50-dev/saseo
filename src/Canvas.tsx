@@ -313,7 +313,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [relAsk, setRelAsk] = useState<{ a: string; b: string; x: number; y: number; left: number; top: number; line: { start: { x: number; y: number }; end: { x: number; y: number } } } | null>(null);
   // Snap to grid: things dragged land on the canvas's dots, which then follow the canvas (per browser).
   // One card or map shown as a page of its own, filling the window, until it's restored.
-  const [maxed, setMaxed] = useState<string | null>(null);
+  // What's open in the panel. Reloaded, the tab's history step says what was open, so it opens again.
+  const [maxed, setMaxed] = useState<string | null>(() => (typeof history !== "undefined" && (history.state as { saseo?: { panel?: string | null } } | null)?.saseo?.panel) || null);
   const [snap, setSnap] = useState(() => {
     try {
       return localStorage.getItem("librarian.snap") === "1";
@@ -3145,6 +3146,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   useEffect(() => {
     if (maxed && loaded && !byId.has(maxed)) setMaxed(null);
   }, [maxed, loaded, byId]);
+  // The tab's history step keeps what's open in the panel, closed included, so a reload opens it as it was.
+  useEffect(() => {
+    if (!loaded) return;
+    const st = (history.state as { saseo?: { panel?: string | null } } | null)?.saseo;
+    if ((st?.panel ?? null) !== maxed) history.replaceState({ ...(history.state ?? {}), saseo: { ...(st ?? {}), panel: maxed } }, "", location.href);
+  }, [maxed, loaded]);
 
   /**
    * Opens something in the panel, and brings it into the canvas's window if it isn't in view there. Its address
@@ -3377,7 +3384,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!loaded || hashDone.current) return;
     hashDone.current = true;
     const id = decodeURIComponent(location.hash.slice(1));
-    if (id && byId.has(id)) setFocusNext(id);
+    // Reloaded with it open in the panel: the view is as it was left, not moved to it.
+    if (id && byId.has(id) && id !== maxed) setFocusNext(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 

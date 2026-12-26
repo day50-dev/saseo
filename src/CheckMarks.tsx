@@ -96,10 +96,11 @@ function CheckMark({ check, render, onAct }: { check: CrossCheck; render: (text:
     const key = (e: KeyboardEvent) => e.key === "Escape" && setAt(null);
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".check-pop, .check-mark") && setAt(null);
     window.addEventListener("keydown", key);
-    window.addEventListener("pointerdown", away);
+    // Caught on its way down: the panel stops a press from going further, and a tap there is outside this too.
+    window.addEventListener("pointerdown", away, true);
     return () => {
       window.removeEventListener("keydown", key);
-      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("pointerdown", away, true);
     };
   }, [at]);
   const act = async (action: "add" | "dismiss") => {

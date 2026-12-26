@@ -495,7 +495,7 @@ export function PdfReader({
       )}
       {inPanel ? (
         pdf ? (
-          <PdfScroll pdf={pdf} page={page} onPage={go} onText={pointed} onDrawn={markFound} overlay={(n) => (
+          <PdfScroll keep={`librarian.docspot.${item.id}`} pdf={pdf} page={page} onPage={go} onText={pointed} onDrawn={markFound} overlay={(n) => (
               <>
                 {citedPop(n)}
                 {marksOn(n)}
@@ -605,7 +605,10 @@ function PdfScroll({
   onClickCapture,
   onBox,
   boxHeld,
+  keep,
 }: {
+  /** Where its zoom and spot are kept, so a reload opens it as it was left. */
+  keep: string;
   pdf: PDFDocumentProxy;
   page: number;
   onPage: (n: number) => void;
@@ -658,11 +661,21 @@ function PdfScroll({
     addEventListener("pointerup", up);
   };
 
+  // As it was left (a reload): its zoom, and the spot on the page at the top of the view, if that page is still the one turned to.
+  const left = useRef<{ s: number; k: number; f: number; x: number } | null>(null);
+  if (left.current === null) {
+    try {
+      left.current = JSON.parse(localStorage.getItem(keep) ?? "null") ?? { s: 1, k: 0, f: 0, x: 0.5 };
+    } catch {
+      left.current = { s: 1, k: 0, f: 0, x: 0.5 };
+    }
+  }
+  const restore = useRef(left.current!.k === page ? left.current : null);
   const [fit, setFit] = useState(0);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(() => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, left.current!.s || 1)));
   const [shapes, setShapes] = useState<Record<number, number>>({});
   const [near, setNear] = useState<Set<number>>(() => new Set([page]));
-  const reported = useRef(0);
+  const reported = useRef(restore.current ? page : 0);
   const n = pdf.numPages;
 
   useEffect(() => {
@@ -723,6 +736,19 @@ function PdfScroll({
       reported.current = at;
       onPage(at);
     }
+    spot();
+  };
+  // Kept as it's read, a moment after it settles.
+  const saving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const spot = () => {
+    clearTimeout(saving.current);
+    saving.current = setTimeout(() => {
+      const el = box.current;
+      const k = reported.current || page;
+      const p = pageEl(k);
+      if (!el || !p || restore.current) return;
+      localStorage.setItem(keep, JSON.stringify({ s: zoomNow.current.scale, k, f: (el.scrollTop - p.offsetTop) / (p.offsetHeight || 1), x: (el.scrollLeft + el.clientWidth / 2) / (el.scrollWidth || 1) }));
+    }, 300);
   };
   // Turned to from elsewhere (the pager, Find, a link in the paper): scrolled to.
   useEffect(() => {
@@ -755,6 +781,17 @@ function PdfScroll({
     hold(point);
     setScale(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, to)));
   };
+  // Back where it was left, once the pages have their width and the first its shape.
+  useLayoutEffect(() => {
+    const r = restore.current;
+    const el = box.current;
+    const p = r && pageEl(r.k);
+    if (!r || !el || !p || !fit || shapes[1] === undefined) return;
+    restore.current = null;
+    el.scrollTop = p.offsetTop + r.f * p.offsetHeight;
+    el.scrollLeft = r.x * el.scrollWidth - el.clientWidth / 2;
+  }, [fit, shapes[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => spot(), [scale]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;
