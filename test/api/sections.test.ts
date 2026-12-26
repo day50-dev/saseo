@@ -74,6 +74,7 @@ describe("F-SECTIONS-RETRY: a section the model fails is tried again before it's
   });
 
   test("when drawing them fails, the card says why, in words to act on", async () => {
+    llm.reset();
     llm.on(/RESTRUCTURING a whole page/, { why: [], what: { gist: "", details: [] }, parts: [], together: "", here: [] });
     assert.equal((await s.api("POST", "/api/canvases/secs0003/cards/pg3/reshape", {})).status, 200);
     const card = await until(async () => {
@@ -81,6 +82,8 @@ describe("F-SECTIONS-RETRY: a section the model fails is tried again before it's
       return c.shaping === "failed" && c.shapingError ? c : undefined;
     }, 15000, "the failure and its reason");
     assert.equal(card.shapingError, "the model answered, but with nothing to draw");
+    // Tried again after failing, it was asked to think harder.
+    assert.deepEqual(llm.askedFor(/RESTRUCTURING a whole page/).map((a) => a.effort), ["medium"]);
   });
 
   test("a page whose shapes failed has its shapes drawn again, from the text it has, by Try again", async () => {
@@ -92,5 +95,18 @@ describe("F-SECTIONS-RETRY: a section the model fails is tried again before it's
     }, 15000, "shapes drawn");
     assert.equal(card.sem?.what.gist, "What it is.");
     assert.equal(card.pageText, pageText, "not read again");
+  });
+
+  test("an answer with nothing to draw is asked once more, thinking harder, before it's a failure", async () => {
+    llm.reset();
+    let n = 0;
+    llm.on(/RESTRUCTURING a whole page/, () => (n++ === 0 ? { why: [], what: { gist: "", details: [] }, parts: [], together: "", here: [] } : { why: ["Why it matters."], what: { gist: "Drawn when it thought.", details: [] }, parts: [], together: "", here: [] }));
+    assert.equal((await s.api("POST", "/api/canvases/secs0002/cards/pg2/reshape", {})).status, 200);
+    const card = await until(async () => {
+      const c = ((await s.api("GET", "/api/canvases/secs0002")).body as CanvasState).items.find((i) => i.id === "pg2") as CardItem;
+      return c.shaping === "done" || c.shaping === "failed" ? c : undefined;
+    }, 15000, "shapes drawn");
+    assert.equal(card.sem?.what.gist, "Drawn when it thought.");
+    assert.deepEqual(llm.askedFor(/RESTRUCTURING a whole page/).map((a) => a.effort), ["none", "medium"]);
   });
 });

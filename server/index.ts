@@ -1560,8 +1560,10 @@ app.post("/api/canvases/:cid/cards/:id/reshape", async (c) => {
   const card = await store.findItem(c.req.param("id"));
   if (card?.kind !== "card" || !card.pageText) return c.json({ error: "unknown page" }, 404);
   if (card.shaping === "working") return c.json({ ok: true });
+  // Tried again after it failed: it thinks harder this time.
+  const failed = card.shaping === "failed";
   await store.update(card.id, { shaping: "working" });
-  void shapePage(store, card.id);
+  void shapePage(store, card.id, failed);
   return c.json({ ok: true });
 });
 

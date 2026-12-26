@@ -3991,7 +3991,7 @@ function paraNumbers(ref: string): number[] {
 }
 
 /** Draws a linked page as shapes, each piece pointing back at the paragraphs it came from. */
-export async function shapePage(store: CanvasStore, cardId: string) {
+export async function shapePage(store: CanvasStore, cardId: string, retried = false) {
   const card = (await store.findItem(cardId)) as CardItem | undefined;
   if (!card?.pageText) return;
   const url = card.origin?.kind === "page" ? card.origin.url : "";
@@ -4019,15 +4019,29 @@ export async function shapePage(store: CanvasStore, cardId: string) {
       if (numbered.join("\n\n").length <= 60_000) break;
     }
     // Close to the paper, like its sections: the page's own shape, nothing about the reader in it.
-    const raw = await chatJson<Record<string, unknown>>((await loadConfig()).llm, [
-      { role: "system", content: RESTRUCTURE },
-      {
-        role: "user",
-        content: [`Page: ${card.origin?.title ?? card.subject ?? ""}`, `The page:\n${numbered.join("\n\n")}`].join("\n\n"),
-      },
-    ]);
-    const sem = cleanSem(raw, 6);
-    if (!sem.why.length && !sem.what.gist) throw new Error("the model answered, but with nothing to draw");
+    const llm = (await loadConfig()).llm;
+    const ask = (ep: typeof llm) =>
+      chatJson<Record<string, unknown>>(ep, [
+        { role: "system", content: RESTRUCTURE },
+        {
+          role: "user",
+          content: [`Page: ${card.origin?.title ?? card.subject ?? ""}`, `The page:\n${numbered.join("\n\n")}`].join("\n\n"),
+        },
+      ]);
+    // An answer with nothing to draw (or none it could read) is asked once more, thinking at least at medium: the
+    // model gave up without working it through. So is a page tried again after it failed.
+    const harder = { ...llm, effort: llm.effort === "high" ? ("high" as const) : ("medium" as const) };
+    const drawn = (r: Record<string, unknown>) => {
+      const sem = cleanSem(r, 6);
+      return sem.why.length || sem.what.gist ? sem : null;
+    };
+    let raw = await ask(retried ? harder : llm).catch((e) => {
+      if (retried || !/JSON/.test(String(e))) throw e;
+      return {} as Record<string, unknown>;
+    });
+    if (!drawn(raw) && !retried) raw = await ask(harder);
+    const sem = drawn(raw);
+    if (!sem) throw new Error("the model answered, but with nothing to draw");
     const found: Record<string, number[]> = {};
     const from = raw.from && typeof raw.from === "object" ? (raw.from as Record<string, unknown>) : {};
     for (const [key, v] of Object.entries(from)) {
