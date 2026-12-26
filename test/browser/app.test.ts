@@ -3354,6 +3354,14 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
       await p.locator(".relation-menu button").first().click();
       const boxes = await until(async () => (await state("tmap0001")).find((i) => i.kind === "card" && (i as CardItem).relates?.[0] === "tm1~n2") as CardItem | undefined, 8000, "the card asking how the two boxes relate");
       assert.deepEqual(boxes.relates, ["tm1~n2", "tm1~n3"]);
+      // Placed off the map, not on it.
+      {
+        const card = p.locator(`[data-card-id="${boxes.id}"]`);
+        await card.waitFor();
+        const [cb, mb] = [(await card.boundingBox())!, (await map.boundingBox())!];
+        const on = cb.x < mb.x + mb.width && mb.x < cb.x + cb.width && cb.y < mb.y + mb.height && mb.y < cb.y + cb.height;
+        assert.ok(!on, `the card is off the map: ${JSON.stringify(cb)} vs ${JSON.stringify(mb)}`);
+      }
       // Its lines run to the two boxes themselves.
       await until(async () => ((await p.locator(`path.relation[data-card="${boxes.id}"]`).count()) >= 2 ? true : undefined), 5000, "a line from each box");
       // Seen where it reaches the box: drawn over the map, not hidden under its card.

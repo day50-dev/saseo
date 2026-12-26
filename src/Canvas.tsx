@@ -2255,7 +2255,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const aId = l.from;
     const bId = toId;
     // The answer goes toward the side the connection was dragged from: under both from a bottom
-    // port, over both from a top port, beside both from a side port.
+    // port, over both from a top port, beside both from a side port. A box inside a map is placed
+    // around as its whole map: beside the box is still on the map, under the card answering.
+    const whole = (id: string, r: { x: number; y: number; w: number; h: number }) => (relEnd(id).node ? (relBox(relEnd(id).id) ?? r) : r);
+    {
+      const [wa, wb] = [whole(l.from, a), whole(toId, b)];
+      Object.assign(a, wa);
+      Object.assign(b, wb);
+    }
     const top = Math.min(a.y, b.y);
     const bottom = Math.max(a.y + a.h, b.y + b.h);
     const midX = Math.round((a.x + a.w / 2 + b.x + b.w / 2) / 2 - CARD_WIDTH / 2);
@@ -2272,6 +2279,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     } else {
       y = slotY(x, Math.round(bottom + 64));
     }
+    // Never on anything: the first clear room from there.
+    ({ x, y } = freeSpot(taken, { x, y, w: CARD_WIDTH, h: PENDING_HEIGHT }, 60, 1400, l.side === "left" || l.side === "right" ? "right" : "down"));
     // What to ask about them: chosen from a menu where the connection was dropped.
     setRelAsk({ a: aId, b: bId, x, y, left: clientX, top: clientY, line: { start: l.start, end: l.end } });
   };
