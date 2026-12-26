@@ -255,7 +255,7 @@ export function Card(props: {
   spotH?: number;
   onMaximize?: () => void;
   /** Resolves to the new card's id once it's on the canvas. */
-  onDescend: (text: string, context: string, clientY: number, piece?: string) => Promise<string | undefined>;
+  onDescend: (text: string, context: string, clientY: number, piece?: string, clientX?: number) => Promise<string | undefined>;
   /** Sets the words highlighted in the card (the whole list). */
   onHighlights?: (highlights: CardHighlight[]) => void;
   /** Leaves a note about these words, beside the card at their height. */
@@ -1017,7 +1017,7 @@ export function Card(props: {
       )}
       {showShapes && hasSections && (
         <RetrySections.Provider value={props.onRetrySections ?? null}>
-        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph, props.glossary) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} />
+        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph, props.glossary) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} onTakeOut={(thing, box, x, y) => void props.onDescend(thing, box, y, undefined, x)} />
         </RetrySections.Provider>
       )}
 
@@ -2023,8 +2023,10 @@ function PageSections({
   onDocPage,
   references,
   onAddLink,
+  onTakeOut,
 }: {
   card: CardItem;
+  onTakeOut?: (thing: string, box: string, clientX: number, clientY: number) => void;
   onDocPage?: (page: number) => void;
   references?: Record<number, string>;
   onAddLink?: (url: string) => Promise<void>;
@@ -2138,6 +2140,7 @@ function PageSections({
               onRemove={onRemove}
               onShow={onShow}
               extra={b.from?.length ? <BlockSource paras={paras} from={b.from} onOpenPage={onOpenPage} /> : null}
+              onTakeOut={onTakeOut}
             />
             {take(b.from).map(figure)}
           </div>

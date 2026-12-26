@@ -5366,7 +5366,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 setHeights((all) => (all[c.id] === h ? all : { ...all, [c.id]: h }));
                 keepCardHeight(c, h);
               }}
-              onDescend={(text, context, clientY, piece) => descend(c, text, context, cardWorldY(c.id, clientY), piece)}
+              onDescend={(text, context, clientY, piece, clientX) => descend(c, text, context, cardWorldY(c.id, clientY), piece, clientX === undefined ? undefined : toWorld(clientX, clientY).x)}
               onHighlights={!viewOnly ? (h) => void setHighlights(c, h) : undefined}
               onNoteOn={!viewOnly ? (words, piece, clientY) => noteOnWords(c, words, piece, clientY) : undefined}
               onDefine={!viewOnly ? (text, context, piece) => define(c, text, context, piece) : undefined}

@@ -250,6 +250,17 @@ before(async () => {
       ],
     },
     {
+      id: "boxs0001",
+      name: "A box of things",
+      items: [
+        explained("bx", "A paper", 0, 0, {
+          origin: { kind: "page", url: "https://example.org/boxs", title: "A paper" },
+          pageText: "## Authors\n\nA Smith, B Jones, C Clark.",
+          sections: [{ title: "Authors", start: 1, end: 1, level: 2, status: "done", blocks: [{ id: "au", at: "sec-0", shape: "box", status: "done", label: "Authors", from: [1], items: ["A Smith", "B Jones", "C Clark"] }] }],
+        } as Partial<CardItem>),
+      ],
+    },
+    {
       id: "fndl0001",
       name: "Found",
       items: [explained("fa", "Closure phases", 0, 0), explained("fb", "Van Cittert–Zernike theorem", 1000, 0, { foundBy: "fa" })],
@@ -4104,6 +4115,46 @@ describe("F-SECTIONS-RETRY: a section kept as written can be drawn again", () =>
       assert.equal(await p.locator(".page-section button", { hasText: "Try again" }).count(), 0);
     } finally {
       llm.reset();
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-BOX: a list of things is a box of things, and one dragged out of it is a card", () => {
+  test("the things run together in a box under its label; one dragged out and let go becomes a card there, one let go inside stays", async () => {
+    const p = await open("/c/boxs0001", 1400, 900);
+    try {
+      const box = p.locator(".grown-box");
+      await box.waitFor({ timeout: 10000 });
+      assert.equal(await p.locator(".grown-box-of .grown-label").innerText(), "Authors");
+      assert.equal((await box.innerText()).replace(/\s+/g, " ").trim(), "A Smith, B Jones, C Clark");
+      assert.equal(await p.locator(".grown-fact-arrow").count(), 0, "no arrow into each thing");
+      const thing = (name: string) => p.locator(".grown-thing", { hasText: name });
+      const at = async (name: string) => {
+        const r = (await thing(name).boundingBox())!;
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      };
+      const before = (await state("boxs0001")).length;
+      // Let go inside the box: nothing.
+      let s = await at("A Smith");
+      await p.mouse.move(s.x, s.y);
+      await p.mouse.down();
+      await p.mouse.move(s.x + 30, s.y, { steps: 4 });
+      await p.mouse.up();
+      await p.waitForTimeout(600);
+      assert.equal((await state("boxs0001")).length, before, "let go inside the box, nothing is made");
+      // Dragged out: lifted while dragged, a card where it's let go.
+      s = await at("B Jones");
+      const r = (await box.boundingBox())!;
+      await p.mouse.move(s.x, s.y);
+      await p.mouse.down();
+      await p.mouse.move(s.x + 40, s.y + 40, { steps: 4 });
+      await p.locator(".grown-thing-lifted", { hasText: "B Jones" }).waitFor({ timeout: 3000 });
+      await p.mouse.move(r.x + r.width + 200, s.y + 60, { steps: 6 });
+      await p.mouse.up();
+      const made = await until(async () => (await state("boxs0001")).find((i) => i.id !== "bx" && JSON.stringify(i).includes("B Jones")), 10000, "a card for B Jones");
+      assert.ok(made.x > 0, "placed out where it was let go, beside the paper");
+    } finally {
       await p.context().close();
     }
   });

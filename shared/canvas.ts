@@ -345,7 +345,7 @@ export const semGist = (sem: Sem): string => sem.what.gist || sem.sections?.[0]?
  * ways, a break-down into parts. Its own pieces can be extended in turn, so it grows as deep as
  * the reader takes it.
  */
-export const EXTENSION_SHAPES = ["aside", "why", "then", "steps", "parts", "split", "example", "facts"] as const;
+export const EXTENSION_SHAPES = ["aside", "why", "then", "steps", "parts", "split", "example", "facts", "box"] as const;
 export type ExtensionShape = (typeof EXTENSION_SHAPES)[number];
 
 export interface Extension {

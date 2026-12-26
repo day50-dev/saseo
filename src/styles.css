@@ -3044,3 +3044,12 @@ a.find-hit { text-decoration: none; }
 .redo-confirm .quality-ctl button:disabled { opacity: 0.35; }
 .quality-so-far { grid-column: 1 / -1; }
 .redo-confirm:has(.quality-meters) { width: 320px; max-width: calc(100vw - 24px); }
+
+/* A box of things (AXIOMS 35): a label over a box, the things run together inside; one is dragged out to be a card. */
+.grown-box { border: 1.5px solid var(--sem-line); border-radius: 4px; padding: 6px 10px 7px; line-height: 1.8; margin-top: 3px; }
+.grown-thing { border-radius: 2px; }
+.grown-thing.can-take { cursor: grab; touch-action: none; }
+.grown-thing.can-take:hover { background: color-mix(in srgb, var(--sem-line) 22%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sem-line) 22%, transparent), 0 0 0 4px var(--sem-line); }
+.grown-thing.lifting { opacity: 0.4; }
+.grown-thing-sep { color: var(--muted); margin-right: 5px; }
+.grown-thing-lifted { position: fixed; z-index: 1000000; pointer-events: none; transform: translate(-50%, -60%) rotate(-2deg); background: var(--card); color: var(--text); border: 1.5px solid var(--sem-line); border-radius: 4px; padding: 2px 8px; font-size: 14px; box-shadow: 0 6px 18px #000a; white-space: nowrap; }

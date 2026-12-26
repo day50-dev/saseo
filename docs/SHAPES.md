@@ -119,6 +119,15 @@ The marks the letters are drawn with:
   spacing and bend length to be decided.
 - **Code:** `src/SemShapes.tsx` ("Category with Descriptions"); the `facts` extension in `src/Grow.tsx`.
 
+### Box of things
+- **Means:** a list of things that are members, not descriptions: authors, keywords, names, tags. "It's a box of
+  things." Nothing in it says anything about what it's under (AXIOMS 35).
+- **Deck:** not in the deck. The user's design, 2026-12-26: a label over a box, the things run together inside,
+  separated by commas; each one is its own, and dragging one out of the box ("you take the one you are interested
+  in out of the box") makes it a card.
+- **Mockup:** [docs/mockups/box-of-things](mockups/box-of-things/index.html).
+- **Code:** the `box` extension in `src/Grow.tsx`.
+
 ### Category card (a kind of thing)
 - **Means:** a kind of thing, not a single idea: a property or class things have or belong to (holomorphic, a
   prime number, a parliamentary system), or a field among its neighbors (epidemiology beside virology). Asked

@@ -1,7 +1,8 @@
 // Growing an explanation's diagram from any piece of it: pick a shape from the shape language
 // (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /** The most parts side by side before they stack in rows. */
 const PARTS_PER_ROW = 4;
@@ -371,6 +372,7 @@ export function ShapeBlock({
   onRemove,
   onShow,
   extra,
+  onTakeOut,
 }: {
   block: Extension;
   ext: Extension[];
@@ -380,6 +382,8 @@ export function ShapeBlock({
   onShow?: (cardId: string) => void;
   /** Shown beside the block's label: where on the page it came from. */
   extra?: ReactNode;
+  /** A thing dragged out of a box and let go there: the reader cares about it, so it becomes a card. */
+  onTakeOut?: (thing: string, box: string, clientX: number, clientY: number) => void;
 }) {
   const piece = (key: string, text: string, className = "", grownHere = true) => (
     <div className={`grown-piece ${className}`} data-x={key}>
@@ -391,7 +395,7 @@ export function ShapeBlock({
   const below = (key: string, name: string) => <Grown ext={ext} at={key} from={name} render={render} onGrow={onGrow} onRemove={onRemove} onShow={onShow} />;
   return (
     <div className={`grown grown-shape-${block.shape} page-block`}>
-      <Shape e={block} piece={piece} below={below} render={render} />
+      <Shape e={block} piece={piece} below={below} render={render} onTakeOut={onTakeOut} />
       {/* After the block, so the page's words it opens push what follows down. */}
       {extra}
     </div>
@@ -468,11 +472,13 @@ function Shape({
   piece,
   below,
   render,
+  onTakeOut,
 }: {
   e: Extension;
   piece: (key: string, text: string, className?: string, grownHere?: boolean) => ReactNode;
   below: (key: string, name: string) => ReactNode;
   render: Render;
+  onTakeOut?: (thing: string, box: string, clientX: number, clientY: number) => void;
 }) {
   const k = (rest: string) => `x${e.id}.${rest}`;
   switch (e.shape) {
@@ -490,6 +496,9 @@ function Shape({
           ))}
         </div>
       );
+    case "box":
+      // A box of things: members, not descriptions, run together; one taken out is cared about.
+      return <ThingsBox e={e} render={render} onTakeOut={onTakeOut} />;
     case "facts":
       // Descriptions: a bus down the side, an arrow to each line.
       return (
@@ -558,6 +567,74 @@ function Shape({
         </div>
       );
   }
+}
+
+/** How far a thing is pulled before it's lifted out of the box, not just pressed. */
+const LIFT = 6;
+
+/**
+ * A box of things (AXIOMS 35): its label over it, the things inside run together. A thing pulled out of the
+ * box and let go outside it is one the reader cares about: it becomes a card where it's let go.
+ */
+function ThingsBox({ e, render, onTakeOut }: { e: Extension; render: Render; onTakeOut?: (thing: string, box: string, clientX: number, clientY: number) => void }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [lifted, setLifted] = useState<{ i: number; x: number; y: number } | null>(null);
+  const items = e.items ?? [];
+  const label = e.label ?? "";
+  const grab = (i: number) => (ev: React.PointerEvent<HTMLSpanElement>) => {
+    if (!onTakeOut || ev.button !== 0) return;
+    ev.stopPropagation();
+    const el = ev.currentTarget;
+    el.setPointerCapture(ev.pointerId);
+    const sx = ev.clientX;
+    const sy = ev.clientY;
+    let up = false;
+    const move = (m: PointerEvent) => {
+      if (!up && Math.hypot(m.clientX - sx, m.clientY - sy) < LIFT) return;
+      up = true;
+      setLifted({ i, x: m.clientX, y: m.clientY });
+    };
+    const done = (u: PointerEvent) => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", done);
+      el.removeEventListener("pointercancel", cancel);
+      setLifted(null);
+      const r = boxRef.current?.getBoundingClientRect();
+      const outside = r && (u.clientX < r.left || u.clientX > r.right || u.clientY < r.top || u.clientY > r.bottom);
+      if (up && outside) onTakeOut(items[i], label, u.clientX, u.clientY);
+    };
+    const cancel = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", done);
+      el.removeEventListener("pointercancel", cancel);
+      setLifted(null);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", done);
+    el.addEventListener("pointercancel", cancel);
+  };
+  return (
+    <div className="grown-box-of">
+      {e.label && <div className="grown-label">{render(e.label)}</div>}
+      <div ref={boxRef} className="grown-box">
+        {items.map((t, i) => (
+          <Fragment key={i}>
+            <span className={`grown-thing${lifted?.i === i ? " lifting" : ""}${onTakeOut ? " can-take" : ""}`} title={onTakeOut ? "Drag it out to make it a card" : undefined} onPointerDown={grab(i)}>
+              {render(t)}
+            </span>
+            {i < items.length - 1 && <span className="grown-thing-sep">, </span>}
+          </Fragment>
+        ))}
+      </div>
+      {lifted &&
+        createPortal(
+          <div className="grown-thing-lifted" style={{ left: lifted.x, top: lifted.y }}>
+            {render(items[lifted.i])}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
 }
 
 // ---- The shapes' arrows, drawn small ----
