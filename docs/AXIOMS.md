@@ -389,5 +389,8 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     goals. Open: which qualities, how they're shown, how taps carry forward to later cards. (2026-12-23)
 35. **A list of things isn't elaborations.** "This shape makes sense if we want elaborations but we don't always want
     that." An arrow into each line says each one tells you something about what it's under: "if it's concepts sure
-    do this but list of things, like list of authors, it's dumb." How a list of things is drawn instead is open:
-    no design yet. (2026-12-26)
+    do this but list of things, like list of authors, it's dumb." It's a box of things. The user's sketch, offered
+    as "maybe": a label over a box with the items run together inside ("authors", then "A Smith, B Jones, C Clark
+    ..."), each one something to interact with on its own, "maybe drag one out of the box even to say you care about
+    that one then you can get cards and other things ... like how you have a box of items and you take the one you
+    are interested in out of the box." (2026-12-26)
