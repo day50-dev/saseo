@@ -703,6 +703,12 @@ explained("op2", "Another paper", 1200, 0, {
       items: [{ kind: "image", id: "ov1", asset: "poster.jpg", name: "Understanding a term", x: 0, y: 0, w: 640, h: 360, naturalW: 320, naturalH: 180, video: { videoId: "saseo-tst01", title: "Understanding a term", channel: "Saseo", duration: 60, embeddable: false, hosted: "ready" } }],
     },
     {
+      // A card asking how two relate, to see zoomed out.
+      id: "relp0001",
+      name: "Far titles",
+      items: [explained("ra", "Alpha", 0, 0), explained("rb", "Beta", 1200, 0), { ...explained("rc1", "Replay preserves broad skills", 400, 900), parentId: "ra", relates: ["ra", "rb"], subject: "Replay preserves broad skills" } as never],
+    },
+    {
       // A finished map in the shape letters, to select words in by touch.
       id: "tmap0001",
       name: "Touch a map",
@@ -3381,6 +3387,22 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
       });
       assert.ok(seen.inMap, "the line starts inside the map");
       assert.ok(seen.line, "and is drawn on top there");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-FAR-TITLE: zoomed out, a card's title shows without pointing at it", () => {
+  test("the title's words are seen off hover; only Move and Select text wait for it", async () => {
+    const p = await open("/c/relp0001", 1000, 700, { view: { x: 40, y: 40, scale: 0.33 } });
+    try {
+      await p.locator('[data-card-id="rc1"] .far-title').waitFor();
+      await p.mouse.move(5, 650);
+      await p.waitForTimeout(300);
+      const seen = await p.locator('[data-card-id="rc1"] .far-title span').first().evaluate((e) => getComputedStyle(e).visibility);
+      assert.equal(seen, "visible", "the title's words");
+      assert.equal(await p.locator('[data-card-id="rc1"] .far-move > span').evaluate((e) => getComputedStyle(e).visibility), "hidden", "Move waits for a hover");
     } finally {
       await p.context().close();
     }

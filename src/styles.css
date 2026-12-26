@@ -483,7 +483,8 @@ kbd {
 .far-move:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 /* Off hover, only the title. */
 .card-item:not(:hover) > .far-box > div { background: transparent; border-color: transparent; }
-.card-item:not(:hover) > .far-box span { visibility: hidden; }
+/* Its labels (Move, Select text), not the title's words. */
+.card-item:not(:hover) > .far-box > div > span { visibility: hidden; }
 /* No hover on a touch screen: the title shows, and a finger pans and pinches through it, as before. */
 @media (hover: none) {
   .far-box { pointer-events: none; }
