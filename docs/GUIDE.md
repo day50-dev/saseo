@@ -309,14 +309,14 @@ Words: camera on call, is this right, show my paper, webcam call, look at my wor
 - Hold your paper or board up to it and ask "is this right?".
 - The librarian looks at a still frame only when your words are about what's in front of it, and says briefly what it sees. The frame shows beside its answer.
 
-## Ask about a video on a call
+## Ask about a video or a PDF on a call
 
-Words: video call, where do they talk about, find in video, lecture, skip to
+Words: video call, where do they talk about, find in video, lecture, skip to, which page, find in the paper, go to page
 
 - On a call, the librarian knows the videos on the canvas and can read what they say.
 - Ask "does this go over X?" or "where do they talk about X?". It finds the places, says how many, and plays one.
 - Say "not that one, the next" to play another. It can also go back, skip ahead or play from a time.
-- It can read a PDF on the canvas too.
+- It can read a PDF on the canvas too. Ask "where does it talk about X?" and it says the page, such as "It's on page 13", and turns the PDF there. Say "the next one" for another page it comes up on, or ask for any page.
 
 ## Put your camera on the canvas
 

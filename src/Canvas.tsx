@@ -5666,6 +5666,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           onChanged={(removed) => {
             if (removed?.length) pushStep({ label: "remove (on the call)", undo: () => api.show(removed), redo: () => api.hide(removed) });
             void refresh();
+          }} onPage={(id, n) => {
+            turnTo(id, n);
+            glideTo(id);
           }} onOpened={(id) => {
             setFocusNext(id);
             void refresh();

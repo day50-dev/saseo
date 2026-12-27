@@ -266,6 +266,11 @@ You can change the canvas while you talk, with up to three actions:
   what this one is ("There are four places; here's the first, where he compares the beam patterns."). When they say
   "next", "not that one", "the one where it's actually explained", play another of the places you found (you're told
   them) and say briefly which, keeping "places" the same. They can also ask to go back, skip ahead or play from a time.
+- {"kind": "page", "pdf": "id", "page": n, "pages": [n, ...]}: open a PDF on the canvas at a page and go to it, as
+  "play" does for a video. When they ask where in a PDF something is, find it with the "pdf" tool, give every page it
+  comes up on as "pages", in order, turning to one (the first, unless they asked otherwise), and say which page and
+  what's there ("It's on page 13, where he defines the kernel; let me pull it up."). "next" or "the other one" turns to
+  another of those pages; they can also ask for any page.
 - {"kind": "fresh", "text": "..."}: start a new canvas and go to it, the call going on there; this one stays as it is, in
   their canvas list. Use it when they want to start fresh, start over or begin on something else; "text" is what to
   start it on, in their words, or "" for an empty canvas. Ask first if it isn't clear they want to leave this canvas.
@@ -519,7 +524,7 @@ export async function callTurn(
     calls?: { brief: string; read: () => string };
   },
   ctx: CallContext = {},
-): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; show?: string; fresh?: { text: string }; ignored?: boolean }> {
+): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; page?: { id: string; n: number }; show?: string; fresh?: { text: string }; ignored?: boolean }> {
   const state = await store.getState();
   const cards = state.items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
   // A number picked from the marks is what they mean now.
@@ -671,7 +676,7 @@ export async function callTurn(
         return `Unknown tool ${String(t.tool)}.`;
     }
   };
-  type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; all?: unknown; marks?: unknown; text?: unknown; video?: unknown; at?: unknown; places?: unknown; id?: unknown };
+  type Action = { kind?: string; shape?: string; phrase?: string; find?: string; request?: string; ids?: unknown; all?: unknown; marks?: unknown; text?: unknown; video?: unknown; at?: unknown; places?: unknown; id?: unknown; pdf?: unknown; page?: unknown; pages?: unknown };
   const llm = (await loadConfig()).llm;
   const convo: Message[] = [
     // Growing is offered only where it can happen: on a piece they're pointing at.
@@ -727,6 +732,7 @@ export async function callTurn(
   let marks: Mark[] = [];
   let opened: string | undefined;
   let play: { id: string; t: number; places?: number[] } | undefined;
+  let page: { id: string; n: number } | undefined;
   let show: string | undefined;
   let fresh: { text: string } | undefined;
   let failed = false;
@@ -806,6 +812,16 @@ export async function callTurn(
           play = { id: v.id, t, ...(places ? { places } : {}) };
           done.push(`played "${v.video.title}" from ${clockOf(t)}`);
         }
+      } else if (a.kind === "page") {
+        // The PDF named, or the one they point at, or the only one there is.
+        const pdfs = state.items.filter((i): i is ImageItem & { doc: NonNullable<ImageItem["doc"]> } => i.kind === "image" && !i.hidden && Boolean(i.doc));
+        const d = pdfs.find((x) => x.id === String(a.pdf ?? a.id ?? "")) ?? pdfs.find((x) => x.id === pointing.cardId) ?? (pdfs.length === 1 ? pdfs[0] : undefined);
+        const n = Math.round(Number(a.page));
+        if (!d || !Number.isFinite(n)) problems.push("I couldn't tell which PDF, or which page");
+        else {
+          page = { id: d.id, n: Math.max(1, Math.min(n, d.doc.pages || n)) };
+          done.push(`turned "${d.doc.title}" to page ${page.n}`);
+        }
       } else if (a.kind === "fresh") {
         fresh = { text: String(a.text ?? "").trim().slice(0, 2000) };
         done.push(`starting a new canvas${fresh.text ? ` on "${fresh.text.slice(0, 80)}"` : ""}`);
@@ -857,7 +873,7 @@ export async function callTurn(
     spoken += ` Though ${problems.join(", and ")}.`;
   }
   const did = done.length ? done.join("; ") : undefined;
-  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}), ...(show ? { show } : {}), ...(fresh ? { fresh } : {}) };
+  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}), ...(page ? { page } : {}), ...(show ? { show } : {}), ...(fresh ? { fresh } : {}) };
 }
 
 /** A reply written as tool calls rather than JSON: each function is a look-up, a said line, or an action of that kind. */

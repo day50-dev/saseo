@@ -234,6 +234,7 @@ export function CallBar({
   serverEars = false,
   onChanged,
   onOpened,
+  onPage,
   onClose,
   onCamera,
   onShow,
@@ -248,6 +249,8 @@ export function CallBar({
   onChanged: (removed?: string[]) => void;
   /** The librarian put something new on the canvas: show it. */
   onOpened?: (id: string) => void;
+  /** Turns a PDF on the canvas to a page and goes to it. */
+  onPage?: (id: string, n: number) => void;
   onClose: () => void;
   /** Put the camera on the canvas (or bring it into view). */
   onCamera?: () => void;
@@ -594,7 +597,7 @@ export function CallBar({
           void heard(text, pointing, context);
         };
       if (!r) throw new Error("Couldn't reach Saseo");
-      const { say, did, removed, marks: numbered, opened, saw, play, show, fresh, ignored } = (await r.json()) as {
+      const { say, did, removed, marks: numbered, opened, saw, play, page, show, fresh, ignored } = (await r.json()) as {
         say: string;
         did?: string;
         removed?: string[];
@@ -602,6 +605,7 @@ export function CallBar({
         opened?: string;
         saw?: boolean;
         play?: { id: string; t: number; places?: number[] };
+        page?: { id: string; n: number };
         show?: string;
         fresh?: { text: string };
         ignored?: boolean;
@@ -628,6 +632,8 @@ export function CallBar({
       if (opened) onOpened?.(opened);
       // "Where did I put…": go to it, and it blinks.
       if (show) onShow?.(show, true);
+      // "Where in the paper…": the PDF turned to that page, and gone to.
+      if (page) onPage?.(page.id, page.n);
       // A video to play from a moment: it waits there while the librarian says what it is, then plays.
       const player = play ? players.get(play.id) : undefined;
       if (play && player) {

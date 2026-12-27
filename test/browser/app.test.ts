@@ -6314,6 +6314,28 @@ describe("F-CALL-11: the camera on a call", () => {
   });
 });
 
+describe("F-CALL-PAGE: finding the page in a PDF on a call", () => {
+  test("asked where something is, it says the page and turns the PDF there", async () => {
+    llm.reset();
+    llm.on(/voice call/, (a) => (/where does it talk about/.test(String(a.messages[1].content)) ? { say: "It's on page 3; let me pull it up.", actions: [{ kind: "page", pdf: "ldoc", page: 3, pages: [3] }] } : undefined));
+    const p = await open("/c/pptr0001");
+    const pageNo = p.locator(".doc-pageno input").first();
+    await pageNo.waitFor();
+    assert.equal(await pageNo.inputValue(), "1");
+    await startCall(p);
+    await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
+    await p.evaluate(() => {
+      const rec = (window as unknown as { __rec: Record<string, (e: unknown) => void> }).__rec;
+      rec.onspeechstart?.({});
+      rec.onresult({ resultIndex: 0, results: [Object.assign({ 0: { transcript: "where does it talk about the jib" } }, { isFinal: true })] });
+    });
+    await p.getByText("It's on page 3; let me pull it up.").waitFor({ timeout: 10000 });
+    await until(async () => ((await pageNo.inputValue()) === "3" ? true : undefined), 5000, "the PDF on page 3");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-CALL-12: finding places in a video on a call", () => {
   test("it plays the first place it found once it has said so, then the next one; the video's own voice isn't taken for yours", async () => {
     llm.reset();
