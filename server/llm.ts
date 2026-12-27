@@ -573,18 +573,34 @@ export async function chatJson<T>(ep: Endpoint, messages: Message[], onTokens?: 
 }
 
 /** One System One choice question; returns the chosen option and the model's confidence in it. */
+// The decision model drops connections when asked many questions at once ("fetch failed" for all twelve of three
+// cards' readings, 2026-12-27), while four at a time are answered: so no more than four go at once, the rest wait.
+const DECIDE_AT_ONCE = 4;
+let deciding = 0;
+const decideQueue: (() => void)[] = [];
+async function decideSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (deciding >= DECIDE_AT_ONCE) await new Promise<void>((r) => decideQueue.push(r));
+  deciding++;
+  try {
+    return await fn();
+  } finally {
+    deciding--;
+    decideQueue.shift()?.();
+  }
+}
+
 export async function decideChoice(
   ep: Endpoint,
   state: unknown,
   instructions: string,
   criteria: Record<string, string>,
 ): Promise<{ choice: string; confidence: number }> {
-  const res = await send(`${ep.baseUrl}/systemone`, {
+  const res = await decideSlot(() => send(`${ep.baseUrl}/systemone`, {
     method: "POST",
     headers: headers(ep),
     signal: AbortSignal.timeout(ep.timeoutSeconds * 1000),
     body: JSON.stringify({ model: ep.model, state, questions: { q: { type: "choice", instructions, criteria } } }),
-  });
+  }));
   if (!res.ok) throw new Error(`System One: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
   const a = (await res.json())?.answers?.q;
   if (typeof a?.choice !== "string") throw new Error("System One: no choice in response");
@@ -595,12 +611,12 @@ export const systemOneConfigured = (ep: Endpoint) => Boolean(ep.baseUrl && ep.mo
 
 /** One yes/no System One question; returns the probability of yes. */
 export async function decideYesNo(ep: Endpoint, state: unknown, instructions: string): Promise<number> {
-  const res = await send(`${ep.baseUrl}/systemone`, {
+  const res = await decideSlot(() => send(`${ep.baseUrl}/systemone`, {
     method: "POST",
     headers: headers(ep),
     signal: AbortSignal.timeout(ep.timeoutSeconds * 1000),
     body: JSON.stringify({ model: ep.model, state, questions: { q: { type: "noul", instructions } } }),
-  });
+  }));
   if (!res.ok) throw new Error(`System One: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
   const p = (await res.json())?.answers?.q?.noul;
   if (typeof p !== "number") throw new Error("System One: no answer in response");
