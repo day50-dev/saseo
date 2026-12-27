@@ -192,6 +192,18 @@ describe("F-GOALS: what you're after, kept as a tree", () => {
     assert.equal(g.by, "librarian");
   });
 
+  test("a goal worded as a placeholder (\"...\") isn't kept with no words: the card goes under its source's goal", async () => {
+    llm.on(/keep track of what a learner is after/, (a) => ({ new: { text: "...", parent: /- (\w+) \[goal/.exec(a.user)?.[1] ?? null, kind: "detour" } }));
+    llm.on(/conversation box on a card/, { kind: "graph", request: "another view" });
+    llm.on(/You draw a graph/, { title: "Another", nodes: [{ id: "a", label: "A" }], edges: [] });
+    const before = (await view()).items.length;
+    await s.api("POST", "/api/canvases/grow0001/cards/eig/chat", { text: "draw it another way" });
+    const made = await until(async () => (await view()).items.slice(before).find((i) => i.kind === "card")?.id, 15000, "a card");
+    await until(async () => (await goals()).some((g) => g.cards.includes(made)) || null, 15000, "placed");
+    const wordless = (await goals()).filter((g) => !/[\p{L}\p{N}]/u.test(g.text));
+    assert.deepEqual(wordless, [], "every goal has words");
+  });
+
   test("add your own, with subgoals; reword one and what it was is kept; finish it", async () => {
     const top = await add("Read the spectral theorem");
     const sub = await add("Know what self-adjoint means", top.id);

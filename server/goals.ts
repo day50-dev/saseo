@@ -21,7 +21,7 @@ A new card has just been made. Decide which goal it works toward.
 - If there are no goals yet, or it starts something unrelated, make a "goal" with no parent.
 Word a new goal as what the learner is after, briefly and in plain words: "Understand why Yugoslavia broke up",
 "Know what a generalized coordinate is, to read the Lagrangian". Never more than 12 words.
-Return JSON only: {"goal": "<id of an existing goal>"} or {"new": {"text": "...", "parent": "<goal id or null>", "kind": "goal" | "subgoal" | "detour"}}`;
+Return JSON only: {"goal": "<id of an existing goal>"} or {"new": {"text": "<what they're after, in plain words>", "parent": "<goal id or null>", "kind": "goal" | "subgoal" | "detour"}}`;
 
 /**
  * The goals a card is written through, outermost first. The goal the reader picked, if they picked one;
@@ -119,7 +119,9 @@ async function place(store: CanvasStore, cardId: string) {
   const attach = async (g: Goal) => saveGoal(store, { ...g, cards: [...g.cards, cardId] });
   const existing = now.find((g) => g.id === choice.goal && g.status === "open");
   if (existing) return attach(existing);
-  const text = String(choice.new?.text ?? "").trim().slice(0, 120);
+  // Without a word in it ("...", a template's placeholder), it says nothing: as if no wording came back.
+  const said = String(choice.new?.text ?? "").trim().slice(0, 120);
+  const text = /[\p{L}\p{N}]/u.test(said) && !/^<.*>$/.test(said) ? said : "";
   if (!text) {
     const fallback = parentGoal && now.find((g) => g.id === parentGoal.id);
     if (fallback) return attach(fallback);
