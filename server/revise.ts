@@ -2,7 +2,7 @@
 // evidence and the fixes proposed), the passages its boxes came from, and the same look-ups a cross-check has, to
 // do better. What comes back is checked as a new map is (its form, then the language's rules) and replaces it.
 import { cleanSpelling, type Spelling } from "../shared/spelling.ts";
-import type { CanvasStore } from "./canvas.ts";
+import { type CanvasStore, onResume } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
 import { GROW_CHARS, GROW_ROUNDS, growHost, growTools, LOOKS, lookups } from "./explain.ts";
 import { chatJson, type Message } from "./llm.ts";
@@ -114,3 +114,8 @@ export async function reviseMap(store: CanvasStore, id: string): Promise<boolean
     if (now?.kind === "outline" && now.revising) await done();
   }
 }
+
+// A revision a restart cut off (a deploy, say) goes on again by itself, rather than say "Revising it" for nothing.
+onResume((store, items) => {
+  for (const i of items) if (i.kind === "outline" && i.revising && !i.hidden) void reviseMap(store, i.id);
+});
