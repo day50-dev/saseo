@@ -6751,7 +6751,7 @@ function ZoomDrop({ scale, onZoom, onReset }: { scale: number; onZoom: (scale: n
     <div className="zoom-drop" ref={ref}>
       <button
         type="button"
-        className="secondary"
+        className="link"
         title="Zoom"
         aria-haspopup="dialog"
         aria-expanded={!!at}
