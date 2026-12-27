@@ -885,6 +885,13 @@ export function Card(props: {
           <RelationAsked card={card} names={props.relatesNames} />
         </div>
       )}
+      {/* Whether the selected words are a strict term or used loosely: from the outside you can't tell, and it's crucial
+          to know (AXIOMS 37). */}
+      {card.register && (
+        <div ref={bannerRef}>
+          <RegisterBanner note={card.register} />
+        </div>
+      )}
 
       {card.clarify && card.stage === "asking" && <AskView clarify={card.clarify} onAnswer={props.onAnswer} />}
       {/* What the reader did, in their terms: after a rewrite, what they asked for it; otherwise what they answered. */}

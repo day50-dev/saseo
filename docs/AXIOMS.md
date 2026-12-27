@@ -398,3 +398,7 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     canvas is our own architecture, its not necessarily how the user will think." Asked on a call how to start
     fresh, it said to remove what's on the canvas; starting fresh is a new canvas, and the voice can start one when
     asked ("it's a reasonable thing"). (2026-12-26)
+37. **Whether words are used technically or loosely is shown.** "It's really important to know whether something is
+    used technically or loosely. That's a crucial feature." A card explaining selected words says up front which
+    they are (Term of art, Idiom, Informal, Loosened notation); taking that off on 2026-12-23 was a mistake.
+    (2026-12-27)
