@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton.tsx";
 import { CloseButton } from "./CloseButton.tsx";
 import { createPortal } from "react-dom";
 import { tidyLayout } from "./tidyLayout.ts";
@@ -5185,15 +5186,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               ) : (
                 !viewOnly && (
                   // In the title line, above the picture: clear of the circle on its edge and of what's drawn on it.
-                  <button
-                    type="button"
-                    className="remove-btn image-close"
+                  <ActionButton
+                    kind="remove"
+                    className="image-close"
                     title={img.video ? "Remove this video (Ctrl+Z brings it back)" : "Remove this image and everything on it (Ctrl+Z brings it back)"}
-                    aria-label={img.video ? "Remove this video" : "Remove this image"}
+                    label={img.video ? "Remove this video" : "Remove this image"}
                     onClick={() => remove(img.id, img.video ? "remove video" : "remove image")}
-                  >
-                    ×
-                  </button>
+                  />
                 )
               )}
             </div>
@@ -5235,15 +5234,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 }}
               >
                 {lit && (
-                  <button
-                    type="button"
-                    className="remove-btn on-region"
+                  <ActionButton
+                    kind="remove"
+                    className="region-remove"
                     title="Remove this box and its explanations (Ctrl+Z brings it back)"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => remove(r.id, "remove box")}
-                  >
-                    ×
-                  </button>
+                  />
                 )}
               </div>
             );
@@ -6385,9 +6382,7 @@ function GlossaryList({ open, setOpen, defined, onShow, others, onRemove }: { op
           )}
         </span>
       </div>
-      <button type="button" className="icon-btn glossary-remove" title="Take it out of the glossary, everywhere it was looked up" aria-label={`Take ${e.text} out of the glossary`} onClick={() => remove(e)}>
-        ×
-      </button>
+      <ActionButton kind="remove" className="glossary-remove" title="Take it out of the glossary, everywhere it was looked up" label={`Take ${e.text} out of the glossary`} onClick={() => remove(e)} />
     </li>
   );
   const here = all.filter((e) => e.here && has(e));

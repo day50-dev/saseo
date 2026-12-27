@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton.tsx";
 import { CloseButton } from "./CloseButton.tsx";
 import { askedInWords, QualityGlyph, QualityMeters, soFar, THINKING_LEVELS, ThinkingMark, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
 import { texText } from "./texText.ts";
@@ -850,9 +851,7 @@ export function Card(props: {
         {props.maximized ? (
           <CloseButton onClick={() => props.onMaximize?.()} label="Close the panel" title="Close the panel (Esc)" />
         ) : (
-          <button type="button" className="remove-btn" title="Remove this card and the cards below it (Ctrl+Z brings it back)" onClick={props.onRemove}>
-            ×
-          </button>
+          <ActionButton kind="remove" title="Remove this card and the cards below it (Ctrl+Z brings it back)" label="Remove this card" onClick={props.onRemove} />
         )}
       </div>
       {card.collapsed && props.miniature ? (
@@ -1679,9 +1678,7 @@ export function ChatBox({
           {idle && editing?.index !== i && (
             <span className="chat-actions" onPointerDown={(e) => e.stopPropagation()}>
               {m.role === "user" && onEdit && (
-                <button type="button" className="link" title="Edit and send again (what came after is replaced)" onClick={() => setEditing({ index: i, text: m.text })}>
-                  Edit
-                </button>
+                <ActionButton kind="edit" title="Edit and send again (what came after is replaced)" onClick={() => setEditing({ index: i, text: m.text })} />
               )}
               {m.role === "assistant" && i === messages.length - 1 && lastUser >= 0 && lastUser < i && onRetry && (
                 <button type="button" className="link" title="Ask again for an answer to your last message" onClick={onRetry}>

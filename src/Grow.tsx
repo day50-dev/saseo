@@ -1,6 +1,7 @@
 // Growing an explanation's diagram from any piece of it: pick a shape from the shape language
 // (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
+import { ActionButton } from "./ActionButton.tsx";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -258,9 +259,7 @@ export function Grown({
     <>
       {here.map((e) => (
         <div key={e.id} className={`grown grown-shape-${e.shape} ${e.status}`}>
-          <button type="button" className="grown-remove" title="Take this away" onClick={() => onRemove(e.id)}>
-            ×
-          </button>
+          <ActionButton kind="remove" className="grown-remove" title="Take this away" onClick={() => onRemove(e.id)} />
           {e.focus && (
             <div className="grown-about">
               About <span className="grow-circle">{aboutWords(e.focus, render)}</span>

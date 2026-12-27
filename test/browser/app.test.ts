@@ -700,6 +700,7 @@ explained("op2", "Another paper", 1200, 0, {
       items: [objectCard("d1", { type: "diagram", caption: "A label past the edge", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200"><line x1="10" y1="100" x2="390" y2="100" stroke="black"/><text x="370" y="95" font-size="20">Position (q)</text></svg>' }, 0, 0)],
     },
     { id: "note0001", name: "Notes", items: [explained("n1", "Bialgebras", 0, 0)] },
+    { id: "grwn0001", name: "Grown", items: [explained("gw1", "Tides", 0, 0, { ext: [{ id: "x1", at: "here-0", shape: "facts", ask: "Why twice a day?", status: "done", items: ["The moon pulls both sides"] }] } as never)] },
     {
       id: "surv0001",
       name: "Survey",
@@ -1779,7 +1780,7 @@ describe("F-TIMELINE: what happened, in order", () => {
     await until(async () => (await rows.count()) === 3, 5000, "three steps");
     assert.match((await rows.nth(0).textContent())!, /Added\s*First thing/);
     // Removing one adds a step, and the panel follows.
-    await p.locator(`${cardSel("t2")} .remove-btn`).click();
+    await p.locator(`${cardSel("t2")} .action-remove`).click();
     await until(async () => (await rows.count()) === 4, 5000, "the removal listed");
     assert.match((await rows.nth(3).textContent())!, /Removed\s*Second thing/);
     assert.match((await rows.nth(1).getAttribute("class"))!, /gone/, "its adding is marked removed since");
@@ -2138,7 +2139,7 @@ describe("F-GROW-REASK: the × beside what you asked still takes it away", () =>
     await grown.hover();
     const x = grown.locator(":scope > .grown-remove");
     const b = (await x.boundingBox())!;
-    const top = await p.evaluate(([cx, cy]) => (document.elementFromPoint(cx, cy) as HTMLElement | null)?.className ?? "", [b.x + b.width / 2, b.y + b.height / 2]);
+    const top = await p.evaluate(([cx, cy]) => (document.elementFromPoint(cx, cy)?.closest("button") as HTMLElement | null)?.className ?? "", [b.x + b.width / 2, b.y + b.height / 2]);
     assert.match(top, /grown-remove/, "the × is what's under the pointer there");
     await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
     assert.equal(await card.locator(".grown-ask-edit").count(), 0, "not opened for editing");
@@ -2833,7 +2834,7 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       assert.equal(await p.locator(cardSel("mi1")).count(), 1);
       // It keeps the collapsed card's controls.
       assert.equal(await card.locator(":scope > .card-head .fold-btn").getAttribute("aria-expanded"), "false");
-      assert.ok(await card.locator(":scope > .card-head .remove-btn").isVisible());
+      assert.ok(await card.locator(":scope > .card-head .action-remove").isVisible());
       const title = await card.locator(":scope > .card-head h3").evaluate((e) => (e as HTMLElement).offsetHeight);
       assert.ok(title <= 26, `the title is one row (${title}px)`);
       // At this size it's boxes only: nothing inside the cards is on the page.
@@ -5822,7 +5823,7 @@ describe("F-DESK-2: removing, and Undo", () => {
   test("× removes a card; Ctrl+Z brings it back; Ctrl+Shift+Z removes it again", async () => {
     const p = await open("/c/undo0001");
     await p.locator(cardSel("u2")).waitFor();
-    await p.locator(`${cardSel("u2")} .remove-btn`).click();
+    await p.locator(`${cardSel("u2")} .action-remove`).click();
     await p.locator(cardSel("u2")).waitFor({ state: "detached" });
     assert.equal((await state("undo0001")).find((i) => i.id === "u2")!.hidden, true);
     await p.keyboard.press("Control+z");
@@ -7912,6 +7913,66 @@ describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => 
 });
 
 // Screenshots of every panel's close, to compare by eye before and after a change to it. Run with SHOTS=<folder>.
+describe("F-ACTION-SHOTS: remove, trash, delete, edit and duplicate, photographed", { skip: !process.env.SHOTS }, () => {
+  const shot = async (p: Page, sel: string, name: string, hover = false) => {
+    const el = p.locator(sel).first();
+    await el.waitFor({ timeout: 8000 });
+    if (hover) await el.hover();
+    await p.waitForTimeout(400);
+    const b = (await el.boundingBox())!;
+    await p.screenshot({ path: `${process.env.SHOTS}/${name}.png`, clip: { x: Math.max(0, b.x - 16), y: Math.max(0, b.y - 16), width: Math.min(b.width + 32, 900), height: Math.min(b.height + 32, 160) } });
+  };
+  test("on a desk", async () => {
+    let p = await open("/c/time0001", 1500, 1000);
+    await shot(p, `${cardSel("t1")} > .card-head`, "card");
+    await p.context().close();
+    p = await open("/c/tmap0001", 1500, 1000);
+    await shot(p, '[data-outline-id="tm1"] .ol-head', "map");
+    await p.context().close();
+    p = await open("/c/lnam0001", 1500, 1000);
+    await shot(p, '.image-grip[data-image-id="ln1"]', "image");
+    await p.context().close();
+    p = await open("/c/omap0001", 1500, 1000);
+    await shot(p, '.region[data-region-id="mreg"]', "region", true);
+    await p.context().close();
+    p = await open("/c/grwn0001", 1500, 1000);
+    await shot(p, ".grown", "grown", true);
+    await p.context().close();
+    p = await open("/c/glrd0001", 1500, 1000);
+    await p.getByRole("button", { name: /Glossary/ }).first().click();
+    await shot(p, ".glossary-row", "glossary", true);
+    await p.context().close();
+    p = await open("/c/note0001", 1500, 1000);
+    await p.locator(`${cardSel("n1")} .card-head`).click({ position: { x: 60, y: 8 } });
+    await p.keyboard.press("n");
+    await p.locator(".note-edit").fill("Is the 1 really needed?");
+    await p.keyboard.press("Control+Enter");
+    await shot(p, ".note-item:not([data-note-id=draft])", "note");
+    await p.context().close();
+    p = await open("/c/mout0001", 1400, 900);
+    await p.locator(`${cardSel("mo1")} > .card-head`).click({ position: { x: 300, y: 12 } });
+    await p.getByRole("button", { name: "Arrange" }).click();
+    await p.getByRole("menuitem", { name: "Move to a new canvas" }).click();
+    await shot(p, ".canvas-link", "canvas-link");
+    await p.context().close();
+    p = await open("/c/edit0001", 1500, 1000);
+    await shot(p, ".chat-text >> nth=0", "chat", true);
+    await p.context().close();
+    p = await open("/c/diag0001", 1500, 1000);
+    const goals = p.getByRole("button", { name: /^Goals/ });
+    await goals.scrollIntoViewIfNeeded();
+    await goals.click();
+    await p.locator(".goal-new").click();
+    await p.locator(".goal-add input").fill("Read the diagram");
+    await p.keyboard.press("Enter");
+    await shot(p, ".goal-row", "goals", true);
+    await p.context().close();
+    p = await open("/", 1500, 1000);
+    await shot(p, ".canvas-row", "home", true);
+    await p.context().close();
+  });
+});
+
 describe("F-CLOSE-SHOTS: the closes, photographed", { skip: !process.env.SHOTS }, () => {
   const shot = async (p: Page, panel: string, name: string) => {
     const el = p.locator(panel).first();

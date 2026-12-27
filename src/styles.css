@@ -365,15 +365,17 @@ kbd {
 .toolbar .hint { flex: 1 1 0; }
 @media (max-width: 1360px) { .toolbar .hint { display: none; } }
 
-.remove-btn {
-  width: 22px; height: 22px; padding: 0; border-radius: 50%; line-height: 1;
-  font-size: 15px; font-weight: 500; flex-shrink: 0;
-  background: var(--card); color: var(--muted); border: 1px solid var(--line);
+/* The one button per job (ActionButton): remove, trash, delete, edit, duplicate, one icon each. Its look wins over
+   any place's own button styles (the :not(#_) lifts it above them); where it sits is still each place's. */
+.action-btn:not(#_) {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; padding: 0;
+  border: none; border-radius: 5px; background: none; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer;
 }
-.remove-btn:hover { color: var(--fail); border-color: var(--fail); }
-.remove-btn.on-image { position: absolute; opacity: 0.35; z-index: 1; }
-.remove-btn.on-image:hover { opacity: 1; }
-.remove-btn.on-region { position: absolute; right: -11px; top: -11px; }
+.action-btn:not(#_):hover { color: var(--accent); background: var(--on); }
+.action-remove:not(#_) { border: 1px solid var(--line); border-radius: 50%; background: var(--card); font-size: 10px; }
+.action-remove:not(#_):hover { color: var(--fail); border-color: var(--fail); background: var(--card); }
+.action-delete:not(#_), .action-delete:not(#_):hover { color: var(--fail); }
+.region-remove { position: absolute; right: -11px; top: -11px; }
 /* The one close (CloseButton): every panel, dialog, pop-up and bar. Its look wins over any panel's own button
    styles (the :not(#_) lifts it above them), so it can't drift; where it sits is still each panel's. */
 .close-btn:not(#_) {
@@ -754,7 +756,6 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .canvas-inside-hit:hover { border-left-color: var(--accent); }
 .canvas-inside-snip { display: block; }
 .canvas-row:hover .canvas-actions { opacity: 1; }
-.canvas-actions button { font-size: 13px; }
 .trash { margin-top: 24px; }
 .trash summary { cursor: pointer; font-weight: 600; }
 .switcher { position: relative; flex-shrink: 0; }
@@ -1102,10 +1103,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .grow-circle { border: 1.5px solid var(--sem-line); border-radius: 9px; padding: 0 6px; color: var(--text); white-space: nowrap; }
 
 .grown { position: relative; margin: 6px 0 4px; }
-.grown-remove {
-  position: absolute; right: 0; top: -2px; border: none; background: none; color: var(--muted); cursor: pointer;
-  font-size: 14px; opacity: 0; padding: 0 4px; z-index: 1;
-}
+.grown-remove { position: absolute; right: 0; top: -2px; opacity: 0; z-index: 1; }
 .grown:hover > .grown-remove { opacity: 1; }
 /* The × sits on the question's line: the line stops short of it, so a click there takes it away, not edits it. */
 .grown > .grown-ask { margin-right: 22px; }
@@ -2646,8 +2644,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .max-page .video-item.in-panel .video-said { zoom: 1; flex: 1 1 auto; height: auto !important; min-height: 96px; }
 /* Find, at the top in the panel, where a PDF viewer has it; never folded away there. */
 .max-page .doc-head .doc-find { flex: 1 1 100px; max-width: 240px; min-width: 0; margin: 0 0 0 auto; }
-.max-page .doc-head :is(.remove-btn, .close-btn) { margin-left: auto; }
-.max-page .doc-head .doc-find + :is(.remove-btn, .close-btn) { margin-left: 0; }
+.max-page .doc-head .close-btn { margin-left: auto; }
+.max-page .doc-head .doc-find + .close-btn { margin-left: 0; }
 .doc-scroll-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); }
 .doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 .doc-scroll-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; width: max-content; min-width: 100%; box-sizing: border-box; }
@@ -2906,7 +2904,7 @@ mark.emph {
 /* A PDF's head runs the panel's full width; a card's sits inside the panel's 28px margin: the same spots, 28px further in. */
 .max-page .doc-head .panel-pad { right: 112px; }
 .max-page .doc-head .full-btn { right: 80px; }
-.max-page .doc-head :is(.remove-btn, .close-btn) { position: absolute; top: 14px; right: 28px; margin: 0; }
+.max-page .doc-head .close-btn { position: absolute; top: 14px; right: 28px; margin: 0; }
 .max-page .doc-head .doc-find { margin-right: 192px; }
 .max-page .card-tools { padding-right: 120px; }
 /* A card's or a map's body: no box of its own on the canvas. In the panel it's what scrolls, under a head that stays,
@@ -2917,7 +2915,7 @@ mark.emph {
 .max-page :is(.card-item, .outline-item) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .max-page :is(.card-head, .ol-head) { flex: none; position: relative; }
 .max-page .card-body { display: block; position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 96px; }
-.max-page :is(.card-head, .ol-head) > :is(.remove-btn, .close-btn) { position: absolute; top: 14px; right: 0; margin: 0; }
+.max-page :is(.card-head, .ol-head) > .close-btn { position: absolute; top: 14px; right: 0; margin: 0; }
 /* A PDF's head measures as a card's: a 22px row of buttons, 6px, then the title at 16px on 22px lines. */
 .max-page .doc-head { row-gap: 6px; column-gap: 8px; }
 .max-page .doc-head-tools, .max-page .doc-head .doc-find { height: 22px; }
@@ -2930,7 +2928,7 @@ mark.emph {
 .max-page :is(.card-head, .ol-head) { padding-right: 28px; }
 .max-page :is(.card-head, .ol-head) .panel-pad { right: 112px; }
 .max-page :is(.card-head, .ol-head) .full-btn { right: 80px; }
-.max-page :is(.card-head, .ol-head) > :is(.remove-btn, .close-btn) { right: 28px; }
+.max-page :is(.card-head, .ol-head) > .close-btn { right: 28px; }
 /* A box on a page in the panel, being drawn or drawn already: over the page's picture and its words. */
 .doc-scroll-page .doc-boxing, .doc-scroll-page .doc-region { z-index: 4; }
 .doc-scroll-page .doc-region { pointer-events: none; }
@@ -2939,12 +2937,12 @@ mark.emph {
   .max-page .doc-head { padding: 10px 12px 6px; }
   .max-page .doc-head .panel-pad { top: 8px; right: 84px; }
   .max-page .doc-head .full-btn { top: 10px; right: 52px; }
-  .max-page .doc-head :is(.remove-btn, .close-btn) { top: 10px; right: 12px; }
+  .max-page .doc-head .close-btn { top: 10px; right: 12px; }
   .max-page .doc-head .doc-find { margin-right: 164px; }
   /* A card's or a map's in the same spots as a PDF's. */
   .max-page :is(.card-head, .ol-head) .panel-pad { top: 8px; right: 84px; }
   .max-page :is(.card-head, .ol-head) .full-btn { top: 10px; right: 52px; }
-  .max-page :is(.card-head, .ol-head) > :is(.remove-btn, .close-btn) { top: 10px; right: 12px; }
+  .max-page :is(.card-head, .ol-head) > .close-btn { top: 10px; right: 12px; }
 }
 @media (max-width: 640px) {
   .max-page .head-menu-btn { display: inline-flex !important; }

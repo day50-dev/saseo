@@ -2,6 +2,7 @@
 // the call) is written for it. A goal you write is picked as you write it; click another to look
 // through it instead, or the picked one again to look through none. You can reword one (what it was
 // is kept), add what it needs, clear it, or move it. Hovering one lights up its cards.
+import { ActionButton } from "./ActionButton.tsx";
 import { CloseButton } from "./CloseButton.tsx";
 import { useState } from "react";
 import type { CardItem, Goal } from "../shared/canvas.ts";
@@ -104,16 +105,12 @@ export function GoalsPanel({
             </button>
           )}
           <span className="goal-tools">
-            <button type="button" title="Reword it (what it was is kept)" onClick={() => setEditing(g.id)}>
-              ✎
-            </button>
+            <ActionButton kind="edit" title="Reword it (what it was is kept)" onClick={() => setEditing(g.id)} />
             <button type="button" title="Add something it needs" onClick={() => (setAdding(g.id), setDraft(""))}>
               +
             </button>
             {g.status !== "dropped" ? (
-              <button type="button" title="Clear it: not after this any more" onClick={() => (here && onPick(null), onChange(g, { status: "dropped" }))}>
-                ✕
-              </button>
+              <ActionButton kind="remove" title="Clear it: not after this any more (Open it again brings it back)" label="Clear it" onClick={() => (here && onPick(null), onChange(g, { status: "dropped" }))} />
             ) : (
               <button type="button" title="Open it again" onClick={() => onChange(g, { status: "open" })}>
                 ↺

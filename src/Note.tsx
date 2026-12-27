@@ -1,6 +1,7 @@
 // A note on the canvas: words left as they are, by you or the librarian. It reads as a note, and
 // carries its context (who, when, about what, after what): "History" opens what led up to it,
 // its earlier wordings, and what has happened to it since.
+import { ActionButton } from "./ActionButton.tsx";
 import { useEffect, useRef, useState } from "react";
 import type { NoteItem } from "../shared/canvas.ts";
 import type { NoteHistory } from "./canvasApi.ts";
@@ -164,12 +165,8 @@ export function Note(props: {
           <button type="button" className="note-btn" aria-expanded={open} title="What led to this note, and what it said before" onClick={() => setOpen(!open)}>
             {open ? "Hide history" : "History"}
           </button>
-          <button type="button" className="note-btn" title="Edit" onClick={() => setEditing(true)}>
-            Edit
-          </button>
-          <button type="button" className="note-btn" title="Remove this note (Undo brings it back)" onClick={props.onRemove}>
-            ×
-          </button>
+          <ActionButton kind="edit" title="Edit this note" onClick={() => setEditing(true)} />
+          <ActionButton kind="remove" title="Remove this note (Undo brings it back)" label="Remove this note" onClick={props.onRemove} />
         </div>
       )}
       {open && (
@@ -306,9 +303,7 @@ function CanvasLinkCard(props: Parameters<typeof Note>[0] & { innerRef: React.Re
           {name ?? note.text}
         </a>
       )}
-      <button type="button" className="note-btn canvas-link-x" title="Remove this link (Undo brings it back)" onClick={props.onRemove}>
-        ×
-      </button>
+      <ActionButton kind="remove" className="canvas-link-x" title="Remove this link (Undo brings it back)" label="Remove this link" onClick={props.onRemove} />
     </div>
   );
 }

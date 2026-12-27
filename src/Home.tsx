@@ -1,3 +1,4 @@
+import { ActionButton } from "./ActionButton.tsx";
 import { useCallback, useEffect, useState } from "react";
 import { Logo } from "./Logo.tsx";
 import type { CanvasSummary, Sem } from "../shared/canvas.ts";
@@ -432,18 +433,10 @@ function CanvasRow(props: {
         <div className="muted small">{summary(c)}</div>
       </div>
       <div className="canvas-actions">
-        <button type="button" className="link" onClick={() => (setDraft(c.name), setEditing(true))}>
-          Rename
-        </button>
-        <button type="button" className="link" onClick={props.onDuplicate}>
-          Duplicate
-        </button>
-        <button type="button" className="link" title="Move to the trash; you can restore it" onClick={props.onTrash}>
-          Trash
-        </button>
-        <button type="button" className="link danger" title="Delete for good; this can't be undone" onClick={props.onDelete}>
-          Delete
-        </button>
+        <ActionButton kind="edit" title="Rename" onClick={() => (setDraft(c.name), setEditing(true))} />
+        <ActionButton kind="duplicate" title="Duplicate" onClick={props.onDuplicate} />
+        <ActionButton kind="trash" title="Move to the trash; you can restore it" onClick={props.onTrash} />
+        <ActionButton kind="delete" title="Delete for good; this can't be undone" onClick={props.onDelete} />
       </div>
     </li>
   );

@@ -247,7 +247,7 @@ Words: goals, goal, purpose, lens, why I'm here, studying for, focus, objective
 - Press **Goals** in the toolbar and say what you're after, in your own words (**+ A goal of your own**).
 - Click a goal to look through it: what's written next (explanations, pluses, definitions, the call) is written for it. Click it again to look through none.
 - The toolbar shows the goal you're looking through, as **Goal: …**.
-- Each goal has buttons to reword it (✎), add something it needs (+), clear it (✕), or open it again (↺).
+- Each goal has buttons to reword it (the pencil), add something it needs (+), clear it (×), or open it again (↺).
 - If you set none, the librarian guesses one and marks it as its guess. Reword a guess if it's wrong.
 - Goals are never finished or checked off. Picking a goal can be undone like anything else.
 
@@ -719,7 +719,7 @@ Words: find canvas, search canvases, search all canvases, look inside, which can
 Words: rename, canvas name, duplicate, copy canvas, trash, restore, delete forever, recover
 
 - On a canvas, click its name in the toolbar to rename it. Its address stays the same.
-- Press **Canvases** at the top of the home page (or look under **Your canvases** further down it): each has **Rename**, **Duplicate**, **Trash** and **Delete**.
+- Press **Canvases** at the top of the home page (or look under **Your canvases** further down it): each has four buttons: a pencil to rename it, two pages to duplicate it, a trash can to trash it, and a red trash can to delete it for good. Hold the pointer over one to see what it does.
 - **+ New canvas**, beside the heading on the Canvases page, starts a blank one.
 - **Trash** can be undone: open **Trash** at the bottom of the list and press **Restore**. A trashed canvas also says **Restore it** at its top.
 - **Delete**, **Delete forever** and **Empty trash** can't be undone.

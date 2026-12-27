@@ -1,6 +1,7 @@
 // A map of a source on the canvas: its shape among plain labels, drawn with the same shapes as a
 // card's (category tags, a bus into the steps, story arrows for their order, a Y into where it
 // lands). The reader's cards light the labels they came from; a step opens onto its own map.
+import { ActionButton } from "./ActionButton.tsx";
 import { CloseButton } from "./CloseButton.tsx";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -245,9 +246,7 @@ export function OutlineView(props: {
         {props.maximized ? (
           <CloseButton onClick={() => props.onMaximize?.()} label="Close the panel" title="Close the panel (Esc)" />
         ) : (
-          <button type="button" className="remove-btn" title="Remove this map" onClick={props.onRemove}>
-            ×
-          </button>
+          <ActionButton kind="remove" title="Remove this map (Ctrl+Z brings it back)" label="Remove this map" onClick={props.onRemove} />
         )}
         <span className="ol-name-row">
           <span className="ol-kind">{item.under ? "Map of a part" : "Map"}</span>
