@@ -88,7 +88,7 @@ export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
 
 /**
  * In the rewrite box: how hard it thinks for this rewrite, from Off to High, starting where the account has it.
- * A step for each level above Off, like the meters beside it.
+ * Four steps, Off the first, like the meters beside it.
  */
 export function ThinkingMeter({ at, to, setTo }: { at: ThinkingLevel; to?: ThinkingLevel; setTo: (t: ThinkingLevel | undefined) => void }) {
   const now = THINKING_LEVELS.indexOf(to ?? at);
@@ -108,8 +108,8 @@ export function ThinkingMeter({ at, to, setTo }: { at: ThinkingLevel; to?: Think
             −
           </button>
           <div className="quality-steps thinking-steps" role="meter" aria-label="Thinking" aria-valuemin={0} aria-valuemax={3} aria-valuenow={now}>
-            {THINKING_LEVELS.slice(1).map((t, i) => (
-              <i key={t} className={`${i < THINKING_LEVELS.indexOf(at) ? "on" : ""}${to && i === now - 1 ? " to" : ""}`} />
+            {THINKING_LEVELS.map((t, i) => (
+              <i key={t} className={`${i <= THINKING_LEVELS.indexOf(at) ? "on" : ""}${to && i === now ? " to" : ""}`} />
             ))}
           </div>
           <button type="button" className="secondary" disabled={now >= THINKING_LEVELS.length - 1} aria-label="Think more" onClick={() => step(1)}>

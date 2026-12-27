@@ -2252,6 +2252,9 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     await ask.getByRole("button", { name: "Think more" }).click();
     await ask.getByRole("button", { name: "Think more" }).click();
     assert.match(await think.innerText(), /Thinking\s+Medium/i);
+    assert.equal(await think.locator(".quality-steps i").count(), 4, "four steps like the others, Off the first");
+    assert.equal(await think.locator(".quality-steps i.on").count(), 1, "the account's Off lit");
+    assert.equal(await think.locator(".quality-steps i").nth(2).getAttribute("class"), " to", "Medium marked as where it goes");
     assert.equal(await meters.nth(1).locator(".quality-steps i.on").count(), 3, "filled to its level");
     assert.equal(await meters.nth(1).locator(".quality-steps i.was").count(), 1, "where it was before the last rewrite, marked");
     assert.doesNotMatch(await ask.innerText(), /worked examples|figures and numbers/, "the levels' names stay internal");
