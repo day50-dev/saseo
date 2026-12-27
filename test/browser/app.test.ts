@@ -6105,6 +6105,27 @@ describe("F-CALL-RETRY: what you said, when the server didn't answer", () => {
   });
 });
 
+describe("F-CALL-FRESH: starting fresh on a call", () => {
+  test("a new canvas opens on what they said, and the call goes on there, without another hello", async () => {
+    llm.reset();
+    llm.on(/voice call/, { say: "Starting fresh on tides.", actions: [{ kind: "fresh", text: "tides" }] });
+    const p = await open("/c/call0001", 1600, 1000);
+    await startCall(p);
+    await p.waitForFunction(() => Boolean((window as unknown as { __rec?: unknown }).__rec));
+    await p.waitForTimeout(500);
+    await p.evaluate((text) => {
+      const rec = (window as unknown as { __rec: Record<string, (e: unknown) => void> }).__rec;
+      rec.onspeechstart?.({});
+      rec.onresult({ resultIndex: 0, results: [Object.assign({ 0: { transcript: text } }, { isFinal: true })] });
+    }, "let's start fresh on tides");
+    await p.waitForURL((u) => /\/c\//.test(u.pathname) && !u.pathname.includes("call0001"), { timeout: 15000 });
+    await p.locator(".call-bar").waitFor({ timeout: 8000 });
+    assert.equal(await p.locator(".call-turn.librarian").count(), 0, "no second hello");
+    await p.getByText("tides", { exact: false }).first().waitFor({ timeout: 8000 });
+    await p.context().close();
+  });
+});
+
 describe("F-CALL-HELLO-QUIET: a call with the voice off still says hello, on screen", () => {
   test("the hello shows as text and nothing is spoken", async () => {
     llm.reset();

@@ -176,7 +176,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const anonymous = useIsAnonymous();
   const me = useMe();
   const canCall = canCallWith(me.speech);
-  const [calling, setCalling] = useState(false);
+  // A call carried over from the canvas they started this one from goes on here.
+  const [calling, setCalling] = useState(() => {
+    try {
+      if (sessionStorage.getItem(CALL_CARRY) !== canvasId) return false;
+      sessionStorage.removeItem(CALL_CARRY);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const [carried] = useState(calling);
   // Opened from saseo.app/go on a phone: three big ways in, until one is picked.
   const [phoneStart, setPhoneStart] = useState(() => new URLSearchParams(location.search).has("phone"));
   const leavePhoneStart = () => {
@@ -5664,7 +5674,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           }} onOpened={(id) => {
             setFocusNext(id);
             void refresh();
-          }} onClose={() => setCalling(false)} />}
+          }} onClose={() => setCalling(false)} carried={carried} onFresh={async (text) => {
+            // A new canvas, on what they said if anything; this one stays as it is.
+            try {
+              const c = await canvasesApi.create("");
+              if (text) giveTypedStart(c.id, text);
+              try {
+                sessionStorage.setItem(CALL_CARRY, c.id);
+              } catch {}
+              navigate(`/c/${c.id}`);
+            } catch (e) {
+              setError(`Couldn't start a new canvas: ${e}`);
+            }
+          }} />}
       {reviewing && changes && (
         <OnTop>
         <ChangesPanel
@@ -6034,6 +6056,8 @@ function CanvasSwitcher({ currentId }: { currentId: string }) {
 
 const typedKey = (canvasId: string) => `librarian.start.${canvasId}`;
 /** Hands what was typed on the home page to the canvas made for it. */
+/** A call going on to the canvas just started from it: that canvas's id. */
+const CALL_CARRY = "saseo.call-carry";
 export function giveTypedStart(canvasId: string, input: string, map = false) {
   try {
     sessionStorage.setItem(typedKey(canvasId), input);

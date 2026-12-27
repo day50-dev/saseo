@@ -261,12 +261,13 @@ Words: emphasis, highlighted words, important, key points, marked for you
 
 ## Talk with the librarian on a call
 
-Words: call, voice, talk, speak, microphone, phone call, hands free, conversation out loud
+Words: call, voice, talk, speak, microphone, phone call, hands free, conversation out loud, start fresh, start over
 
 - Press the telephone button in the toolbar. The librarian picks up with a short hello: start talking after it.
 - Talk, and point at things on the canvas: "what does this mean?" means the piece under your pointer.
 - It answers aloud, and works the canvas as you talk: it grows pieces, opens cards, finds videos, takes cards off, leaves notes, and collapses or expands cards.
 - It can search the web, and look across your other canvases.
+- Say "let's start fresh" (or "start fresh on tides") and it starts a new canvas and takes the call there. The canvas you were on stays as it was, in your canvas list.
 - If it isn't sure which thing you mean, it numbers the choices on screen: **Say or click one**.
 - It remembers your earlier calls on this canvas: say "where were we?" after hanging up by accident.
 - The phone with an × (**Hang up**) ends the call. The browser has to allow the microphone; if speech recognition doesn't work, it suggests Chrome or Edge.

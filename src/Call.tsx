@@ -237,6 +237,8 @@ export function CallBar({
   onClose,
   onCamera,
   onShow,
+  onFresh,
+  carried = false,
 }: {
   canvasId: string;
   serverVoice: boolean;
@@ -251,6 +253,10 @@ export function CallBar({
   onCamera?: () => void;
   /** Bring something on the canvas into view (a video it plays); `blink` when they asked where it is. */
   onShow?: (id: string, blink?: boolean) => void;
+  /** Start a new canvas (on what they said, if anything) and go on with the call there. */
+  onFresh?: (text: string) => void;
+  /** Carried over from the canvas they just left: no hello, it's the same call. */
+  carried?: boolean;
 }) {
   // The librarian's voice: the browser's own (instant) or the server's (Kokoro; nicer, slower).
   const [voice, setVoice] = useState<Voice>(() => {
@@ -588,7 +594,7 @@ export function CallBar({
           void heard(text, pointing, context);
         };
       if (!r) throw new Error("Couldn't reach Saseo");
-      const { say, did, removed, marks: numbered, opened, saw, play, show, ignored } = (await r.json()) as {
+      const { say, did, removed, marks: numbered, opened, saw, play, show, fresh, ignored } = (await r.json()) as {
         say: string;
         did?: string;
         removed?: string[];
@@ -597,6 +603,7 @@ export function CallBar({
         saw?: boolean;
         play?: { id: string; t: number; places?: number[] };
         show?: string;
+        fresh?: { text: string };
         ignored?: boolean;
       };
       // It was the video talking, not you.
@@ -635,6 +642,7 @@ export function CallBar({
       if (quiet.current) {
         if (play && player) player.playVideo();
         echoClear.current();
+        if (fresh) onFresh?.(fresh.text);
         return;
       }
       deaf.current = true;
@@ -647,6 +655,8 @@ export function CallBar({
         deaf.current = false;
       }
       echoClear.current();
+      // Said first, then off to the new canvas.
+      if (fresh) onFresh?.(fresh.text);
     } catch (e) {
       setError(again.current ? "Saseo didn't answer that" : String(e));
     } finally {
@@ -655,7 +665,7 @@ export function CallBar({
   };
 
   // Once the microphone is first open, it answers aloud (its voice on): the sound that says "talk now".
-  const greeted = useRef(false);
+  const greeted = useRef(carried);
   useEffect(() => {
     if (greeted.current || state !== "listening") return;
     greeted.current = true;

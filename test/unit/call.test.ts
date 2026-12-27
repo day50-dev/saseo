@@ -232,6 +232,15 @@ describe("F-CALL-SHOW: asked where something is, it goes there and it blinks", (
   });
 });
 
+describe("F-CALL-FRESH: asked to start fresh, it starts a new canvas", () => {
+  test("what to start it on goes back with the answer; this canvas is left as it is", async () => {
+    llm.on(/voice call/, { say: "Starting a new canvas on black holes.", actions: [{ kind: "fresh", text: "black holes" }] });
+    const r = await turn("let's start fresh on black holes");
+    assert.deepEqual(r.fresh, { text: "black holes" });
+    assert.equal(r.removed, undefined);
+  });
+});
+
 describe("F-CALL-5: when it could be more than one thing, it numbers them and asks", () => {
   test("marks are numbered, only on cards that exist, at most five", async () => {
     llm.on(/voice call/, { say: "Which one? I've numbered them.", actions: [{ kind: "mark", marks: [{ card: "g1", label: "K4" }, { card: "ghost", label: "?" }, { card: "g2", piece: "what-0", label: "Petersen" }] }] });

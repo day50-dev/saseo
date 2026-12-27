@@ -394,3 +394,7 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     ..."), each one something to interact with on its own, "maybe drag one out of the box even to say you care about
     that one then you can get cards and other things ... like how you have a box of items and you take the one you
     are interested in out of the box." (2026-12-26)
+36. **The reader doesn't think of the voice as part of one canvas.** "The idea that the librarian in a subclass of the
+    canvas is our own architecture, its not necessarily how the user will think." Asked on a call how to start
+    fresh, it said to remove what's on the canvas; starting fresh is a new canvas, and the voice can start one when
+    asked ("it's a reasonable thing"). (2026-12-26)

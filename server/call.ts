@@ -266,6 +266,9 @@ You can change the canvas while you talk, with up to three actions:
   what this one is ("There are four places; here's the first, where he compares the beam patterns."). When they say
   "next", "not that one", "the one where it's actually explained", play another of the places you found (you're told
   them) and say briefly which, keeping "places" the same. They can also ask to go back, skip ahead or play from a time.
+- {"kind": "fresh", "text": "..."}: start a new canvas and go to it, the call going on there; this one stays as it is, in
+  their canvas list. Use it when they want to start fresh, start over or begin on something else; "text" is what to
+  start it on, in their words, or "" for an empty canvas. Ask first if it isn't clear they want to leave this canvas.
 - {"kind": "mark", "marks": [{"card": "id", "piece": "key (optional)", "label": "two or three words"}]}: number 2 to 5
   candidates on screen so they can say which they mean.
 - {"kind": "show", "id": "..."}: go to something on the canvas and make it blink, when they ask where something is
@@ -516,7 +519,7 @@ export async function callTurn(
     calls?: { brief: string; read: () => string };
   },
   ctx: CallContext = {},
-): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; show?: string; ignored?: boolean }> {
+): Promise<{ say: string; did?: string; removed?: string[]; marks?: Mark[]; looked?: string[]; opened?: string; saw?: boolean; play?: { id: string; t: number; places?: number[] }; show?: string; fresh?: { text: string }; ignored?: boolean }> {
   const state = await store.getState();
   const cards = state.items.filter((i): i is CardItem => i.kind === "card" && !i.hidden);
   // A number picked from the marks is what they mean now.
@@ -725,6 +728,7 @@ export async function callTurn(
   let opened: string | undefined;
   let play: { id: string; t: number; places?: number[] } | undefined;
   let show: string | undefined;
+  let fresh: { text: string } | undefined;
   let failed = false;
   // What didn't work, in words, to say and to log.
   const problems: string[] = [];
@@ -802,6 +806,9 @@ export async function callTurn(
           play = { id: v.id, t, ...(places ? { places } : {}) };
           done.push(`played "${v.video.title}" from ${clockOf(t)}`);
         }
+      } else if (a.kind === "fresh") {
+        fresh = { text: String(a.text ?? "").trim().slice(0, 2000) };
+        done.push(`starting a new canvas${fresh.text ? ` on "${fresh.text.slice(0, 80)}"` : ""}`);
       } else if (a.kind === "show") {
         const ref = String(a.id ?? "");
         const id = resolveRef(ref, cards, canvasNotes) ?? state.items.find((i) => i.id === ref && !i.hidden && i.kind !== "region")?.id;
@@ -850,7 +857,7 @@ export async function callTurn(
     spoken += ` Though ${problems.join(", and ")}.`;
   }
   const did = done.length ? done.join("; ") : undefined;
-  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}), ...(show ? { show } : {}) };
+  return { say: spoken, did, ...(removed.length ? { removed } : {}), ...(marks.length ? { marks } : {}), ...(looked.length ? { looked } : {}), ...(opened ? { opened } : {}), ...(saw ? { saw } : {}), ...(play ? { play } : {}), ...(show ? { show } : {}), ...(fresh ? { fresh } : {}) };
 }
 
 /** A reply written as tool calls rather than JSON: each function is a look-up, a said line, or an action of that kind. */
