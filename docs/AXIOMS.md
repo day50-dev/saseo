@@ -404,3 +404,9 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     (2026-12-27)
 38. **Saseo is the tools to unblock you.** "Saseo is the tools to unblock you when you're trying to learn." Offered
     by the user as another premise. (2026-12-27)
+39. **Saseo is its primitives, not a chat.** You engage in the same order as with a chatbot, but "as opposed to
+    typing out that you don't understand, you select it and you say you don't understand it." "All of the rest of
+    the interaction is done through all of the primitives that we've worked on": that is what Saseo is, the result
+    of all the time spent building it. The card's chat exists to answer the doubt that point and click lacks a pure
+    chat's fidelity ("we still have some pure chat"); it "is not intended to be the first class interaction."
+    (2026-12-27)
