@@ -3071,3 +3071,6 @@ a.find-hit { text-decoration: none; }
 .card-history-list { list-style: none; margin: 4px 0 0; padding: 0; }
 .card-history-list li { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; border-top: 1px solid var(--line); }
 .card-history-list li .muted { flex: 1; min-width: 0; }
+/* The × sits as far from the top edge as from the right one. */
+.card-head > .action-remove:not(#_) { margin-right: -2px; }
+.image-grip > .image-close:not(#_) { margin-right: -5px; }
