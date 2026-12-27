@@ -8,7 +8,7 @@ import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
 import { SpellingView } from "./SpellingView.tsx";
 import { ChatBox, HeadTools, MaxPage, PanelSpot } from "./Card.tsx";
-import { THINKING_LEVELS, ThinkingMeter, type ThinkingLevel } from "./Qualities.tsx";
+import { THINKING_LEVELS, ThinkingMark, ThinkingMeter, type ThinkingLevel } from "./Qualities.tsx";
 import type { GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
@@ -532,6 +532,7 @@ function ReviseBox({ item, onRevise }: { item: OutlineItem; onRevise: (thinking?
         <i className="bi bi-arrow-repeat" aria-hidden />
         <span className="menu-word">Revise</span>
       </button>
+      <ThinkingMark at={item.thinking} />
       {open && (
         <form
           className="redo-confirm"

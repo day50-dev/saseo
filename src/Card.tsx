@@ -1,4 +1,4 @@
-import { askedInWords, QualityGlyph, QualityMeters, soFar, THINKING_LEVELS, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
+import { askedInWords, QualityGlyph, QualityMeters, soFar, THINKING_LEVELS, ThinkingMark, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
 import { texText } from "./texText.ts";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { OnTop } from "./OnTop.tsx";
@@ -796,6 +796,7 @@ export function Card(props: {
               <i className="bi bi-arrow-repeat" aria-hidden />
               <span className="menu-word">Redo</span>
             </button>
+            <ThinkingMark at={card.thinking} />
             {confirmRedo && (
               <form
                 className="redo-confirm"

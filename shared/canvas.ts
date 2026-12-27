@@ -954,6 +954,8 @@ export interface Survey {
 }
 
 export interface CardItem extends ItemState {
+  /** How hard the model thought for what it holds now: when it was made, or last redone. */
+  thinking?: ThinkingLevel;
   kind: "card";
   id: string;
   /** How tall it was last drawn in full: zoomed out a card isn't measured, so this is the size it's drawn at. */
@@ -1224,6 +1226,8 @@ export interface Outline {
  * asked for, so a 700-page book is only ever as deep as the reader went.
  */
 export interface OutlineItem extends ItemState {
+  /** How hard the model thought for what it holds now: when it was made, or last redone. */
+  thinking?: ThinkingLevel;
   kind: "outline";
   id: string;
   /** Kept to come back to: listed under Bookmarks on the canvas, as a card is. */
@@ -1687,12 +1691,15 @@ export interface ShareLink {
   createdAt: string;
 }
 
+/** How hard the model thinks: off, or how much. */
+export type ThinkingLevel = "off" | "low" | "medium" | "high";
+
 /** Who did something on a canvas: a person, or (later) an agent. */
 export interface Actor {
   id: string;
   name: string;
   /** How hard the model thinks for this one piece of work, when the person chose it for it (a rewrite). */
-  thinking?: "off" | "low" | "medium" | "high";
+  thinking?: ThinkingLevel;
 }
 
 /**

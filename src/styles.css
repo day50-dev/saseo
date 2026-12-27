@@ -2277,6 +2277,14 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .card-redo-btn i { font-size: 14px; line-height: 1; }
 .card-redo-btn.on { color: var(--accent); }
 .map-revise-btn i { font-size: 14px; line-height: 1; }
+/* Beside Redo and Revise: how hard it thought, four small steps standing up. */
+.thinking-mark { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 12px; margin-left: -4px; align-self: center; }
+.thinking-mark i { width: 3px; border-radius: 1px; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.thinking-mark i:nth-child(1) { height: 4px; }
+.thinking-mark i:nth-child(2) { height: 7px; }
+.thinking-mark i:nth-child(3) { height: 10px; }
+.thinking-mark i:nth-child(4) { height: 12px; }
+.thinking-mark i.on { background: color-mix(in srgb, var(--accent) 75%, transparent); }
 .map-revise-btn.on { color: var(--accent); }
 /* Spinning only once it's asked for: open, the box is a question still. */
 .map-revise-btn.revising i { display: inline-block; animation: spin 1.2s linear infinite; }

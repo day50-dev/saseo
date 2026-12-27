@@ -30,6 +30,7 @@ import {
   relEnd,
 } from "../shared/canvas.ts";
 import { dataDir } from "./datadir.ts";
+import { userThinking } from "./usermodel.ts";
 
 export const DATA_DIR = dataDir();
 const CANVAS_DIR = path.join(DATA_DIR, "canvases");
@@ -529,7 +530,7 @@ function apply(s: CanvasState, logged: LoggedEvent): void {
     else if (item?.kind === "image")
       Object.assign(item, { pageText: e.patch.pageText ?? item.pageText, topic: e.patch.topic ?? item.topic, video: e.patch.video ?? item.video, foundBy: e.patch.foundBy ?? item.foundBy, highlights: e.patch.highlights ?? item.highlights, defined: e.patch.defined ?? item.defined });
     else if (item?.kind === "outline")
-      for (const k of ["outline", "chunked", "spelled", "written", "ext", "checks", "checked", "sources", "chatPending", "mapProgress", "outlineState", "outlineError", "span", "title", "bookmarked", "tint", "revising", "reviseError", "w", "h"] as const) if (k in e.patch) Object.assign(item, { [k]: e.patch[k] });
+      for (const k of ["outline", "chunked", "spelled", "written", "ext", "checks", "checked", "sources", "chatPending", "mapProgress", "outlineState", "outlineError", "span", "title", "bookmarked", "tint", "revising", "reviseError", "thinking", "w", "h"] as const) if (k in e.patch) Object.assign(item, { [k]: e.patch[k] });
   } else if (e.type === "rotate") {
     // Only how it's shown: a quarter turn swaps its footprint, and the picture is drawn turned in it.
     const img = s.items.find((i) => i.id === e.id);
@@ -761,7 +762,12 @@ export class CanvasStore {
     return this.queue.then(() => {});
   }
 
-  add = (item: Item) => this.record({ type: "add", item });
+  add = async (item: Item) => {
+    // How hard it thinks for what it's making: the work's own level, else the person's.
+    const who = actor.getStore();
+    if ((item.kind === "card" || item.kind === "outline") && !item.thinking) item = { ...item, thinking: who?.thinking ?? (await userThinking(who?.id)) };
+    return this.record({ type: "add", item });
+  };
   update = async (id: string, patch: ItemPatch) => {
     const logged = await this.record({ type: "update", id, patch });
     if (patch.stage === "done" || patch.stage === "asking") for (const fn of cardDone) fn(this, id);

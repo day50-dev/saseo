@@ -3427,6 +3427,9 @@ describe("F-REVISE: a finished map has a Redo that revises it", () => {
       const asked = p.waitForRequest((r) => r.url().endsWith("/outlines/tm1/revise") && r.method() === "POST");
       await box.getByRole("button", { name: "Revise", exact: true }).click();
       assert.equal((await asked).postDataJSON().thinking, "low");
+      // Beside Revise: how hard it thought for what it holds now.
+      await p.locator('[data-outline-id="tm1"] .thinking-mark[aria-label="Thinking: Low"]').waitFor({ timeout: 5000 });
+      assert.equal(await p.locator('[data-outline-id="tm1"] .thinking-mark i.on').count(), 2);
     } finally {
       await p.context().close();
     }

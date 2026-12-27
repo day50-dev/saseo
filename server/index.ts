@@ -1523,6 +1523,8 @@ app.post("/api/canvases/:cid/cards/:id/redo", async (c) => {
   // How hard it thinks for this rewrite, when they chose it in the rewrite box: all the work it starts thinks that hard.
   const thinking = thinkingOf(body.thinking);
   const who = actor.getStore();
+  // What it thinks at now, shown by its Redo.
+  await store.update(card.id, { thinking: thinking ?? (await userThinking(who?.id)) });
   return thinking && who ? actor.run({ ...who, thinking }, () => redo(c, store, card, body)) : redo(c, store, card, body);
 });
 
@@ -2669,6 +2671,8 @@ app.post("/api/canvases/:cid/outlines/:id/revise", async (c) => {
   // How hard it thinks for this revision, when they chose it in the Revise box: all of it thinks that hard.
   const thinking = thinkingOf(((await c.req.json().catch(() => ({}))) as { thinking?: unknown }).thinking);
   const who = actor.getStore();
+  // What it thinks at now, shown by its Revise.
+  await store.update(item.id, { thinking: thinking ?? (await userThinking(who?.id)) });
   void (thinking && who ? actor.run({ ...who, thinking }, () => reviseMap(store, item.id)) : reviseMap(store, item.id));
   return c.json({ ok: true }, 202);
 });

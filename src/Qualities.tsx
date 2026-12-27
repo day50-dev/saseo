@@ -86,6 +86,20 @@ export function QualityMeters({ now, was, asks, setAsks }: { now: Levels; was?: 
 export const THINKING_LEVELS = ["off", "low", "medium", "high"] as const;
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
 
+/** Beside Redo: how hard it thought for what it holds now, in the Thinking row's four steps. */
+export function ThinkingMark({ at }: { at?: ThinkingLevel }) {
+  if (!at) return null;
+  const n = THINKING_LEVELS.indexOf(at);
+  const word = at[0].toUpperCase() + at.slice(1);
+  return (
+    <span className="thinking-mark" role="img" aria-label={`Thinking: ${word}`} title={`Thinking: ${word}`}>
+      {THINKING_LEVELS.map((t, i) => (
+        <i key={t} className={i <= n ? "on" : undefined} />
+      ))}
+    </span>
+  );
+}
+
 /**
  * In the rewrite box: how hard it thinks for this rewrite, from Off to High, starting where the account has it.
  * Four steps, Off the first, like the meters beside it.

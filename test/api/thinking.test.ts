@@ -42,6 +42,8 @@ describe("F-THINKING: how hard it thinks, set on the account", () => {
     assert.equal((await s.api("PUT", "/api/me/thinking", { thinking: "lots" })).status, 400);
     assert.deepEqual((await s.api("GET", "/api/me/thinking")).body, { thinking: "high" });
     const asked = await relateAndWait();
+    const made = ((await s.api("GET", "/api/canvases/thnk0001")).body as { items: { kind: string; relates?: unknown; thinking?: string }[] }).items.filter((i) => i.kind === "card" && i.relates);
+    assert.equal(made.at(-1)?.thinking, "high", "a card made says how hard it thought");
     // A call that chooses its own (a quick first answer, asked with thinking off) keeps it; the rest think hard.
     const relating = asked.filter((a) => /dragged a connection/.test(a.system));
     assert.ok(relating.length && relating.every((a) => a.effort === "high"), JSON.stringify(asked.map((a) => [a.effort, a.system.slice(0, 60)])));
@@ -52,6 +54,8 @@ describe("F-THINKING: how hard it thinks, set on the account", () => {
     assert.equal((await s.api("POST", "/api/canvases/thnk0001/cards/b/redo", { how: "simpler", said: "simpler", asks: [], thinking: "high" })).status, 200);
     await until(async () => (llm.asked.some((a) => !/careful peer reviewer/.test(a.system) && a.effort === "high") ? true : undefined), 15000, "rewritten thinking hard");
     assert.deepEqual((await s.api("GET", "/api/me/thinking")).body, { thinking: "off" });
+    const card = async (id: string) => ((await s.api("GET", "/api/canvases/thnk0001")).body as { items: { id: string; thinking?: string }[] }).items.find((i) => i.id === id);
+    assert.equal((await card("b"))?.thinking, "high", "the card says how hard it thought, for its Redo to show");
   });
   test("a cross-check thinks at medium whatever it's set to", async () => {
     llm.reset();
