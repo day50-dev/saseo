@@ -257,7 +257,7 @@ export function OutlineView(props: {
       {!item.collapsed && (
         <div className="card-body">
       {item.outlineState === "mapping" && !stale && (item.under ? <p className="muted small ol-status">Mapping it from the source’s own text…</p> : <MapProgress item={item} />)}
-      {item.revising && <p className="muted small ol-status"><span className="spinner" /> Revising it: the map as it is, what checking found, and what it looks up…</p>}
+      {item.revising && <p className="muted small ol-status"><span className="spinner" /> Revising this map from what checking found…</p>}
       {item.reviseError && !item.revising && (
         <p className="fail small ol-status">
           {item.reviseError} {props.onRevise && <button type="button" className="link" onClick={() => props.onRevise!()}>Try again</button>}
