@@ -2236,10 +2236,13 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     const card = p.locator(cardSel("ql"));
     const glyph = card.locator("button.quality-glyph");
     await glyph.waitFor();
-    assert.equal(await glyph.locator(".quality-glyph-track").count(), 4, "four, in order");
+    // The rewrite box in miniature: its four meters, then Thinking, the fifth bar, as one glyph (not a mark beside it).
+    assert.equal(await glyph.locator(".quality-glyph-track").count(), 5, "five, in order");
+    assert.equal(await glyph.locator(".quality-glyph-track:last-child.thinking-track").count(), 1, "Thinking last");
+    assert.equal(await card.locator(".quality-glyph").count(), 1, "one glyph");
     const box = (await glyph.boundingBox())!;
-    assert.ok(Math.abs(box.width - 60) < 1 && Math.abs(box.height - 18) < 1, `60 by 18: ${box.width} by ${box.height}`);
-    assert.match((await glyph.getAttribute("title")) ?? "", /Technical 3 of 4 · Formal 3 of 4 · Specific 4 of 4 · Long 2 of 4/);
+    assert.ok(Math.abs(box.width - 60) < 1 && Math.abs(box.height - 23) < 1, `60 by 23: ${box.width} by ${box.height}`);
+    assert.match((await glyph.getAttribute("title")) ?? "", /Technical 3 of 4 · Formal 3 of 4 · Specific 4 of 4 · Long 2 of 4 · Thinking: not recorded/);
     assert.equal(await card.locator(".quality-meters").count(), 0, "no meters on the card itself");
     const redos: { how?: string }[] = [];
     p.on("request", (r) => r.url().endsWith("/redo") && redos.push(r.postDataJSON()));
@@ -3424,20 +3427,18 @@ describe("F-REVISE: a finished map has a Redo that revises it", () => {
       assert.ok(!posted, "nothing asked until Revise");
       assert.equal(await btn.locator("i").evaluate((i) => getComputedStyle(i).animationName), "none", "not spinning: nothing asked yet");
       // Beside Revise from the start: made before levels were recorded, it says so.
-      assert.equal(await p.locator('[data-outline-id="tm1"] .thinking-mark').getAttribute("aria-label"), "Thinking: not recorded (made before it was)");
+      assert.match((await p.locator('[data-outline-id="tm1"] .quality-glyph').getAttribute("aria-label"))!, /^Thinking: not recorded \(made before it was\)/);
       assert.match(await box.locator(".thinking-meter").innerText(), /Thinking\s+Off/i);
       await box.getByRole("button", { name: "Think more" }).click();
       const asked = p.waitForRequest((r) => r.url().endsWith("/outlines/tm1/revise") && r.method() === "POST");
       await box.getByRole("button", { name: "Revise", exact: true }).click();
       assert.equal((await asked).postDataJSON().thinking, "low");
       // Beside Revise: how hard it thought for what it holds now.
-      await p.locator('[data-outline-id="tm1"] .thinking-mark[aria-label="Thinking: Low"]').waitFor({ timeout: 5000 });
-      assert.equal(await p.locator('[data-outline-id="tm1"] .thinking-mark .quality-glyph-track i').evaluate((i) => i.style.width), "50%", "filled halfway: Low");
-      // Centered on the Revise icon, and as far from it as the quality glyph sits from its neighbor.
-      const [icon, track] = [(await btn.locator("i").boundingBox())!, (await p.locator('[data-outline-id="tm1"] .thinking-mark .quality-glyph-track').boundingBox())!];
+      await p.locator('[data-outline-id="tm1"] .quality-glyph[aria-label^="Thinking: Low"]').waitFor({ timeout: 5000 });
+      assert.equal(await p.locator('[data-outline-id="tm1"] .quality-glyph .thinking-track i').evaluate((i) => i.style.width), "50%", "filled halfway: Low");
+      // The glyph's one bar here (a map has no readings), centered on the Revise icon.
+      const [icon, track] = [(await btn.locator("i").boundingBox())!, (await p.locator('[data-outline-id="tm1"] .quality-glyph .thinking-track').boundingBox())!];
       assert.ok(Math.abs(icon.y + icon.height / 2 - (track.y + track.height / 2)) <= 1, `centered: icon ${icon.y + icon.height / 2}, track ${track.y + track.height / 2}`);
-      const gap = track.x - ((await btn.boundingBox())!.x + (await btn.boundingBox())!.width);
-      assert.ok(gap >= 11 && gap <= 13, `12px from the button: ${gap}`);
     } finally {
       await p.context().close();
     }
@@ -7925,6 +7926,9 @@ describe("F-ACTION-SHOTS: remove, trash, delete, edit and duplicate, photographe
   test("on a desk", async () => {
     let p = await open("/c/time0001", 1500, 1000);
     await shot(p, `${cardSel("t1")} > .card-head`, "card");
+    await p.context().close();
+    p = await open("/c/qual0001", 1500, 1000);
+    await shot(p, `${cardSel("ql")} > .card-head`, "card-glyph");
     await p.context().close();
     p = await open("/c/tmap0001", 1500, 1000);
     await shot(p, '[data-outline-id="tm1"] .ol-head', "map");

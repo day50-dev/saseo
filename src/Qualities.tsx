@@ -28,17 +28,27 @@ export function soFar(asks: Asks, now: Levels): string {
 }
 
 const said = (l: Levels) => QUALITIES.map((x) => `${x.label} ${l[x.key]} of ${LEVEL_COUNT}`).join(" · ");
+const thoughtWord = (at?: ThinkingLevel) => (at ? at[0].toUpperCase() + at.slice(1) : "not recorded (made before it was)");
 
-/** The meters in miniature: four bars, 60 by 18, dim, each filled to its level. Opens the rewrite box. */
-export function QualityGlyph({ l, onOpen, working }: { l: Levels; onOpen: () => void; working?: boolean }) {
-  const label = working ? "Rewriting…" : `How it reads: ${said(l)}. Rewrite it`;
+/**
+ * The rewrite box in miniature, beside Redo: a bar for each of its meters, in its order, each filled to its level.
+ * Four for how it reads (once measured), then the fifth, Thinking: how hard it thought for what it holds now, filled a
+ * quarter for Off, empty if it was made before that was recorded. A map has only the Thinking bar. Opens the box.
+ */
+export function QualityGlyph({ l, thinking, onOpen, working }: { l?: Levels; thinking?: ThinkingLevel; onOpen: () => void; working?: boolean }) {
+  const label = working ? "Rewriting…" : `${l ? `How it reads: ${said(l)} · ` : ""}Thinking: ${thoughtWord(thinking)}. Rewrite it`;
+  const n = thinking ? THINKING_LEVELS.indexOf(thinking) : -1;
   return (
     <button type="button" className={`quality-glyph${working ? " working" : ""}`} title={label} aria-label={label} disabled={working} onClick={onOpen}>
-      {QUALITIES.map((x) => (
-        <span key={x.key} className="quality-glyph-track">
-          <i style={{ width: `${(l[x.key] / LEVEL_COUNT) * 100}%` }} />
-        </span>
-      ))}
+      {l &&
+        QUALITIES.map((x) => (
+          <span key={x.key} className="quality-glyph-track">
+            <i style={{ width: `${(l[x.key] / LEVEL_COUNT) * 100}%` }} />
+          </span>
+        ))}
+      <span className="quality-glyph-track thinking-track">
+        <i style={{ width: `${((n + 1) / THINKING_LEVELS.length) * 100}%` }} />
+      </span>
     </button>
   );
 }
@@ -85,21 +95,6 @@ export function QualityMeters({ now, was, asks, setAsks }: { now: Levels; was?: 
 
 export const THINKING_LEVELS = ["off", "low", "medium", "high"] as const;
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
-
-/** Beside Redo: how hard it thought for what it holds now, in the Thinking row's four steps. */
-export function ThinkingMark({ at }: { at?: ThinkingLevel }) {
-  // Always there; made before levels were recorded, its steps stay unlit and it says so.
-  const n = at ? THINKING_LEVELS.indexOf(at) : -1;
-  const word = at ? at[0].toUpperCase() + at.slice(1) : "not recorded (made before it was)";
-  return (
-    // The quality glyph's own track, filled as far as it thought: one look for "how much".
-    <span className="quality-glyph thinking-mark" role="img" aria-label={`Thinking: ${word}`} title={`Thinking: ${word}`}>
-      <span className="quality-glyph-track">
-        <i style={{ width: `${((n + 1) / THINKING_LEVELS.length) * 100}%` }} />
-      </span>
-    </span>
-  );
-}
 
 /**
  * In the rewrite box: how hard it thinks for this rewrite, from Off to High, starting where the account has it.

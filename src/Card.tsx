@@ -1,6 +1,6 @@
 import { ActionButton } from "./ActionButton.tsx";
 import { CloseButton } from "./CloseButton.tsx";
-import { askedInWords, QualityGlyph, QualityMeters, soFar, THINKING_LEVELS, ThinkingMark, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
+import { askedInWords, QualityGlyph, QualityMeters, soFar, THINKING_LEVELS, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
 import { texText } from "./texText.ts";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { OnTop } from "./OnTop.tsx";
@@ -798,7 +798,6 @@ export function Card(props: {
               <i className="bi bi-arrow-repeat" aria-hidden />
               <span className="menu-word">Redo</span>
             </button>
-            <ThinkingMark at={card.thinking} />
             {confirmRedo && (
               <form
                 className="redo-confirm"
@@ -833,9 +832,10 @@ export function Card(props: {
         )}
             {/* Beside redo: how it reads, the rewrite box's meters in miniature; opens it. */}
             {/* While it's rewritten, the readings it had stay, breathing: this is what's being worked on. */}
-            {props.onRedo && (card.levels ?? card.levelsWas) && (
+            {props.onRedo && (
               <QualityGlyph
-                l={(card.levels ?? card.levelsWas)!}
+                l={card.levels ?? card.levelsWas}
+                thinking={card.thinking}
                 working={(card.stage !== "done" && card.stage !== "failed") || !!card.measuring}
                 onOpen={() => (setAsks({}), setThinkTo(undefined), setConfirmRedo(true))}
               />

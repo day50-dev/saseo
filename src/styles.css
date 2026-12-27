@@ -2282,7 +2282,6 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .map-revise-btn i { font-size: 14px; line-height: 1; }
 /* Beside Redo and Revise: how hard it thought, as one track of the quality glyph. */
 /* As far from its button as the quality glyph sits from the one before it: the row's 8px gap and the glyph's own 4px. */
-.quality-glyph.thinking-mark { justify-content: center; cursor: default; margin-left: 12px; }
 .map-revise-btn.on { color: var(--accent); }
 /* Spinning only once it's asked for: open, the box is a question still. */
 .map-revise-btn.revising i { display: inline-block; animation: spin 1.2s linear infinite; }
@@ -3020,13 +3019,14 @@ a.find-hit { text-decoration: none; }
 .canvases-page .home-canvases { margin-top: 28px; }
 
 /* How a card reads (AXIOMS 34). Beside redo, the meters in miniature: four bars, 60 by 18, dim; it opens the rewrite box. */
-.quality-glyph { display: inline-flex; flex-direction: column; justify-content: space-between; width: 60px; height: 18px; padding: 0; margin: 0 4px; border: 0; background: none; cursor: pointer; flex-shrink: 0; align-self: center; }
+.quality-glyph { display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; width: 60px; min-height: 18px; padding: 0; margin: 0 4px; border: 0; background: none; cursor: pointer; flex-shrink: 0; align-self: center; }
 .quality-glyph:disabled { cursor: default; }
 /* Being rewritten: the bars breathe, one after another, until the new readings come. */
 .quality-glyph.working .quality-glyph-track i { animation: quality-breathe 1.6s ease-in-out infinite; }
 .quality-glyph.working .quality-glyph-track:nth-child(2) i { animation-delay: 0.15s; }
 .quality-glyph.working .quality-glyph-track:nth-child(3) i { animation-delay: 0.3s; }
 .quality-glyph.working .quality-glyph-track:nth-child(4) i { animation-delay: 0.45s; }
+.quality-glyph.working .quality-glyph-track:nth-child(5) i { animation-delay: 0.6s; }
 @keyframes quality-breathe { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .quality-glyph.working .quality-glyph-track i { animation: none; opacity: 0.35; } }
 .quality-glyph-track { display: block; height: 3px; border-radius: 1.5px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; }
