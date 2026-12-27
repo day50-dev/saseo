@@ -826,7 +826,6 @@ export function Card(props: {
                 ) : null}
                 <ThinkingMeter at={thinkingNow} to={thinkTo} setTo={setThinkTo} />
                 <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder={card.levels ? "Anything else? Without assuming calculus…" : "Less jargon, more succinct, without assuming calculus…"} onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
-                <span className="muted small">What it holds now, and anything grown from it, will be replaced.</span>
                 <span className="redo-confirm-actions">
                   <button type="button" className="secondary" onClick={() => setConfirmRedo(false)}>
                     Cancel
