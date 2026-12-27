@@ -288,8 +288,8 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
             <i className="bi bi-chevron-right" aria-hidden />
           </button>
         </span>
-        <button type="button" className="remove-btn reader-close" aria-label="Close" title="Close" onClick={onClose}>
-          ×
+        <button type="button" className="panel-close reader-close" aria-label="Close" title="Close" onClick={onClose}>
+          <i className="bi bi-x-lg" aria-hidden />
         </button>
         <div className="reader-body" ref={body} onClick={tapped} />
         {host && createPortal(<GrowMenu onGrow={grow} wide />, host)}

@@ -3022,9 +3022,9 @@ describe("F-READER-FAR: zoomed out on a phone, a title opens the panel and words
       await reader.waitFor({ timeout: 3000 });
       await p.waitForTimeout(400);
       assert.equal(await p.locator(".max-page").count(), 0, "no panel under it");
-      // Its × is the panel's: the same round button.
+      // Its × is the panel's: the same square close.
       const [rc, cls] = await p.locator(".reader-close").evaluate((b) => [getComputedStyle(b).borderRadius, b.className]);
-      assert.ok(rc === "50%" && /remove-btn/.test(cls), `a round ×: ${rc} ${cls}`);
+      assert.ok(rc === "6px" && /panel-close/.test(cls), `the panel close: ${rc} ${cls}`);
       await p.locator(".reader-close").tap();
       await reader.waitFor({ state: "detached" });
       await p.waitForTimeout(600);

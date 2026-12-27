@@ -37,8 +37,8 @@ export function ArxivPanel({ onAdd, onClose, initial = "" }: { onAdd: (paper: Pa
       <div className="panel arxiv-panel" role="dialog" aria-label="Add from arXiv">
         <div className="panel-head">
           <h2>Add from arXiv</h2>
-          <button type="button" className="remove-btn" title="Close" onClick={onClose}>
-            ×
+          <button type="button" className="remove-btn panel-close" title="Close" aria-label="Close" onClick={onClose}>
+            <i className="bi bi-x-lg" aria-hidden />
           </button>
         </div>
         <form className="row" onSubmit={run}>

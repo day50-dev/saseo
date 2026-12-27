@@ -6507,8 +6507,8 @@ function MailIn({ address, canvasId, onClose }: { address: string; canvasId: str
       <div className="panel mail-in" role="dialog" aria-label="Add by email">
         <div className="panel-head">
           <h2>Add by email</h2>
-          <button type="button" className="remove-btn" title="Close" onClick={onClose}>
-            ×
+          <button type="button" className="remove-btn panel-close" title="Close" aria-label="Close" onClick={onClose}>
+            <i className="bi bi-x-lg" aria-hidden />
           </button>
         </div>
         <p>

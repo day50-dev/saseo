@@ -846,12 +846,13 @@ export function Card(props: {
         </div>
         <button
           type="button"
-          className="remove-btn"
-          // In the classic view, × closes the view, as it would a window: the card stays on the canvas.
+          // In the panel, × closes the panel, as it would a window, in every panel's close look: the card stays on the canvas.
+          className={`remove-btn${props.maximized ? " panel-close" : ""}`}
+          aria-label={props.maximized ? "Close the panel" : undefined}
           title={props.maximized ? "Close the panel (Esc)" : "Remove this card and the cards below it (Ctrl+Z brings it back)"}
           onClick={props.maximized ? props.onMaximize : props.onRemove}
         >
-          ×
+          {props.maximized ? <i className="bi bi-x-lg" aria-hidden /> : "×"}
         </button>
       </div>
       {card.collapsed && props.miniature ? (

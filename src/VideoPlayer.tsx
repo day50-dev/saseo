@@ -106,8 +106,8 @@ export function VideoPlayer({
             <FullButton />
           </span>
           {onPanel && (
-            <button type="button" className="remove-btn" onClick={onPanel} title="Close the panel (Esc)">
-              ×
+            <button type="button" className="remove-btn panel-close" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
+              <i className="bi bi-x-lg" aria-hidden />
             </button>
           )}
           <span className="doc-head-title" title={v.title}>

@@ -252,8 +252,8 @@ export function OutlineView(props: {
           />
         </span>
         {/* In the classic view, × closes the view, as it would a window: the map stays on the canvas. */}
-        <button type="button" className="remove-btn" title={props.maximized ? "Close the panel (Esc)" : "Remove this map"} onClick={props.maximized ? props.onMaximize : props.onRemove}>
-          ×
+        <button type="button" className={`remove-btn${props.maximized ? " panel-close" : ""}`} title={props.maximized ? "Close the panel (Esc)" : "Remove this map"} onClick={props.maximized ? props.onMaximize : props.onRemove}>
+          {props.maximized ? <i className="bi bi-x-lg" aria-hidden /> : "×"}
         </button>
         <span className="ol-name-row">
           <span className="ol-kind">{item.under ? "Map of a part" : "Map"}</span>

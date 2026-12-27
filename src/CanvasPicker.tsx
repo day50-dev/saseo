@@ -33,8 +33,8 @@ export function CanvasPicker({ here, onPick, onClose }: { here: string; onPick: 
       <div className="panel canvas-picker" role="dialog" aria-label="Add another canvas">
         <div className="panel-head">
           <h2>Add another canvas</h2>
-          <button type="button" className="remove-btn" title="Close" onClick={onClose}>
-            ×
+          <button type="button" className="remove-btn panel-close" title="Close" aria-label="Close" onClick={onClose}>
+            <i className="bi bi-x-lg" aria-hidden />
           </button>
         </div>
         <p className="muted small">It goes here as a card that stands for it: what's on it, and a way to open it.</p>
