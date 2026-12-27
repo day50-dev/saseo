@@ -156,6 +156,11 @@ before(async () => {
         explained("mo4", "A page it found", 900, 700, { foundBy: "mo1" }),
       ],
     },
+    {
+      id: "mvsl0001",
+      name: "A selection",
+      items: [explained("ms1", "The root", 0, 0), explained("ms2", "Picked one", 900, 0, { parentId: "ms1", selection: "one" }), explained("ms3", "Picked two", 900, 900, { parentId: "ms1", selection: "two" })],
+    },
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
     { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850, { parentId: "pc" }), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700, { parentId: "pc" }), explained("pf", "Far right, up", 2600, 0), explained("ph", "Hidden, to the left", 0, 800, { hidden: true })] },
     { id: "fold0002", name: "Folded", items: [explained("fa", "Folded up", 0, 0, { collapsed: true }), explained("fb", "Under it", 0, 900, { parentId: "fa" })] },
@@ -6759,6 +6764,32 @@ describe("F-PHONE: it works on a phone", () => {
     const list = (await p.locator(".switcher-menu").boundingBox())!;
     assert.ok(list.x >= 0 && list.x + list.width <= 375, `the whole list on screen: ${JSON.stringify(list)}`);
     if (process.env.PHONE_SHOT) await p.screenshot({ path: process.env.PHONE_SHOT });
+    await p.context().close();
+  });
+});
+
+describe("F-MOVE-PICKED: what's picked moves to a new canvas, not its root", () => {
+  test("Shift-drag two cards, Arrange, Move to a new canvas: those two go, the root stays", async () => {
+    const p = await open("/c/mvsl0001", 2400, 1400);
+    await p.locator(cardSel("ms3")).waitFor();
+    const a = (await p.locator(cardSel("ms2")).boundingBox())!;
+    const b = (await p.locator(cardSel("ms3")).boundingBox())!;
+    const from = { x: Math.max(a.x + a.width, b.x + b.width) + 30, y: b.y + Math.min(b.height / 2, 200) };
+    await p.keyboard.down("Shift");
+    await p.mouse.move(from.x, from.y);
+    await p.mouse.down();
+    for (let i = 1; i <= 8; i++) await p.mouse.move(from.x + (a.x + 60 - from.x) * (i / 8), from.y + (a.y + 60 - from.y) * (i / 8));
+    await p.mouse.up();
+    await p.keyboard.up("Shift");
+    await p.locator(".picked-bar").getByText("2 selected").waitFor();
+    await p.getByRole("button", { name: "Arrange" }).click();
+    await p.getByRole("menuitem", { name: "Move to a new canvas" }).click();
+    await p.locator(".canvas-link").waitFor({ timeout: 8000 });
+    const items = await state("mvsl0001");
+    const hidden = items.filter((i) => i.hidden).map((i) => i.id).sort();
+    assert.deepEqual(hidden, ["ms2", "ms3"], "the picked two moved");
+    assert.equal(await p.locator(cardSel("ms1")).count(), 1, "the root stays");
+    assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
 });
