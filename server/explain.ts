@@ -1001,9 +1001,9 @@ onResume((store, items) => {
     // A brief answer whose expansion was cut off by the restart: nothing is writing it any more, so it no longer says so.
     // The brief answer stands, with In depth to ask for the whole card.
     if (c.expanding) void store.update(c.id, { expanding: false });
-    // How it reads (AXIOMS 34), for the rewrite box's meters: measured again if a restart cut it off, and measured
-    // for a page's card made before pages were measured.
-    if (c.measuring || (c.origin?.kind === "page" && c.sem && !c.levels)) void measureShaped(store, c.id);
+    // How it reads (AXIOMS 34), for the rewrite box's meters, on every card with shapes: measured again if a restart
+    // or a failure left it without, and measured for a card made before it would have been (a page's, say).
+    if (c.measuring || (c.sem && !c.levels)) void measureShaped(store, c.id);
   }
 });
 

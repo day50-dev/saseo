@@ -21,7 +21,11 @@ before(async () => {
     {
       id: "meas0001",
       name: "A page, unmeasured",
-      items: [explained("pg", "Ocean gyre", 0, 0, { origin: { kind: "page", url: "https://example.org/gyre", site: "example.org", title: "Ocean gyre" }, pageText: "Wind drives the surface water.", shaping: "done" })],
+      items: [
+        explained("pg", "Ocean gyre", 0, 0, { origin: { kind: "page", url: "https://example.org/gyre", site: "example.org", title: "Ocean gyre" }, pageText: "Wind drives the surface water.", shaping: "done" }),
+        // An explained card whose measuring failed: measured too.
+        explained("ex", "Linear transformation", 900, 0),
+      ],
     },
   ]);
   s = await startServer(env);
@@ -38,5 +42,7 @@ describe("F-MEASURE-PAGE: a page's card is measured", () => {
     const c = await until(async () => ((await card()).levels ? await card() : null), 10000, "its readings");
     assert.deepEqual(c.levels, { technical: 2, formal: 2, specific: 2, long: 2 });
     assert.ok(!c.measuring, "done measuring");
+    const ex = await until(async () => (((await s.api("GET", "/api/canvases/meas0001")).body as CanvasState).items.find((i) => i.id === "ex") as CardItem).levels, 10000, "the explained card's readings");
+    assert.deepEqual(ex, { technical: 2, formal: 2, specific: 2, long: 2 });
   });
 });
