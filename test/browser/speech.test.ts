@@ -207,3 +207,58 @@ describe("F-CALL-HONEST: 'Listening' only while the microphone is on", () => {
     await ctx.close();
   });
 });
+
+describe("F-CALL-AWAY: away in another app, then back", () => {
+  test("refused while away isn't a refusal: back on the page, it listens again", async () => {
+    llm.reset();
+    llm.on(/./, "{}");
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 900 },
+      userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
+    });
+    await ctx.grantPermissions(["microphone"], { origin: s.url });
+    // As a string: written as code here, the test runner's helpers would be missing in the page.
+    await ctx.addInitScript('Object.defineProperty(Document.prototype, "hidden", { configurable: true, get: function () { return window.__hidden; } });');
+    await ctx.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>;
+      w.__hidden = false;
+      w.__starts = 0;
+      // Like a phone's: hidden, it's refused; it stops by itself after a pause.
+      w.webkitSpeechRecognition = w.SpeechRecognition = class {
+        onstart: (() => void) | null = null;
+        onend: (() => void) | null = null;
+        onerror: ((e: { error: string }) => void) | null = null;
+        start() {
+          (w.__starts as number)++;
+          setTimeout(() => {
+            if (w.__hidden) this.onerror?.({ error: "not-allowed" });
+            else this.onstart?.();
+          }, 50);
+          setTimeout(() => this.onend?.(), 600);
+        }
+        stop() {}
+        abort() {}
+      };
+    });
+    const p = await ctx.newPage();
+    await p.goto(`${s.url}/c/ears0001`);
+    await p.locator(".card-item").first().waitFor();
+    await p.locator(".call-btn").click();
+    await until(() => p.evaluate(() => (window as unknown as { __starts: number }).__starts >= 1), 5000, "listening");
+    // Away: the recognizer's stretch ends, and the next start is refused.
+    await p.evaluate(() => {
+      (window as unknown as { __hidden: boolean }).__hidden = true;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await p.waitForTimeout(1500);
+    const before = await p.evaluate(() => (window as unknown as { __starts: number }).__starts);
+    await p.evaluate(() => {
+      (window as unknown as { __hidden: boolean }).__hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await until(() => p.evaluate((n) => (window as unknown as { __starts: number }).__starts > n, before), 5000, "started again on the way back");
+    await p.locator(".call-bar").getByText("Listening").waitFor({ timeout: 5000 });
+    assert.equal(await p.locator(".call-bar").getByText(/didn't allow/).count(), 0);
+    await ctx.close();
+  });
+});

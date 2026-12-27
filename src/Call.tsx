@@ -855,6 +855,8 @@ export function CallBar({
     };
     rec.onerror = (e) => {
       // "no-speech" and "aborted" only end this stretch of listening; onend starts the next.
+      // Refused while they were in another app: not a refusal of the microphone. Back here, it starts again.
+      if (e.error === "not-allowed" && (document.hidden || Date.now() - awayAt < 3000)) return;
       if (e.error === "not-allowed") {
         stopped = true;
         stopMeter();
@@ -875,8 +877,15 @@ export function CallBar({
     // moment, the call says it's opening the microphone, until it's back.
     let live = false;
     let offSince = Date.now();
+    // Away in another app the browser won't let it listen: it waits, and starts again on the way back.
+    let awayAt = document.hidden ? Date.now() : 0;
+    const away = () => {
+      if (document.hidden) awayAt = Date.now();
+      else begin();
+    };
+    document.addEventListener("visibilitychange", away);
     const begin = () => {
-      if (stopped || live) return;
+      if (stopped || live || document.hidden) return;
       try {
         rec.start();
       } catch {
@@ -986,6 +995,7 @@ export function CallBar({
       earsLive.current = false;
       document.removeEventListener("keydown", aside, true);
       document.removeEventListener("visibilitychange", aside);
+      document.removeEventListener("visibilitychange", away);
       stopMeter();
       clearInterval(tick);
       clearInterval(watch);
