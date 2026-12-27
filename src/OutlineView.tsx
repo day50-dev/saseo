@@ -1,6 +1,7 @@
 // A map of a source on the canvas: its shape among plain labels, drawn with the same shapes as a
 // card's (category tags, a bus into the steps, story arrows for their order, a Y into where it
 // lands). The reader's cards light the labels they came from; a step opens onto its own map.
+import { CloseButton } from "./CloseButton.tsx";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { OutlineItem, OutlineLabel, Tint } from "../shared/canvas.ts";
@@ -241,9 +242,13 @@ export function OutlineView(props: {
           />
         </span>
         {/* In the classic view, × closes the view, as it would a window: the map stays on the canvas. */}
-        <button type="button" className={`remove-btn${props.maximized ? " panel-close" : ""}`} title={props.maximized ? "Close the panel (Esc)" : "Remove this map"} onClick={props.maximized ? props.onMaximize : props.onRemove}>
-          {props.maximized ? <i className="bi bi-x-lg" aria-hidden /> : "×"}
-        </button>
+        {props.maximized ? (
+          <CloseButton onClick={() => props.onMaximize?.()} label="Close the panel" title="Close the panel (Esc)" />
+        ) : (
+          <button type="button" className="remove-btn" title="Remove this map" onClick={props.onRemove}>
+            ×
+          </button>
+        )}
         <span className="ol-name-row">
           <span className="ol-kind">{item.under ? "Map of a part" : "Map"}</span>
           <span className="ol-title">{withMath(item.title)}</span>

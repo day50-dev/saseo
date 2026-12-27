@@ -1480,7 +1480,7 @@ describe("F-PDF-RELOAD: reloaded, a PDF read in the panel is as it was left", ()
       const now = await scroll.evaluate((el) => [el.scrollTop, el.scrollLeft]);
       assert.ok(Math.abs(now[0] - was[0]) < 12 && Math.abs(now[1] - was[1]) < 12, `the same spot: ${was} then ${now}`);
       // Closed, it stays closed on the next reload.
-      await p.locator(".max-page .remove-btn").first().click();
+      await p.locator(".max-page .close-btn").first().click();
       await p.locator(".max-page").waitFor({ state: "detached" });
       await p.reload();
       await p.locator(".image-grip .grip-panel").first().waitFor({ timeout: 8000 });
@@ -1705,7 +1705,7 @@ describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read
         await openIt(p);
         const pad = p.locator(".max-page .panel-pad");
         await pad.waitFor();
-        return { pad: (await pad.boundingBox())!, full: (await p.locator(".max-page .full-btn").boundingBox())!, close: (await p.locator(".max-page .remove-btn").first().boundingBox())! };
+        return { pad: (await pad.boundingBox())!, full: (await p.locator(".max-page .full-btn").boundingBox())!, close: (await p.locator(".max-page .close-btn").first().boundingBox())! };
       } finally {
         await p.context().close();
       }
@@ -1745,7 +1745,7 @@ describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read
         const pad = p.locator(".max-page .panel-pad");
         await pad.waitFor();
         await p.waitForTimeout(400);
-        return { pad: (await pad.boundingBox())!, full: (await p.locator(".max-page .full-btn").boundingBox())!, close: (await p.locator(".max-page .remove-btn").first().boundingBox())!, panel: (await p.locator(".max-page").boundingBox())! };
+        return { pad: (await pad.boundingBox())!, full: (await p.locator(".max-page .full-btn").boundingBox())!, close: (await p.locator(".max-page .close-btn").first().boundingBox())!, panel: (await p.locator(".max-page").boundingBox())! };
       } finally {
         await p.context().close();
       }
@@ -2233,7 +2233,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
   test("small bars beside redo open the rewrite box; its meters stack asks into one rewrite", async () => {
     const p = await open("/c/qual0001");
     const card = p.locator(cardSel("ql"));
-    const glyph = card.locator(".quality-glyph");
+    const glyph = card.locator("button.quality-glyph");
     await glyph.waitFor();
     assert.equal(await glyph.locator(".quality-glyph-track").count(), 4, "four, in order");
     const box = (await glyph.boundingBox())!;
@@ -2313,7 +2313,7 @@ describe("F-QUALITIES-WORKING: while a card is rewritten, its small bars stay an
       await r.fulfill({ response: res, json: body });
     });
     await p.reload();
-    const glyph = p.locator(cardSel("ql")).locator(".quality-glyph");
+    const glyph = p.locator(cardSel("ql")).locator("button.quality-glyph");
     await glyph.waitFor();
     assert.ok(await glyph.isDisabled());
     assert.equal(await glyph.getAttribute("title"), "Rewriting…");
@@ -3028,7 +3028,7 @@ describe("F-READER-FAR: zoomed out on a phone, a title opens the panel and words
       assert.equal(await p.locator(".max-page").count(), 0, "no panel under it");
       // Its × is the panel's: the same square close.
       const [rc, cls] = await p.locator(".reader-close").evaluate((b) => [getComputedStyle(b).borderRadius, b.className]);
-      assert.ok(rc === "6px" && /panel-close/.test(cls), `the panel close: ${rc} ${cls}`);
+      assert.ok(rc === "6px" && /close-btn/.test(cls), `the one close: ${rc} ${cls}`);
       await p.locator(".reader-close").tap();
       await reader.waitFor({ state: "detached" });
       await p.waitForTimeout(600);
@@ -3431,7 +3431,7 @@ describe("F-REVISE: a finished map has a Redo that revises it", () => {
       assert.equal((await asked).postDataJSON().thinking, "low");
       // Beside Revise: how hard it thought for what it holds now.
       await p.locator('[data-outline-id="tm1"] .thinking-mark[aria-label="Thinking: Low"]').waitFor({ timeout: 5000 });
-      assert.equal(await p.locator('[data-outline-id="tm1"] .thinking-mark i.on').count(), 2);
+      assert.equal(await p.locator('[data-outline-id="tm1"] .thinking-mark .quality-glyph-track i').evaluate((i) => i.style.width), "50%", "filled halfway: Low");
     } finally {
       await p.context().close();
     }
@@ -6886,7 +6886,7 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     // Its × closes the view, as a window's would: the card stays.
     await card.locator(".max-btn").click();
     await page.waitFor();
-    await page.locator(".remove-btn").first().click();
+    await page.locator(".close-btn").first().click();
     await page.waitFor({ state: "detached" });
     await card.waitFor();
     const after = await state("mark0001");
@@ -7904,4 +7904,51 @@ describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => 
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
+});
+
+// Screenshots of every panel's close, to compare by eye before and after a change to it. Run with SHOTS=<folder>.
+describe("F-CLOSE-SHOTS: the closes, photographed", { skip: !process.env.SHOTS }, () => {
+  const shot = async (p: Page, panel: string, name: string) => {
+    const el = p.locator(panel).first();
+    await el.waitFor({ timeout: 8000 });
+    await p.waitForTimeout(400);
+    const b = (await el.boundingBox())!;
+    await p.screenshot({ path: `${process.env.SHOTS}/${name}.png`, clip: { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, 120) } });
+  };
+  for (const [w, h, tag] of [[1500, 1000, "desk"], [412, 900, "phone"]] as const)
+    test(`on a ${tag}`, async () => {
+      let p = await open("/c/time0001", w, h);
+      await p.locator(cardSel("t1")).locator(".max-btn").click();
+      await shot(p, ".max-page", `${tag}-card-panel`);
+      await p.context().close();
+      p = await open("/c/tmap0001", w, h);
+      await p.locator('[data-outline-id="tm1"] .max-btn').first().click();
+      await shot(p, ".max-page", `${tag}-map-panel`);
+      await p.context().close();
+      p = await open("/c/padd0001", w, h);
+      await p.locator(".timeline-btn .tb-menu-toggle").first().click();
+      await p.locator(".tl-toggle-tree").click();
+      await shot(p, ".tree-tl", `${tag}-tree`);
+      await p.locator(".tl-toggle-tree").click();
+      await p.locator(".tl-toggle-list").click();
+      await shot(p, ".timeline-panel", `${tag}-timeline`);
+      await p.context().close();
+      p = await open("/c/diag0001", w, h);
+      const goals = p.getByRole("button", { name: /^Goals/ });
+      await goals.scrollIntoViewIfNeeded();
+      await goals.click();
+      await shot(p, ".goals-panel", `${tag}-goals`);
+      await p.keyboard.press("Escape");
+      await p.getByRole("button", { name: "Find on this canvas" }).click();
+      await shot(p, ".find-bar", `${tag}-find`);
+      await p.context().close();
+      p = await open("/c/tmap0001", w, h);
+      await shot(p, '[data-outline-id="tm1"] .ol-head', `${tag}-map-head`);
+      await p.context().close();
+      p = await open("/c/link0003", w, h);
+      await p.locator(".add-menu .tb-menu-toggle").click();
+      await p.locator(".canvas-add-btn").click();
+      await shot(p, ".canvas-picker", `${tag}-picker`);
+      await p.context().close();
+    });
 });

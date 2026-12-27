@@ -92,10 +92,11 @@ export function ThinkingMark({ at }: { at?: ThinkingLevel }) {
   const n = at ? THINKING_LEVELS.indexOf(at) : -1;
   const word = at ? at[0].toUpperCase() + at.slice(1) : "not recorded (made before it was)";
   return (
-    <span className="thinking-mark" role="img" aria-label={`Thinking: ${word}`} title={`Thinking: ${word}`}>
-      {THINKING_LEVELS.map((t, i) => (
-        <i key={t} className={i <= n ? "on" : undefined} />
-      ))}
+    // The quality glyph's own track, filled as far as it thought: one look for "how much".
+    <span className="quality-glyph thinking-mark" role="img" aria-label={`Thinking: ${word}`} title={`Thinking: ${word}`}>
+      <span className="quality-glyph-track">
+        <i style={{ width: `${((n + 1) / THINKING_LEVELS.length) * 100}%` }} />
+      </span>
     </span>
   );
 }

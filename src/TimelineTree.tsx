@@ -2,6 +2,7 @@
 // a tree, each thing centred over its children, which cascade down and to the right (src/treeTimeline.ts). New days and long
 // pauses are marked at the left. A click on something still on the canvas goes to it, below; on something taken off
 // since, it shows the canvas as it was when that was made.
+import { CloseButton } from "./CloseButton.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TimelineStep } from "../shared/canvas.ts";
 import { withMath } from "./MathText.tsx";
@@ -103,9 +104,7 @@ export function TimelineTree(props: {
         <button type="button" onClick={() => zoomBy(ZOOM_STEP)} disabled={zoom >= ZOOM_MAX} title="Zoom in" aria-label="Zoom the tree in">
           <i className="bi bi-plus-lg" aria-hidden />
         </button>
-        <button type="button" className="tree-tl-close" onClick={props.onClose} title="Close the tree (Esc)" aria-label="Close the tree">
-          <i className="bi bi-x-lg" aria-hidden />
-        </button>
+        <CloseButton onClick={props.onClose} label="Close the tree" title="Close the tree (Esc)" className="tree-tl-close" />
       </div>
       {rows.length === 0 ? (
         <p className="muted small tl-empty">Nothing has been made here yet.</p>

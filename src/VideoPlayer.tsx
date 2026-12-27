@@ -1,5 +1,6 @@
 // A YouTube video on the canvas, playing in place, with a button to stop where it lost you.
 // When the uploader doesn't allow embedding, it plays our own copy instead (fetched by the server).
+import { CloseButton } from "./CloseButton.tsx";
 import { useEffect, useRef, useState } from "react";
 import type { CopyProgress, ImageItem } from "../shared/canvas.ts";
 import { assetUrl } from "./canvasApi.ts";
@@ -106,9 +107,7 @@ export function VideoPlayer({
             <FullButton />
           </span>
           {onPanel && (
-            <button type="button" className="remove-btn panel-close" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
-              <i className="bi bi-x-lg" aria-hidden />
-            </button>
+            <CloseButton onClick={onPanel} label="Close the panel" title="Close the panel (Esc)" />
           )}
           <span className="doc-head-title" title={v.title}>
             ▶ {v.title}

@@ -1,6 +1,7 @@
 // A notebook beside the canvas: an example to run and play with, found online (credited) or, when
 // none could be found, written by the librarian (and saying so). Python runs in the browser, Julia on
 // the server (in a sandbox of its own per notebook).
+import { CloseButton } from "./CloseButton.tsx";
 import Prism from "prismjs";
 import "prismjs/components/prism-python";
 import "prismjs/components/prism-julia";
@@ -342,9 +343,7 @@ export function NotebookPanel(props: {
               </button>
             </>
           )}
-          <button type="button" className="secondary" onClick={props.onClose} title="Close the notebook (it stays on its card)">
-            ✕
-          </button>
+          <CloseButton onClick={props.onClose} label="Close the notebook" title="Close the notebook (it stays on its card)" />
         </div>
       </header>
       {status && (

@@ -1,6 +1,7 @@
 // The timeline: everything that happened on the canvas, oldest at the top, newest at the bottom.
 // Pointing at a step lights what it touched on the canvas and fades what came after it. Clicking one
 // shows the whole canvas as it was then, removed things and all, and it can be put back that way.
+import { CloseButton } from "./CloseButton.tsx";
 import { useEffect, useRef, useState } from "react";
 import type { TimelineStep } from "../shared/canvas.ts";
 
@@ -80,9 +81,7 @@ export function TimelinePanel(props: {
             {tokenCount(props.tokens)} tokens
           </span>
         )}
-        <button type="button" className="panel-close" onClick={props.onClose} title="Close (Esc)" aria-label="Close">
-          <i className="bi bi-x-lg" aria-hidden />
-        </button>
+        <CloseButton onClick={props.onClose} title="Close (Esc)" />
       </header>
       {!steps ? (
         <p className="muted small tl-empty">Loading…</p>

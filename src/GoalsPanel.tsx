@@ -2,6 +2,7 @@
 // the call) is written for it. A goal you write is picked as you write it; click another to look
 // through it instead, or the picked one again to look through none. You can reword one (what it was
 // is kept), add what it needs, clear it, or move it. Hovering one lights up its cards.
+import { CloseButton } from "./CloseButton.tsx";
 import { useState } from "react";
 import type { CardItem, Goal } from "../shared/canvas.ts";
 
@@ -144,9 +145,7 @@ export function GoalsPanel({
       <header>
         <strong>Goals</strong>
         <span className="muted small">the lens for what's written next</span>
-        <button type="button" className="link" onClick={onClose} title="Close">
-          ✕
-        </button>
+        <CloseButton onClick={onClose} />
       </header>
       <ul className="goal-tree">{roots.map((g) => row(g, 0))}</ul>
       {!goals.length && <p className="muted small goal-empty">None yet. The first thing you look into starts one, or say what you're after:</p>}

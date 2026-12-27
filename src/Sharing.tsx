@@ -3,6 +3,7 @@
 //   link to copy; and who has joined (the owner can take them off).
 // - ChangesPanel: what other people did since you last looked, one line per thing, each with Show,
 //   Undo (where there's a plain way back) and Keep. The same changes are marked on the canvas.
+import { CloseButton } from "./CloseButton.tsx";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import type { AccessRequest, Change, Member, ShareLink } from "../shared/canvas.ts";
@@ -93,9 +94,7 @@ export function ShareDialog(props: {
       <div className="share-dialog" role="dialog" aria-label="Share this canvas" onClick={(e) => e.stopPropagation()}>
         <div className="share-head">
           <h2>Share “{props.name}”</h2>
-          <button type="button" className="panel-close" onClick={props.onClose} title="Close" aria-label="Close">
-            <i className="bi bi-x-lg" aria-hidden />
-          </button>
+          <CloseButton onClick={props.onClose} />
         </div>
         <div className="share-main">
           {link ? <LinkQr url={url} /> : <div className="share-qr-code share-qr-wait">{making ? "Making a link…" : failed ? "Couldn't make a link." : "No link yet."}</div>}

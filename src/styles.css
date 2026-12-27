@@ -374,6 +374,14 @@ kbd {
 .remove-btn.on-image { position: absolute; opacity: 0.35; z-index: 1; }
 .remove-btn.on-image:hover { opacity: 1; }
 .remove-btn.on-region { position: absolute; right: -11px; top: -11px; }
+/* The one close (CloseButton): every panel, dialog, pop-up and bar. Its look wins over any panel's own button
+   styles (the :not(#_) lifts it above them), so it can't drift; where it sits is still each panel's. */
+.close-btn:not(#_) {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--card); color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer;
+}
+.close-btn:not(#_):hover { color: var(--accent); border-color: var(--accent); }
 /* The head's buttons float at the start of the title's first line; a long title wraps under them. */
 /* The top row is the card's controls (with room for more); the title gets a row of its own under them. */
 .card-head { flex-wrap: wrap; align-items: center; row-gap: 6px; }
@@ -1379,7 +1387,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
   display: flex; flex-direction: column; gap: 8px; padding: 10px 0; overflow-y: auto; overflow-x: hidden;
 }
 .goals-panel header { display: flex; align-items: baseline; gap: 8px; padding: 0 12px; }
-.goals-panel header .link { margin-left: auto; }
+.goals-panel header .close-btn { margin-left: auto; }
 .goal-tree, .goal-tree ul { list-style: none; margin: 0; padding: 0; }
 .goal-row { display: flex; align-items: flex-start; gap: 6px; padding: 5px 8px; border-left: 3px solid transparent; }
 .goal-row:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
@@ -1635,7 +1643,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* The close sits on the title's first line, however many lines the name wraps to. */
 .share-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .share-head h2 { margin: 0; font-size: 18px; line-height: 28px; }
-.share-head .panel-close { flex: none; }
+
 .share-dialog h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 18px 0 6px; }
 .share-links, .share-members { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .share-links li { display: flex; align-items: center; gap: 8px; }
@@ -1883,7 +1891,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 }
 .timeline-panel header { display: flex; align-items: baseline; gap: 8px; padding: 0 12px 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .timeline-panel header { align-items: center; }
-.timeline-panel header .panel-close { margin-left: auto; }
+.timeline-panel header .close-btn { margin-left: auto; }
 .timeline-panel header .tl-tokens { margin-left: auto; font-variant-numeric: tabular-nums; }
 .tl-empty { padding: 0 12px; }
 .tl-list { list-style: none; margin: 0; padding: 0 0 16px; overflow-y: auto; flex: 1; outline: none; }
@@ -1930,11 +1938,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .camera-off { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #111; }
 .camera-error { color: #ffb4b4; margin: 0; padding: 0 12px; text-align: center; }
 .camera-flip { white-space: nowrap; }
-.camera-close {
-  margin-left: auto; flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 17px; line-height: 1;
-  background: var(--card); color: var(--text); border: 1px solid var(--line); cursor: pointer;
-}
-.camera-close:hover { background: var(--fail); color: #fff; border-color: var(--fail); }
+.camera-close, .image-close { margin-left: auto; }
 /* Turning a picture: at the right of its handle. */
 .image-turn { margin-left: auto; flex: none; display: flex; gap: 4px; }
 .image-turn button { width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 15px; line-height: 1; background: var(--card); color: var(--text); border: 1px solid var(--line); cursor: pointer; }
@@ -2278,14 +2282,9 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .card-redo-btn i { font-size: 14px; line-height: 1; }
 .card-redo-btn.on { color: var(--accent); }
 .map-revise-btn i { font-size: 14px; line-height: 1; }
-/* Beside Redo and Revise: how hard it thought, four small steps standing up. */
-.thinking-mark { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 12px; margin-left: -4px; align-self: center; }
-.thinking-mark i { width: 3px; border-radius: 1px; background: color-mix(in srgb, var(--text) 14%, transparent); }
-.thinking-mark i:nth-child(1) { height: 4px; }
-.thinking-mark i:nth-child(2) { height: 7px; }
-.thinking-mark i:nth-child(3) { height: 10px; }
-.thinking-mark i:nth-child(4) { height: 12px; }
-.thinking-mark i.on { background: color-mix(in srgb, var(--accent) 75%, transparent); }
+/* Beside Redo and Revise: how hard it thought, as one track of the quality glyph. */
+/* As far from its button as the quality glyph sits from the one before it: the row's 8px gap and the glyph's own 4px. */
+.thinking-mark { justify-content: center; cursor: default; margin-left: 12px; }
 .map-revise-btn.on { color: var(--accent); }
 /* Spinning only once it's asked for: open, the box is a question still. */
 .map-revise-btn.revising i { display: inline-block; animation: spin 1.2s linear infinite; }
@@ -2647,8 +2646,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .max-page .video-item.in-panel .video-said { zoom: 1; flex: 1 1 auto; height: auto !important; min-height: 96px; }
 /* Find, at the top in the panel, where a PDF viewer has it; never folded away there. */
 .max-page .doc-head .doc-find { flex: 1 1 100px; max-width: 240px; min-width: 0; margin: 0 0 0 auto; }
-.max-page .doc-head .remove-btn { margin-left: auto; }
-.max-page .doc-head .doc-find + .remove-btn { margin-left: 0; }
+.max-page .doc-head :is(.remove-btn, .close-btn) { margin-left: auto; }
+.max-page .doc-head .doc-find + :is(.remove-btn, .close-btn) { margin-left: 0; }
 .doc-scroll-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); }
 .doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 .doc-scroll-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; width: max-content; min-width: 100%; box-sizing: border-box; }
@@ -2691,8 +2690,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* The timeline as a tree, over the whole window below the toolbar: one row per thing made, each under what it came from. */
 .tree-tl { position: fixed; left: 0; right: 0; top: var(--stage-top, 52px); height: var(--tree-h, 33.3vh); z-index: 1000000; border-bottom: 2px solid var(--line); box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); background: var(--bg); display: flex; flex-direction: column; }
 .tree-tl-tools { position: absolute; top: 6px; right: 10px; z-index: 3; display: flex; gap: 4px; }
-.tree-tl-tools button, .panel-close { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); cursor: pointer; }
-.panel-close:hover, .tree-tl-tools button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.tree-tl-tools button { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); cursor: pointer; }
+.tree-tl-tools button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .tree-tl-tools button:disabled { opacity: 0.4; cursor: default; }
 /* Its bottom edge, dragged up or down. */
 .tree-tl-grip { position: absolute; left: 0; right: 0; bottom: -5px; height: 10px; cursor: ns-resize; z-index: 4; touch-action: none; }
@@ -2907,7 +2906,7 @@ mark.emph {
 /* A PDF's head runs the panel's full width; a card's sits inside the panel's 28px margin: the same spots, 28px further in. */
 .max-page .doc-head .panel-pad { right: 112px; }
 .max-page .doc-head .full-btn { right: 80px; }
-.max-page .doc-head .remove-btn { position: absolute; top: 14px; right: 28px; margin: 0; }
+.max-page .doc-head :is(.remove-btn, .close-btn) { position: absolute; top: 14px; right: 28px; margin: 0; }
 .max-page .doc-head .doc-find { margin-right: 192px; }
 .max-page .card-tools { padding-right: 120px; }
 /* A card's or a map's body: no box of its own on the canvas. In the panel it's what scrolls, under a head that stays,
@@ -2918,7 +2917,7 @@ mark.emph {
 .max-page :is(.card-item, .outline-item) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .max-page :is(.card-head, .ol-head) { flex: none; position: relative; }
 .max-page .card-body { display: block; position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 96px; }
-.max-page :is(.card-head, .ol-head) > .remove-btn { position: absolute; top: 14px; right: 0; margin: 0; }
+.max-page :is(.card-head, .ol-head) > :is(.remove-btn, .close-btn) { position: absolute; top: 14px; right: 0; margin: 0; }
 /* A PDF's head measures as a card's: a 22px row of buttons, 6px, then the title at 16px on 22px lines. */
 .max-page .doc-head { row-gap: 6px; column-gap: 8px; }
 .max-page .doc-head-tools, .max-page .doc-head .doc-find { height: 22px; }
@@ -2931,7 +2930,7 @@ mark.emph {
 .max-page :is(.card-head, .ol-head) { padding-right: 28px; }
 .max-page :is(.card-head, .ol-head) .panel-pad { right: 112px; }
 .max-page :is(.card-head, .ol-head) .full-btn { right: 80px; }
-.max-page :is(.card-head, .ol-head) > .remove-btn { right: 28px; }
+.max-page :is(.card-head, .ol-head) > :is(.remove-btn, .close-btn) { right: 28px; }
 /* A box on a page in the panel, being drawn or drawn already: over the page's picture and its words. */
 .doc-scroll-page .doc-boxing, .doc-scroll-page .doc-region { z-index: 4; }
 .doc-scroll-page .doc-region { pointer-events: none; }
@@ -2940,12 +2939,12 @@ mark.emph {
   .max-page .doc-head { padding: 10px 12px 6px; }
   .max-page .doc-head .panel-pad { top: 8px; right: 84px; }
   .max-page .doc-head .full-btn { top: 10px; right: 52px; }
-  .max-page .doc-head .remove-btn { top: 10px; right: 12px; }
+  .max-page .doc-head :is(.remove-btn, .close-btn) { top: 10px; right: 12px; }
   .max-page .doc-head .doc-find { margin-right: 164px; }
   /* A card's or a map's in the same spots as a PDF's. */
   .max-page :is(.card-head, .ol-head) .panel-pad { top: 8px; right: 84px; }
   .max-page :is(.card-head, .ol-head) .full-btn { top: 10px; right: 52px; }
-  .max-page :is(.card-head, .ol-head) > .remove-btn { top: 10px; right: 12px; }
+  .max-page :is(.card-head, .ol-head) > :is(.remove-btn, .close-btn) { top: 10px; right: 12px; }
 }
 @media (max-width: 640px) {
   .max-page .head-menu-btn { display: inline-flex !important; }

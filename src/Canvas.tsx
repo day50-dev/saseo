@@ -1,3 +1,4 @@
+import { CloseButton } from "./CloseButton.tsx";
 import { createPortal } from "react-dom";
 import { tidyLayout } from "./tidyLayout.ts";
 import { AddCardIcon, DefineIcon, GrowMenu, HighlightIcon, NoteIcon } from "./Grow.tsx";
@@ -5180,15 +5181,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 </span>
               )}
               {img.camera ? (
-                <button type="button" className="camera-close" title="Close the camera (Ctrl+Z brings it back)" aria-label="Close the camera" onClick={() => remove(img.id, "close the camera")}>
-                  ×
-                </button>
+                <CloseButton onClick={() => remove(img.id, "close the camera")} label="Close the camera" title="Close the camera (Ctrl+Z brings it back)" className="camera-close" />
               ) : (
                 !viewOnly && (
                   // In the title line, above the picture: clear of the circle on its edge and of what's drawn on it.
                   <button
                     type="button"
-                    className="camera-close image-close"
+                    className="remove-btn image-close"
                     title={img.video ? "Remove this video (Ctrl+Z brings it back)" : "Remove this image and everything on it (Ctrl+Z brings it back)"}
                     aria-label={img.video ? "Remove this video" : "Remove this image"}
                     onClick={() => remove(img.id, img.video ? "remove video" : "remove image")}
@@ -5335,9 +5334,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                       </button>
                     </form>
                   )}
-                  <button type="button" className="link" aria-label="Cancel" onClick={() => setBoxAsk(null)}>
-                    ✕
-                  </button>
+                  <CloseButton onClick={() => setBoxAsk(null)} label="Cancel" />
                 </div>
               </>
             );
@@ -6407,9 +6404,7 @@ function GlossaryList({ open, setOpen, defined, onShow, others, onRemove }: { op
             <div className="find-bar" role="search">
               <i className="bi bi-journal-text muted find-glass" aria-hidden />
               <input autoFocus value={words} placeholder="Glossary" aria-label="Filter the glossary" onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
-              <button type="button" className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={() => setOpen(false)}>
-                ×
-              </button>
+              <CloseButton onClick={() => setOpen(false)} title="Close (Esc)" />
             </div>
             <div className="find-groups">
               {!here.length && !there.length && <p className="muted small find-none">No word here says that.</p>}
@@ -6530,9 +6525,7 @@ function MailIn({ address, canvasId, onClose }: { address: string; canvasId: str
       <div className="panel mail-in" role="dialog" aria-label="Add by email">
         <div className="panel-head">
           <h2>Add by email</h2>
-          <button type="button" className="remove-btn panel-close" title="Close" aria-label="Close" onClick={onClose}>
-            <i className="bi bi-x-lg" aria-hidden />
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
         <p>
           Share anything with <b className="mail-in-address">{address}</b> to get it on the canvas. This canvas's id is

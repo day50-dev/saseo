@@ -1,3 +1,4 @@
+import { CloseButton } from "./CloseButton.tsx";
 import { useEffect, useState } from "react";
 import type { CanvasSummary } from "../shared/canvas.ts";
 import { canvasesApi } from "./canvasApi.ts";
@@ -33,9 +34,7 @@ export function CanvasPicker({ here, onPick, onClose }: { here: string; onPick: 
       <div className="panel canvas-picker" role="dialog" aria-label="Add another canvas">
         <div className="panel-head">
           <h2>Add another canvas</h2>
-          <button type="button" className="remove-btn panel-close" title="Close" aria-label="Close" onClick={onClose}>
-            <i className="bi bi-x-lg" aria-hidden />
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
         <p className="muted small">It goes here as a card that stands for it: what's on it, and a way to open it.</p>
         {list && list.length > 6 && <input autoFocus value={q} placeholder="Find a canvas by name" onChange={(e) => setQ(e.target.value)} />}

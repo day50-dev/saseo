@@ -1,3 +1,4 @@
+import { CloseButton } from "./CloseButton.tsx";
 import { askedInWords, QualityGlyph, QualityMeters, soFar, THINKING_LEVELS, ThinkingMark, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
 import { texText } from "./texText.ts";
 import { CheckMarks } from "./CheckMarks.tsx";
@@ -845,16 +846,14 @@ export function Card(props: {
         {/* With a Sem, the subject is drawn as the diagram's document title instead, unless collapsed. */}
         <h3 title={props.miniature ? (card.subject ?? undefined) : undefined} className={props.peek ? "peek" : undefined}>{props.peek ? props.peek : showShapes && card.sem && !card.collapsed ? "" : (card.subject ?? (card.stage === "reading" ? "…" : "Explanation"))}</h3>
         </div>
-        <button
-          type="button"
-          // In the panel, × closes the panel, as it would a window, in every panel's close look: the card stays on the canvas.
-          className={`remove-btn${props.maximized ? " panel-close" : ""}`}
-          aria-label={props.maximized ? "Close the panel" : undefined}
-          title={props.maximized ? "Close the panel (Esc)" : "Remove this card and the cards below it (Ctrl+Z brings it back)"}
-          onClick={props.maximized ? props.onMaximize : props.onRemove}
-        >
-          {props.maximized ? <i className="bi bi-x-lg" aria-hidden /> : "×"}
-        </button>
+        {/* In the panel, × closes the panel, as it would a window: the card stays on the canvas. */}
+        {props.maximized ? (
+          <CloseButton onClick={() => props.onMaximize?.()} label="Close the panel" title="Close the panel (Esc)" />
+        ) : (
+          <button type="button" className="remove-btn" title="Remove this card and the cards below it (Ctrl+Z brings it back)" onClick={props.onRemove}>
+            ×
+          </button>
+        )}
       </div>
       {card.collapsed && props.miniature ? (
         <div className="mini-frame" title={props.foldedCount ? `${props.foldedCount} ${props.foldedCount === 1 ? "card" : "cards"} folded below; zoom in to read them` : "Zoom in to read it"}>
@@ -2246,9 +2245,7 @@ function RefLink({ text, entry, onAddLink, named }: { text: string; entry: strin
           </span>
           <span className="paper-ref-actions">
             <RefWay entry={entry} href={href} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setOpen(false)) : undefined} />
-            <button type="button" className="link small" aria-label="Close" onClick={() => setOpen(false)}>
-              <i className="bi bi-x" aria-hidden />
-            </button>
+            <CloseButton onClick={() => setOpen(false)} />
           </span>
         </span>
       )}

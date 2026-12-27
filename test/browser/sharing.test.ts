@@ -77,7 +77,7 @@ describe("F-SHARE: sharing in the page", () => {
     // Its close is every panel's, on the title's first line at the right.
     const head = op.locator(".share-head");
     const [h, x] = [(await head.locator("h2").boundingBox())!, (await head.getByRole("button", { name: "Close" }).boundingBox())!];
-    assert.equal(await head.locator(".panel-close i.bi-x-lg").count(), 1, "the panels' close");
+    assert.equal(await head.locator(".close-btn i.bi-x-lg").count(), 1, "the one close");
     assert.ok(Math.abs(x.y - h.y) <= 2, `on the first line: ${x.y} vs ${h.y}`);
     if (process.env.SHOT_SHARE) await op.locator(".share-dialog").screenshot({ path: process.env.SHOT_SHARE });
     assert.equal(await op.getByLabel("Anyone with the link can").inputValue(), "editor", "adding and changing things, unless you pick otherwise");

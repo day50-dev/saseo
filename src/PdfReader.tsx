@@ -1,6 +1,7 @@
 // A whole PDF on the canvas, read in one place a page at a time, with a pager, the way a video plays
 // in one place with its timeline. Where a page is worth working on, "Take this page out" puts it on
 // the canvas as its own page (as stopping a video puts its frame there), to box and select on.
+import { CloseButton } from "./CloseButton.tsx";
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -441,9 +442,7 @@ export function PdfReader({
                 <span className="paper-ref-entry"><EntryText entry={cited.entry} /></span>
                 <span className="paper-ref-actions">
                   <RefWay entry={cited.entry} href={referenceHref(cited.entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setCited(null)) : undefined} />
-                  <button type="button" className="link small" aria-label="Close" onClick={() => setCited(null)}>
-                    <i className="bi bi-x" aria-hidden />
-                  </button>
+                  <CloseButton onClick={() => setCited(null)} />
                 </span>
               </span>
     );
@@ -484,9 +483,7 @@ export function PdfReader({
           </span>
           {findForm}
           {onPanel && (
-            <button type="button" className="remove-btn panel-close" onClick={onPanel} title="Close the panel (Esc)" aria-label="Close the panel">
-              <i className="bi bi-x-lg" aria-hidden />
-            </button>
+            <CloseButton onClick={onPanel} label="Close the panel" title="Close the panel (Esc)" />
           )}
           <span className="doc-head-title" title={d.title}>
             {withMath(d.title)}

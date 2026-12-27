@@ -1,3 +1,4 @@
+import { CloseButton } from "./CloseButton.tsx";
 import { AddToZotero } from "./Zotero.tsx";
 import { withMath } from "./MathText.tsx";
 import { useEffect, useState } from "react";
@@ -37,9 +38,7 @@ export function ArxivPanel({ onAdd, onClose, initial = "" }: { onAdd: (paper: Pa
       <div className="panel arxiv-panel" role="dialog" aria-label="Add from arXiv">
         <div className="panel-head">
           <h2>Add from arXiv</h2>
-          <button type="button" className="remove-btn panel-close" title="Close" aria-label="Close" onClick={onClose}>
-            <i className="bi bi-x-lg" aria-hidden />
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
         <form className="row" onSubmit={run}>
           <input

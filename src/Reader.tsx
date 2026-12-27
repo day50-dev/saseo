@@ -4,6 +4,7 @@
 // canvas underneath doesn't move. The passage is the largest part around the tap that's still a
 // passage (a box with its lines, a section), not the whole card. It's a copy for reading, kept
 // current while the original changes: its links work, and the canvas's controls stay on the canvas.
+import { CloseButton } from "./CloseButton.tsx";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GrowMenu, type GrowRequest } from "./Grow.tsx";
@@ -288,9 +289,7 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
             <i className="bi bi-chevron-right" aria-hidden />
           </button>
         </span>
-        <button type="button" className="panel-close reader-close" aria-label="Close" title="Close" onClick={onClose}>
-          <i className="bi bi-x-lg" aria-hidden />
-        </button>
+        <CloseButton onClick={onClose} className="reader-close" />
         <div className="reader-body" ref={body} onClick={tapped} />
         {host && createPortal(<GrowMenu onGrow={grow} wide />, host)}
         {picked && (

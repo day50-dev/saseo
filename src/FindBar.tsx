@@ -3,6 +3,7 @@
 // words appear on the canvas is marked too; Enter (or
 // the arrows) goes to the next one, zoomed in to read, and Shift+Enter to the one before. Places in a
 // closed section count too: going to one opens it.
+import { CloseButton } from "./CloseButton.tsx";
 import { LookInside } from "./LookInside.tsx";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { FindGroup, FindHit, FindScope } from "../shared/canvas.ts";
@@ -292,9 +293,7 @@ export function FindBar({
         <button type="button" className="icon-btn" title="The next one (Enter)" aria-label="Next" disabled={!steps} onClick={() => go(1)}>
           ↓
         </button>
-        <button type="button" className="icon-btn" title="Close (Esc)" aria-label="Close" onClick={onClose}>
-          ×
-        </button>
+        <CloseButton onClick={onClose} title="Close (Esc)" />
       </div>
       <div className="find-scopes" role="group" aria-label="Where to look">
         {SCOPES.map(([k, label]) => (

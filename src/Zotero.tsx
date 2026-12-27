@@ -1,5 +1,6 @@
 // Zotero: the reader's library, linked with Zotero's own sign-in or a key they paste (server/zotero.ts). They can start a
 // canvas from anything in it, and add what the librarian finds with the "Add to Zotero" button.
+import { CloseButton } from "./CloseButton.tsx";
 import { useEffect, useState } from "react";
 import { canvasesApi } from "./canvasApi.ts";
 import { giveTypedStart } from "./Canvas.tsx";
@@ -96,9 +97,7 @@ export function ZoteroNote() {
   return (
     <div className={`zotero-note ${note === "linked" ? "" : "fail"}`} role="status">
       {note === "linked" ? "Your Zotero library is connected." : note}
-      <button type="button" className="link" onClick={() => setShown(false)} aria-label="Dismiss">
-        ✕
-      </button>
+      <CloseButton onClick={() => setShown(false)} label="Dismiss" />
     </div>
   );
 }

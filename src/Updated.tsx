@@ -1,5 +1,6 @@
 // Saseo was deployed again since this tab loaded: said, with a way to reload. Never reloaded for you, since that could
 // lose something half typed. Heard from the server each time the tab connects to it, which a deploy (a restart) makes it do again.
+import { CloseButton } from "./CloseButton.tsx";
 import { useEffect, useState } from "react";
 import { onSite } from "./siteEvents.ts";
 
@@ -24,9 +25,7 @@ export function Updated() {
       <button type="button" className="small" onClick={() => location.reload()}>
         Reload
       </button>
-      <button type="button" className="panel-close" onClick={() => setClosed(true)} aria-label="Not now" title="Not now">
-        <i className="bi bi-x-lg" aria-hidden />
-      </button>
+      <CloseButton onClick={() => setClosed(true)} label="Not now" />
     </div>
   );
 }
