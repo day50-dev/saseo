@@ -4762,7 +4762,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               }}
               onOpen={(key) => void openStep(m, key)}
               onRetry={() => void api.retryOutline(m.id).then(refresh, (e) => setError(`Couldn't map it: ${e}`))}
-              onRevise={viewOnly ? undefined : () => void api.reviseOutline(m.id).then(refresh, (e) => setError(`Couldn't revise it: ${e}`))}
+              onRevise={viewOnly ? undefined : (thinking) => void api.reviseOutline(m.id, thinking).then(refresh, (e) => setError(`Couldn't revise it: ${e}`))}
               onRemove={() => remove(m.id, "remove map")}
               onToggleCollapse={() => toggleCollapse(m.id)}
               onBookmark={viewOnly ? undefined : () => bookmark(m)}

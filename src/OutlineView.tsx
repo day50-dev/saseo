@@ -8,6 +8,7 @@ import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
 import { SpellingView } from "./SpellingView.tsx";
 import { ChatBox, HeadTools, MaxPage, PanelSpot } from "./Card.tsx";
+import { THINKING_LEVELS, ThinkingMeter, type ThinkingLevel } from "./Qualities.tsx";
 import type { GrowRequest } from "./Grow.tsx";
 import { withMath } from "./MathText.tsx";
 
@@ -49,7 +50,7 @@ export function OutlineView(props: {
   onOpen: (key: string) => void;
   onRetry: () => void;
   /** Revise it: the map as it is, what checking it found, tried again to do better. */
-  onRevise?: () => void;
+  onRevise?: (thinking?: ThinkingLevel) => void;
   onRemove: () => void;
   /** A map has a card's controls: fold, bookmark, link, copy and color. */
   onToggleCollapse: () => void;
@@ -234,19 +235,7 @@ export function OutlineView(props: {
             onMaximize={props.onMaximize}
             extra={
               <>
-          {props.onRevise && item.outlineState === "done" && item.spelled && (
-            <button
-              type="button"
-              className={`icon-btn map-revise-btn${item.revising ? " on" : ""}`}
-              title={item.revising ? "Revising it…" : `Redo: revise this map from what checking found${item.checks?.some((c) => c.status === "open") ? ` (${item.checks.filter((c) => c.status === "open").length})` : ""}, keeping what's right`}
-              aria-label="Revise this map"
-              disabled={Boolean(item.revising)}
-              onClick={props.onRevise}
-            >
-              <i className="bi bi-arrow-repeat" aria-hidden />
-              <span className="menu-word">Revise</span>
-            </button>
-          )}
+          {props.onRevise && item.outlineState === "done" && item.spelled && <ReviseBox item={item} onRevise={props.onRevise} />}
               </>
             }
           />
@@ -267,7 +256,7 @@ export function OutlineView(props: {
       {item.revising && <p className="muted small ol-status"><span className="spinner" /> Revising it: the map as it is, what checking found, and what it looks up…</p>}
       {item.reviseError && !item.revising && (
         <p className="fail small ol-status">
-          {item.reviseError} {props.onRevise && <button type="button" className="link" onClick={props.onRevise}>Try again</button>}
+          {item.reviseError} {props.onRevise && <button type="button" className="link" onClick={() => props.onRevise!()}>Try again</button>}
         </p>
       )}
       {(item.outlineState === "failed" || stale) && (
@@ -510,4 +499,63 @@ export function mapText(item: OutlineItem): string {
     if (o.lands) out.push("", "## Where it lands", line(o.lands));
   }
   return out.join("\n");
+}
+
+/** A map's Revise: a box first, with how hard it thinks for this revision, starting where the account has it. */
+function ReviseBox({ item, onRevise }: { item: OutlineItem; onRevise: (thinking?: ThinkingLevel) => void }) {
+  const [open, setOpen] = useState(false);
+  const [thinkingNow, setThinkingNow] = useState<ThinkingLevel>("off");
+  const [thinkTo, setThinkTo] = useState<ThinkingLevel | undefined>();
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    fetch("/api/me/thinking")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && THINKING_LEVELS.includes(d?.thinking) && setThinkingNow(d.thinking))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [open]);
+  const open_ = item.checks?.filter((c) => c.status === "open").length ?? 0;
+  return (
+    <span className="redo-wrap">
+      <button
+        type="button"
+        className={`icon-btn map-revise-btn${item.revising || open ? " on" : ""}`}
+        title={item.revising ? "Revising it…" : `Redo: revise this map from what checking found${open_ ? ` (${open_})` : ""}, keeping what's right`}
+        aria-label="Revise this map"
+        aria-expanded={open}
+        disabled={Boolean(item.revising)}
+        onClick={() => (setThinkTo(undefined), setOpen(!open))}
+      >
+        <i className="bi bi-arrow-repeat" aria-hidden />
+        <span className="menu-word">Revise</span>
+      </button>
+      {open && (
+        <form
+          className="redo-confirm"
+          role="dialog"
+          aria-label="Revise this map"
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setOpen(false);
+            onRevise(thinkTo);
+          }}
+        >
+          <ThinkingMeter at={thinkingNow} to={thinkTo} setTo={setThinkTo} />
+          <span className="redo-confirm-actions">
+            <button type="button" className="secondary" onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" autoFocus>
+              Revise
+            </button>
+          </span>
+        </form>
+      )}
+    </span>
+  );
 }

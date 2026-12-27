@@ -78,4 +78,12 @@ describe("F-REVISE: a map revised from what checking found", () => {
     assert.match(asked[0].user, /Proposed: Plastic gathers in the gyre's middle\./);
     assert.match(asked.at(-1)!.user, /letter has no quote from the text/, "a map that fails the checks is sent back");
   });
+  test("asked to think at a level, the revision thinks at that level", async () => {
+    llm.reset();
+    llm.on(/Revise it: keep what's right/, () => ({ map: "<map></map>" }));
+    const r = await s.api("POST", "/api/canvases/revs0001/outlines/m1/revise", { thinking: "high" });
+    assert.equal(r.status, 202);
+    await until(async () => (llm.askedFor(/Revise it: keep what's right/).length ? true : undefined), 15000, "the revision asked");
+    assert.equal(llm.askedFor(/Revise it: keep what's right/)[0].effort, "high");
+  });
 });

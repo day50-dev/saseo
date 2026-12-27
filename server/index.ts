@@ -2666,7 +2666,10 @@ app.post("/api/canvases/:cid/outlines/:id/revise", async (c) => {
   // One at a time; one left marked by a restart is let go after a quarter of an hour.
   if (item.revising && Date.now() - Date.parse(item.revising) < 15 * 60_000) return c.json({ ok: true, already: true }, 202);
   await store.update(item.id, { revising: new Date().toISOString(), reviseError: undefined });
-  void reviseMap(store, item.id);
+  // How hard it thinks for this revision, when they chose it in the Revise box: all of it thinks that hard.
+  const thinking = thinkingOf(((await c.req.json().catch(() => ({}))) as { thinking?: unknown }).thinking);
+  const who = actor.getStore();
+  void (thinking && who ? actor.run({ ...who, thinking }, () => reviseMap(store, item.id)) : reviseMap(store, item.id));
   return c.json({ ok: true }, 202);
 });
 

@@ -3408,15 +3408,23 @@ describe("F-TOUCH-EXPLAIN: on a touch screen, words selected by a long press are
 });
 
 describe("F-REVISE: a finished map has a Redo that revises it", () => {
-  test("the button is on its head, and pressed it asks for a revision", async () => {
+  test("the button is on its head; it opens a box with how hard it thinks, and Revise asks for a revision", async () => {
     const p = await open("/c/tmap0001", 1800, 1000);
     try {
       const btn = p.locator('[data-outline-id="tm1"] .map-revise-btn');
       await btn.waitFor({ timeout: 8000 });
       assert.match((await btn.getAttribute("title"))!, /revise this map from what checking found/);
-      const asked = p.waitForRequest((r) => r.url().endsWith("/outlines/tm1/revise") && r.method() === "POST");
+      let posted = false;
+      p.on("request", (r) => r.url().endsWith("/outlines/tm1/revise") && (posted = true));
       await btn.click();
-      await asked;
+      const box = p.getByRole("dialog", { name: "Revise this map" });
+      await box.waitFor({ timeout: 3000 });
+      assert.ok(!posted, "nothing asked until Revise");
+      assert.match(await box.locator(".thinking-meter").innerText(), /Thinking\s+Off/i);
+      await box.getByRole("button", { name: "Think more" }).click();
+      const asked = p.waitForRequest((r) => r.url().endsWith("/outlines/tm1/revise") && r.method() === "POST");
+      await box.getByRole("button", { name: "Revise", exact: true }).click();
+      assert.equal((await asked).postDataJSON().thinking, "low");
     } finally {
       await p.context().close();
     }
