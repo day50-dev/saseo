@@ -174,7 +174,8 @@ a:where(:visited) { color: var(--visited); }
 .toolbar .spacer { flex: 1; }
 /* Controls in groups by what they're for, with a hairline between groups. */
 .tb-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.tb-group + .tb-group { border-left: 1px solid var(--line); padding-left: 10px; margin-left: 2px; }
+/* Groups set apart by space, not lines. */
+.tb-group + .tb-group { margin-left: 10px; }
 /* Arrange, then the panels and you: one run, no rule between them. */
 .tb-group + .tb-group.tb-joined { border-left: none; padding-left: 0; margin-left: 0; }
 .history button { min-width: 32px; }
