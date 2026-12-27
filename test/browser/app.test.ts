@@ -3422,6 +3422,8 @@ describe("F-REVISE: a finished map has a Redo that revises it", () => {
       await box.waitFor({ timeout: 3000 });
       assert.ok(!posted, "nothing asked until Revise");
       assert.equal(await btn.locator("i").evaluate((i) => getComputedStyle(i).animationName), "none", "not spinning: nothing asked yet");
+      // Beside Revise from the start: made before levels were recorded, it says so.
+      assert.equal(await p.locator('[data-outline-id="tm1"] .thinking-mark').getAttribute("aria-label"), "Thinking: not recorded (made before it was)");
       assert.match(await box.locator(".thinking-meter").innerText(), /Thinking\s+Off/i);
       await box.getByRole("button", { name: "Think more" }).click();
       const asked = p.waitForRequest((r) => r.url().endsWith("/outlines/tm1/revise") && r.method() === "POST");

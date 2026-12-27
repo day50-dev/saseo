@@ -88,9 +88,9 @@ export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
 
 /** Beside Redo: how hard it thought for what it holds now, in the Thinking row's four steps. */
 export function ThinkingMark({ at }: { at?: ThinkingLevel }) {
-  if (!at) return null;
-  const n = THINKING_LEVELS.indexOf(at);
-  const word = at[0].toUpperCase() + at.slice(1);
+  // Always there; made before levels were recorded, its steps stay unlit and it says so.
+  const n = at ? THINKING_LEVELS.indexOf(at) : -1;
+  const word = at ? at[0].toUpperCase() + at.slice(1) : "not recorded (made before it was)";
   return (
     <span className="thinking-mark" role="img" aria-label={`Thinking: ${word}`} title={`Thinking: ${word}`}>
       {THINKING_LEVELS.map((t, i) => (
