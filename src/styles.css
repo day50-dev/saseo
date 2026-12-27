@@ -103,6 +103,9 @@ input:not([type="checkbox"]) {
   font: inherit;
 }
 input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+/* Every pick-one box, one look: as the text boxes are. Where it sits is each place's. */
+select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 .row { display: flex; gap: 8px; align-items: center; }
 .row input { flex: 1; min-width: 0; }
@@ -722,7 +725,6 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; width: min(760px, 100%); max-height: calc(100vh - 120px); overflow: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2); }
 .panel-head { display: flex; justify-content: space-between; align-items: center; }
 .panel-head h2 { margin: 0; }
-.arxiv-panel select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
 .paper-list { list-style: none; padding: 0; margin: 10px 0 0; }
 .paper { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .paper-title { font-weight: 600; }
@@ -1249,7 +1251,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .call-mic.muted, .call-mic.speaking, .call-mic.starting { background: var(--muted); }
 .call-level { width: 8px; height: 100%; background: #fff; border-radius: 3px; transform-origin: bottom; transition: transform 80ms linear; }
 .call-interim { font-style: italic; }
-.call-voice { flex: 1 1 auto; min-width: 0; max-width: 260px; margin-right: auto; font-size: 13px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.call-voice { flex: 1 1 auto; min-width: 0; max-width: 260px; margin-right: auto; font-size: 13px; }
 .call-mute.interrupting { background: var(--accent); color: #fff; border-color: var(--accent); }
 .call-status { flex: 1 1 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call-error { color: var(--fail); font-size: 13px; }
@@ -1695,7 +1697,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .settings .unlock { display: flex; gap: 8px; max-width: 420px; margin: 12px 0; }
 .settings .unlock input { flex: 1; min-width: 0; }
 /* The protocol choice for a model endpoint, the same size as the fields around it. */
-.settings label select { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+.settings label select { display: block; width: 100%; padding: 8px 10px; }
 .settings label > small { display: block; margin-top: 4px; }
 
 /* A call on a phone: the controls take two rows (the microphone, voice and pause; then the call's buttons side by
