@@ -147,6 +147,24 @@ describe("F-SHARE: sharing in the page", () => {
     await visitor.close();
   });
 
+  test("stopping a link that was there when Share opened doesn't make a new one", async () => {
+    const owner = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const op = await owner.newPage();
+    await op.goto(s.url);
+    const req = (path: string, data?: unknown) => op.request.post(`${s.url}${path}`, { data, headers: { origin: s.url } });
+    await req("/api/auth/sign-in/email", { email: "owner@example.test", password: "test-password-123" });
+    const cid = (await (await req("/api/canvases", { name: "Stop it" })).json()).id;
+    await req(`/api/canvases/${cid}/links`, { role: "editor" });
+    await op.goto(`${s.url}/c/${cid}`);
+    await op.locator(".share-btn").click();
+    await op.getByLabel("Share link").waitFor();
+    await op.getByRole("button", { name: "Stop this link working" }).click();
+    await op.getByRole("button", { name: "Make a link" }).waitFor();
+    await op.waitForTimeout(800);
+    assert.equal(await op.getByLabel("Share link").count(), 0, "no new link");
+    await owner.close();
+  });
+
   test("someone it's shared with to view sees no way to change it", async () => {
     const owner = await browser.newContext();
     const op = await owner.newPage();

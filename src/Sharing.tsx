@@ -76,7 +76,9 @@ export function ShareDialog(props: {
     }
   };
   useEffect(() => {
-    if (!link && !asked.current.has(role)) void make(role);
+    // A link already there counts as made: stopped, it isn't replaced until you ask.
+    if (link) asked.current.add(role);
+    else if (!asked.current.has(role)) void make(role);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, link]);
   const url = link ? linkUrl(link.token, props.name) : "";
