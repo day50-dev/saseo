@@ -378,7 +378,7 @@ export function PdfReader({
     }
   };
 
-  // Find: in the bar under the page on the canvas; at the top in the panel, where a PDF viewer has it.
+  // Find: in the bar under the page, on the canvas and in the panel alike.
   const findForm = (
       <form
         ref={findBox}
@@ -481,7 +481,6 @@ export function PdfReader({
             <PanelPad />
             <FullButton />
           </span>
-          {findForm}
           {onPanel && (
             <CloseButton onClick={onPanel} label="Close the panel" title="Close the panel (Esc)" />
           )}
@@ -576,7 +575,7 @@ export function PdfReader({
             <i className="bi bi-diagram-3" aria-hidden />
           </button>
         )}
-        {!inPanel && findForm}
+        {findForm}
       </div>
       {!inPanel && <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
       {!inPanel && <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}

@@ -2642,10 +2642,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .max-page .video-item.in-panel .video-frame { flex: none; width: 100%; height: auto; }
 .max-page .video-item.in-panel .video-bar { flex: none; }
 .max-page .video-item.in-panel .video-said { zoom: 1; flex: 1 1 auto; height: auto !important; min-height: 96px; }
-/* Find, at the top in the panel, where a PDF viewer has it; never folded away there. */
-.max-page .doc-head .doc-find { flex: 1 1 100px; max-width: 240px; min-width: 0; margin: 0 0 0 auto; }
 .max-page .doc-head .close-btn { margin-left: auto; }
-.max-page .doc-head .doc-find + .close-btn { margin-left: 0; }
 .doc-scroll-wrap { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 6%, var(--card)); }
 .doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 .doc-scroll-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; width: max-content; min-width: 100%; box-sizing: border-box; }
@@ -2905,7 +2902,6 @@ mark.emph {
 .max-page .doc-head .panel-pad { right: 112px; }
 .max-page .doc-head .full-btn { right: 80px; }
 .max-page .doc-head .close-btn { position: absolute; top: 14px; right: 28px; margin: 0; }
-.max-page .doc-head .doc-find { margin-right: 192px; }
 .max-page .card-tools { padding-right: 120px; }
 /* A card's or a map's body: no box of its own on the canvas. In the panel it's what scrolls, under a head that stays,
    as a PDF's pages do. */
@@ -2918,8 +2914,7 @@ mark.emph {
 .max-page :is(.card-head, .ol-head) > .close-btn { position: absolute; top: 14px; right: 0; margin: 0; }
 /* A PDF's head measures as a card's: a 22px row of buttons, 6px, then the title at 16px on 22px lines. */
 .max-page .doc-head { row-gap: 6px; column-gap: 8px; }
-.max-page .doc-head-tools, .max-page .doc-head .doc-find { height: 22px; }
-.max-page .doc-head .doc-find input { height: 22px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
+.max-page .doc-head-tools { height: 22px; }
 .max-page .doc-head-title { font-size: 16px; line-height: 22px; }
 /* A card's or a map's scrollbar at the panel's edge, as a PDF's is: the right margin goes inside what scrolls. The
    head runs to the edge too, so its pinned buttons sit where a PDF's do. */
@@ -2938,7 +2933,6 @@ mark.emph {
   .max-page .doc-head .panel-pad { top: 8px; right: 84px; }
   .max-page .doc-head .full-btn { top: 10px; right: 52px; }
   .max-page .doc-head .close-btn { top: 10px; right: 12px; }
-  .max-page .doc-head .doc-find { margin-right: 164px; }
   /* A card's or a map's in the same spots as a PDF's. */
   .max-page :is(.card-head, .ol-head) .panel-pad { top: 8px; right: 84px; }
   .max-page :is(.card-head, .ol-head) .full-btn { top: 10px; right: 52px; }

@@ -3878,9 +3878,10 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
       const spotAfter = await spotAt();
       assert.equal(await panel.locator(".doc-zoom-fit").innerText(), "200%", "pinched apart 1.6 times");
       assert.ok(Math.abs(spotAfter - spotBefore) < 4, `the spot between the fingers stays under them: ${spotBefore} then ${spotAfter}`);
-      // Find is at the top, and Ctrl+F goes to it.
+      // Find is in the bar under the page, as on the canvas, and Ctrl+F goes to it.
       await p.keyboard.press("Control+f");
-      assert.ok(await panel.locator(".doc-head .doc-find input").evaluate((el) => el === document.activeElement), "Ctrl+F is the PDF's Find");
+      assert.equal(await panel.locator(".doc-head .doc-find").count(), 0, "not at the top");
+      assert.ok(await panel.locator(".doc-bar .doc-find input").evaluate((el) => el === document.activeElement), "Ctrl+F is the PDF's Find");
       // Its right edge drags it wider; the pages follow, and the top of the view stays on the same line of the page.
       const topAt = () =>
         panel.locator(".doc-scroll").evaluate((el) => {
@@ -3904,7 +3905,7 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
       await p.locator(".panel-resize").dblclick();
       assert.ok(Math.abs((await panel.boundingBox())!.width - pb.width) < 2, "double-click: its usual width again");
       // Esc in Find clears it and leaves it; Esc again closes the panel.
-      await panel.locator(".doc-head .doc-find input").focus();
+      await panel.locator(".doc-find input").focus();
       await p.keyboard.press("Escape");
       await p.keyboard.press("Escape");
       await panel.waitFor({ state: "detached", timeout: 3000 });
