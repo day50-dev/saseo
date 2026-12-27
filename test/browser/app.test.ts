@@ -1063,6 +1063,19 @@ describe("the home page", () => {
     await p.context().close();
   });
 
+  test("on a phone, a canvas's controls share the line under its title, pulled right", async () => {
+    const p = await open("/", 390, 844, { touch: true });
+    const row = p.locator(".home-canvases .canvas-row").first();
+    await row.waitFor();
+    const t = (await row.locator(".canvas-title").boundingBox())!;
+    const m = (await row.locator(".canvas-main .muted.small").boundingBox())!;
+    const a = (await row.locator(".canvas-actions").boundingBox())!;
+    assert.ok(Math.abs(a.y + a.height / 2 - (m.y + m.height / 2)) < 8, "on the summary's line");
+    assert.ok(a.x > m.x + m.width, "right of the summary");
+    assert.ok(Math.abs(a.x + a.width - (t.x + Math.max(t.width, 0)) ) < 400 && a.x + a.width > 300, "pulled right");
+    await p.context().close();
+  });
+
   test("on a phone, renaming a long title gives it the row's width and as many lines as it takes", async () => {
     const long = "Why Code Retrieval Benchmarks Underestimate Their Hidden Positives, and What It Costs";
     const { body } = await s.api("POST", "/api/canvases", { name: long });
