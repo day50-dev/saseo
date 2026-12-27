@@ -872,6 +872,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     }
   };
 
+  /** What's selected (and what hangs off it) copied to a canvas of its own, which opens; it stays here too. */
+  const copyOut = async () => {
+    const ids = picked.size > 0 ? [...picked] : selected ? [selected] : [];
+    if (!ids.length) return;
+    try {
+      const r = await api.copyOut(ids);
+      navigate(`/c/${r.canvas.id}`);
+    } catch (e) {
+      setError(`Couldn't copy that to a new canvas: ${e}`);
+    }
+  };
+
   const remove = async (id: string, label: string) => {
     try {
       const { ids } = await api.hide([id]);
@@ -4071,6 +4083,33 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             <kbd>Ctrl+Shift+Z</kbd>
           </button>
           <div className="tb-menu-rule" role="separator" />
+          {!viewOnly && (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                className="tb-item classic move-out"
+                disabled={!selected && picked.size === 0}
+                title="Cut what's selected, with everything that hangs off it, and paste it into a canvas of its own, with links between the two"
+                onClick={() => (void moveOut(), close())}
+              >
+                <i className="classic-check bi bi-box-arrow-up-right" aria-hidden />
+                <span>Move to a new canvas</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="tb-item classic copy-out"
+                disabled={!selected && picked.size === 0}
+                title="Copy what's selected, with everything that hangs off it, into a canvas of its own, and go there; it stays here too"
+                onClick={() => (void copyOut(), close())}
+              >
+                <i className="classic-check bi bi-copy" aria-hidden />
+                <span>Copy to a new canvas</span>
+              </button>
+              <div className="tb-menu-rule" role="separator" />
+            </>
+          )}
           <button
             type="button"
             role="menuitemcheckbox"
@@ -4245,17 +4284,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 >
                   <i className={`bi ${cat?.on ? "bi-check-square" : "bi-square"}`} aria-hidden />
                   <span>Categorize</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="tb-item move-out"
-                  disabled={!selected && picked.size === 0}
-                  title="Move what's selected, with everything that hangs off it, to a canvas of its own, with links between the two"
-                  onClick={() => (void moveOut(), close())}
-                >
-                  <i className="bi bi-box-arrow-up-right" aria-hidden />
-                  <span>Move to a new canvas</span>
                 </button>
                 <hr />
                 {(

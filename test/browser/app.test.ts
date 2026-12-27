@@ -6782,13 +6782,32 @@ describe("F-MOVE-PICKED: what's picked moves to a new canvas, not its root", () 
     await p.mouse.up();
     await p.keyboard.up("Shift");
     await p.locator(".picked-bar").getByText("2 selected").waitFor();
-    await p.getByRole("button", { name: "Arrange" }).click();
+    await p.getByRole("button", { name: "Edit" }).click();
     await p.getByRole("menuitem", { name: "Move to a new canvas" }).click();
     await p.locator(".canvas-link").waitFor({ timeout: 8000 });
     const items = await state("mvsl0001");
     const hidden = items.filter((i) => i.hidden).map((i) => i.id).sort();
     assert.deepEqual(hidden, ["ms2", "ms3"], "the picked two moved");
     assert.equal(await p.locator(cardSel("ms1")).count(), 1, "the root stays");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
+describe("F-COPY-PICKED: what's picked copies to a new canvas, and stays here", () => {
+  test("Edit, Copy to a new canvas: the new canvas has them and a link back; nothing leaves here", async () => {
+    const p = await open("/c/mvsl0001", 2400, 1400);
+    await p.locator(cardSel("ms2")).waitFor();
+    await p.locator(`${cardSel("ms2")} > .card-head`).click({ position: { x: 300, y: 12 } });
+    await p.getByRole("button", { name: "Edit" }).click();
+    await p.getByRole("menuitem", { name: "Copy to a new canvas" }).click();
+    await p.waitForURL((u) => !u.pathname.endsWith("/mvsl0001"), { timeout: 8000 });
+    // The new canvas, loaded: its way back first, then what was copied.
+    await p.locator(".canvas-link.back").waitFor({ timeout: 8000 });
+    await p.locator(cardSel("ms2")).waitFor({ timeout: 8000 });
+    assert.equal(await p.locator(cardSel("ms1")).count(), 0, "only what was picked, not its root");
+    assert.match(await p.locator(".canvas-link.back").innerText(), /Came from[\s\S]*A selection/i);
+    assert.ok((await state("mvsl0001")).every((i) => !i.hidden), "nothing left the canvas it was copied from");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
@@ -7720,7 +7739,7 @@ describe("F-CANVAS-LINK: moved to a new canvas, linked both ways", () => {
     try {
       await p.locator(cardSel("mo1")).waitFor();
       await p.locator(`${cardSel("mo1")} > .card-head`).click({ position: { x: 300, y: 12 } });
-      await p.getByRole("button", { name: "Arrange" }).click();
+      await p.getByRole("button", { name: "Edit" }).click();
       await p.getByRole("menuitem", { name: "Move to a new canvas" }).click();
       const link = p.locator(".canvas-link");
       await link.waitFor({ timeout: 8000 });
@@ -8086,7 +8105,7 @@ describe("F-ACTION-SHOTS: remove, trash, delete, edit and duplicate, photographe
     await p.context().close();
     p = await open("/c/mout0001", 1400, 900);
     await p.locator(`${cardSel("mo1")} > .card-head`).click({ position: { x: 300, y: 12 } });
-    await p.getByRole("button", { name: "Arrange" }).click();
+    await p.getByRole("button", { name: "Edit" }).click();
     await p.getByRole("menuitem", { name: "Move to a new canvas" }).click();
     await shot(p, ".canvas-link", "canvas-link");
     await p.context().close();

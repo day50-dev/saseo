@@ -646,11 +646,11 @@ Words: timeline, history, tree, what happened, restore, earlier version, replay
 
 ## Arrange and tidy the canvas
 
-Words: arrange, tidy, overlap, untangle, snap to grid, line up, bring to front, send to back
+Words: arrange, tidy, overlap, untangle, snap to grid, line up, bring to front, send to back, move to a new canvas, copy to a new canvas, cut, paste, split a canvas
 
 - **Arrange** in the toolbar has **Tidy up** and **Snap to grid**. Tidy up lays cards out by how they connect: a card opened from another goes to its right, in order, with room for the line; a card on how two things relate goes centered under the two; then nothing overlaps. Cards you dragged are tidied too.
 - With something selected: **Bring to front** (Ctrl+Shift+]), **Bring forward** (Ctrl+]), **Send backward** (Ctrl+[), **Send to back** (Ctrl+Shift+[).
-- **Move to a new canvas** moves what's selected, with what hangs off it, to its own canvas. Link cards (**Moved to**, **Came from**) join the two.
+- Under **Edit**: **Move to a new canvas** moves what's selected (one card, or several picked with Shift-drag), with what hangs off it, to its own canvas, like cut and paste. Link cards (**Moved to**, **Came from**) join the two. **Copy to a new canvas** does the same but leaves them here too, like copy and paste, and opens the new canvas.
 - Drag a card's title to move it with the cards below it.
 
 ## Sort cards into categories

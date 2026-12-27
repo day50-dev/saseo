@@ -2778,7 +2778,11 @@ app.post("/api/canvases/:cid/hide", async (c) => {
 // Moves what's picked (with everything that hangs off it) to a new canvas, linked both ways: a link
 // left where it was, and on the new canvas a link back. One paper, or one line of thought, gets a
 // canvas of its own without losing the way between them.
-app.post("/api/canvases/:cid/move-out", async (c) => {
+// Move (cut and paste) or copy to a new canvas: what's selected, with what hangs off it. A move leaves a link to the
+// new canvas where they were; a copy leaves them here. Either way the new canvas links back.
+app.post("/api/canvases/:cid/move-out", (c) => toNewCanvas(c, false));
+app.post("/api/canvases/:cid/copy-out", (c) => toNewCanvas(c, true));
+async function toNewCanvas(c: Context<{ Variables: { user: User } }>, copy: boolean) {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const body = (await c.req.json().catch(() => ({}))) as { ids?: unknown };
@@ -2805,12 +2809,13 @@ app.post("/api/canvases/:cid/move-out", async (c) => {
   const dy = 200 - y0;
   await there.add(link(store.id, from.name, 80, 60, true));
   for (const i of moving) await there.add("x" in i && typeof i.x === "number" ? ({ ...i, x: i.x + dx, y: (i as { y: number }).y + dy } as typeof i) : i);
+  if (copy) return c.json({ canvas: info, ids: moving.map((i) => i.id) });
   // Here: they're gone, and a link to them is where they were.
   await store.record({ type: "hide", ids: moving.map((i) => i.id) });
   const here = link(info.id, info.name, x0, y0);
   await store.add(here);
   return c.json({ canvas: info, link: here, ids: moving.map((i) => i.id) });
-});
+}
 
 app.post("/api/canvases/:cid/show", async (c) => {
   const store = await canvasFor(c);
