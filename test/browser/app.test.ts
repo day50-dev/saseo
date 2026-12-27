@@ -4986,14 +4986,14 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       await p.emulateMedia({ colorScheme: "light" });
     }
     await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
-    // Each kind it was split into is a border of its own inside the country, its name on it, clear of the country's line.
+    // Each kind it was split into is a border of its own inside the country, its name above it as the country's is.
     await p.locator(".country-zone").first().waitFor({ timeout: 5000 });
     const outer = (await p.locator(".country", { has: p.locator(".country-name", { hasText: "Waves" }) }).boundingBox())!;
     for (const zone of await p.locator(".country-zone").all()) {
       const z = (await zone.boundingBox())!;
       const label = (await zone.locator(".country-sub").boundingBox())!;
       assert.ok(z.x > outer.x && z.y > outer.y && z.x + z.width < outer.x + outer.width && z.y + z.height < outer.y + outer.height, "the kind's border is inside the country's");
-      assert.ok(label.y >= z.y && label.y + label.height <= z.y + z.height && label.x >= z.x, "its name in a band at the top inside its border");
+      assert.ok(label.y + label.height <= z.y + 2 && label.y >= outer.y && label.x >= z.x - 1, "its name above its border, inside the country");
       // Nothing in it covers its name: no card, map, note, or picture's bar.
       const covered = await p.evaluate((r) => [...document.querySelectorAll<HTMLElement>(".card-item, .outline-item, .note-item, .image-grip, img.source-image, .doc-item")]
         .map((el) => el.getBoundingClientRect())
@@ -5037,6 +5037,21 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
     await p.locator(".country-head .split-btn").first().click();
     await p.getByRole("menuitem", { name: "Into the kinds among them" }).click();
     await p.locator(".country-zone").first().waitFor({ timeout: 5000 });
+    await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+    // A kind it was split into splits too, from Split on its own name; its kinds are borders inside its border.
+    const kinds = await p.locator(".country-zone").count();
+    const subSplit = p.locator(".country-zone .country-sub .split-btn[aria-label='Split']").first();
+    await subSplit.click();
+    await p.getByRole("menuitem", { name: "Into the kinds among them" }).click();
+    await until(async () => ((await p.locator(".country-zone").count()) > kinds ? true : null), 8000, "split again");
+    await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
+    const nested = await p.evaluate(() => {
+      const rs = [...document.querySelectorAll(".country-zone")].map((e) => e.getBoundingClientRect());
+      return rs.some((a) => rs.some((b) => a !== b && b.left > a.left && b.top > a.top && b.right < a.right && b.bottom < a.bottom));
+    });
+    assert.ok(nested, "a kind's kinds inside its border");
+    await p.locator(".country-zone .country-sub").getByRole("button", { name: "Unsplit" }).first().click();
+    await until(async () => ((await p.locator(".country-zone").count()) === kinds ? true : null), 8000, "put back together");
     await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
     // A country's name drags its cards together, the same way.
     const sorted = await where();

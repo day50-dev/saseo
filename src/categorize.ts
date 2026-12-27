@@ -17,12 +17,13 @@ export const LINK_H = 52;
 const REGION_GAP = 420;
 const PER_ROW = 4;
 
-/** A kind's members on the canvas now, by id, in the order sorted; split into its kinds when it's been split. */
-function blocksOf(chart: ClusterChart, g: number, boxes: Map<string, Box>): { name?: string; ids: string[] }[] {
-  const idsIn = (idx: number[]) => idx.map((i) => chart.items[i].ref).filter((r): r is string => Boolean(r && boxes.has(r)));
-  const sp = chart.splits?.[String(g)];
-  if (!sp) return [{ ids: idsIn(clusterIds(chart, String(g))) }];
-  return sp.groups.map((k, ki) => ({ name: k.name, ids: idsIn(clusterIds(chart, `${g}.${ki}`)) })).filter((b) => b.ids.length);
+/** A kind's members on the canvas now, by id, in the order sorted; when it's been split, its own kinds, and theirs. */
+type Node = { path: string; name?: string; ids: string[]; kids?: Node[] };
+function treeOf(chart: ClusterChart, path: string, boxes: Map<string, Box>): Node {
+  const sp = chart.splits?.[path];
+  if (!sp) return { path, ids: clusterIds(chart, path).map((i) => chart.items[i].ref).filter((r): r is string => Boolean(r && boxes.has(r))) };
+  const kids = sp.groups.map((k, ki) => ({ ...treeOf(chart, `${path}.${ki}`, boxes), name: k.name })).filter((n) => n.ids.length);
+  return { path, ids: kids.flatMap((n) => n.ids), kids };
 }
 
 /** The cards linked to from a kind: those that belong to it too, though their best kind is another. */
@@ -48,6 +49,44 @@ function pack(ids: string[], boxes: Map<string, Box>) {
 }
 
 /**
+ * A kind laid out, from its corner: its cards packed, or, split, its own kinds in a grid, each with its border round
+ * it and room above for its name, as many columns as make it nearest a square (four of a size go two by two), never
+ * one long column down the screen. Each of those kinds is laid out the same way, so a kind split again nests.
+ */
+function lay(n: Node, boxes: Map<string, Box>): { w: number; h: number; place: (x: number, y: number) => Map<string, { x: number; y: number }> } {
+  if (!n.kids) {
+    const p = pack(n.ids, boxes);
+    return { w: p.w, h: p.h, place: (x, y) => new Map([...p.at].map(([id, a]) => [id, { x: x + a.x, y: y + a.y }])) };
+  }
+  const kids = n.kids.map((k) => lay(k, boxes));
+  // Each kind's outside: its border's padding round it, its name's room above.
+  const outer = kids.map((k) => ({ w: k.w + 2 * SUB_PAD, h: SUB_HEAD + k.h + SUB_PAD }));
+  const gridOf = (cols: number) => {
+    const colW = Array.from({ length: cols }, (_, c) => Math.max(0, ...outer.filter((_, i) => i % cols === c).map((o) => o.w)));
+    const rowH = Array.from({ length: Math.ceil(outer.length / cols) }, (_, r) => Math.max(0, ...outer.slice(r * cols, r * cols + cols).map((o) => o.h)));
+    const w = colW.reduce((a, b) => a + b + GAP, 0) - GAP;
+    const h = rowH.reduce((a, b) => a + b + GAP, 0) - GAP;
+    return { cols, colW, rowH, w, h, off: Math.abs(Math.log(w / h)) };
+  };
+  const best = Array.from({ length: outer.length }, (_, i) => gridOf(i + 1)).reduce((a, b) => (b.off < a.off ? b : a));
+  return {
+    w: best.w,
+    h: best.h,
+    place: (x, y) => {
+      const at = new Map<string, { x: number; y: number }>();
+      kids.forEach((k, i) => {
+        const c = i % best.cols;
+        const r = Math.floor(i / best.cols);
+        const bx = x + best.colW.slice(0, c).reduce((a, b) => a + b + GAP, 0);
+        const by = y + best.rowH.slice(0, r).reduce((a, b) => a + b + GAP, 0);
+        for (const [id, a] of k.place(bx + SUB_PAD, by + SUB_HEAD)) at.set(id, a);
+      });
+      return at;
+    },
+  };
+}
+
+/**
  * Where every card goes when the canvas is categorized: each kind a country, its cards packed inside under its name
  * (under its own kinds' names, when split), room left at the bottom for the links into it; the countries in rows,
  * starting where the canvas's cards start.
@@ -65,44 +104,27 @@ export function categorizeLayout(chart: ClusterChart, boxes: Map<string, Box>): 
   let tallest = 0;
   let inRow = 0;
   chart.groups.forEach((_, g) => {
-    const blocks = blocksOf(chart, g, boxes);
-    if (!blocks.length) return;
-    const packed = blocks.map((b) => ({ ...b, ...pack(b.ids, boxes) }));
-    const split = blocks.some((b) => b.name);
-    // Its own kinds, when split, in a grid: as many columns as make the whole country nearest a square (four of a
-    // size go two by two), never one long column down the screen.
-    const colGap = GAP + 2 * SUB_PAD;
-    const gridOf = (cols: number) => {
-      const colW = Array.from({ length: cols }, (_, c) => Math.max(0, ...packed.filter((_, i) => i % cols === c).map((p) => p.w)));
-      const rowH = Array.from({ length: Math.ceil(packed.length / cols) }, (_, r) => Math.max(0, ...packed.slice(r * cols, r * cols + cols).map((p) => (split ? SUB_HEAD : 0) + p.h)));
-      const w = colW.reduce((a, b) => a + b, 0) + (cols - 1) * colGap;
-      const h = rowH.reduce((a, b) => a + b + GAP, 0) - GAP;
-      return { cols, colW, rowH, w, h, off: Math.abs(Math.log(w / h)) };
-    };
-    const { cols, colW, rowH, w: gridW } = split
-      ? Array.from({ length: packed.length }, (_, i) => gridOf(i + 1)).reduce((a, b) => (b.off < a.off ? b : a))
-      : gridOf(1);
-    const innerW = Math.max(LINK_W, gridW);
-    const innerH = rowH.reduce((a, b) => a + b + GAP, 0) - GAP + linkRows(linksInto(chart, g, boxes).length, innerW);
+    const root = treeOf(chart, String(g), boxes);
+    if (!root.ids.length) return;
+    const laid = lay(root, boxes);
+    const innerW = Math.max(LINK_W, laid.w);
+    const innerH = laid.h + linkRows(linksInto(chart, g, boxes).length, innerW);
     if (inRow === PER_ROW) {
       x = x0 + PAD;
       y += tallest + REGION_GAP;
       tallest = 0;
       inRow = 0;
     }
-    packed.forEach((p, i) => {
-      const c = i % cols;
-      const r = Math.floor(i / cols);
-      const bx = x + colW.slice(0, c).reduce((a, b) => a + b + colGap, 0);
-      const by = y + rowH.slice(0, r).reduce((a, b) => a + b + GAP, 0) + (split ? SUB_HEAD : 0);
-      for (const [id, at] of p.at) moves.push({ id, x: Math.round(bx + at.x), y: Math.round(by + at.y) });
-    });
+    for (const [id, at] of laid.place(x, y)) moves.push({ id, x: Math.round(at.x), y: Math.round(at.y) });
     x += innerW + 2 * PAD + REGION_GAP;
     tallest = Math.max(tallest, HEAD + innerH + PAD);
     inRow++;
   });
   return moves;
 }
+
+/** One of a kind's own kinds, where it's drawn: its path ("2.1.0"), how deep it is, and whether it's split again. */
+export type Zone = { path: string; name: string; ids: string[]; depth: number; x: number; y: number; w: number; h: number; count: number; split: boolean };
 
 export type Country = {
   g: number;
@@ -116,38 +138,48 @@ export type Country = {
   /** Its cards, to move together by its name. */
   ids: string[];
   split: boolean;
-  /** Its own kinds, when split: each one's border round its cards, its name on top. */
-  subs: { name: string; x: number; y: number; w: number; h: number }[];
+  /** Its own kinds, when split, and theirs when split again, outermost first: each one's border round its cards. */
+  subs: Zone[];
   links: { ref: string; name: string; x: number; y: number }[];
 };
 
 /** The countries as drawn, round where their cards are now (they may have been moved since). */
 export function countriesOf(chart: ClusterChart, boxes: Map<string, Box>): Country[] {
   const out: Country[] = [];
+  // What a kind takes up: round its cards, or round its own kinds and the room above them for their names.
+  const zones: Zone[] = [];
+  const extent = (n: Node, depth: number): Box => {
+    if (!n.kids) {
+      const bs = n.ids.map((id) => boxes.get(id)!);
+      const x = Math.min(...bs.map((b) => b.x));
+      const y = Math.min(...bs.map((b) => b.y));
+      return { x, y, w: Math.max(...bs.map((b) => b.x + b.w)) - x, h: Math.max(...bs.map((b) => b.y + b.h)) - y };
+    }
+    const mine: Zone[] = [];
+    const at = zones.length;
+    for (const k of n.kids) {
+      const e = extent(k, depth + 1);
+      const z = { path: k.path, name: k.name!, ids: k.ids, depth, x: e.x - SUB_PAD, y: e.y - SUB_PAD, w: e.w + 2 * SUB_PAD, h: e.h + 2 * SUB_PAD, count: k.ids.length, split: Boolean(k.kids) };
+      mine.push(z);
+    }
+    // Outermost first: drawn under the kinds inside them.
+    zones.splice(at, 0, ...mine);
+    const x = Math.min(...mine.map((z) => z.x));
+    const y = Math.min(...mine.map((z) => z.y)) - (SUB_HEAD - SUB_PAD);
+    return { x, y, w: Math.max(...mine.map((z) => z.x + z.w)) - x, h: Math.max(...mine.map((z) => z.y + z.h)) - y };
+  };
   chart.groups.forEach((grp, g) => {
-    const blocks = blocksOf(chart, g, boxes);
-    const ids = blocks.flatMap((b) => b.ids);
-    if (!ids.length) return;
-    const bs = ids.map((id) => boxes.get(id)!);
-    const minX = Math.min(...bs.map((b) => b.x));
-    const minY = Math.min(...bs.map((b) => b.y));
-    const maxX = Math.max(...bs.map((b) => b.x + b.w));
-    const maxY = Math.max(...bs.map((b) => b.y + b.h));
-    const innerW = Math.max(LINK_W, maxX - minX);
-    const split = blocks.some((b) => b.name);
-    const subs = split
-      ? blocks.map((b) => {
-          const kb = b.ids.map((id) => boxes.get(id)!);
-          const x = Math.min(...kb.map((k) => k.x)) - SUB_PAD;
-          const y = Math.min(...kb.map((k) => k.y)) - SUB_PAD;
-          return { name: b.name!, x, y, w: Math.max(...kb.map((k) => k.x + k.w)) + SUB_PAD - x, h: Math.max(...kb.map((k) => k.y + k.h)) + SUB_PAD - y };
-        })
-      : [];
+    const root = treeOf(chart, String(g), boxes);
+    if (!root.ids.length) return;
+    zones.length = 0;
+    const e = extent(root, 0);
+    const innerW = Math.max(LINK_W, e.w);
     const perRow = Math.max(1, Math.floor((innerW + GAP / 2) / (LINK_W + GAP / 2)));
-    const links = linksInto(chart, g, boxes).map((l, i) => ({ ...l, x: minX + (i % perRow) * (LINK_W + GAP / 2), y: maxY + GAP / 2 + Math.floor(i / perRow) * (LINK_H + GAP / 2) }));
-    const top = minY - HEAD - (split ? SUB_HEAD : 0);
-    const bottom = maxY + linkRows(links.length, innerW) + PAD;
-    out.push({ g, name: grp.name, x: minX - PAD, y: top, w: innerW + 2 * PAD, h: bottom - top, count: ids.length, ids, split, subs, links });
+    const bottomOf = e.y + e.h;
+    const links = linksInto(chart, g, boxes).map((l, i) => ({ ...l, x: e.x + (i % perRow) * (LINK_W + GAP / 2), y: bottomOf + GAP / 2 + Math.floor(i / perRow) * (LINK_H + GAP / 2) }));
+    const top = e.y - HEAD;
+    const bottom = bottomOf + linkRows(links.length, innerW) + PAD;
+    out.push({ g, name: grp.name, x: e.x - PAD, y: top, w: innerW + 2 * PAD, h: bottom - top, count: root.ids.length, ids: root.ids, split: Boolean(root.kids), subs: [...zones], links });
   });
   return out;
 }

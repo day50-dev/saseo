@@ -449,7 +449,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // it sorts or moves them; and a kind being split by what the reader says.
   const [cat, setCat] = useState<Categorized | null>(null);
   const [catSay, setCatSay] = useState("");
-  const [splitAsk, setSplitAsk] = useState<{ g: number; name: string } | null>(null);
+  const [splitAsk, setSplitAsk] = useState<{ path: string; name: string } | null>(null);
   const [splitBy, setSplitBy] = useState("");
   const catBusy = useRef(false);
   // What the reader asked for while categorizing was busy (sorting new cards in, say): said, and done right after.
@@ -2993,11 +2993,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const splitKind = async (by: string) => {
     if (!splitAsk || !cat || catBusy.current) return;
     catBusy.current = true;
-    const { g } = splitAsk;
+    const { path } = splitAsk;
     setSplitAsk(null);
     setCatSay("Splitting…");
     try {
-      const r = await api.splitBorder(String(g), by);
+      const r = await api.splitBorder(path, by);
       const moves = itemMoves(categorizeLayout(r.chart, laidBoxes()));
       if (moves.length) await api.move(moves, false, true);
       setCat({ ...cat, chart: r.chart });
@@ -3012,13 +3012,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** A split kind put back together, and laid out again as one. */
-  const unsplitKind = async (g: number) => {
+  const unsplitKind = async (path: string) => {
     if (!cat || catBusy.current) return;
     catBusy.current = true;
     setSplitAsk(null);
     setCatSay("Putting it back together…");
     try {
-      const r = await api.unsplitBorder(String(g));
+      const r = await api.unsplitBorder(path);
       const moves = itemMoves(categorizeLayout(r.chart, laidBoxes()));
       if (moves.length) await api.move(moves, false, true);
       setCat({ ...cat, chart: r.chart });
@@ -4631,107 +4631,120 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             </div>
           ))}
           {countries.map((c) => {
-            // A kind's name has a band of its own at the top of its border, clear of what's in it: a picture's bar keeps
-            // its size on screen, so zoomed out it stands taller than the room kept for it, and the band is above that.
-            const gripOver = Math.max(0, GRIP / view.scale - ABOVE_IMAGE);
             // The same size on screen at any zoom, as the kind's own name is.
             const band = 34 / view.scale;
-            // Each of a split's kinds wants that band above what's in it, but grows up only into empty room: what's
-            // above it (another of its kinds, a card) stops it, and then its name is written inside it instead.
-            const subs = c.subs.map((sub) => {
-              const content = sub.y + SUB_PAD;
-              const want = content - gripOver - band - 8 / view.scale;
-              const overlapsX = (b: { x: number; w: number }) => b.x < sub.x + sub.w && sub.x < b.x + b.w;
-              const bottoms = [
-                ...c.subs.filter((o) => o !== sub && overlapsX(o) && o.y + o.h <= content).map((o) => o.y + o.h),
-                ...[...thingBoxes.values()].filter((b) => overlapsX(b) && b.y + b.h <= content).map((b) => b.y + b.h),
-              ];
-              const room = bottoms.length ? Math.max(...bottoms) + 6 / view.scale : -Infinity;
-              const top = Math.min(sub.y, Math.max(want, room));
-              return { ...sub, y: top, h: sub.h + (sub.y - top), inside: want < room };
-            });
-            const ctop = Math.min(c.y, ...subs.map((z) => z.y - 24 / view.scale));
+            const ctop = c.y;
             // Its name stands above its border at one size on screen, so zoomed out it reaches into whatever's above.
             // Then, as on a map, it's written inside its country instead, on a band of its color, over the tops of
             // what's there (by then only empty boxes).
             const nameW = Math.min(NAME_MAX(), c.name.length * 12.5 + 44) / view.scale;
             const nameH = 34 / view.scale;
             const above = { x: c.x, y: ctop - nameH, w: nameW, h: nameH };
-            const hits = (b: { x: number; y: number; w: number; h: number }) => b.x < above.x + above.w && above.x < b.x + b.w && b.y < above.y + above.h && above.y < b.y + b.h;
+            const hits = (b: { x: number; y: number; w: number; h: number }, a: { x: number; y: number; w: number; h: number }) => b.x < a.x + a.w && a.x < b.x + b.w && b.y < a.y + a.h && a.y < b.y + b.h;
             const inside =
-              countries.some((o) => o.g !== c.g && hits(o)) || [...thingBoxes].some(([id, b]) => !c.ids.includes(id) && hits(b));
+              countries.some((o) => o.g !== c.g && hits(o, above)) || [...thingBoxes].some(([id, b]) => !c.ids.includes(id) && hits(b, above));
+            // A kind's own kinds' names stand above their borders too, as the country's does, while there's room in
+            // what they're inside; zoomed out, with none, each is written inside its border instead.
+            const zoneInside = (z: (typeof c.subs)[number]) => {
+              const w = Math.min(NAME_MAX(), z.name.length * 9.5 + 60) / view.scale;
+              const a = { x: z.x, y: z.y - band - 4 / view.scale, w, h: band + 4 / view.scale };
+              const parent = c.subs.find((o) => z.path.startsWith(`${o.path}.`) && z.path.split(".").length === o.path.split(".").length + 1);
+              if (a.y < (parent ? parent.y : ctop)) return true;
+              // On the country's own name, written inside its border.
+              if (inside && hits({ x: c.x, y: ctop, w: nameW, h: nameH }, a)) return true;
+              // On the name of a kind it's in, written inside that kind's border.
+              if (parent && zoneInside(parent) && hits({ x: parent.x, y: parent.y, w: Math.min(NAME_MAX(), parent.name.length * 9.5 + 60) / view.scale, h: band }, a)) return true;
+              return c.subs.some((o) => o !== z && !z.path.startsWith(`${o.path}.`) && hits(o, a)) || [...thingBoxes.values()].some((b) => hits(b, a));
+            };
+            /** A kind's name, to drag its things by, with Split (or Unsplit) after its last word, as the country's. */
+            const head = (k: { path: string; name: string; ids: string[]; count: number; split: boolean }) => {
+              const words = k.name.split(" ");
+              const last = words.pop() ?? "";
+              const grab = viewOnly ? undefined : (e: React.PointerEvent) => startMove(k.ids[0], e, k.ids);
+              const hint = viewOnly ? undefined : `Drag to move the ${k.name.toLowerCase()} together`;
+              const asked = splitAsk?.path === k.path;
+              return (
+                <>
+                  {words.length > 0 && (
+                    <span className="country-name" title={hint} onPointerDown={grab}>
+                      {words.join(" ")}{" "}
+                    </span>
+                  )}
+                  <span className="country-tail">
+                    <span className="country-name" title={hint} onPointerDown={grab}>
+                      {last}
+                    </span>
+                    {!viewOnly && k.split && (
+                      <span className="split-at">
+                        <button type="button" className="split-btn secondary" aria-label="Unsplit" title={`Unsplit ${k.name.toLowerCase()}: put its kinds back together`} onClick={() => void unsplitKind(k.path)}>
+                          <i className="bi bi-arrows-angle-contract" aria-hidden />
+                        </button>
+                      </span>
+                    )}
+                    {!viewOnly && !k.split && k.count >= 2 && (
+                      <span className="split-at">
+                        <button
+                          type="button"
+                          className={`split-btn ${asked ? "on" : "secondary"}`}
+                          aria-label="Split"
+                          title={`Split ${k.name.toLowerCase()}`}
+                          aria-expanded={asked}
+                          onClick={() => (setSplitBy(""), setSplitAsk(asked ? null : { path: k.path, name: k.name }))}
+                        >
+                          <i className="bi bi-arrows-angle-expand" aria-hidden />
+                        </button>
+                        {asked && (
+                          // Where it was asked for, as the + offers its shapes: the kinds among them, or what to split by.
+                          <span className="grow-menu split-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+                            <span className="grow-focus">Split {k.name.toLowerCase()}</span>
+                            <button type="button" role="menuitem" className="split-kinds" onClick={() => (setSplitBy(""), void splitKind(""))}>
+                              Into the kinds among them
+                            </button>
+                            <form
+                              className="grow-ask"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                if (splitBy.trim()) void splitKind(splitBy);
+                              }}
+                            >
+                              <input autoFocus value={splitBy} onChange={(e) => setSplitBy(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setSplitAsk(null)} placeholder="Or by what? (how they're used, when…)" aria-label={`Split ${k.name} by`} />
+                            </form>
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </span>
+                </>
+              );
+            };
             return (
             <Fragment key={`country-${c.g}`}>
               <div className={`country${inside ? " name-inside" : ""}`} style={{ left: c.x, top: ctop, width: c.w, height: c.h + (c.y - ctop), ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
                 <div className="country-head" onContextMenu={(e) => e.preventDefault()}>
-                  {(() => {
-                    // The name's last word carries Split with it, so it always sits just after the name.
-                    const words = c.name.split(" ");
-                    const last = words.pop() ?? "";
-                    const grab = viewOnly ? undefined : (e: React.PointerEvent) => startMove(c.ids[0], e, c.ids);
-                    const hint = viewOnly ? undefined : `Drag to move the ${c.name.toLowerCase()} together`;
-                    return (
-                      <>
-                        {words.length > 0 && (
-                          <span className="country-name" title={hint} onPointerDown={grab}>
-                            {words.join(" ")}{" "}
-                          </span>
-                        )}
-                        <span className="country-tail">
-                          <span className="country-name" title={hint} onPointerDown={grab}>
-                            {last}
-                          </span>
-                      {!viewOnly && c.split && (
-                        <span className="split-at">
-                          <button type="button" className="split-btn secondary" aria-label="Unsplit" title={`Unsplit ${c.name.toLowerCase()}: put its kinds back together`} onClick={() => void unsplitKind(c.g)}>
-                            <i className="bi bi-arrows-angle-contract" aria-hidden />
-                          </button>
-                        </span>
-                      )}
-                      {!viewOnly && !c.split && c.count >= 2 && (
-                        <span className="split-at">
-                          <button
-                            type="button"
-                            className={`split-btn ${splitAsk?.g === c.g ? "on" : "secondary"}`}
-                            aria-label="Split"
-                            title={`Split ${c.name.toLowerCase()}`}
-                            aria-expanded={splitAsk?.g === c.g}
-                            onClick={() => (setSplitBy(""), setSplitAsk(splitAsk?.g === c.g ? null : { g: c.g, name: c.name }))}
-                          >
-                            <i className="bi bi-arrows-angle-expand" aria-hidden />
-                          </button>
-                          {splitAsk?.g === c.g && (
-                            // Where it was asked for, as the + offers its shapes: the kinds among them, or what to split by.
-                            <span className="grow-menu split-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
-                              <span className="grow-focus">Split {c.name.toLowerCase()}</span>
-                              <button type="button" role="menuitem" className="split-kinds" onClick={() => (setSplitBy(""), void splitKind(""))}>
-                                Into the kinds among them
-                              </button>
-                              <form
-                                className="grow-ask"
-                                onSubmit={(e) => {
-                                  e.preventDefault();
-                                  if (splitBy.trim()) void splitKind(splitBy);
-                                }}
-                              >
-                                <input autoFocus value={splitBy} onChange={(e) => setSplitBy(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setSplitAsk(null)} placeholder="Or by what? (how they're used, when…)" aria-label={`Split ${c.name} by`} />
-                              </form>
-                            </span>
-                          )}
-                        </span>
-                      )}
-                        </span>
-                      </>
-                    );
-                  })()}
+                  {head({ path: String(c.g), name: c.name, ids: c.ids, count: c.count, split: c.split })}
                 </div>
               </div>
-              {subs.map((sub) => (
-                <div key={sub.name} className={`country-zone${sub.inside ? " name-inside" : ""}`} style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
-                  {/* Under the country's own name, when that's written inside, rather than beneath it. */}
-                  <div className="country-sub" style={{ ...(inside && sub.x < c.x + nameW && sub.y < ctop + nameH ? { marginTop: ctop + nameH - sub.y } : {}) }}>{sub.name}</div>
+              {(() => {
+                // Names written inside, outermost first: each goes under any written inside what it's in (the
+                // country's, a kind's), rather than on it.
+                const written: { x: number; y: number; w: number; h: number }[] = inside ? [{ x: c.x, y: ctop, w: nameW, h: nameH }] : [];
+                return c.subs.map((sub) => {
+                const within = zoneInside(sub);
+                let under = 0;
+                if (within) {
+                  const w = Math.min(NAME_MAX(), sub.name.length * 9.5 + 60) / view.scale;
+                  for (const b of written) if (hits(b, { x: sub.x, y: sub.y + under, w, h: band })) under = Math.max(under, b.y + b.h - sub.y);
+                  written.push({ x: sub.x, y: sub.y + under, w, h: band });
+                }
+                return (
+                <div key={sub.path} className={`country-zone${within ? " name-inside" : ""}`} style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
+                  <div className="country-head country-sub" style={under ? { marginTop: under } : undefined} onContextMenu={(e) => e.preventDefault()}>
+                    {head(sub)}
+                  </div>
                 </div>
-              ))}
+                );
+                });
+              })()}
               {c.links.map((l) => (
                 <button
                   key={l.ref}
