@@ -1632,9 +1632,10 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* ---- Sharing ---- */
 .role-chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; white-space: nowrap; flex-shrink: 0; }
 .share-dialog { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; width: min(620px, 100%); max-height: calc(100vh - 120px); overflow: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2); }
-.share-head { display: flex; justify-content: space-between; align-items: center; }
-.share-head h2 { margin: 0; font-size: 18px; }
-.share-head .link { font-size: 22px; line-height: 1; }
+/* The close sits on the title's first line, however many lines the name wraps to. */
+.share-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.share-head h2 { margin: 0; font-size: 18px; line-height: 28px; }
+.share-head .panel-close { flex: none; }
 .share-dialog h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 18px 0 6px; }
 .share-links, .share-members { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .share-links li { display: flex; align-items: center; gap: 8px; }

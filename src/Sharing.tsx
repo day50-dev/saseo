@@ -93,8 +93,8 @@ export function ShareDialog(props: {
       <div className="share-dialog" role="dialog" aria-label="Share this canvas" onClick={(e) => e.stopPropagation()}>
         <div className="share-head">
           <h2>Share “{props.name}”</h2>
-          <button type="button" className="link" onClick={props.onClose} aria-label="Close">
-            ×
+          <button type="button" className="panel-close" onClick={props.onClose} title="Close" aria-label="Close">
+            <i className="bi bi-x-lg" aria-hidden />
           </button>
         </div>
         <div className="share-main">
