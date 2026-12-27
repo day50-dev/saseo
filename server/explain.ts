@@ -636,6 +636,18 @@ async function noteChanges(store: CanvasStore, cardId: string, llm: Endpoint) {
   }
 }
 
+/** A card whose shapes came another way (a page drawn as shapes): measured the same, behind it, if it isn't yet. */
+async function measureShaped(store: CanvasStore, cardId: string) {
+  const config = await loadConfig();
+  const c = await store.findItem(cardId);
+  if (c?.kind !== "card" || !c.sem || c.levels || !systemOneConfigured(config.systemOne)) {
+    if (c?.kind === "card" && c.measuring) await store.update(cardId, { measuring: false });
+    return;
+  }
+  await store.update(cardId, { measuring: true });
+  await measureNow(store, cardId, config.systemOne, c.subject ?? "");
+}
+
 /** How the card reads now, as it finally stands, measured behind it (AXIOMS 34). */
 async function measureNow(store: CanvasStore, cardId: string, ep: Parameters<typeof decideChoice>[0], subject: string) {
   const now = await store.findItem(cardId);
@@ -989,7 +1001,9 @@ onResume((store, items) => {
     // A brief answer whose expansion was cut off by the restart: nothing is writing it any more, so it no longer says so.
     // The brief answer stands, with In depth to ask for the whole card.
     if (c.expanding) void store.update(c.id, { expanding: false });
-    if (c.measuring) void store.update(c.id, { measuring: false });
+    // How it reads (AXIOMS 34), for the rewrite box's meters: measured again if a restart cut it off, and measured
+    // for a page's card made before pages were measured.
+    if (c.measuring || (c.origin?.kind === "page" && c.sem && !c.levels)) void measureShaped(store, c.id);
   }
 });
 
@@ -3996,6 +4010,7 @@ export async function shapePage(store: CanvasStore, cardId: string, retried = fa
   if (doc?.shape) {
     // Drawn before, from this same text: no need to draw it again.
     await store.update(cardId, { sem: doc.shape.sem, anchors: doc.shape.anchors, shaping: "done" });
+    void measureShaped(store, cardId);
     return;
   }
   await store.update(cardId, { shaping: "working", shapingError: undefined });
@@ -4062,6 +4077,7 @@ export async function shapePage(store: CanvasStore, cardId: string, retried = fa
       if (/^(why|what|part|here)-\d+$|^together$/.test(key) && ok.length) anchors[key] = ok.slice(0, 4);
     }
     await store.update(cardId, { sem, anchors, shaping: "done", shapingError: undefined });
+    void measureShaped(store, cardId);
     const read = readOf(card);
     if (url && read) await editVersion(url, read, (v) => ({ ...v, shape: { sem, anchors } })).catch(() => {});
     // The page itself may be course material (lecture notes, a syllabus).

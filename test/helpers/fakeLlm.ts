@@ -198,6 +198,8 @@ export async function fakeLlm() {
       const b = JSON.parse(raw.toString());
       decided.push(b.state);
       if (!decide) return json(500, { error: "fake decision model has no rule" });
+      // A choice is answered with the number the rule gives, as its key ("2"); a yes or no, with its probability.
+      if (b.questions.q.type === "choice") return json(200, { answers: { q: { choice: String(decide(b.state, b.questions.q.instructions)), confidence: 0.9 } } });
       return json(200, { answers: { q: { noul: decide(b.state, b.questions.q.instructions) } } });
     }
     if (req.url !== "/v1/chat/completions") return json(404, { error: "not here" });
