@@ -167,7 +167,7 @@ Words: plus, +, grow, grow menu, more detail, why, steps, examples, break it dow
 Words: redo, rewrite, simpler, less jargon, shorter, regenerate, try again, different explanation, history, earlier version, undo a rewrite, bring back
 
 - Press **Redo** (the circular arrows) on the card's top row, or the four small bars beside it.
-- It asks **How would you rewrite this?** Type how, such as "Less jargon, more succinct, without assuming calculus", or leave it empty.
+- It asks **How should this be rewritten?** Type how, such as "Less jargon, more succinct, without assuming calculus", or leave it empty.
 - Press **Rewrite**. What the card holds now, and anything grown from it, is replaced, and kept in the card's history. **Cancel** leaves it be.
 - **↶ Earlier versions** on the card lists what it held before each rewrite, newest first, with what you asked for. Press **Bring it back** on one to have it again; what the card held then goes into the history in its place.
 - Only a card that is finished or failed can be redone.
