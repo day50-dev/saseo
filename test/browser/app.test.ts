@@ -5977,6 +5977,13 @@ describe("F-NOTES: notes on the canvas", () => {
     await p.locator(".note-add-btn").click();
     const edit = p.locator(".note-edit");
     await edit.fill("Check the 1974 constitution");
+    // In front of the cards while it's written, as it will be once saved.
+    const z = await p.evaluate(() => {
+      const draft = Number(getComputedStyle(document.querySelector(".note-edit")!.closest(".note-item")!).zIndex) || 0;
+      const cards = [...document.querySelectorAll(".card-item")].map((c) => Number(getComputedStyle(c).zIndex) || 0);
+      return { draft, top: Math.max(0, ...cards) };
+    });
+    assert.ok(z.draft > z.top, `the note being written is drawn over the cards: ${JSON.stringify(z)}`);
     const cancel = p.locator(".note-actions").getByRole("button", { name: "Cancel" });
     const save = p.locator(".note-actions").getByRole("button", { name: "Save" });
     assert.ok((await cancel.boundingBox())!.x < (await save.boundingBox())!.x, "Cancel left of Save");

@@ -4857,6 +4857,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               key="note-draft"
               note={{ kind: "note", id: "draft", text: "", by: "you", at: new Date().toISOString(), x: noteDraft.x, y: noteDraft.y, w: NOTE_WIDTH, context: { via: "canvas", seq: 0 }, ...(noteDraft.on ? { on: noteDraft.on } : {}) }}
               editing
+              // Being written: in front of everything, as it will be once saved (the newest is on top).
+              z={stack.length + 1}
               selected={false}
               lit={false}
               moving={false}
