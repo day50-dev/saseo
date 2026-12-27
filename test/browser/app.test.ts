@@ -3421,6 +3421,7 @@ describe("F-REVISE: a finished map has a Redo that revises it", () => {
       const box = p.getByRole("dialog", { name: "Revise this map" });
       await box.waitFor({ timeout: 3000 });
       assert.ok(!posted, "nothing asked until Revise");
+      assert.equal(await btn.locator("i").evaluate((i) => getComputedStyle(i).animationName), "none", "not spinning: nothing asked yet");
       assert.match(await box.locator(".thinking-meter").innerText(), /Thinking\s+Off/i);
       await box.getByRole("button", { name: "Think more" }).click();
       const asked = p.waitForRequest((r) => r.url().endsWith("/outlines/tm1/revise") && r.method() === "POST");

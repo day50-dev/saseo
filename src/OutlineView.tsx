@@ -522,7 +522,7 @@ function ReviseBox({ item, onRevise }: { item: OutlineItem; onRevise: (thinking?
     <span className="redo-wrap">
       <button
         type="button"
-        className={`icon-btn map-revise-btn${item.revising || open ? " on" : ""}`}
+        className={`icon-btn map-revise-btn${open ? " on" : ""}${item.revising ? " on revising" : ""}`}
         title={item.revising ? "Revising it…" : `Redo: revise this map from what checking found${open_ ? ` (${open_})` : ""}, keeping what's right`}
         aria-label="Revise this map"
         aria-expanded={open}
