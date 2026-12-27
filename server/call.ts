@@ -610,6 +610,7 @@ export async function callTurn(
   ].filter(Boolean);
 
   // Look-ups, on request: at most two rounds, then it answers with what it has.
+  const LOOKUPS = new Set(["transcript", "pdf", "card", "cards", "canvas", "search", "run", "mycanvases", "mycanvas", "recent", "goals", "guide", "calls", "camera"]);
   const tool = async (t: Record<string, unknown>): Promise<string> => {
     switch (t.tool) {
       case "transcript": {
@@ -699,6 +700,13 @@ export async function callTurn(
     if (!r.say && !r.look && !r.actions && typeof (r as { tool?: unknown }).tool === "string") r = { look: [r as Record<string, unknown>] };
     // Written in a tool-call format instead: <function=look> <parameter=tool> canvas </parameter> </function>.
     if (!r.say && !r.look && !r.actions && /<function=[^{]/.test(raw)) r = fromToolCalls(raw);
+    // A look-up written as an action ("Let me check", then {"kind": "mycanvases"}): it's a look-up, and the answer comes after it.
+    const asActs = (Array.isArray(r.actions) ? r.actions : r.action ? [r.action] : []) as Record<string, unknown>[];
+    const misfiled = asActs.filter((a) => LOOKUPS.has(String(a.kind)));
+    if (misfiled.length) {
+      const rest = asActs.filter((a) => !LOOKUPS.has(String(a.kind)));
+      r = { ...r, say: undefined, action: undefined, actions: rest.length ? (rest as Action[]) : undefined, look: [...(Array.isArray(r.look) ? r.look : []), ...misfiled.map(({ kind, ...a }) => ({ tool: kind, ...a }))] };
+    }
     const looks = Array.isArray(r.look) ? (r.look as Record<string, unknown>[]).slice(0, 4) : [];
     if (!looks.length || r.say || r.ignore) break;
     const answers = await Promise.all(

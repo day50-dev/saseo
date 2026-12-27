@@ -174,6 +174,14 @@ describe("F-CALL-4: what it does on the canvas", () => {
     assert.equal(r.say, "Found one.");
   });
 
+  test("a look-up written as an action is looked up, then answered, not refused", async () => {
+    llm.on(/voice call/, { say: "Your goals are open.", actions: [] }, 1);
+    llm.on(/voice call/, { say: "Let me check.", actions: [{ kind: "goals" }] }, 1);
+    const r = await turn("what am I after here");
+    assert.deepEqual(r.looked, ["goals"]);
+    assert.equal(r.say, "Your goals are open.");
+  });
+
   test("a look-up written as a bare tool call is looked up too", async () => {
     llm.on(/voice call/, { say: "Found it.", actions: [] }, 1);
     llm.on(/voice call/, '<tool_call>\n<function={"tool": "goals"}\n</parameter>\n</function>\n</tool_call>', 1);
