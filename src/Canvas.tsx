@@ -2118,13 +2118,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (!i || (i.kind === "note" && i.on)) boxes.delete(id);
     }
     // By the links: what was opened from a card to its right, how two relate under the two, then no overlaps (tidyLayout).
-    // A survey's approaches keep their row; what the learner placed by hand stays where they put it.
+    // A survey's approaches keep their row; everything else is placed, cards the learner dragged too (tidying is asked for).
     const pos = tidyLayout(
       boxes,
       [...boxes.keys()].map((id) => {
         const i = byId.get(id);
         if (i?.kind !== "card") return { id };
-        return { id, parent: i.branch ? undefined : i.parentId || undefined, relates: i.relates, pinned: Boolean(i.held) };
+        return { id, parent: i.branch ? undefined : i.parentId || undefined, relates: i.relates };
       }),
     );
     const changed = [...pos].filter(([id, b]) => Math.round(b.y) !== Math.round(boxes.get(id)!.y) || Math.round(b.x) !== Math.round(boxes.get(id)!.x)).map(([id]) => id);

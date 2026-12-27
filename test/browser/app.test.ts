@@ -567,7 +567,8 @@ explained("op2", "Another paper", 1200, 0, {
       items: [
         { kind: "image", id: "tdoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Folding", doc: { file: "0123456789abcde0.pdf", pages: 3, url: "https://example.org/folding.pdf", title: "Folding by the numbers" } } as ImageItem,
         explained("tc1", "Saseo", 200, 300),
-        explained("tc2", "Cranes", 300, 400),
+        // Dragged there by hand: tidied all the same.
+        explained("tc2", "Cranes", 300, 400, { held: true }),
       ],
     },
     ...(["askx0001", "redo0001"] as const).map((id) => ({
@@ -2171,7 +2172,7 @@ describe("F-UPDATED: an open tab says when Saseo has been updated", () => {
 });
 
 describe("F-UNTANGLE: Tidy up is never silent", () => {
-  test("a PDF and cards piled on each other: each pushed down past what's above it, and undo puts them back", async () => {
+  test("a PDF and cards piled on each other, one dragged there by hand: each pushed down past what's above it, and undo puts them back", async () => {
     const p = await open("/c/tidy0001");
     try {
       await p.locator(cardSel("tc2")).waitFor();
