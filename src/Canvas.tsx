@@ -5457,12 +5457,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   }
                 : {})}
               linking={!!link && link.from !== c.id}
-              relatesNames={c.relates?.map((id) => {
+              relatesNames={c.relates?.map((id, k) => {
                 const end = relEnd(id);
                 const box = mapBox(byId.get(end.id), end.node);
                 if (box) return box.name;
                 const s = byId.get(id);
-                return s?.kind === "card" ? (s.subject ?? "this") : s?.kind === "image" ? (s.topic ?? s.name) : "a removed card";
+                return s?.kind === "card" ? (s.subject ?? "this") : s?.kind === "image" ? (s.topic ?? s.name) : (c.relatesNames?.[k] ?? "a removed card");
               })}
               moving={drag?.ids.includes(c.id) ?? false}
               z={rank.get(c.id) ?? 0}

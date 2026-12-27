@@ -2808,7 +2808,19 @@ async function toNewCanvas(c: Context<{ Variables: { user: User } }>, copy: bool
   const dx = 80 - x0;
   const dy = 200 - y0;
   await there.add(link(store.id, from.name, 80, 60, true));
-  for (const i of moving) await there.add("x" in i && typeof i.x === "number" ? ({ ...i, x: i.x + dx, y: (i as { y: number }).y + dy } as typeof i) : i);
+  // A relation whose ends stay behind keeps their names, so it still says what it compared.
+  const nameOf = (id: string) => {
+    const e = state.items.find((x) => x.id === id.split("~")[0]);
+    return e?.kind === "card" ? (e.subject ?? e.selection ?? "this") : e?.kind === "image" ? (e.topic ?? e.name ?? "an image") : "a removed card";
+  };
+  const named = <T,>(i: T): T => {
+    const r = (i as { kind?: string; relates?: [string, string] }).relates;
+    return (i as { kind?: string }).kind === "card" && r && !r.every((id) => ids.includes(id.split("~")[0])) ? { ...i, relatesNames: [nameOf(r[0]), nameOf(r[1])] } : i;
+  };
+  for (const i0 of moving) {
+    const i = named(i0);
+    await there.add("x" in i && typeof i.x === "number" ? ({ ...i, x: i.x + dx, y: (i as { y: number }).y + dy } as typeof i) : i);
+  }
   if (copy) return c.json({ canvas: info, ids: moving.map((i) => i.id) });
   // Here: they're gone, and a link to them is where they were.
   await store.record({ type: "hide", ids: moving.map((i) => i.id) });

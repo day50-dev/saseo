@@ -987,6 +987,8 @@ export interface CardItem extends ItemState {
    * a card or a whole image. `parentId` is the first of the two; the card depends on both.
    */
   relates?: [string, string];
+  /** The two ends' names, kept when the card went to another canvas without them (moved or copied out). */
+  relatesNames?: [string, string];
   /**
    * Explained from outside the card it was asked from (AXIOMS 13c): the reader said they don't know what it is, so
    * it's written from other sources for someone meeting it for the first time, not inside that card's page.
