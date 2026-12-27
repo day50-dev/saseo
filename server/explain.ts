@@ -651,7 +651,7 @@ async function measureShaped(store: CanvasStore, cardId: string) {
 /** How the card reads now, as it finally stands, measured behind it (AXIOMS 34). */
 async function measureNow(store: CanvasStore, cardId: string, ep: Parameters<typeof decideChoice>[0], subject: string) {
   const now = await store.findItem(cardId);
-  const levels = now?.kind === "card" && now.sem ? await measure(ep, subject, now.sem).catch(() => undefined) : undefined;
+  const levels = now?.kind === "card" && now.sem ? await measure(ep, subject, now.sem).catch((err) => void console.warn(`couldn't measure how ${cardId} reads:`, err instanceof Error ? err.message : err)) : undefined;
   await store.update(cardId, { ...(levels ? { levels } : {}), measuring: false });
 }
 
