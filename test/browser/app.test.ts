@@ -3432,6 +3432,11 @@ describe("F-REVISE: a finished map has a Redo that revises it", () => {
       // Beside Revise: how hard it thought for what it holds now.
       await p.locator('[data-outline-id="tm1"] .thinking-mark[aria-label="Thinking: Low"]').waitFor({ timeout: 5000 });
       assert.equal(await p.locator('[data-outline-id="tm1"] .thinking-mark .quality-glyph-track i').evaluate((i) => i.style.width), "50%", "filled halfway: Low");
+      // Centered on the Revise icon, and as far from it as the quality glyph sits from its neighbor.
+      const [icon, track] = [(await btn.locator("i").boundingBox())!, (await p.locator('[data-outline-id="tm1"] .thinking-mark .quality-glyph-track').boundingBox())!];
+      assert.ok(Math.abs(icon.y + icon.height / 2 - (track.y + track.height / 2)) <= 1, `centered: icon ${icon.y + icon.height / 2}, track ${track.y + track.height / 2}`);
+      const gap = track.x - ((await btn.boundingBox())!.x + (await btn.boundingBox())!.width);
+      assert.ok(gap >= 11 && gap <= 13, `12px from the button: ${gap}`);
     } finally {
       await p.context().close();
     }

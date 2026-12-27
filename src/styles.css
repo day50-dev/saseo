@@ -2284,7 +2284,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .map-revise-btn i { font-size: 14px; line-height: 1; }
 /* Beside Redo and Revise: how hard it thought, as one track of the quality glyph. */
 /* As far from its button as the quality glyph sits from the one before it: the row's 8px gap and the glyph's own 4px. */
-.thinking-mark { justify-content: center; cursor: default; margin-left: 12px; }
+.quality-glyph.thinking-mark { justify-content: center; cursor: default; margin-left: 12px; }
 .map-revise-btn.on { color: var(--accent); }
 /* Spinning only once it's asked for: open, the box is a question still. */
 .map-revise-btn.revising i { display: inline-block; animation: spin 1.2s linear infinite; }
