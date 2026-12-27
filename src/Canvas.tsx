@@ -2551,7 +2551,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // ---- Video moments ----
 
   /** Stops a video: its frame and what was said land beside it, below earlier moments. */
-  const stopAt = async (video: ImageItem, t: number) => {
+  const stopAt = async (video: ImageItem, t: number, whole = false) => {
     // Below this video's earlier moments, each a frame with its transcript card under it.
     const x = video.x + video.w + GAP;
     let below = video.y;
@@ -2561,10 +2561,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       for (const c of cards) if (c.parentId === m.id) below = Math.max(below, c.y + cardHeight(c) + STACK_GAP * 2);
     }
     const y = slotY(x, below);
-    const done = expect({ x, y, label: "", text: `Grabbing the frame at ${clock(t)} and what was said…` });
+    const done = expect({ x, y, label: "", text: whole ? "Reading all of what the video says…" : `Grabbing the frame at ${clock(t)} and what was said…` });
     try {
-      const res = await api.moment(video.id, t, x, y);
-      added(`stop at ${clock(t)}`, [res.image.id, ...(res.card ? [res.card.id] : [])]);
+      const res = await api.moment(video.id, t, x, y, whole);
+      added(whole ? "the whole video as a card" : `stop at ${clock(t)}`, [...(res.image ? [res.image.id] : []), ...(res.card ? [res.card.id] : [])]);
       await refresh();
       return res;
     } catch (e) {
@@ -4863,7 +4863,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onPanel={() => (inPanel ? setMaxed(null) : openPanel(img.id))}
                 z={rank.get(img.id)}
                 selected={selected === img.id || picked.has(img.id)}
-                onStop={async (t) => void (await stopAt(img, t))}
+                onStop={async (t) => void (await stopAt(img, t, t < 1))}
                 canvasId={canvasId}
                 onExplain={viewOnly ? undefined : (words, t) => explainSaid(img, words, t)}
                 onNeedCopy={() => api.hostVideo(img.id).then(refresh, (e) => setError(`Couldn't fetch a copy of the video: ${e}`))}

@@ -345,6 +345,7 @@ Words: YouTube, video, lecture, pause, stop here and ask, frame, moment
 - Paste a YouTube link into **Add**. The video plays on the canvas.
 - When something loses you, press the speech bubble under it: **Stop here and ask**.
 - The frame goes on the canvas, joined to what was said around that moment.
+- Press it before the video starts, and you get a card for the whole video instead, as a PDF gets one for the whole paper: all of what's said, drawn as shapes, section by section.
 - Drag a box over the part of the frame you don't follow, and it's explained in the context of the lecture.
 - The ▶ button on a moment's header goes back to the video, playing from that moment.
 - If YouTube won't let it play here, it plays the librarian's own copy instead.

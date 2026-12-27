@@ -146,8 +146,8 @@ export function canvasApi(cid: string) {
     hostVideo: (videoId: string) => post(`${base}/videos/${videoId}/host`, {}).then((r) => json<{ ok: true }>(r)),
 
     /** Stops a video at `t` seconds: the frame and what was said around it land at x, y. */
-    moment: (videoId: string, t: number, x: number, y: number) =>
-      post(`${base}/videos/${videoId}/moments`, { t, x, y }).then((r) => json<{ image: ImageItem; card?: CardItem }>(r)),
+    moment: (videoId: string, t: number, x: number, y: number, whole?: boolean) =>
+      post(`${base}/videos/${videoId}/moments`, { t, x, y, ...(whole ? { whole } : {}) }).then((r) => json<{ image?: ImageItem; card?: CardItem }>(r)),
 
     /** Takes a page out of a PDF being read: it lands at (x, y) as its own page. */
     takePage: (docId: string, page: number, x: number, y: number) =>

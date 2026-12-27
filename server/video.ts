@@ -88,7 +88,7 @@ export interface Caption {
   text: string;
 }
 
-const ytUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+export const ytUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 async function ytdlp(args: string[], timeout = 120_000): Promise<string> {
   try {

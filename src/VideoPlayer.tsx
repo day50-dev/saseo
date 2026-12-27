@@ -137,7 +137,7 @@ export function VideoPlayer({
         )}
       </div>
       <div className="video-bar" style={{ height: STOP_BAR }}>
-        <button type="button" className="video-stop doc-icon" disabled={!ready || busy || waiting} onClick={stop} title="Stop here and ask: pause, and put this moment on the canvas (the frame, and what was said around it)" aria-label="Stop here and ask">
+        <button type="button" className="video-stop doc-icon" disabled={!ready || busy || waiting} onClick={stop} title="Stop here and ask: pause, and put this moment on the canvas (the frame, and what was said around it). Before it starts: a card for the whole video, as for a PDF" aria-label="Stop here and ask">
           {busy ? <span className="spinner" /> : <i className="bi bi-chat-left-text" aria-hidden />}
         </button>
         {onMap && (
