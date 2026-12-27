@@ -815,7 +815,7 @@ export function Card(props: {
                   props.onRedo!([card.levels ? askedInWords(asks, card.levels) : "", typed].filter(Boolean).join("; "), [card.levels ? soFar(asks, card.levels) : "", typed].filter(Boolean).join("; "), each, thinkTo);
                 }}
               >
-                <label htmlFor={`redo-how-${card.id}`}>How would you rewrite this?</label>
+                <label htmlFor={`redo-how-${card.id}`}>How should this be rewritten?</label>
                 {card.levels ? (
                   <QualityMeters now={card.levels} was={card.levelsWas} asks={asks} setAsks={setAsks} />
                 ) : card.sem ? (

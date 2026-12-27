@@ -2259,13 +2259,13 @@ describe("F-REDO: a card rewritten the way the reader says", () => {
     await card.getByRole("button", { name: "Redo", exact: true }).click();
     const ask = card.getByRole("dialog", { name: "Rewrite this card" });
     await ask.waitFor();
-    assert.match((await ask.getByLabel("How would you rewrite this?").getAttribute("placeholder")) ?? "", /Less jargon, more succinct, without assuming/);
+    assert.match((await ask.getByLabel("How should this be rewritten?").getAttribute("placeholder")) ?? "", /Less jargon, more succinct, without assuming/);
     await ask.getByRole("button", { name: "Cancel" }).click();
     assert.equal(await ask.count(), 0, "the question closes");
     assert.equal(redos.length, 0, "nothing redone on Cancel");
     assert.ok((await card.locator(".grown-ask").count()) > 0, "the card as it was");
     await card.getByRole("button", { name: "Redo", exact: true }).click();
-    await ask.getByLabel("How would you rewrite this?").fill("less jargon");
+    await ask.getByLabel("How should this be rewritten?").fill("less jargon");
     await ask.getByRole("button", { name: "Rewrite" }).click();
     await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
     assert.equal(redos[0].how, "less jargon", "what they typed goes with it");
@@ -2314,7 +2314,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     await ask.getByText("So far: less formal, much less specific").waitFor();
     assert.equal(await meters.nth(2).locator(".quality-steps i.to").count(), 1, "the level asked for, outlined");
     if (process.env.QUAL_SHOT) await card.screenshot({ path: process.env.QUAL_SHOT });
-    await ask.getByLabel("How would you rewrite this?").fill("without assuming calculus");
+    await ask.getByLabel("How should this be rewritten?").fill("without assuming calculus");
     await ask.getByRole("button", { name: "Rewrite" }).click();
     await until(async () => (redos.length === 1 ? true : null), 5000, "asked to redo");
     assert.equal(redos[0].how, "Formal: worked examples (it's step-by-step argument now); Specific: the idea, with an example (it's figures and numbers now); without assuming calculus");
