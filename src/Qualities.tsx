@@ -35,15 +35,17 @@ const thoughtWord = (at?: ThinkingLevel) => (at ? at[0].toUpperCase() + at.slice
  * Four for how it reads (once measured), then the fifth, Thinking: how hard it thought for what it holds now, filled a
  * quarter for Off, empty if it was made before that was recorded. A map has only the Thinking bar. Opens the box.
  */
-export function QualityGlyph({ l, thinking, onOpen, working }: { l?: Levels; thinking?: ThinkingLevel; onOpen: () => void; working?: boolean }) {
-  const label = working ? "Rewriting…" : `${l ? `How it reads: ${said(l)} · ` : ""}Thinking: ${thoughtWord(thinking)}. Rewrite it`;
+export function QualityGlyph({ l, thinking, onOpen, working, measuring }: { l?: Levels; thinking?: ThinkingLevel; onOpen: () => void; working?: boolean; measuring?: boolean }) {
+  // Not measured yet: the four bars are there, empty and breathing, till the readings come.
+  const waiting = !l && measuring;
+  const label = working ? "Rewriting…" : `${l ? `How it reads: ${said(l)} · ` : waiting ? "Measuring how it reads · " : ""}Thinking: ${thoughtWord(thinking)}. Rewrite it`;
   const n = thinking ? THINKING_LEVELS.indexOf(thinking) : -1;
   return (
-    <button type="button" className={`quality-glyph${working ? " working" : ""}`} title={label} aria-label={label} disabled={working} onClick={onOpen}>
-      {l &&
+    <button type="button" className={`quality-glyph${working ? " working" : measuring ? " measuring" : ""}`} title={label} aria-label={label} disabled={working} onClick={onOpen}>
+      {(l || waiting) &&
         QUALITIES.map((x) => (
           <span key={x.key} className="quality-glyph-track">
-            <i style={{ width: `${(l[x.key] / LEVEL_COUNT) * 100}%` }} />
+            <i style={{ width: l ? `${(l[x.key] / LEVEL_COUNT) * 100}%` : "100%" }} />
           </span>
         ))}
       <span className="quality-glyph-track thinking-track">

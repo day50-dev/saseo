@@ -160,7 +160,18 @@ export async function measure(ep: Parameters<typeof decideChoice>[0], subject: s
   const got = await Promise.all(
     keys.map(async (k) => {
       const q = LEVEL_QUESTIONS[k];
-      const { choice } = await decideChoice(ep, state, q.ask, Object.fromEntries(q.levels.map((d, i) => [String(i + 1), d])));
+      // The decision model drops connections and times out under load (381 readings lost on 2026-12-27): each
+      // question is asked up to three times, a few seconds apart, before the card goes without.
+      let choice = "";
+      for (let tries = 1; ; tries++) {
+        try {
+          ({ choice } = await decideChoice(ep, state, q.ask, Object.fromEntries(q.levels.map((d, i) => [String(i + 1), d]))));
+          break;
+        } catch (err) {
+          if (tries >= 3) throw err;
+          await new Promise((r) => setTimeout(r, 3000 * tries));
+        }
+      }
       const n = Number.parseInt(choice, 10);
       if (!(n >= 1 && n <= LEVEL_COUNT)) throw new Error(`no level for ${k}: ${choice}`);
       return n;

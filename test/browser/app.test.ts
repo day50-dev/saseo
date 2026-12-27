@@ -2326,6 +2326,31 @@ describe("F-QUALITIES-WORKING: while a card is rewritten, its small bars stay an
   });
 });
 
+describe("F-QUALITIES-WAITING: a card not yet measured says so, rather than show Thinking alone", () => {
+  test("four empty bars breathe above Thinking; the box says it's measuring, with Thinking under it", async () => {
+    const p = await open("/c/qual0001");
+    await p.route(/\/api\/canvases\/qual0001$/, async (r) => {
+      const res = await r.fetch();
+      const body = await res.json();
+      for (const i of body.items) if (i.id === "ql") Object.assign(i, { measuring: true, levels: undefined, levelsWas: undefined });
+      await r.fulfill({ response: res, json: body });
+    });
+    await p.reload();
+    const card = p.locator(cardSel("ql"));
+    const glyph = card.locator("button.quality-glyph");
+    await glyph.waitFor();
+    assert.equal(await glyph.locator(".quality-glyph-track").count(), 5, "four waiting, then Thinking");
+    assert.ok(!(await glyph.isDisabled()), "the box still opens");
+    assert.match(await glyph.locator(".quality-glyph-track i").first().evaluate((e) => getComputedStyle(e).animationName), /quality-breathe/);
+    assert.equal(await glyph.locator(".thinking-track i").evaluate((e) => getComputedStyle(e).animationName), "none", "Thinking is known: it doesn't breathe");
+    await glyph.click();
+    const box = card.getByRole("dialog", { name: "Rewrite this card" });
+    await box.getByText("Measuring how it reads…").waitFor();
+    assert.equal(await box.locator(".thinking-meter").count(), 1, "and Thinking");
+    await p.context().close();
+  });
+});
+
 describe("F-EXPAND-CUT: an expansion cut off by a restart doesn't say it's still being written", () => {
   test("the brief answer stands, with In depth to ask for the whole card", async () => {
     const p = await open("/c/expd0001");

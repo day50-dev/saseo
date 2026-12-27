@@ -814,7 +814,14 @@ export function Card(props: {
                 }}
               >
                 <label htmlFor={`redo-how-${card.id}`}>How would you rewrite this?</label>
-                {card.levels && <QualityMeters now={card.levels} was={card.levelsWas} asks={asks} setAsks={setAsks} />}
+                {card.levels ? (
+                  <QualityMeters now={card.levels} was={card.levelsWas} asks={asks} setAsks={setAsks} />
+                ) : card.sem ? (
+                  // The four meters wait on its reading: say so rather than leave them out.
+                  <span className="muted small quality-pending">{card.measuring || card.shaping === "working" ? "Measuring how it reads…" : "Couldn't measure how it reads; it's tried again when this canvas next opens."}</span>
+                ) : card.shaping === "working" ? (
+                  <span className="muted small quality-pending">Measuring how it reads once its shapes are drawn…</span>
+                ) : null}
                 <ThinkingMeter at={thinkingNow} to={thinkTo} setTo={setThinkTo} />
                 <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder={card.levels ? "Anything else? Without assuming calculus…" : "Less jargon, more succinct, without assuming calculus…"} onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
                 <span className="muted small">What it holds now, and anything grown from it, will be replaced.</span>
@@ -836,7 +843,8 @@ export function Card(props: {
               <QualityGlyph
                 l={card.levels ?? card.levelsWas}
                 thinking={card.thinking}
-                working={(card.stage !== "done" && card.stage !== "failed") || !!card.measuring}
+                working={card.stage !== "done" && card.stage !== "failed"}
+                measuring={!!card.measuring || card.shaping === "working"}
                 onOpen={() => (setAsks({}), setThinkTo(undefined), setConfirmRedo(true))}
               />
             )}
