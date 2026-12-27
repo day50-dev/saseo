@@ -3325,12 +3325,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (c?.kind === "image" && c.doc && !c.hidden) {
       if (!cards.some((r) => r.origin?.kind === "page" && r.origin.doc === c.id && r.pageText)) return;
       setMapWhenRead(null);
-      return void mapIt(c);
+      return void mapIt(c, false);
     }
     if (c?.kind !== "card" || c.hidden) return void setMapWhenRead(null);
     if (!c.pageText) return;
     setMapWhenRead(null);
-    void mapIt(c);
+    void mapIt(c, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapWhenRead, byId]);
   // The math of an arXiv paper on the canvas uses the paper's own commands: they're fetched once
@@ -3357,9 +3357,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   /** A map's height before it's drawn: about what one comes to. */
   const MAP_H = 720;
 
-  const mapIt = async (img: ImageItem | CardItem) => {
+  /** `go`: asked for, so the view goes to it; made on its own when a paper opens, the reader stays on the paper. */
+  const mapIt = async (img: ImageItem | CardItem, go = true) => {
     const made = outlines.find((m) => m.sourceId === img.id && !m.under);
-    if (made) return follow(made.id);
+    if (made) return go ? follow(made.id) : undefined;
     try {
       // Beside the source, past its reading if it has one, wherever there's room.
       const reading = cards.filter((c) => c.origin?.kind === "page" && c.origin.doc === img.id);
@@ -3368,7 +3369,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       const { outline } = await api.mapSource(img.id, at.x, at.y);
       added("map", [outline.id]);
       await refresh();
-      setWantFocus(outline.id);
+      if (go) setWantFocus(outline.id);
     } catch (e) {
       setError(`Couldn't map it: ${e}`);
     }

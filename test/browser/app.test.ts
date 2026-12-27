@@ -4099,6 +4099,11 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
       const id = /\/c\/([a-z0-9]+)/.exec(p.url())![1];
       const name = await until(async () => ((await s.api("GET", `/api/canvases/${id}`)).body as { name?: string }).name || undefined, 8000, "the canvas named");
       assert.equal(name, "A Paper About Closure Phases");
+      // Its map is made on its own once the reading is in; the view stays on the paper, not slid over to the map.
+      await until(async () => ((await s.api("GET", `/api/canvases/${id}`)).body as { items: { kind: string }[] }).items.some((i) => i.kind === "outline") || undefined, 60000, "the map made");
+      await p.waitForTimeout(2500);
+      const doc = (await p.locator(".doc-item").first().boundingBox())!;
+      assert.ok(doc.x < 1200 && doc.x + doc.width > 0 && doc.y < 900 && doc.y + doc.height > 0, `the paper still in view: ${JSON.stringify(doc)}`);
     } finally {
       await p.context().close();
     }
