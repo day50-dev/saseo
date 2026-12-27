@@ -719,7 +719,7 @@ Words: find canvas, search canvases, search all canvases, look inside, which can
 Words: rename, canvas name, duplicate, copy canvas, trash, restore, delete forever, recover
 
 - On a canvas, click its name in the toolbar to rename it. Its address stays the same.
-- Press **Canvases** at the top of the home page (or look under **Your canvases** further down it): each has four buttons: a pencil to rename it, two pages to duplicate it, a trash can to trash it, and a red trash can to delete it for good. Hold the pointer over one to see what it does.
+- Press **Canvases** at the top of the home page (or look under **Your canvases** further down it): each has four buttons: a pencil to rename it, two pages to duplicate it, a recycling sign to move it to the trash (you can restore it), and a red trash can to delete it for good. Hold the pointer over one to see what it does.
 - **+ New canvas**, beside the heading on the Canvases page, starts a blank one.
 - **Trash** can be undone: open **Trash** at the bottom of the list and press **Restore**. A trashed canvas also says **Restore it** at its top.
 - **Delete**, **Delete forever** and **Empty trash** can't be undone.
