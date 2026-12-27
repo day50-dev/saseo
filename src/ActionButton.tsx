@@ -2,13 +2,14 @@
  * The one button for each thing done to something: one icon per job, everywhere ("40 ways to do something that
  * should be 1"). The word is on hover. Remove is a round ×: off the canvas, and Undo brings it back. Trash is a
  * recycling sign (restorable from the trash); Delete is a trash can, in red (for good). Edit and Rename are a pencil; Duplicate,
- * two pages.
+ * two pages; Restore, out of the trash, an arrow turning back.
  */
-export type ActionKind = "remove" | "trash" | "delete" | "edit" | "duplicate";
+export type ActionKind = "remove" | "trash" | "restore" | "delete" | "edit" | "duplicate";
 
 const ICON: Record<ActionKind, string> = {
   remove: "bi-x-lg",
   trash: "bi-recycle",
+  restore: "bi-arrow-counterclockwise",
   delete: "bi-trash",
   edit: "bi-pencil",
   duplicate: "bi-copy",

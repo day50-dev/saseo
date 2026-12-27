@@ -154,12 +154,8 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
                   </div>
                 </div>
                 <div className="canvas-actions">
-                  <button type="button" className="secondary" onClick={() => act(() => canvasesApi.trash(c.id, false))}>
-                    Restore
-                  </button>
-                  <button type="button" className="link danger" onClick={() => confirmDelete([c])}>
-                    Delete forever
-                  </button>
+                  <ActionButton kind="restore" title="Restore it to your canvases" onClick={() => act(() => canvasesApi.trash(c.id, false))} />
+                  <ActionButton kind="delete" title="Delete for good; this can't be undone" onClick={() => confirmDelete([c])} />
                 </div>
               </li>
             ))}

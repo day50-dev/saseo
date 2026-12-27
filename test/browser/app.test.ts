@@ -1076,6 +1076,23 @@ describe("the home page", () => {
     await p.context().close();
   });
 
+  test("in the trash, a canvas has the same icons: restore it, or delete it for good", async () => {
+    const { body } = await s.api("POST", "/api/canvases", { name: "Trashed for a moment" });
+    await s.api("PATCH", `/api/canvases/${body.id}`, { trashed: true });
+    const p = await open("/");
+    try {
+      await p.locator(".trash summary").click();
+      const row = p.locator(".trash .canvas-row", { hasText: "Trashed for a moment" });
+      await row.waitFor();
+      assert.equal(await row.locator(".canvas-actions button.action-btn").count(), 2, "two icons, no words");
+      await row.locator(".action-delete").waitFor();
+      await row.getByRole("button", { name: "Restore it to your canvases" }).click();
+      await until(async () => !(await s.api("GET", `/api/canvases/${body.id}`)).body.trashedAt || null, 5000, "restored");
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("on a phone, renaming a long title gives it the row's width and as many lines as it takes", async () => {
     const long = "Why Code Retrieval Benchmarks Underestimate Their Hidden Positives, and What It Costs";
     const { body } = await s.api("POST", "/api/canvases", { name: long });
