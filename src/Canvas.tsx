@@ -4246,7 +4246,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   <span>Move to a new canvas</span>
                 </button>
                 <hr />
-                {!selected && <p className="muted small">Select a card or an image's grip to move it in front or behind, or to a new canvas.</p>}
                 {(
                   [
                     ["front", "Bring to front", "Ctrl+Shift+]"],
