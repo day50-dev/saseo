@@ -5380,6 +5380,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onReshape={() => api.reshape(c.id).then(refresh, (e) => setError(`Couldn't draw its shapes: ${e}`))}
               onAnswer={(text) => answer(c, text)}
               onFocus={follow}
+              onVersionBack={(n) => api.versionBack(c.id, n).then(refresh, (e) => setError(`Couldn't bring that back: ${e}`))}
               onObjectBack={() => api.objectBack(c.id).then(refresh, (e) => setError(`Couldn't bring that back: ${e}`))}
               references={c.origin?.kind === "page" && c.origin.doc ? docRefs[c.origin.doc] : undefined}
               onDocPage={c.origin?.kind === "page" && c.origin.doc ? (page) => (turnTo((c.origin as { doc: string }).doc, page), follow((c.origin as { doc: string }).doc)) : undefined}

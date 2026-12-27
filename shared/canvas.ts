@@ -1046,8 +1046,9 @@ export interface CardItem extends ItemState {
   chat?: ChatMessage[];
   /** Messages taken out of the conversation by an edit or a retry, oldest first: kept, not shown. */
   chatWas?: ChatMessage[];
-  /** The card as it was before each change the reader asked for in its conversation, oldest first. */
-  versions?: { at: string; asked: string; sem?: Sem; sources?: FoundSource[] }[];
+  /** The card as it was before each change the reader asked for (a rewrite, or in its conversation), oldest first:
+   * its history, any of which can be brought back. `asked` is what replaced it. */
+  versions?: { at: string; asked: string; sem?: Sem; sources?: FoundSource[]; ext?: Extension[]; levels?: Levels; subject?: string }[];
   /** The librarian is answering the last message. */
   chatPending?: boolean;
   /** While the model writes: tokens received and milliseconds since it began. Shown live, never logged. */

@@ -1363,6 +1363,21 @@ app.patch("/api/canvases/:cid/goals/:gid", async (c) => {
   return c.json({ goal: next });
 });
 
+// Brings back one of a card's earlier versions; what it holds now goes into its history in its place, so nothing is lost.
+app.post("/api/canvases/:cid/cards/:id/versions/:n/back", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  const n = Number(c.req.param("n"));
+  const was = card?.kind === "card" ? card.versions?.[n] : undefined;
+  if (card?.kind !== "card" || !was?.sem) return c.json({ error: "no such version" }, 404);
+  if (card.stage !== "done" && card.stage !== "failed") return c.json({ error: "it's being written" }, 409);
+  const now = card.sem ? [{ at: new Date().toISOString(), asked: "Brought back an earlier version", sem: card.sem, sources: card.sources ?? [], ext: card.ext, levels: card.levels, subject: card.subject }] : [];
+  const versions = [...card.versions!.filter((_, i) => i !== n), ...now];
+  await store.update(card.id, { sem: was.sem, sources: was.sources ?? [], ext: was.ext ?? [], levels: was.levels, subject: was.subject ?? card.subject, versions, changes: undefined, rewriteAs: undefined, rewriteSaid: undefined, rewriteAsks: undefined, semWas: undefined, levelsWas: undefined, stage: "done", error: "" });
+  return c.json({ ok: true });
+});
+
 // Brings back what an object card held before a message asked for something else (and swaps, so it can go again).
 app.post("/api/canvases/:cid/cards/:id/object/back", async (c) => {
   const store = await canvasFor(c);
@@ -1534,7 +1549,9 @@ async function redo(c: Context, store: CanvasStore, card: CardItem, body: { mark
   // What it read as before, kept so the rewrite box can show whether it moved the way they asked.
   const said = typeof body.said === "string" ? body.said.trim().slice(0, 500) : how;
   const asks = Array.isArray(body.asks) ? body.asks.filter((a): a is string => typeof a === "string" && !!a.trim()).map((a) => a.trim().slice(0, 200)).slice(0, 8) : [];
-  await store.update(card.id, { ext: [], rewriteAs: how, rewriteSaid: said, rewriteAsks: asks, semWas: card.sem, changes: undefined, levelsWas: card.levels, levels: undefined });
+  // What it held is kept in its history, with what grew from it, so it can be brought back.
+  const versions = card.sem ? [...(card.versions ?? []), { at: new Date().toISOString(), asked: said || "Redo", sem: card.sem, sources: card.sources ?? [], ext: card.ext, levels: card.levels, subject: card.subject }] : card.versions;
+  await store.update(card.id, { ext: [], versions, rewriteAs: how, rewriteSaid: said, rewriteAsks: asks, semWas: card.sem, changes: undefined, levelsWas: card.levels, levels: undefined });
   if (await restartCard(store, card.id, true)) return c.json({ ok: true });
   if (!body.marked?.startsWith("data:image/") || !body.crop?.startsWith("data:image/")) return c.json({ error: "marked and crop must be image data URLs" }, 400);
   await store.update(card.id, { stage: "reading", error: "", retryAt: "", retries: 0 });

@@ -164,11 +164,12 @@ Words: plus, +, grow, grow menu, more detail, why, steps, examples, break it dow
 
 ## Rewrite a card the way you want
 
-Words: redo, rewrite, simpler, less jargon, shorter, regenerate, try again, different explanation
+Words: redo, rewrite, simpler, less jargon, shorter, regenerate, try again, different explanation, history, earlier version, undo a rewrite, bring back
 
 - Press **Redo** (the circular arrows) on the card's top row, or the four small bars beside it.
 - It asks **How would you rewrite this?** Type how, such as "Less jargon, more succinct, without assuming calculus", or leave it empty.
-- Press **Rewrite**. What the card holds now, and anything grown from it, is replaced. **Cancel** leaves it be.
+- Press **Rewrite**. What the card holds now, and anything grown from it, is replaced, and kept in the card's history. **Cancel** leaves it be.
+- **↶ Earlier versions** on the card lists what it held before each rewrite, newest first, with what you asked for. Press **Bring it back** on one to have it again; what the card held then goes into the history in its place.
 - Only a card that is finished or failed can be redone.
 - A map's Redo revises the map instead of starting over.
 
@@ -177,7 +178,7 @@ Words: redo, rewrite, simpler, less jargon, shorter, regenerate, try again, diff
 Words: technical, jargon, formal, specific, numbers, long, shorter, simpler, level, readability, meters, bars, easier
 
 - Once a card is written, Saseo measures how it reads, as one of four levels for each of **Technical** (everyday words to specialist shorthand), **Formal** (pictures and analogies to definitions and notation), **Specific** (the big idea to figures and numbers) and **Long** (a few lines to a full page).
-- Beside the redo button, four small bars show those levels, in that order. Tap them (or Redo) to open the rewrite box.
+- Beside the redo button, five small bars show those levels, in that order, then how hard it thought (**Thinking**). Tap them (or Redo) to open the rewrite box.
 - In the box, each shows its level as four steps, with **−** and **+** either side to ask for one lower or higher; the one asked for is outlined. Ask on as many as you like; nothing happens until you press **Rewrite**.
 - You can still type anything else in the box. It's rewritten once, then measured again: a mark under a step shows where it was before.
 - The card then says what you asked for. Each request whose changes are known is a link: tap it to see what changed to answer it, such as "The example changed from dice to coins."

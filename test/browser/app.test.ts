@@ -700,6 +700,15 @@ explained("op2", "Another paper", 1200, 0, {
       items: [objectCard("d1", { type: "diagram", caption: "A label past the edge", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200"><line x1="10" y1="100" x2="390" y2="100" stroke="black"/><text x="370" y="95" font-size="20">Position (q)</text></svg>' }, 0, 0)],
     },
     { id: "note0001", name: "Notes", items: [explained("n1", "Bialgebras", 0, 0)] },
+    {
+      id: "hsty0001",
+      name: "History",
+      items: [
+        explained("hy", "Eigenvectors", 0, 0, {
+          versions: [{ at: "2026-12-27T10:00:00Z", asked: "less formal", subject: "Eigenvectors", sem: { why: ["The old why"], what: { gist: "The old gist, before the rewrite", details: [] }, parts: [], together: "", here: [], name: "" } }],
+        }),
+      ],
+    },
     { id: "grwn0001", name: "Grown", items: [explained("gw1", "Tides", 0, 0, { ext: [{ id: "x1", at: "here-0", shape: "facts", ask: "Why twice a day?", status: "done", items: ["The moon pulls both sides"] }] } as never)] },
     {
       id: "surv0001",
@@ -2347,6 +2356,23 @@ describe("F-QUALITIES-WAITING: a card not yet measured says so, rather than show
     const box = card.getByRole("dialog", { name: "Rewrite this card" });
     await box.getByText("Measuring how it reads…").waitFor();
     assert.equal(await box.locator(".thinking-meter").count(), 1, "and Thinking");
+    await p.context().close();
+  });
+});
+
+describe("F-CARD-HISTORY: a card's earlier versions", () => {
+  test("listed newest first with what replaced each; Bring it back restores one", async () => {
+    const p = await open("/c/hsty0001");
+    const card = p.locator(cardSel("hy"));
+    const toggle = card.getByRole("button", { name: "↶ Earlier versions (1)" });
+    await toggle.waitFor();
+    await toggle.click();
+    assert.match(await card.locator(".card-history-list li").first().innerText(), /before “less formal”/);
+    if (process.env.SHOTS) await card.screenshot({ path: `${process.env.SHOTS}/history.png` });
+    await card.getByRole("button", { name: "Bring it back" }).click();
+    await card.getByText("The old gist, before the rewrite").waitFor({ timeout: 5000 });
+    await card.getByRole("button", { name: "↶ Earlier versions (1)" }).waitFor();
+    assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });
 });

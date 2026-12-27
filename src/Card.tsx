@@ -314,6 +314,8 @@ export function Card(props: {
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   /** Brings back what an object card held before a message redid it. */
   onObjectBack: () => void;
+  /** Brings back one of its earlier versions (its history); what it holds now is kept in its place. */
+  onVersionBack?: (n: number) => void;
   /** For a PDF's reading: turn the PDF on the canvas to a page (a figure's, from "Fig. 2" in the text). */
   onDocPage?: (page: number) => void;
   /** For a PDF's reading: its reference list, n to its entry, so "[74]" can say what 74 is. */
@@ -994,6 +996,7 @@ export function Card(props: {
           ↶ Bring back the earlier {card.objectKind === "diagram" ? "drawing" : card.objectKind === "links" ? "pages" : card.objectKind}
         </button>
       )}
+      {card.sem && card.versions?.some((v) => v.sem) && (card.stage === "done" || card.stage === "failed") && <CardHistory card={card} onBack={props.onVersionBack} />}
       {card.work?.lines && <WorkView work={card.work} done={card.stage === "done"} onExplain={(name, context, y) => void props.onDescend(name, context, y)} onAsk={props.onAsk} />}
       {showShapes && card.sem && (card.sem.shape === "brief" ? card.expanding : !!card.sem.brief) && (
         <div className="view-switch depth-switch" role="tablist" onPointerDown={(e) => e.stopPropagation()}>
@@ -1535,6 +1538,36 @@ function keepInside(el: HTMLElement | null) {
   // A menu's caret stays on the words when the menu is pulled back.
   el.style.setProperty("--caret", `${14 + el.offsetLeft - left}px`);
   el.style.left = `${left}px`;
+}
+
+/** The card's history: each earlier version, when it was replaced and by what, with a way to bring it back. */
+function CardHistory({ card, onBack }: { card: CardItem; onBack?: (n: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const kept = (card.versions ?? []).map((v, n) => ({ ...v, n })).filter((v) => v.sem);
+  const when = (at: string) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return (
+    <div className="card-history" onPointerDown={(e) => e.stopPropagation()}>
+      <button type="button" className="link small" aria-expanded={open} onClick={() => setOpen(!open)}>
+        ↶ Earlier versions ({kept.length})
+      </button>
+      {open && (
+        <ol className="card-history-list">
+          {[...kept].reverse().map((v) => (
+            <li key={`${v.at}-${v.n}`}>
+              <span className="muted small">
+                {when(v.at)}, before “{v.asked}”{v.subject && v.subject !== card.subject ? `: ${v.subject}` : ""}
+              </span>
+              {onBack && (
+                <button type="button" className="link small" onClick={() => onBack(v.n)}>
+                  Bring it back
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
 }
 
 /** Says up front whether the selected words were a strict term or casual language (principle 9). */

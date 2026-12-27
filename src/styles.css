@@ -3064,3 +3064,9 @@ a.find-hit { text-decoration: none; }
 /* How hard it thinks for this rewrite: a step for each level above Off; the level said in words. */
 .thinking-word { color: var(--text); margin-left: 4px; }
 .quality-meters.thinking-meter { margin-top: 0; }
+
+/* A card's history: its earlier versions, newest first, each with Bring it back. */
+.card-history { margin: 6px 0; }
+.card-history-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.card-history-list li { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; border-top: 1px solid var(--line); }
+.card-history-list li .muted { flex: 1; min-width: 0; }
