@@ -174,10 +174,6 @@ a:where(:visited) { color: var(--visited); }
 .toolbar .spacer { flex: 1; }
 /* Controls in groups by what they're for, with a hairline between groups. */
 .tb-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-/* Groups set apart by space, not lines. */
-.tb-group + .tb-group { margin-left: 10px; }
-/* Arrange, then the panels and you: one run, no rule between them. */
-.tb-group + .tb-group.tb-joined { border-left: none; padding-left: 0; margin-left: 0; }
 .history button { min-width: 32px; }
 /* One size for every control in the bar. */
 .toolbar .tb-group button { font-size: 13px; font-weight: 500; height: 30px; padding: 0 10px; line-height: 1; }
@@ -877,7 +873,6 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   .toolbar .crumb-sep, .toolbar .brand-name { display: none; }
   /* After what you add: Share, the zoom, Goals, then the canvas's name; then the rest. */
   .toolbar .tb-joined { display: contents; }
-  .toolbar .tb-group + .tb-group { border-left: none; padding-left: 0; margin-left: 0; }
   .toolbar .tb-group[aria-label="View"] { order: 2; }
   .toolbar > .canvas-name, .toolbar > .canvas-name-input, .toolbar > .switcher, .toolbar > .role-chip { order: 4; }
   .toolbar .tb-joined > *, .toolbar .tb-group[aria-label="Arrange"] { order: 5; }
