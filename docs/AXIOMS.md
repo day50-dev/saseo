@@ -402,3 +402,5 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     used technically or loosely. That's a crucial feature." A card explaining selected words says up front which
     they are (Term of art, Idiom, Informal, Loosened notation); taking that off on 2026-12-23 was a mistake.
     (2026-12-27)
+38. **Saseo is the tools to unblock you.** "Saseo is the tools to unblock you when you're trying to learn." Offered
+    by the user as another premise. (2026-12-27)
