@@ -208,10 +208,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!docGloss) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".gloss-pop") && setDocGloss(null);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setDocGloss(null);
-    window.addEventListener("pointerdown", away);
+    window.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("pointerdown", away, true);
       window.removeEventListener("keydown", key);
     };
   }, [docGloss]);
@@ -221,10 +221,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!pdfBox) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".pdf-box-menu") && setPdfBox(null);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setPdfBox(null);
-    window.addEventListener("pointerdown", away);
+    window.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("pointerdown", away, true);
       window.removeEventListener("keydown", key);
     };
   }, [pdfBox]);
@@ -2962,8 +2962,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   useEffect(() => {
     if (!splitAsk) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".split-at") && setSplitAsk(null);
-    window.addEventListener("pointerdown", away);
-    return () => window.removeEventListener("pointerdown", away);
+    window.addEventListener("pointerdown", away, true);
+    return () => window.removeEventListener("pointerdown", away, true);
   }, [splitAsk]);
 
   /** Categorized, tidying up lays the countries out afresh: lined up, the dead space gone, what was moved by hand too. */
@@ -6026,8 +6026,8 @@ function CanvasSwitcher({ currentId }: { currentId: string }) {
     const close = (e: PointerEvent) => {
       if (!(e.target as HTMLElement).closest(".switcher")) setOpen(false);
     };
-    window.addEventListener("pointerdown", close);
-    return () => window.removeEventListener("pointerdown", close);
+    window.addEventListener("pointerdown", close, true);
+    return () => window.removeEventListener("pointerdown", close, true);
   }, [open]);
   const others = (list ?? []).filter((c) => !c.trashedAt && c.id !== currentId);
   return (
@@ -6198,11 +6198,11 @@ function RelationMenu({ at, onPick, onCancel }: { at: { left: number; top: numbe
       if (!ref.current?.contains(e.target as Node)) onCancel();
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
-    window.addEventListener("pointerdown", away);
+    window.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", esc);
     ref.current?.querySelector("button")?.focus();
     return () => {
-      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("pointerdown", away, true);
       window.removeEventListener("keydown", esc);
     };
   }, [onCancel]);
@@ -6469,8 +6469,8 @@ function Bookmarks({ cards, onShow }: { cards: (CardItem | OutlineItem)[]; onSho
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener("pointerdown", away);
-    return () => window.removeEventListener("pointerdown", away);
+    window.addEventListener("pointerdown", away, true);
+    return () => window.removeEventListener("pointerdown", away, true);
   }, [open]);
   return (
     <div className="bookmarks" ref={ref}>
@@ -6693,10 +6693,10 @@ function ToolMenu({ label, title, className = "", align = "left", children }: { 
       if (!ref.current?.contains(e.target as Node) && !list.current?.contains(e.target as Node)) setOpen(false);
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("pointerdown", away);
+    window.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", esc);
     return () => {
-      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("pointerdown", away, true);
       window.removeEventListener("keydown", esc);
     };
   }, [open]);
@@ -6737,10 +6737,10 @@ function ZoomDrop({ scale, onZoom, onReset }: { scale: number; onZoom: (scale: n
       if (!ref.current?.contains(e.target as Node) && !drop.current?.contains(e.target as Node)) setAt(null);
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setAt(null);
-    window.addEventListener("pointerdown", away);
+    window.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", esc);
     return () => {
-      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("pointerdown", away, true);
       window.removeEventListener("keydown", esc);
     };
   }, [at]);

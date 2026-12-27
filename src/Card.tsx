@@ -382,10 +382,10 @@ export function Card(props: {
     if (!gloss) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".gloss-pop, .glossed") && setGloss(null);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setGloss(null);
-    window.addEventListener("pointerdown", away);
+    window.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("pointerdown", away, true);
       window.removeEventListener("keydown", key);
     };
   }, [gloss]);

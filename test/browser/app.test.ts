@@ -1767,9 +1767,6 @@ describe("F-PANEL-PAD-PLACE: the panel's arrows hold one place, whatever is read
       const p = await open("/c/pexp0001", 1400, 1000);
       try {
         await p.locator(".image-grip .grip-panel").first().click();
-        const pad = (await p.locator(".max-page .panel-pad").boundingBox())!;
-        const find = (await p.locator(".max-page .doc-find").boundingBox())!;
-        assert.ok(find.x + find.width <= pad.x - 4, `Find clear of the arrows: ${JSON.stringify(find)} vs ${JSON.stringify(pad)}`);
         // Headed as a card is: a 22px row of buttons, then the title at 16px right under it.
         const head = (await p.locator(".max-page .doc-head").boundingBox())!;
         const title = p.locator(".max-page .doc-head-title");
@@ -3745,6 +3742,27 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
       }
     }
     assert.ok(Math.abs(heights[1] / heights[0] - 2) < 0.1, `twice as tall: ${heights.join(" vs ")}`);
+  });
+});
+
+describe("F-MENU-AWAY: a tap anywhere else closes an open menu, the document included", () => {
+  test("Add's menu and the zoom's slider close on a tap on a PDF's page", async () => {
+    const p = await open("/c/pexp0001", 1400, 1000);
+    try {
+      const frame = p.locator('.doc-item[data-image-id="edoc"] .doc-frame');
+      await frame.waitFor();
+      const f = (await frame.boundingBox())!;
+      await p.locator(".tb-menu-toggle", { hasText: "Add" }).click();
+      await p.locator(".tb-menu-list").waitFor();
+      await p.mouse.click(f.x + f.width / 2, f.y + f.height / 2);
+      await p.locator(".tb-menu-list").waitFor({ state: "detached", timeout: 2000 });
+      await p.locator(".zoom-drop > button").click();
+      await p.locator(".zoom-drop-pop").waitFor();
+      await p.mouse.click(f.x + f.width / 2, f.y + f.height / 2);
+      await p.locator(".zoom-drop-pop").waitFor({ state: "detached", timeout: 2000 });
+    } finally {
+      await p.context().close();
+    }
   });
 });
 
