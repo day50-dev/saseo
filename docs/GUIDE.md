@@ -9,7 +9,7 @@ Words: new canvas, begin, first time, home page, empty canvas, start box, what's
 - On the home page, type in the box under **What's confusing you?** and press Enter. A new canvas opens and starts on it.
 - The box takes a link to read (a web page, a PDF, a YouTube video) or a question to explain.
 - **Or start with an empty canvas**, under the box, opens a blank canvas.
-- **Try an example** opens a ready-made canvas that's already been explored.
+- Pick one under **Try an example**. Some open already explored; others start fresh.
 - An empty canvas asks **What's confusing you?** in the middle, with the same box and a **Take a photo** button.
 
 ## Start from your phone
@@ -17,7 +17,7 @@ Words: new canvas, begin, first time, home page, empty canvas, start box, what's
 Words: phone, mobile, go, QR, quick start, hop on a call, open camera
 
 - On a phone, the address saseo.app/go opens a fresh canvas with three big buttons: **Hop on a call**, **Add something** and **Open camera**.
-- On a phone, **Photo** and **Camera** sit near the start of the toolbar, which scrolls sideways.
+- On a phone, **Photo** and **Camera** are in the toolbar's **Add** menu. The toolbar scrolls sideways.
 
 ## Add a link, a PDF, a video or a question
 
@@ -27,7 +27,7 @@ Words: add, paste link, URL, web page, Wikipedia, plus, + Add, insert, put on th
 - Paste a link or type a question, and press Enter.
 - A web page is read and drawn as a card in shapes. Switch between **Shapes** and **Page** to see its own words.
 - A YouTube link puts the video on the canvas. So does a link to a post that is a video (on LinkedIn, Vimeo, X or TikTok): the librarian plays its own copy. A PDF or arXiv link puts the PDF there, with a reading of it beside it.
-- Before drawing a link, Saseo may read more it needs, such as a code repository's files or the paper the code implements. The card says what it read and why.
+- Before drawing a link, Saseo may read more it needs, such as a code repository's files or the paper the code implements. While it decides, the card says **Deciding what else to read first…**, then lists what it read under **Also read:**.
 - A page that can't be reached is read from its latest copy in the Internet Archive, and the card says so.
 
 ## Ask a question
@@ -39,8 +39,8 @@ Words: question, ask, explain something, type a question, what is, how does, com
 - "Compare X and Y" opens a card on each, side by side, then a card under them on how they differ.
 - "Noether, Artin and Hilbert" opens a card on each, in a row.
 - A question with several approaches can open as a row of cards, one per approach, with a card under them on what they add up to.
-- Sometimes the librarian asks you something first, such as "What kind of card do you want?". Answer on the card and it carries on.
-- Your answer stays on the card as **You told the librarian: …**. Tap it to answer again, even while the card is still being written: it's written from your new answer instead, and an old version stays in its history.
+- Sometimes the librarian asks you something first, such as what you need it for. Tap an answer, or type your own in **Or say it in your own words…** and press **Answer**, or press **Skip, just explain**. It carries on from there.
+- Your answer stays on the card as **You told the librarian: …**. Tap it to answer again, even while the card is still being written: it's written from your new answer instead, and an old version stays in its history. **Keep my answer** (or the ×) leaves your answer as it was.
 
 ## Ask for something to be made from the start box
 
@@ -92,7 +92,9 @@ Words: photo, picture, phone camera, snapshot, handwriting, paper, whiteboard, h
 Words: box, draw a box, select area, region, crop, slide, screenshot, diagram, image, figure
 
 - Drag a box over the part of a picture, slide, video frame or diagram you don't follow.
-- Three choices appear: **Explain this**, **Look at my work** and **Ask…**.
+- On a photo of your work, three choices appear: **Explain this**, **Look at my work** and **Ask…**.
+- On a slide or a video frame, what's in the box is explained right away.
+- On a PDF's page, pick **Explain**, a shape (such as **Steps**), or type a question in **Or ask about it…**.
 - **Explain this** makes a card on what's in the box, hanging from it.
 - **Ask…** opens a box for your own question ("which of these are open on Sundays?"). Press **Ask**. The card starts with your question and the answer.
 - Boxes stay on the picture. The × on a box removes it and its explanations; Ctrl+Z brings them back.
@@ -123,7 +125,7 @@ Words: select text, explain a term, jargon, word, descend, go deeper, definition
 Words: selection menu, ask about selected words, grow from words, picked words
 
 - Selecting words in a card opens a menu: **Explain**, **Define**, **Highlight** and **Note**.
-- Inside a piece that can grow, the menu also offers the shapes (such as **Say more** or **Steps**) to grow from those words right there.
+- To grow a shape (such as **Say more** or **Steps**) from a piece, use its **+**.
 - Its box takes your own question about the words. It goes to the card's conversation.
 
 ## Read the plain words behind a term
@@ -167,7 +169,7 @@ Words: plus, +, grow, grow menu, more detail, why, steps, examples, break it dow
 
 Words: redo, rewrite, simpler, less jargon, shorter, regenerate, try again, different explanation, history, earlier version, undo a rewrite, bring back
 
-- Press **Redo** (the circular arrows) on the card's top row, or the four small bars beside it.
+- Press **Redo** (the circular arrows) on the card's top row, or the small bars beside it.
 - It asks **How should this be rewritten?** Type how, such as "Less jargon, more succinct, without assuming calculus", or leave it empty.
 - Press **Rewrite**. What the card holds now, and anything grown from it, is replaced, and kept in the card's history. **Cancel** leaves it be.
 - **↶ Earlier versions** on the card lists what it held before each rewrite, newest first, with what you asked for. Press **Bring it back** on one to have it again; what the card held then goes into the history in its place.
@@ -181,6 +183,8 @@ Words: technical, jargon, formal, specific, numbers, long, shorter, simpler, lev
 - Once a card is written, Saseo measures how it reads, as one of four levels for each of **Technical** (everyday words to specialist shorthand), **Formal** (pictures and analogies to definitions and notation), **Specific** (the big idea to figures and numbers) and **Long** (a few lines to a full page).
 - Beside the redo button, five small bars show those levels, in that order, then how hard it thought (**Thinking**). Tap them (or Redo) to open the rewrite box.
 - In the box, each shows its level as four steps, with **−** and **+** either side to ask for one lower or higher; the one asked for is outlined. Ask on as many as you like; nothing happens until you press **Rewrite**.
+- Under them, **Thinking** sets how hard it thinks for this rewrite, from Off to High (**Think less**, **Think more**).
+- **So far:** says what you've asked for, such as "less formal, longer".
 - You can still type anything else in the box. It's rewritten once, then measured again: a mark under a step shows where it was before.
 - The card then says what you asked for. Each request whose changes are known is a link: tap it to see what changed to answer it, such as "The example changed from dice to coins."
 - Saseo never rewrites a card on its own.
@@ -190,7 +194,7 @@ Words: technical, jargon, formal, specific, numbers, long, shorter, simpler, lev
 Words: chat, conversation, follow-up, ask about this card, message, reply, edit message
 
 - At the foot of each card is a box: **Ask about this…** (or **Ask a follow-up…**). Press Enter to send.
-- The librarian thinks at medium when it answers there, unless you've set it to think harder. Tell it to "think harder" or "think less" (or name a level: off, low, medium, high) and it does in that conversation from then on.
+- The librarian thinks at medium when it answers there, unless you've set it to think harder (see "Choose how hard it thinks"). Tell it to "think harder" or "think less" (or name a level: off, low, medium, high) and it does in that conversation from then on.
 - A question about what the card says is answered in words. "What is X?" opens a card on X; "how do they relate?" opens a relation card.
 - You can also ask for something made: a plot, a table, a diagram, a playground, videos, papers, a notebook. It opens on its own card beside it.
 - **Stop** ends an answer still coming, and the cards it opened that aren't written yet.
@@ -233,7 +237,7 @@ Words: note, comment, annotate, sticky note, memo, write something, remember
 - Press **Add**, then **Note**, or press **N**.
 - With something selected, the note is about it and lands beside it, joined by a dotted line. With nothing selected, it's a loose note in the middle of the screen.
 - To note on particular words, select them and press **Note**. A piece's + also offers a note.
-- Press Ctrl+Enter (or click away) to save. Escape drops an empty note.
+- Press **Save** or Ctrl+Enter (or click away) to save. **Cancel** or Escape drops a new note, or keeps an old note's words.
 - A note moves with what it's about, and is removed and brought back with it. It can also be moved on its own.
 - On a call, ask the librarian to note something and it leaves a note.
 
@@ -241,7 +245,7 @@ Words: note, comment, annotate, sticky note, memo, write something, remember
 
 Words: note history, reword note, edit note, earlier versions
 
-- Double-click a note, or press **Edit**, to reword it. Earlier wordings are kept.
+- Double-click a note, or press the pencil (**Edit this note**), to reword it. Earlier wordings are kept.
 - **History** shows how the note came to be: its **Wordings**, what happened **Before it**, and what has happened **Since**.
 - A note says who left it (you, someone you share with, or the librarian), and when.
 
@@ -253,6 +257,7 @@ Words: goals, goal, purpose, lens, why I'm here, studying for, focus, objective
 - Click a goal to look through it: what's written next (explanations, pluses, definitions, the call) is written for it. Click it again to look through none.
 - The toolbar shows the goal you're looking through, as **Goal: …**.
 - Each goal has buttons to reword it (the pencil), add something it needs (+), clear it (×), or open it again (↺).
+- Double-click a goal to reword it too. A goal under another has ⇱ (**Make it a goal of its own**). **Show cleared** lists the ones you've cleared.
 - If you set none, the librarian guesses one and marks it as its guess. Reword a guess if it's wrong.
 - Goals are never finished or checked off. Picking a goal can be undone like anything else.
 
@@ -275,7 +280,7 @@ Words: call, voice, talk, speak, microphone, phone call, hands free, conversatio
 - Say "let's start fresh" (or "start fresh on tides") and it starts a new canvas and takes the call there. The canvas you were on stays as it was, in your canvas list.
 - If it isn't sure which thing you mean, it numbers the choices on screen: **Say or click one**.
 - It remembers your earlier calls on this canvas: say "where were we?" after hanging up by accident.
-- The phone with an × (**Hang up**) ends the call. The browser has to allow the microphone; if speech recognition doesn't work, it suggests Chrome or Edge.
+- The phone with an × (**Hang up**) ends the call. The browser has to allow the microphone; if the browser's speech recognition doesn't work, Saseo's own takes over and your words show when you pause. Where it can't, it suggests Chrome or Edge.
 
 ## Find something on the canvas by asking
 
@@ -288,9 +293,9 @@ Words: where did I put, find card on call, go to, locate, show me
 
 Words: voice settings, natural voice, browser voice, quiet, mute, pause, timing, interrupt
 
-- The speaker button turns the librarian's voice on or off: off, it answers in words on screen only, for somewhere quiet, and doesn't say hello. It stays as you left it for the next call.
+- The speaker button turns the librarian's voice on or off: off, it answers in words on screen only, for somewhere quiet, and its hello is on screen only. It stays as you left it for the next call.
 - Where offered, choose **Browser voice** (starts at once) or **Natural voice** (sounds better, takes a moment). If the natural voice doesn't answer within 5 seconds, the browser's voice says that line instead, and it says so; the next line tries the natural voice again.
-- The round light shows the microphone: green while it listens (the bar moves with your voice), gray while muted or while the librarian speaks.
+- The round light shows the microphone: green while it listens, red while you talk and it waits for your pause (the bar moves with your voice), gray while muted or while the librarian speaks.
 - The microphone button (or **M**) mutes you. While it talks, the same button is a stop square: **Interrupt**.
 - Your words show as you speak. Nothing is sent until you pause for the time you set.
 - Use − and + beside the bar to set the pause, from 0.5 to 10 seconds. Click the bar while it runs to send at once.
@@ -325,7 +330,7 @@ Words: video call, where do they talk about, find in video, lecture, skip to, wh
 
 Words: camera, webcam, live camera, video feed, document camera, whiteboard, paper
 
-- Press **Add**, then **Camera**. Press **Turn on the camera**; a canvas never turns a camera on by itself.
+- Press **Add**, then **Camera**. It turns on at once. A camera left on the canvas stays off until you press **Turn on the camera**.
 - Hold your paper up to it. Press the speech bubble (**Stop here and ask**) to snap the frame onto the canvas beside it.
 - Drag a box on the snapped photo to have it explained.
 - **⟲ Flip** switches cameras. **Turn off** stops it. The × in its title line closes it (Ctrl+Z brings it back).
@@ -378,7 +383,7 @@ Words: PDF, pages, next page, previous page, page number, read paper
 - Type a page number to go there. Once you've clicked into the PDF, the arrow keys (and Page Up/Down) turn pages.
 - The mouse wheel over a PDF moves the canvas, not the pages.
 - Drag its right edge or corner to make it bigger or smaller.
-- The icon at the start of its title bar opens the original.
+- The icon after the ▾ in its title bar opens the original (**Open the original**).
 
 ## Find words in a PDF
 
@@ -386,7 +391,7 @@ Words: search PDF, find in PDF, Ctrl F, look for word
 
 - Type in the PDF's **Find** box.
 - Enter goes to the next page with the words; Shift+Enter to the one before. Escape clears it.
-- On a narrow screen the bar drops Find to make room. In the side panel, Ctrl+F goes to it.
+- When the PDF is narrow, its bar drops Find to make room. In the side panel, Ctrl+F goes to it.
 
 ## Box part of a PDF's page
 
@@ -395,7 +400,7 @@ Words: box, figure, part of a page, page out, extract page, single page, put pag
 - Shift-drag on a PDF's page, on the canvas or in the side panel, to box part of it. You choose **Explain**, a shape, or your own question.
 - What you boxed is worked on from that page, put on the canvas by itself beside the PDF.
 - A page taken out has a button back to the PDF at that page (**↩ p.16**).
-- Zoomed out below 100%, a page is shown as a picture only. From 100% its words can be selected.
+- A page taken out, zoomed out below 100%, is shown as a picture only. From 100% its words can be selected.
 
 ## Explain, define or note words in a PDF
 
@@ -414,7 +419,7 @@ Words: citation, reference, cited paper, [74], Fig. 2, find the paper, bibliogra
 - "Fig. 2" or "Table 1" turns the PDF to the page it's on.
 - A figure shown in a map: tap it for **Explain this figure**, or **Box part of it** and drag a box around the part you mean (shift-drag does it at once). Then explain it, pick a shape, or type your own question in **Or ask about it…** ("draw a clearer version of this"). The answer is a new card beside the map.
 - On a PDF's pages, tap an entry in its reference list, anywhere on it: it opens the same way, with no selecting.
-- The list button in the bar under a PDF's page lists all its references. Tap one for the same ways to it.
+- The **References** button in the bar under a PDF's page lists all its references. Tap one for the same ways to it.
 - Select a reference (more than eight words) and its entries are offered above Explain. A paper already on the canvas is offered as **Go to it**.
 - **Find it** doesn't explain: it finds the paper the words cite and adds it.
 
@@ -422,7 +427,7 @@ Words: citation, reference, cited paper, [74], Fig. 2, find the paper, bibliogra
 
 Words: side panel, panel, read beside, sidebar, open in panel, PDF panel
 
-- Press the panel button in the PDF's title bar (**Read this PDF in the panel, beside the canvas**), or click its title bar.
+- Press the panel button in the PDF's title bar (**Read this PDF in the panel**), or click its title bar.
 - In the panel, pages scroll. Zoom with the zoom out, **Fit to width** and zoom in buttons, a pinch, or Ctrl and the wheel.
 - Shift-drag on a page in the panel to box part of it.
 - Press the same button, the ×, or Escape to close the panel.
@@ -431,7 +436,7 @@ Words: side panel, panel, read beside, sidebar, open in panel, PDF panel
 
 Words: side panel, open in panel, read in panel, sidebar, video panel, focus, full screen
 
-- On a card or map, press its panel button (**Read this card in the panel, beside the canvas**).
+- On a card or map, press its panel button (**Read this card in the panel**, or **Read this map in the panel**). On a video, press **Watch this video in the panel** in its title bar.
 - On a video, press the panel button in its title bar or click its title bar. It plays on from where it was.
 - Zoomed far out, clicking a card opens it in the panel.
 - The canvas stays live beside it. Its spot on the canvas is marked; drag the spot to move it.
@@ -453,7 +458,7 @@ Words: bottom sheet, phone panel, mobile, drag up, sheet, full height
 
 - On a phone, the panel is a sheet over the bottom of the canvas.
 - Press its head and drag up to make it taller, or down to make it shorter.
-- Drag up again from full height and it covers the toolbar too, the whole screen; drag down to go back.
+- Drag up again from full height and it covers the toolbar too, the whole screen; drag down to go back. Drag it down from its shortest to close it.
 - The full-screen button pulls it up to full height.
 - A card's tools drop down from one button at the left of its head.
 
@@ -461,9 +466,9 @@ Words: bottom sheet, phone panel, mobile, drag up, sheet, full height
 
 Words: phone, mobile, tap to read, reader, small screen, touch
 
-- On a phone, tap text in a card, a note or a map to open that passage in a reader over the canvas. A tap on a picture opens it there too. A tap on a marked word opens its menu instead (Explain, Define, Highlight, Note), on the canvas or in the reader.
+- On a phone, tap text in a card, a note or a map to open that passage in a reader over the canvas. A tap on a picture opens it there too. A tap on a marked word opens its menu instead (Explain, Define, Highlight, Note), on the canvas or in the reader. Zoomed far out, where words aren't drawn, a tap opens no reader; a tap on a card opens it in the panel.
 - Its arrows go to the section before or after, and its up arrow to what that section is part of, up to the whole card. Words selected in the reader can be explained.
-- Pinch to zoom, and drag with two fingers to move. One finger on a card also pans, from its text, title or buttons; letting go after a pan opens nothing. To move a card, tap it first, then drag its title.
+- Pinch to zoom, and drag with one finger or two to move. One finger on a card also pans, from its text, title or buttons; letting go after a pan opens nothing. To move a card, tap it first, then drag its title.
 
 ## Map a paper, a page or a video
 
@@ -583,8 +588,8 @@ Words: set, collection, top ten, list of people, notable works, gallery, picture
 
 Words: sources, found pages, references, + Add, reading, links
 
-- Each page the librarian found shows its site and a **Add** button.
-- **Add** puts that page on the canvas beside the card, read and drawn in shapes, then says **Added ✓**.
+- Each page the librarian found shows its site and an **+ Add** button.
+- **+ Add** puts that page on the canvas beside the card, read and drawn in shapes, then says **Added ✓**.
 - A line leads back to the card that found it.
 - **Taught in** shows courses that teach the subject.
 
@@ -606,7 +611,7 @@ Words: bookmark, tint, color, copy text, collapse, fold, link to card, card tool
 - The color dot gives it one of eight colors, or none. Colors are only for your own sorting.
 - **Copy text** copies its contents. **Link to it** puts the card's address in the address bar.
 - **Collapse** folds it and the cards below it into a small picture of themselves; **Expand** opens them again. Pictures, PDFs and videos fold the same way.
-- Drag a card's right edge or corner to make it wider or narrower.
+- Drag a card's right edge or corner to make it wider or narrower. On a touch screen, tap the edge first, then drag it.
 
 ## Select several things at once
 
@@ -657,7 +662,7 @@ Words: arrange, tidy, overlap, untangle, snap to grid, line up, bring to front, 
 - **Arrange** in the toolbar has **Tidy up** and **Snap to grid**. Tidy up lays cards out by how they connect: a card opened from another goes to its right, in order, with room for the line; a card on how two things relate goes centered under the two; then nothing overlaps. Cards you dragged are tidied too.
 - With something selected: **Bring to front** (Ctrl+Shift+]), **Bring forward** (Ctrl+]), **Send backward** (Ctrl+[), **Send to back** (Ctrl+Shift+[).
 - Under **Edit**: **Move to a new canvas** moves what's selected (one card, or several picked with Shift-drag), with what hangs off it, to its own canvas, like cut and paste. Link cards (**Moved to**, **Came from**) join the two. **Copy to a new canvas** does the same but leaves them here too, like copy and paste, and opens the new canvas.
-- Drag a card's title to move it with the cards below it.
+- Drag a card's title to move it with the cards below it. On a phone or tablet, tap the card first, then drag its title.
 
 ## Sort cards into categories
 
@@ -673,10 +678,10 @@ Words: categorize, categories, group cards, sort by kind, countries, split, unsp
 Words: zoom, pan, scroll, move around, minimap, navigate, reset view
 
 - On a computer, scroll to move, hold Space and drag, or drag empty canvas. Ctrl and scroll zooms. Shift and scroll goes sideways.
-- On a phone or tablet, pinch to zoom and drag with two fingers.
+- On a phone or tablet, pinch to zoom. Drag with one finger or two to move around, even over a card.
 - The zoom percentage in the toolbar opens a slider; **Reset** goes back to the start at 100%.
 - The minimap, bottom right, shows the whole canvas. Click or drag on it to look there. It's hidden on narrow screens.
-- Zoomed far out, hovering a card shows its title with **Move** and **Select text**.
+- Zoomed far out, each card shows just its title. Point at one for **Move** and **Select text**; click it to read it in the panel.
 - Markers at the screen's edge show work going on, or things added, out of view. Click one to go there.
 
 ## Find something on a canvas
@@ -687,7 +692,7 @@ Words: search, find, look for, Ctrl F, slash, where is, other canvases, everywhe
 - Everything on the canvas is listed by kind, narrowed as you type. Tick where to look: **Titles**, **Cards**, **PDFs and videos**.
 - Enter goes to the next place; Shift+Enter to the one before. Escape closes it.
 - A PDF opens at the page the words are on; a video's hit says when it's said.
-- Under what's on this canvas, **Look inside your other canvases** carries the same search on into the rest of yours, without leaving this one. Each place found opens there.
+- Under what's on this canvas, **Look inside your other canvases for “…”** carries the same search on into the rest of yours, without leaving this one. Each place found opens there.
 
 ## Draw on the canvas
 
@@ -730,16 +735,17 @@ Words: rename, canvas name, duplicate, copy canvas, trash, restore, delete forev
 - On a canvas, click its name in the toolbar to rename it. Its address stays the same.
 - Press **Canvases** at the top of the home page (or look under **Your canvases** further down it): each has four buttons: a pencil to rename it, two pages to duplicate it, a recycling sign to move it to the trash (you can restore it), and a red trash can to delete it for good. Hold the pointer over one to see what it does.
 - **+ New canvas**, beside the heading on the Canvases page, starts a blank one.
-- **Trash** can be undone: open **Trash** at the bottom of the list and press **Restore**. A trashed canvas also says **Restore it** at its top.
-- **Delete**, **Delete forever** and **Empty trash** can't be undone.
+- **Trash** can be undone: open **Trash** at the bottom of the list and press the curved arrow (**Restore it to your canvases**). A trashed canvas also says **Restore it** at its top.
+- The red trash can (**Delete for good**), **Delete this canvas** and **Empty trash** can't be undone.
 - With more than six canvases, a box finds one by name. A new canvas is named after what it was started with.
 
 ## Share a canvas with people
 
 Words: share, collaborate, invite, link, QR code, permissions, view only, edit access, team
 
-- Press **Share** in the toolbar. You need an account, and you must own the canvas.
-- Choose **Anyone with the link can add and change things** or **only look**, then **Make a link**. **Copy** copies it.
+- Press the share button in the toolbar (**Share this canvas with someone**). You need an account, and you must own the canvas.
+- It opens with a link already made. Under **Anyone with the link can**, pick **add and change things** or **only look**. **Copy** copies it. If you stopped a link, **Make a link** makes a new one.
+- **Other links** lists the rest, each **Can edit** or **Can view**, with **Remove**.
 - The QR code opens the canvas on a phone.
 - **Stop this link working** turns a link off; whoever joined with it stays.
 - **People and AI** lists who joined. **Take off** removes someone.
@@ -749,8 +755,8 @@ Words: share, collaborate, invite, link, QR code, permissions, view only, edit a
 
 Words: join, shared link, open shared canvas, invited, view anonymously
 
-- Open the link, give a name, and press **Join and open it**. The canvas is then in your list.
-- **View anonymously** opens it without a name.
+- Open the link and press **Join and open it**. If you're not signed in, first give **Your name, as others will see it**. The canvas is then in your list.
+- **View anonymously** opens it under the name Anonymous.
 - A canvas shared with you says **Shared with you** or **View only** in the toolbar. What you change is marked as yours.
 
 ## Let people ask for access
@@ -786,7 +792,7 @@ Words: email, mail in, forward, send to Saseo, attach, By email, school portal
 - Press **Add**, then **By email** (when offered). It shows Saseo's address and this canvas's id, with **Copy**.
 - **Attach something by email** opens an email to it, its subject naming the canvas.
 - Send a PDF, a picture or a link from your account's address. Say where it should go ("left of my notes"); your words are kept as a note.
-- Saseo replies "Got it" at once, then again when it's placed, or with why it wasn't.
+- Saseo replies at once that it got your email, then again when it's placed, or with why it wasn't.
 - Reply in the thread to ask how it's going.
 
 ## Connect Zotero
@@ -854,6 +860,14 @@ Words: embeddings, Ollama, decisions, own server, vectors, search by meaning
 - **Decisions** sets the server that makes quick calls along the way, such as what a message asks for.
 - Each has its own Base URL, key and model, with **Try it**, **Save** and **Use Saseo's default**. A ● marks a tab where yours is in use.
 
+## Choose how hard it thinks
+
+Words: thinking, reasoning, think harder, slower, faster, effort
+
+- In your profile's **Models**, under **How hard it thinks**, pick **Off**, **Low**, **Medium** or **High**.
+- **Off** is fastest. More thinking can do better on hard questions, but takes longer.
+- A card's conversation thinks at **Medium** unless you've picked **High**. Checking your canvases always thinks at **Medium**.
+
 ## See and correct what Saseo assumes about you
 
 Words: memory, user memory, about me, profile, assumptions, personalization, privacy, forget me
@@ -861,7 +875,7 @@ Words: memory, user memory, about me, profile, assumptions, personalization, pri
 - When Saseo asks you something before explaining, your answer is kept.
 - From that, your goals and what you explore, it keeps a short list of plain assumptions about you.
 - See them in your profile under **About you**, in **What Saseo assumes about you**, as **Confirmed** and **Unconfirmed**, each with what it rests on.
-- **Right** keeps one as yours. **Not right** removes it, and it's never assumed again.
+- **Right** keeps one as yours. **Not right** means it's never assumed again. Either way it's listed under **Confirmed**, and you can change your answer.
 - **Download it** downloads all of it. **Forget all of it** forgets everything, for good.
 
 ## Get suggestions by email
@@ -951,7 +965,7 @@ Words: shortcuts, hotkeys, keys, keyboard
 
 Words: gestures, touch, tablet, iPad, pinch, swipe, long press, tap
 
-- Pinch to zoom; drag with two fingers to move.
+- Pinch to zoom. Drag with one finger to move around, even over a card's text, a map or a PDF's page. To move a card, tap it first, then drag its title.
 - Press and hold to select words, then Explain.
 - Drag a box over a picture to explain part of it.
 - Tap empty canvas to choose **Draw** or **Pan**.

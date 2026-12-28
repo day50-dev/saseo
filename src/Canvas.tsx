@@ -4334,7 +4334,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   type="button"
                   role="menuitem"
                   className="tb-item untangle"
-                  title={cat?.on ? "Line the cards up in their countries again, with no dead space" : "Push whatever overlaps down so nothing does: cards, maps, PDFs, notes (Ctrl+Z undoes it)"}
+                  title={cat?.on ? "Line the cards up in their countries again, with no dead space" : "Lay the cards out by how they connect, so nothing overlaps (Ctrl+Z undoes it)"}
                   onClick={() => (void (cat?.on ? tidyKinds() : untangle()), close())}
                 >
                   <MenuIcon name="untangle" />
@@ -6711,7 +6711,7 @@ function HelpTips() {
         ["Explain a part of a picture", "drag a box over it"],
         ["Explain some words", "press and hold to select them"],
         ["Add a photo of your work", "+ Add, then Photo"],
-        ["Move around", "drag with two fingers"],
+        ["Move around", "drag with a finger"],
         ["Zoom", "pinch"],
       ]
     : [

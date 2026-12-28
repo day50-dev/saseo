@@ -70,7 +70,7 @@ body {
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-.settings { max-width: 880px; margin: 0 auto; padding: 32px 16px 64px; }
+.settings { max-width: 880px; margin: 0 auto; padding: 44px 16px 64px; }
 header h1 { margin: 0 0 4px; font-size: 26px; }
 h2 { margin: 0 0 4px; font-size: 18px; }
 h3 { margin: 24px 0 8px; font-size: 15px; }
@@ -859,7 +859,7 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .home-head { flex-wrap: wrap; gap: 8px; }
 .home-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 @media (max-width: 700px) {
-  .settings { padding: 20px 16px 48px; }
+  .settings { padding: 36px 16px 48px; }
   .home-head h1 { font-size: 26px; margin: 0; }
   .home-links .muted.small { display: none; }
   /* The title across the row; under it, what it holds on the left and its controls pulled right, sharing the line. */
