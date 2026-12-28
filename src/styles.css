@@ -1908,7 +1908,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .timeline-panel header .tl-tokens { margin-left: auto; font-variant-numeric: tabular-nums; }
 .tl-empty { padding: 0 12px; }
 .tl-list { list-style: none; margin: 0; padding: 0 0 16px; overflow-y: auto; flex: 1; outline: none; }
-.tl-day { position: sticky; top: 0; z-index: 1; background: var(--card); padding: 8px 12px 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.tl-day { position: sticky; top: 0; z-index: 3; background: var(--card); padding: 8px 12px 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .tl-step { display: grid; grid-template-columns: 62px 14px 1fr; align-items: start; gap: 6px; padding: 4px 12px 4px 8px; cursor: pointer; font-size: 13px; line-height: 1.35; position: relative; }
 .tl-step::before { content: ""; position: absolute; left: 82px; top: 0; bottom: 0; width: 2px; background: var(--line); }
 .tl-step:hover, .tl-step.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }

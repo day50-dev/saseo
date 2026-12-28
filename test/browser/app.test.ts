@@ -1863,6 +1863,9 @@ describe("F-TIMELINE: what happened, in order", () => {
     const rows = p.locator(".tl-step");
     await until(async () => (await rows.count()) === 3, 5000, "three steps");
     assert.match((await rows.nth(0).textContent())!, /Added\s*First thing/);
+    // A day's heading stays at the top as the list scrolls: the steps' dots pass under it, not over it.
+    const [day, dot] = await p.evaluate(() => [".tl-day", ".tl-dot"].map((q) => Number(getComputedStyle(document.querySelector(q)!).zIndex) || 0));
+    assert.ok(day > dot, `the heading over the dots (${day} vs ${dot})`);
     // Removing one adds a step, and the panel follows.
     await p.locator(`${cardSel("t2")} .action-remove`).click();
     await until(async () => (await rows.count()) === 4, 5000, "the removal listed");
