@@ -3107,3 +3107,5 @@ a.find-hit { text-decoration: none; }
 /* Their answer, a link to answer it again: read as the line it was, not as a button. */
 .told .told-again { color: inherit; font: inherit; text-align: left; padding: 0; }
 .told .told-again:hover { text-decoration: underline; }
+/* Answering again: keeping the answer is a way out, apart from Skip: on the right. */
+.ask .ask-keep { float: right; }
