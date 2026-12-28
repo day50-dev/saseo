@@ -4888,6 +4888,10 @@ describe("F-TERM-TAP: a marked word, tapped on a phone", () => {
     await term.tap();
     await p.locator(".descend-wrap").first().waitFor({ timeout: 3000 });
     assert.equal(await p.locator(".reader").count(), 0, "no reading sheet");
+    // A phone puts its caret in the word tapped, a selection change reported a moment later: the menu stays.
+    await term.evaluate((el) => window.getSelection()!.collapse(el.firstChild ?? el, 0));
+    await p.waitForTimeout(800);
+    assert.equal(await p.locator(".descend-wrap").count(), 1, "still open after the tap's selection change");
     // Its choices in one box, a caret on top pointing at the word.
     const boxed = await p.evaluate(() => {
       const m = document.querySelector(".descend-wrap")!;

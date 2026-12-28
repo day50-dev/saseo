@@ -553,6 +553,8 @@ export function Card(props: {
   // On a touch screen a selection is a long press and its handles, with no mouse-up after: it's offered
   // once the selection stops changing.
   const offerRef = useRef<() => void>(() => {});
+  /** When a marked word was last tapped open: its menu isn't a selection's. */
+  const tappedAt = useRef(0);
   useEffect(() => {
     if (!window.matchMedia?.("(pointer: coarse)").matches) return;
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -574,7 +576,9 @@ export function Card(props: {
     const text = sel ? selectedText(sel).replace(/\s+/g, " ").trim() : "";
     const el = ref.current;
     if (!sel || !text || !el || sel.rangeCount === 0 || !inText(sel.anchorNode) || !inText(sel.focusNode)) {
-      setPicked(null);
+      // A marked word just tapped opened its menu with no selection; the tap's own selection change, reported a moment
+      // later on a phone, isn't a selection gone.
+      if (Date.now() - tappedAt.current > 1000) setPicked(null);
       return;
     }
     const node = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement;
@@ -713,7 +717,7 @@ export function Card(props: {
       props.onFocus(has);
       return;
     }
-    if (text.trim()) pick(text.trim(), t.getBoundingClientRect(), t, t.dataset.plain);
+    if (text.trim()) (tappedAt.current = Date.now()), pick(text.trim(), t.getBoundingClientRect(), t, t.dataset.plain);
   };
 
   const sources = card.sources ?? [];
