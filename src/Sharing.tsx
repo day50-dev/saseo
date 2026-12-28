@@ -102,9 +102,9 @@ export function ShareDialog(props: {
           {link ? <LinkQr url={url} /> : <div className="share-qr-code share-qr-wait">{making ? "Making a link…" : failed ? "Couldn't make a link." : "No link yet."}</div>}
           <p className="muted small">Point a phone's camera at it to open the canvas there.</p>
           <label className="share-role-pick">
-            Anyone with the link can{" "}
+            Anyone with the link can
             <select value={role} onChange={(e) => setRole(e.target.value as ShareLink["role"])}>
-              <option value="editor">add and change things</option>
+              <option value="editor">change things</option>
               <option value="viewer">only look</option>
             </select>
           </label>

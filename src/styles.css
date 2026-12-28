@@ -3146,3 +3146,6 @@ a.find-hit { text-decoration: none; }
 }
 /* The site's header apart from the page under it: the page's heading (Docs, Pricing…) reads as the page's, not the logo's. */
 .settings > .home-head { margin-bottom: 32px; }
+/* "Anyone with the link can [change things]" on one line, the choice beside the words. */
+.share-role-pick { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.share-role-pick select { min-width: 0; }

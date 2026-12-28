@@ -745,7 +745,7 @@ Words: rename, canvas name, duplicate, copy canvas, trash, restore, delete forev
 Words: share, collaborate, invite, link, QR code, permissions, view only, edit access, team
 
 - Press the share button in the toolbar (**Share this canvas with someone**). You need an account, and you must own the canvas.
-- It opens with a link already made. Under **Anyone with the link can**, pick **add and change things** or **only look**. **Copy** copies it. If you stopped a link, **Make a link** makes a new one.
+- It opens with a link already made. Beside **Anyone with the link can**, pick **change things** or **only look**. **Copy** copies it. If you stopped a link, **Make a link** makes a new one.
 - **Other links** lists the rest, each **Can edit** or **Can view**, with **Remove**.
 - The QR code opens the canvas on a phone.
 - **Stop this link working** turns a link off; whoever joined with it stays.
@@ -783,7 +783,7 @@ Words: AI sharing, ChatGPT, Claude, Gemini, assistant, MCP, connector, agent, AI
 
 - Give an assistant the canvas's share link (from **Share**). It can read the canvas as plain pages.
 - The canvas is also a connector (MCP) for assistants that take connectors: the share link's address with `/mcp/` in place of `/s/`.
-- With a link that can add and change things, an assistant can leave notes on cards and add documents it wrote. What it adds is shown as its doing.
+- With a link that can change things, an assistant can leave notes on cards and add documents it wrote. What it adds is shown as its doing.
 - Assistants that read the canvas are listed in **Share** under **People and AI**, with when and how many pages.
 
 ## Add something by email

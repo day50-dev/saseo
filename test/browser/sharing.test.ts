@@ -90,6 +90,19 @@ describe("F-SHARE: sharing in the page", () => {
     await op.setViewportSize({ width: 390, height: 844 });
     assert.ok((await op.getByLabel("Share link", { exact: true }).boundingBox())!.width > 200, "the link is readable on a phone");
     await shot(owner, "1-share-phone");
+    // On the phone too, "Anyone with the link can" and its choice share one line, all of it inside the window.
+    const pick = op.locator(".share-role-pick");
+    await pick.waitFor();
+    const [words, choice] = await pick.evaluate((l) => {
+      const r = document.createRange();
+      r.selectNodeContents(l.firstChild!);
+      const w = r.getBoundingClientRect();
+      const c = l.querySelector("select")!.getBoundingClientRect();
+      return [{ top: w.top, bottom: w.bottom }, { top: c.top, bottom: c.bottom, right: c.right }];
+    });
+    assert.ok(choice.top < words.bottom && choice.bottom > words.top, `one line: ${JSON.stringify([words, choice])}`);
+    assert.ok(choice.right <= 390, `inside the window: ${choice.right}`);
+    assert.equal(await pick.locator("select option:checked").innerText(), "change things");
     // Picking only looking shows a view-only link's code; going back shows the first one, not a third.
     await op.getByLabel("Anyone with the link can").selectOption("viewer");
     await op.waitForFunction((u) => (document.querySelector("[aria-label='Share link']") as HTMLInputElement | null)?.value !== u && !!(document.querySelector("[aria-label='Share link']") as HTMLInputElement | null)?.value, url);
