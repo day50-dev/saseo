@@ -5671,7 +5671,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {/* Not explained: the paper these words cite, found and added. For when they weren't taken for a reference. */}
           <button
             type="button"
-            className="descend pdf-find"
+            className="descend secondary pdf-find"
             title="Don't explain: find the paper this cites and add it"
             aria-label="Find the paper this cites and add it"
             onMouseDown={(e) => e.preventDefault()}
