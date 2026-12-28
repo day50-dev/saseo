@@ -3002,7 +3002,7 @@ export function HeadTools(props: {
   extra?: ReactNode;
 }) {
   const { id, noun } = props;
-  // In the panel on a phone there's no room for them in a row: they drop down from one button instead.
+  // In the panel on a phone, and on a collapsed card, there's no room for them in a row: they drop down from one button instead.
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -3016,7 +3016,7 @@ export function HeadTools(props: {
   }, [menu]);
   return (
     <>
-      {props.maximized && (
+      {(props.maximized || props.collapsed) && (
         <button type="button" className={`icon-btn head-menu-btn${menu ? " on" : ""}`} aria-label={`This ${noun}'s tools`} aria-expanded={menu} title={`This ${noun}'s tools`} onClick={() => setMenu(!menu)}>
           <i className={`bi ${menu ? "bi-chevron-up" : "bi-chevron-down"}`} aria-hidden />
         </button>

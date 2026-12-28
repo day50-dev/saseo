@@ -1716,6 +1716,8 @@ describe("F-PANEL-FOLDED: a collapsed card reads in full in the panel", () => {
   test("its body, not its miniature, and no Collapse there", async () => {
     const p = await open("/c/fold0002", 1400, 900);
     try {
+      // Collapsed, its tools drop down from one button.
+      await p.locator(cardSel("fa")).locator(".head-menu-btn").click();
       await p.locator(cardSel("fa")).locator(".max-btn").click();
       const page = p.locator(".max-page");
       await page.getByText("Folded up in one line").waitFor({ timeout: 5000 });
@@ -2933,14 +2935,21 @@ describe("F-COLLAPSE-MINI: a collapsed card is an icon of what it folds", () => 
       assert.ok(await card.locator(":scope > .card-head .action-remove").isVisible());
       const title = await card.locator(":scope > .card-head h3").evaluate((e) => (e as HTMLElement).offsetHeight);
       assert.ok(title <= 26, `the title is one row (${title}px)`);
-      // Its buttons fit across it, the × on the same row: none spills out past its edge.
+      // Too narrow for its tools in a row: they drop down from one button, as in a phone's panel. Expand stays beside
+      // it, and the × on the same row; nothing spills out past its edge.
       const fit = await card.evaluate((c) => {
         const r = c.getBoundingClientRect();
         const head = c.querySelector(":scope > .card-head")!;
-        const bs = [...head.querySelectorAll(".head-menu > *, .action-remove")].map((b) => b.getBoundingClientRect()).filter((b) => b.width > 0);
-        return { out: bs.filter((b) => b.right > r.right + 1 || b.left < r.left - 1).length, rows: new Set(bs.map((b) => Math.round(b.top / 10))).size, n: bs.length, at: bs.map((b) => [Math.round(b.left - r.left), Math.round(b.top - r.top), Math.round(b.width)]), w: Math.round(r.width) };
+        const bs = [...head.querySelectorAll(".head-menu-btn, .head-menu > *, .action-remove")].map((b) => b.getBoundingClientRect()).filter((b) => b.width > 0);
+        return { out: bs.filter((b) => b.right > r.right + 1 || b.left < r.left - 1).length, rows: new Set(bs.map((b) => Math.round(b.top / 10))).size, n: bs.length };
       });
-      assert.ok(fit.n > 5 && fit.out === 0 && fit.rows === 1, `the head's buttons fit, on one row: ${JSON.stringify(fit)}`);
+      assert.deepEqual(fit, { out: 0, rows: 1, n: 3 }, "the tools button, Expand and the ×, on one row inside it");
+      await card.locator(":scope > .card-head .head-menu-btn").click();
+      const menu = card.locator(":scope > .card-head .head-menu.open");
+      await menu.waitFor({ timeout: 3000 });
+      for (const name of ["Bookmark", "Link to it", "Copy text", "Color", "Redo"]) assert.ok(await menu.getByText(name, { exact: true }).isVisible(), `${name} in the menu`);
+      assert.equal(await menu.locator(".quality-glyph").isVisible(), false, "no bars in the menu: Redo opens the same box");
+      await card.locator(":scope > .card-head .head-menu-btn").click();
       // At this size it's boxes only: nothing inside the cards is on the page.
       assert.equal(await mini.locator(".card-item *").count(), 0);
       assert.equal(await mini.locator('.card-item[data-tint="green"]').count(), 1, "a box keeps its card's tint");

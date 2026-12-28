@@ -2942,16 +2942,6 @@ mark.emph {
 @media (max-width: 640px) {
   .max-page .head-menu-btn { display: inline-flex !important; }
   .max-page .head-menu { display: none; }
-  .max-page .head-menu.open {
-    display: flex; flex-direction: column; align-items: stretch; gap: 4px; position: absolute; top: 42px; left: 0; z-index: 8;
-    padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
-  }
-  .max-page .head-menu.open > *, .max-page .head-menu.open > * > button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px 0 8px; }
-  .max-page .head-menu.open .menu-word { display: inline; font-size: 15px; white-space: nowrap; color: var(--text); }
-  .max-page .head-menu.open > *, .max-page .head-menu.open > * > button { font-weight: 400; text-decoration: none; }
-  .max-page .head-menu.open :is(button, a) > :first-child { flex: none; width: 18px; text-align: center; }
-  /* A button inside a wrapper (Color, Redo): the wrapper adds no room of its own, so every icon lines up. */
-  .max-page .head-menu.open > :not(button, a) { padding: 0; min-height: 0; }
 }
 @media (max-width: 640px) {
   /* A title in a phone's panel on one line: a finger slides along it to read the rest. */
@@ -2963,6 +2953,22 @@ mark.emph {
 @media (max-width: 640px) {
   .max-page .head-menu.open .badge.menu-badge { display: block; align-self: flex-start; margin: 4px 8px; width: auto; min-height: 0; padding: 2px 8px; }
 }
+/* A head's tools dropped down from one button: in a phone's panel, and on a collapsed card, which is too narrow for
+   them in a row (it keeps Expand beside the button). */
+.card-item.has-mini > .card-head .head-menu-btn { display: inline-flex !important; }
+.card-item.has-mini > .card-head .head-menu:not(.open) > :not(.fold-btn) { display: none; }
+.head-menu.open {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; position: absolute; top: 42px; left: 0; z-index: 8;
+  padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+}
+.head-menu.open > *, .head-menu.open > * > button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px 0 8px; }
+.head-menu.open .menu-word { display: inline; font-size: 15px; white-space: nowrap; color: var(--text); }
+.head-menu.open > *, .head-menu.open > * > button { font-weight: 400; text-decoration: none; }
+.head-menu.open :is(button, a) > :first-child { flex: none; width: 18px; text-align: center; }
+/* A button inside a wrapper (Color, Redo): the wrapper adds no room of its own, so every icon lines up. */
+.head-menu.open > :not(button, a) { padding: 0; min-height: 0; }
+/* How it reads opens the same box as Redo, which is listed: the bars mean nothing in a list. */
+.head-menu.open .quality-glyph { display: none; }
 /* Words the reader looked up, wherever they come up: a faint underline; tapped, what they mean. */
 .glossed { text-decoration: underline dotted color-mix(in srgb, var(--sem-line) 80%, transparent); text-underline-offset: 3px; cursor: help; }
 .gloss-pop {
