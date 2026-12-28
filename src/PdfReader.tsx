@@ -256,23 +256,18 @@ export function PdfReader({
       (e.target as HTMLElement).closest<HTMLElement>("a.pdf-pointer") ??
       document.elementsFromPoint(e.clientX, e.clientY).find((el): el is HTMLElement => el instanceof HTMLElement && el.matches("a.pdf-pointer")) ??
       null;
-    // A link to a web page (a reference's arXiv page, a dataset): what it points to opens on the canvas, beside this,
-    // not in another tab. A press and hold still offers the browser's own ways to open it.
+    // A link to a web page (a reference's arXiv page, a dataset): offered as a citation is, to add beside this or open,
+    // never added at once (a tap or two more would add it again). A press and hold still offers the browser's own ways.
     const web = a ? null : (e.target as HTMLElement).closest<HTMLAnchorElement>('.annotationLayer a[href^="http"]');
-    if (web && onAddLink) {
-      e.preventDefault();
-      e.stopPropagation();
-      void onAddLink(web.href);
-      return;
-    }
-    if (!a) return;
+    const link = a ?? web;
+    if (!link) return;
     e.preventDefault();
     e.stopPropagation();
-    if (a.dataset.page) return go(Number(a.dataset.page));
-    const r = a.getBoundingClientRect();
-    const on = a.closest<HTMLElement>(".doc-sheet") ?? sheet.current!;
+    if (a?.dataset.page) return go(Number(a.dataset.page));
+    const r = link.getBoundingClientRect();
+    const on = link.closest<HTMLElement>(".doc-sheet") ?? sheet.current!;
     const s = on.getBoundingClientRect();
-    setCited({ entry: a.dataset.entry!, text: a.textContent ?? "", x: (r.left - s.left) / (s.width || 1), y: (r.bottom - s.top) / (s.height || 1), page: Number(on.dataset.page) || page });
+    setCited({ entry: a ? a.dataset.entry! : web!.href, text: a?.textContent ?? web!.href, x: (r.left - s.left) / (s.width || 1), y: (r.bottom - s.top) / (s.height || 1), page: Number(on.dataset.page) || page });
   };
   const [drawn, setDrawn] = useState(false);
   // The PDF, and the page showing's shape (width over height), to fit it inside the frame.

@@ -1477,8 +1477,8 @@ describe("F-MINIMAP: the whole canvas, small", () => {
   });
 });
 
-describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page opens it on the canvas", () => {
-  test("a tap on the link (or just above it) starts it beside the PDF, not in another tab", async () => {
+describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page offers to open it on the canvas", () => {
+  test("a tap on the link (or just above it) offers it, added only when asked: beside the PDF, not in another tab", async () => {
     const p = await open("/c/pweb0001", 360, 760, { touch: true });
     try {
       await p.locator(".image-grip .grip-panel").first().click();
@@ -1492,8 +1492,18 @@ describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page opens it on the
       // Just above the link, where a fingertip lands as often as on it.
       const x = Math.max(b.x, 0) + 30, y = b.y - 6;
       const tabs = p.context().pages().length;
-      const asked = p.waitForRequest((r) => r.method() === "POST" && (r.postData() ?? "").includes("arxiv.org/abs/2609.19969"), { timeout: 4000 });
+      let added = 0;
+      const adds = (r: { method: () => string; url: () => string; postData: () => string | null }) => r.method() === "POST" && !/\/references?\b|find/i.test(r.url()) && (r.postData() ?? "").includes("arxiv.org/abs/2609.19969");
+      p.on("request", (r) => void (adds(r) && added++));
+      // Tapped, and tapped again: offered, nothing added.
       await p.touchscreen.tap(x, y);
+      const pop = p.locator(".pdf-ref-pop");
+      await pop.waitFor({ timeout: 4000 });
+      await p.touchscreen.tap(x, y);
+      await p.waitForTimeout(800);
+      assert.equal(added, 0, "a tap offers it; it doesn't add it");
+      const asked = p.waitForRequest(adds, { timeout: 8000 });
+      await pop.getByRole("button", { name: "+ Add" }).click();
       const req = await asked;
       assert.match(req.postData() ?? "", /"from":"kdoc"/, "started from the PDF, beside it");
       await p.waitForTimeout(500);
