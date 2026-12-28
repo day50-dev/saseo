@@ -5703,21 +5703,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             const done = () => (setPdfSel(null), window.getSelection()?.removeAllRanges());
             return (
               <>
-                {at.boxes.length > 0 && (
-                  <button
-                    type="button"
-                    className="descend secondary descend-mine"
-                    title={lit ? "Take the highlight off these words" : "Highlight these words, for yourself"}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      const all = img.highlights ?? [];
-                      void setDocHighlights(img, lit ? all.filter((h) => h !== lit) : [...all, { page: at.page, text: pdfSel.text.slice(0, 4000), boxes: at.boxes }]);
-                      done();
-                    }}
-                  >
-                    <HighlightIcon /> {lit ? "Remove highlight" : "Highlight"}
-                  </button>
-                )}
                 <button
                   type="button"
                   className="descend secondary descend-mine"
@@ -5741,6 +5726,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 >
                   <DefineIcon /> Define
                 </button>
+                {at.boxes.length > 0 && (
+                  <button
+                    type="button"
+                    className="descend secondary descend-mine"
+                    title={lit ? "Take the highlight off these words" : "Highlight these words, for yourself"}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const all = img.highlights ?? [];
+                      void setDocHighlights(img, lit ? all.filter((h) => h !== lit) : [...all, { page: at.page, text: pdfSel.text.slice(0, 4000), boxes: at.boxes }]);
+                      done();
+                    }}
+                  >
+                    <HighlightIcon /> {lit ? "Remove highlight" : "Highlight"}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="descend secondary descend-mine"

@@ -406,7 +406,7 @@ Words: box, figure, part of a page, page out, extract page, single page, put pag
 
 Words: select in PDF, explain PDF text, PDF highlight, PDF note
 
-- Select words on a PDF page. You're offered **Explain**, **Highlight**, **Define**, **Note** and **Find it**, and a box to ask your own question.
+- Select words on a PDF page. You're offered **Explain**, **Define**, **Highlight**, **Note** and **Find it**, and a box to ask your own question.
 - **Explain** explains them on their page, taken out, with a box around exactly where they are.
 - The highlight is kept on that page; a note lands beside the PDF.
 - On a touch screen, one finger on a page pans; a long press selects words.

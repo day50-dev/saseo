@@ -3949,6 +3949,9 @@ describe("F-PDF-PANEL-SEL: words selected in a PDF in the panel are offered Expl
       const menu = p.locator(".pdf-sel");
       await menu.waitFor({ timeout: 3000 });
       for (const name of [/Explain/, /Highlight/, /Note/]) assert.equal(await menu.getByRole("button", { name }).count() > 0, true, `offers ${name}`);
+      // In the card menu's order, Highlight and Note side by side.
+      const order = (await menu.locator("button").allTextContents()).map((t) => t.trim().split(/\s/)[0]);
+      assert.deepEqual(order.filter((t) => ["Explain", "Define", "Highlight", "Note", "Find"].includes(t)), ["Explain", "Define", "Highlight", "Note", "Find"], order.join(", "));
       const m = (await menu.boundingBox())!;
       assert.ok(m.y > b.y && m.y - (b.y + b.height) < 40, `under the words: ${JSON.stringify(m)} vs ${JSON.stringify(b)}`);
       const eb = (await menu.getByRole("button", { name: /Explain/ }).boundingBox())!;
