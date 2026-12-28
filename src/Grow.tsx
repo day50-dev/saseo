@@ -583,6 +583,9 @@ function ThingsBox({ e, render, onTakeOut }: { e: Extension; render: Render; onT
   const grab = (i: number) => (ev: React.PointerEvent<HTMLSpanElement>) => {
     if (!onTakeOut || ev.button !== 0) return;
     ev.stopPropagation();
+    // A press here starts a lift, not a selection: the browser would otherwise select from here to where it's let go.
+    ev.preventDefault();
+    window.getSelection()?.removeAllRanges();
     const el = ev.currentTarget;
     el.setPointerCapture(ev.pointerId);
     const sx = ev.clientX;

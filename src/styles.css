@@ -3086,7 +3086,8 @@ a.find-hit { text-decoration: none; }
 /* A box of things (AXIOMS 35): a label over a box, the things run together inside; one is dragged out to be a card. */
 .grown-box { border: 1.5px solid var(--sem-line); border-radius: 4px; padding: 6px 10px 7px; line-height: 1.8; margin-top: 3px; }
 .grown-thing { border-radius: 2px; }
-.grown-thing.can-take { cursor: grab; touch-action: none; }
+/* Dragged out, not selected: a drag that starts on a thing lifts it, and selects no words on the way. */
+.grown-thing.can-take { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .grown-thing.can-take:hover { background: color-mix(in srgb, var(--sem-line) 22%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sem-line) 22%, transparent), 0 0 0 4px var(--sem-line); }
 .grown-thing.lifting { opacity: 0.4; }
 .grown-thing-sep { color: var(--muted); margin-right: 5px; }
