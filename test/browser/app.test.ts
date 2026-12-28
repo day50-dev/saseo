@@ -5068,7 +5068,13 @@ describe("F-PICK-MENU: picked words get what's done with words; the shapes stay 
     await pop.waitFor({ state: "detached" });
     await under.click();
     await pop.getByText("The edge where land meets the sea.").waitFor();
+    // Its "In the glossary" opens the glossary at the word.
+    await pop.getByRole("button", { name: "In the glossary" }).click();
+    await pop.waitFor({ state: "detached" });
+    assert.equal(await p.locator(".glossary-panel input").inputValue(), "coast");
+    await p.locator(".glossary-panel").getByText("The edge where land meets the sea.").waitFor();
     await p.keyboard.press("Escape");
+    await p.locator(".glossary-panel").waitFor({ state: "detached" });
     // The canvas's glossary lists it.
     await p.getByRole("button", { name: /^Glossary · / }).click();
     await p.locator(".glossary-panel").getByText("The edge where land meets the sea.").waitFor();

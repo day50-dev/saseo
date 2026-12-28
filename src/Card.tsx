@@ -265,6 +265,8 @@ export function Card(props: {
   /** Says what picked words mean, as they're used here, and keeps it in the canvas's glossary. */
   onDefine?: (text: string, context: string, piece?: string) => Promise<string>;
   /** The canvas's glossary, so words looked up anywhere are underlined here too. */
+  /** Opens the glossary at a word. */
+  onOpenGlossary?: (word: string) => void;
   glossary?: Glossary;
   /** This card's children still being written, and the stage each is at. */
   childStages: Record<string, CardStage>;
@@ -1195,7 +1197,14 @@ export function Card(props: {
               <span className="spinner" /> Defining it…
             </p>
           )}
-          {gloss.means && <span className="muted small">In the glossary</span>}
+          {gloss.means &&
+            (props.onOpenGlossary ? (
+              <button type="button" className="link small gloss-open" onClick={() => (props.onOpenGlossary!(gloss.text), setGloss(null))}>
+                In the glossary
+              </button>
+            ) : (
+              <span className="muted small">In the glossary</span>
+            ))}
         </div>
       ))}
       {picked && portalTo(picked.host, (

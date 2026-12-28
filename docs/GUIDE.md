@@ -211,6 +211,7 @@ Words: define, glossary, vocabulary, meaning, dictionary, terms, word list
 - Select a word and press **Define**. What it means, as it's used right there, shows under it and goes in the glossary.
 - From then on the word is underlined wherever it comes up.
 - Press **Glossary** in the toolbar to see every word you've defined, under **This canvas** and **Your other canvases**.
+- **In the glossary**, under a word's meaning, opens the glossary at that word.
 - Type in the glossary's box to filter it. Each word links to every place you looked it up.
 - The × beside a word takes it out of the glossary, everywhere it was looked up.
 - Define works on words selected in a PDF too.

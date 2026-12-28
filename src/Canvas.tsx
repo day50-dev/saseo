@@ -455,6 +455,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [finding, setFinding] = useState(false);
   // The glossary takes the same place down the right as find: one or the other is open, never both.
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  // The word it's opened at, from a word's "In the glossary": its list shows that word.
+  const [glossaryAt, setGlossaryAt] = useState<{ word: string } | null>(null);
+  const openGlossary = (word: string) => (setGlossaryAt({ word }), setGlossaryOpen(true));
   useEffect(() => void (finding && setGlossaryOpen(false)), [finding]);
   useEffect(() => void (glossaryOpen && setFinding(false)), [glossaryOpen]);
   // Categorize: the cards moved into countries of their kinds, and back again (src/categorize.ts). What's said while
@@ -4365,7 +4368,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         <div className="tb-group tb-joined" role="group" aria-label="Goals">
           {viewOnly && timelineButton}
           {bookmarked.length > 0 && <Bookmarks cards={bookmarked} onShow={focusOn} />}
-          {!viewOnly && <GlossaryList open={glossaryOpen} setOpen={setGlossaryOpen} defined={definedHere} onShow={focusOn} others={api.otherGlossaries} onRemove={(places, text) => Promise.all(places.map((p) => api.undefine(p.cardId, text, p.canvasId))).then(refresh, (e) => setError(`Couldn't take it out: ${e}`))} />}
+          {!viewOnly && <GlossaryList open={glossaryOpen} setOpen={setGlossaryOpen} at={glossaryAt} defined={definedHere} onShow={focusOn} others={api.otherGlossaries} onRemove={(places, text) => Promise.all(places.map((p) => api.undefine(p.cardId, text, p.canvasId))).then(refresh, (e) => setError(`Couldn't take it out: ${e}`))} />}
           <button
             type="button"
             className={goalsOpen ? "on goals-btn" : "secondary goals-btn"}
@@ -5487,6 +5490,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onAddPaper={(paper) => startFrom(paperLink(paper), besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onAddLink={(url) => startFrom(url, besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onPlayVideo={(videoId, url) => playOnCanvas(c, videoId, url)}
+              onOpenGlossary={viewOnly ? undefined : openGlossary}
               onFigureBox={viewOnly ? undefined : (figure, rect) => void explainFigureArea(c, figure, rect)}
               onPlaceImage={async (asset, name) => {
                 const blob = await fetch(assetUrl(asset)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))));
@@ -5557,7 +5561,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           <div className="gloss-pop doc-gloss" role="dialog" aria-label={`What “${docGloss.text}” means`} style={{ left: Math.min(docGloss.left, innerWidth - 340), top: docGloss.top }}>
             <b>{withMath(docGloss.text)}</b>
             {docGloss.means ? <p>{withMath(docGloss.means)}</p> : docGloss.failed ? <p className="fail small">Couldn't define it just now. Try again?</p> : <p className="muted"><span className="spinner" /> Defining it…</p>}
-            {docGloss.means && <span className="muted small">In the glossary</span>}
+            {docGloss.means &&
+              (viewOnly ? (
+                <span className="muted small">In the glossary</span>
+              ) : (
+                <button type="button" className="link small gloss-open" onClick={() => (openGlossary(docGloss.text), setDocGloss(null))}>
+                  In the glossary
+                </button>
+              ))}
           </div>,
           document.body,
         )}
@@ -6456,9 +6467,10 @@ type OtherTerm = { text: string; means: string; canvasId: string; canvasName: st
  * spans canvases). A word once, with what it means and every place it was looked up, each a link: one word may be in
  * several cards and canvases. A panel down the right, where find is.
  */
-function GlossaryList({ open, setOpen, defined, onShow, others, onRemove }: { open: boolean; setOpen: (open: boolean) => void; defined: { text: string; means: string; cardId: string }[]; onShow: (id: string) => void; onRemove: (places: GlossaryPlace[], text: string) => Promise<unknown>; others: () => Promise<{ terms: OtherTerm[] }> }) {
+function GlossaryList({ open, setOpen, at, defined, onShow, others, onRemove }: { at?: { word: string } | null; open: boolean; setOpen: (open: boolean) => void; defined: { text: string; means: string; cardId: string }[]; onShow: (id: string) => void; onRemove: (places: GlossaryPlace[], text: string) => Promise<unknown>; others: () => Promise<{ terms: OtherTerm[] }> }) {
   const [words, setWords] = useState("");
   const [elsewhere, setElsewhere] = useState<OtherTerm[]>([]);
+  useEffect(() => void (at && setWords(at.word)), [at]);
   useEffect(() => {
     let live = true;
     others().then((r) => live && setElsewhere(r.terms), () => {});
