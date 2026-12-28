@@ -29,7 +29,7 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
   }, []);
 
   useEffect(() => {
-    document.title = listOnly ? "Your canvases · Saseo" : "Saseo: Learn anything. Fast.";
+    document.title = listOnly ? "Your canvases · Saseo" : "Saseo: a better way to unblock yourself";
     load();
   }, [load, listOnly]);
 
