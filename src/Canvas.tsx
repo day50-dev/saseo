@@ -452,6 +452,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [splitAsk, setSplitAsk] = useState<{ path: string; name: string } | null>(null);
   const [splitBy, setSplitBy] = useState("");
   const catBusy = useRef(false);
+  // Bumped when Categorize is turned off: a sort still under way for new cards is then dropped, not finished.
+  const catGen = useRef(0);
   // What the reader asked for while categorizing was busy (sorting new cards in, say): said, and done right after.
   const catQueued = useRef<(() => void) | null>(null);
   const catFree = () => {
@@ -2836,9 +2838,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (![...thingBoxes.keys()].some((id) => sortable(id) && !known.has(id))) return;
     catBusy.current = true;
     setCatSay("Sorting the new cards into their kinds…");
+    const gen = catGen.current;
+    const dropped = () => gen !== catGen.current;
     void (async () => {
       try {
         const k = await api.borders();
+        if (dropped()) return;
         const fresh = [...thingBoxes.keys()].filter((id) => sortable(id) && !(id in k.before) && !known.has(id));
         const now = keptAt();
         const before = { ...k.before, ...Object.fromEntries(fresh.filter((id) => now[id]).map((id) => [id, now[id]])) };
@@ -2850,16 +2855,21 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           return [{ id, x: Math.min(...mates.map((b) => b.x)), y: Math.max(...mates.map((b) => b.y + b.h)) + 60 }];
         });
         moves.splice(0, moves.length, ...itemMoves(moves));
+        if (dropped()) return;
         if (moves.length) await api.move(moves);
+        if (dropped()) return;
         await api.categorized(true, before);
         setCat({ ...k, before });
         if (moves.length) await refresh();
       } catch (e) {
         // Left where it was put; tried again when the canvas next changes. Said, not silent.
-        setError(`Couldn't sort the new cards into their kinds (left where they are; tried again on the next change): ${e instanceof Error ? e.message : e}`);
+        if (!dropped()) setError(`Couldn't sort the new cards into their kinds (left where they are; tried again on the next change): ${e instanceof Error ? e.message : e}`);
       } finally {
-        setCatSay((now) => (now.startsWith("Sorting the new cards into") ? "" : now));
-        catFree();
+        // Dropped, it's no longer what's busy: turning off is, and frees it when done.
+        if (!dropped()) {
+          setCatSay((now) => (now.startsWith("Sorting the new cards into") ? "" : now));
+          catFree();
+        }
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2917,19 +2927,26 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** Categorize on: the cards sorted (once) and moved into their kinds, where they were kept. Off: put back. */
   const categorize = async () => {
-    if (catBusy.current) {
+    // Turning it off never waits: whatever sorting of new cards is under way is dropped, and the cards go back now.
+    if (catBusy.current && !cat?.on) {
       catQueued.current = () => void categorize();
-      setCatSay(cat?.on ? "Sorting the new cards in first, then turning Categorize off…" : "Busy a moment, then categorizing…");
+      setCatSay("Busy a moment, then categorizing…");
       return;
+    }
+    const off = Boolean(cat?.on);
+    if (off) {
+      catGen.current++;
+      catQueued.current = null;
     }
     catBusy.current = true;
     try {
-      if (cat?.on) {
+      if (off) {
         setCatSay("Putting the cards back…");
+        // Off from here on, so nothing starts sorting new cards in meanwhile.
+        setCat((c) => c && { ...c, on: false });
         const r = await api.categorized(false);
         const moves = Object.entries(r.before).filter(([id]) => thingBoxes.has(id)).map(([id, p]) => ({ id, x: p.x, y: p.y }));
         if (moves.length) await api.move(moves);
-        setCat((c) => c && { ...c, on: false });
         handPlaced.current.clear();
       } else {
         setCatSay("Sorting the cards by what they are…");
