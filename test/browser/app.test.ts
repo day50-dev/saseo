@@ -2372,6 +2372,12 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     await ask.getByRole("button", { name: "Ask for less: Specific" }).click();
     await ask.getByRole("button", { name: "Ask for less: Specific" }).click();
     await ask.getByText("So far: less formal, much less specific").waitFor();
+    const below = await ask.evaluate((f) => {
+      const t = f.querySelector(".thinking-meter")!.getBoundingClientRect();
+      const so = f.querySelector(".quality-so-far")!.getBoundingClientRect();
+      return so.top >= t.bottom - 1;
+    });
+    assert.ok(below, "So far under Thinking, under every meter");
     assert.equal(await meters.nth(2).locator(".quality-steps i.to").count(), 1, "the level asked for, outlined");
     if (process.env.QUAL_SHOT) await card.screenshot({ path: process.env.QUAL_SHOT });
     await ask.getByLabel("How should this be rewritten?").fill("without assuming calculus");

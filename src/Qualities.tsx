@@ -86,13 +86,18 @@ export function QualityMeters({ now, was, asks, setAsks }: { now: Levels; was?: 
           </div>
         );
       })}
-      {soFar(asks, now) && (
-        <span className="small quality-so-far">
-          <span className="muted">So far:</span> {soFar(asks, now)}
-        </span>
-      )}
     </div>
   );
+}
+
+/** What's been asked of the meters so far, in words: under all of them, Thinking included. */
+export function SoFar({ asks, now }: { asks: Asks; now: Levels }) {
+  const said = soFar(asks, now);
+  return said ? (
+    <span className="small quality-so-far">
+      <span className="muted">So far:</span> {said}
+    </span>
+  ) : null;
 }
 
 export const THINKING_LEVELS = ["off", "low", "medium", "high"] as const;
