@@ -5676,6 +5676,16 @@ describe("F-HEIGHTS-KEPT: zoomed out, on another device, cards keep their own he
     await far.locator(".far-box").waitFor();
     const after = await far.evaluate((e) => (e as HTMLElement).offsetHeight);
     assert.ok(Math.abs(after - h) <= 8, `zoomed out elsewhere: ${after}, drawn ${h}`);
+    // In the dark, zoomed out, its box is brighter than a card up close, so it stands off the canvas.
+    await q.emulateMedia({ colorScheme: "dark" });
+    // (A mixed color reads as color(srgb r g b), each 0 to 1.)
+    const lum = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(c.startsWith("color(") ? 0 : 0, 3).map(Number).map((v) => (c.startsWith("color(") ? v * 255 : v)).reduce((a, b) => a + b, 0);
+    const bg = await far.evaluate((e) => getComputedStyle(e).backgroundColor);
+    assert.ok(lum(bg) > 32 + 32 + 30 + 15, `zoomed-out card ${bg}`);
+    // Its title at its top, where its box starts, not in its middle.
+    const top = await far.evaluate((e) => e.querySelector(".far-title")!.getBoundingClientRect().top - e.getBoundingClientRect().top);
+    const tall = await far.evaluate((e) => e.getBoundingClientRect().height);
+    assert.ok(top < tall * 0.2, `title ${top} down a card ${tall} tall`);
     await q.context().close();
   });
 });

@@ -2888,7 +2888,8 @@ mark.emph {
 }
 .footprint.selected { outline: calc(2px / var(--zoom, 1)) solid var(--accent); }
 /* A bare card (far out) only stands for the card: its title fills it, no box round the words, whole lines only. */
-.card-item.bare > .far-box > .far-move { justify-content: center; padding: 6%; container-type: size; }
+/* At its top, not its middle: a tall card's middle can be well off screen, leaving an unlabeled box in view. */
+.card-item.bare > .far-box > .far-move { justify-content: flex-start; padding: 6%; container-type: size; }
 /* Sized to the card as well as the zoom: six lines at most always fit, so no line is ever cut in half. */
 .card-item.bare > .far-box > .far-move > .far-title {
   background: none !important; border: none !important; padding: 0; margin: 0;
@@ -3116,3 +3117,7 @@ a.find-hit { text-decoration: none; }
 .ask.ask-again > .ask-question { padding-right: 32px; }
 /* As wide as its buttons need (Box part of it, with its icon, is wider than half the usual menu), never past the card. */
 .box-figure-menu .grow-menu { width: max-content; }
+/* Zoomed out in the dark, a card is a little brighter than the canvas (and a category's tint), so its box stands out. */
+@media (prefers-color-scheme: dark) {
+  .card-item:has(> .far-box) { background: color-mix(in srgb, var(--card), #fff 9%); }
+}
