@@ -1834,7 +1834,13 @@ function answerChat(store: CanvasStore, cardId: string): boolean {
   // Stop cancels every model call this conversation makes, and the cards it opens.
   const stop = new AbortController();
   chatting.set(key, stop);
-  void stoppable(stop.signal, async () => {
+  // A conversation thinks at medium unless the one asking chose to think harder: a reply worked through, not dashed off.
+  const who = actor.getStore();
+  const think = async <T,>(job: () => Promise<T>): Promise<T> => {
+    const own = who?.thinking ?? (await userThinking(who?.id));
+    return actor.run({ ...(who ?? { id: "", name: "" }), thinking: own === "high" ? "high" : "medium" }, job);
+  };
+  void think(() => stoppable(stop.signal, async () => {
     try {
       // Again only when something new came in meanwhile, so a reply that fails can't go round.
       for (let i = 0; i < 20 && !stop.signal.aborted; i++) {
@@ -1857,7 +1863,7 @@ function answerChat(store: CanvasStore, cardId: string): boolean {
         await store.update(cardId, { chatPending: false }).catch(() => {});
       }
     }
-  });
+  }));
   return true;
 }
 

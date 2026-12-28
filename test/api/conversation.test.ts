@@ -69,6 +69,7 @@ describe("F-ASK: ask about anything, right where it is", () => {
     ]);
     const asked = llm.askedFor(/talking with a curious/)[0];
     assert.match(asked.system, /Eigenvectors in one line/, "the card's explanation went with it");
+    assert.equal(asked.effort, "medium", "a conversation thinks at medium, though the reader's own setting is off");
   });
 
   test("F-GUIDE: a question about Saseo itself is answered from its guide", async () => {

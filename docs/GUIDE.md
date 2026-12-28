@@ -190,6 +190,7 @@ Words: technical, jargon, formal, specific, numbers, long, shorter, simpler, lev
 Words: chat, conversation, follow-up, ask about this card, message, reply, edit message
 
 - At the foot of each card is a box: **Ask about this…** (or **Ask a follow-up…**). Press Enter to send.
+- The librarian thinks at medium when it answers there, unless you've set it to think harder.
 - A question about what the card says is answered in words. "What is X?" opens a card on X; "how do they relate?" opens a relation card.
 - You can also ask for something made: a plot, a table, a diagram, a playground, videos, papers, a notebook. It opens on its own card beside it.
 - **Stop** ends an answer still coming, and the cards it opened that aren't written yet.
