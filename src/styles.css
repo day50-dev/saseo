@@ -2768,7 +2768,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 }
 /* Its name above its border, as the country's is: a size smaller, darker than the border, so it reads on the tint. */
 .country-sub .country-name { font-size: 16px; color: color-mix(in srgb, var(--country) 70%, var(--text)); }
-.country-zone.name-inside > .country-sub { background: color-mix(in srgb, var(--country) 18%, var(--bg)); padding: 3px 10px; border-radius: 10px 0 10px 0; }
+/* Written inside its border: the name alone on the kind's tint, no slab of its own. */
+.country-zone.name-inside > .country-sub { background: none; padding: 3px 10px; border-radius: 0; }
 .country-link {
   position: absolute; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 18px; text-align: left;
   border: 2px dashed var(--country); border-radius: 12px; background: var(--card); color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
