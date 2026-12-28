@@ -220,7 +220,20 @@ export function PdfReader({
         select.current?.(words, r, { page: Number(el.dataset.page) || pageNow.current, x0: f(r.left, s.left, s.width), y0: f(r.top, s.top, s.height), x1: f(r.right, s.left, s.width), y1: f(r.bottom, s.top, s.height), boxes });
       });
     document.addEventListener("mouseup", up);
-    return () => document.removeEventListener("mouseup", up);
+    // On a touch screen a selection is a long press and its handles, with no mouse-up after (as on a card):
+    // it's offered once the selection stops changing.
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const change = () => {
+      clearTimeout(t);
+      t = setTimeout(up, 350);
+    };
+    const touch = window.matchMedia?.("(pointer: coarse)").matches;
+    if (touch) document.addEventListener("selectionchange", change);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("mouseup", up);
+      document.removeEventListener("selectionchange", change);
+    };
   }, []);
   // The paper's pointers on the page showing: a reference opens what it cites, "Table 1" turns to its page.
   const refsNow = useRef(new Map<number, string>());

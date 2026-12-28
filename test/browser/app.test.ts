@@ -3864,6 +3864,29 @@ describe("F-PDF-PANEL-SEL: words selected in a PDF in the panel are offered Expl
   });
 });
 
+describe("F-PDF-TOUCH-SEL: on a phone, words long-pressed in a PDF are offered the menu", () => {
+  test("a selection with no mouse-up after it, as a long press and its handles make, shows the menu once it settles", async () => {
+    const p = await open("/c/pexp0001", 1400, 1000, { touch: true });
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const word = p.locator(".max-page .doc-scroll-page .textLayer span").first();
+      await word.waitFor({ timeout: 15000 });
+      await word.evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const sel = window.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(r);
+      });
+      const menu = p.locator(".pdf-sel");
+      await menu.waitFor({ timeout: 3000 });
+      assert.equal(await menu.getByRole("button", { name: /Explain/ }).count(), 1);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
   test("its top-bar button opens it there; its pages scroll, the page number following; it zooms; Esc closes; a click on its title bar opens it again", async () => {
     const p = await open("/c/pexp0001", 1400, 1000);
