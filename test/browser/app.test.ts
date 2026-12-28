@@ -3166,7 +3166,7 @@ describe("F-PANEL-OL-WRAP: on a phone, a paper's long section names wrap in the 
       await p.mouse.click(5, 300);
       await p.getByRole("dialog", { name: "Zoom" }).waitFor({ state: "detached" });
       await p.waitForTimeout(400);
-      await card.locator(".card-head").first().tap();
+      await card.locator(".max-btn").first().tap();
       const body = p.locator(".max-page .card-body");
       await body.locator(".ol-sec .ol-title").first().waitFor({ timeout: 5000 });
       const [sw, cw] = await body.evaluate((b) => {
