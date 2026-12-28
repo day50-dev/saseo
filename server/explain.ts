@@ -37,7 +37,7 @@ import { partialSvg, sanitizeSvg, svgLabels } from "./svg.ts";
 import { makePlayground } from "./playground.ts";
 import { makeGraph, makePlot, makeTable } from "./figures.ts";
 import { makeMap } from "./maps.ts";
-import { captions, spokenText, videoInfo, youtubeId } from "./video.ts";
+import { captions, isWebVideo, spokenText, videoInfo, youtubeId } from "./video.ts";
 import { diffParas, GdocError, gdocHistory, gdocMeta, googleAccount, readGdoc, writeGdoc } from "./gdocs.ts";
 import { languageOf, outputText, runOnce } from "./sandbox.ts";
 
@@ -3530,7 +3530,10 @@ export function readSource(store: CanvasStore, cardId: string, fresh = false, be
     if (card.gdoc) return readGdocSource(store, card);
     const linked = card.origin.url;
     // A video's map is what's said in it, read again from its captions: its YouTube page has no readable text.
-    const video = card.origin.site === "YouTube" ? youtubeId(linked) : null;
+    // A video posted elsewhere (a LinkedIn post's) is read the same way, when the card is the map of that video.
+    const parent = card.parentId ? await store.findItem(card.parentId) : null;
+    const posted = parent?.kind === "image" && parent.video && isWebVideo(parent.video.videoId) ? parent.video.videoId : null;
+    const video = card.origin.site === "YouTube" ? youtubeId(linked) : posted;
     if (video) {
       const spoken = await spokenText(video);
       if (!spoken) throw new Permanent("It has no captions to read");

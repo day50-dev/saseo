@@ -2,6 +2,7 @@
 // moments where it lost you. A moment is the frame at that instant, cut from the stream itself
 // (sharp enough to read a board), plus what was said around it, from the captions.
 import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -70,6 +71,56 @@ export function youtubeId(input: string): string | null {
   return input.match(YOUTUBE_ID)?.[1] ?? null;
 }
 
+/**
+ * A video posted elsewhere (a LinkedIn post's, a Vimeo): played from our own copy, fetched with yt-dlp from the page it
+ * was posted on. Its id is shaped like YouTube's (eleven characters) so every path a video takes works for it.
+ */
+export const isWebVideo = (id: string) => /^web-[A-Za-z0-9_-]{7}$/.test(id);
+const webId = (url: string) => `web-${createHash("sha1").update(url.trim()).digest("base64url").slice(0, 7)}`;
+
+/** Pages that are a video post themselves, not an article that happens to hold one. */
+const VIDEO_POSTS = /^https?:\/\/(?:[\w-]+\.)?(?:linkedin\.com\/(?:feed\/update|posts)\/|vimeo\.com\/\d|(?:x|twitter)\.com\/\w+\/status\/|tiktok\.com\/@[\w.-]+\/video\/)/i;
+
+/** Where yt-dlp fetches a video from: YouTube, or the page a video posted elsewhere came from. */
+async function sourceOf(id: string): Promise<string> {
+  if (!isWebVideo(id)) return ytUrl(id);
+  const info = JSON.parse(await readFile(path.join(DIR, `${id}.json`), "utf8")) as VideoInfo;
+  if (!info.url) throw new Error("Couldn't find where this video came from");
+  return info.url;
+}
+
+/** The video of a post (a LinkedIn post with a video), when the link is one and yt-dlp finds a video there; else null. */
+export async function webVideo(url: string): Promise<VideoInfo | null> {
+  if (!VIDEO_POSTS.test(url.trim())) return null;
+  await mkdir(DIR, { recursive: true });
+  const id = webId(url);
+  const file = path.join(DIR, `${id}.json`);
+  try {
+    return JSON.parse(await readFile(file, "utf8")) as VideoInfo;
+  } catch {}
+  const j = (await ytdlp(["--skip-download", "--dump-json", url.trim()], 60_000).then((o) => JSON.parse(o) as Record<string, unknown>, () => null));
+  if (!j || j.vcodec === "none" || !(j.formats as unknown[] | undefined)?.length) return null;
+  const info: VideoInfo = {
+    videoId: id,
+    title: String(j.title ?? "").replace(/ \| [^|]+$/, "") || url,
+    channel: String(j.channel ?? j.uploader ?? ""),
+    duration: Number(j.duration ?? 0),
+    description: String(j.description ?? "").slice(0, 3000),
+    thumbnail: String(j.thumbnail ?? ""),
+    embeddable: false,
+    url: url.trim(),
+    site: String(j.extractor_key ?? j.extractor ?? ""),
+  };
+  await writeFile(file, JSON.stringify(info));
+  return info;
+}
+
+/** A video posted elsewhere that's already been fetched from this page, by its id; else null. */
+export async function knownWebVideo(url: string): Promise<string | null> {
+  const id = webId(url);
+  return stat(path.join(DIR, `${id}.json`)).then(() => id, () => null);
+}
+
 export interface VideoInfo {
   videoId: string;
   title: string;
@@ -80,6 +131,9 @@ export interface VideoInfo {
   thumbnail: string;
   /** Whether the uploader allows playing it on other sites. */
   embeddable: boolean;
+  /** A video posted elsewhere than YouTube: the page it came from, and the site's name. */
+  url?: string;
+  site?: string;
 }
 
 export interface Caption {
@@ -107,6 +161,7 @@ export async function videoInfo(id: string): Promise<VideoInfo> {
     return JSON.parse(await readFile(file, "utf8")) as VideoInfo;
   } catch {}
   if (isOwnVideo(id)) throw new Error("No such video of Saseo's");
+  if (isWebVideo(id)) throw new Error("No such video");
   const j = JSON.parse(await ytdlp(["--skip-download", "--dump-json", ytUrl(id)])) as Record<string, unknown>;
   const info: VideoInfo = {
     videoId: id,
@@ -153,9 +208,17 @@ export async function captions(id: string): Promise<Caption[]> {
   } catch {}
   if (isOwnVideo(id)) return [];
   // Exact English tracks only: patterns like "en.*" also match machine translations, which get refused.
+  // YouTube's come as json3; a video posted elsewhere's usually as WebVTT.
+  const web = isWebVideo(id);
   await ytdlp(
-    ["--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", "en,en-US,en-GB,en-orig", "--sub-format", "json3", "-o", path.join(DIR, "%(id)s.%(ext)s"), ytUrl(id)],
+    ["--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", "en,en-US,en-GB,en-orig", "--sub-format", web ? "json3/vtt" : "json3", "-o", path.join(DIR, web ? `${id}.%(ext)s` : "%(id)s.%(ext)s"), await sourceOf(id)],
   ).catch(() => "");
+  const vtt = (await readdir(DIR)).find((f) => f.startsWith(`${id}.`) && f.endsWith(".vtt"));
+  if (vtt) {
+    const out = fromVtt(await readFile(path.join(DIR, vtt), "utf8"));
+    await writeFile(parsed, JSON.stringify(out));
+    return out;
+  }
   const files = (await readdir(DIR)).filter((f) => f.startsWith(`${id}.`) && f.endsWith(".json3"));
   // Prefer a human track (plain "en") over the automatic original ("en-orig").
   files.sort((a, b) => Number(a.includes("orig")) - Number(b.includes("orig")));
@@ -175,6 +238,22 @@ export async function captions(id: string): Promise<Caption[]> {
 }
 
 /** What was said from `before` seconds before the moment to `after` seconds after it, with times. */
+/** WebVTT cues as captions: each cue's start and its words. */
+export function fromVtt(text: string): Caption[] {
+  const out: Caption[] = [];
+  for (const block of text.replace(/\r/g, "").split(/\n\n+/)) {
+    const lines = block.split("\n");
+    const at = lines.findIndex((l) => l.includes("-->"));
+    if (at < 0) continue;
+    const m = /(?:(\d+):)?(\d+):(\d+)[.,](\d+)/.exec(lines[at]);
+    if (!m) continue;
+    const t = Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(`0.${m[4]}`);
+    const words = lines.slice(at + 1).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    if (words) out.push({ t, text: words });
+  }
+  return out;
+}
+
 export function around(caps: Caption[], t: number, before = 60, after = 15): string {
   return caps
     .filter((c) => c.t >= t - before && c.t <= t + after)
@@ -306,7 +385,7 @@ async function stream(id: string): Promise<Stream> {
   if (hit && Date.now() - hit.at < 60 * 60 * 1000) return hit;
   // Video only is enough for a frame; 1080p keeps writing on a board readable.
   // H.264 first: every ffmpeg decodes it, unlike the AV1 YouTube often prefers.
-  const out = await ytdlp(["-f", "bestvideo[height<=1080][vcodec^=avc1]/bestvideo[height<=1080][ext=mp4]/bestvideo[height<=1080]/best[height<=1080]/best", "--print", "%(width)s %(height)s %(url)s", "--print", "%(http_headers)j", ytUrl(id)]);
+  const out = await ytdlp(["-f", "bestvideo[height<=1080][vcodec^=avc1]/bestvideo[height<=1080][ext=mp4]/bestvideo[height<=1080]/best[height<=1080]/best", "--print", "%(width)s %(height)s %(url)s", "--print", "%(http_headers)j", await sourceOf(id)]);
   const lines = out.trim().split("\n");
   const [w, h, url] = (lines.find((l) => /^\S+ \S+ https?:/.test(l)) ?? "").split(" ");
   if (!url?.startsWith("http")) throw new Error("YouTube didn't give a stream for this video");
@@ -405,7 +484,7 @@ export function fetchCopy(id: string): Promise<void> {
           "mp4",
           "-o",
           path.join(DIR, `${id}.part.%(ext)s`),
-          ytUrl(id),
+          await sourceOf(id),
         ]);
         await rename(path.join(DIR, `${id}.part.mp4`), copyPath(id));
         progress.set(id, { phase: "ready" });

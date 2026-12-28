@@ -31,7 +31,7 @@ import { searchInside } from "./canvassearch.ts";
 import { plainCanvas, withPlain } from "./plain.ts";
 import { mcpPost, takeWrite } from "./mcp.ts";
 import type { FindScope } from "../shared/canvas.ts";
-import { around, captions, clock, spokenText, ytUrl, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
+import { around, captions, clock, spokenText, ytUrl, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId, webVideo, isWebVideo } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
 import { pdfReferences, readPdf } from "./pdftext.ts";
 import { alreadyHere, findReference, type FoundRef, freeCopy, type Held, isReference } from "./findref.ts";
@@ -2357,6 +2357,23 @@ async function addSource(store: CanvasStore, input: string, at: { x: number; y: 
     void readSource(store, card.id).then(() => askOnceRead(store, card.id, ask));
     return { card };
   }
+  // A post that is a video (a LinkedIn post's): the video, played from our own copy, as a YouTube one would be.
+  const posted = looksLikeLink(input) ? await webVideo(input).catch(() => null) : null;
+  if (posted) {
+    let asset = "";
+    try {
+      const r = await fetch(posted.thumbnail, { signal: AbortSignal.timeout(15000) });
+      if (r.ok) asset = await saveAsset(Buffer.from(await r.arrayBuffer()), r.headers.get("content-type")?.split(";")[0] || "image/jpeg");
+    } catch {}
+    const video = videoItem(posted, asset, at);
+    await store.add(video);
+    void hostVideo(store, video.id, "not-embeddable");
+    void captions(posted.videoId)
+      .catch(() => [])
+      .then((caps) => (caps.length || !SPEECH.stt ? undefined : fetchCopy(posted.videoId).then(() => hearWhole(posted.videoId, (wav) => listen(wav, posted.title, 180_000)))))
+      .catch(() => {});
+    return { image: video };
+  }
   if (looksLikeLink(input)) {
     const card: CardItem = { kind: "card", id: newId(), parentId: "", origin: { kind: "page", url: input, title: input }, ...at, w: SOURCE_WIDTH, stage: "reading", subject: input };
     await store.add(card);
@@ -2504,6 +2521,7 @@ app.post("/api/canvases/:cid/videos/:id/moments", async (c) => {
   // Before it's started (at its very beginning), the card is for the whole video, as a PDF's is for the whole paper:
   // all of what's said, drawn as shapes, section by section.
   if (body.whole) {
+    const posted = isWebVideo(videoId) ? await videoInfo(videoId).catch(() => null) : null;
     const spoken = await spokenText(videoId);
     if (!spoken) {
       if (SPEECH.stt) void hearWhole(videoId, (wav) => listen(wav, title, 180_000));
@@ -2513,7 +2531,7 @@ app.post("/api/canvases/:cid/videos/:id/moments", async (c) => {
       kind: "card",
       id: newId(),
       parentId: video.id,
-      origin: { kind: "page", url: ytUrl(videoId), site: "YouTube", title },
+      origin: posted?.url ? { kind: "page", url: posted.url, site: posted.site || "Video", title } : { kind: "page", url: ytUrl(videoId), site: "YouTube", title },
       x: Math.round(body.x!),
       y: Math.round(body.y!),
       w: CARD_WIDTH,
