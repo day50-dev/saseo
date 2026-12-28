@@ -2361,6 +2361,8 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     await ask.getByRole("button", { name: "Think more" }).click();
     await ask.getByRole("button", { name: "Think more" }).click();
     assert.match(await think.innerText(), /Thinking\s+Medium/i);
+    // Said in So far too, as any meter is.
+    await ask.getByText("So far: thinking harder").waitFor({ timeout: 2000 });
     assert.equal(await think.locator(".quality-steps i").count(), 4, "four steps like the others, Off the first");
     assert.equal(await think.locator(".quality-steps i.on").count(), 1, "the account's Off lit");
     assert.equal(await think.locator(".quality-steps i").nth(2).getAttribute("class"), " to", "Medium marked as where it goes");
@@ -2371,7 +2373,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     await ask.getByRole("button", { name: "Ask for less: Formal" }).click();
     await ask.getByRole("button", { name: "Ask for less: Specific" }).click();
     await ask.getByRole("button", { name: "Ask for less: Specific" }).click();
-    await ask.getByText("So far: less formal, much less specific").waitFor();
+    await ask.getByText("So far: less formal, much less specific, thinking harder").waitFor();
     const below = await ask.evaluate((f) => {
       const t = f.querySelector(".thinking-meter")!.getBoundingClientRect();
       const so = f.querySelector(".quality-so-far")!.getBoundingClientRect();

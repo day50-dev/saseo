@@ -91,8 +91,10 @@ export function QualityMeters({ now, was, asks, setAsks }: { now: Levels; was?: 
 }
 
 /** What's been asked of the meters so far, in words: under all of them, Thinking included. */
-export function SoFar({ asks, now }: { asks: Asks; now: Levels }) {
-  const said = soFar(asks, now);
+export function SoFar({ asks, now, thinking }: { asks: Asks; now?: Levels; thinking?: { at: ThinkingLevel; to?: ThinkingLevel } }) {
+  const t = thinking?.to && thinking.to !== thinking.at ? thinking.to : undefined;
+  const thought = !t ? "" : t === "off" ? "no thinking" : THINKING_LEVELS.indexOf(t) > THINKING_LEVELS.indexOf(thinking!.at) ? "thinking harder" : "thinking less";
+  const said = [now ? soFar(asks, now) : "", thought].filter(Boolean).join(", ");
   return said ? (
     <span className="small quality-so-far">
       <span className="muted">So far:</span> {said}

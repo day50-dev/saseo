@@ -835,7 +835,7 @@ export function Card(props: {
                   <span className="muted small quality-pending">Measuring how it reads once its shapes are drawn…</span>
                 ) : null}
                 <ThinkingMeter at={thinkingNow} to={thinkTo} setTo={setThinkTo} />
-                {card.levels && <SoFar asks={asks} now={card.levels} />}
+                <SoFar asks={asks} now={card.levels} thinking={{ at: thinkingNow, to: thinkTo }} />
                 <input id={`redo-how-${card.id}`} name="how" autoFocus placeholder={card.levels ? "Anything else? Without assuming calculus…" : "Less jargon, more succinct, without assuming calculus…"} onKeyDown={(e) => e.key === "Escape" && setConfirmRedo(false)} />
                 <span className="redo-confirm-actions">
                   <button type="button" className="secondary" onClick={() => setConfirmRedo(false)}>
