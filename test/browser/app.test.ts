@@ -32,6 +32,11 @@ before(async () => {
     // A brief answer whose expansion was in flight when the server stopped.
     { id: "expd0001", name: "Cut off", items: [explained("ex", "Pass@k", 0, 0, { expanding: true, sem: { shape: "brief", why: [], what: { gist: "The chance that at least one of k tries works.", details: [] }, parts: [], together: "", here: [], name: "" } })] },
     {
+      id: "rean0001",
+      name: "Answer again",
+      items: [explained("ra", "Monads", 0, 0, { selection: "monads", clarify: { question: "What are you after?", options: ["Using them in code", "The category theory"], answer: "Using them in code" } })],
+    },
+    {
       id: "qual0001",
       name: "How it reads",
       items: [explained("ql", "Hidden positives", 0, 0, { levels: { technical: 3, formal: 3, specific: 4, long: 2 }, levelsWas: { technical: 3, formal: 2, specific: 4, long: 3 }, clarify: { question: "Why?", options: [], answer: "I'm taking a course" } })],
@@ -2403,6 +2408,35 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     assert.equal(await card.locator(".rewrite-changes").count(), 0, "and closes again");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-REANSWER: what you told the librarian, tapped, asks again", () => {
+  test("\"You requested\" opens the question; a new answer has the card written again from it, the old one kept", async () => {
+    const p = await open("/c/rean0001");
+    try {
+      const sent: { answer: string; again?: boolean }[] = [];
+      p.on("request", (r) => {
+        if (r.method() === "POST" && r.url().endsWith("/cards/ra/answer")) sent.push(r.postDataJSON());
+      });
+      const card = p.locator(cardSel("ra"));
+      await card.getByRole("button", { name: "You requested: Using them in code" }).click();
+      await card.getByText("What are you after?").waitFor();
+      await card.getByRole("button", { name: "Keep my answer" }).click();
+      await card.getByText("What are you after?").waitFor({ state: "detached" });
+      await card.getByRole("button", { name: "You requested: Using them in code" }).click();
+      await card.getByRole("button", { name: "The category theory" }).click();
+      await until(async () => (sent.length === 1 ? true : undefined), 5000, "the new answer sent");
+      assert.deepEqual(sent[0], { answer: "The category theory", again: true });
+      const c = await until(async () => {
+        const x = (await state("rean0001")).find((i) => i.id === "ra") as CardItem;
+        return x.clarify?.answer === "The category theory" ? x : undefined;
+      }, 5000, "the new answer kept");
+      assert.equal(c.versions?.at(-1)?.asked, "Answered: Using them in code", "what it held before, in its history");
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
   });
 });
 

@@ -293,7 +293,7 @@ export function Card(props: {
   /** A linked page's shapes drawn again, from the text already read. */
   onReshape?: () => void;
   /** Answers the librarian's question; "" means just explain. */
-  onAnswer: (answer: string) => void;
+  onAnswer: (answer: string, again?: boolean) => void;
   /** Sends a message in this card's conversation. */
   onAsk: (text: string) => void;
   /** Stops what its conversation is doing: the reply, and the cards it opened still being written. */
@@ -381,6 +381,8 @@ export function Card(props: {
   const { card, onHeight } = props;
   const ref = useRef<HTMLDivElement>(null);
   // What picked words mean, shown where they were picked: being found, found, or not.
+  // Answering the librarian's question again, from "You requested".
+  const [reanswer, setReanswer] = useState(false);
   const [gloss, setGloss] = useState<{ text: string; top: number; left: number; means?: string; failed?: boolean; host?: HTMLElement } | null>(null);
   useEffect(() => {
     if (!gloss) return;
@@ -899,12 +901,27 @@ export function Card(props: {
       )}
 
       {card.clarify && card.stage === "asking" && <AskView clarify={card.clarify} onAnswer={props.onAnswer} />}
+      {/* Their answer, tapped: the question again, to answer it differently; the card is written again from it. */}
+      {card.clarify && reanswer && card.stage === "done" && (
+        <AskView clarify={card.clarify} initial={card.clarify.answer} onAnswer={(a) => (setReanswer(false), props.onAnswer(a, true))} onCancel={() => setReanswer(false)} />
+      )}
       {/* What the reader did, in their terms: after a rewrite, what they asked for it; otherwise what they answered. */}
       {card.rewriteSaid ? (
         <RewriteAsked card={card} />
       ) : (
         card.clarify?.answer &&
-        card.stage !== "asking" && <p className="small muted told">You requested: {card.clarify.answer}</p>
+        card.stage !== "asking" &&
+        !reanswer && (
+          <p className="small muted told">
+            {card.stage === "done" ? (
+              <button type="button" className="link told-again" title="Answer the question again, and have this card written from your new answer" onClick={() => setReanswer(true)}>
+                You requested: {card.clarify.answer}
+              </button>
+            ) : (
+              <>You requested: {card.clarify.answer}</>
+            )}
+          </p>
+        )
       )}
       {/* What the librarian decided to read besides the page before drawing it, and why: never a silent wait. */}
       {card.prepared?.status === "working" && (
@@ -2581,8 +2598,9 @@ function pieceText(sem: Sem, key: string): string {
 }
 
 /** The librarian's question before explaining: likely answers to click, your own words, or skip. */
-function AskView({ clarify, onAnswer }: { clarify: Clarify; onAnswer: (answer: string) => void }) {
-  const [text, setText] = useState("");
+function AskView({ clarify, onAnswer, initial = "", onCancel }: { clarify: Clarify; onAnswer: (answer: string) => void; initial?: string; onCancel?: () => void }) {
+  // Answering again: what they said before, to change.
+  const [text, setText] = useState(clarify.options.includes(initial) ? "" : initial);
   const [sent, setSent] = useState(false);
   const send = (a: string) => {
     if (sent) return;
@@ -2614,6 +2632,11 @@ function AskView({ clarify, onAnswer }: { clarify: Clarify; onAnswer: (answer: s
       <button type="button" className="link small" disabled={sent} onClick={() => send("")}>
         Skip, just explain
       </button>
+      {onCancel && (
+        <button type="button" className="link small ask-keep" disabled={sent} onClick={onCancel}>
+          Keep my answer
+        </button>
+      )}
     </div>
   );
 }

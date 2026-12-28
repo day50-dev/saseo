@@ -3104,3 +3104,6 @@ a.find-hit { text-decoration: none; }
 .box-figure-hint { display: block; margin: 4px 0; }
 /* Under the figure, not over it: the figure is what's being asked about. */
 .box-figure-menu .grow-menu { position: static; transform: none; margin: 0; max-width: 100%; box-shadow: none; }
+/* Their answer, a link to answer it again: read as the line it was, not as a button. */
+.told .told-again { color: inherit; font: inherit; text-align: left; padding: 0; }
+.told .told-again:hover { text-decoration: underline; }

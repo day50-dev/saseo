@@ -262,7 +262,8 @@ export function canvasApi(cid: string) {
       send("POST", `${base}/cards/${cardId}/run`, { language, code }).then((r) => json<CellOutput>(r)),
     restartCells: (cardId: string, language: string) => send("POST", `${base}/cards/${cardId}/run`, { language, restart: true }).then((r) => json<{ ok: true }>(r)),
     look: (cardId: string) => post(`${base}/cards/${cardId}/look`, {}).then((r) => json<{ ok: true }>(r)),
-    answer: (cardId: string, answer: string) => post(`${base}/cards/${cardId}/answer`, { answer }).then((r) => json<{ ok: true }>(r)),
+    /** `again`: a new answer to a card already written from an earlier one. */
+    answer: (cardId: string, answer: string, again = false) => post(`${base}/cards/${cardId}/answer`, { answer, ...(again ? { again } : {}) }).then((r) => json<{ ok: true }>(r)),
     /** `auto`: the page trying again by itself (a box on a slide), which keeps the count of tries. */
     /** Explains a card again as one idea or as a kind of thing (a box on a picture sends its crop, as for a retry). */
     form: (cardId: string, form: "idea" | "kind" | "depth", images?: { marked: string; crop: string }) => post(`${base}/cards/${cardId}/form`, { form, ...images }).then((r) => json<{ ok: true }>(r)),

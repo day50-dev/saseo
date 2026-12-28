@@ -2644,9 +2644,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     p.playVideo();
   };
 
-  const answer = async (card: CardItem, text: string) => {
+  const answer = async (card: CardItem, text: string, again = false) => {
     try {
-      await api.answer(card.id, text);
+      await api.answer(card.id, text, again);
       await refresh();
     } catch (e) {
       setError(`Couldn't send your answer: ${e}`);
@@ -5480,7 +5480,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onRedo={(how, said, asks, thinking) => redoCard(c, how, said, asks, thinking)}
               onSwitchForm={(form) => void switchForm(c, form)}
               onReshape={() => api.reshape(c.id).then(refresh, (e) => setError(`Couldn't draw its shapes: ${e}`))}
-              onAnswer={(text) => answer(c, text)}
+              onAnswer={(text, again) => answer(c, text, again)}
               onFocus={follow}
               onVersionBack={(n) => api.versionBack(c.id, n).then(refresh, (e) => setError(`Couldn't bring that back: ${e}`))}
               onObjectBack={() => api.objectBack(c.id).then(refresh, (e) => setError(`Couldn't bring that back: ${e}`))}

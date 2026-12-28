@@ -1635,9 +1635,16 @@ app.post("/api/canvases/:cid/cards/:id/answer", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const card = await store.findItem(c.req.param("id"));
-  if (card?.kind !== "card" || card.stage !== "asking" || !card.clarify) return c.json({ error: "that card isn't waiting for an answer" }, 409);
-  const body = (await c.req.json().catch(() => ({}))) as { answer?: unknown };
+  const body = (await c.req.json().catch(() => ({}))) as { answer?: unknown; again?: unknown };
+  // Answered again, on a card already written from the first answer: written again from the new one, what it held
+  // kept in its history (as a redo keeps it), so it can be brought back.
+  const again = body.again === true && card?.kind === "card" && !!card.clarify && card.stage === "done";
+  if (card?.kind !== "card" || !card.clarify || (card.stage !== "asking" && !again)) return c.json({ error: "that card isn't waiting for an answer" }, 409);
   const answer = typeof body.answer === "string" ? body.answer.trim().slice(0, 500) : "";
+  if (again && card.sem) {
+    const versions = [...(card.versions ?? []), { at: new Date().toISOString(), asked: card.clarify.answer ? `Answered: ${card.clarify.answer}` : "Skipped the question", sem: card.sem, sources: card.sources ?? [], ext: card.ext, levels: card.levels, subject: card.subject }];
+    await store.update(card.id, { versions, ext: [], semWas: card.sem, changes: undefined, levelsWas: card.levels, levels: undefined });
+  }
   // Which kind of card they want: that's the card's form, not something about them.
   if (card.clarify.about === "form") {
     const form = answer === KIND_OF_CARD.kind ? "kind" : answer === KIND_OF_CARD.idea ? "idea" : undefined;
