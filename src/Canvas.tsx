@@ -17,7 +17,7 @@ import { TimelinePanel } from "./Timeline.tsx";
 import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { useLongWorkNotices } from "./notify.ts";
-import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasInfo, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep, type CardHighlight, type PdfHighlight } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
@@ -234,6 +234,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // the menu steps out of the way till it settles, then comes back where the words now are.
   const [pdfSelMoving, setPdfSelMoving] = useState(false);
   const pdfSelOpen = !!pdfSel;
+  // Under the words, kept inside the window: zoomed in, the words can start off its edge.
+  const pdfSelBox = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => keepOnScreen(pdfSelBox.current), [pdfSel]);
   useEffect(() => {
     if (!pdfSelOpen || !window.matchMedia?.("(pointer: coarse)").matches) return;
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -5643,7 +5646,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         )}
       {/* On the page itself, not in the canvas's layer: the side panel is above that, and a PDF read there selects too. */}
       {pdfSel && createPortal(
-        <div className={`pdf-sel${pdfSelMoving ? " moving" : ""}`} style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
+        <div ref={pdfSelBox} className={`pdf-sel${pdfSelMoving ? " moving" : ""}`} style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
           {/* A reference: what the reader wants is the work it points to. */}
           {pdfRef?.text === pdfSel.text &&
             pdfRef.entries.map((r, i) => {

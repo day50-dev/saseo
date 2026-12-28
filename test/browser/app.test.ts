@@ -4017,6 +4017,41 @@ describe("F-PDF-TOUCH-SEL: on a phone, words long-pressed in a PDF are offered t
   });
 });
 
+describe("F-PDF-SEL-ONSCREEN: a PDF's selection menu is all on the screen, wherever the words are", () => {
+  test("words near the window's edge on a narrow phone: the whole menu inside the window", async () => {
+    const p = await open("/c/pexp0001", 420, 900, { touch: true });
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const words = p.locator(".max-page .doc-scroll-page .textLayer span");
+      await words.first().waitFor({ timeout: 15000 });
+      // The word furthest right on the screen.
+      const far = await words.evaluateAll((els) => {
+        let best = -1, at = 0;
+        els.forEach((e, i) => {
+          const r = e.getBoundingClientRect();
+          if (r.width > 4 && r.top > 0 && r.bottom < innerHeight - 200 && r.left < innerWidth && r.left > best) (best = r.left), (at = i);
+        });
+        return at;
+      });
+      await words.nth(far).evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const sel = window.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(r);
+      });
+      const menu = p.locator(".pdf-sel");
+      await menu.waitFor({ timeout: 3000 });
+      await until(async () => {
+        const m = (await menu.boundingBox())!;
+        return m.x >= 0 && m.x + m.width <= 420 ? true : undefined;
+      }, 3000, "the whole menu inside the window");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-VIDEO-PANEL-HEAD: a video's head in the panel lines up with the video, as a card's does with its text", () => {
   test("its first button starts at the video's left edge and its × ends at the video's right", async () => {
     const p = await open("/c/ownv0001", 1400, 1000);
