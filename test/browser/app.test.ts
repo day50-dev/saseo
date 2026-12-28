@@ -3952,6 +3952,22 @@ describe("F-PDF-PANEL-SEL: words selected in a PDF in the panel are offered Expl
       // In the card menu's order, Highlight and Note side by side.
       const order = (await menu.locator("button").allTextContents()).map((t) => t.trim().split(/\s/)[0]);
       assert.deepEqual(order.filter((t) => ["Explain", "Define", "Highlight", "Note", "Find"].includes(t)), ["Explain", "Define", "Highlight", "Note", "Find"], order.join(", "));
+      // Each icon centered in its button and drawn in the button's own color, as in the card menu.
+      for (const name of ["Define", "Highlight", "Note", "Find it"]) {
+        const look = await menu.locator("button", { hasText: name }).first().evaluate((b) => {
+          const i = b.querySelector("svg, i")!;
+          const br = b.getBoundingClientRect();
+          const ir = i.getBoundingClientRect();
+          const cs = getComputedStyle(i);
+          const t = Array.from(b.childNodes).find((n) => n.nodeType === 3 && n.textContent!.trim())!;
+          const rr = document.createRange();
+          rr.selectNodeContents(t);
+          const tr = rr.getBoundingClientRect();
+          return { off: Math.abs((ir.top + ir.bottom) / 2 - (tr.top + tr.bottom) / 2), color: getComputedStyle(b).color, ink: i.tagName === "svg" ? cs.stroke : cs.color, box: Math.abs((br.top + br.bottom) / 2 - (tr.top + tr.bottom) / 2) };
+        });
+        assert.ok(look.off <= 2, `${name}: icon level with its words (${look.off.toFixed(1)}px off)`);
+        assert.equal(look.ink, look.color, `${name}: icon in the button's color`);
+      }
       const m = (await menu.boundingBox())!;
       assert.ok(m.y > b.y && m.y - (b.y + b.height) < 40, `under the words: ${JSON.stringify(m)} vs ${JSON.stringify(b)}`);
       const eb = (await menu.getByRole("button", { name: /Explain/ }).boundingBox())!;
