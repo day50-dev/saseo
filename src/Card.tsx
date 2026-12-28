@@ -3200,7 +3200,7 @@ function BoxFigure({ src, caption, className, onBox }: { src: string; caption: s
   };
   const whole = { x: 0, y: 0, w: 1, h: 1 };
   return (
-    <figure className={`${className} box-figure${boxing ? " boxing" : ""}`}>
+    <figure className={`${className} box-figure${boxing ? " boxing" : ""}${menu && menu.w >= 1 ? " picked" : ""}`}>
       <span className="box-figure-pic">
         <img
           ref={img}

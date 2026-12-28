@@ -4027,7 +4027,10 @@ describe("F-FIGURE-BOX: a paper's figure shown in a map can be asked about", () 
         await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
       };
       await tap();
+      // Tapped, it's outlined: plain which picture the menu is for.
+      assert.notEqual(await fig.evaluate((e) => getComputedStyle(e).outlineStyle), "none", "the tapped figure outlined");
       await p.getByRole("menuitem", { name: "Explain this figure" }).click();
+      assert.equal(await fig.evaluate((e) => getComputedStyle(e).outlineStyle), "none", "the outline gone with its menu");
       await until(async () => (sent.length === 1 ? true : undefined), 5000, "the whole figure sent");
       assert.equal(sent[0].figure, "/api/assets/f19be0000000beef.png");
       assert.deepEqual(sent[0].rect, { x: 0, y: 0, w: 1, h: 1 });
