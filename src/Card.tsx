@@ -2605,7 +2605,9 @@ function AskView({ clarify, onAnswer, initial = "", onCancel }: { clarify: Clari
     onAnswer(a);
   };
   return (
-    <div className="ask" onPointerDown={(e) => e.stopPropagation()}>
+    <div className={`ask${onCancel ? " ask-again" : ""}`} onPointerDown={(e) => e.stopPropagation()}>
+      {/* Answering again: × goes away too, keeping the answer, as Keep my answer does. */}
+      {onCancel && <CloseButton onClick={onCancel} title="Keep my answer" />}
       <p className="ask-question">{withMath(clarify.question)}</p>
       <div className="ask-options">
         {clarify.options.map((o) => (

@@ -3109,3 +3109,6 @@ a.find-hit { text-decoration: none; }
 .told .told-again:hover { text-decoration: underline; }
 /* Answering again: keeping the answer is a way out, apart from Skip: on the right. */
 .ask .ask-keep { float: right; }
+.ask.ask-again { position: relative; }
+.ask.ask-again > .close-btn { position: absolute; top: 8px; right: 8px; }
+.ask.ask-again > .ask-question { padding-right: 32px; }

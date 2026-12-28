@@ -2425,6 +2425,9 @@ describe("F-REANSWER: what you told the librarian, tapped, asks again", () => {
       await card.getByRole("button", { name: "Keep my answer" }).click();
       await card.getByText("What are you after?").waitFor({ state: "detached" });
       await card.getByRole("button", { name: "You told the librarian: Using them in code" }).click();
+      await card.locator(".ask-again").getByRole("button", { name: "Close" }).click();
+      await card.getByText("What are you after?").waitFor({ state: "detached" });
+      await card.getByRole("button", { name: "You told the librarian: Using them in code" }).click();
       await card.getByRole("button", { name: "The category theory" }).click();
       await until(async () => (sent.length === 1 ? true : undefined), 5000, "the new answer sent");
       assert.deepEqual(sent[0], { answer: "The category theory", again: true });
