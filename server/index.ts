@@ -1836,9 +1836,12 @@ function answerChat(store: CanvasStore, cardId: string): boolean {
   chatting.set(key, stop);
   // A conversation thinks at medium unless the one asking chose to think harder: a reply worked through, not dashed off.
   const who = actor.getStore();
+  // Asked there to think harder or less ("think harder about this"): as they asked, from then on.
   const think = async <T,>(job: () => Promise<T>): Promise<T> => {
     const own = who?.thinking ?? (await userThinking(who?.id));
-    return actor.run({ ...(who ?? { id: "", name: "" }), thinking: own === "high" ? "high" : "medium" }, job);
+    const card = await store.findItem(cardId);
+    const asked = card?.kind === "card" ? card.chatThinking : undefined;
+    return actor.run({ ...(who ?? { id: "", name: "" }), thinking: asked ?? (own === "high" ? "high" : "medium") }, job);
   };
   void think(() => stoppable(stop.signal, async () => {
     try {

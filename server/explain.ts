@@ -2251,7 +2251,7 @@ export async function chatAbout(store: CanvasStore, cardId: string, guided?: str
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "saseo" | "explain" | "relate" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | ObjectKind;
+export type Intent = "answer" | "saseo" | "explain" | "relate" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | "thinking" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "Only a question about what this card itself says, answered in words: why a line says what it does, whether a step is right, what it means here. Not a question about a subject (that's explain), nor how two things relate (that's relate).",
@@ -2260,6 +2260,7 @@ const INTENT_CRITERIA: Record<Intent, string> = {
   relate: "A question about how this card's subject relates to, differs from or connects with another thing the reader has been looking at.",
   shapemap: "A request for a map of ideas, laid out on the canvas: something explained, compared or worked through as a map (do that in a map, map it out, map how these differ). Not a map of places on the earth.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
+  thinking: "A request to think harder or less in this conversation: more carefully, deeper, or quicker and lighter.",
   redraw: "A request to change a diagram already drawn on the canvas: add something to it, take something out, relabel or correct it. It may name the diagram by number (diagram 2) or as the diagram.",
   edit: "A request to change the card itself: correct, reword, simplify, remove or replace something in its explanation or one of its numbered sources (a mistake, a confusing step, a dead or wrong link).",
   outside: "The reader says they're lost on this card: it makes no sense to them, or it's all jargon written for insiders, so they need it from scratch, from outside the page.",
@@ -2282,7 +2283,7 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "saseo" | "explain" | "relate" | "note" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "saseo" | "explain" | "relate" | "note" | "thinking" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
 - "saseo": they ask about Saseo itself, the app they're using: how to do something in it, where a button is, what it
   can do ("how do I use my Anthropic key", "how do I get my camera on here", "can I share this"). "request" restates it.
 - "explain": they ask about a subject, idea, term or method: what it is, how it works, why ("what is an abelian group",
@@ -2314,6 +2315,9 @@ Return JSON only: {"kind": "answer" | "saseo" | "explain" | "relate" | "note" | 
 - "cluster": they ask to classify, group, sort, categorize or cluster many things into kinds: the projects in a thread, the
   items in a list, the papers in a field ("classify these projects", "group the comments by what they want"). A list of
   the famous ones is "set"; sorting the ones in front of them is "cluster".
+- "thinking": they ask you to think harder or less from now on: more carefully or deeply, or quicker and lighter ("think
+  harder about this", "you can think less", "think at high"). "request" is "more", "less", or the level they named: off,
+  low, medium or high.
 - "note": they ask you to note, jot down or remember something for later ("note that…", "remind me to check this",
   "remember: the 1 is the unit"). "request" is then the note itself, as it should read (their point, in their words).
 - "concepts": they ask for cards on several of the concepts, ideas, methods or terms in this, each on its own card ("open
@@ -3042,6 +3046,18 @@ async function mapRequest(store: CanvasStore, card: CardItem, request: string) {
   }
 }
 
+const LEVELS = ["off", "low", "medium", "high"] as const;
+/** The conversation's thinking, one step up or down, or as named; said back to the reader in the conversation. */
+async function setChatThinking(store: CanvasStore, card: CardItem, request: string) {
+  const now = card.chatThinking ?? "medium";
+  const named = LEVELS.find((l) => new RegExp(`\\b${l}\\b`, "i").test(request));
+  const step = /less|lower|down|quick|light/i.test(request) ? -1 : 1;
+  const to = named ?? LEVELS[Math.min(LEVELS.length - 1, Math.max(0, LEVELS.indexOf(now) + step))];
+  const text = to === now ? `I'm already thinking at ${to} here.` : `I'll think at ${to} in this conversation from now on (it was ${now}).`;
+  await store.update(card.id, { chatThinking: to });
+  await store.record({ type: "chat", id: card.id, message: { role: "assistant", text, at: new Date().toISOString() } });
+}
+
 /** Handles the latest message in a card's conversation: answers it, or makes what it asks for. */
 export async function handleChat(store: CanvasStore, cardId: string, decided?: { kind: Intent; request: string }) {
   const found = await store.findItem(cardId);
@@ -3063,6 +3079,7 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   const { kind, request } = decided ?? (await decideIntent(last.text, card.subject ?? card.selection ?? "this", (card.chat ?? []).slice(0, -1).slice(-6)));
   if (kind === "answer") return chatAbout(store, cardId);
   if (kind === "saseo") return chatAbout(store, cardId, await guideFor(request || last.text));
+  if (kind === "thinking") return setChatThinking(store, card, request);
   if (kind === "concepts") return openConcepts(store, card, request);
   if (kind === "explain") return openExplained(store, card, request);
   if (kind === "relate") return openRelation(store, card, request, last.text);
@@ -3107,7 +3124,7 @@ async function mapChat(store: CanvasStore, mapId: string, decided?: { kind: Inte
     return;
   }
   if (kind === "saseo") return chatAbout(store, mapId, await guideFor(request || last.text));
-  if (kind === "answer" || kind === "explain" || kind === "relate" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || kind === "outside" || !reading) return chatAbout(store, mapId);
+  if (kind === "answer" || kind === "explain" || kind === "relate" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || kind === "outside" || kind === "thinking" || !reading) return chatAbout(store, mapId);
   const object = await addObject(store, reading, kind, request);
   await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id } });
   await store.update(mapId, { chatPending: false });
@@ -3491,7 +3508,7 @@ export async function startStatement(store: CanvasStore, answerId: string, input
     if (now?.kind === "card" && !now.hidden) await mapRequest(store, now, decided!.request || input);
     return;
   }
-  if (kind && kind !== "answer" && kind !== "explain" && kind !== "relate" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note" && kind !== "outside") {
+  if (kind && kind !== "answer" && kind !== "explain" && kind !== "relate" && kind !== "concepts" && kind !== "edit" && kind !== "redraw" && kind !== "note" && kind !== "outside" && kind !== "thinking") {
     const request = decided!.request || input;
     await store.update(answerId, { objectKind: kind, request, subject: request, ...(kind === "set" || kind === "gallery" ? { w: SOURCE_WIDTH } : {}) });
     return makeObject(store, answerId);

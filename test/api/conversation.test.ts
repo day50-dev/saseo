@@ -72,6 +72,22 @@ describe("F-ASK: ask about anything, right where it is", () => {
     assert.equal(asked.effort, "medium", "a conversation thinks at medium, though the reader's own setting is off");
   });
 
+  test("asked to think harder or less, the conversation does from then on, and says so", async () => {
+    llm.on(/conversation box on a card/, { kind: "thinking", request: "more" }, 1);
+    assert.equal((await chat("cauchy", "Think harder about this, please.")).status, 200);
+    let c = await settled("cauchy");
+    assert.equal(c.chat!.at(-1)!.text, "I'll think at high in this conversation from now on (it was medium).");
+    assert.equal(c.chatThinking, "high");
+    llm.on(/conversation box on a card/, { kind: "answer", request: "why" }, 1);
+    llm.on(/talking with a curious/, "Because the data fixes the solution.", 1);
+    await chat("cauchy", "Why is it well posed?");
+    c = await settled("cauchy");
+    assert.equal(llm.askedFor(/talking with a curious/).at(-1)!.effort, "high", "the next answer thinks harder");
+    llm.on(/conversation box on a card/, { kind: "thinking", request: "low" }, 1);
+    await chat("cauchy", "You can think less now, at low.");
+    c = await settled("cauchy");
+    assert.equal(c.chatThinking, "low");
+  });
   test("F-GUIDE: a question about Saseo itself is answered from its guide", async () => {
     llm.on(/conversation box on a card/, { kind: "saseo", request: "use my Anthropic key" });
     llm.on(/talking with a curious/, "Open your profile, then Models.");

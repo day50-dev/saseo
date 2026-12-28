@@ -1017,6 +1017,8 @@ export interface CardItem extends ItemState {
   highlights?: CardHighlight[];
   /** Words the reader asked to have defined here: kept together as the canvas's glossary, and told to what's written next. */
   defined?: CardDefined[];
+  /** How hard its conversation thinks, when the reader asked for more or less there (medium otherwise). */
+  chatThinking?: ThinkingLevel;
   /** What the learner asked about the two (RELATION_KINDS); none is "relates", the open question. */
   relKind?: RelationKind;
   /**
