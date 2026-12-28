@@ -3555,7 +3555,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!loaded || hashDone.current) return;
     hashDone.current = true;
     const id = decodeURIComponent(location.hash.slice(1));
-    // Reloaded with it open in the panel: the view is as it was left, not moved to it.
+    // Reloaded (or come back to by Back or Forward), the view is as it was left: the # is only where something was
+    // opened from earlier, not where they were looking. Nor is it moved to what's open in the panel.
+    const how = (performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
+    if (how === "reload" || how === "back_forward") return;
     if (id && byId.has(id) && id !== maxed) setFocusNext(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);

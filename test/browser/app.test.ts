@@ -2108,6 +2108,16 @@ describe("F-LINK: words that have a card of their own", () => {
     await until(async () => /selected/.test((await p.locator(cardSel("p3")).getAttribute("class")) ?? ""), 5000, "opened at the card");
     const b3 = (await p.locator(cardSel("p3")).boundingBox())!;
     assert.ok(b3.y >= 0 && b3.y < 400, `the card in view (${b3.y})`);
+    // Moved off it and reloaded, the address still ends in #p3: the view stays where it was left, not taken back there.
+    await p.mouse.move(700, 500);
+    await p.mouse.wheel(0, 300);
+    await p.waitForTimeout(800);
+    const panned = (await p.locator(cardSel("p3")).boundingBox())!;
+    await p.reload();
+    await p.locator(cardSel("p3")).waitFor();
+    await p.waitForTimeout(1500);
+    const after = (await p.locator(cardSel("p3")).boundingBox())!;
+    assert.ok(Math.abs(after.y - panned.y) < 2 && Math.abs(after.x - panned.x) < 2, `kept where it was left on reload (${panned.y} then ${after.y})`);
     // An older card's mark leads to it too.
     await p.context().close();
     p = await open("/c/link0001");
