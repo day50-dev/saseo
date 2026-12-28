@@ -3122,3 +3122,5 @@ a.find-hit { text-decoration: none; }
 @media (prefers-color-scheme: dark) {
   .card-item.bare { background: color-mix(in srgb, var(--card), #fff 9%); }
 }
+/* The site's header apart from the page under it: the page's heading (Docs, Pricing…) reads as the page's, not the logo's. */
+.settings > .home-head { margin-bottom: 32px; }
