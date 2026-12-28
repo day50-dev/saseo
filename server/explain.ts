@@ -758,7 +758,7 @@ export async function search(query: string): Promise<FoundSource[]> {
     found.map(async (hit) => {
       // A book quoted with its own shorthands (\vvec): spelled out from its page, so the model and
       // the canvas see plain LaTeX.
-      const f = { ...hit, snippet: await withSourceMacros(hit.url, hit.snippet) };
+      const f = { ...hit, title: withoutTexGlue(hit.title), snippet: await withSourceMacros(hit.url, hit.snippet) };
       // arXiv knows its papers' titles; a PDF's first line there is only arXiv's stamp.
       const arxiv = /arxiv\.org\//.test(f.url) && (untitled(f) || /^arXiv:/i.test(f.title)) ? parseArxivId(f.url) : null;
       if (arxiv) {
@@ -769,6 +769,17 @@ export async function search(query: string): Promise<FoundSource[]> {
     }),
   );
 }
+
+/**
+ * A title with TeX's spacing settings leaked into it, as a PDF made with LaTeX can report
+ * ("Note 10: Self-Attention selectfont10plus2minus5plus36plus3minus3…CS 224n"): those runs taken out.
+ */
+export const withoutTexGlue = (title: string) =>
+  title
+    .replace(/\s*\b(?:selectfont)?(?:\d+(?:\.\d+)?(?:pt)?(?:plus|minus)){2,}\d*(?:\.\d+)?(?:pt)?/g, " ")
+    .replace(/\bselectfont\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** A hit whose "title" is only its address ("math.aalto.fi/~kk/files/Hopf-lecture_notes.pdf"). */
 export const untitled = (f: { title: string; url: string }) => {
