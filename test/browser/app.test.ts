@@ -4264,6 +4264,10 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       const rows = list.locator(".doc-refs-entry");
       assert.equal(await rows.count(), 1);
       assert.match(await rows.first().innerText(), /\[1\] Huzita, H\. Axiomatic development/);
+      // A long entry wraps inside the list, never cut off at its right edge (the list made narrow, so this one is long).
+      await p.addStyleTag({ content: ".doc-refs { right: auto !important; width: 180px !important; }" });
+      const [sw, cw] = await rows.first().evaluate((e) => [e.scrollWidth, e.clientWidth]);
+      assert.ok(sw <= cw + 1, `the entry fits its row: ${sw} > ${cw}`);
       await rows.first().click();
       await list.locator(".paper-ref-actions").waitFor({ timeout: 3000 });
       await list.locator('button[aria-label="Close"]').first().click();

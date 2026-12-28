@@ -3112,7 +3112,7 @@ a.find-hit { text-decoration: none; }
 .doc-refs-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; }
 .doc-refs-list li { padding: 0 8px; }
 .doc-refs-list li.open { background: color-mix(in srgb, var(--text) 5%, transparent); padding-bottom: 8px; }
-.doc-refs-entry { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font: inherit; font-size: 14px; line-height: 1.4; padding: 10px 6px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.doc-refs-entry { display: block; width: 100%; white-space: normal; text-align: left; background: none; border: none; color: var(--text); font: inherit; font-size: 14px; line-height: 1.4; padding: 10px 6px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
 .doc-refs-entry:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .doc-refs-n { color: var(--muted); }
 .doc-refs .paper-ref-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px; }
