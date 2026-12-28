@@ -4884,6 +4884,34 @@ describe("F-SPINNER-ROUND: a section still being drawn", () => {
   });
 });
 
+describe("F-SECTION-EDGES: a section's shapes share one left edge", () => {
+  test("every shape's label starts at one edge, its line 6px in, one step in from the section's heading", async () => {
+    const p = await open("/c/spin0001", 900, 800);
+    try {
+      await p.locator(cardSel("sp")).waitFor();
+      // Built as a section's body builds them: a facts block, a steps block and a parts block.
+      const got = await p.evaluate(() => {
+        const sec = document.querySelector(".page-section")!;
+        const blocks = [
+          '<div class="grown-facts"><div class="grown-label">Facts</div><div class="grown-facts-col"><div class="grown-fact"><span class="grown-fact-arrow"></span><span class="grown-piece">One</span></div></div></div>',
+          '<div class="grown-steps"><div class="grown-label">Steps</div><div class="grown-step"><span class="grown-numeral">1</span><span class="grown-piece">One</span></div></div>',
+          '<div class="grown-parts"><div class="grown-label">Parts</div><div class="grown-parts-row"><div class="grown-part">One</div></div></div>',
+        ];
+        sec.insertAdjacentHTML("beforeend", blocks.map((h) => `<div class="page-block"><div class="grown page-block">${h}</div></div>`).join(""));
+        const head = Math.round(sec.querySelector("summary")!.getBoundingClientRect().left);
+        const labels = [...sec.querySelectorAll(".grown-label")].slice(-3).map((e) => Math.round(e.getBoundingClientRect().left));
+        const lines = [[...sec.querySelectorAll(".grown-facts-col")].pop()!, [...sec.querySelectorAll(".grown-step")].pop()!].map((e) => Math.round(e.getBoundingClientRect().left));
+        return { head, labels, lines };
+      });
+      assert.equal(new Set(got.labels).size, 1, `labels at one edge: ${got.labels}`);
+      assert.equal(got.labels[0] - got.head, 14, `one step in from the heading: ${JSON.stringify(got)}`);
+      for (const l of got.lines) assert.equal(l - got.labels[0], 6, `each line 6px in: ${JSON.stringify(got)}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-HEAD-PAN: on a phone, a finger dragged on a card's head pans", () => {
   test("the view moves, the card stays, and nothing opens", async () => {
     const p = await open("/c/tapt0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.9 } });
