@@ -4022,6 +4022,12 @@ describe("F-FIGURE-BOX: a paper's figure shown in a map can be asked about", () 
       assert.ok(Math.abs(r.x - 0.1) < 0.03 && Math.abs(r.w - 0.4) < 0.03 && Math.abs(r.h - 0.5) < 0.03, JSON.stringify(r));
       // Or a question of their own about it, as about any box.
       await tap();
+      // Every button inside the menu's border.
+      const spill = await p.locator(".box-figure-menu .grow-menu").evaluate((m) => {
+        const r = m.getBoundingClientRect();
+        return [...m.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().right > r.right - 1).map((b) => b.textContent);
+      });
+      assert.deepEqual(spill, [], "no button past the menu's edge");
       await p.getByPlaceholder("Or ask about it…").fill("Can you draw a more helpful version of this diagram?");
       await p.getByPlaceholder("Or ask about it…").press("Enter");
       await until(async () => (sent.length === 3 ? true : undefined), 5000, "the question sent");

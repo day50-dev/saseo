@@ -3112,3 +3112,5 @@ a.find-hit { text-decoration: none; }
 .ask.ask-again { position: relative; }
 .ask.ask-again > .close-btn { position: absolute; top: 8px; right: 8px; }
 .ask.ask-again > .ask-question { padding-right: 32px; }
+/* As wide as its buttons need (Box part of it, with its icon, is wider than half the usual menu), never past the card. */
+.box-figure-menu .grow-menu { width: max-content; }
