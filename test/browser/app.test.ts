@@ -3971,7 +3971,7 @@ describe("F-PDF-PANEL-SEL: words selected in a PDF in the panel are offered Expl
   });
 });
 
-describe("F-PDF-TOUCH-SEL: on a phone, words long-pressed in a PDF are offered the menu", () => {
+describe("F-PDF-TOUCH-SEL: on a phone, words long-pressed in a PDF are offered the menu, which steps aside while the selection is changed", () => {
   test("a selection with no mouse-up after it, as a long press and its handles make, shows the menu once it settles", async () => {
     const p = await open("/c/pexp0001", 1400, 1000, { touch: true });
     try {
@@ -3988,6 +3988,29 @@ describe("F-PDF-TOUCH-SEL: on a phone, words long-pressed in a PDF are offered t
       const menu = p.locator(".pdf-sel");
       await menu.waitFor({ timeout: 3000 });
       assert.equal(await menu.getByRole("button", { name: /Explain/ }).count(), 1);
+      // Its handles dragged wider: the page sees only the selection changing. The menu steps out of the way meanwhile,
+      // and comes back once it settles.
+      const shown = () => menu.evaluate((e) => getComputedStyle(e).visibility !== "hidden");
+      const widen = (n: number) =>
+        word.evaluate((el, n) => {
+          const sel = window.getSelection()!;
+          sel.removeAllRanges();
+          const r = document.createRange();
+          r.setStart(el.firstChild!, 0);
+          r.setEnd(el.firstChild!, Math.max(1, (el.textContent ?? "").length - n));
+          sel.addRange(r);
+        }, n);
+      await widen(2);
+      assert.equal(await shown(), false, "hidden while the selection changes");
+      await new Promise((r) => setTimeout(r, 200));
+      await widen(1);
+      assert.equal(await shown(), false, "still hidden as it keeps changing");
+      await until(async () => ((await shown()) ? true : undefined), 3000, "back once it settles");
+      // Typing a question in it moves no selection the reader made: it stays.
+      await menu.locator(".grow-ask input").click();
+      await p.keyboard.type("why");
+      await new Promise((r) => setTimeout(r, 300));
+      assert.equal(await shown(), true, "shown while typing in it");
     } finally {
       await p.context().close();
     }

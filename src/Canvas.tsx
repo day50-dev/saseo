@@ -230,6 +230,27 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     };
   }, [pdfBox]);
   const [pdfSel, setPdfSel] = useState<{ imageId: string; text: string; rect: DOMRect; at?: { page: number; x0: number; y0: number; x1: number; y1: number; boxes: PdfHighlight["boxes"] } } | null>(null);
+  // On a touch screen, the selection's handles being dragged (the page sees no touch, only the selection changing):
+  // the menu steps out of the way till it settles, then comes back where the words now are.
+  const [pdfSelMoving, setPdfSelMoving] = useState(false);
+  const pdfSelOpen = !!pdfSel;
+  useEffect(() => {
+    if (!pdfSelOpen || !window.matchMedia?.("(pointer: coarse)").matches) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const change = () => {
+      // Typing a question in the menu moves the caret; that isn't the selection changing.
+      if ((document.activeElement as HTMLElement | null)?.closest?.(".pdf-sel")) return;
+      setPdfSelMoving(true);
+      clearTimeout(t);
+      t = setTimeout(() => setPdfSelMoving(false), 450);
+    };
+    document.addEventListener("selectionchange", change);
+    return () => {
+      clearTimeout(t);
+      setPdfSelMoving(false);
+      document.removeEventListener("selectionchange", change);
+    };
+  }, [pdfSelOpen]);
   useEffect(() => {
     // Gone when the selection is.
     const change = () => {
@@ -5622,7 +5643,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         )}
       {/* On the page itself, not in the canvas's layer: the side panel is above that, and a PDF read there selects too. */}
       {pdfSel && createPortal(
-        <div className="pdf-sel" style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
+        <div className={`pdf-sel${pdfSelMoving ? " moving" : ""}`} style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
           {/* A reference: what the reader wants is the work it points to. */}
           {pdfRef?.text === pdfSel.text &&
             pdfRef.entries.map((r, i) => {
