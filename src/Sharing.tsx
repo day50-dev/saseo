@@ -104,7 +104,7 @@ export function ShareDialog(props: {
           <label className="share-role-pick">
             Anyone with the link can
             <select value={role} onChange={(e) => setRole(e.target.value as ShareLink["role"])}>
-              <option value="editor">change things</option>
+              <option value="editor">edit</option>
               <option value="viewer">only look</option>
             </select>
           </label>

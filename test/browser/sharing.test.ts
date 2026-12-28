@@ -102,7 +102,7 @@ describe("F-SHARE: sharing in the page", () => {
     });
     assert.ok(choice.top < words.bottom && choice.bottom > words.top, `one line: ${JSON.stringify([words, choice])}`);
     assert.ok(choice.right <= 390, `inside the window: ${choice.right}`);
-    assert.equal(await pick.locator("select option:checked").innerText(), "change things");
+    assert.equal(await pick.locator("select option:checked").innerText(), "edit");
     // Picking only looking shows a view-only link's code; going back shows the first one, not a third.
     await op.getByLabel("Anyone with the link can").selectOption("viewer");
     await op.waitForFunction((u) => (document.querySelector("[aria-label='Share link']") as HTMLInputElement | null)?.value !== u && !!(document.querySelector("[aria-label='Share link']") as HTMLInputElement | null)?.value, url);
