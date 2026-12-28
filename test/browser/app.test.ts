@@ -8536,6 +8536,8 @@ describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => 
     // Written inside, it's on a band of its color, so it reads over whatever is under it.
     const band = await p.locator(".country-zone.name-inside > .country-sub").first().evaluate((e) => getComputedStyle(e).backgroundColor);
     assert.ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(band), `an inside kind's name has a band: ${band}`);
+    // Far out, each name stays at the bottom of its own box: a kind beside or above it never pushes it up.
+    for (const z of zones) assert.ok(Math.abs(z.label.b - z.zone.b) < 6, `a kind's name at its box's bottom: ${z.label.b} vs ${z.zone.b}`);
     for (const z of zones) for (const c of z.cards) if (c.b <= z.zone.t + 40) assert.ok(!meet(z.label, c), "a split kind's name on a card above it");
     for (const [i, a] of zones.entries()) for (const [j, b] of zones.entries()) if (i !== j) assert.ok(!meet(a.zone, b.zone), "two split kinds overlap");
     // Dragged by its name to just under the one above (kept where it's put, out of the spreading): its name goes inside.
