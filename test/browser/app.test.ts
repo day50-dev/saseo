@@ -1862,6 +1862,7 @@ describe("F-TIMELINE: what happened, in order", () => {
     await p.locator(".tl-toggle-list").click();
     const rows = p.locator(".tl-step");
     await until(async () => (await rows.count()) === 3, 5000, "three steps");
+    assert.equal(await p.locator(".tl-toggle-list").count(), 0, "the menu closed once Timeline was picked");
     assert.match((await rows.nth(0).textContent())!, /Added\s*First thing/);
     // A day's heading stays at the top as the list scrolls: the steps' dots pass under it, not over it.
     const [day, dot] = await p.evaluate(() => [".tl-day", ".tl-dot"].map((q) => Number(getComputedStyle(document.querySelector(q)!).zIndex) || 0));
@@ -7810,11 +7811,15 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
 
   test("the timeline as a tree: one row per thing made, each under what it came from; a click goes to it", async () => {
     const p = await open("/c/padd0001", 1500, 1000);
-    await p.locator(".timeline-btn .tb-menu-toggle").first().click();
+    // Each pick closes the menu: it's opened again for the next.
+    const menu = () => p.locator(".timeline-btn .tb-menu-toggle").first().click();
+    await menu();
     await p.locator(".tl-toggle-tree").click();
+    await menu();
     assert.equal(await p.locator(".tl-toggle-tree").getAttribute("aria-checked"), "true", "Tree is a toggle, on");
     await p.locator(".tl-toggle-list").click();
     await p.locator(".timeline-panel.below-tree").waitFor();
+    await menu();
     await p.locator(".tl-toggle-list").click();
     await p.locator(".timeline-panel").waitFor({ state: "detached" });
     const tree = p.locator(".tree-tl");
@@ -7879,15 +7884,14 @@ describe("F-MARK: bookmark a card, copy a card, color a card", () => {
     await p.locator(".timeline-btn .tb-menu-toggle").click();
     await p.locator(".tl-toggle-tree").click();
     await p.locator(".tree-tl-box").first().waitFor();
-    await p.locator(".timeline-btn .tb-menu-toggle").click();
     await p.locator(cardSel("pc")).locator(".max-btn").click({ force: true });
     await p.locator(".max-page").waitFor();
     assert.ok(await onTop(".max-page"), "the panel, opened after, is over the tree");
     // The tree opened again: now it's over the panel.
     await p.locator(".timeline-btn .tb-menu-toggle").click();
     await p.locator(".tl-toggle-tree").click();
-    await p.locator(".tl-toggle-tree").click();
     await p.locator(".timeline-btn .tb-menu-toggle").click();
+    await p.locator(".tl-toggle-tree").click();
     await p.locator(".tree-tl-box").first().waitFor();
     assert.ok(await onTop(".tree-tl"), "the tree, opened after, is over the panel");
     // The menu itself is above them all while it's open.

@@ -4161,33 +4161,35 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     </button>
   );
   // The timeline's two views, each on or off on its own: the list beside the canvas, and the tree across its top third.
-  const timelineItems = (
+  // Picking either closes the menu it's in: what it opened is to be looked at, not the menu.
+  const timelineItems = (close: () => void, classic = false) => (
     <>
           <button
             type="button"
             role="menuitemcheckbox"
             aria-checked={timelineOpen}
-            className="tb-item tl-toggle-list"
+            className={`tb-item${classic ? " classic" : ""} tl-toggle-list`}
             title="Everything that happened here, in order, beside the canvas. Point at a step to see it on the canvas"
             onClick={() => {
               setTimelineOpen(!timelineOpen);
               setPointed(null);
               if (timelineOpen) setPast(null);
               else setFinding(false);
+              close();
             }}
           >
-            <i className={`bi ${timelineOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
+            <i className={`${classic ? "classic-check " : ""}bi ${timelineOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Timeline</span>
           </button>
           <button
             type="button"
             role="menuitemcheckbox"
             aria-checked={treeOpen}
-            className="tb-item tl-toggle-tree"
+            className={`tb-item${classic ? " classic" : ""} tl-toggle-tree`}
             title="The timeline as a tree, across the top of the canvas: one row for each thing made, each under what it came from"
-            onClick={() => setTreeOpen(!treeOpen)}
+            onClick={() => (setTreeOpen(!treeOpen), close())}
           >
-            <i className={`bi ${treeOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
+            <i className={`${classic ? "classic-check " : ""}bi ${treeOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
             <span>Tree</span>
           </button>
     </>
@@ -4205,7 +4207,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         </svg>
       }
     >
-      {() => timelineItems}
+      {(close) => timelineItems(close)}
     </ToolMenu>
   );
   /** The classic Edit: undo, redo, and the timeline they step through. */
@@ -4251,33 +4253,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               <div className="tb-menu-rule" role="separator" />
             </>
           )}
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={timelineOpen}
-            className="tb-item classic tl-toggle-list"
-            title="Everything that happened here, in order, beside the canvas. Point at a step to see it on the canvas"
-            onClick={() => {
-              setTimelineOpen(!timelineOpen);
-              setPointed(null);
-              if (timelineOpen) setPast(null);
-              else setFinding(false);
-            }}
-          >
-            <i className={`classic-check bi ${timelineOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
-            <span>Timeline</span>
-          </button>
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={treeOpen}
-            className="tb-item classic tl-toggle-tree"
-            title="The timeline as a tree, across the top of the canvas: one row for each thing made, each under what it came from"
-            onClick={() => setTreeOpen(!treeOpen)}
-          >
-            <i className={`classic-check bi ${treeOpen ? "bi-check-square" : "bi-square"}`} aria-hidden />
-            <span>Tree</span>
-          </button>
+          {timelineItems(close, true)}
         </>
       )}
     </ToolMenu>
