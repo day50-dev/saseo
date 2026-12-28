@@ -8298,3 +8298,23 @@ describe("F-CLOSE-SHOTS: the closes, photographed", { skip: !process.env.SHOTS }
       await p.context().close();
     });
 });
+
+describe("F-TOOLBAR-GAPS: the toolbar's controls are evenly spaced, from Add to the end", () => {
+  test("the gap between groups is the gap within one", async () => {
+    const p = await open("/c/phil0001", 1600, 1000);
+    try {
+      await p.locator(".tb-group").first().waitFor();
+      const gaps = await p.evaluate(() => {
+        const r = [...document.querySelectorAll(".toolbar .tb-group > *")]
+          .map((e) => e.getBoundingClientRect())
+          .filter((b) => b.width > 0 && b.height > 0)
+          .sort((a, b) => a.left - b.left);
+        return r.slice(1).map((b, i) => Math.round(b.left - r[i].right));
+      });
+      assert.ok(gaps.length > 4, `controls found: ${gaps}`);
+      assert.ok(gaps.every((g) => Math.abs(g - 6) <= 1), `every gap 6px: ${gaps}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});

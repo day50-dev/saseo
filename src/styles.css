@@ -175,8 +175,10 @@ a:where(:visited) { color: var(--visited); }
   z-index: 2000003;
 }
 .toolbar .spacer { flex: 1; }
-/* Controls in groups by what they're for, with a hairline between groups. */
+/* Controls in groups by what they're for. */
 .tb-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+/* One even gap from Add to the end: between groups as within one (the toolbar's own gap is wider). */
+@media (min-width: 701px) { .tb-group + .tb-group { margin-left: -8px; } }
 .history button { min-width: 32px; }
 /* One size for every control in the bar. */
 .toolbar .tb-group button { font-size: 13px; font-weight: 500; height: 30px; padding: 0 10px; line-height: 1; }
