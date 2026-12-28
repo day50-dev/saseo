@@ -63,6 +63,8 @@ const FOLD_PAD = 14;
 const FOLD_HEAD = 44;
 /** A collapsed card is never narrower than its controls and title need. */
 const MINI_MIN_W = 220;
+/** A collapsed card is never narrower than its head: its buttons and its × on one row. */
+const MINI_CARD_MIN_W = 364;
 const GAP = 64; // horizontal gap between a source and its explanations
 const STACK_GAP = 24; // vertical gap between cards in one column
 const GRIP = 30; // screen pixels above an image taken by its grip
@@ -1233,7 +1235,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** How wide a card is drawn: a collapsed one is as wide as its miniature (and its controls), not as it was. */
-  const roomW = (c: CardItem) => (c.collapsed && !folded.has(c.id) ? Math.max(MINI_MIN_W, (miniSize[c.id]?.w ?? 0) + 34) : c.w);
+  const roomW = (c: CardItem) => (c.collapsed && !folded.has(c.id) ? Math.max(MINI_CARD_MIN_W, (miniSize[c.id]?.w ?? 0) + 34) : c.w);
 
   /** A collapsed image is drawn as a collapsed card is: a rectangle at the canvas's scale, its bar on top, its miniature under it. */
   const folding = (i: ImageItem) => !!i.collapsed && !folded.has(i.id);
