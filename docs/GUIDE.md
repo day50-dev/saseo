@@ -405,10 +405,11 @@ Words: select in PDF, explain PDF text, PDF highlight, PDF note
 
 ## Follow a paper's references and figures
 
-Words: citation, reference, cited paper, [74], Fig. 2, find the paper, bibliography
+Words: citation, reference, cited paper, [74], Fig. 2, find the paper, bibliography, reference list, open a reference
 
 - In a paper's reading or its PDF pages, "[74]" or "(Kang et al. 2018)" opens that entry of its reference list, with **Open it** or **Look it up**, and **+ Add** to add the paper beside it.
 - "Fig. 2" or "Table 1" turns the PDF to the page it's on.
+- On a PDF's pages, tap an entry in its reference list, anywhere on it: it opens the same way, with no selecting.
 - Select a reference (more than eight words) and its entries are offered above Explain. A paper already on the canvas is offered as **Go to it**.
 - **Find it** doesn't explain: it finds the paper the words cite and adds it.
 

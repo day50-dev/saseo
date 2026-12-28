@@ -4040,6 +4040,22 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       await p.context().close();
     }
   });
+  test("a tap anywhere on an entry in its reference list, on a phone too, offers that entry with no selecting", async () => {
+    const p = await open("/c/pptr0001", 1400, 1000, { touch: true });
+    try {
+      await p.locator(".doc-sheet .textLayer a.pdf-pointer").first().waitFor({ timeout: 15000 });
+      await p.locator(".doc-pageno input").fill("3");
+      await p.locator(".doc-pageno input").press("Enter");
+      const line = p.locator(".doc-sheet .textLayer span", { hasText: "Axiomatic development" }).first();
+      await line.waitFor({ timeout: 10000 });
+      const b = (await line.boundingBox())!;
+      await p.touchscreen.tap(b.x + b.width - 30, b.y + b.height / 2);
+      await p.locator(".pdf-ref-pop").waitFor({ timeout: 5000 });
+      assert.match(await p.locator(".pdf-ref-pop .paper-ref-entry").innerText(), /Huzita, H\. Axiomatic development/);
+    } finally {
+      await p.context().close();
+    }
+  });
   test("in the panel, zoomed in, \"[1]\" near the right edge opens its popup all on screen", async () => {
     const p = await open("/c/pptr0001", 1400, 1000);
     try {

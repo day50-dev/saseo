@@ -133,6 +133,18 @@ function linkPointers(layer: HTMLElement, refs: Map<number, string>, caps: Map<s
 /** Lower case, one space between words: so a phrase split across lines is still found. */
 const squash = (s: string) => s.toLowerCase().replace(/\s+/g, " ");
 
+/**
+ * The reference-list entry a line of the page is part of: the one entry holding the line's words. A line too short
+ * to tell entries apart ("2025."), or found in more than one, is none.
+ */
+function entryOf(line: string, refs: Map<number, string>): string | null {
+  // Without its number ("[12]", "12."), which the list's entries are kept without.
+  const words = squash(line).trim().replace(/^(\[\d{1,3}\]|\d{1,3}\.)\s*/, "").replace(/-$/, "");
+  if (words.replace(/[^\p{L}\p{N}]/gu, "").length < 12) return null;
+  const hits = [...refs.values()].filter((e) => squash(e).includes(words));
+  return hits.length === 1 ? hits[0] : null;
+}
+
 export function PdfReader({
   item,
   page,
@@ -266,11 +278,20 @@ export function PdfReader({
     // A link to a web page (a reference's arXiv page, a dataset): offered as a citation is, to add beside this or open,
     // never added at once (a tap or two more would add it again). A press and hold still offers the browser's own ways.
     const web = a ? null : (e.target as HTMLElement).closest<HTMLAnchorElement>('.annotationLayer a[href^="http"]');
-    const link = a ?? web;
+    // An entry in the paper's reference list, tapped anywhere: offered as its citations are, with no selecting.
+    const run = a || web || !(window.getSelection()?.isCollapsed ?? true) ? null : document.elementsFromPoint(e.clientX, e.clientY).find((el): el is HTMLElement => el instanceof HTMLElement && el.matches(".textLayer span"));
+    const listed = run ? entryOf(run.dataset.words ?? run.textContent ?? "", refsNow.current) : null;
+    const link = a ?? web ?? (listed ? run : null);
     if (!link) return;
     e.preventDefault();
     e.stopPropagation();
     if (a?.dataset.page) return go(Number(a.dataset.page));
+    if (listed && run) {
+      const r = run.getBoundingClientRect();
+      const on = run.closest<HTMLElement>(".doc-sheet") ?? sheet.current!;
+      const s = on.getBoundingClientRect();
+      return setCited({ entry: listed, text: listed, x: (r.left - s.left) / (s.width || 1), y: (r.bottom - s.top) / (s.height || 1), page: Number(on.dataset.page) || page });
+    }
     const r = link.getBoundingClientRect();
     const on = link.closest<HTMLElement>(".doc-sheet") ?? sheet.current!;
     const s = on.getBoundingClientRect();

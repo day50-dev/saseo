@@ -51,7 +51,7 @@ describe("F-WHOLE-VIDEO: the card button before a video starts", () => {
       const c = ((await s.api("GET", "/api/canvases/wvid0001")).body as CanvasState).items.find((i) => i.id === card.id) as CardItem;
       return c.stage === "done" || c.stage === "failed" ? c : null;
     }, 5000, "it being read again")) as CardItem;
-    assert.equal(redone.stage, "done", redone.error);
+    assert.equal(redone.stage, "done", redone.error ?? "");
     assert.equal(redone.pageText, card.pageText);
   });
 });
