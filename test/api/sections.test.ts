@@ -20,6 +20,7 @@ before(async () => {
     { id: "secs0001", name: "Sections", items: [page] },
     { id: "secs0002", name: "Sections again", items: [{ ...page, id: "pg2", origin: { kind: "page", url: "https://example.org/secs2", title: "Sections" } }] },
     { id: "secs0003", name: "Shapes again", items: [{ ...page, id: "pg3", origin: { kind: "page", url: "https://example.org/secs3", title: "Sections" }, shaping: "failed" }] },
+    { id: "secs0004", name: "Rewritten", items: [{ ...page, id: "pg4", origin: { kind: "page", url: "https://example.org/secs4", title: "Sections" }, rewriteAs: "less technical" }] },
   ]);
   s = await startServer(env);
 });
@@ -108,5 +109,21 @@ describe("F-SECTIONS-RETRY: a section the model fails is tried again before it's
     }, 15000, "shapes drawn");
     assert.equal(card.sem?.what.gist, "Drawn when it thought.");
     assert.deepEqual(llm.askedFor(/RESTRUCTURING a whole page/).map((a) => a.effort), ["none", "medium"]);
+  });
+
+  test("a page card asked to be rewritten a way is drawn again for it, never from the page's shapes drawn before", async () => {
+    llm.reset();
+    let n = 0;
+    llm.on(/RESTRUCTURING a whole page/, () => ({ why: ["Why it matters."], what: { gist: `Drawn ${++n}.`, details: [] }, parts: [], together: "", here: [] }));
+    for (const k of [1, 2]) {
+      assert.equal((await s.api("POST", "/api/canvases/secs0004/cards/pg4/reshape", {})).status, 200);
+      await until(async () => {
+        const c = ((await s.api("GET", "/api/canvases/secs0004")).body as CanvasState).items.find((i) => i.id === "pg4") as CardItem;
+        return c.shaping === "done" && c.sem?.what.gist === `Drawn ${k}.` ? c : undefined;
+      }, 15000, `drawn the ${k === 1 ? "first" : "second"} time`);
+    }
+    const asks = llm.askedFor(/RESTRUCTURING a whole page/);
+    assert.equal(asks.length, 2, "asked both times, not taken from what was drawn the first time");
+    assert.match(asks[0].user, /written again, this way: less technical/);
   });
 });

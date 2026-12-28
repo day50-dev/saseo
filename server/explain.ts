@@ -4048,7 +4048,9 @@ export async function shapePage(store: CanvasStore, cardId: string, retried = fa
   if (!card?.pageText) return;
   const url = card.origin?.kind === "page" ? card.origin.url : "";
   const doc = url ? await pageVersion(url, card.pageText) : undefined;
-  if (doc?.shape) {
+  // Asked to be rewritten a way ("less technical"): drawn again for that, not taken from the page's shapes drawn before.
+  const asked = card.rewriteAs?.trim() ?? "";
+  if (doc?.shape && !asked) {
     // Drawn before, from this same text: no need to draw it again.
     await store.update(cardId, { sem: doc.shape.sem, anchors: doc.shape.anchors, shaping: "done" });
     void measureShaped(store, cardId);
@@ -4078,7 +4080,13 @@ export async function shapePage(store: CanvasStore, cardId: string, retried = fa
         { role: "system", content: RESTRUCTURE },
         {
           role: "user",
-          content: [`Page: ${card.origin?.title ?? card.subject ?? ""}`, `The page:\n${numbered.join("\n\n")}`].join("\n\n"),
+          content: [
+            `Page: ${card.origin?.title ?? card.subject ?? ""}`,
+            asked ? `The reader asked for it written again, this way: ${asked}. Keep to what the page says; change how it's said.` : "",
+            `The page:\n${numbered.join("\n\n")}`,
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
         },
       ]);
     // An answer with nothing to draw (or none it could read) is asked once more, thinking at least at medium: the
@@ -4120,7 +4128,8 @@ export async function shapePage(store: CanvasStore, cardId: string, retried = fa
     await store.update(cardId, { sem, anchors, shaping: "done", shapingError: undefined });
     void measureShaped(store, cardId);
     const read = readOf(card);
-    if (url && read) await editVersion(url, read, (v) => ({ ...v, shape: { sem, anchors } })).catch(() => {});
+    // The page's own shapes are kept for anyone who reads it next; one rewritten for this reader isn't.
+    if (url && read && !asked) await editVersion(url, read, (v) => ({ ...v, shape: { sem, anchors } })).catch(() => {});
     // The page itself may be course material (lecture notes, a syllabus).
     const title = card.origin?.title ?? card.subject ?? "";
     if (url) void mapCourses(store, cardId, card.subject ?? title, [{ n: 1, url, title, snippet: card.pageText.slice(0, 600), searcher: "page" }]);
