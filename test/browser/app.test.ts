@@ -4036,6 +4036,21 @@ describe("F-PDF-TOUCH-SEL: on a phone, words long-pressed in a PDF are offered t
   });
 });
 
+describe("F-GRIPLESS: under 15%, a PDF's bar isn't drawn: kept the same size on screen, it would dwarf the PDF", () => {
+  test("at 15% the bar is there; at 14% it isn't", async () => {
+    for (const [scale, n] of [[0.15, 1], [0.14, 0]] as const) {
+      const p = await open("/c/pexp0001", 1400, 1000, { view: { x: 200, y: 200, scale } });
+      try {
+        await p.locator(".image-item, .doc-sheet, .far-box").first().waitFor({ timeout: 15000 });
+        await new Promise((r) => setTimeout(r, 500));
+        assert.equal(await p.locator(".image-grip").count() > 0 ? 1 : 0, n, `at ${scale * 100}%`);
+      } finally {
+        await p.context().close();
+      }
+    }
+  });
+});
+
 describe("F-PDF-SEL-ONSCREEN: a PDF's selection menu is all on the screen, wherever the words are", () => {
   test("words near the window's edge on a narrow phone: the whole menu inside the window", async () => {
     const p = await open("/c/pexp0001", 420, 900, { touch: true });

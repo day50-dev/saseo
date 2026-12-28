@@ -76,6 +76,8 @@ const FAR_OUT = 0.6;
 /** Further out still (under 33%, where its words are about 4px on screen), a card, map or PDF is only its footprint and its name: nothing inside it is built at all, so the
  * canvas pans and zooms quickly however much is on it (AXIOMS 14: at continent scale, no street-level detail). */
 const ICONIC = 0.33;
+/** Under 15%, a PDF's, picture's or video's bar (kept the same size on screen at any zoom) would dwarf it: it isn't drawn. */
+const GRIPLESS = 0.15;
 /** How wide a categorized country's name may be on screen before it wraps: less on a narrow screen. */
 const NAME_MAX = () => Math.min(280, Math.round(window.innerWidth * 0.42));
 /** A key pressed in the panel (something there has the focus). */
@@ -5196,7 +5198,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               />
             </div>
           ))}
-          {images.map((img) => (
+          {images.filter((img) => folding(img) || view.scale >= GRIPLESS).map((img) => (
             <div
               key={`grip-${img.id}`}
               className={`image-grip${folding(img) ? " folded" : ""}${folding(img) && miniPeek?.of === img.id ? " peeking" : ""}`}
