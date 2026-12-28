@@ -2904,6 +2904,11 @@ mark.emph {
 .max-page .doc-head .full-btn { right: 80px; }
 .max-page .doc-head .close-btn { position: absolute; top: 14px; right: 28px; margin: 0; }
 .max-page .card-tools { padding-right: 120px; }
+/* A video's head sits inside the panel's margin, as a card's does: a card's spots, not the PDF's. */
+.max-page .video-item.in-panel .doc-head { padding-left: 0; padding-right: 0; border-bottom: none; }
+.max-page .video-item.in-panel .doc-head .panel-pad { right: 84px; }
+.max-page .video-item.in-panel .doc-head .full-btn { right: 52px; }
+.max-page .video-item.in-panel .doc-head .close-btn { right: 0; }
 /* A card's or a map's body: no box of its own on the canvas. In the panel it's what scrolls, under a head that stays,
    as a PDF's pages do. */
 .card-body { display: contents; }
@@ -3075,3 +3080,14 @@ a.find-hit { text-decoration: none; }
 /* The × sits as far from the top edge as from the right one. */
 .card-head > .action-remove:not(#_) { margin-right: -2px; }
 .image-grip > .image-close:not(#_) { margin-right: -5px; }
+
+/* A PDF's reference list, opened from the bar under its page: each entry a row to tap, its ways under it. */
+.doc-refs { position: absolute; left: 8px; right: 8px; z-index: 6; max-height: min(70%, 520px); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); margin-bottom: 6px; zoom: calc(1 / min(var(--zoom, 1), 1.5)); }
+.doc-refs-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
+.doc-refs-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; }
+.doc-refs-list li { padding: 0 8px; }
+.doc-refs-list li.open { background: color-mix(in srgb, var(--text) 5%, transparent); padding-bottom: 8px; }
+.doc-refs-entry { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font: inherit; font-size: 14px; line-height: 1.4; padding: 10px 6px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.doc-refs-entry:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.doc-refs-n { color: var(--muted); }
+.doc-refs .paper-ref-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px; }

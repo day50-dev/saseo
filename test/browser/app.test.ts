@@ -3887,6 +3887,24 @@ describe("F-PDF-TOUCH-SEL: on a phone, words long-pressed in a PDF are offered t
   });
 });
 
+describe("F-VIDEO-PANEL-HEAD: a video's head in the panel lines up with the video, as a card's does with its text", () => {
+  test("its first button starts at the video's left edge and its × ends at the video's right", async () => {
+    const p = await open("/c/ownv0001", 1400, 1000);
+    try {
+      await p.locator(".video-item .grip-panel, .image-grip .grip-panel").first().click();
+      const v = p.locator(".max-page .video-item.in-panel");
+      await v.waitFor({ timeout: 5000 });
+      const frame = (await v.locator(".video-frame").boundingBox())!;
+      const first = (await v.locator(".doc-head-tools > :first-child").boundingBox())!;
+      const close = (await v.locator(".doc-head .close-btn").boundingBox())!;
+      assert.ok(Math.abs(first.x - frame.x) < 4, `first button at ${first.x}, video at ${frame.x}`);
+      assert.ok(Math.abs(close.x + close.width - (frame.x + frame.width)) < 4, `× ends at ${close.x + close.width}, video at ${frame.x + frame.width}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
   test("its top-bar button opens it there; its pages scroll, the page number following; it zooms; Esc closes; a click on its title bar opens it again", async () => {
     const p = await open("/c/pexp0001", 1400, 1000);
@@ -4052,6 +4070,24 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       await p.touchscreen.tap(b.x + b.width - 30, b.y + b.height / 2);
       await p.locator(".pdf-ref-pop").waitFor({ timeout: 5000 });
       assert.match(await p.locator(".pdf-ref-pop .paper-ref-entry").innerText(), /Huzita, H\. Axiomatic development/);
+    } finally {
+      await p.context().close();
+    }
+  });
+  test("a button under the page lists all its references; a tap on one shows the ways to it", async () => {
+    const p = await open("/c/pptr0001", 1400, 1000, { touch: true });
+    try {
+      await p.locator(".doc-sheet .textLayer a.pdf-pointer").first().waitFor({ timeout: 15000 });
+      await p.locator(".doc-refs-btn").click();
+      const list = p.locator(".doc-refs");
+      await list.waitFor({ timeout: 3000 });
+      const rows = list.locator(".doc-refs-entry");
+      assert.equal(await rows.count(), 1);
+      assert.match(await rows.first().innerText(), /\[1\] Huzita, H\. Axiomatic development/);
+      await rows.first().click();
+      await list.locator(".paper-ref-actions").waitFor({ timeout: 3000 });
+      await list.locator('button[aria-label="Close"]').first().click();
+      await until(async () => ((await list.count()) === 0 ? true : undefined), 3000, "closed");
     } finally {
       await p.context().close();
     }

@@ -410,6 +410,7 @@ Words: citation, reference, cited paper, [74], Fig. 2, find the paper, bibliogra
 - In a paper's reading or its PDF pages, "[74]" or "(Kang et al. 2018)" opens that entry of its reference list, with **Open it** or **Look it up**, and **+ Add** to add the paper beside it.
 - "Fig. 2" or "Table 1" turns the PDF to the page it's on.
 - On a PDF's pages, tap an entry in its reference list, anywhere on it: it opens the same way, with no selecting.
+- The list button in the bar under a PDF's page lists all its references. Tap one for the same ways to it.
 - Select a reference (more than eight words) and its entries are offered above Explain. A paper already on the canvas is offered as **Go to it**.
 - **Find it** doesn't explain: it finds the paper the words cite and adds it.
 

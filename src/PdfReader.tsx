@@ -251,6 +251,9 @@ export function PdfReader({
   const refsNow = useRef(new Map<number, string>());
   refsNow.current = new Map(Object.entries(references ?? {}).map(([k, v]) => [Number(k), v]));
   const [cited, setCited] = useState<{ entry: string; text: string; x: number; y: number; page: number } | null>(null);
+  // The paper's whole reference list, opened from the bar under the page; the entry tapped there shows its ways.
+  const [listing, setListing] = useState(false);
+  const [listed, setListed] = useState<number | null>(null);
   // Turning the page closes it; scrolling past it in the panel doesn't.
   useEffect(() => {
     if (!inPanel) setCited(null);
@@ -544,6 +547,31 @@ export function PdfReader({
         {failed && <p className="fail small doc-failed">Couldn't draw this page: {failed}</p>}
       </div>
       )}
+      {listing && references && (
+        <div className="doc-refs" role="dialog" aria-label="References" style={{ bottom: PAGER_BAR }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+          <div className="doc-refs-head">
+            <span>References</span>
+            <CloseButton onClick={() => setListing(false)} />
+          </div>
+          <ol className="doc-refs-list">
+            {Object.entries(references)
+              .map(([k, v]) => [Number(k), v] as const)
+              .sort((a, b) => a[0] - b[0])
+              .map(([n, entry]) => (
+                <li key={n} className={listed === n ? "open" : ""}>
+                  <button type="button" className="doc-refs-entry" onClick={() => setListed(listed === n ? null : n)} aria-expanded={listed === n}>
+                    <span className="doc-refs-n">[{n}]</span> <EntryText entry={entry} />
+                  </button>
+                  {listed === n && (
+                    <span className="paper-ref-actions">
+                      <RefWay entry={entry} href={referenceHref(entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setListing(false)) : undefined} />
+                    </span>
+                  )}
+                </li>
+              ))}
+          </ol>
+        </div>
+      )}
       <div className="doc-bar" style={{ height: PAGER_BAR }}>
         {/* Zoomed far out (under 25%), turning pages makes no sense: the page can't be read. The arrows go. */}
         {zoom >= FAR_OUT && (
@@ -577,6 +605,11 @@ export function PdfReader({
             aria-label={mapped ? "Its map" : "Map it"}
           >
             <i className="bi bi-diagram-3" aria-hidden />
+          </button>
+        )}
+        {references && Object.keys(references).length > 0 && (
+          <button type="button" className={`doc-icon doc-refs-btn${listing ? " on" : ""}`} onClick={() => setListing(!listing)} title="List this PDF's references" aria-label="References" aria-expanded={listing}>
+            <i className="bi bi-list-ol" aria-hidden />
           </button>
         )}
         {findForm}
