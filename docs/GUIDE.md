@@ -463,7 +463,7 @@ Words: phone, mobile, tap to read, reader, small screen, touch
 
 - On a phone, tap text in a card, a note or a map to open that passage in a reader over the canvas. A tap on a picture opens it there too. A tap on a marked word opens its menu instead (Explain, Define, Highlight, Note), on the canvas or in the reader.
 - Its arrows go to the section before or after, and its up arrow to what that section is part of, up to the whole card. Words selected in the reader can be explained.
-- Pinch to zoom, and drag with two fingers to move. One finger on a card's text also pans.
+- Pinch to zoom, and drag with two fingers to move. One finger on a card also pans, from its text, title or buttons; letting go after a pan opens nothing. To move a card, tap it first, then drag its title.
 
 ## Map a paper, a page or a video
 
