@@ -37,7 +37,7 @@ import { partialSvg, sanitizeSvg, svgLabels } from "./svg.ts";
 import { makePlayground } from "./playground.ts";
 import { makeGraph, makePlot, makeTable } from "./figures.ts";
 import { makeMap } from "./maps.ts";
-import { captions, videoInfo } from "./video.ts";
+import { captions, spokenText, videoInfo, youtubeId } from "./video.ts";
 import { diffParas, GdocError, gdocHistory, gdocMeta, googleAccount, readGdoc, writeGdoc } from "./gdocs.ts";
 import { languageOf, outputText, runOnce } from "./sandbox.ts";
 
@@ -3512,6 +3512,16 @@ export function readSource(store: CanvasStore, cardId: string, fresh = false, be
     if (card.origin.doc) return readPdfSource(store, card);
     if (card.gdoc) return readGdocSource(store, card);
     const linked = card.origin.url;
+    // A video's map is what's said in it, read again from its captions: its YouTube page has no readable text.
+    const video = card.origin.site === "YouTube" ? youtubeId(linked) : null;
+    if (video) {
+      const spoken = await spokenText(video);
+      if (!spoken) throw new Permanent("It has no captions to read");
+      await store.update(cardId, { stage: "done", pageText: spoken });
+      void shapePage(store, cardId);
+      void shapeSections(store, cardId);
+      return;
+    }
     const known = fresh ? undefined : await bestRead(linked);
     const page = known ? { url: known.finalUrl, title: known.title, site: known.site ?? "", text: known.text } : await readWebPage(linked);
     if (!known) {
@@ -4056,7 +4066,7 @@ export async function shapePage(store: CanvasStore, cardId: string, retried = fa
     const harder = { ...llm, effort: llm.effort === "high" ? ("high" as const) : ("medium" as const) };
     const drawn = (r: Record<string, unknown>) => {
       const sem = cleanSem(r, 6);
-      return sem.why.length || sem.what.gist ? sem : null;
+      return sem.why.length || sem.what.gist || sem.sections?.length ? sem : null;
     };
     let raw = await ask(retried ? harder : llm).catch((e) => {
       if (retried || !/JSON/.test(String(e))) throw e;

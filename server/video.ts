@@ -121,6 +121,29 @@ export async function videoInfo(id: string): Promise<VideoInfo> {
   return info;
 }
 
+/**
+ * What's said in a video, a paragraph a minute or so, each starting with its time: the text of its map card.
+ * Empty when it has no captions, written or heard.
+ */
+export async function spokenText(id: string): Promise<string> {
+  let caps = await captions(id).catch(() => [] as Caption[]);
+  if (!caps.length) caps = await heardCaptions(id);
+  if (!caps.length) return "";
+  const paras: string[] = [];
+  let cur: string[] = [];
+  let from = caps[0].t;
+  for (const cap of caps) {
+    if (cap.t - from >= 60 && cur.length) {
+      paras.push(`[${clock(from)}] ${cur.join(" ")}`);
+      cur = [];
+      from = cap.t;
+    }
+    cur.push(cap.text);
+  }
+  if (cur.length) paras.push(`[${clock(from)}] ${cur.join(" ")}`);
+  return paras.join("\n\n");
+}
+
 /** The video's captions with times, human-written if there are any, else YouTube's automatic ones. */
 export async function captions(id: string): Promise<Caption[]> {
   await mkdir(DIR, { recursive: true });

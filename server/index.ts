@@ -31,7 +31,7 @@ import { searchInside } from "./canvassearch.ts";
 import { plainCanvas, withPlain } from "./plain.ts";
 import { mcpPost, takeWrite } from "./mcp.ts";
 import type { FindScope } from "../shared/canvas.ts";
-import { around, captions, clock, ytUrl, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
+import { around, captions, clock, spokenText, ytUrl, heardAround, heardCaptions, hearWhole, isOwnVideo, knownTranscript, copyPath, copyProgress, fetchCopy, frameAt, ownPoster, ownVideos, type VideoInfo, videoInfo, youtubeId } from "./video.ts";
 import { CONFIG_PATH, diagramEndpoint, loadConfig, loadSystemConfig, toPublic, updateConfig } from "./config.ts";
 import { pdfReferences, readPdf } from "./pdftext.ts";
 import { alreadyHere, findReference, type FoundRef, freeCopy, type Held, isReference } from "./findref.ts";
@@ -2433,26 +2433,11 @@ app.post("/api/canvases/:cid/videos/:id/moments", async (c) => {
   // Before it's started (at its very beginning), the card is for the whole video, as a PDF's is for the whole paper:
   // all of what's said, drawn as shapes, section by section.
   if (body.whole) {
-    let caps = await captions(videoId).catch(() => [] as Awaited<ReturnType<typeof captions>>);
-    if (!caps.length) caps = await heardCaptions(videoId);
-    const heard = !caps.length ? undefined : true;
-    if (!heard) {
+    const spoken = await spokenText(videoId);
+    if (!spoken) {
       if (SPEECH.stt) void hearWhole(videoId, (wav) => listen(wav, title, 180_000));
       return c.json({ error: SPEECH.stt ? "It has no captions, so it's being listened to now; try again in a few minutes" : "It has no captions to read" }, 409);
     }
-    // What's said, a paragraph a minute or so, each starting with its time.
-    const paras: string[] = [];
-    let cur: string[] = [];
-    let from = caps[0].t;
-    for (const cap of caps) {
-      if (cap.t - from >= 60 && cur.length) {
-        paras.push(`[${clock(from)}] ${cur.join(" ")}`);
-        cur = [];
-        from = cap.t;
-      }
-      cur.push(cap.text);
-    }
-    if (cur.length) paras.push(`[${clock(from)}] ${cur.join(" ")}`);
     const card: CardItem = {
       kind: "card",
       id: newId(),
@@ -2464,7 +2449,7 @@ app.post("/api/canvases/:cid/videos/:id/moments", async (c) => {
       stage: "done",
       subject: title,
       topic: title,
-      pageText: paras.join("\n\n"),
+      pageText: spoken,
     };
     await store.add(card);
     void shapePage(store, card.id);

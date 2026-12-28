@@ -44,5 +44,14 @@ describe("F-WHOLE-VIDEO: the card button before a video starts", () => {
     assert.equal(card.origin?.kind, "page");
     assert.equal(card.pageText, "[0:00] The moon pulls on the sea. It pulls the near side most.\n\n[1:05] The far side is left behind, a second bulge.\n\n[2:10] So the Earth turns under two bulges a day.");
     await until(async () => ((((await s.api("GET", "/api/canvases/wvid0001")).body as CanvasState).items.find((i) => i.id === card.id) as CardItem).shaping ? true : null), 5000, "its shapes being drawn");
+    // Done over, it reads what's said again, not the YouTube page, which has no text to read.
+    const again = await s.api("POST", `/api/canvases/wvid0001/cards/${card.id}/retry`, {});
+    assert.equal(again.status, 200, JSON.stringify(again.body));
+    const redone = (await until(async () => {
+      const c = ((await s.api("GET", "/api/canvases/wvid0001")).body as CanvasState).items.find((i) => i.id === card.id) as CardItem;
+      return c.stage === "done" || c.stage === "failed" ? c : null;
+    }, 5000, "it being read again")) as CardItem;
+    assert.equal(redone.stage, "done", redone.error);
+    assert.equal(redone.pageText, card.pageText);
   });
 });
