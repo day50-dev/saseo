@@ -311,6 +311,8 @@ export function Card(props: {
   /** Plays a video from this card's set on the canvas, where it can be stopped and asked about. */
   onPlayVideo?: (videoId: string, url: string) => void;
   /** Puts a picture from a gallery on the canvas, beside this card, to box and ask about. */
+  /** A box on one of the page's figures shown in it (the whole figure, tapped): explained as a box on a picture is. */
+  onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement) => void;
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   /** Brings back what an object card held before a message redid it. */
   onObjectBack: () => void;
@@ -1039,7 +1041,7 @@ export function Card(props: {
               {!key.startsWith("part-") && (
                 <Grown ext={card.ext ?? []} at={key} render={(t) => withRegister(t, card.sem!, sources, emph, props.glossary)} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} />
               )}
-              {pageCard && <PageFigures card={card} anchorKey={key} />}
+              {pageCard && <PageFigures card={card} anchorKey={key} onFigureBox={props.onFigureBox} />}
               {looksShown.has(key) && card.looks?.[key] && props.lookImage && (
                 <Look image={props.lookImage} rect={card.looks[key]} onPeek={(on) => props.onPeek?.(on ? { imageId: props.lookImage!.id, rect: card.looks![key] } : null)} />
               )}
@@ -1049,7 +1051,7 @@ export function Card(props: {
       )}
       {showShapes && hasSections && (
         <RetrySections.Provider value={props.onRetrySections ?? null}>
-        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph, props.glossary) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} onTakeOut={(thing, box, x, y) => void props.onDescend(thing, box, y, undefined, x)} />
+        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph, props.glossary) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} onFigureBox={props.onFigureBox} onTakeOut={(thing, box, x, y) => void props.onDescend(thing, box, y, undefined, x)} />
         </RetrySections.Provider>
       )}
 
@@ -2084,8 +2086,10 @@ function PageSections({
   references,
   onAddLink,
   onTakeOut,
+  onFigureBox,
 }: {
   card: CardItem;
+  onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement) => void;
   onTakeOut?: (thing: string, box: string, clientX: number, clientY: number) => void;
   onDocPage?: (page: number) => void;
   references?: Record<number, string>;
@@ -2182,12 +2186,7 @@ function PageSections({
       const hi = Math.max(...from) + 1;
       return [...figs.entries()].filter(([n]) => n >= lo && n <= hi).map(([n, m]) => (figs.delete(n), m));
     };
-    const figure = (m: RegExpExecArray) => (
-      <figure key={m[2]} className="look-figure page-figure">
-        <img src={m[2]} alt={m[1]} loading="lazy" />
-        {m[1] && <figcaption>{m[1]}</figcaption>}
-      </figure>
-    );
+    const figure = (m: RegExpExecArray) => <BoxFigure key={m[2]} className="look-figure page-figure" src={m[2]} caption={m[1]} onBox={onFigureBox} />;
     return (
       <>
         {(sec.blocks ?? []).map((b) => (
@@ -2548,7 +2547,7 @@ function Look({ image, rect, onPeek }: { image: ImageItem; rect: Rect; onPeek: (
 }
 
 /** Figures on a linked page that a piece cites, shown with it. */
-function PageFigures({ card, anchorKey }: { card: CardItem; anchorKey: string }) {
+function PageFigures({ card, anchorKey, onFigureBox }: { card: CardItem; anchorKey: string; onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement) => void }) {
   const ns = card.anchors?.[anchorKey];
   if (!ns?.length) return null;
   const paras = paragraphs(card.pageText ?? "");
@@ -2557,10 +2556,7 @@ function PageFigures({ card, anchorKey }: { card: CardItem; anchorKey: string })
   return (
     <>
       {figs.map((m) => (
-        <figure key={m[2]} className="look-figure">
-          <img src={m[2]} alt={m[1]} loading="lazy" />
-          {m[1] && <figcaption>{m[1]}</figcaption>}
-        </figure>
+        <BoxFigure key={m[2]} className="look-figure" src={m[2]} caption={m[1]} onBox={onFigureBox} />
       ))}
     </>
   );
@@ -3123,3 +3119,105 @@ function CopyText({ text, noun }: { text: () => string; noun: string }) {
 
 /** A card taken from a lecture, a PDF or a page: its why and its use are that source's. */
 export const fromLabels = (from: string) => ({ why: `Why ${from} needs it`, here: `How ${from} uses it` });
+
+/**
+ * A figure from the page, shown in a card, that can be asked about: a tap offers it explained whole, or a box drawn
+ * on part of it (a drag after "Box part of it", or shift-drag) is explained as a box on any picture is.
+ */
+function BoxFigure({ src, caption, className, onBox }: { src: string; caption: string; className: string; onBox?: (figure: string, rect: Rect, el: HTMLImageElement) => void }) {
+  const img = useRef<HTMLImageElement>(null);
+  const [menu, setMenu] = useState(false);
+  const [boxing, setBoxing] = useState(false);
+  const [draft, setDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  // Closed by a press anywhere else.
+  useEffect(() => {
+    if (!menu && !boxing) return;
+    const away = (e: PointerEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.(".box-figure") === img.current?.closest(".box-figure")) return;
+      setMenu(false);
+      setBoxing(false);
+    };
+    window.addEventListener("pointerdown", away, true);
+    return () => window.removeEventListener("pointerdown", away, true);
+  }, [menu, boxing]);
+  if (!onBox) {
+    return (
+      <figure className={className}>
+        <img src={src} alt={caption} loading="lazy" />
+        {caption && <figcaption>{caption}</figcaption>}
+      </figure>
+    );
+  }
+  const at = (e: React.PointerEvent) => {
+    const r = img.current!.getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+  };
+  const send = (rect: Rect) => {
+    setMenu(false);
+    setBoxing(false);
+    if (img.current) onBox(src, rect, img.current);
+  };
+  return (
+    <figure className={`${className} box-figure${boxing ? " boxing" : ""}`}>
+      <span className="box-figure-pic">
+        <img
+          ref={img}
+          src={src}
+          alt={caption}
+          loading="lazy"
+          crossOrigin="anonymous"
+          draggable={false}
+          title={boxing ? "Drag a box around the part to explain" : "Explain this figure, or a part of it"}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            if (!boxing && !e.shiftKey) {
+              start.current = { x: e.clientX, y: e.clientY, id: -1 };
+              return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const p = at(e);
+            start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+            setDraft({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
+          }}
+          onPointerMove={(e) => {
+            if (!draft || start.current?.id !== e.pointerId) return;
+            e.stopPropagation();
+            const p = at(e);
+            setDraft({ ...draft, x1: p.x, y1: p.y });
+          }}
+          onPointerUp={(e) => {
+            const s0 = start.current;
+            start.current = null;
+            if (draft && s0?.id === e.pointerId) {
+              e.stopPropagation();
+              const d = draft;
+              setDraft(null);
+              const r = { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0) };
+              const box = img.current!.getBoundingClientRect();
+              if (r.w * box.width >= 8 && r.h * box.height >= 8) send(r);
+              return;
+            }
+            // A tap, not a drag (which pans or scrolls): what can be done with it.
+            if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) < 6) setMenu((m) => !m);
+          }}
+        />
+        {draft && <span className="box-figure-draft" style={{ left: `${Math.min(draft.x0, draft.x1) * 100}%`, top: `${Math.min(draft.y0, draft.y1) * 100}%`, width: `${Math.abs(draft.x1 - draft.x0) * 100}%`, height: `${Math.abs(draft.y1 - draft.y0) * 100}%` }} />}
+      </span>
+      {menu && (
+        <span className="box-figure-menu" role="menu">
+          <button type="button" className="descend" onClick={() => send({ x: 0, y: 0, w: 1, h: 1 })}>
+            Explain this figure
+          </button>
+          <button type="button" className="descend secondary" onClick={() => (setMenu(false), setBoxing(true))}>
+            <i className="bi bi-bounding-box" aria-hidden /> Box part of it
+          </button>
+        </span>
+      )}
+      {boxing && !draft && <span className="muted small box-figure-hint">Drag a box around the part to explain.</span>}
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  );
+}

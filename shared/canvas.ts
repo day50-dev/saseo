@@ -198,6 +198,8 @@ export interface RegionItem extends ItemState {
   id: string;
   imageId: string;
   rect: Rect;
+  /** On a card: the figure (its picture's address) the box is on, when the card shows a paper's figures. */
+  figure?: string;
 }
 
 export interface Facets {

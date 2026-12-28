@@ -47,7 +47,7 @@ import { latestFrame, listen as listenLive, pointer, putFrame } from "./live.ts"
 import { streamSSE } from "hono/streaming";
 import { createNodeWebSocket } from "@hono/node-ws";
 import { GdocError, gdocId } from "./gdocs.ts";
-import { looksLikeLink } from "./pages.ts";
+import { checkUrl, looksLikeLink } from "./pages.ts";
 import { addNote, editNote, noteHistory } from "./notes.ts";
 import { arxivMacros } from "./arxivtex.ts";
 import { spellSource } from "./spelling.ts";
@@ -602,6 +602,38 @@ app.get("/api/youtube/iframe_api", async (c) => {
   return c.body(ytLoader!.js, 200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=3600" });
 });
 
+// A figure a card shows from its page, fetched here so the reader's browser can box part of it (other sites don't let
+// a page read their pictures' pixels). Only a picture the card's page has, never any address.
+app.get("/api/canvases/:cid/cards/:id/figure", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  const src = c.req.query("src") ?? "";
+  if (card?.kind !== "card" || !src || !(card.pageText ?? "").includes(`](${src})`)) return c.json({ error: "not a figure on that card" }, 404);
+  try {
+    const url = new URL(src, "https://saseo.app");
+    if (url.origin === "https://saseo.app" && url.pathname.startsWith("/api/assets/")) return c.redirect(url.pathname);
+    // Every hop checked: a redirect mustn't lead inside a private network.
+    let at = url;
+    let r: Response | undefined;
+    for (let hop = 0; hop < 5; hop++) {
+      await checkUrl(at);
+      r = await fetch(at, { redirect: "manual", headers: { "User-Agent": "Saseo/1.0 (figure for a reader's box)" }, signal: AbortSignal.timeout(20_000) });
+      const next = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null;
+      if (!next) break;
+      at = new URL(next, at);
+    }
+    if (!r) throw new Error("no answer");
+    const type = r.headers.get("content-type") ?? "";
+    if (!r.ok || !type.startsWith("image/")) return c.json({ error: `the figure couldn't be fetched (${r.status})` }, 502);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (bytes.length > 15_000_000) return c.json({ error: "the figure is too big" }, 413);
+    return c.body(bytes, 200, { "Content-Type": type, "Cache-Control": "private, max-age=3600" });
+  } catch (e) {
+    return c.json({ error: `the figure couldn't be fetched: ${(e as Error).message}` }, 502);
+  }
+});
+
 app.get("/api/assets/:name", async (c) => {
   const found = assetPath(c.req.param("name"));
   if (!found) return c.notFound();
@@ -830,15 +862,19 @@ app.post("/api/canvases/:cid/regions", async (c) => {
     /** A shape picked for the box (and its label): grown from the box's explanation once it's written. */
     shape?: string;
     said?: string;
+    /** On a card showing a paper's figures: which figure, by its picture's address. */
+    figure?: string;
   };
   const image = await store.findItem(body.imageId);
-  // A picture, or a card holding a drawn diagram (the box's rect is then fractions of the diagram).
+  // A picture, or a card holding a drawn diagram (the box's rect is then fractions of the diagram), or one of the
+  // figures a card shows from its page.
   const diagram = image?.kind === "card" && image.object?.type === "diagram";
-  if (image?.kind !== "image" && !diagram) return c.json({ error: "unknown image" }, 404);
+  const figure = image?.kind === "card" && typeof body.figure === "string" && body.figure && (image.pageText ?? "").includes(`](${body.figure})`) ? body.figure : undefined;
+  if (image?.kind !== "image" && !diagram && !figure) return c.json({ error: "unknown image" }, 404);
   if (!body.marked?.startsWith("data:image/") || !body.crop?.startsWith("data:image/")) {
     return c.json({ error: "marked and crop must be image data URLs" }, 400);
   }
-  const region: RegionItem = { kind: "region", id: newId(), imageId: image!.id, rect: body.rect };
+  const region: RegionItem = { kind: "region", id: newId(), imageId: image!.id, rect: body.rect, ...(figure ? { figure } : {}) };
   const text = typeof body.text === "string" ? body.text.replace(/\s+/g, " ").trim().slice(0, 2000) : "";
   const ask = typeof body.ask === "string" ? body.ask.trim().slice(0, 1000) : "";
   const look = !ask && body.look === true;

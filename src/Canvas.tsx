@@ -1205,10 +1205,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** A drawn diagram's picture on the canvas, in canvas coordinates, measured where it's laid out in its card. */
-  const diagramWorld = (cardId: string): (Rect & { el: HTMLImageElement }) | null => {
-    const el = diagramEl(cardId);
+  const diagramWorld = (cardId: string, figure?: string): (Rect & { el: HTMLImageElement }) | null => {
+    const el = figure ? figureEl(cardId, figure) : diagramEl(cardId);
     const stage = stageRef.current;
-    if (!el || !stage || !el.clientWidth) return null;
+    // Read in the panel, it isn't anywhere on the canvas.
+    if (!el || !stage || !el.clientWidth || el.closest(".max-page")) return null;
     const b = el.getBoundingClientRect();
     const s = stage.getBoundingClientRect();
     return { el, x: (b.left - s.left - view.x) / view.scale, y: (b.top - s.top - view.y) / view.scale, w: b.width / view.scale, h: b.height / view.scale };
@@ -1218,7 +1219,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const img = byId.get(region.imageId);
     // A box on a drawn diagram keeps its place as fractions of the picture.
     if (img?.kind === "card") {
-      const d = diagramWorld(img.id);
+      const d = diagramWorld(img.id, region.figure);
       return d ? { x: d.x + region.rect.x * d.w, y: d.y + region.rect.y * d.h, w: region.rect.w * d.w, h: region.rect.h * d.h } : null;
     }
     if (img?.kind !== "image") return null;
@@ -2423,6 +2424,28 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     await explainArea(img, area);
   };
 
+  /**
+   * Explains a box on one of the figures a card shows from its page (the whole figure when it was tapped), as a box on
+   * a picture is: its card beside the one the figure is in.
+   */
+  const explainFigureArea = async (card: CardItem, figure: string, rect: Rect) => {
+    const d = diagramWorld(card.id, figure);
+    const box = d ? { x: d.x + rect.x * d.w, y: d.y + rect.y * d.h, w: rect.w * d.w, h: rect.h * d.h } : null;
+    const cardX = card.x + card.w + GAP;
+    const cardY = slotY(cardX, Math.round(box?.y ?? card.y));
+    const done = expect({ x: cardX, y: cardY, label: "", ...(box ? { box } : {}) });
+    try {
+      const images = await figureRegion(api.figureUrl(card.id, figure), rect);
+      const res = await api.addRegion({ imageId: card.id, figure, rect, card: { x: cardX, y: cardY }, ...images });
+      added("box", [res.region.id]);
+      await refresh();
+    } catch (e) {
+      setError(`Couldn't explain the figure: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      done();
+    }
+  };
+
   /** Explains a box drawn on a diagram in a card, like a box on a picture. */
   const explainDiagramArea = async (card: CardItem, area: { x0: number; y0: number; x1: number; y1: number }) => {
     const d = diagramWorld(card.id);
@@ -2627,10 +2650,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** The crop of a box a card came from, drawn here: a box on a picture or a diagram is explained from it. */
-  const boxImages = (card: CardItem): { marked: string; crop: string } | undefined => {
+  const boxImages = async (card: CardItem): Promise<{ marked: string; crop: string } | undefined> => {
     const parent = byId.get(card.parentId);
     if (parent?.kind !== "region") return undefined;
     const on = byId.get(parent.imageId);
+    if (on?.kind === "card" && parent.figure) return figureRegion(api.figureUrl(on.id, parent.figure), parent.rect);
     if (on?.kind === "card") {
       const el = diagramEl(on.id);
       if (!el) throw new Error("its diagram isn't showing");
@@ -2643,7 +2667,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   /** The card explained again in the other form: one idea, or a kind of thing. */
   const switchForm = async (card: CardItem, form: "idea" | "kind" | "depth") => {
     try {
-      await api.form(card.id, form, boxImages(card));
+      await api.form(card.id, form, await boxImages(card));
       await refresh();
     } catch (e) {
       setError(`Couldn't remake it: ${e}`);
@@ -2653,7 +2677,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   /** The card made again from scratch, once they've said yes to losing what it holds. */
   const redoCard = async (card: CardItem, how = "", said = how, asks: string[] = [], thinking?: string) => {
     try {
-      await api.redo(card.id, boxImages(card), how, said, asks, thinking);
+      await api.redo(card.id, await boxImages(card), how, said, asks, thinking);
       await refresh();
     } catch (e) {
       setError(`Couldn't redo it: ${e}`);
@@ -2664,7 +2688,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     try {
       const parent = byId.get(card.parentId);
       const on = parent?.kind === "region" ? byId.get(parent.imageId) : undefined;
-      if (parent?.kind === "region" && on?.kind === "card") {
+      if (parent?.kind === "region" && on?.kind === "card" && parent.figure) {
+        await api.retry(card.id, await boxImages(card), auto);
+      } else if (parent?.kind === "region" && on?.kind === "card") {
         const el = diagramEl(on.id);
         if (!el) throw new Error("its diagram isn't showing");
         await api.retry(card.id, renderDiagramRegion(el, parent.rect), auto);
@@ -5290,7 +5316,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               <div
                 key={r.id}
                 data-region-id={r.id}
-                className={lit ? "region lit" : "region"}
+                // On a figure in a card, taps and drags go to the figure, which boxes itself.
+                className={`region${lit ? " lit" : ""}${r.figure ? " on-figure" : ""}`}
                 // Boxes stack with their image.
                 style={{ left: w.x, top: w.y, width: w.w, height: w.h, zIndex: (rank.get(r.imageId) ?? 0) + (byId.get(r.imageId)?.kind === "card" ? 1 : 0) }}
                 onPointerEnter={() => setHover(r.id)}
@@ -5460,6 +5487,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onAddPaper={(paper) => startFrom(paperLink(paper), besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onAddLink={(url) => startFrom(url, besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onPlayVideo={(videoId, url) => playOnCanvas(c, videoId, url)}
+              onFigureBox={viewOnly ? undefined : (figure, rect) => void explainFigureArea(c, figure, rect)}
               onPlaceImage={async (asset, name) => {
                 const blob = await fetch(assetUrl(asset)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))));
                 const x = c.x + c.w + GAP;
@@ -5928,6 +5956,24 @@ function turned(src: HTMLCanvasElement, t: number): HTMLCanvasElement {
  */
 function renderRegion(img: HTMLImageElement, rect: Rect, turn = 0): { marked: string; crop: string } {
   return renderRegionOf(img, img.naturalWidth, img.naturalHeight, rect, turn);
+}
+
+/** A figure a card shows from its page, by its picture's address. */
+function figureEl(cardId: string, src: string): HTMLImageElement | null {
+  const card = document.querySelector(`.card-item[data-card-id="${CSS.escape(cardId)}"]`);
+  return [...(card?.querySelectorAll<HTMLImageElement>(".box-figure img") ?? [])].find((i) => i.getAttribute("src") === src) ?? null;
+}
+
+/** A box on a figure (its rect in fractions of the picture), from the picture fetched through Saseo. */
+async function figureRegion(url: string, rect: Rect): Promise<{ marked: string; crop: string }> {
+  const img = new Image();
+  img.src = url;
+  await img.decode().catch(() => {
+    throw new Error("its picture couldn't be fetched");
+  });
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  return renderRegionOf(img, w, h, { x: rect.x * w, y: rect.y * h, w: rect.w * w, h: rect.h * h });
 }
 
 /** The diagram in a card, by its id: the picture its SVG is drawn as. */

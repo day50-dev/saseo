@@ -266,6 +266,17 @@ before(async () => {
       ],
     },
     {
+      id: "figb0001",
+      name: "A figure in a map",
+      items: [
+        explained("fg", "Adders", 0, 0, {
+          origin: { kind: "page", url: "https://example.org/adders", title: "Adders" },
+          pageText: "## Carry trees\n\nCarries are computed in a tree.\n\n![Computation of the carries using a tree.](/api/assets/f19be0000000beef.png)",
+          sections: [{ title: "Carry trees", start: 1, end: 2, level: 2, status: "done", blocks: [{ id: "ct", at: "sec-0", shape: "facts", status: "done", label: "As written", from: [1], items: ["Carries are computed in a tree."] }] }],
+        } as Partial<CardItem>),
+      ],
+    },
+    {
       id: "fndl0001",
       name: "Found",
       items: [explained("fa", "Closure phases", 0, 0), explained("fb", "Van Cittert–Zernike theorem", 1000, 0, { foundBy: "fa" })],
@@ -962,6 +973,7 @@ explained("op2", "Another paper", 1200, 0, {
       [["Last we fold a crane from one square."], ["So any flat shape has a crease pattern."]],
     ]),
   );
+  writeFileSync(path.join(env.LIBRARIAN_DATA, "assets", "f19be0000000beef.png"), whitePng(400, 240));
   writeFileSync(path.join(env.LIBRARIAN_DATA, "assets", "0123456789abcdf1.pdf"), makePdf(["See https://arxiv.org/abs/2609.19969", "Page two"], { 0: "https://arxiv.org/abs/2609.19969" }));
   writeFileSync(
     path.join(env.LIBRARIAN_DATA, "assets", "0123456789abcdf0.pdf"),
@@ -3899,6 +3911,63 @@ describe("F-VIDEO-PANEL-HEAD: a video's head in the panel lines up with the vide
       const close = (await v.locator(".doc-head .close-btn").boundingBox())!;
       assert.ok(Math.abs(first.x - frame.x) < 4, `first button at ${first.x}, video at ${frame.x}`);
       assert.ok(Math.abs(close.x + close.width - (frame.x + frame.width)) < 4, `× ends at ${close.x + close.width}, video at ${frame.x + frame.width}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-FIGURE-BOX: a paper's figure shown in a map can be asked about", () => {
+  test("a tap offers it explained whole; Box part of it, then a drag, explains just that part", async () => {
+    const p = await open("/c/figb0001", 1400, 1000);
+    try {
+      const sent: { figure?: string; rect: { x: number; y: number; w: number; h: number }; crop: string }[] = [];
+      p.on("request", (r) => {
+        if (r.method() === "POST" && r.url().endsWith("/regions")) sent.push(r.postDataJSON());
+      });
+      const fig = p.locator('.card-item[data-card-id="fg"] .box-figure img');
+      await fig.waitFor({ timeout: 10000 });
+      const tap = async () => {
+        const b = (await fig.boundingBox())!;
+        await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      };
+      await tap();
+      await p.getByRole("button", { name: "Explain this figure" }).click();
+      await until(async () => (sent.length === 1 ? true : undefined), 5000, "the whole figure sent");
+      assert.equal(sent[0].figure, "/api/assets/f19be0000000beef.png");
+      assert.deepEqual(sent[0].rect, { x: 0, y: 0, w: 1, h: 1 });
+      assert.match(sent[0].crop, /^data:image\/png/);
+      await until(async () => ((await state("figb0001")).some((i) => i.kind === "region" && (i as RegionItem).figure) ? true : undefined), 5000, "its box kept on the map");
+      await tap();
+      await p.getByRole("button", { name: /Box part of it/ }).click();
+      const b = (await fig.boundingBox())!;
+      await p.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.2);
+      await p.mouse.down();
+      await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.7, { steps: 6 });
+      await p.mouse.up();
+      await until(async () => (sent.length === 2 ? true : undefined), 5000, "the part sent");
+      const r = sent[1].rect;
+      assert.ok(Math.abs(r.x - 0.1) < 0.03 && Math.abs(r.w - 0.4) < 0.03 && Math.abs(r.h - 0.5) < 0.03, JSON.stringify(r));
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
+  test("in the side panel too, a tap on it offers it explained", async () => {
+    const p = await open("/c/figb0001", 1400, 1000);
+    try {
+      const sent: { figure?: string }[] = [];
+      p.on("request", (r) => {
+        if (r.method() === "POST" && r.url().endsWith("/regions")) sent.push(r.postDataJSON());
+      });
+      await p.locator(cardSel("fg")).locator(".max-btn").click();
+      const fig = p.locator(".max-page .box-figure img");
+      await fig.waitFor({ timeout: 10000 });
+      const b = (await fig.boundingBox())!;
+      await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await p.getByRole("button", { name: "Explain this figure" }).click();
+      await until(async () => (sent.length === 1 && sent[0].figure ? true : undefined), 5000, "the figure sent from the panel");
+      assert.deepEqual(errorsOf(p), []);
     } finally {
       await p.context().close();
     }
