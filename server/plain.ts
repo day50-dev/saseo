@@ -117,11 +117,31 @@ export async function plainCanvas(name: string, items: Item[], base: string, car
     // Notes left on it, by people or assistants: so whoever left one can see it there.
     const notes = items.filter((n): n is Extract<Item, { kind: "note" }> => n.kind === "note" && !n.hidden && n.on?.id === i.id);
     const noted = notes.length ? [`<h2>Notes on it</h2><ul>${notes.map((n) => `<li id="note-${esc(n.id)}">${inline(n.text)}${n.author?.name ? ` <small>(${esc(n.author.name)})</small>` : ""}</li>`).join("")}</ul>`] : [];
-    return { title: `${titleOf(i)} · ${name}`, body: [top, `<article>${markdownHtml(thingMarkdown(i))}</article>`, ...noted, ...around].join("\n") };
+    // The words the reader had defined here: part of the canvas's glossary.
+    const own = "defined" in i && i.defined?.length ? i.defined : [];
+    const words = own.length ? [`<h2>Words defined here</h2>`, glossaryHtml(own.map((d) => ({ text: d.text, means: d.means })))] : [];
+    return { title: `${titleOf(i)} · ${name}`, body: [top, `<article>${markdownHtml(thingMarkdown(i))}</article>`, ...words, ...noted, ...around].join("\n") };
   }
   const groups = await findOnCanvas(shown, "", []);
   const body = [`<h1>${esc(name)}</h1>`, ...groups.map((g) => `<h2>${esc(g.label)}</h2>\n<ul>${g.hits.map((h) => `<li>${link(h.id)}</li>`).join("")}</ul>`)];
+  // The canvas's glossary: every word the reader had defined, with where it was looked up.
+  const byWord = new Map<string, { text: string; means: string; at: string[] }>();
+  for (const i of shown) {
+    if (!("defined" in i) || !i.defined) continue;
+    for (const d of i.defined) {
+      const k = d.text.trim().toLowerCase();
+      const e = byWord.get(k) ?? { text: d.text, means: d.means, at: [] };
+      e.at.push(i.id);
+      byWord.set(k, e);
+    }
+  }
+  if (byWord.size) body.push(`<h2>Glossary</h2>`, glossaryHtml([...byWord.values()].sort((a, b) => a.text.localeCompare(b.text)), link));
   return { title: name, body: [`<p>A canvas on <a href="https://saseo.app/">Saseo</a></p>`, ...body].join("\n") };
+}
+
+/** Defined words as a definition list; with `link`, each says where it was looked up. */
+function glossaryHtml(words: { text: string; means: string; at?: string[] }[], link?: (id: string) => string): string {
+  return `<dl>${words.map((w) => `<dt>${esc(w.text)}</dt><dd>${inline(w.means)}${link && w.at?.length ? ` <small>(${w.at.map(link).join(", ")})</small>` : ""}</dd>`).join("")}</dl>`;
 }
 
 /** The app's page with a canvas's plain pages in its root (the app replaces them), and its title. */

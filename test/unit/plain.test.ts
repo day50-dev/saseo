@@ -17,3 +17,14 @@ test("F-PLAIN: a map's page lists its boxes and how they connect, and links back
   assert.match(page, /“Ekman pumping” leads to “gyre”/);
   assert.match(page, /A map of: <a href="\/c\/x\?card=doc">Ocean gyres<\/a>/);
 });
+
+test("F-PLAIN-GLOSSARY: the words the reader had defined are on the plain pages: the card's own, and the canvas's glossary", async () => {
+  const card = { kind: "card", id: "c1", parentId: "", x: 0, y: 0, w: 600, stage: "done", subject: "Monads", defined: [{ text: "endofunctor", means: "A rule that maps a category into **itself**." }] } as unknown as Item;
+  const other = { kind: "card", id: "c2", parentId: "c1", x: 0, y: 0, w: 600, stage: "done", subject: "Adjunctions", defined: [{ text: "Endofunctor", means: "Same word, looked up again." }, { text: "adjoint", means: "A pair of functors that mirror each other." }] } as unknown as Item;
+  const own = (await plainCanvas("Monads", [card, other], "/s/t/monads", "c1"))!.body;
+  assert.match(own, /<h2>Words defined here<\/h2>\n<dl><dt>endofunctor<\/dt><dd>A rule that maps a category into <strong>itself<\/strong>\.<\/dd><\/dl>/);
+  const front = (await plainCanvas("Monads", [card, other], "/s/t/monads"))!.body;
+  assert.match(front, /<h2>Glossary<\/h2>/);
+  assert.match(front, /<dt>adjoint<\/dt>.*<dt>endofunctor<\/dt>/s, "alphabetical, one entry a word");
+  assert.match(front, /<dt>endofunctor<\/dt><dd>A rule that maps a category into <strong>itself<\/strong>\. <small>\(<a href="\/s\/t\/monads\?card=c1">Monads<\/a>, <a href="\/s\/t\/monads\?card=c2">Adjunctions<\/a>\)<\/small><\/dd>/);
+});
