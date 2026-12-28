@@ -665,7 +665,9 @@ export function CallBar({
       }
       deaf.current = true;
       await speak(say);
-      if (play && player) player.playVideo();
+      // Looked up again: while it spoke, the video may have gone over to Saseo's own copy (YouTube refused it),
+      // and the player it had is gone.
+      if (play && player) players.get(play.id)?.playVideo();
       if (deaf.current) {
         // A moment for the room (and the recognizer) to catch up, then a clean start.
         await new Promise((r) => setTimeout(r, 350));
