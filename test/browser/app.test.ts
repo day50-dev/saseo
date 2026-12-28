@@ -5682,6 +5682,22 @@ describe("F-HEIGHTS-KEPT: zoomed out, on another device, cards keep their own he
     const lum = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(c.startsWith("color(") ? 0 : 0, 3).map(Number).map((v) => (c.startsWith("color(") ? v * 255 : v)).reduce((a, b) => a + b, 0);
     const bg = await far.evaluate((e) => getComputedStyle(e).backgroundColor);
     assert.ok(lum(bg) > 32 + 32 + 30 + 15, `zoomed-out card ${bg}`);
+    // On a phone too, its title's words show (not hidden with the Move label).
+    const r = await open("/c/hgt00001", 412, 915, { touch: true });
+    await r.evaluate(() => localStorage.setItem("librarian.view.hgt00001", JSON.stringify({ x: 40, y: 80, scale: 0.1 })));
+    await r.reload();
+    const t = r.locator(cardSel("hg")).locator(".far-title");
+    await t.waitFor();
+    const size = await t.evaluate((e) => e.getBoundingClientRect().height);
+    assert.ok(size > 2, `title drawn ${size} high on a phone`);
+    // Nearer in (its words drawn, though small), its usual color: brighter only far out, where it's only a box.
+    await r.emulateMedia({ colorScheme: "dark" });
+    await r.evaluate(() => localStorage.setItem("librarian.view.hgt00001", JSON.stringify({ x: 40, y: 80, scale: 0.5 })));
+    await r.reload();
+    await r.locator(cardSel("hg")).waitFor();
+    const near = await r.locator(cardSel("hg")).evaluate((e) => getComputedStyle(e).backgroundColor);
+    assert.equal(near, "rgb(32, 32, 30)", `nearer in: ${near}`);
+    await r.context().close();
     // Its title at its top, where its box starts, not in its middle.
     const top = await far.evaluate((e) => e.querySelector(".far-title")!.getBoundingClientRect().top - e.getBoundingClientRect().top);
     const tall = await far.evaluate((e) => e.getBoundingClientRect().height);

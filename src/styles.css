@@ -503,7 +503,8 @@ kbd {
 @media (hover: none) {
   .far-box { pointer-events: none; }
   .far-box > div { background: transparent !important; border-color: transparent !important; }
-  .far-box span { display: none; }
+  /* Its labels (Move, Select text), not the spans the title's own words come in. */
+  .far-box > div > span { display: none; }
 }
 .far-text:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 .untangle { font-size: 13px; padding: 4px 10px; font-weight: 500; flex-shrink: 0; }
@@ -3117,7 +3118,7 @@ a.find-hit { text-decoration: none; }
 .ask.ask-again > .ask-question { padding-right: 32px; }
 /* As wide as its buttons need (Box part of it, with its icon, is wider than half the usual menu), never past the card. */
 .box-figure-menu .grow-menu { width: max-content; }
-/* Zoomed out in the dark, a card is a little brighter than the canvas (and a category's tint), so its box stands out. */
+/* Far out in the dark (only its box and title drawn), a card is a little brighter than the canvas (and a category's tint), so its box stands out. */
 @media (prefers-color-scheme: dark) {
-  .card-item:has(> .far-box) { background: color-mix(in srgb, var(--card), #fff 9%); }
+  .card-item.bare { background: color-mix(in srgb, var(--card), #fff 9%); }
 }
