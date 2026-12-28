@@ -4084,6 +4084,27 @@ describe("F-GRIPLESS: under 15%, a PDF's bar isn't drawn: kept the same size on 
   });
 });
 
+describe("F-PDF-BAR: under a PDF, the page turns, then Find, then its map and references at the far end", () => {
+  test("Find sits between the page turns and the icons, so a slip off the arrows doesn't go to the map", async () => {
+    const p = await open("/c/pexp0001", 1400, 1000);
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const bar = p.locator(".max-page .doc-bar");
+      await bar.locator(".doc-find").waitFor({ timeout: 15000 });
+      const xs = await bar.evaluate((b) => {
+        const turns = b.querySelectorAll(".doc-turn");
+        const at = [".doc-find", ".doc-map", ".doc-refs-btn"].map((q) => b.querySelector(q)?.getBoundingClientRect().left ?? null);
+        return { next: turns[turns.length - 1]?.getBoundingClientRect().left ?? null, find: at[0], icons: at.slice(1).filter((v) => v !== null) as number[] };
+      });
+      assert.ok(xs.icons.length > 0 && xs.next !== null, `an arrow and an icon to check: ${JSON.stringify(xs)}`);
+      assert.ok(xs.next! < xs.find!, `Find after the page turns: ${JSON.stringify(xs)}`);
+      for (const i of xs.icons) assert.ok(i > xs.find!, `the icons after Find: ${JSON.stringify(xs)}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PDF-SEL-ONSCREEN: a PDF's selection menu is all on the screen, wherever the words are", () => {
   test("words near the window's edge on a narrow phone: the whole menu inside the window", async () => {
     const p = await open("/c/pexp0001", 420, 900, { touch: true });

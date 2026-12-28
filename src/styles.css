@@ -1812,13 +1812,15 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .doc-sheet { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); background: #fff; }
 .doc-failed { position: absolute; left: 12px; right: 12px; bottom: 8px; }
 .doc-bar { display: flex; align-items: center; gap: 6px; padding: 0 8px; border-top: 1px solid var(--line); container-type: inline-size; overflow: hidden; }
+/* On the canvas its bottom-right corner is the resize grip: the last button keeps clear of it. */
+.doc-item .doc-bar { padding-right: 22px; }
 .doc-turn { font-size: 16px; line-height: 1; padding: 3px 9px; flex: none; }
 .doc-pageno { display: flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
 .doc-pageno input { width: 40px; text-align: center; padding: 3px; font-size: 13px; }
 .doc-find { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; margin-left: 4px; }
 .doc-find input { flex: 1 1 100px; min-width: 50px; padding: 3px 8px; font-size: 13px; }
 /* Narrow on screen (a PDF zoomed out, a phone): Find goes first, then the page number, leaving back,
-   forward and the two icons. */
+   forward and the two icons at the right end. */
 @container (max-width: 330px) { .doc-find { display: none; } }
 @container (max-width: 260px) { .doc-pageno { display: none; } }
 .doc-found { white-space: nowrap; }

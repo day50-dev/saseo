@@ -595,7 +595,9 @@ export function PdfReader({
             ›
           </button>
         )}
-        {/* After the page turns (the right end is the resize corner): the whole PDF's map. */}
+        {findForm}
+        {/* At the right end, away from the page turns (a slip there went off to the map): the whole PDF's map, and
+            its references. */}
         {onMap && (
           <button
             type="button"
@@ -612,7 +614,6 @@ export function PdfReader({
             <i className="bi bi-list-ol" aria-hidden />
           </button>
         )}
-        {findForm}
       </div>
       {!inPanel && <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
       {!inPanel && <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
