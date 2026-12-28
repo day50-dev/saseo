@@ -3,6 +3,7 @@ import { CloseButton } from "./CloseButton.tsx";
 import { createPortal } from "react-dom";
 import { tidyLayout } from "./tidyLayout.ts";
 import { AddCardIcon, DefineIcon, GrowMenu, HighlightIcon, NoteIcon } from "./Grow.tsx";
+import type { FigureAsk } from "./Card.tsx";
 import { FindBar } from "./FindBar.tsx";
 import { type Box as ThingBox, categorizeLayout, countriesOf, LINK_H, LINK_W, separate, SUB_PAD } from "./categorize.ts";
 import type { Categorized } from "./canvasApi.ts";
@@ -2431,7 +2432,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
    * Explains a box on one of the figures a card shows from its page (the whole figure when it was tapped), as a box on
    * a picture is: its card beside the one the figure is in.
    */
-  const explainFigureArea = async (card: CardItem, figure: string, rect: Rect) => {
+  const explainFigureArea = async (card: CardItem, figure: string, rect: Rect, how?: FigureAsk) => {
     const d = diagramWorld(card.id, figure);
     const box = d ? { x: d.x + rect.x * d.w, y: d.y + rect.y * d.h, w: rect.w * d.w, h: rect.h * d.h } : null;
     const cardX = card.x + card.w + GAP;
@@ -2439,7 +2440,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const done = expect({ x: cardX, y: cardY, label: "", ...(box ? { box } : {}) });
     try {
       const images = await figureRegion(api.figureUrl(card.id, figure), rect);
-      const res = await api.addRegion({ imageId: card.id, figure, rect, card: { x: cardX, y: cardY }, ...images });
+      const res = await api.addRegion({ imageId: card.id, figure, rect, card: { x: cardX, y: cardY }, ...images, ...(how?.ask ? { ask: how.ask } : how?.shape ? { shape: how.shape, said: how.said } : {}) });
       added("box", [res.region.id]);
       await refresh();
     } catch (e) {
@@ -5491,7 +5492,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               onAddLink={(url) => startFrom(url, besideAsked(c, cardHeight(c)), c.id).then(() => {})}
               onPlayVideo={(videoId, url) => playOnCanvas(c, videoId, url)}
               onOpenGlossary={viewOnly ? undefined : openGlossary}
-              onFigureBox={viewOnly ? undefined : (figure, rect) => void explainFigureArea(c, figure, rect)}
+              onFigureBox={viewOnly ? undefined : (figure, rect, _el, how) => void explainFigureArea(c, figure, rect, how)}
               onPlaceImage={async (asset, name) => {
                 const blob = await fetch(assetUrl(asset)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))));
                 const x = c.x + c.w + GAP;

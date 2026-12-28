@@ -314,7 +314,7 @@ export function Card(props: {
   onPlayVideo?: (videoId: string, url: string) => void;
   /** Puts a picture from a gallery on the canvas, beside this card, to box and ask about. */
   /** A box on one of the page's figures shown in it (the whole figure, tapped): explained as a box on a picture is. */
-  onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement) => void;
+  onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement, how?: FigureAsk) => void;
   onPlaceImage?: (asset: string, name: string) => Promise<void>;
   /** Brings back what an object card held before a message redid it. */
   onObjectBack: () => void;
@@ -904,7 +904,7 @@ export function Card(props: {
         <RewriteAsked card={card} />
       ) : (
         card.clarify?.answer &&
-        card.stage !== "asking" && <p className="small muted told">You told the librarian: {card.clarify.answer}</p>
+        card.stage !== "asking" && <p className="small muted told">You requested: {card.clarify.answer}</p>
       )}
       {/* What the librarian decided to read besides the page before drawing it, and why: never a silent wait. */}
       {card.prepared?.status === "working" && (
@@ -2098,7 +2098,7 @@ function PageSections({
   onFigureBox,
 }: {
   card: CardItem;
-  onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement) => void;
+  onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement, how?: FigureAsk) => void;
   onTakeOut?: (thing: string, box: string, clientX: number, clientY: number) => void;
   onDocPage?: (page: number) => void;
   references?: Record<number, string>;
@@ -2556,7 +2556,7 @@ function Look({ image, rect, onPeek }: { image: ImageItem; rect: Rect; onPeek: (
 }
 
 /** Figures on a linked page that a piece cites, shown with it. */
-function PageFigures({ card, anchorKey, onFigureBox }: { card: CardItem; anchorKey: string; onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement) => void }) {
+function PageFigures({ card, anchorKey, onFigureBox }: { card: CardItem; anchorKey: string; onFigureBox?: (figure: string, rect: Rect, el: HTMLImageElement, how?: FigureAsk) => void }) {
   const ns = card.anchors?.[anchorKey];
   if (!ns?.length) return null;
   const paras = paragraphs(card.pageText ?? "");
@@ -3129,13 +3129,17 @@ function CopyText({ text, noun }: { text: () => string; noun: string }) {
 /** A card taken from a lecture, a PDF or a page: its why and its use are that source's. */
 export const fromLabels = (from: string) => ({ why: `Why ${from} needs it`, here: `How ${from} uses it` });
 
+/** What's wanted of a box on a figure, beyond its explanation: a question of the reader's, or a shape grown from it. */
+export type FigureAsk = { ask?: string; shape?: string; said?: string };
+
 /**
  * A figure from the page, shown in a card, that can be asked about: a tap offers it explained whole, or a box drawn
  * on part of it (a drag after "Box part of it", or shift-drag) is explained as a box on any picture is.
  */
-function BoxFigure({ src, caption, className, onBox }: { src: string; caption: string; className: string; onBox?: (figure: string, rect: Rect, el: HTMLImageElement) => void }) {
+function BoxFigure({ src, caption, className, onBox }: { src: string; caption: string; className: string; onBox?: (figure: string, rect: Rect, el: HTMLImageElement, how?: FigureAsk) => void }) {
   const img = useRef<HTMLImageElement>(null);
-  const [menu, setMenu] = useState(false);
+  // What's offered for the whole figure (a tap) or the part boxed: explain it, a shape, or a question of their own.
+  const [menu, setMenu] = useState<Rect | null>(null);
   const [boxing, setBoxing] = useState(false);
   const [draft, setDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -3144,7 +3148,7 @@ function BoxFigure({ src, caption, className, onBox }: { src: string; caption: s
     if (!menu && !boxing) return;
     const away = (e: PointerEvent) => {
       if ((e.target as HTMLElement | null)?.closest?.(".box-figure") === img.current?.closest(".box-figure")) return;
-      setMenu(false);
+      setMenu(null);
       setBoxing(false);
     };
     window.addEventListener("pointerdown", away, true);
@@ -3162,11 +3166,12 @@ function BoxFigure({ src, caption, className, onBox }: { src: string; caption: s
     const r = img.current!.getBoundingClientRect();
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
   };
-  const send = (rect: Rect) => {
-    setMenu(false);
+  const send = (rect: Rect, how?: FigureAsk) => {
+    setMenu(null);
     setBoxing(false);
-    if (img.current) onBox(src, rect, img.current);
+    if (img.current) onBox(src, rect, img.current, how);
   };
+  const whole = { x: 0, y: 0, w: 1, h: 1 };
   return (
     <figure className={`${className} box-figure${boxing ? " boxing" : ""}`}>
       <span className="box-figure-pic">
@@ -3202,30 +3207,46 @@ function BoxFigure({ src, caption, className, onBox }: { src: string; caption: s
             start.current = null;
             if (draft && s0?.id === e.pointerId) {
               e.stopPropagation();
-              const d = draft;
+              const end = at(e);
+              const d = { ...draft, x1: end.x, y1: end.y };
               setDraft(null);
               const r = { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0) };
               const box = img.current!.getBoundingClientRect();
-              if (r.w * box.width >= 8 && r.h * box.height >= 8) send(r);
+              setBoxing(false);
+              if (r.w * box.width >= 8 && r.h * box.height >= 8) setMenu(r);
               return;
             }
             // A tap, not a drag (which pans or scrolls): what can be done with it.
-            if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) < 6) setMenu((m) => !m);
+            if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) < 6) setMenu((m) => (m ? null : whole));
           }}
         />
         {draft && <span className="box-figure-draft" style={{ left: `${Math.min(draft.x0, draft.x1) * 100}%`, top: `${Math.min(draft.y0, draft.y1) * 100}%`, width: `${Math.abs(draft.x1 - draft.x0) * 100}%`, height: `${Math.abs(draft.y1 - draft.y0) * 100}%` }} />}
+        {menu && menu.w < 1 && <span className="box-figure-draft" style={{ left: `${menu.x * 100}%`, top: `${menu.y * 100}%`, width: `${menu.w * 100}%`, height: `${menu.h * 100}%` }} />}
       </span>
       {menu && (
-        <span className="box-figure-menu" role="menu">
-          <button type="button" className="descend" onClick={() => send({ x: 0, y: 0, w: 1, h: 1 })}>
-            Explain this figure
-          </button>
-          <button type="button" className="descend secondary" onClick={() => (setMenu(false), setBoxing(true))}>
-            <i className="bi bi-bounding-box" aria-hidden /> Box part of it
-          </button>
+        <span className="box-figure-menu">
+          <GrowMenu
+            // Not focused at once: the browser would scroll the canvas itself to show the box, and the canvas would
+            // no longer be where it thinks it is.
+            autoFocus={false}
+            onGrow={(r) => r.shape && send(menu, { shape: r.shape, said: r.said ?? r.shape })}
+            onAsk={(q) => send(menu, { ask: q })}
+            lead={
+              <>
+                <button type="button" role="menuitem" onClick={() => send(menu)}>
+                  {menu.w < 1 ? "Explain this part" : "Explain this figure"}
+                </button>
+                {menu.w === 1 && (
+                  <button type="button" role="menuitem" onClick={() => (setMenu(null), setBoxing(true))}>
+                    <i className="bi bi-bounding-box" aria-hidden /> Box part of it
+                  </button>
+                )}
+              </>
+            }
+          />
         </span>
       )}
-      {boxing && !draft && <span className="muted small box-figure-hint">Drag a box around the part to explain.</span>}
+      {boxing && <span className="muted small box-figure-hint">Drag a box around the part to explain.</span>}
       {caption && <figcaption>{caption}</figcaption>}
     </figure>
   );

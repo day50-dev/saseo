@@ -2378,7 +2378,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     // The card says what the reader did, in their terms; not an answer from before, nor what the model was told.
     await card.getByText("You asked for it: less formal, much less specific; without assuming calculus").waitFor({ timeout: 8000 });
     assert.deepEqual((redos[0] as { asks?: string[] }).asks, ["less formal", "much less specific", "without assuming calculus"], "each thing asked, apart");
-    assert.equal(await card.getByText("You told the librarian").count(), 0);
+    assert.equal(await card.getByText("You requested").count(), 0);
     // Once the rewrite's changes are noted, each thing asked that has some is a link; it opens what changed, in boxes.
     await p.route(/\/api\/canvases\/qual0001$/, async (r) => {
       const res = await r.fetch();
@@ -3966,22 +3966,29 @@ describe("F-FIGURE-BOX: a paper's figure shown in a map can be asked about", () 
         await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
       };
       await tap();
-      await p.getByRole("button", { name: "Explain this figure" }).click();
+      await p.getByRole("menuitem", { name: "Explain this figure" }).click();
       await until(async () => (sent.length === 1 ? true : undefined), 5000, "the whole figure sent");
       assert.equal(sent[0].figure, "/api/assets/f19be0000000beef.png");
       assert.deepEqual(sent[0].rect, { x: 0, y: 0, w: 1, h: 1 });
       assert.match(sent[0].crop, /^data:image\/png/);
       await until(async () => ((await state("figb0001")).some((i) => i.kind === "region" && (i as RegionItem).figure) ? true : undefined), 5000, "its box kept on the map");
       await tap();
-      await p.getByRole("button", { name: /Box part of it/ }).click();
+      await p.getByRole("menuitem", { name: /Box part of it/ }).click();
       const b = (await fig.boundingBox())!;
       await p.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.2);
       await p.mouse.down();
       await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.7, { steps: 6 });
       await p.mouse.up();
+      await p.getByRole("menuitem", { name: "Explain this part" }).click();
       await until(async () => (sent.length === 2 ? true : undefined), 5000, "the part sent");
       const r = sent[1].rect;
       assert.ok(Math.abs(r.x - 0.1) < 0.03 && Math.abs(r.w - 0.4) < 0.03 && Math.abs(r.h - 0.5) < 0.03, JSON.stringify(r));
+      // Or a question of their own about it, as about any box.
+      await tap();
+      await p.getByPlaceholder("Or ask about it…").fill("Can you draw a more helpful version of this diagram?");
+      await p.getByPlaceholder("Or ask about it…").press("Enter");
+      await until(async () => (sent.length === 3 ? true : undefined), 5000, "the question sent");
+      assert.equal((sent[2] as unknown as { ask: string }).ask, "Can you draw a more helpful version of this diagram?");
       assert.deepEqual(errorsOf(p), []);
     } finally {
       await p.context().close();
@@ -3999,7 +4006,7 @@ describe("F-FIGURE-BOX: a paper's figure shown in a map can be asked about", () 
       await fig.waitFor({ timeout: 10000 });
       const b = (await fig.boundingBox())!;
       await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-      await p.getByRole("button", { name: "Explain this figure" }).click();
+      await p.getByRole("menuitem", { name: "Explain this figure" }).click();
       await until(async () => (sent.length === 1 && sent[0].figure ? true : undefined), 5000, "the figure sent from the panel");
       assert.deepEqual(errorsOf(p), []);
     } finally {
