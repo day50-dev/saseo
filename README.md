@@ -6,11 +6,9 @@ https://github.com/user-attachments/assets/7857df35-0c39-43c1-8b1c-5ff456cdf81e
 
 ## A better way to unblock yourself
 
+Saseo organizes your flow for learning with the web and AI 
+
 A research librarian with unlimited time, on an infinite desk that never gets rearranged.
-
-*Saseo (사서) is Korean for librarian. The code lives at [day50-dev/saseo](https://github.com/day50-dev/saseo).*
-
-**Try it: [saseo.app](https://saseo.app).** Free, unlimited, no account needed. Sign in only if you want to keep your canvases.
 
 ![The first page of an arXiv paper on monomial complete intersections, with two phrases boxed, each explained by a card drawn as a diagram](docs/screenshots/overview.png)
 
@@ -29,6 +27,10 @@ That isn't because the ideas are unknowable. Four things get in the way:
 **The tools are built for skimming.** Tabs multiply and you lose the thread. A chat scrolls away into 500k tokens you'll never find again. Brilliant and Duolingo made learning engaging, but over a fixed, shallow curriculum, so people plateau at level 2.
 
 Self-directed deep study does work somewhere: a library, with a good reference librarian who has time for you. That's what this is trying to be.
+
+*Saseo (사서) is Korean for librarian. The code lives at [day50-dev/saseo](https://github.com/day50-dev/saseo).*
+
+**Try it: [saseo.app](https://saseo.app).** Free, unlimited, no account needed. Sign in only if you want to keep your canvases.
 
 ## What it does
 
