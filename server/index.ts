@@ -974,6 +974,14 @@ app.get("/api/canvases/:cid/videos/:id/transcript", async (c) => {
   return c.json({ caps: known.caps, ...(known.piece ? { piece: known.piece } : {}) });
 });
 
+/** A call turn's tokens so far, by canvas and call, while it's being answered. */
+const thinking = new Map<string, number>();
+app.get("/api/canvases/:cid/call/tokens", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  return c.json({ tokens: thinking.get(`${store.id}/${c.req.query("call") ?? ""}`) ?? 0 });
+});
+
 app.post("/api/canvases/:cid/call", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
@@ -994,7 +1002,10 @@ app.post("/api/canvases/:cid/call", async (c) => {
   }
   // A stray syllable or noise gets no answer at all (the call goes on listening).
   if (!substantive(text) && body.context?.picked === undefined) return c.json({ say: "" });
-  const turn = await callTurn(store, text, body.pointing ?? {}, Array.isArray(body.history) ? body.history.slice(-12) : [], {
+  // The tokens the turn has received so far, for the call's "Thinking…" (the page asks while it waits).
+  const tkey = `${store.id}/${callId}`;
+  thinking.set(tkey, 0);
+  const turn = await metered((n) => thinking.set(tkey, n), () => callTurn(store, text, body.pointing ?? {}, Array.isArray(body.history) ? body.history.slice(-12) : [], {
     calls: { brief: earlierBrief(calls, callId), read: () => earlierCalls(calls, callId) },
     grow: async (card, ext) => {
       await store.edit(card.id, (now) => (now?.kind === "card" ? { ext: [...(now.ext ?? []), ext] } : null));
@@ -1026,6 +1037,10 @@ app.post("/api/canvases/:cid/call", async (c) => {
       return valid.length;
     },
     relate: (a, b) => relate(store, a, b),
+    map: async (sourceId) => {
+      const r = await startMap(store, sourceId);
+      return "error" in r ? null : { id: r.outline.id, what: `mapped "${r.outline.title}"` };
+    },
     transcript: (videoId) => knownTranscript(videoId),
     pdfText: async (pdfId) => {
       const pdf = (await store.getState()).items.find((i): i is ImageItem => i.kind === "image" && i.id === pdfId && Boolean(i.doc) && !i.hidden);
@@ -1067,11 +1082,12 @@ app.post("/api/canvases/:cid/call", async (c) => {
       void explainSelection(store, child.id);
       return child;
     },
-  }, body.context ?? {}).catch((err) => {
+  }, body.context ?? {})).catch((err) => {
     // Said briefly: the details go to the log, not out loud.
     console.warn("call turn failed:", err);
     return { say: "Sorry, I lost that one. Could you say it again?", did: undefined };
   });
+  thinking.delete(tkey);
   if (callId && !("ignored" in turn && turn.ignored)) await keepTurn(store.id, callId, text, turn.say).catch((e) => console.warn("call not kept:", e));
   return c.json(turn);
 });
@@ -2648,17 +2664,18 @@ app.post("/api/canvases/:cid/notes", async (c) => {
 // ---- Maps of sources: the shape of a PDF or a video, and of any part of it opened ----
 
 /** Maps a PDF or a video on the canvas, beside it; asked again, it's the map already made. */
-app.post("/api/canvases/:cid/outlines", async (c) => {
-  const store = await canvasFor(c);
-  if (!store) return c.json({ error: "unknown canvas" }, 404);
-  const b = (await c.req.json()) as { sourceId?: string; x?: number; y?: number };
+/**
+ * A map of a linked page, a PDF or a video: what Map it makes, from the button or on a call. The one already
+ * there comes back if it has one.
+ */
+async function startMap(store: CanvasStore, sourceId: string, x?: number, y?: number): Promise<{ outline: OutlineItem } | { error: string }> {
   const { items } = await store.getState();
-  const source = items.find((i) => i.id === b.sourceId && !i.hidden);
+  const source = items.find((i) => i.id === sourceId && !i.hidden);
   // A linked page's reading is mapped as chunks along threads, a PDF as what rests on what, a video by its shape.
   const page = source?.kind === "card" && source.origin?.kind === "page" && !source.origin.doc && !!source.pageText;
-  if (!page && (source?.kind !== "image" || !(source.doc || source.video))) return c.json({ error: "Only a linked page, a PDF or a video can be mapped." }, 400);
+  if (!page && (source?.kind !== "image" || !(source.doc || source.video))) return { error: "Only a linked page, a PDF or a video can be mapped." };
   const made = items.find((i): i is OutlineItem => i.kind === "outline" && !i.hidden && i.sourceId === source!.id && !i.under);
-  if (made) return c.json({ outline: made });
+  if (made) return { outline: made };
   const outline: OutlineItem = {
     kind: "outline",
     id: newId(),
@@ -2668,8 +2685,8 @@ app.post("/api/canvases/:cid/outlines", async (c) => {
     span: { from: 0, to: -1, atFrom: 0 },
     title: source!.kind === "card" ? (source!.origin?.title ?? source!.subject ?? "") : (source!.doc?.title ?? source!.video?.title ?? source!.name),
     // Beside the source, past its reading if it has one.
-    x: Number.isFinite(b.x) ? Math.round(b.x!) : Math.max(source!.x + source!.w, ...items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === source!.id).map((r) => r.x + r.w)) + 100,
-    y: Number.isFinite(b.y) ? Math.round(b.y!) : source!.y,
+    x: Number.isFinite(x) ? Math.round(x!) : Math.max(source!.x + source!.w, ...items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && i.origin?.kind === "page" && i.origin.doc === source!.id).map((r) => r.x + r.w)) + 100,
+    y: Number.isFinite(y) ? Math.round(y!) : source!.y,
     w: CHUNK_MAP_WIDTH,
     outlineState: "mapping",
     ...(actor.getStore() ? { author: actor.getStore() } : {}),
@@ -2678,7 +2695,15 @@ app.post("/api/canvases/:cid/outlines", async (c) => {
   await store.add(outline);
   // A page, a PDF or a video is spelled in the shape letters (server/spelling.ts); a video's from what was said, with times.
   void spellSource(store, outline.id);
-  return c.json({ outline });
+  return { outline };
+}
+
+app.post("/api/canvases/:cid/outlines", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const b = (await c.req.json()) as { sourceId?: string; x?: number; y?: number };
+  const r = await startMap(store, String(b.sourceId ?? ""), b.x, b.y);
+  return "error" in r ? c.json(r, 400) : c.json(r);
 });
 
 /** Opens one step of a map: that part of the source, mapped from its own text, under its label. */

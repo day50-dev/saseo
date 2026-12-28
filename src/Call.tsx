@@ -422,6 +422,18 @@ export function CallBar({
   const queue = useRef<Promise<void>>(Promise.resolve());
   // This call, by an id of its own: the server keeps its turns, so a later call can refer back to it.
   const [callId] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+  // The tokens the answer has received so far, shown with "Thinking…", as a card shows its own.
+  const [tokens, setTokens] = useState(0);
+  useEffect(() => {
+    if (state !== "thinking") return setTokens(0);
+    const t = setInterval(() => {
+      fetch(`/api/canvases/${encodeURIComponent(canvasId)}/call/tokens?call=${encodeURIComponent(callId)}`)
+        .then((r) => r.json())
+        .then((r: { tokens?: number }) => setTokens(r.tokens ?? 0))
+        .catch(() => {});
+    }, 700);
+    return () => clearInterval(t);
+  }, [state, canvasId, callId]);
 
   // Follow the pointer, outlining the piece it's on, so it's clear what "this" will mean.
   useEffect(() => {
@@ -1236,6 +1248,7 @@ export function CallBar({
       <div className="call-status-line">
         <span className="call-status">
           {(state === "hearing" || state === "thinking" || state === "starting") && <span className="spinner" />} {status}
+          {state === "thinking" && tokens > 0 && <span className="muted"> · {tokens.toLocaleString()} tokens</span>}
           {stuck && state === "starting" && (
             <button type="button" className="call-start-mic" onClick={() => startEars.current()}>
               Start the microphone
@@ -1243,8 +1256,8 @@ export function CallBar({
           )}
 
         </span>
-        <button type="button" className="link call-fold" onClick={() => setFolded(!folded)} aria-expanded={!folded}>
-          {folded ? "Show conversation" : "Hide conversation"}
+        <button type="button" className="call-fold" onClick={() => setFolded(!folded)} aria-expanded={!folded} title={folded ? "Show the conversation" : "Hide the conversation"} aria-label={folded ? "Show the conversation" : "Hide the conversation"}>
+          <span aria-hidden>{folded ? "▸" : "▾"}</span>
         </button>
         {error &&
           (again.current ? (

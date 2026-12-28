@@ -252,6 +252,8 @@ You can change the canvas while you talk, with up to three actions:
   otherwise: a comparison stays a comparison.
 - {"kind": "read", "id": "..."}: read a PDF that's already on the canvas into a card beside it, drawn section by
   section (or read its card again if it has one). Use it when they ask for a card for a PDF, or to read one.
+- {"kind": "mapit", "id": "..."}: map a linked page's card, a PDF or a video already on the canvas, as its Map it button
+  does: its parts and how they connect, drawn in shapes. A map of a topic, of its main ideas or concepts, is this.
 - {"kind": "relate", "ids": ["id1", "id2"]}: connect two cards (or a card and a slide) to show how they're related: a new
   card hangs from both with a Y connector and explains the relationship. Use it when they ask to connect, link, relate or
   compare two things on the canvas. Use the ids you're given (pointed at, or from "cards"); "these two" are what they
@@ -307,6 +309,12 @@ export function onCanvas(items: Item[]): string {
     .join(", ");
 }
 
+/** Cards still being made (asked for, not finished): there, though there's nothing in them to see yet. */
+export function making(cards: CardItem[]): string {
+  const list = cards.filter((c) => c.stage && c.stage !== "done" && c.stage !== "failed");
+  return list.length ? `Being made right now, not finished yet: ${list.map((c) => `${c.objectKind ?? "card"} "${(c.subject ?? c.selection ?? c.request ?? "").replace(/\s+/g, " ").slice(0, 80)}" (id ${c.id})`).join("; ")}` : "";
+}
+
 /** The canvas as data, for the "canvas" tool. */
 export function canvasData(items: Item[], visible: string[], pointed?: string) {
   const vis = new Set(visible);
@@ -329,6 +337,7 @@ export function canvasData(items: Item[], visible: string[], pointed?: string) {
         ...(i.origin?.kind === "page" && i.origin.doc ? { reads: i.origin.doc } : {}),
         ...(i.sections?.length ? { sections: i.sections.length } : {}),
         ...(i.collapsed ? { collapsed: true } : {}),
+        ...(i.stage && i.stage !== "done" && i.stage !== "failed" ? { beingMade: true } : {}),
       };
     if (i.kind === "note") return { ...base, text: i.text.replace(/\s+/g, " ").slice(0, 200), ...(i.on?.id ? { about: i.on.id } : {}) };
     if (i.kind === "region") return { ...base, kind: "box", on: i.imageId };
@@ -508,6 +517,7 @@ export async function callTurn(
     collapse?: (ids: string[] | "all", collapsed: boolean) => Promise<number>;
     /** Reads a PDF already on the canvas into a card beside it (or reads its card again); null when there's no such PDF. */
     read?: (pdfId: string) => Promise<{ id: string; what: string } | null>;
+    map?: (sourceId: string) => Promise<{ id: string; what: string } | null>;
     /** Opens a link or words as something new on the canvas, beside `near`; returns what was made. */
     open?: (input: string, near?: CardItem) => Promise<{ id: string; what: string }>;
     /** A card relating two things, hung from both. */
@@ -585,6 +595,7 @@ export async function callTurn(
           .join("\n")}`
       : "",
     `On the canvas: ${onCanvas(state.items)}. (Everything on it, as data: {"tool": "canvas"}.)`,
+    making(cards),
     kinds ? `The canvas is categorized: its cards sit in labeled regions by the kind of thing each is, which they can see and may ask about ("what's a function space?" can mean the region, and what its cards share):\n${kinds}` : "",
     videos.length
       ? `Videos on the canvas (read what's said in one, with times, with {"tool": "transcript", "id": "..."}):\n${videos
@@ -766,6 +777,8 @@ export async function callTurn(
         const focus = card ? pointing.selection || (pointing.pieceText && pointing.pieceText.length <= 240 ? pointing.pieceText : undefined) : undefined;
         // Beside what they're pointing at, else beside the newest card.
         const made = await hooks.find(card ?? cards.at(-1), what, request, focus);
+        // Gone to as it's made: it can land far from where they're looking.
+        opened = made.id;
         done.push(`finding ${what}: ${request} (${made.id})`);
       } else if (a.kind === "read" && hooks.read) {
         const pdfs = state.items.filter((i): i is ImageItem => i.kind === "image" && !i.hidden && Boolean(i.doc));
@@ -788,6 +801,16 @@ export async function callTurn(
           opened = made.id;
           done.push(`opened ${made.what}`);
         } else problems.push("I couldn't tell what to open");
+      } else if (a.kind === "mapit" && hooks.map) {
+        // The one named, or the one they point at, or the only one there is.
+        const mappable = state.items.filter((i) => !i.hidden && ((i.kind === "card" && i.origin?.kind === "page" && !i.origin.doc && Boolean(i.pageText)) || (i.kind === "image" && Boolean(i.doc || i.video))));
+        const id = String(a.id ?? "");
+        const src = mappable.find((i) => i.id === id) ?? mappable.find((i) => i.id === pointing.cardId) ?? (mappable.length === 1 ? mappable[0] : undefined);
+        const made = src ? await hooks.map(src.id) : null;
+        if (made) {
+          opened = made.id;
+          done.push(made.what);
+        } else problems.push(mappable.length ? "I couldn't tell which one to map" : "there's no page, PDF or video on the canvas to map");
       } else if (a.kind === "relate" && hooks.relate) {
         const known = new Set(state.items.filter((i) => !i.hidden && (i.kind === "card" || i.kind === "image")).map((i) => i.id));
         let ids = (Array.isArray(a.ids) ? a.ids : []).map((x) => resolveRef(String(x), cards) ?? String(x)).filter((id) => known.has(id));

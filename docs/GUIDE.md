@@ -299,7 +299,7 @@ Words: voice settings, natural voice, browser voice, quiet, mute, pause, timing,
 - The microphone button (or **M**) mutes you. While it talks, the same button is a stop square: **Interrupt**.
 - Your words show as you speak. Nothing is sent until you pause for the time you set.
 - Use − and + beside the bar to set the pause, from 0.5 to 10 seconds. Click the bar while it runs to send at once.
-- **Hide conversation** folds the call's transcript away.
+- The **▾** beside the call's status folds its transcript away; **▸** shows it again. While the librarian thinks, the status counts the tokens it has written so far.
 
 ## Show the librarian a link or text on a call
 
@@ -475,6 +475,7 @@ Words: phone, mobile, tap to read, reader, small screen, touch
 Words: map, map it, outline, structure, overview, shape of the paper, summary diagram
 
 - Press the map icon (**Map it**): in a PDF's bar, in a video's bar, or on a linked page's card.
+- On a call, ask for a map of it, or of its main ideas. The view goes to the map as it's drawn.
 - Saseo reads the whole thing, part by part, and draws its shape in shapes: what leads to what, what's set against what, what each part is made of.
 - You see what it's learning as it goes, with a clock. Once there's a map, the icon goes to it (**Its map**).
 - A map works like a card: select words in a box to have them explained, or press a box's + to go further.

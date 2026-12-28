@@ -190,6 +190,36 @@ describe("F-CALL-4: what it does on the canvas", () => {
     assert.equal(r.say, "Found it.");
   });
 
+  test("what a find makes is gone to: it can land far from where they're looking", async () => {
+    llm.on(/voice call/, { say: "Hanging one.", actions: [{ kind: "find", find: "graph", request: "the concepts" }] });
+    const r = await turn("map the major concepts");
+    assert.equal(r.opened, "eig");
+  });
+
+  test("a card still being made is shown as being made, so it isn't taken for one that failed", async () => {
+    await store.add({ kind: "card", id: "mk1", parentId: "eig", x: 7650, y: 30, w: 720, stage: "reading", subject: "Concept map from functors to monads", objectKind: "graph" } as CardItem);
+    try {
+      llm.on(/voice call/, { say: "It's still being drawn.", actions: [] });
+      await turn("I don't see it");
+      assert.match(glance(), /Being made right now, not finished yet: graph "Concept map from functors to monads" \(id mk1\)/);
+    } finally {
+      await store.record({ type: "hide", ids: ["mk1"] });
+    }
+  });
+
+  test("a map of the main ideas is the page's own Map it, and it's gone to", async () => {
+    await store.add({ kind: "card", id: "pg1", parentId: "", x: 0, y: 2000, w: 720, stage: "done", subject: "Monad", origin: { kind: "page", url: "https://en.wikipedia.org/wiki/Monad", title: "Monad" }, pageText: "A monad is…" } as CardItem);
+    const mapped: string[] = [];
+    try {
+      llm.on(/voice call/, { say: "Mapping it.", actions: [{ kind: "mapit", id: "pg1" }] });
+      const r = await callTurn(store, "make a map of the major concepts", {}, [], { ...hooks, map: async (id: string) => (mapped.push(id), { id: "out1", what: "mapped" }) } as never, {});
+      assert.deepEqual(mapped, ["pg1"]);
+      assert.equal(r.opened, "out1");
+    } finally {
+      await store.record({ type: "hide", ids: ["pg1"] });
+    }
+  });
+
   test("with nothing pointed at, beside the newest card", async () => {
     llm.on(/voice call/, { say: "ok", actions: [{ kind: "find", find: "plot", request: "sin x" }] });
     await turn("plot sine");
