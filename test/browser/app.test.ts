@@ -495,6 +495,20 @@ explained("op2", "Another paper", 1200, 0, {
     { id: "play0001", name: "Quadratic", items: [objectCard("q", { type: "playground", ...quadratic })] },
     { id: "play0002", name: "Logistic", items: [objectCard("l", { type: "playground", ...logistic })] },
     { id: "play0003", name: "Bridges", items: [objectCard("k", { type: "playground", ...konigsberg })] },
+    {
+      id: "play0008",
+      name: "Wider than its box",
+      items: [
+        objectCard("wide", {
+          type: "playground",
+          title: "A row of cells",
+          caption: "Laid out wider than the box it was given.",
+          knobs: [],
+          views: [{ id: "row", height: 120, script: `const svg = kit.svg();
+for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y", 20).attr("width", 50).attr("height", 50).attr("fill", kit.color.accent);` }],
+        }),
+      ],
+    },
     // A picture that writes a segment's settings among its points, as models often do.
     { id: "play0006", name: "Mended", items: [objectCard("seg", { type: "playground", title: "A dashed line", knobs: [{ id: "x", label: "x", type: "range", min: 0, max: 1, step: 0.1, value: 0.5 }], views: [{ id: "v1", height: 160, script: "const b = kit.board({ boundingbox: [-1, 1, 1, -1] }); const s = b.create('segment', [[0, 0], [() => k.x, 1], { dash: 2, strokeColor: kit.color.muted, name: '' }]); kit.say('dashed', s.visProp.dash); const t = b.create('text', () => [0.1, 0.5, 'x is ' + k.x]); kit.say('label', t.plaintext); const f = (x) => 2 * x; const g = b.create('functiongraph', [() => f]); kit.say('graph', g.Y(0.5));" }] })] },
     { id: "play0005", name: "Repair", items: [objectCard("fix", { type: "playground", title: "Needs a fix", knobs: [{ id: "r", label: "r", type: "range", min: 0, max: 4, step: 0.1, value: 2 }], views: [{ id: "v1", height: 160, script: "const board = kit.board(); board.setAttr({});" }] })] },
@@ -1977,6 +1991,26 @@ describe("F-PLAY: a playground's picture follows its knobs, in a locked box", ()
     await p.context().close();
   });
 
+  test("a drawing laid out wider than its box is shown whole, scaled to fit, not cut off", async () => {
+    const p = await open("/c/play0008");
+    try {
+      await p.locator(".play-view iframe").waitFor();
+      const box = async () => {
+        for (const f of p.frames()) {
+          const v = await f.evaluate(() => document.querySelector("#pic > svg")?.getAttribute("viewBox") ?? null).catch(() => null);
+          if (v) return v.split(" ").map(Number);
+        }
+        return null;
+      };
+      const v = (await until(async () => {
+        const b = await box();
+        return b && b[2] > 1100 ? b : undefined;
+      }, 8000, "the drawing's whole width in view")) as number[];
+      assert.ok(v[0] <= 10 && v[0] + v[2] >= 10 + 15 * 70 + 50, `all sixteen cells in view: ${v}`);
+    } finally {
+      await p.context().close();
+    }
+  });
   test("the logistic map settles, then splits in two", async () => {
     const p = await open("/c/play0002");
     await until(async () => /^settles at 0\.642/.test((await readout(p, "Where it ends up").textContent()) ?? ""), 8000, "one value");

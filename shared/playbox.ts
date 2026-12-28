@@ -121,16 +121,32 @@ function theme() {
   O.functiongraph.strokeColor = color.series[0]; O.curve.strokeColor = color.series[0];
   O.point.fillColor = color.accent; O.point.strokeColor = color.accent;
 }
+// A drawing that runs past the box (a model's script often lays out more than it measured): its whole shown, scaled
+// down to fit, rather than cut off at the edge. Only an <svg> can say how far it reaches.
+function fit() {
+  for (const svg of pic.querySelectorAll(":scope > svg")) {
+    let b;
+    try { b = svg.getBBox(); } catch { continue; }
+    if (!b || !b.width || !b.height) continue;
+    if (!svg.dataset.box) svg.dataset.box = svg.getAttribute("viewBox") || ("0 0 " + W + " " + H);
+    const [vx, vy, vw, vh] = svg.dataset.box.split(/[\s,]+/).map(Number);
+    const pad = 6;
+    const x0 = Math.min(vx, b.x - pad), y0 = Math.min(vy, b.y - pad);
+    const x1 = Math.max(vx + vw, b.x + b.width + pad), y1 = Math.max(vy + vh, b.y + b.height + pad);
+    const out = x0 < vx || y0 < vy || x1 > vx + vw || y1 > vy + vh;
+    svg.setAttribute("viewBox", out ? [x0, y0, x1 - x0, y1 - y0].join(" ") : svg.dataset.box);
+  }
+}
 function full() {
   cancelAnimationFrame(raf); loopFn = null;
   for (const b of boards) try { JXG.JSXGraph.freeBoard(b); } catch {}
   boards = []; pic.innerHTML = ""; said = []; update = null;
-  try { const r = fn(k, kit); if (typeof r === "function") update = r; up({ type: "done", said }); } catch (err) { fail(err); }
+  try { const r = fn(k, kit); if (typeof r === "function") update = r; fit(); up({ type: "done", said }); } catch (err) { fail(err); }
 }
 function follow() {
   if (!update) return full();
   said = [];
-  try { update(k); up({ type: "done", said }); } catch (err) { fail(err); }
+  try { update(k); fit(); up({ type: "done", said }); } catch (err) { fail(err); }
 }
 setInterval(() => up({ type: "alive" }), 500);
 addEventListener("message", (e) => {
