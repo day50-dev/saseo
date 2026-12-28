@@ -237,7 +237,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       if (window.getSelection()?.isCollapsed ?? true) setPdfSel(null);
     };
     document.addEventListener("selectionchange", change);
-    return () => document.removeEventListener("selectionchange", change);
+    // A press anywhere outside it closes it too: a press on the canvas pans without clearing the selection.
+    const away = (e: PointerEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.(".pdf-sel")) return;
+      setPdfSel((s) => {
+        if (s) window.getSelection()?.removeAllRanges();
+        return null;
+      });
+    };
+    window.addEventListener("pointerdown", away, true);
+    return () => {
+      document.removeEventListener("selectionchange", change);
+      window.removeEventListener("pointerdown", away, true);
+    };
   }, []);
   useEffect(() => {
     if (!pdfSel) return setPdfRef(null);

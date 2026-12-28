@@ -3835,6 +3835,12 @@ describe("F-PDF-PANEL-SEL: words selected in a PDF in the panel are offered Expl
         const bg = await menu.getByRole("button", { name }).first().evaluate((e) => getComputedStyle(e).backgroundColor);
         assert.ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(bg), `${name} has a background: ${bg}`);
       }
+      // A drag on the canvas pans it, which leaves the words selected: the menu goes all the same.
+      await p.mouse.move(120, 600);
+      await p.mouse.down();
+      await p.mouse.move(200, 640, { steps: 6 });
+      await p.mouse.up();
+      await until(async () => (await menu.count()) === 0 || undefined, 3000, "the menu gone on a press outside it");
     } finally {
       await p.context().close();
     }
