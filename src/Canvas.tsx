@@ -252,9 +252,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // the menu steps out of the way till it settles, then comes back where the words now are.
   const [pdfSelMoving, setPdfSelMoving] = useState(false);
   const pdfSelOpen = !!pdfSel;
-  // Under the words, kept inside the window: zoomed in, the words can start off its edge.
+  // Under the words, kept inside the window: zoomed in, the words can start off its edge; near the bottom, it goes
+  // above them instead (its height measured once drawn).
   const pdfSelBox = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => keepOnScreen(pdfSelBox.current), [pdfSel]);
+  const [pdfSelH, setPdfSelH] = useState(0);
+  useLayoutEffect(() => {
+    keepOnScreen(pdfSelBox.current);
+    setPdfSelH(pdfSelBox.current?.offsetHeight ?? 0);
+  }, [pdfSel]);
+  const pdfSelTop = (r: DOMRect) => {
+    const vh = window.innerHeight;
+    const below = r.bottom + 8;
+    if (below + pdfSelH <= vh - 8) return below;
+    return r.top - 8 - pdfSelH >= 8 ? r.top - 8 - pdfSelH : Math.max(8, vh - 8 - pdfSelH);
+  };
   useEffect(() => {
     if (!pdfSelOpen || !window.matchMedia?.("(pointer: coarse)").matches) return;
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -5665,7 +5676,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         )}
       {/* On the page itself, not in the canvas's layer: the side panel is above that, and a PDF read there selects too. */}
       {pdfSel && createPortal(
-        <div ref={pdfSelBox} className={`pdf-sel${pdfSelMoving ? " moving" : ""}`} style={{ left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 }} onMouseDown={(e) => e.preventDefault()}>
+        <div ref={pdfSelBox} className={`pdf-sel${pdfSelMoving ? " moving" : ""}`} style={{ left: pdfSel.rect.left, top: pdfSelTop(pdfSel.rect) }} onMouseDown={(e) => e.preventDefault()}>
           {/* A reference: what the reader wants is the work it points to. */}
           {pdfRef?.text === pdfSel.text &&
             pdfRef.entries.map((r, i) => {

@@ -4065,6 +4065,45 @@ describe("F-PDF-SEL-ONSCREEN: a PDF's selection menu is all on the screen, where
         const m = (await menu.boundingBox())!;
         return m.x >= 0 && m.x + m.width <= 420 ? true : undefined;
       }, 3000, "the whole menu inside the window");
+      // The lowest words on the screen: no room under them, so it goes above them, still all on the screen.
+      await p.setViewportSize({ width: 420, height: 600 });
+      await new Promise((r) => setTimeout(r, 300));
+      const low = await words.evaluateAll((els) => {
+        let best = -1, at = 0;
+        els.forEach((e, i) => {
+          const r = e.getBoundingClientRect();
+          if (r.width > 4 && r.left >= 0 && r.right <= innerWidth && r.bottom < innerHeight && r.top > best) (best = r.top), (at = i);
+        });
+        return at;
+      });
+      await words.nth(low).evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const sel = window.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(r);
+      });
+      const selected = () => p.evaluate(() => {
+        const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom };
+      });
+      // The screen ends just under the words: no room there.
+      await menu.waitFor();
+      const H = Math.round((await selected()).bottom + 90);
+      await p.setViewportSize({ width: 420, height: H });
+      await words.nth(low).evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const sel = window.getSelection()!;
+        sel.removeAllRanges();
+        sel.addRange(r);
+      });
+      await new Promise((r) => setTimeout(r, 800));
+      await until(async () => {
+        const m = await menu.boundingBox();
+        const w = await selected();
+        return m && m.y >= 0 && m.y + m.height <= H && (m.y + m.height <= w.top || m.y >= w.bottom) ? true : undefined;
+      }, 3000, `the menu on the screen, off the words (words ${JSON.stringify(await selected())}, menu ${JSON.stringify(await menu.boundingBox())})`);
     } finally {
       await p.context().close();
     }
