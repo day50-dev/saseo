@@ -3226,6 +3226,23 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
   });
 });
 
+describe("F-READER-NOTE: on a phone, a tap anywhere on a note reads its words, never just who left it and when", () => {
+  test("a tap on its byline opens the note's words", async () => {
+    const p = await open("/c/cnot0001", 390, 844, { touch: true, view: { x: -880, y: 100, scale: 1 } });
+    try {
+      const meta = p.locator('[data-note-id="bps1"] .note-info');
+      await meta.waitFor({ timeout: 8000 });
+      await meta.tap();
+      const body = p.getByRole("dialog", { name: "Reading" }).locator(".reader-body");
+      await body.waitFor({ timeout: 3000 });
+      assert.match(await body.innerText(), /Sommerfield bound/, "the note's words");
+      assert.doesNotMatch(await body.innerText(), /^You\b/, "not its byline");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-FAR: zoomed out on a phone, a title opens the panel and words open the reader, never both", () => {
   test("at 50%, a tap on a card's title opens the panel only; on its words, the reader only", async () => {
     const p = await open("/c/rfar0001", 390, 844, { touch: true });

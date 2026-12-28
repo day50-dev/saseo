@@ -58,6 +58,8 @@ export function passageAt(t: Element): HTMLElement | null {
   // A picture is its own passage: the figure it's in, with its caption, shown at the screen's width.
   const pic = t.closest("img, picture") ? (t.closest<HTMLElement>("figure") ?? t.closest<HTMLElement>("img, picture")) : null;
   if (pic && item.contains(pic)) return pic;
+  // A note's byline (who, when) isn't reading: a tap there is a tap on the note, and its words are read.
+  if (t.closest(".note-meta")) return item.querySelector<HTMLElement>(".note-text");
   let el = t instanceof HTMLElement ? t : t.parentElement;
   if (!el || !(el.innerText ?? "").trim()) return null;
   while (el.parentElement && el.parentElement !== item && item.contains(el.parentElement) && (el.parentElement.innerText ?? "").length <= PASSAGE_CHARS) el = el.parentElement;
