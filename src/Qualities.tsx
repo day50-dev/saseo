@@ -38,7 +38,7 @@ const thoughtWord = (at?: ThinkingLevel) => (at ? at[0].toUpperCase() + at.slice
 export function QualityGlyph({ l, thinking, onOpen, working, measuring }: { l?: Levels; thinking?: ThinkingLevel; onOpen: () => void; working?: boolean; measuring?: boolean }) {
   // Not measured yet: the four bars are there, empty and breathing, till the readings come.
   const waiting = !l && measuring;
-  const label = working ? "Rewriting…" : `${l ? `How it reads: ${said(l)} · ` : waiting ? "Measuring how it reads · " : ""}Thinking: ${thoughtWord(thinking)}. Rewrite it`;
+  const label = working ? "Rewriting…" : `Rewrite this · ${l ? `How it reads: ${said(l)} · ` : waiting ? "Measuring how it reads · " : ""}Thinking: ${thoughtWord(thinking)}`;
   const n = thinking ? THINKING_LEVELS.indexOf(thinking) : -1;
   return (
     <button type="button" className={`quality-glyph${working ? " working" : measuring ? " measuring" : ""}`} title={label} aria-label={label} disabled={working} onClick={onOpen}>

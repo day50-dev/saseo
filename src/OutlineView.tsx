@@ -527,7 +527,7 @@ function ReviseBox({ item, onRevise }: { item: OutlineItem; onRevise: (thinking?
       <button
         type="button"
         className={`icon-btn map-revise-btn${open ? " on" : ""}${item.revising ? " on revising" : ""}`}
-        title={item.revising ? "Revising it…" : `Redo: revise this map from what checking found${open_ ? ` (${open_})` : ""}, keeping what's right`}
+        title={item.revising ? "Revising it…" : `Revise this map${open_ ? ` (${open_})` : ""}`}
         aria-label="Revise this map"
         aria-expanded={open}
         disabled={Boolean(item.revising)}

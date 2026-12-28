@@ -539,7 +539,7 @@ export function PdfReader({
             type="button"
             className={`doc-icon doc-map${mapped ? " on" : ""}`}
             onClick={onMap}
-            title={mapped ? "Go to its map" : "Map it: its shape, drawn beside it"}
+            title={mapped ? "Go to its map" : "Map this PDF"}
             aria-label={mapped ? "Its map" : "Map it"}
           >
             <i className="bi bi-diagram-3" aria-hidden />

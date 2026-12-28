@@ -3511,7 +3511,7 @@ describe("F-REVISE: a finished map has a Redo that revises it", () => {
     try {
       const btn = p.locator('[data-outline-id="tm1"] .map-revise-btn');
       await btn.waitFor({ timeout: 8000 });
-      assert.match((await btn.getAttribute("title"))!, /revise this map from what checking found/);
+      assert.match((await btn.getAttribute("title"))!, /^Revise this map/);
       let posted = false;
       p.on("request", (r) => r.url().endsWith("/outlines/tm1/revise") && (posted = true));
       await btn.click();
@@ -3520,14 +3520,14 @@ describe("F-REVISE: a finished map has a Redo that revises it", () => {
       assert.ok(!posted, "nothing asked until Revise");
       assert.equal(await btn.locator("i").evaluate((i) => getComputedStyle(i).animationName), "none", "not spinning: nothing asked yet");
       // Beside Revise from the start: made before levels were recorded, it says so.
-      assert.match((await p.locator('[data-outline-id="tm1"] .quality-glyph').getAttribute("aria-label"))!, /^Thinking: not recorded \(made before it was\)/);
+      assert.match((await p.locator('[data-outline-id="tm1"] .quality-glyph').getAttribute("aria-label"))!, /^Rewrite this · Thinking: not recorded \(made before it was\)/);
       assert.match(await box.locator(".thinking-meter").innerText(), /Thinking\s+Off/i);
       await box.getByRole("button", { name: "Think more" }).click();
       const asked = p.waitForRequest((r) => r.url().endsWith("/outlines/tm1/revise") && r.method() === "POST");
       await box.getByRole("button", { name: "Revise", exact: true }).click();
       assert.equal((await asked).postDataJSON().thinking, "low");
       // Beside Revise: how hard it thought for what it holds now.
-      await p.locator('[data-outline-id="tm1"] .quality-glyph[aria-label^="Thinking: Low"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-outline-id="tm1"] .quality-glyph[aria-label^="Rewrite this · Thinking: Low"]').waitFor({ timeout: 5000 });
       assert.equal(await p.locator('[data-outline-id="tm1"] .quality-glyph .thinking-track i').evaluate((i) => i.style.width), "50%", "filled halfway: Low");
       // The glyph's one bar here (a map has no readings), centered on the Revise icon.
       const [icon, track] = [(await btn.locator("i").boundingBox())!, (await p.locator('[data-outline-id="tm1"] .quality-glyph .thinking-track').boundingBox())!];

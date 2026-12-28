@@ -141,7 +141,7 @@ export function VideoPlayer({
           {busy ? <span className="spinner" /> : <i className="bi bi-chat-left-text" aria-hidden />}
         </button>
         {onMap && (
-          <button type="button" className={`doc-icon doc-map video-map${mapped ? " on" : ""}`} onClick={onMap} title={mapped ? "Go to its map" : "Map it: its shape, drawn beside it"} aria-label={mapped ? "Its map" : "Map it"}>
+          <button type="button" className={`doc-icon doc-map video-map${mapped ? " on" : ""}`} onClick={onMap} title={mapped ? "Go to its map" : "Map this video"} aria-label={mapped ? "Its map" : "Map it"}>
             <i className="bi bi-diagram-3" aria-hidden />
           </button>
         )}

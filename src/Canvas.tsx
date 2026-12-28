@@ -5150,7 +5150,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                       type="button"
                       className={`link max-btn grip-panel${maxed === img.id ? " on" : ""}`}
                       onClick={() => (maxed === img.id ? setMaxed(null) : openPanel(img.id))}
-                      title={maxed === img.id ? "Close the panel (Esc)" : "Read this PDF in the panel, beside the canvas"}
+                      title={maxed === img.id ? "Close the panel (Esc)" : "Read this PDF in the panel"}
                       aria-label={maxed === img.id ? "Close the panel" : "Read in the panel"}
                     >
                       <i className={`bi ${maxed === img.id ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
@@ -5205,7 +5205,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                     type="button"
                     className={`link max-btn grip-panel${maxed === img.id ? " on" : ""}`}
                     onClick={() => (maxed === img.id ? setMaxed(null) : openPanel(img.id))}
-                    title={maxed === img.id ? "Close the panel (Esc)" : "Watch this video in the panel, beside the canvas"}
+                    title={maxed === img.id ? "Close the panel (Esc)" : "Watch this video in the panel"}
                     aria-label={maxed === img.id ? "Close the panel" : "Watch in the panel"}
                   >
                     <i className={`bi ${maxed === img.id ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />

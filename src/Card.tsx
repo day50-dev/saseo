@@ -777,7 +777,7 @@ export function Card(props: {
           <button
             type="button"
             className={`icon-btn card-map-btn${props.mapped ? " on" : ""}`}
-            title={props.mapped ? "Go to its map" : "Map it: its shape, drawn beside it"}
+            title={props.mapped ? "Go to its map" : "Map this card"}
             aria-label={props.mapped ? "Its map" : "Map it"}
             onClick={props.onMap}
           >
@@ -791,7 +791,7 @@ export function Card(props: {
             <button
               type="button"
               className={`icon-btn card-redo-btn${confirmRedo ? " on" : ""}`}
-              title={card.stage === "done" || card.stage === "failed" ? "Rewrite this card, the way you say" : "Rewriting…"}
+              title={card.stage === "done" || card.stage === "failed" ? "Rewrite this card" : "Rewriting…"}
               aria-label={card.stage === "done" || card.stage === "failed" ? "Redo" : "Rewriting"}
               aria-expanded={confirmRedo}
               disabled={card.stage !== "done" && card.stage !== "failed"}
@@ -2962,7 +2962,7 @@ function Swatch({ tint, onTint, noun = "card" }: { tint?: Tint; onTint: (tint: T
   };
   return (
     <span className="swatch" ref={ref}>
-      <button type="button" className={`icon-btn swatch-btn ${tint ? "on" : ""}`} aria-expanded={open} title={tint ? `Colored ${tint}. Click to change it` : `Color this ${noun}, to sort things your own way`} onClick={() => setOpen(!open)}>
+      <button type="button" className={`icon-btn swatch-btn ${tint ? "on" : ""}`} aria-expanded={open} title={tint ? `Change this ${noun}'s color` : `Color this ${noun}`} onClick={() => setOpen(!open)}>
         <span className="swatch-dot" data-tint={tint} aria-hidden />
         <span className="menu-word">Color</span>
       </button>
@@ -3040,7 +3040,7 @@ export function HeadTools(props: {
           type="button"
           className={`icon-btn bookmark-btn ${props.bookmarked ? "on" : ""}`}
           aria-pressed={Boolean(props.bookmarked)}
-          title={props.bookmarked ? "Bookmarked: listed under Bookmarks. Click to remove the bookmark" : `Bookmark this ${noun}, to find it again under Bookmarks`}
+          title={props.bookmarked ? "Remove the bookmark" : `Bookmark this ${noun}`}
           onClick={props.onBookmark}
         >
           <svg viewBox="0 0 16 16" aria-hidden>
@@ -3052,7 +3052,7 @@ export function HeadTools(props: {
       <a
         className="icon-btn link-btn"
         href={`#${id}`}
-        title={`Link to this ${noun}: its address goes in the address bar, to share or keep`}
+        title={`Link to this ${noun}`}
         // The address changes, and the view stays where it is: you're already looking at it.
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -3073,7 +3073,7 @@ export function HeadTools(props: {
           className={`icon-btn max-btn${props.maximized ? " on" : ""}`}
           aria-label={props.maximized ? "Close the panel" : "Read in the panel"}
           aria-pressed={Boolean(props.maximized)}
-          title={props.maximized ? "Close the panel (Esc)" : `Read this ${noun} in the panel, beside the canvas`}
+          title={props.maximized ? "Close the panel (Esc)" : `Read this ${noun} in the panel`}
           onClick={props.onMaximize}
         >
           <i className={`bi ${props.maximized ? "bi-layout-sidebar-inset" : "bi-layout-sidebar"}`} aria-hidden />
@@ -3094,7 +3094,7 @@ function CopyText({ text, noun }: { text: () => string; noun: string }) {
     <button
       type="button"
       className={`icon-btn copy-btn ${done}`}
-      title={done === "ok" ? "Copied" : done === "fail" ? "Couldn't copy" : `Copy this ${noun}'s contents as text`}
+      title={done === "ok" ? "Copied" : done === "fail" ? "Couldn't copy" : `Copy this ${noun} as text`}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text());
