@@ -2383,7 +2383,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
     // The card says what the reader did, in their terms; not an answer from before, nor what the model was told.
     await card.getByText("You asked for it: less formal, much less specific; without assuming calculus").waitFor({ timeout: 8000 });
     assert.deepEqual((redos[0] as { asks?: string[] }).asks, ["less formal", "much less specific", "without assuming calculus"], "each thing asked, apart");
-    assert.equal(await card.getByText("You requested").count(), 0);
+    assert.equal(await card.getByText("You told the librarian").count(), 0);
     // Once the rewrite's changes are noted, each thing asked that has some is a link; it opens what changed, in boxes.
     await p.route(/\/api\/canvases\/qual0001$/, async (r) => {
       const res = await r.fetch();
@@ -2412,7 +2412,7 @@ describe("F-QUALITIES: how a card reads, shown when the reader would rewrite it 
 });
 
 describe("F-REANSWER: what you told the librarian, tapped, asks again", () => {
-  test("\"You requested\" opens the question; a new answer has the card written again from it, the old one kept", async () => {
+  test("\"You told the librarian\" opens the question; a new answer has the card written again from it, the old one kept", async () => {
     const p = await open("/c/rean0001");
     try {
       const sent: { answer: string; again?: boolean }[] = [];
@@ -2420,11 +2420,11 @@ describe("F-REANSWER: what you told the librarian, tapped, asks again", () => {
         if (r.method() === "POST" && r.url().endsWith("/cards/ra/answer")) sent.push(r.postDataJSON());
       });
       const card = p.locator(cardSel("ra"));
-      await card.getByRole("button", { name: "You requested: Using them in code" }).click();
+      await card.getByRole("button", { name: "You told the librarian: Using them in code" }).click();
       await card.getByText("What are you after?").waitFor();
       await card.getByRole("button", { name: "Keep my answer" }).click();
       await card.getByText("What are you after?").waitFor({ state: "detached" });
-      await card.getByRole("button", { name: "You requested: Using them in code" }).click();
+      await card.getByRole("button", { name: "You told the librarian: Using them in code" }).click();
       await card.getByRole("button", { name: "The category theory" }).click();
       await until(async () => (sent.length === 1 ? true : undefined), 5000, "the new answer sent");
       assert.deepEqual(sent[0], { answer: "The category theory", again: true });

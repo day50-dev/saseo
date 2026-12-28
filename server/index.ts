@@ -1631,6 +1631,17 @@ app.post("/api/canvases/:cid/cards/:id/reshape", async (c) => {
 
 // The reader answers the librarian's question (or skips it), and the explanation carries on.
 // The answer is kept for the canvas, so later cards are pitched to it too.
+// The writing from an answer, by card: answered again meanwhile, it's stopped, so only the new answer's is written.
+const answering = new Map<string, { stop: AbortController; done: Promise<unknown> }>();
+function continueStoppably(store: CanvasStore, cardId: string) {
+  const key = `${store.id}/${cardId}`;
+  const stop = new AbortController();
+  const done = stoppable(stop.signal, () => continueAfterAnswer(store, cardId)).finally(() => {
+    if (answering.get(key)?.stop === stop) answering.delete(key);
+  });
+  answering.set(key, { stop, done });
+}
+
 app.post("/api/canvases/:cid/cards/:id/answer", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);
@@ -1638,10 +1649,18 @@ app.post("/api/canvases/:cid/cards/:id/answer", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { answer?: unknown; again?: unknown };
   // Answered again, on a card already written from the first answer: written again from the new one, what it held
   // kept in its history (as a redo keeps it), so it can be brought back.
-  const again = body.again === true && card?.kind === "card" && !!card.clarify && card.stage === "done";
+  // Also while it's still being written from the first: that writing is stopped first (the wrong option, picked).
+  const again = body.again === true && card?.kind === "card" && !!card.clarify && card.stage !== "asking";
   if (card?.kind !== "card" || !card.clarify || (card.stage !== "asking" && !again)) return c.json({ error: "that card isn't waiting for an answer" }, 409);
   const answer = typeof body.answer === "string" ? body.answer.trim().slice(0, 500) : "";
-  if (again && card.sem) {
+  const job = answering.get(`${store.id}/${card.id}`);
+  if (again && job) {
+    job.stop.abort();
+    await Promise.race([job.done, new Promise((r) => setTimeout(r, 10_000))]);
+    // Its stop isn't a failure to show: the new answer's writing starts now.
+    await store.update(card.id, { error: "", retryAt: "" });
+  }
+  if (again && card.sem && card.stage === "done") {
     const versions = [...(card.versions ?? []), { at: new Date().toISOString(), asked: card.clarify.answer ? `Answered: ${card.clarify.answer}` : "Skipped the question", sem: card.sem, sources: card.sources ?? [], ext: card.ext, levels: card.levels, subject: card.subject }];
     await store.update(card.id, { versions, ext: [], semWas: card.sem, changes: undefined, levelsWas: card.levels, levels: undefined });
   }
@@ -1649,14 +1668,14 @@ app.post("/api/canvases/:cid/cards/:id/answer", async (c) => {
   if (card.clarify.about === "form") {
     const form = answer === KIND_OF_CARD.kind ? "kind" : answer === KIND_OF_CARD.idea ? "idea" : undefined;
     await store.update(card.id, { stage: "searching", clarify: { ...card.clarify, answer }, ...(form ? { form, full: true } : {}) });
-    void continueAfterAnswer(store, card.id);
+    continueStoppably(store, card.id);
     return c.json({ ok: true });
   }
   await store.update(card.id, { stage: "searching", clarify: { ...card.clarify, answer } });
   await addReaderNote(store.id, { q: card.clarify.question, a: answer });
   // With what it was asked about: "how familiar are you with this?" means nothing without the topic.
   if (answer) void noteEvidence(c.get("user").id, { kind: "told", text: `About "${card.subject ?? card.selection ?? "a card"}", asked "${card.clarify.question}": ${answer}`, canvas: store.id });
-  void continueAfterAnswer(store, card.id);
+  continueStoppably(store, card.id);
   return c.json({ ok: true });
 });
 

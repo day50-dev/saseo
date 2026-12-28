@@ -40,7 +40,7 @@ Words: question, ask, explain something, type a question, what is, how does, com
 - "Noether, Artin and Hilbert" opens a card on each, in a row.
 - A question with several approaches can open as a row of cards, one per approach, with a card under them on what they add up to.
 - Sometimes the librarian asks you something first, such as "What kind of card do you want?". Answer on the card and it carries on.
-- Your answer stays on the card as **You requested: …**. Tap it to answer again; the card is written again from your new answer, and the old one stays in its history.
+- Your answer stays on the card as **You told the librarian: …**. Tap it to answer again, even while the card is still being written: it's written from your new answer instead, and an old version stays in its history.
 
 ## Ask for something to be made from the start box
 

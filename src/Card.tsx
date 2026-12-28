@@ -381,7 +381,7 @@ export function Card(props: {
   const { card, onHeight } = props;
   const ref = useRef<HTMLDivElement>(null);
   // What picked words mean, shown where they were picked: being found, found, or not.
-  // Answering the librarian's question again, from "You requested".
+  // Answering the librarian's question again, from "You told the librarian".
   const [reanswer, setReanswer] = useState(false);
   const [gloss, setGloss] = useState<{ text: string; top: number; left: number; means?: string; failed?: boolean; host?: HTMLElement } | null>(null);
   useEffect(() => {
@@ -902,7 +902,7 @@ export function Card(props: {
 
       {card.clarify && card.stage === "asking" && <AskView clarify={card.clarify} onAnswer={props.onAnswer} />}
       {/* Their answer, tapped: the question again, to answer it differently; the card is written again from it. */}
-      {card.clarify && reanswer && card.stage === "done" && (
+      {card.clarify && reanswer && card.stage !== "asking" && (
         <AskView clarify={card.clarify} initial={card.clarify.answer} onAnswer={(a) => (setReanswer(false), props.onAnswer(a, true))} onCancel={() => setReanswer(false)} />
       )}
       {/* What the reader did, in their terms: after a rewrite, what they asked for it; otherwise what they answered. */}
@@ -913,13 +913,10 @@ export function Card(props: {
         card.stage !== "asking" &&
         !reanswer && (
           <p className="small muted told">
-            {card.stage === "done" ? (
-              <button type="button" className="link told-again" title="Answer the question again, and have this card written from your new answer" onClick={() => setReanswer(true)}>
-                You requested: {card.clarify.answer}
-              </button>
-            ) : (
-              <>You requested: {card.clarify.answer}</>
-            )}
+            {/* While it's being written too: the wrong option picked can be changed before it's done. */}
+            <button type="button" className="link told-again" title="Answer the question again, and have this card written from your new answer" onClick={() => setReanswer(true)}>
+              You told the librarian: {card.clarify.answer}
+            </button>
           </p>
         )
       )}
