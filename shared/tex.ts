@@ -99,3 +99,14 @@ export function wordsWithTex(t: string): boolean {
 
 /** Each bare formula among the words given \( \) delimiters, so it's drawn where it stands. */
 export const delimitBareTex = (t: string): string => t.replace(BARE, (m) => `\\(${m.trim()}\\)`);
+
+/**
+ * A title with TeX's spacing settings leaked into it, as a PDF made with LaTeX can report
+ * ("Note 10: Self-Attention selectfont10plus2minus5plus36plus3minus3…CS 224n"): those runs taken out.
+ */
+export const withoutTexGlue = (title: string) =>
+  title
+    .replace(/\s*\b(?:selectfont)?(?:\d+(?:\.\d+)?(?:pt)?(?:plus|minus)){2,}\d*(?:\.\d+)?(?:pt)?/g, " ")
+    .replace(/\bselectfont\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();

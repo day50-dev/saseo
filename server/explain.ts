@@ -11,7 +11,7 @@ import { besideFree, BRIEF_MOST, KIND_OF_CARD, CHUNK_MAP_WIDTH, likelyHeight, DI
 import { spellingText } from "../shared/spelling.ts";
 import { editionSources, wikiEditions } from "./wikieditions.ts";
 import { SEARCHER_IDS } from "../shared/providers.ts";
-import { unescapeTwice } from "../shared/tex.ts";
+import { unescapeTwice, withoutTexGlue } from "../shared/tex.ts";
 import { execFile } from "node:child_process";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -770,18 +770,8 @@ export async function search(query: string): Promise<FoundSource[]> {
   );
 }
 
-/**
- * A title with TeX's spacing settings leaked into it, as a PDF made with LaTeX can report
- * ("Note 10: Self-Attention selectfont10plus2minus5plus36plus3minus3…CS 224n"): those runs taken out.
- */
-export const withoutTexGlue = (title: string) =>
-  title
-    .replace(/\s*\b(?:selectfont)?(?:\d+(?:\.\d+)?(?:pt)?(?:plus|minus)){2,}\d*(?:\.\d+)?(?:pt)?/g, " ")
-    .replace(/\bselectfont\b/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
 /** A hit whose "title" is only its address ("math.aalto.fi/~kk/files/Hopf-lecture_notes.pdf"). */
+export { withoutTexGlue };
 export const untitled = (f: { title: string; url: string }) => {
   const t = f.title.trim();
   return !t || t === f.url || (!/\s/.test(t) && /[./]/.test(t)) || f.url.replace(/^https?:\/\//, "").startsWith(t.replace(/^https?:\/\//, ""));

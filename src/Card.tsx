@@ -58,7 +58,7 @@ import { AddCardIcon, DefineIcon, GoToCardIcon, HighlightIcon, NoteIcon, type Gr
 import { assetUrl } from "./canvasApi.ts";
 import { clearMarks, findMarks, linkAt, setMarks, type MarkFor } from "./marks.ts";
 import { looksLikeTex, selectedText, Tex, textWithTex, withMath } from "./MathText.tsx";
-import { delimitBareTex, unescapeTwice, wordsWithTex } from "../shared/tex.ts";
+import { delimitBareTex, unescapeTwice, withoutTexGlue, wordsWithTex } from "../shared/tex.ts";
 import { useFinding } from "./finding.ts";
 import { outlineOf, type Outline, type OutlineNode, type Statement } from "../shared/outline.ts";
 import { SemShapes } from "./SemShapes.tsx";
@@ -1110,7 +1110,7 @@ export function Card(props: {
                 {sources.map((s) => (
                   <li key={s.n} value={s.n} className={s.broken ? "found-broken" : undefined}>
                     <a href={s.url} target="_blank" rel="noreferrer">
-                      {s.title || domain(s.url)}
+                      {withoutTexGlue(s.title ?? "") || domain(s.url)}
                     </a>{" "}
                     <span className="muted small">{domain(s.url)}</span>{" "}
                     {s.broken ? (
