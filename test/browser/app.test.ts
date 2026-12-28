@@ -4878,6 +4878,65 @@ describe("F-SPINNER-ROUND: a section still being drawn", () => {
   });
 });
 
+describe("F-HEAD-PAN: on a phone, a finger dragged on a card's head pans", () => {
+  test("the view moves, the card stays, and nothing opens", async () => {
+    const p = await open("/c/tapt0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.9 } });
+    try {
+      const card = p.locator(cardSel("t1"));
+      await card.waitFor();
+      const before = (await s.api("GET", "/api/canvases/tapt0001")).body.items.find((i: { id: string }) => i.id === "t1");
+      const h = (await card.locator(".card-head").boundingBox())!;
+      const [x, y] = [Math.min(h.x + h.width - 30, 300), h.y + 6];
+      const world = () => p.locator(".world").first().evaluate((e) => getComputedStyle(e).transform);
+      const was = await world();
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let k = 1; k <= 6; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + k * 30 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await p.waitForTimeout(500);
+      assert.notEqual(await world(), was, "the view panned");
+      const after = (await s.api("GET", "/api/canvases/tapt0001")).body.items.find((i: { id: string }) => i.id === "t1");
+      assert.deepEqual([after.x, after.y], [before.x, before.y], "the card didn't move");
+      assert.equal(await p.locator(".max-page").count(), 0, "nothing opened in the panel");
+      // From its title too, not only its buttons.
+      const t = (await card.locator(".sem-title").first().boundingBox())!;
+      const [tx, ty] = [Math.min(t.x + 40, 300), t.y + t.height / 2];
+      const was2 = await world();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: tx, y: ty }] });
+      for (let k = 1; k <= 6; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: tx, y: ty + k * 30 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await p.waitForTimeout(500);
+      assert.notEqual(await world(), was2, "panned from its title");
+      assert.equal(await p.locator(".max-page").count(), 0, "still nothing opened");
+    } finally {
+      await p.context().close();
+    }
+  });
+  test("far out, a finger dragged across a card pans and opens nothing; a tap opens it", async () => {
+    const p = await open("/c/tapt0001", 390, 844, { touch: true, view: { x: 120, y: 200, scale: 0.09 } });
+    try {
+      const card = p.locator(cardSel("t1"));
+      await card.locator(".far-box").waitFor({ state: "attached" });
+      const b = (await card.boundingBox())!;
+      const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+      const world = () => p.locator(".world").first().evaluate((e) => getComputedStyle(e).transform);
+      const was = await world();
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let k = 1; k <= 8; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + k * 20, y: y + k * 25 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await p.waitForTimeout(600);
+      assert.notEqual(await world(), was, "the view panned");
+      assert.equal(await p.locator(".max-page").count(), 0, "no panel after a pan");
+      const c = (await card.boundingBox())!;
+      await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2);
+      await p.locator(".max-page").waitFor({ timeout: 3000 });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-TERM-TAP: a marked word, tapped on a phone", () => {
   test("offers to explain it, as clicking it does", async () => {
     const p = await open("/c/tapt0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.9 } });

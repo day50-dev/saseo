@@ -381,6 +381,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   if (lineHover && view.scale > 0.7) setLineHover(null);
   // The image or card the stacking buttons act on.
   const [selected, setSelected] = useState<string | null>(null);
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selected;
+  /** Whether the finger panning now has moved: a pan begun on a card's head isn't then a tap on it. */
+  const panMoved = useRef(false);
   // Several things chosen at once by Shift-dragging a box round them, to delete together.
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [marquee, setMarquee] = useState<{ start: { x: number; y: number }; end: { x: number; y: number } } | null>(null);
@@ -1609,9 +1613,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       }
       const t = e.target as HTMLElement;
       const onCardText = t.closest(".card-item, .outline-item, .doc-item .doc-frame") && !t.closest("button, a, input, textarea, select, label, .card-head, .ol-head, .sem-title, .port, .sp-port, .sp-chat, .ask, .pdf-ref-pop");
-      if (onCardText && !inkOnRef.current) {
+      // Its head, title or edge pans too, unless it was tapped first (picked): then a drag there moves it, as its border
+      // resizes once tapped. A tap there still opens it.
+      // Its buttons there too: a tap presses one, a drag from one pans (not captured, so the tap still reaches it).
+      const handle = t.closest<HTMLElement>(".card-item, .outline-item");
+      const onButton = Boolean(t.closest("button, a"));
+      const onHandle =
+        handle &&
+        !t.closest("input, textarea, select, label, .port, .sp-port") &&
+        (t.closest(".card-head, .ol-head, .sem-title") || t === handle) &&
+        (onButton || (handle.dataset.cardId ?? handle.dataset.outlineId) !== selectedRef.current);
+      panMoved.current = false;
+      if ((onCardText || onHandle) && !inkOnRef.current) {
         pan.current = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
-        el.setPointerCapture(e.pointerId);
+        if (!onButton) el.setPointerCapture(e.pointerId);
       }
     };
     const move = (e: PointerEvent) => {
@@ -2222,6 +2237,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   const finishMove = async (d: NonNullable<typeof drag>) => {
     setDrag(null);
+    // The finger panned instead (a drag on a card's head by touch): not a tap on it.
+    if (panMoved.current) return;
     if (Math.abs(d.dx) + Math.abs(d.dy) < 3) {
       // A click on a card or map far out (or a PDF's title bar) opens it in the panel; Shift-click (or a click on ink) picks it, or
       // unpicks it, like a Shift-drag box round it.
@@ -2349,6 +2366,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (marquee) return setMarquee({ ...marquee, end: toWorld(e.clientX, e.clientY) });
     if (pan.current) {
       const p = pan.current;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) panMoved.current = true;
       setView((v) => ({ ...v, x: p.vx + e.clientX - p.x, y: p.vy + e.clientY - p.y }));
     } else if (link) {
       setLink({ ...link, end: toWorld(e.clientX, e.clientY) });
