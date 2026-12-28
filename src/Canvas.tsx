@@ -448,7 +448,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   // On a phone, a tap on text opens it to read at a comfortable size (Reader.tsx).
   // Zoomed out, a tap on a title opens it in the panel, not to read; a tap on its words opens them to read, not the panel.
   const farOutRef = useRef(false);
-  const reader = useTapToRead(stageRef, () => !inkOnRef.current, () => !farOutRef.current);
+  const iconicRef = useRef(false);
+  // Far out (iconic), the words aren't drawn and can't be read: a tap there is someone finding their way (a pan begun, a missed
+  // tap), never asking to read, so nothing opens.
+  const reader = useTapToRead(stageRef, () => !inkOnRef.current && !iconicRef.current, () => !farOutRef.current);
   const imgRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -494,6 +497,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const farOut = view.scale < FAR_OUT;
   farOutRef.current = farOut;
   const iconic = view.scale < ICONIC;
+  iconicRef.current = iconic;
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

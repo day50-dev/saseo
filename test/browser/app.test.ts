@@ -3158,6 +3158,21 @@ describe("F-PAGE-BACK: a page taken out says where it's from, briefly when zoome
 });
 
 describe("F-READER: on a phone, a tap on text opens it to read at a comfortable size", () => {
+  test("far out, where the words aren't drawn, a tap on a card or the canvas opens nothing to read", async () => {
+    const p = await open("/c/diag0001", 390, 844, { touch: true, view: { x: 40, y: 80, scale: 0.1 } });
+    try {
+      const card = p.locator(cardSel("eig"));
+      await card.waitFor({ timeout: 8000 });
+      const b = (await card.boundingBox())!;
+      await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.8);
+      await p.touchscreen.tap(380, 700);
+      await p.waitForTimeout(600);
+      assert.equal(await p.getByRole("dialog", { name: "Reading" }).count(), 0, "no reading box far out");
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("the passage tapped, laid out to the screen; the canvas stays as it was; closing puts it away", async () => {
     const p = await open("/c/diag0001", 390, 844, { touch: true });
     try {

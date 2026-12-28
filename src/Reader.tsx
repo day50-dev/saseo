@@ -124,7 +124,8 @@ export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () =
       // A title is for opening the whole of it, in the panel, when that's what a tap there does.
       if (s.target.closest(".card-head, .ol-head, .sem-title") && !heads.current()) return;
       const p = passageAt(s.target);
-      if (p) (readAt = Date.now()), setPassage(p);
+      // Only words to read: a passage with none (or none drawn) would open an empty box nobody tapped for.
+      if (p && p.innerText.trim()) (readAt = Date.now()), setPassage(p);
     };
     const cancel = () => ((start = null), (fingers = 0));
     el.addEventListener("pointerdown", down, true);
