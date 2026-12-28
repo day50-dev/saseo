@@ -4,7 +4,7 @@
 https://github.com/user-attachments/assets/7857df35-0c39-43c1-8b1c-5ff456cdf81e
 
 
-## Learn anything. Fast.
+## A better way to unblock yourself
 
 A research librarian with unlimited time, on an infinite desk that never gets rearranged.
 
