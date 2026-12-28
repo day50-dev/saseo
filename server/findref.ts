@@ -218,7 +218,7 @@ const IS_REFERENCE =
   "Are these words, selected by a reader in a PDF, part of a bibliography or reference list: a citation of another work (its authors, title, venue or year), rather than the paper's own text?";
 
 /** Whether words selected in a PDF are a reference: the decision model's call (else the language model's); false if neither can say. */
-export async function isReference(state: { selected: string; page?: number; pages?: number }): Promise<boolean> {
+export async function isReference(state: { selected: string; page?: number; pages?: number; /** The words around them on the page. */ around?: string }): Promise<boolean> {
   // A reference is never short (authors, title, venue, year): a few words are explained, not asked about.
   if (wordsIn(state.selected) <= REFERENCE_MIN_WORDS) return false;
   const config = await loadConfig();

@@ -154,6 +154,24 @@ type Restack = "front" | "back" | "forward" | "backward";
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
+/** The words around the selection on its PDF page (the page's text layer), up to 400 letters either side. */
+function wordsAround(text: string): string {
+  const sel = window.getSelection();
+  if (!sel?.rangeCount) return "";
+  const range = sel.getRangeAt(0);
+  const node = range.startContainer;
+  const layer = (node instanceof Element ? node : node.parentElement)?.closest(".textLayer");
+  if (!layer) return "";
+  const side = (from: boolean) => {
+    const r = document.createRange();
+    r.selectNodeContents(layer);
+    if (from) r.setEnd(range.startContainer, range.startOffset);
+    else r.setStart(range.endContainer, range.endOffset);
+    return r.toString().replace(/\s+/g, " ");
+  };
+  return `${side(true).slice(-400)}${text}${side(false).slice(0, 400)}`.trim();
+}
+
 /** A question of your own about words picked in a PDF, answered on a card beside them. */
 function PdfAsk({ onAsk }: { onAsk: (q: string) => void }) {
   const [ask, setAsk] = useState("");
@@ -283,7 +301,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (text.trim().split(/\s+/).length <= 8) return setPdfRef(null);
     let live = true;
     const t = setTimeout(() => {
-      api.selectedInDoc(imageId, text, at?.page).then(
+      // With the words around them on the page: alone, a sentence of the paper's own can pass for a citation.
+      api.selectedInDoc(imageId, text, at?.page, wordsAround(text.replace(/\s+/g, " ").trim())).then(
         (r) => live && setPdfRef(r.reference && r.entries.length ? { text, entries: r.entries } : null),
         () => {}, // not known: the words are explained, as ever
       );
@@ -5711,10 +5730,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   onClick={() => {
                     const text = pdfSel.text.replace(/\s+/g, " ").trim().slice(0, 300);
                     // The words around them on the page, so they're defined as this PDF uses them.
-                    const layer = window.getSelection()?.anchorNode?.parentElement?.closest(".textLayer");
-                    const all = (layer?.textContent ?? "").replace(/\s+/g, " ");
-                    const k = all.indexOf(text);
-                    const context = k >= 0 ? all.slice(Math.max(0, k - 400), k + text.length + 400) : "";
+                    const context = wordsAround(text);
                     const spot = { text, left: pdfSel.rect.left, top: pdfSel.rect.bottom + 8 };
                     setDocGloss(spot);
                     api.defineDoc(img.id, text, context).then(

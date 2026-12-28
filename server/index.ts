@@ -1187,10 +1187,11 @@ app.post("/api/canvases/:cid/docs/:id/selected", async (c) => {
   if (!store) return c.json({ error: "unknown canvas" }, 404);
   const img = await store.findItem(c.req.param("id"));
   if (img?.kind !== "image") return c.json({ error: "not a PDF" }, 404);
-  const body = (await c.req.json().catch(() => ({}))) as { text?: unknown; page?: unknown };
+  const body = (await c.req.json().catch(() => ({}))) as { text?: unknown; page?: unknown; around?: unknown };
   const text = typeof body.text === "string" ? body.text.trim().slice(0, 1500) : "";
   if (text.length < 4) return c.json({ reference: false, entries: [] });
-  const yes = await isReference({ selected: text, page: Number(body.page) || img.pdf?.page || undefined, pages: img.doc?.pages });
+  const around = typeof body.around === "string" ? body.around.slice(0, 3000) : "";
+  const yes = await isReference({ selected: text, page: Number(body.page) || img.pdf?.page || undefined, pages: img.doc?.pages, ...(around ? { around } : {}) });
   if (!yes) return c.json({ reference: false, entries: [] });
   const entries = await referenceEntries(store, img, text);
   return c.json({ reference: true, entries: entries.map((e) => ({ ...e, href: referenceHref(e.entry) })) });

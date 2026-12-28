@@ -8386,7 +8386,9 @@ describe("F-CANVAS-LINK: moved to a new canvas, linked both ways", () => {
 
 describe("F-PDF-REF: words selected in a PDF's references are the work they point to", () => {
   test("the decision says they're a reference: the way to the work is offered, and explaining still is", async () => {
-    llm.on(/part of a bibliography or reference list/, (a) => (/crease by crease/.test(a.user) ? { reference: true } : { reference: false }));
+    // Asked with the words around them on the page: alone, a sentence of the paper's own can pass for a citation.
+    let refAsked = "";
+    llm.on(/part of a bibliography or reference list/, (a) => ((refAsked = a.user), /crease by crease/.test(a.user) ? { reference: true } : { reference: false }));
     // No link in it: found on arXiv, the model saying which result is the work.
     llm.on(/give the cited work's title/, { title: "Folding by hand" });
     llm.arxivFinds([{ id: "2401.00042", title: "Folding by hand, crease by crease", authors: ["A. Folder"], published: "2024-01-05" }]);
@@ -8410,6 +8412,9 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
       const ref = p.locator(".pdf-sel .pdf-ref");
       await ref.waitFor({ timeout: 8000 });
       assert.match(await ref.locator(".pdf-ref-entry").innerText(), /crease by crease/);
+      const around = /"around":"((?:[^"\\]|\\.)*)"/.exec(refAsked)?.[1] ?? "";
+      const selected = /"selected":"((?:[^"\\]|\\.)*)"/.exec(refAsked)?.[1] ?? "";
+      assert.ok(selected && around.includes(selected), `asked with the words around them (here the page has no others): ${refAsked.slice(0, 300)}`);
       // No DOI or arXiv number in it: looked for, and found.
       await ref.getByRole("button", { name: "+ Add" }).waitFor({ timeout: 10000 });
       assert.equal(await ref.getByRole("link", { name: /Open it/ }).getAttribute("href"), "https://arxiv.org/abs/2401.00042v1");
