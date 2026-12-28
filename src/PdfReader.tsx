@@ -1,6 +1,6 @@
 // A whole PDF on the canvas, read in one place a page at a time, with a pager, the way a video plays
-// in one place with its timeline. Where a page is worth working on, "Take this page out" puts it on
-// the canvas as its own page (as stopping a video puts its frame there), to box and select on.
+// in one place with its timeline. Its words are selected where they are; shift-drag boxes part of a page, and
+// that page goes on the canvas as its own (as stopping a video puts its frame there) to work on the part boxed.
 import { CloseButton } from "./CloseButton.tsx";
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
@@ -139,9 +139,7 @@ export function PdfReader({
   zoom,
   z,
   selected,
-  taken,
   onPage,
-  onTake,
   onResize,
   onSelectText,
   onMap,
@@ -161,11 +159,7 @@ export function PdfReader({
   zoom: number;
   z: number | undefined;
   selected: boolean;
-  /** Pages already taken out, so the pager can say so. */
-  taken: Set<number>;
   onPage: (n: number) => void;
-  /** Take this page out onto the canvas. */
-  onTake: (n: number) => Promise<void>;
   /** Drag its right edge or corner to make it bigger or smaller. */
   onResize: (e: React.PointerEvent) => void;
   /**
@@ -273,7 +267,6 @@ export function PdfReader({
   // The PDF, and the page showing's shape (width over height), to fit it inside the frame.
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [shape, setShape] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState(String(page));
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => setTyped(String(page)), [page]);
@@ -363,15 +356,7 @@ export function PdfReader({
   useEffect(markFound);
 
   const go = (n: number) => onPage(Math.min(Math.max(1, n), d.pages));
-  const take = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await onTake(page);
-    } finally {
-      setBusy(false);
-    }
-  };
+
 
   // Find: in the bar under the page, on the canvas and in the panel alike.
   const findForm = (
@@ -548,17 +533,7 @@ export function PdfReader({
             ›
           </button>
         )}
-        {/* Two icon buttons, after the page turns (the right end is the resize corner): this page out onto the canvas, and the whole PDF's map. */}
-        <button
-          type="button"
-          className="doc-icon doc-take"
-          disabled={busy}
-          onClick={take}
-          title={taken.has(page) ? "Take this page out again: put it on the canvas, to box anything on it or select its words" : "Take this page out: put it on the canvas, to box anything on it or select its words"}
-          aria-label={taken.has(page) ? "Take this page out again" : "Take this page out"}
-        >
-          {busy ? <span className="spinner" /> : <i className="bi bi-files" aria-hidden />}
-        </button>
+        {/* After the page turns (the right end is the resize corner): the whole PDF's map. */}
         {onMap && (
           <button
             type="button"
@@ -580,6 +555,50 @@ export function PdfReader({
 
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 4;
+
+type BoxAt = { page: number; x0: number; y0: number; x1: number; y1: number };
+/**
+ * Shift-drag on a page boxes part of it, on the canvas and in the panel alike: where, as fractions of the page. The box
+ * stays drawn while what to do with it is chosen, and goes once that's done. `pageSel` finds the page under the press.
+ */
+function useBoxing(onBox: ((at: BoxAt, screen: { left: number; top: number }) => void) | undefined, boxHeld: boolean | undefined, pageSel: string, pageOf: (el: HTMLElement) => number = (el) => Number(el.dataset.page)) {
+  const [boxing, setBoxing] = useState<BoxAt | null>(null);
+  useEffect(() => {
+    if (!boxHeld) setBoxing(null);
+  }, [boxHeld]);
+  const boxPointerDown = (e: React.PointerEvent) => {
+    if (!onBox || !e.shiftKey || e.button !== 0) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>(pageSel);
+    if (!el) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.getSelection()?.removeAllRanges();
+    const page = pageOf(el);
+    const at = (ev: { clientX: number; clientY: number }) => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) };
+    };
+    const a = at(e);
+    let b = a;
+    setBoxing({ page, x0: a.x, y0: a.y, x1: a.x, y1: a.y });
+    const move = (m: PointerEvent) => {
+      b = at(m);
+      setBoxing({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
+    };
+    const up = (u: PointerEvent) => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      const r = el.getBoundingClientRect();
+      // Too small to mean anything: a click, not a box.
+      if (Math.abs(b.x - a.x) * r.width < 8 || Math.abs(b.y - a.y) * r.height < 8) return setBoxing(null);
+      // Where it ends on the screen: what to do with it is asked there.
+      onBox({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }, { left: Math.min(u.clientX, innerWidth - 340), top: u.clientY + 8 });
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+  };
+  return { boxing, boxPointerDown };
+}
 
 /**
  * A PDF in the panel, the way a PDF viewer shows one: every page, one under the next, scrolled through; each
@@ -614,43 +633,7 @@ function PdfScroll({
   boxHeld?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  // Shift-drag on a page in the panel boxes part of it, as on a page taken out: where, as fractions of the page.
-  const [boxing, setBoxing] = useState<{ page: number; x0: number; y0: number; x1: number; y1: number } | null>(null);
-  // Drawn, it stays while what to do with it is chosen, and goes once that's done.
-  useEffect(() => {
-    if (!boxHeld) setBoxing(null);
-  }, [boxHeld]);
-  const boxPointerDown = (e: React.PointerEvent) => {
-    if (!onBox || !e.shiftKey || e.button !== 0) return;
-    const el = (e.target as HTMLElement).closest<HTMLElement>(".doc-scroll-page");
-    if (!el) return;
-    e.preventDefault();
-    e.stopPropagation();
-    window.getSelection()?.removeAllRanges();
-    const page = Number(el.dataset.page);
-    const at = (ev: { clientX: number; clientY: number }) => {
-      const r = el.getBoundingClientRect();
-      return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) };
-    };
-    const a = at(e);
-    let b = a;
-    setBoxing({ page, x0: a.x, y0: a.y, x1: a.x, y1: a.y });
-    const move = (m: PointerEvent) => {
-      b = at(m);
-      setBoxing({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
-    };
-    const up = (u: PointerEvent) => {
-      removeEventListener("pointermove", move);
-      removeEventListener("pointerup", up);
-      const r = el.getBoundingClientRect();
-      // Too small to mean anything: a click, not a box.
-      if (Math.abs(b.x - a.x) * r.width < 8 || Math.abs(b.y - a.y) * r.height < 8) return setBoxing(null);
-      // Where it ends on the screen: what to do with it is asked there.
-      onBox({ page, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }, { left: Math.min(u.clientX, innerWidth - 340), top: u.clientY + 8 });
-    };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-  };
+  const { boxing, boxPointerDown } = useBoxing(onBox, boxHeld, ".doc-scroll-page");
 
   // As it was left (a reload): its zoom, and the spot on the page at the top of the view, if that page is still the one turned to.
   const left = useRef<{ s: number; k: number; f: number; x: number } | null>(null);

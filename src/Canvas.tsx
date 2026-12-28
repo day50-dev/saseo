@@ -4976,9 +4976,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 zoom={inPanel ? 1 : view.scale}
                 z={rank.get(img.id)}
                 selected={selected === img.id || picked.has(img.id)}
-                taken={new Set(images.filter((m) => m.pdf?.doc === img.id).map((m) => m.pdf!.page))}
                 onPage={(n) => turnTo(img.id, n)}
-                onTake={async (n) => void (await takePage(img, n))}
                 onResize={(e) => startVideoResize(img.id, e)}
                 onSelectText={(text, rect, at) => setPdfSel(text && rect && at ? { imageId: img.id, text, rect, at } : null)}
                 onBox={inPanel && !viewOnly ? (at, screen) => setPdfBox({ img, at, ...screen }) : undefined}

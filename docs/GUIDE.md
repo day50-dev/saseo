@@ -385,12 +385,12 @@ Words: search PDF, find in PDF, Ctrl F, look for word
 - Enter goes to the next page with the words; Shift+Enter to the one before. Escape clears it.
 - On a narrow screen the bar drops Find to make room. In the side panel, Ctrl+F goes to it.
 
-## Take a page out of a PDF
+## Box part of a PDF's page
 
-Words: page out, extract page, single page, put page on canvas
+Words: box, figure, part of a page, page out, extract page, single page, put page on canvas
 
-- Press the take-page-out icon in the PDF's bar. The page goes on the canvas by itself, to box anything on it or select its words.
-- Shift-drag on a PDF's page to box part of it. You choose **Explain**, a shape, or your own question.
+- Shift-drag on a PDF's page, on the canvas or in the side panel, to box part of it. You choose **Explain**, a shape, or your own question.
+- What you boxed is worked on from that page, put on the canvas by itself beside the PDF.
 - A page taken out has a button back to the PDF at that page (**↩ p.16**).
 - Zoomed out below 100%, a page is shown as a picture only. From 100% its words can be selected.
 

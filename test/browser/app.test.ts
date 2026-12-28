@@ -2668,10 +2668,10 @@ describe("F-MAP-SHAPES: Map it spells a PDF in the shape letters", () => {
       </narrative></map>`,
     );
     const p = await open("/c/omap0001", 1600, 1000);
-    // Map it is an icon button in the PDF's own bar, beside taking the page out; the bar's icons are a font.
+    // Map it is an icon button in the PDF's own bar, the only one: no taking the page out; the bar's icons are a font.
     const mapBtn = p.locator(".doc-map");
     assert.equal(await mapBtn.getAttribute("aria-label"), "Map it");
-    assert.equal(await p.locator(".doc-take i.bi").count(), 1);
+    assert.equal(await p.locator(".doc-take").count(), 0);
     assert.equal(await mapBtn.locator("i.bi").evaluate((i) => getComputedStyle(i, "::before").fontFamily.includes("bootstrap-icons")), true);
     await mapBtn.click();
     const map = p.locator(".outline-item.chunk-map").first();
@@ -3708,8 +3708,8 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
         heights.push(b.height);
         assert.ok(Math.abs(b.width - d.width) < 3, `at ${scale}, the bar spans the PDF (${b.width} vs ${d.width})`);
         assert.ok(Math.abs(b.x - d.x) < 3);
-        // Whatever's shown fits inside it: back, forward and the two icons always.
-        for (const sel of [".doc-turn >> nth=0", ".doc-turn >> nth=1", ".doc-take", ".doc-map"]) {
+        // Whatever's shown fits inside it: back, forward and Map it always.
+        for (const sel of [".doc-turn >> nth=0", ".doc-turn >> nth=1", ".doc-map"]) {
           const e = (await bar.locator(sel).boundingBox())!;
           assert.ok(e && e.x >= b.x - 1 && e.x + e.width <= b.x + b.width + 1, `at ${scale}, ${sel} is inside the bar`);
         }
@@ -7740,6 +7740,34 @@ describe("F-PDF-EXPLAIN: explaining words selected in a PDF", () => {
       const region = await until(async () => (await state("pexp0001")).find((i) => i.kind === "region") as RegionItem | undefined, 15000, "the box around the words");
       assert.equal(region.imageId, page.id, "on the page taken out");
       assert.ok(region.rect.y / page.naturalH < 0.3, `near the top, where the words are (${JSON.stringify(region.rect)})`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PDF-CANVAS-BOX: shift-drag on a PDF's page on the canvas boxes part of it, as in the panel", () => {
+  test("the box shows as it's drawn, the same menu is offered, and asking works it out on the page", async () => {
+    const p = await open("/c/phil0001", 1400, 1000);
+    try {
+      const sheet = p.locator('.world .doc-item[data-image-id="hdoc"] .doc-sheet');
+      await sheet.locator(".textLayer span").first().waitFor({ timeout: 15000 });
+      const b = (await sheet.boundingBox())!;
+      const before = new Set((await state("phil0001")).filter((i) => i.kind === "region").map((i) => i.id));
+      await p.keyboard.down("Shift");
+      await p.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.1);
+      await p.mouse.down();
+      await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.3, { steps: 8 });
+      assert.equal(await p.locator(".world .region.drafting").count(), 1, "the box shows as it's drawn");
+      await p.mouse.up();
+      await p.keyboard.up("Shift");
+      const menu = p.locator(".pdf-box-menu");
+      await menu.waitFor({ timeout: 5000 });
+      await menu.locator(".grow-ask input").fill("What does the arrow mean?");
+      await p.keyboard.press("Enter");
+      const region = await until(async () => (await state("phil0001")).find((i) => i.kind === "region" && !before.has(i.id)) as RegionItem | undefined, 15000, "the box");
+      const y = region.rect.y / ((await state("phil0001")).find((i) => i.id === region.imageId) as ImageItem).naturalH;
+      assert.ok(y > 0.05 && y < 0.15, `where it was drawn, a tenth of the way down (${y})`);
     } finally {
       await p.context().close();
     }
