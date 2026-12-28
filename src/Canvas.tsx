@@ -4724,19 +4724,6 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             const hits = (b: { x: number; y: number; w: number; h: number }, a: { x: number; y: number; w: number; h: number }) => b.x < a.x + a.w && a.x < b.x + b.w && b.y < a.y + a.h && a.y < b.y + b.h;
             const inside =
               countries.some((o) => o.g !== c.g && hits(o, above)) || [...thingBoxes].some(([id, b]) => !c.ids.includes(id) && hits(b, above));
-            // A kind's own kinds' names stand above their borders too, as the country's does, while there's room in
-            // what they're inside; zoomed out, with none, each is written inside its border instead.
-            const zoneInside = (z: (typeof c.subs)[number]) => {
-              const w = Math.min(NAME_MAX(), z.name.length * 9.5 + 60) / view.scale;
-              const a = { x: z.x, y: z.y - band - 4 / view.scale, w, h: band + 4 / view.scale };
-              const parent = c.subs.find((o) => z.path.startsWith(`${o.path}.`) && z.path.split(".").length === o.path.split(".").length + 1);
-              if (a.y < (parent ? parent.y : ctop)) return true;
-              // On the country's own name, written inside its border.
-              if (inside && hits({ x: c.x, y: ctop, w: nameW, h: nameH }, a)) return true;
-              // On the name of a kind it's in, written inside that kind's border.
-              if (parent && zoneInside(parent) && hits({ x: parent.x, y: parent.y, w: Math.min(NAME_MAX(), parent.name.length * 9.5 + 60) / view.scale, h: band }, a)) return true;
-              return c.subs.some((o) => o !== z && !z.path.startsWith(`${o.path}.`) && hits(o, a)) || [...thingBoxes.values()].some((b) => hits(b, a));
-            };
             /** A kind's name, to drag its things by, with Split (or Unsplit) after its last word, as the country's. */
             const head = (k: { path: string; name: string; ids: string[]; count: number; split: boolean }) => {
               const words = k.name.split(" ");
@@ -4806,20 +4793,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 </div>
               </div>
               {(() => {
-                // Names written inside, outermost first: each goes under any written inside what it's in (the
-                // country's, a kind's), rather than on it.
-                const written: { x: number; y: number; w: number; h: number }[] = inside ? [{ x: c.x, y: ctop, w: nameW, h: nameH }] : [];
+                // Each kind's name is written inside the bottom of its border, outermost first; one that would
+                // land on a name already written (the kind it's in ends just below it) goes up above that one.
+                const written: { x: number; y: number; w: number; h: number }[] = [];
                 return c.subs.map((sub) => {
-                const within = zoneInside(sub);
-                let under = 0;
-                if (within) {
-                  const w = Math.min(NAME_MAX(), sub.name.length * 9.5 + 60) / view.scale;
-                  for (const b of written) if (hits(b, { x: sub.x, y: sub.y + under, w, h: band })) under = Math.max(under, b.y + b.h - sub.y);
-                  written.push({ x: sub.x, y: sub.y + under, w, h: band });
+                const w = Math.min(NAME_MAX(), sub.name.length * 9.5 + 60) / view.scale;
+                let up = 0;
+                for (let k = 0; k < 8; k++) {
+                  const r = { x: sub.x, y: sub.y + sub.h - band - up, w, h: band };
+                  const b = written.find((o) => hits(o, r));
+                  if (!b) break;
+                  up = sub.y + sub.h - b.y;
                 }
+                written.push({ x: sub.x, y: sub.y + sub.h - band - up, w, h: band });
                 return (
-                <div key={sub.path} className={`country-zone${within ? " name-inside" : ""}`} style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
-                  <div className="country-head country-sub" style={under ? { marginTop: under } : undefined} onContextMenu={(e) => e.preventDefault()}>
+                <div key={sub.path} className="country-zone name-inside" style={{ left: sub.x, top: sub.y, width: sub.w, height: sub.h, ["--zw" as string]: sub.w, ["--zh" as string]: sub.h, ["--country" as string]: `var(--fig-${(c.g % 6) + 1})` }}>
+                  <div className="country-head country-sub" style={up ? { marginBottom: up } : undefined} onContextMenu={(e) => e.preventDefault()}>
                     {head(sub)}
                   </div>
                 </div>

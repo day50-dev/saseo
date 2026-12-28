@@ -60,7 +60,8 @@ function lay(n: Node, boxes: Map<string, Box>): { w: number; h: number; place: (
   }
   const kids = n.kids.map((k) => lay(k, boxes));
   // Each kind's outside: its border's padding round it, its name's room above.
-  const outer = kids.map((k) => ({ w: k.w + 2 * SUB_PAD, h: SUB_HEAD + k.h + SUB_PAD }));
+  // Each kind's name is written inside the bottom of its border, where there's usually room: the room is kept there.
+  const outer = kids.map((k) => ({ w: k.w + 2 * SUB_PAD, h: SUB_PAD + k.h + SUB_HEAD }));
   const gridOf = (cols: number) => {
     const colW = Array.from({ length: cols }, (_, c) => Math.max(0, ...outer.filter((_, i) => i % cols === c).map((o) => o.w)));
     const rowH = Array.from({ length: Math.ceil(outer.length / cols) }, (_, r) => Math.max(0, ...outer.slice(r * cols, r * cols + cols).map((o) => o.h)));
@@ -79,7 +80,7 @@ function lay(n: Node, boxes: Map<string, Box>): { w: number; h: number; place: (
         const r = Math.floor(i / best.cols);
         const bx = x + best.colW.slice(0, c).reduce((a, b) => a + b + GAP, 0);
         const by = y + best.rowH.slice(0, r).reduce((a, b) => a + b + GAP, 0);
-        for (const [id, a] of k.place(bx + SUB_PAD, by + SUB_HEAD)) at.set(id, a);
+        for (const [id, a] of k.place(bx + SUB_PAD, by + SUB_PAD)) at.set(id, a);
       });
       return at;
     },
@@ -146,7 +147,7 @@ export type Country = {
 /** The countries as drawn, round where their cards are now (they may have been moved since). */
 export function countriesOf(chart: ClusterChart, boxes: Map<string, Box>): Country[] {
   const out: Country[] = [];
-  // What a kind takes up: round its cards, or round its own kinds and the room above them for their names.
+  // What a kind takes up: round its cards, or round its own kinds, with room at its bottom for its name.
   const zones: Zone[] = [];
   const extent = (n: Node, depth: number): Box => {
     if (!n.kids) {
@@ -159,13 +160,13 @@ export function countriesOf(chart: ClusterChart, boxes: Map<string, Box>): Count
     const at = zones.length;
     for (const k of n.kids) {
       const e = extent(k, depth + 1);
-      const z = { path: k.path, name: k.name!, ids: k.ids, depth, x: e.x - SUB_PAD, y: e.y - SUB_PAD, w: e.w + 2 * SUB_PAD, h: e.h + 2 * SUB_PAD, count: k.ids.length, split: Boolean(k.kids) };
+      const z = { path: k.path, name: k.name!, ids: k.ids, depth, x: e.x - SUB_PAD, y: e.y - SUB_PAD, w: e.w + 2 * SUB_PAD, h: e.h + SUB_PAD + SUB_HEAD, count: k.ids.length, split: Boolean(k.kids) };
       mine.push(z);
     }
     // Outermost first: drawn under the kinds inside them.
     zones.splice(at, 0, ...mine);
     const x = Math.min(...mine.map((z) => z.x));
-    const y = Math.min(...mine.map((z) => z.y)) - (SUB_HEAD - SUB_PAD);
+    const y = Math.min(...mine.map((z) => z.y));
     return { x, y, w: Math.max(...mine.map((z) => z.x + z.w)) - x, h: Math.max(...mine.map((z) => z.y + z.h)) - y };
   };
   chart.groups.forEach((grp, g) => {

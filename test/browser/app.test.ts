@@ -5340,14 +5340,15 @@ describe("F-CATEGORIZE: the cards moved into countries of their kinds, and back"
       await p.emulateMedia({ colorScheme: "light" });
     }
     await p.getByRole("status").waitFor({ state: "detached", timeout: 5000 });
-    // Each kind it was split into is a border of its own inside the country, its name above it as the country's is.
+    // Each kind it was split into is a border of its own inside the country, its name inside the bottom of it.
     await p.locator(".country-zone").first().waitFor({ timeout: 5000 });
     const outer = (await p.locator(".country", { has: p.locator(".country-name", { hasText: "Waves" }) }).boundingBox())!;
     for (const zone of await p.locator(".country-zone").all()) {
       const z = (await zone.boundingBox())!;
       const label = (await zone.locator(".country-sub").boundingBox())!;
       assert.ok(z.x > outer.x && z.y > outer.y && z.x + z.width < outer.x + outer.width && z.y + z.height < outer.y + outer.height, "the kind's border is inside the country's");
-      assert.ok(label.y + label.height <= z.y + 2 && label.y >= outer.y && label.x >= z.x - 1, "its name above its border, inside the country");
+      assert.ok(label.y >= z.y - 1 && label.y + label.height <= z.y + z.height + 1 && label.x >= z.x - 1 && label.x + label.width <= z.x + z.width + 1, "its name inside its border, not bleeding out");
+      assert.ok(label.y + label.height >= z.y + z.height - 8, "at its bottom");
       // Nothing in it covers its name: no card, map, note, or picture's bar.
       const covered = await p.evaluate((r) => [...document.querySelectorAll<HTMLElement>(".card-item, .outline-item, .note-item, .image-grip, img.source-image, .doc-item")]
         .map((el) => el.getBoundingClientRect())
