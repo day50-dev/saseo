@@ -3854,6 +3854,9 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
       assert.equal(await p.locator(".doc-item .doc-turn").count(), 0);
       assert.equal(await fp.locator("img").count(), 1);
       assert.ok((await fp.locator(".far-title").innerText()).length > 0);
+      // Over the picture of its page, the name is on a plate, not bare on the page's print.
+      const plate = await fp.locator(".far-title").evaluate((e) => getComputedStyle(e).backgroundColor);
+      assert.ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(plate), `the PDF's name has a plate: ${plate}`);
     } finally {
       await p.context().close();
     }
@@ -8529,6 +8532,9 @@ describe("F-CATEGORIZE-FAR: zoomed out, names stay clear of other kinds", () => 
       return [...document.querySelectorAll(".country-zone")].map((z, i) => ({ zone: box[1][i], label: box[2][i], inside: z.classList.contains("name-inside"), cards: box[0] }));
     });
     assert.ok(zones.some((z) => z.inside), "far out, a stacked kind's name is written inside it");
+    // Written inside, it's on a band of its color, so it reads over whatever is under it.
+    const band = await p.locator(".country-zone.name-inside > .country-sub").first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    assert.ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(band), `an inside kind's name has a band: ${band}`);
     for (const z of zones) for (const c of z.cards) if (c.b <= z.zone.t + 40) assert.ok(!meet(z.label, c), "a split kind's name on a card above it");
     for (const [i, a] of zones.entries()) for (const [j, b] of zones.entries()) if (i !== j) assert.ok(!meet(a.zone, b.zone), "two split kinds overlap");
     // Dragged by its name to just under the one above (kept where it's put, out of the spreading): its name goes inside.
