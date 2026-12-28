@@ -866,7 +866,7 @@ Words: thinking, reasoning, think harder, slower, faster, effort
 
 - In your profile's **Models**, under **How hard it thinks**, pick **Off**, **Low**, **Medium** or **High**.
 - **Off** is fastest. More thinking can do better on hard questions, but takes longer.
-- A card's conversation thinks at **Medium** unless you've picked **High**. Checking your canvases always thinks at **Medium**.
+- A card's conversation thinks at **Medium** unless you've picked **High**. Checking your canvases thinks at minimum **Medium**.
 
 ## See and correct what Saseo assumes about you
 

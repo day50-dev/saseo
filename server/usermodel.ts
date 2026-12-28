@@ -33,7 +33,7 @@ export const kindOf = (v: unknown): Kind => KINDS.find((k) => k === v) ?? "llm";
 
 /**
  * How hard the language model thinks for the work a person asks for: off is fastest, and the default. Whatever their
- * model, Saseo's or their own. Cross-checks think at medium whatever this is (server/crosscheck.ts).
+ * model, Saseo's or their own. Cross-checks think at medium at least, high when this is high (server/crosscheck.ts).
  */
 export const THINKING = ["off", "low", "medium", "high"] as const;
 export type Thinking = (typeof THINKING)[number];

@@ -307,7 +307,7 @@ export function Profile() {
           <>
         <h3>How hard it thinks</h3>
         <p className="muted small">
-          Off is fastest. More thinking can do better on hard questions, but takes longer. Checking your canvases always thinks at Medium.
+          Off is fastest. More thinking can do better on hard questions, but takes longer. Checking your canvases thinks at minimum Medium.
         </p>
         <ThinkingPicker />
         <h3>Your own models</h3>

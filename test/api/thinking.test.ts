@@ -1,5 +1,5 @@
 // F-THINKING: how hard the model thinks is set on the account: off unless the person sets it, for whatever model does
-// their work (Saseo's or their own); cross-checks think at medium whatever it's set to.
+// their work (Saseo's or their own); cross-checks think at medium at least, high when it's set to high.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
@@ -57,11 +57,20 @@ describe("F-THINKING: how hard it thinks, set on the account", () => {
     const card = async (id: string) => ((await s.api("GET", "/api/canvases/thnk0001")).body as { items: { id: string; thinking?: string }[] }).items.find((i) => i.id === id);
     assert.equal((await card("b"))?.thinking, "high", "the card says how hard it thought, for its Redo to show");
   });
-  test("a cross-check thinks at medium whatever it's set to", async () => {
+  test("a cross-check thinks at medium when it's set lower", async () => {
     llm.reset();
     llm.on(/careful peer reviewer/, { findings: [] });
     await s.api("POST", "/api/canvases/thnk0001/cards/a/checks", {});
     await until(async () => (llm.askedFor(/careful peer reviewer/).length ? true : undefined), 15000, "the check");
     assert.ok(llm.askedFor(/careful peer reviewer/).every((a) => a.effort === "medium"));
+  });
+  test("a cross-check thinks at high when it's set to high: medium is its least", async () => {
+    llm.reset();
+    llm.on(/careful peer reviewer/, { findings: [] });
+    assert.equal((await s.api("PUT", "/api/me/thinking", { thinking: "high" })).status, 200);
+    await s.api("POST", "/api/canvases/thnk0001/cards/b/checks", {});
+    await until(async () => (llm.askedFor(/careful peer reviewer/).length ? true : undefined), 15000, "the check");
+    assert.ok(llm.askedFor(/careful peer reviewer/).every((a) => a.effort === "high"));
+    assert.equal((await s.api("PUT", "/api/me/thinking", { thinking: "off" })).status, 200);
   });
 });
