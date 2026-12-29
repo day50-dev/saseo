@@ -4578,6 +4578,27 @@ describe("F-FOUND-BY: a page added from a card has a line back to it", () => {
   });
 });
 
+describe("F-HOME-HEAD-PHONE: on a phone the header's links never run over the name", () => {
+  test("too narrow for one line, every link is clear of the name and inside the window", async () => {
+    // The test server has no accounts (no Sign up | Sign in): narrower than any phone, so the links still overflow one line.
+    const p = await open("/papers", 250, 812, { touch: true });
+    try {
+      await p.locator(".home-links a").first().waitFor({ timeout: 10000 });
+      const r = await p.evaluate(() => {
+        const name = document.querySelector(".home-head h1")!.getBoundingClientRect();
+        return { name: name.right, links: [...document.querySelectorAll<HTMLElement>(".home-links a")].filter((a) => a.offsetWidth).map((a) => { const b = a.getBoundingClientRect(); return { t: a.textContent, l: b.left, r: b.right, top: b.top, bottom: b.bottom }; }), nameTop: name.top, nameBottom: name.bottom };
+      });
+      for (const l of r.links) {
+        const beside = l.top < r.nameBottom && l.bottom > r.nameTop;
+        assert.ok(!beside || l.l >= r.name, `${l.t} clear of the name: ${JSON.stringify(r)}`);
+        assert.ok(l.r <= 250, `${l.t} inside the window`);
+      }
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo", () => {
   test("most upvoted first, only arXiv papers, and a click anywhere on one opens it in a new canvas", async () => {
     const p = await open("/papers", 1200, 900);

@@ -2198,6 +2198,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .home-head h1 { flex-shrink: 0; }
 .home-links { flex-wrap: nowrap; min-width: 0; justify-content: flex-end; }
 .home-links .profile-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Too narrow for them all (a phone, signed out): the links wrap to a second line on the right, never over the name. */
+@media (max-width: 700px) { .home-links { flex-wrap: wrap; row-gap: 2px; } }
 .tb-section { margin: 4px 8px 4px; }
 .tutorial-item span:first-child { white-space: normal; }
 .help-menu-list { max-width: min(360px, calc(100vw - 16px)); min-width: min(300px, calc(100vw - 16px)); }
