@@ -65,7 +65,7 @@ a { color: var(--ink); }
 
 <main>
 <h1>Saseo Shape Language</h1>
-<div class="meta">Version 0.28 · working draft · 2026-12-21 · docs/spec.html in the repository</div>
+<div class="meta">Version 0.29 · working draft · 2026-12-29 · docs/spec.html in the repository</div>
 <p class="lede">An alphabet of shapes. Each letter asserts one kind of relation and is drawn one way, everywhere, every time.
 Letters combine into spellings by fixed rules. Anything not shown here isn't in the language.</p>
 <p class="lede" style="font-size:1rem">This document becomes the rules the model is given when it maps something out, like a rules file or a skill (the user, 2026-12-10). What's decided here is what the model is told; what's open isn't.</p>
@@ -435,6 +435,12 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
   <tr><td class="n">OPEN-28</td><td>Near-misses on a category card: things that look like one but aren't</td>
   <td>Built into the category card on 2026-12-16 as a second group of examples under a Label each ("Is one", "Looks like one, isn't") and written into this spec as settled, though it wasn't the user's: asked what holomorphic dynamics was, the reader wanted what "holomorphic" refers to, some examples, and how to tell. "Is one / looks like one is your invention, that's out of spec. If we want to have it then we spec it" (the user, 2026-12-21). Taken out of the spelling and the code until decided. The case for it: a near-miss shows where the edge of a kind is (the conjugate z̄ beside holomorphic functions), which is where misconceptions sit (AXIOMS 31). To decide: whether a category card has them, and if so how they're drawn and labeled. The user (2026-12-21), for later: "The shapes currently used aren't dedicated and it's not language people use. I've never seen near misses in any lecture or any text book or on any blackboard."</td></tr>
 
+  <tr><td class="n">OPEN-29</td><td>A story arrow with a box in its way</td>
+  <td>Found by the user, 2026-12-29, on a map of a paper's "Remaining gaps and the path forward": "LLaDA3.0-Live" leads to "Conclusion and limitations", and another box sits between them. The renderer draws a story arrow only straight down, or down then across; it never goes round a box, so the arrow was left out and said in words under the map. Nothing proposed: whether the arrow takes another way, the boxes are placed so it has one, or it stays words.</td></tr>
+
+  <tr><td class="n">OPEN-30</td><td>What the words under a map say when something isn't drawn</td>
+  <td>Found by the user, 2026-12-29, with OPEN-29: the list under a map is headed "Not drawn yet, since there's no shape for it yet", but the shape there exists (the story arrow); what was missing was a clear way for it. The heading gives one reason for several. Nothing proposed: what the words say, and whether each says its own reason.</td></tr>
+
   <tr><td class="n">OPEN-20</td><td>A schema of the elements</td>
   <td>Each letter an element; a spelling a document of them. ECOS, written that way:
 <pre class="xml">&lt;spelling&gt;
@@ -473,6 +479,7 @@ Letters combine into spellings by fixed rules. Anything not shown here isn't in 
 <h2>Versions</h2>
 <div class="tablewrap"><table>
   <tr><th>Version</th><th>Change</th></tr>
+  <tr><td class="code">0.29</td><td>OPEN-29, a story arrow with a box in its way; OPEN-30, the words under a map that give one reason for what isn't drawn</td></tr>
   <tr><td class="code">0.28</td><td>Spellings: the brief answer, its words under the title, expanded on in the card's own spelling (AXIOMS 32). The category card's near-misses and their Labels, never decided, taken out (OPEN-28)</td></tr>
   <tr><td class="code">0.27</td><td>The reader's marks: one look for everything the reader adds (pink, an edge, a soft shadow; words in Mali semibold, a dark grey edge on a dark card)</td></tr>
   <tr><td class="code">0.26</td><td>OPEN-27, emphasis: from the reader's goals, in the background, free to mark nothing, every mark with its reason; built as a highlighter</td></tr>
