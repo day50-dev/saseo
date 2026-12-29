@@ -60,7 +60,7 @@ export function Papers() {
               <span className="paper-name">{p.title}</span>
               <div className="paper-meta muted small">
                 {p.org ? `${p.org} · ` : ""}
-                {p.authors ? `${p.authors} author${p.authors === 1 ? "" : "s"} · ` : ""}▲ {p.upvotes}
+                ▲ {p.upvotes}
                 {p.comments ? (
                   <>
                     {" · "}
