@@ -2954,6 +2954,11 @@ describe("F-PAPER-LINKS: a paper's [n] and Fig. n in its reading go to the refer
       // Its title first, in bold; its author and where and when under it.
       assert.equal(await pop.locator(".ref-title").textContent(), "AnyUp");
       assert.match((await pop.locator(".ref-meta").textContent())!, /^B\. Author · arXiv:2510\.01234, 2025\./);
+      const look = await pop.evaluate((d) => {
+        const t = d.querySelector(".ref-title")!, m = d.querySelector(".ref-meta")!;
+        return { weight: Number(getComputedStyle(t).fontWeight), below: m.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1 };
+      });
+      assert.ok(look.weight >= 600 && look.below, `the title bold, the rest on a line under it: ${JSON.stringify(look)}`);
       assert.equal(await pop.getByRole("link", { name: /Open it/ }).getAttribute("href"), "https://arxiv.org/abs/2510.01234");
       assert.equal(await pop.getByRole("button", { name: "+ Add" }).count(), 1);
       // A long "Found:" line is cut short inside the popup, not run out past it.

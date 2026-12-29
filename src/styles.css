@@ -3125,6 +3125,9 @@ a.find-hit { text-decoration: none; }
 .doc-refs-list li.open { background: color-mix(in srgb, var(--text) 5%, transparent); padding-bottom: 8px; }
 .doc-refs-entry { display: block; width: 100%; white-space: normal; text-align: left; background: none; border: none; color: var(--text); font: inherit; font-size: 14px; line-height: 1.4; padding: 10px 6px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
 .doc-refs-entry:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+/* A reference: its title first, in bold; its authors and where and when under it, quieter. */
+.ref-title { font-weight: 600; }
+.ref-meta { display: block; margin-top: 2px; font-size: 0.9em; color: var(--muted); }
 /* Its number, as a button looks (blue, in a box), so the entry reads as something to tap: two lines tall at its left, like
    a drop cap, the title and what's under it running beside it (the user, 2026-12-28). Floated, so no line is pushed apart. */
 .doc-refs-n { float: left; display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: calc(2 * 1.4em - 4px); min-width: 2.3em; margin: 2px 9px 0 0; padding: 0 6px; border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); font-size: 1em; font-weight: 600; font-variant-numeric: tabular-nums; }
