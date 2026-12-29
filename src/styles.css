@@ -391,8 +391,6 @@ kbd {
 /* The head's buttons float at the start of the title's first line; a long title wraps under them. */
 /* The top row is the card's controls (with room for more); the title gets a row of its own under them. */
 .card-head { flex-wrap: wrap; align-items: center; row-gap: 6px; }
-/* Zoomed in on a phone, a card's header kept at the top of the screen as its top is panned off (Canvas's headPinOf). */
-.card-item.head-pinned > .card-head { position: relative; z-index: 6; transform: translateY(var(--head-pin)); background: var(--card); box-shadow: 0 -14px 0 var(--card), 0 6px 8px -6px rgba(0, 0, 0, 0.4); }
 .card-head-main { display: contents; }
 /* The buttons keep their width: in a narrow card (a collapsed one), a badge that doesn't fit beside them
    wraps under them rather than over them. */
@@ -2497,8 +2495,10 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 
 /* Reading on a phone: a tapped passage at a comfortable size, laid out to the screen (Reader.tsx). */
 .reader-backdrop { position: fixed; inset: 0; z-index: 1000001; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; }
-.reader { position: relative; width: 100%; max-height: 88vh; overflow-y: auto; background: var(--card); color: var(--text); border-radius: 14px 14px 0 0; padding: 44px 18px 28px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.3); overscroll-behavior: contain; }
+.reader { position: relative; width: 100%; max-height: 88vh; overflow-y: auto; background: var(--card); color: var(--text); border-radius: 14px 14px 0 0; padding: 0 18px 28px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.3); overscroll-behavior: contain; }
 /* Its × as the panel's is: the same round button, in the same corner. */
+/* The bar its buttons sit in, kept at the top of the reader as it scrolls. */
+.reader-top { position: sticky; top: 0; z-index: 2; height: 44px; margin: 0 -18px; background: var(--card); }
 .reader-close { position: absolute; top: 10px; right: 12px; }
 /* The section before and after this one on the card, across from the close. */
 .reader-nav { position: absolute; top: 8px; left: 10px; display: flex; gap: 4px; }

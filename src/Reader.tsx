@@ -281,6 +281,8 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
   return (
     <div className="reader-backdrop" onClick={() => Date.now() - opened.current > 500 && onClose()}>
       <div className="reader" ref={box} role="dialog" aria-label="Reading" onClick={(e) => e.stopPropagation()}>
+        {/* Its buttons stay at the top as the words scroll under them: closing is never a scroll back up away (the user, 2026-12-28). */}
+        <div className="reader-top">
         <span className="reader-nav">
           <button type="button" aria-label="What it's part of" title="What it's part of" disabled={!up} onClick={() => go(up)}>
             <i className="bi bi-chevron-up" aria-hidden />
@@ -293,6 +295,7 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
           </button>
         </span>
         <CloseButton onClick={onClose} className="reader-close" />
+        </div>
         <div className="reader-body" ref={body} onClick={tapped} />
         {host && createPortal(<GrowMenu onGrow={grow} wide />, host)}
         {picked && (

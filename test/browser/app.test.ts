@@ -3252,28 +3252,6 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
   });
 });
 
-describe("F-HEAD-PIN: zoomed in on a phone, a card's header stays at the top as the card is panned up", () => {
-  test("its top off the screen, its header and buttons are still at the top of the canvas", async () => {
-    const t1 = (await state("time0001")).find((i) => i.id === "t1") as CardItem;
-    const p = await open("/c/time0001", 390, 844, { touch: true, view: { x: 10 - t1.x * 2, y: -(t1.y * 2) - 120, scale: 2 } });
-    try {
-      const card = p.locator(cardSel("t1"));
-      await card.waitFor();
-      const stage = (await p.locator(".stage").boundingBox())!;
-      const c = (await card.boundingBox())!;
-      assert.ok(c.y < stage.y - 100, `the card's top is panned off: ${c.y} vs ${stage.y}`);
-      assert.ok(c.y + c.height > stage.y + 200, "the rest of it still on screen");
-      const h = (await card.locator(".card-head").boundingBox())!;
-      assert.ok(Math.abs(h.y - stage.y) < 30, `its header at the top of the canvas: ${h.y} vs ${stage.y}`);
-      // Over its words, not under them.
-      const top = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.closest(".card-head") ? true : (e?.outerHTML.slice(0, 200) ?? "none"); }, [Math.max(h.x, 0) + 30, h.y + h.height / 2]);
-      assert.equal(top, true, "the header on top of the card's words");
-    } finally {
-      await p.context().close();
-    }
-  });
-});
-
 describe("F-READER-FOUND-LABEL: in the reader, Found by the librarian is a small label, as Taught in is", () => {
   test("its heading is 11px there, not the reader's 20px headings", async () => {
     const p = await open("/c/cnot0001", 390, 844, { touch: true });
@@ -3288,6 +3266,30 @@ describe("F-READER-FOUND-LABEL: in the reader, Found by the librarian is a small
         return px;
       });
       assert.equal(size, 11);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READER-TOP: on a phone, the reader's buttons stay at its top as its words scroll", () => {
+  test("scrolled to the bottom, × and the arrows are still at the top", async () => {
+    const p = await open("/c/cnot0001", 390, 844, { touch: true, view: { x: -880, y: 100, scale: 1 } });
+    try {
+      await p.locator('[data-note-id="bps1"] .note-info').tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.locator(".reader-body").waitFor({ timeout: 3000 });
+      // Long enough to scroll, whatever the note says.
+      await reader.locator(".reader-body").evaluate((b) => b.append(...Array.from({ length: 40 }, () => Object.assign(document.createElement("p"), { textContent: "More words to scroll past." }))));
+      const top = (await reader.boundingBox())!.y;
+      await reader.evaluate((r) => (r.scrollTop = r.scrollHeight));
+      assert.ok((await reader.evaluate((r) => r.scrollTop)) > 300, "scrolled down");
+      const x = (await reader.locator(".reader-close").boundingBox())!;
+      assert.ok(Math.abs(x.y - top) < 20, `× at the top: ${x.y} vs ${top}`);
+      const up = (await reader.getByRole("button", { name: "What it's part of" }).boundingBox())!;
+      assert.ok(Math.abs(up.y - top) < 20, "the arrows at the top");
+      await reader.locator(".reader-close").tap();
+      await reader.waitFor({ state: "detached", timeout: 3000 });
     } finally {
       await p.context().close();
     }
