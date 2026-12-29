@@ -104,6 +104,22 @@ A Implementation details
     assert.deepEqual(citationsIn("an interval (0, 2018) and (see below)"), []);
     assert.equal(pointersIn("Text [2] (Kang et al. 2025).").length, 2);
   });
+  test("a running header between entries, an entry with a long list of authors, a URL broken at a line's end, then an appendix", () => {
+    const body = Array(40).fill("Body text.").join("\n");
+    const authors = Array.from({ length: 50 }, (_, i) => `Author${String.fromCharCode(65 + (i % 26))} Name${i}`).join(", ");
+    const pages = [
+      `3DGameAgentBench\n${body}`,
+      `3DGameAgentBench\n${body}`,
+      "3DGameAgentBench\nReferences\nXiuhui Zhang, Yi Chen, and Binhang Yuan. GameASG-Bench: Benchmarking autonomous software generation.\narXiv preprint arXiv:2609.21293, 2026b.\n\n16\n",
+      `3DGameAgentBench\n\nPengfei Zhou, ${authors},\nand Yang You. AAAWorld: How far are we?, 2026. URL https://arxiv.org/abs/2607.051\n55.\n\n17\n`,
+      "A\n\nB ENCHMARK C ONSTRUCTION AND TASK I NVENTORY\nWe split 100 tasks into disjoint sets.\nA. Evaluation Protocol and Scoring\nVerdict sources. The original evaluation reports, 2026.",
+    ];
+    const r = referencesInText(pages.join("\f"));
+    assert.equal(Object.keys(r).length, 2, JSON.stringify(r));
+    assert.match(r[1], /^Xiuhui Zhang, .*2026b\.$/, "no running header in it");
+    assert.match(r[2], /^Pengfei Zhou, /, "an entry of its own after the header, its year past 600 letters");
+    assert.match(r[2], /https:\/\/arxiv\.org\/abs\/2607\.05155\.$/, "the URL whole, and nothing of the appendix");
+  });
   test("a list by full names under a heading in small capitals (\"R EFERENCES\"), and citations that find their entries by last name", () => {
     const pdf = [
       "R EFERENCES",

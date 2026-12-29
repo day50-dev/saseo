@@ -274,9 +274,20 @@ export async function readPdf(doc: { file: string; url: string; title: string })
 // Left out of the reading (it isn't something to restructure), but a reader's "[74]" should say what
 // 74 is. Read off the PDF's own text, from its last "References" heading, entry by entry.
 
-/** The numbered entries of a reference list in a PDF's text: n to "Authors. Title. Venue, year." */
+/**
+ * The numbered entries of a reference list in a PDF's text (its pages apart by form feeds, as pdftotext gives them):
+ * n to "Authors. Title. Venue, year." A running header (the paper's short title at the top of most pages) is left out,
+ * so it isn't read as part of the entry it falls inside, and the entry after it is seen to start.
+ */
 export function referencesInText(text: string): Record<number, string> {
-  const lines = text.split("\n");
+  const pages = text.split("\f");
+  const tops = new Map<string, number>();
+  for (const p of pages) {
+    const top = p.split("\n").find((l) => l.trim())?.trim();
+    if (top) tops.set(top, (tops.get(top) ?? 0) + 1);
+  }
+  const running = new Set([...tops].filter(([, k]) => k >= 3 && k >= pages.length / 4).map(([l]) => l));
+  const lines = pages.flatMap((p) => p.split("\n")).filter((l) => !running.has(l.trim()));
   // The last heading: an earlier one is the table of contents' line for it; never in the first tenth.
   const at = lines.findLastIndex(isRefHeading);
   if (at < lines.length / 10) return {};
@@ -288,6 +299,7 @@ export function referencesInText(text: string): Record<number, string> {
       const joined = cur
         .join("\n")
         .replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2")
+        .replace(URL_BREAK, "$1")
         .replace(/\s*\n\s*/g, " ")
         // The pages it's cited on, which some styles add at the end ("… 2026. 2, 3, 6"), and whatever ran on after them.
         .replace(/(\.)\s*\d{1,3}(?:,\s*\d{1,3})*,?(?:\s+\S[\s\S]*)?$/, "$1")
@@ -330,6 +342,9 @@ export function referencesInText(text: string): Record<number, string> {
   return Object.keys(byNames).length > Object.keys(byInitials).length ? byNames : byInitials;
 }
 
+/** A URL broken at the end of a line ("…/abs/2607.051" then "55."): joined with no space, so it still leads to its page. */
+const URL_BREAK = /(https?:\/\/\S*[^.\s])\n\s*/g;
+
 /** "References" or "Bibliography" on a line of its own, numbered or not; in small capitals pdftotext splits it ("R EFERENCES"). */
 const isRefHeading = (l: string) => /^(?:\d+\.?)?(References|Bibliography)$/i.test(l.replace(/\s+/g, ""));
 
@@ -354,13 +369,17 @@ export function authorYearReferences(lines: string[], start: RegExp = ENTRY_STAR
   let n = 0;
   let ended = true;
   const close = () => {
-    const joined = cur.join("\n").replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2").replace(/\s*\n\s*/g, " ").trim().slice(0, 600);
-    if (joined && /\b(?:1[89]|20)\d{2}[a-z]?\./.test(joined)) out[++n] = joined;
+    // Its year can come after a long list of authors (52 in one), so it's looked for before the entry is cut short.
+    const joined = cur.join("\n").replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2").replace(URL_BREAK, "$1").replace(/\s*\n\s*/g, " ").trim();
+    if (joined && /\b(?:1[89]|20)\d{2}[a-z]?\./.test(joined)) out[++n] = joined.slice(0, 900);
     cur = [];
   };
   for (const line of lines) {
-    if (/^\s*Appendix\b/.test(line) || /^[A-Z](?:\.\d+)?\s+[A-Z][a-z]+(?:\s+[a-z][\w-]*){0,5}\s*$/.test(line)) break;
-    if (!line.trim() || /^\s*\d{1,3}\s*$/.test(line)) continue;
+    // An appendix after the list ends it: "Appendix A", "A Implementation details", "A. Evaluation Protocol and Scoring",
+    // and in small capitals as pdftotext splits them, "A B ENCHMARK C ONSTRUCTION".
+    if (/^\s*Appendix\b/.test(line) || /^[A-Z](?:\.\d+)?\s+[A-Z][a-z]+(?:\s+[a-z][\w-]*){0,5}\s*$/.test(line) || /^[A-Z]\.\s+[A-Z][a-z]+(?:\s+[A-Za-z][\w-]*){0,6}\s*$/.test(line) || /^(?:[A-Z](?:\.\d+)?\.?\s+)?[A-Z]+ [A-Z][A-Z ]{4,}$/.test(line)) break;
+    // Blank lines, page numbers, and an appendix's letter on a line of its own (its title on the next).
+    if (!line.trim() || /^\s*\d{1,3}\s*$/.test(line) || /^\s*[A-Z]\s*$/.test(line)) continue;
     if (ended && start.test(line)) close();
     cur.push(line);
     ended = /[.]\s*$/.test(line);
@@ -371,13 +390,13 @@ export function authorYearReferences(lines: string[], start: RegExp = ENTRY_STAR
 
 /** A PDF's reference list (its kept file's), read once and kept. */
 export async function pdfReferences(file: string): Promise<Record<number, string>> {
-  const kept = path.join(DIR, `${file}.refs.v3.json`);
+  const kept = path.join(DIR, `${file}.refs.v4.json`);
   try {
     return JSON.parse(await readFile(kept, "utf8")) as Record<number, string>;
   } catch {}
   const found = assetPath(file);
   if (!found) throw new Permanent("That PDF's file is missing.");
-  const refs = referencesInText((await pagesOf(found.file)).join("\n"));
+  const refs = referencesInText((await pagesOf(found.file)).join("\f"));
   await mkdir(DIR, { recursive: true });
   await writeFile(kept, JSON.stringify(refs));
   return refs;
