@@ -38,6 +38,7 @@ import { alreadyHere, findReference, type FoundRef, freeCopy, type Held, isRefer
 import { kindOf, proposed, setUserModel, toPublicModel, userModel, userThinking, setUserThinking, thinkingOf } from "./usermodel.ts";
 import { saveGoal } from "./goals.ts";
 import { emphasizeCanvas } from "./emphasis.ts";
+import { referenceParts } from "./refparts.ts";
 import { marked } from "marked";
 import { prepare } from "./prepare.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
@@ -1232,6 +1233,18 @@ app.post("/api/references/find", async (c) => {
   if (entry.length < 10) return c.json({ error: "entry is required" }, 400);
   try {
     return c.json(await findReference(entry));
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : String(err) }, 502);
+  }
+});
+
+// A reference's parts, read by the model where the patterns couldn't tell them apart (refparts.ts).
+app.post("/api/references/parts", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { entry?: unknown };
+  const entry = typeof body.entry === "string" ? body.entry.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
+  if (entry.length < 10) return c.json({ error: "entry is required" }, 400);
+  try {
+    return c.json({ parts: await referenceParts(entry) });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : String(err) }, 502);
   }

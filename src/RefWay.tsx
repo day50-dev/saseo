@@ -100,6 +100,27 @@ export function RefWay({ entry, href, onRead, from }: { entry: string; href: str
   );
 }
 
+type Parts = { title: string; authors: string; rest: string };
+const partsAsked = new Map<string, Promise<Parts | null>>();
+/** The model's reading of an entry's parts; asked once per entry while the page is open. */
+function readParts(entry: string): Promise<Parts | null> {
+  let p = partsAsked.get(entry);
+  if (!p) {
+    p = fetch("/api/references/parts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entry }) })
+      .then((r): Promise<{ parts?: Parts | null }> | { parts?: Parts | null } => (r.ok ? r.json() : {}))
+      .then((j) => {
+        const x = j.parts;
+        if (!x) return null;
+        // Past eight authors, the first three and et al., as for the ones the patterns read.
+        const names = x.authors.split(/,\s*(?:and\s+)?|\s+and\s+/).filter((n: string) => n.trim());
+        return { ...x, authors: names.length > 8 ? `${names.slice(0, 3).join(", ")}, et al` : x.authors };
+      })
+      .catch(() => null);
+    partsAsked.set(entry, p);
+  }
+  return p;
+}
+
 /**
  * A reference, shown alike whatever its style: its title first, in bold (what's looked for), and under it, quieter, its
  * authors (past eight, the first three and et al.) and where and when. One it can't tell apart is shown as written.
@@ -107,7 +128,18 @@ export function RefWay({ entry, href, onRead, from }: { entry: string; href: str
  */
 export function EntryText({ entry }: { entry: string }) {
   const text = mendUrls(entry);
-  const parts = entryParts(text);
+  const quick = entryParts(text);
+  // Where the patterns can't tell its parts apart, the model reads them (server/refparts.ts); shown as written meanwhile.
+  const [read, setRead] = useState<Parts | null>(null);
+  useEffect(() => {
+    if (quick) return;
+    let live = true;
+    void readParts(text).then((p) => live && setRead(p));
+    return () => {
+      live = false;
+    };
+  }, [text, !quick]);
+  const parts = quick ?? read;
   if (!parts) return <>{withLinks(shortAuthors(text))}</>;
   const by = /et al$/.test(parts.authors) ? `${parts.authors}.` : parts.authors;
   return (

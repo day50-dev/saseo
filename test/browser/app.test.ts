@@ -4659,7 +4659,10 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       await until(async () => ((await links.count()) === 2 ? true : undefined), 15000, "two pointers made links");
       await links.filter({ hasText: "1" }).first().click();
       await p.locator(".pdf-ref-pop").waitFor({ timeout: 5000 });
-      assert.match(await p.locator(".pdf-ref-pop .paper-ref-entry").innerText(), /Huzita, H\. Axiomatic development/);
+      // As written, or (once the model has read it) its title, then who wrote it.
+      const said = await p.locator(".pdf-ref-pop .paper-ref-entry").innerText();
+      assert.match(said, /Axiomatic development/);
+      assert.match(said, /Huzita, H\./);
       await p.locator('.pdf-ref-pop button[aria-label="Close"]').click();
       await links.filter({ hasText: "Table 1" }).click();
       await until(async () => ((await p.locator(".doc-pageno input").inputValue()) === "2" ? true : undefined), 5000, "turned to page 2");
@@ -4678,12 +4681,32 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       const b = (await line.boundingBox())!;
       await p.touchscreen.tap(b.x + b.width - 30, b.y + b.height / 2);
       await p.locator(".pdf-ref-pop").waitFor({ timeout: 5000 });
-      assert.match(await p.locator(".pdf-ref-pop .paper-ref-entry").innerText(), /Huzita, H\. Axiomatic development/);
+      // As written, or (once the model has read it) its title, then who wrote it.
+      const said = await p.locator(".pdf-ref-pop .paper-ref-entry").innerText();
+      assert.match(said, /Axiomatic development/);
+      assert.match(said, /Huzita, H\./);
+    } finally {
+      await p.context().close();
+    }
+  });
+  test("an entry the patterns can't split is read by the model, with a schema: its title in bold, its authors under it", async () => {
+    llm.on(/one entry from a paper's reference list/, { title: "Axiomatic development of origami geometry", authors: "Huzita, H.", rest: "1989." });
+    const p = await open("/c/pptr0001", 1400, 1000);
+    try {
+      await p.locator(".doc-sheet .textLayer a.pdf-pointer").first().waitFor({ timeout: 15000 });
+      await p.locator(".doc-refs-btn").click();
+      const row = p.locator(".doc-refs .doc-refs-entry").first();
+      await row.locator(".ref-title").waitFor({ timeout: 8000 });
+      assert.equal(await row.locator(".ref-title").innerText(), "Axiomatic development of origami geometry");
+      assert.match(await row.locator(".ref-meta").innerText(), /^Huzita, H\./);
+      const q = llm.asked.find((x) => /one entry from a paper's reference list/.test(x.system));
+      assert.ok(q?.tool, "asked through answer(), with the schema");
     } finally {
       await p.context().close();
     }
   });
   test("a button under the page lists all its references; a tap on one shows the ways to it", async () => {
+    llm.on(/one entry from a paper's reference list/, { title: "Axiomatic development of origami geometry", authors: "Huzita, H.", rest: "1989." });
     const p = await open("/c/pptr0001", 1400, 1000, { touch: true });
     try {
       await p.locator(".doc-sheet .textLayer a.pdf-pointer").first().waitFor({ timeout: 15000 });
@@ -4692,7 +4715,8 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       await list.waitFor({ timeout: 3000 });
       const rows = list.locator(".doc-refs-entry");
       assert.equal(await rows.count(), 1);
-      assert.match(await rows.first().innerText(), /^1\s+Huzita, H\. Axiomatic development/);
+      // Its title first (read by the model: the patterns can't split this one), then who wrote it.
+      assert.match(await rows.first().innerText(), /^1\s+Axiomatic development[^]*Huzita, H\./);
       // Its number looks like a button (the accent, in a box), so the entry reads as something to tap.
       const n = await rows.first().locator(".doc-refs-n").evaluate((e) => { const cs = getComputedStyle(e); const a = getComputedStyle(document.querySelector("button.secondary")!).color; return { color: cs.color, border: cs.borderTopColor, width: cs.borderTopWidth, accent: a }; });
       assert.equal(n.color, n.accent, JSON.stringify(n));
