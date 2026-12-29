@@ -76,6 +76,12 @@ before(async () => {
       items: [{ kind: "image", id: "ldoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Cranes", doc: { file: "0123456789abcdf0.pdf", pages: 3, url: "https://example.org/cranes.pdf", title: "Cranes" } } as ImageItem],
     },
     {
+      // Another paper, on another canvas, that cites one of Cranes' references too.
+      id: "alsc0001",
+      name: "Folding papers",
+      items: [{ kind: "image", id: "adoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Paper folding, again", doc: { file: "0123456789abcdf9.pdf", pages: 1, url: "https://example.org/again.pdf", title: "Paper folding, again" } } as ImageItem],
+    },
+    {
       id: "pweb0001",
       name: "A link in a PDF",
       items: [{ kind: "image", id: "kdoc", x: 0, y: 0, w: 600, h: 776, naturalW: 612, naturalH: 792, asset: "0123456789abcde1.png", name: "Linked", doc: { file: "0123456789abcdf1.pdf", pages: 2, url: "https://example.org/linked.pdf", title: "Linked" } } as ImageItem],
@@ -1005,6 +1011,12 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
     { t: 40, text: "at low output the beam pattern turns into a soft wide flood" },
   ];
   copyFileSync(path.join(videos, "Flashlight1.mp4"), path.join(videos, "saseo-tst01.mp4"));
+  // Another paper's reference list, already read: it cites Huzita too, in another style.
+  mkdirSync(path.join(env.LIBRARIAN_DATA, "pdftext"), { recursive: true });
+  writeFileSync(
+    path.join(env.LIBRARIAN_DATA, "pdftext", "0123456789abcdf9.pdf.refs.v5.json"),
+    JSON.stringify({ 1: "Humiaki Huzita. Axiomatic development of origami geometry. In Proceedings of the First International Meeting of Origami Science and Technology, 1989.", 2: "Robert Lang. Origami design secrets. A K Peters, 2003." }),
+  );
   // A small real PDF to map: three pages, two paragraphs each.
   mkdirSync(path.join(env.LIBRARIAN_DATA, "assets"), { recursive: true });
   writeFileSync(
@@ -4716,6 +4728,11 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       const rows = list.locator(".doc-refs-entry");
       assert.equal(await rows.count(), 1);
       // Its title first (read by the model: the patterns can't split this one), then who wrote it.
+      // Another of the reader's papers, on another canvas, cites it too (in another style): named under it, a link to it.
+      const also = list.locator(".doc-refs-also").first();
+      await also.waitFor({ timeout: 8000 });
+      assert.match(await also.innerText(), /^Also cited by Paper folding, again$/);
+      assert.equal(await also.locator("a").getAttribute("href"), "/c/alsc0001#adoc");
       // No number before it (the user, 2026-12-29: "why do I care if it's 55 or 23"): its title first, then who wrote it.
       assert.match(await rows.first().innerText(), /^Axiomatic development[^]*Huzita, H\./);
       assert.equal(await rows.first().locator(".doc-refs-n").count(), 0);

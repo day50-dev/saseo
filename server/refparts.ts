@@ -39,6 +39,11 @@ async function keep(entry: string, parts: RefParts | null) {
   await rename(`${file()}.tmp`, file());
 }
 
+/** The model's reading of an entry, if it has been read before; never asks. */
+export async function keptParts(entry: string): Promise<RefParts | null | undefined> {
+  return (await kept())[key(entry)];
+}
+
 const going = new Map<string, Promise<RefParts | null>>();
 
 /** The entry's parts, or null when it has no title to tell apart. */

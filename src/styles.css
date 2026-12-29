@@ -3134,6 +3134,8 @@ a.find-hit { text-decoration: none; }
 /* A reference: its title first, in bold; its authors and where and when under it, quieter. */
 .ref-title { font-weight: 600; }
 .ref-meta { display: block; margin-top: 2px; font-size: 0.9em; color: var(--muted); }
+/* The reader's other papers that cite it too. */
+.doc-refs-also { display: block; padding: 0 6px 10px; margin-top: -6px; font-size: 13px; color: var(--muted); }
 .doc-refs .paper-ref-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px; }
 
 /* A page's figure in a card: tapped, it can be explained whole or boxed in part. */

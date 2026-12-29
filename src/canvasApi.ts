@@ -210,6 +210,9 @@ export function canvasApi(cid: string) {
     selectedInDoc: (imageId: string, text: string, page?: number, around?: string) =>
       post(`${base}/docs/${imageId}/selected`, { text, page, around }).then((r) => json<{ reference: boolean; entries: { n?: number; entry: string; href: string }[] }>(r)),
     docReferences: (imageId: string) => fetch(`${base}/docs/${imageId}/references`).then((r) => json<{ references: Record<number, string> }>(r)),
+    /** For each reference, the reader's other papers that cite it too. */
+    docAlsoCited: (imageId: string) =>
+      fetch(`${base}/docs/${imageId}/references/also`).then((r) => json<{ also: Record<number, { title: string; canvas: string; item: string }[]> }>(r)),
     sections: (cardId: string) => post(`${base}/cards/${cardId}/sections`, {}).then((r) => json<{ ok: true }>(r)),
     names: (cardId: string) => post(`${base}/cards/${cardId}/names`, {}).then((r) => json<{ ok: true }>(r)),
     /** Grows a shape from a piece of a card's diagram. */

@@ -5127,6 +5127,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
                 references={docRefs[img.id]}
                 onAddLink={viewOnly ? undefined : (url) => startFrom(url, besideAsked(img, img.h), img.id).then(() => {})}
+                loadAlso={() => api.docAlsoCited(img.id).then((r) => r.also)}
               />
               );
               // Read in the panel: its place on the canvas marked, the PDF itself in the panel.

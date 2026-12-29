@@ -39,6 +39,7 @@ import { kindOf, proposed, setUserModel, toPublicModel, userModel, userThinking,
 import { saveGoal } from "./goals.ts";
 import { emphasizeCanvas } from "./emphasis.ts";
 import { referenceParts } from "./refparts.ts";
+import { alsoCited } from "./alsocited.ts";
 import { marked } from "marked";
 import { prepare } from "./prepare.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
@@ -1235,6 +1236,21 @@ app.post("/api/references/find", async (c) => {
     return c.json(await findReference(entry));
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : String(err) }, 502);
+  }
+});
+
+// For each of a PDF's references, the reader's other papers (on any canvas they can open) that cite it too.
+app.get("/api/canvases/:cid/docs/:id/references/also", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const img = await store.findItem(c.req.param("id"));
+  if (img?.kind !== "image" || !img.doc) return c.json({ error: "not a PDF" }, 404);
+  try {
+    const refs = await pdfReferences(img.doc.file);
+    const mine = (await listCanvases()).filter((info) => canOpen(info, c.get("user")));
+    return c.json({ also: await alsoCited(mine, img.doc.file, refs) });
+  } catch (err) {
+    return c.json({ also: {}, error: err instanceof Error ? err.message : String(err) });
   }
 });
 

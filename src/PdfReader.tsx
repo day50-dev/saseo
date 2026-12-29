@@ -4,7 +4,7 @@
 import { CloseButton } from "./CloseButton.tsx";
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PdfSheet } from "./PdfSheet.tsx";
 import { EntryText, RefWay } from "./RefWay.tsx";
 import { PanelPad } from "./PanelPad.tsx";
@@ -159,6 +159,7 @@ export function PdfReader({
   mapped,
   references,
   onAddLink,
+  loadAlso,
   inPanel,
   onBox,
   boxHeld,
@@ -188,6 +189,8 @@ export function PdfReader({
   references?: Record<number, string>;
   /** Reads a cited paper here, beside the PDF. */
   onAddLink?: (url: string) => Promise<void>;
+  /** For each reference, the reader's other papers (on any of their canvases) that cite it too. */
+  loadAlso?: () => Promise<Record<number, { title: string; canvas: string; item: string }[]>>;
   /** Read in the panel: as wide as the panel, its pages at their own height, its title above. */
   inPanel?: boolean;
   /** Opens it in the panel, or (in the panel) closes the panel. */
@@ -254,6 +257,11 @@ export function PdfReader({
   const [cited, setCited] = useState<{ entry: string; text: string; x: number; y: number; page: number } | null>(null);
   // The paper's whole reference list, opened from the bar under the page; the entry tapped there shows its ways.
   const [listing, setListing] = useState(false);
+  const [also, setAlso] = useState<Record<number, { title: string; canvas: string; item: string }[]> | null>(null);
+  useEffect(() => {
+    if (!listing || also || !loadAlso) return;
+    void loadAlso().then(setAlso, () => setAlso({}));
+  }, [listing]);
   // In the panel: its zoom (the pages', shown in the header as the canvas's zoom is in its toolbar), and the box
   // button, which makes the next drag on a page draw a box (a phone has no shift to hold).
   const [docZoom, setDocZoom] = useState<{ scale: number; zoomTo: (s: number) => void } | null>(null);
@@ -583,6 +591,17 @@ export function PdfReader({
                   <button type="button" className="doc-refs-entry" onClick={() => setListed(listed === n ? null : n)} aria-expanded={listed === n}>
                     <EntryText entry={entry} />
                   </button>
+                  {also?.[n]?.length ? (
+                    <span className="doc-refs-also">
+                      Also cited by{" "}
+                      {also[n].map((x, i) => (
+                        <Fragment key={`${x.canvas}/${x.item}`}>
+                          {i > 0 && ", "}
+                          <a href={`/c/${x.canvas}#${x.item}`}>{x.title}</a>
+                        </Fragment>
+                      ))}
+                    </span>
+                  ) : null}
                   {listed === n && (
                     <span className="paper-ref-actions">
                       <RefWay entry={entry} href={referenceHref(entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setListing(false)) : undefined} />
