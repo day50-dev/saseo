@@ -8185,6 +8185,34 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
   });
 });
 
+describe("F-LINK-PAN: on a phone, a drag that starts on a link in a card moves the canvas", () => {
+  test("the card moves under the finger", async () => {
+    const p = await open("/c/chnk0001", 390, 844, { touch: true, view: { x: 20, y: 120, scale: 1 } });
+    try {
+      const card = p.locator(cardSel("pg"));
+      await card.waitFor({ timeout: 8000 });
+      await card.locator(".view-switch button", { hasText: "Page" }).tap();
+      const link = card.locator("a.source-link");
+      await link.waitFor({ timeout: 5000 });
+      const b = (await link.boundingBox())!;
+      const at0 = (await card.boundingBox())!;
+      const cdp = await p.context().newCDPSession(p);
+      const touch = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      const x = b.x + Math.min(b.width, 60) / 2;
+      const y = b.y + b.height / 2;
+      await touch("touchStart", x, y);
+      for (let k = 1; k <= 8; k++) await touch("touchMove", x + k * 4, y + k * 20);
+      await touch("touchEnd", x + 32, y + 160);
+      await p.waitForTimeout(500);
+      const at1 = (await card.boundingBox())!;
+      assert.ok(at1.y - at0.y > 100, `the canvas moved with the finger: ${at0.y} to ${at1.y}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-COPY-PAGE: on a page's card, copy copies the tab that's showing", () => {
   test("on the Page tab, the page's own words; on Shapes, the shapes", async () => {
     const p = await open("/c/chnk0001");

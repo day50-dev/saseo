@@ -1673,7 +1673,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         return;
       }
       const t = e.target as HTMLElement;
-      const onCardText = t.closest(".card-item, .outline-item, .doc-item .doc-frame") && !t.closest("button, a, input, textarea, select, label, .card-head, .ol-head, .sem-title, .port, .sp-port, .sp-chat, .ask, .pdf-ref-pop");
+      // A link or a button in its words too: a tap follows or presses it, a drag from it pans (not captured, below).
+      const onCardText = t.closest(".card-item, .outline-item, .doc-item .doc-frame") && !t.closest("input, textarea, select, label, .card-head, .ol-head, .sem-title, .port, .sp-port, .sp-chat, .ask, .pdf-ref-pop");
       // Its head, title or edge pans too, unless it was tapped first (picked): then a drag there moves it, as its border
       // resizes once tapped. A tap there still opens it.
       // Its buttons there too: a tap presses one, a drag from one pans (not captured, so the tap still reaches it).
