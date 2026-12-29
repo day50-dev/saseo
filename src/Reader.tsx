@@ -193,6 +193,15 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
   useEffect(() => () => void passage.dispatchEvent(new CustomEvent(PICK_EVENT, { bubbles: true, detail: {} })), [passage]);
   const tapped = (e: React.MouseEvent) => {
     const t = e.target as Element;
+    // A section's heading: the section opens (or closes) on the card itself, which builds its contents only once
+    // opened there; the copy here follows. Opened only here, it would be empty (the user, 2026-12-28).
+    const sum = t.closest("summary");
+    if (sum && body.current?.contains(sum)) {
+      e.preventDefault();
+      const there = original(sum).closest("details");
+      if (there) there.open = !there.open;
+      return;
+    }
     // A marked word: its menu, as on the canvas, here at the word.
     const word = t.closest(".sem-term, .sem-standin, .glossed");
     const host = box.current;
@@ -234,7 +243,7 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
     };
     copy();
     const watch = new MutationObserver(copy);
-    watch.observe(passage, { childList: true, subtree: true, characterData: true });
+    watch.observe(passage, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["open"] });
     return () => watch.disconnect();
   }, [passage]);
 

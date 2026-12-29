@@ -3458,6 +3458,35 @@ describe("F-HEAD-TAP: close in on a phone, a tap on a card's head opens it in th
   });
 });
 
+describe("F-READER-OL-OPEN: on a phone, a paper's closed section opened in the reader shows what's in it", () => {
+  test("tapped, the section opens on the card too, and its contents fill in the reader", async () => {
+    const p = await open("/c/outl0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.6 } });
+    try {
+      const card = p.locator(cardSel("op"));
+      await card.locator(".ol-sec").first().waitFor({ timeout: 8000 });
+      // Read words in the first section (open on the card), then up to the paper's whole outline.
+      const words = card.locator(".ol > .ol-sec[open] > .ol-body").first();
+      const wb = (await words.boundingBox())!;
+      await p.touchscreen.tap(wb.x + 20, wb.y + 12);
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      const up = reader.getByRole("button", { name: "What it's part of" });
+      for (let i = 0; i < 6 && (await reader.locator(".reader-body .ol > .ol-sec:not([open])").count()) === 0 && !(await up.isDisabled()); i++) await up.tap();
+      const closed = reader.locator(".reader-body .ol > .ol-sec:not([open])").first();
+      await closed.waitFor({ timeout: 3000 });
+      const name = (await closed.locator("summary .ol-title").innerText()).trim();
+      await p.waitForTimeout(600);
+      await closed.locator("summary").tap();
+      // Found again by its name: the copy is made again as the card's section fills in.
+      const opened = reader.locator(".reader-body .ol > .ol-sec[open]").filter({ has: p.locator("summary .ol-title", { hasText: name }) });
+      await until(async () => ((await opened.locator(".ol-body").innerText().catch(() => "")).trim().length > 0 ? true : undefined), 5000, `"${name}" shows what's in it`);
+      assert.equal(await card.locator(".ol > .ol-sec[open]").filter({ has: p.locator("summary .ol-title", { hasText: name }) }).count(), 1, "open on the card too");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PANEL-OL-WRAP: on a phone, a paper's long section names wrap in the panel", () => {
   test("the panel doesn't scroll sideways", async () => {
     const p = await open("/c/outl0001", 390, 844, { touch: true });
@@ -7196,6 +7225,41 @@ describe("F-CALL-HELLO-QUIET: a call with the voice off still says hello, on scr
       }),
     );
     assert.ok(onTop, "no call button is under the minimap");
+    await p.context().close();
+  });
+});
+
+describe("F-CALL-HANGUP-QUIET: hung up, nothing more is said, not even what was still on its way", () => {
+  test("a call ended at once says nothing afterward", async () => {
+    llm.reset();
+    const p = await open("/c/call0001", 1600, 1000);
+    await p.addInitScript(() => localStorage.setItem("librarian.callVoice", "server"));
+    await p.route("**/api/me", async (r) => {
+      const res = await r.fetch();
+      const me = await res.json();
+      await r.fulfill({ response: res, json: { ...me, speech: { ...(me.speech ?? {}), tts: true } } });
+    });
+    // The natural voice is slow: its hello is still on its way when the call ends.
+    await p.route("**/api/speech/say", () => {});
+    const spoke: number[] = [];
+    await p.exposeFunction("__spoke", () => void spoke.push(Date.now()));
+    await p.addInitScript(() => {
+      const say = speechSynthesis.speak.bind(speechSynthesis);
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => ((window as unknown as { __spoke: () => void }).__spoke(), say(u));
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        (window as unknown as { __spoke: () => void }).__spoke();
+        return play.call(this);
+      };
+    });
+    await p.reload();
+    await p.locator(".call-btn").waitFor();
+    await p.click(".call-btn");
+    await p.locator(".call-mic").waitFor({ timeout: 3000 });
+    await p.click(".call-btn");
+    await p.locator(".call-mic").waitFor({ state: "detached", timeout: 3000 });
+    await p.waitForTimeout(7000);
+    assert.equal(spoke.length, 0, "nothing said after hanging up");
     await p.context().close();
   });
 });
