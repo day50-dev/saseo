@@ -2672,11 +2672,10 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .doc-scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 .doc-scroll-pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; width: max-content; min-width: 100%; box-sizing: border-box; }
 .doc-scroll-page { position: relative; flex: none; }
-.doc-zoom { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
-.doc-zoom button { min-width: 30px; height: 30px; padding: 0 6px; border: none; border-radius: 999px; background: none; color: var(--text); cursor: pointer; font-size: 14px; }
-.doc-zoom button:hover:not(:disabled) { color: var(--accent); }
-.doc-zoom button:disabled { opacity: 0.4; cursor: default; }
-.doc-zoom-fit { font-variant-numeric: tabular-nums; font-size: 12px !important; min-width: 46px !important; }
+/* The box button pressed: a drag on a page draws a box, so it doesn't scroll, select words or pan. */
+.doc-scroll-pages.boxing-armed { touch-action: none; cursor: crosshair; }
+.doc-scroll-pages.boxing-armed .textLayer { pointer-events: none; }
+.doc-box-btn.on { color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .image-grip .grip-panel { flex: none; padding: 0 4px; color: inherit; }
 /* On a phone the panel is a sheet over the bottom of the canvas, pulled taller to read. */
 @media (max-width: 640px) {

@@ -1514,7 +1514,9 @@ describe("F-PDF-WEB-LINK: on a phone, a PDF's link to a web page offers to open 
     try {
       await p.locator(".image-grip .grip-panel").first().click();
       // Zoomed in, as a reference list is read on a phone.
-      for (let k = 0; k < 5; k++) await p.locator(".max-page").getByRole("button", { name: "Zoom in" }).click();
+      await p.locator(".max-page .doc-head .zoom-drop > button").click();
+      for (let k = 0; k < 5; k++) await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Zoom in" }).click();
+      await p.keyboard.press("Escape");
       await p.waitForTimeout(1500);
       const link = p.locator(".max-page .annotationLayer a[href^='https://arxiv.org']").first();
       await link.waitFor({ state: "attached", timeout: 8000 });
@@ -1550,9 +1552,12 @@ describe("F-PDF-RELOAD: reloaded, a PDF read in the panel is as it was left", ()
     const p = await open("/c/pweb0001", 360, 760, { touch: true });
     try {
       await p.locator(".image-grip .grip-panel").first().click();
-      const fitBtn = p.locator(".max-page .doc-zoom-fit");
+      // The zoom, in the panel's header as the canvas's is in its toolbar.
+      const fitBtn = p.locator(".max-page .doc-head .zoom-drop > button");
       await fitBtn.waitFor();
-      for (let k = 0; k < 3; k++) await p.locator(".max-page").getByRole("button", { name: "Zoom in" }).click();
+      await fitBtn.click();
+      for (let k = 0; k < 3; k++) await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Zoom in" }).click();
+      await p.keyboard.press("Escape");
       const zoom = await fitBtn.innerText();
       const scroll = p.locator(".max-page .doc-scroll");
       await p.waitForTimeout(800);
@@ -4375,8 +4380,14 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
       await panel.locator(".doc-scroll").evaluate((el) => (el.scrollTop = (el.querySelector('[data-page="2"]') as HTMLElement).offsetTop));
       await until(async () => ((await panel.locator(".doc-pageno input").inputValue()) === "2" ? true : undefined), 5000, "page 2 as it's scrolled to");
       // Zoomed in, the pages are wider than the panel.
-      await panel.locator('button[aria-label="Zoom in"]').click();
-      assert.equal(await panel.locator(".doc-zoom-fit").innerText(), "125%");
+      // Its zoom is in the header, off the pages: the same control as the canvas's.
+      assert.equal(await panel.locator(".doc-scroll-wrap button").count(), 0, "nothing over the pages");
+      await panel.locator(".doc-head .zoom-drop > button").click();
+      await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Zoom in" }).click();
+      await p.keyboard.press("Escape");
+      assert.equal(await panel.locator(".doc-head .zoom-drop > button").innerText(), "125%");
+      assert.equal(await p.getByRole("dialog", { name: "Zoom" }).count(), 0, "Esc closed the slider");
+      assert.equal(await panel.count(), 1, "and only the slider: the panel still open");
       assert.ok((await pages.first().boundingBox())!.width > first.width * 1.2, "zoomed in");
       // Two fingers pinched apart on the pages zoom them, not the whole window.
       assert.equal(await panel.locator(".doc-scroll").evaluate((el) => getComputedStyle(el).touchAction), "pan-x pan-y", "the browser's own pinch is off here");
@@ -4398,7 +4409,7 @@ describe("F-PDF-PANEL: a PDF reads in the panel like a PDF viewer", () => {
         }
       });
       const spotAfter = await spotAt();
-      assert.equal(await panel.locator(".doc-zoom-fit").innerText(), "200%", "pinched apart 1.6 times");
+      assert.equal(await panel.locator(".doc-head .zoom-drop > button").innerText(), "200%", "pinched apart 1.6 times");
       assert.ok(Math.abs(spotAfter - spotBefore) < 4, `the spot between the fingers stays under them: ${spotBefore} then ${spotAfter}`);
       // Find is in the bar under the page, as on the canvas, and Ctrl+F goes to it.
       await p.keyboard.press("Control+f");
@@ -4552,7 +4563,10 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       await p.locator(".image-name").first().click();
       const scroll = p.locator(".doc-scroll").first();
       await scroll.waitFor({ timeout: 5000 });
-      for (let i = 0; i < 4; i++) await p.locator('button[aria-label="Zoom in"]').first().click();
+      // Zoomed in by the zoom in the panel's header.
+      await p.locator(".max-page .doc-head .zoom-drop > button").click();
+      for (let i = 0; i < 4; i++) await p.getByRole("dialog", { name: "Zoom" }).getByRole("button", { name: "Zoom in" }).click();
+      await p.keyboard.press("Escape");
       const link = scroll.locator("a.pdf-pointer", { hasText: "1" }).first();
       await link.waitFor({ timeout: 10000 });
       // The pointer brought to the view's right edge.
@@ -8484,6 +8498,40 @@ describe("F-PDF-CANVAS-BOX: shift-drag on a PDF's page on the canvas boxes part 
       const region = await until(async () => (await state("phil0001")).find((i) => i.kind === "region" && !before.has(i.id)) as RegionItem | undefined, 15000, "the box");
       const y = region.rect.y / ((await state("phil0001")).find((i) => i.id === region.imageId) as ImageItem).naturalH;
       assert.ok(y > 0.05 && y < 0.15, `where it was drawn, a tenth of the way down (${y})`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-PDF-BOX-BUTTON: on a phone, the box button in the panel's header makes a drag on a page draw a box", () => {
+  test("the zoom and the box button sit beside the panel's button; pressed, a finger's drag boxes part of the page, once", async () => {
+    const p = await open("/c/phil0001", 412, 900, { touch: true });
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const sheet = p.locator('.max-page .doc-scroll-page[data-page="1"]');
+      await sheet.locator(".textLayer span").first().waitFor({ timeout: 15000 });
+      const head = p.locator(".max-page .doc-head");
+      // Off the pages, in the header: the zoom, then the box, right after the panel's button.
+      const order = await head.locator(".doc-head-tools > *").evaluateAll((els) => els.map((e) => e.className.split(" ").find((c) => ["max-btn", "zoom-drop", "doc-box-btn"].includes(c)) ?? "").filter(Boolean));
+      assert.deepEqual(order, ["max-btn", "zoom-drop", "doc-box-btn"]);
+      const btn = head.locator(".doc-box-btn");
+      await btn.click();
+      assert.equal(await btn.getAttribute("aria-pressed"), "true");
+      const scroll = p.locator(".max-page .doc-scroll");
+      const top = await scroll.evaluate((e) => e.scrollTop);
+      const b = (await sheet.boundingBox())!;
+      // A finger dragged on the page: pointer events as a touch screen sends them.
+      await sheet.evaluate((el, b) => {
+        const steps: [string, number, number][] = [["pointerdown", b.x + b.width * 0.15, b.y + 60]];
+        for (let k = 1; k <= 6; k++) steps.push(["pointermove", b.x + b.width * (0.15 + k * 0.08), b.y + 60 + k * 15]);
+        steps.push(["pointerup", b.x + b.width * 0.63, b.y + 150]);
+        for (const [type, x, y] of steps) (type === "pointerdown" ? el : window).dispatchEvent(new PointerEvent(type, { pointerType: "touch", isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true }));
+      }, b);
+      await p.locator(".pdf-box-menu").waitFor({ timeout: 5000 });
+      assert.equal(await sheet.locator(".doc-boxing").count(), 1, "the box drawn");
+      assert.equal(await scroll.evaluate((e) => e.scrollTop), top, "the pages didn't scroll");
+      assert.equal(await btn.getAttribute("aria-pressed"), "false", "one box, then the pages scroll again");
     } finally {
       await p.context().close();
     }

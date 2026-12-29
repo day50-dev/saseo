@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { PdfSheet } from "./PdfSheet.tsx";
 import { EntryText, RefWay } from "./RefWay.tsx";
 import { PanelPad } from "./PanelPad.tsx";
+import { ZoomDrop } from "./ZoomDrop.tsx";
 import { FullButton } from "./Card.tsx";
 import { withMath } from "./MathText.tsx";
 import type { ImageItem, PdfHighlight } from "../shared/canvas.ts";
@@ -253,6 +254,10 @@ export function PdfReader({
   const [cited, setCited] = useState<{ entry: string; text: string; x: number; y: number; page: number } | null>(null);
   // The paper's whole reference list, opened from the bar under the page; the entry tapped there shows its ways.
   const [listing, setListing] = useState(false);
+  // In the panel: its zoom (the pages', shown in the header as the canvas's zoom is in its toolbar), and the box
+  // button, which makes the next drag on a page draw a box (a phone has no shift to hold).
+  const [docZoom, setDocZoom] = useState<{ scale: number; zoomTo: (s: number) => void } | null>(null);
+  const [boxArmed, setBoxArmed] = useState(false);
   const [listed, setListed] = useState<number | null>(null);
   // Turning the page closes it; scrolling past it in the panel doesn't.
   useEffect(() => {
@@ -495,6 +500,22 @@ export function PdfReader({
                 <i className="bi bi-layout-sidebar-inset" aria-hidden />
               </button>
             )}
+            {/* Beside the panel's button, off the pages: the zoom, and the box that goes with looking closely. */}
+            {pdf && docZoom && (
+              <ZoomDrop scale={docZoom.scale} min={ZOOM_MIN} max={ZOOM_MAX} onZoom={docZoom.zoomTo} onReset={() => docZoom.zoomTo(1)} resetTitle="Fit the page to the panel's width" />
+            )}
+            {pdf && onBox && (
+              <button
+                type="button"
+                className={`icon-btn doc-box-btn${boxArmed ? " on" : ""}`}
+                onClick={() => setBoxArmed(!boxArmed)}
+                title={boxArmed ? "Drag on a page to box part of it (press again to stop)" : "Box part of a page: a diagram, an equation (or shift-drag)"}
+                aria-label="Box part of a page"
+                aria-pressed={boxArmed}
+              >
+                <i className="bi bi-bounding-box" aria-hidden />
+              </button>
+            )}
             <PanelPad />
             <FullButton />
           </span>
@@ -513,7 +534,7 @@ export function PdfReader({
                 {citedPop(n)}
                 {marksOn(n)}
               </>
-            )} onClickCapture={follow} onBox={onBox} boxHeld={boxHeld} />
+            )} onClickCapture={follow} onBox={onBox} boxHeld={boxHeld} armed={boxArmed} onArmedDone={() => setBoxArmed(false)} onZoom={setDocZoom} />
         ) : (
           <div className="doc-scroll-wrap">{failed ? <p className="fail small doc-failed">Couldn't open this PDF: {failed}</p> : <span className="spinner" />}</div>
         )
@@ -641,13 +662,14 @@ type BoxAt = { page: number; x0: number; y0: number; x1: number; y1: number };
  * Shift-drag on a page boxes part of it, on the canvas and in the panel alike: where, as fractions of the page. The box
  * stays drawn while what to do with it is chosen, and goes once that's done. `pageSel` finds the page under the press.
  */
-function useBoxing(onBox: ((at: BoxAt, screen: { left: number; top: number }) => void) | undefined, boxHeld: boolean | undefined, pageSel: string, pageOf: (el: HTMLElement) => number = (el) => Number(el.dataset.page)) {
+function useBoxing(onBox: ((at: BoxAt, screen: { left: number; top: number }) => void) | undefined, boxHeld: boolean | undefined, pageSel: string, pageOf: (el: HTMLElement) => number = (el) => Number(el.dataset.page), armed = false, onArmedDone?: () => void) {
   const [boxing, setBoxing] = useState<BoxAt | null>(null);
   useEffect(() => {
     if (!boxHeld) setBoxing(null);
   }, [boxHeld]);
   const boxPointerDown = (e: React.PointerEvent) => {
-    if (!onBox || !e.shiftKey || e.button !== 0) return;
+    // Shift held, or the box button pressed: a drag on a page draws a box.
+    if (!onBox || !(e.shiftKey || armed) || e.button !== 0) return;
     const el = (e.target as HTMLElement).closest<HTMLElement>(pageSel);
     if (!el) return;
     e.preventDefault();
@@ -668,6 +690,8 @@ function useBoxing(onBox: ((at: BoxAt, screen: { left: number; top: number }) =>
     const up = (u: PointerEvent) => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
+      // The box button is for one box: drawn (or let go of), the pages scroll again.
+      onArmedDone?.();
       const r = el.getBoundingClientRect();
       // Too small to mean anything: a click, not a box.
       if (Math.abs(b.x - a.x) * r.width < 8 || Math.abs(b.y - a.y) * r.height < 8) return setBoxing(null);
@@ -682,7 +706,7 @@ function useBoxing(onBox: ((at: BoxAt, screen: { left: number; top: number }) =>
 
 /**
  * A PDF in the panel, the way a PDF viewer shows one: every page, one under the next, scrolled through; each
- * drawn as it comes near. Zoomed by its buttons, or a pinch (two fingers, or Ctrl and the wheel); 100% is the panel's width.
+ * drawn as it comes near. Zoomed by the zoom in the panel's header, or a pinch (two fingers, or Ctrl and the wheel); 100% is the panel's width.
  * The page across the top third of the view is the page read, so the pager, Find and the canvas follow it.
  */
 function PdfScroll({
@@ -695,6 +719,9 @@ function PdfScroll({
   onClickCapture,
   onBox,
   boxHeld,
+  armed,
+  onArmedDone,
+  onZoom,
   keep,
 }: {
   /** Where its zoom and spot are kept, so a reload opens it as it was left. */
@@ -711,9 +738,14 @@ function PdfScroll({
   onBox?: (at: { page: number; x0: number; y0: number; x1: number; y1: number }, screen: { left: number; top: number }) => void;
   /** The box last drawn is still being decided on (what to do with it is being asked): it stays drawn till then. */
   boxHeld?: boolean;
+  /** The box button is pressed: the next drag on a page draws a box, not a scroll. */
+  armed?: boolean;
+  onArmedDone?: () => void;
+  /** Its zoom, for the panel's header to show and set. */
+  onZoom?: (z: { scale: number; zoomTo: (s: number) => void }) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const { boxing, boxPointerDown } = useBoxing(onBox, boxHeld, ".doc-scroll-page");
+  const { boxing, boxPointerDown } = useBoxing(onBox, boxHeld, ".doc-scroll-page", undefined, armed, onArmedDone);
 
   // As it was left (a reload): its zoom, and the spot on the page at the top of the view, if that page is still the one turned to.
   const left = useRef<{ s: number; k: number; f: number; x: number } | null>(null);
@@ -862,6 +894,7 @@ function PdfScroll({
   }, [scale, fit]);
   const zoomNow = useRef({ scale, zoomTo });
   zoomNow.current = { scale, zoomTo };
+  useEffect(() => onZoom?.({ scale, zoomTo: (to) => zoomNow.current.zoomTo(to) }), [scale]); // eslint-disable-line react-hooks/exhaustive-deps
   // A pinch on a trackpad (or Ctrl and the wheel) zooms the pages, not the whole window.
   useEffect(() => {
     const el = box.current!;
@@ -903,7 +936,7 @@ function PdfScroll({
   return (
     <div className="doc-scroll-wrap">
       <div ref={box} className="doc-scroll" onScroll={onScroll} onClickCapture={onClickCapture}>
-        <div className="doc-scroll-pages" onPointerDown={boxPointerDown}>
+        <div className={`doc-scroll-pages${armed ? " boxing-armed" : ""}`} onPointerDown={boxPointerDown}>
           {Array.from({ length: n }, (_, i) => i + 1).map((k) => (
             <div key={k} className="doc-scroll-page doc-sheet" data-page={k} style={{ width: w, height: w ? w / shapeOf(k) : 0 }}>
               {overlay(k)}
@@ -914,17 +947,6 @@ function PdfScroll({
             </div>
           ))}
         </div>
-      </div>
-      <div className="doc-zoom">
-        <button type="button" onClick={() => zoomTo(scale / 1.25)} disabled={scale <= ZOOM_MIN} title="Zoom out (pinch, or Ctrl and the wheel)" aria-label="Zoom out">
-          <i className="bi bi-zoom-out" aria-hidden />
-        </button>
-        <button type="button" className="doc-zoom-fit" onClick={() => zoomTo(1)} title="Fit the page to the panel's width" aria-label="Fit to width">
-          {Math.round(scale * 100)}%
-        </button>
-        <button type="button" onClick={() => zoomTo(scale * 1.25)} disabled={scale >= ZOOM_MAX} title="Zoom in (pinch, or Ctrl and the wheel)" aria-label="Zoom in">
-          <i className="bi bi-zoom-in" aria-hidden />
-        </button>
       </div>
     </div>
   );

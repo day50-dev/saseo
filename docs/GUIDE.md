@@ -397,7 +397,7 @@ Words: search PDF, find in PDF, Ctrl F, look for word
 
 Words: box, figure, part of a page, page out, extract page, single page, put page on canvas
 
-- Shift-drag on a PDF's page, on the canvas or in the side panel, to box part of it. You choose **Explain**, a shape, or your own question.
+- Shift-drag on a PDF's page, on the canvas or in the side panel, to box part of it. In the panel, the box button at the top does it too, on a phone as well. You choose **Explain**, a shape, or your own question.
 - What you boxed is worked on from that page, put on the canvas by itself beside the PDF.
 - A page taken out has a button back to the PDF at that page (**↩ p.16**).
 - A page taken out, zoomed out below 100%, is shown as a picture only. From 100% its words can be selected.
@@ -428,8 +428,8 @@ Words: citation, reference, cited paper, [74], Fig. 2, find the paper, bibliogra
 Words: side panel, panel, read beside, sidebar, open in panel, PDF panel
 
 - Press the panel button in the PDF's title bar (**Read this PDF in the panel**), or click its title bar.
-- In the panel, pages scroll. Zoom with the zoom out, **Fit to width** and zoom in buttons, a pinch, or Ctrl and the wheel.
-- Shift-drag on a page in the panel to box part of it.
+- In the panel, pages scroll. Zoom with a pinch, Ctrl and the wheel, or the percent beside the panel button at the top: tap it for a slider, with **Reset** to fit the page to the panel's width.
+- To box part of a page in the panel (a diagram, an equation), press the box button beside the zoom at the top, then drag on the page. It's for one box; press it again to stop. Shift-drag does it too.
 - Press the same button, the ×, or Escape to close the panel.
 
 ## Read a card or watch a video in the side panel

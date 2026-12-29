@@ -1,6 +1,7 @@
 import { ActionButton } from "./ActionButton.tsx";
 import { CloseButton } from "./CloseButton.tsx";
 import { createPortal } from "react-dom";
+import { ZoomDrop } from "./ZoomDrop.tsx";
 import { tidyLayout } from "./tidyLayout.ts";
 import { AddCardIcon, DefineIcon, GrowMenu, HighlightIcon, NoteIcon } from "./Grow.tsx";
 import type { FigureAsk } from "./Card.tsx";
@@ -4357,6 +4358,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               setView((v) => ({ scale, x: px - ((px - v.x) * scale) / v.scale, y: py - ((py - v.y) * scale) / v.scale }));
             }}
             onReset={() => setView(defaultView())}
+            min={minZoom()}
+            max={MAX_ZOOM}
+            resetTitle="Back to where the canvas starts, at 100%"
           />
         </div>
         {/* Arranging: what's in front of what, and pulling apart what overlaps. */}
@@ -6865,70 +6869,6 @@ function ToolMenu({ label, title, className = "", align = "left", children }: { 
           document.body,
         )
       )}
-    </div>
-  );
-}
-
-/** The zoom, said as a percent: pressed, a slider drops down to set it, with the way back to the start. */
-function ZoomDrop({ scale, onZoom, onReset }: { scale: number; onZoom: (scale: number) => void; onReset: () => void }) {
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  const drop = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!at) return;
-    const away = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node) && !drop.current?.contains(e.target as Node)) setAt(null);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAt(null);
-    window.addEventListener("pointerdown", away, true);
-    window.addEventListener("keydown", esc);
-    return () => {
-      window.removeEventListener("pointerdown", away, true);
-      window.removeEventListener("keydown", esc);
-    };
-  }, [at]);
-  // Evenly by ratio, not by percent: from 10% to 100% takes as much of the slider as from 100% to 1000%.
-  const lo = Math.log(minZoom());
-  const hi = Math.log(MAX_ZOOM);
-  return (
-    <div className="zoom-drop" ref={ref}>
-      <button
-        type="button"
-        className="link"
-        title="Zoom"
-        aria-haspopup="dialog"
-        aria-expanded={!!at}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          setAt(at ? null : { top: r.bottom + 6, left: r.left + r.width / 2 });
-        }}
-      >
-        {Math.round(scale * 100)}%
-      </button>
-      {at &&
-        createPortal(
-          <div className="zoom-drop-pop" role="dialog" aria-label="Zoom" ref={drop} style={{ top: at.top, left: at.left }}>
-            <button type="button" className="link small" onClick={onReset} title="Back to where the canvas starts, at 100%">
-              Reset
-            </button>
-            <button type="button" className="link zoom-step" aria-label="Zoom in" title="Zoom in" onClick={() => onZoom(Math.min(MAX_ZOOM, scale * 1.25))}>
-              <i className="bi bi-zoom-in" aria-hidden />
-            </button>
-            <input
-              type="range"
-              aria-label="Zoom"
-              min={lo}
-              max={hi}
-              step={(hi - lo) / 200}
-              value={Math.log(scale)}
-              onChange={(e) => onZoom(Math.min(MAX_ZOOM, Math.max(minZoom(), Math.exp(Number(e.target.value)))))}
-            />
-            <button type="button" className="link zoom-step" aria-label="Zoom out" title="Zoom out" onClick={() => onZoom(Math.max(minZoom(), scale / 1.25))}>
-              <i className="bi bi-zoom-out" aria-hidden />
-            </button>
-          </div>,
-          document.body,
-        )}
     </div>
   );
 }
