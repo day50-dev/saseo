@@ -83,3 +83,29 @@ test("after a restart, an old copy is shown at once, never waiting on Hugging Fa
     hf.close();
   }
 });
+
+// F-DAILY-PAPERS-LATEST: undated, their feed mixes two weeks; Saseo shows the latest day that has papers, as their page does.
+test("the latest list is one day's: today's, or the last day before it that has papers", async () => {
+  const asked: string[] = [];
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const hf = createServer((req, res) => {
+    const date = new URL(req.url!, "http://x").searchParams.get("date");
+    asked.push(date ?? "none");
+    const one = (id: string, title: string) => [{ title, paper: { id, title, upvotes: 1, authors: [] } }];
+    // Today not reached yet in their time; yesterday has its papers; undated, a mix.
+    if (date === today) return res.writeHead(400, { "content-type": "application/json" }).end(JSON.stringify({ error: "date must be less than or equal to yesterday" }));
+    const body = date === yesterday ? one("2601.00010", "Yesterday's paper") : date ? [] : one("2601.00099", "From two weeks ago");
+    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body));
+  });
+  await new Promise<void>((r) => hf.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(hf.address() as AddressInfo).port}`;
+  try {
+    const d = (await import(fresh("latest-day"))) as Daily;
+    const papers = await d.dailyPapers(undefined, base);
+    assert.deepEqual(papers.map((p) => p.title), ["Yesterday's paper"]);
+    assert.ok(!asked.includes("none"), `always asked for a day: ${asked}`);
+  } finally {
+    hf.close();
+  }
+});

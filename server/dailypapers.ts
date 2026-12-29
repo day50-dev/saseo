@@ -92,6 +92,25 @@ function refresh(date: string | undefined, base: string, key: string): Promise<D
 }
 
 async function fetchPapers(date: string | undefined, base: string, key: string): Promise<DailyPaper[]> {
+  if (date) return fetchDay(date, base, key);
+  // Undated, their feed mixes two weeks of papers; their page shows one day's. So: the latest day that has any
+  // (a weekend has none, and a day not yet reached in their time is refused).
+  let last: unknown;
+  for (let back = 0; back < 7; back++) {
+    const day = new Date(Date.now() - back * 86400000).toISOString().slice(0, 10);
+    try {
+      const papers = await fetchDay(day, base, key);
+      if (papers.length) return papers;
+    } catch (err) {
+      last = err;
+      if (/\b429\b/.test((err as Error).message)) throw err;
+    }
+  }
+  if (last) throw last;
+  return [];
+}
+
+async function fetchDay(date: string | undefined, base: string, key: string): Promise<DailyPaper[]> {
   const url = `${base}/api/daily_papers?limit=50${date ? `&date=${date}` : ""}`;
   const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { accept: "application/json" } });
   if (!r.ok) {
