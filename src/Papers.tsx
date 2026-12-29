@@ -59,20 +59,23 @@ export function Papers() {
             <div className="paper-body">
               <span className="paper-name">{p.title}</span>
               <div className="paper-meta muted small">
-                {p.org ? `${p.org} · ` : ""}
-                ▲ {p.upvotes}
-                {p.comments ? (
-                  <>
-                    {" · "}
-                    <a className="paper-comments" href={`https://huggingface.co/papers/${p.id}#community`} target="_blank" rel="noreferrer">
-                      {p.comments} comment{p.comments === 1 ? "" : "s"}
-                    </a>
-                  </>
-                ) : null}
-                {" · "}
-                <a className="paper-source" href={`https://huggingface.co/papers/${p.id}`} target="_blank" rel="noreferrer">
-                  Hugging Face ↗
-                </a>
+                <div className="paper-who">
+                  {p.org ? `${p.org} · ` : ""}▲ {p.upvotes}
+                </div>
+                {/* Its own line, always: where it falls doesn't hang on how long the lab's name is. */}
+                <div className="paper-links">
+                  {p.comments ? (
+                    <>
+                      <a className="paper-comments" href={`https://huggingface.co/papers/${p.id}#community`} target="_blank" rel="noreferrer">
+                        {p.comments} comment{p.comments === 1 ? "" : "s"}
+                      </a>
+                      {" · "}
+                    </>
+                  ) : null}
+                  <a className="paper-source" href={`https://huggingface.co/papers/${p.id}`} target="_blank" rel="noreferrer">
+                    Hugging Face ↗
+                  </a>
+                </div>
               </div>
               {p.summary && <p className="paper-summary small">{p.summary}</p>}
             </div>

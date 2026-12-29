@@ -4606,7 +4606,11 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
       const rows = p.locator(".paper-row");
       await rows.first().waitFor({ timeout: 10000 });
       assert.deepEqual(await p.locator(".paper-name").allTextContents(), ["A Paper About Closure Phases", "A Smaller Paper"]);
-      assert.match((await rows.first().locator(".paper-meta").textContent()) ?? "", /^A Lab · ▲ 12 · 2 comments/);
+      assert.equal((await rows.first().locator(".paper-who").textContent())?.trim(), "A Lab · ▲ 12");
+      // Comments and the paper's page on a line of their own, under the lab, however long its name.
+      assert.equal((await rows.first().locator(".paper-links").textContent())?.trim(), "2 comments · Hugging Face ↗");
+      const [who, links] = await rows.first().evaluate((r) => [".paper-who", ".paper-links"].map((q) => r.querySelector(q)!.getBoundingClientRect().top));
+      assert.ok(links > who, "the links on the second line");
       assert.equal(await rows.first().locator(".paper-summary").textContent(), "Phases that cancel the noise.");
       assert.equal(await rows.first().locator(".paper-open .bi-diagram-3").count(), 1);
       assert.match((await rows.first().locator("a.paper-comments").getAttribute("href")) ?? "", /^https:\/\/huggingface\.co\/papers\/.+#community$/);
