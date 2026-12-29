@@ -3791,6 +3791,20 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
   });
 });
 
+describe("F-ICONIC-35: under 35% a PDF is its footprint and its name", () => {
+  test("at 34% the PDF isn't built: its page as a picture, its title on it", async () => {
+    const p = await open("/c/omap0001", 1400, 1000);
+    try {
+      await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 40, y: 80, scale: 0.34 })));
+      await p.reload();
+      await p.locator(".footprint[data-image-id] .far-title").first().waitFor({ timeout: 10000 });
+      assert.equal(await p.locator(".doc-item .doc-turn").count(), 0, "not built");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-FAR-TITLE: zoomed out, a card's title shows without pointing at it", () => {
   test("the title's words are seen off hover; only Move and Select text wait for it", async () => {
     const p = await open("/c/relp0001", 1000, 700, { view: { x: 40, y: 40, scale: 0.33 } });
@@ -3881,7 +3895,7 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
     try {
       await p.evaluate(() => localStorage.setItem("librarian.view.omap0001", JSON.stringify({ x: 40, y: 80, scale: 0.2 })));
       await p.reload();
-      // Under 33% a PDF isn't built at all: its footprint, its page as a picture, and its name.
+      // Under 35% a PDF isn't built at all: its footprint, its page as a picture, and its name.
       const fp = p.locator('.footprint[data-image-id]').first();
       await fp.waitFor();
       assert.equal(await p.locator(".doc-item .doc-turn").count(), 0);
@@ -7653,7 +7667,7 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
   });
 
   test("Move (the top two thirds) drags the card; Select text (the bottom third) selects its words", async () => {
-    // Between 33% and 60%: far, but its words are there.
+    // Between 35% and 60%: far, but its words are there.
     const p = await farOpen("far00001", 0.5);
     const card = p.locator(cardSel("f2"));
     const b = (await card.boundingBox())!;
