@@ -76,6 +76,8 @@ const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s
 const FAR_OUT = 0.6;
 /** Further out still (under 35%, where its words are about 4px on screen), a card, map or PDF is only its footprint and its name: nothing inside it is built at all, so the
  * canvas pans and zooms quickly however much is on it (AXIOMS 14: at continent scale, no street-level detail). */
+/** How long a finger holds still on something before a drag moves it (the user, 2026-12-28: "maybe a second or so"). */
+const HOLD_MS = 1000;
 const ICONIC = 0.35; // was 0.33; the user, 2026-12-28: "push that to 35"
 /** Under 15%, a PDF's, picture's or video's bar (kept the same size on screen at any zoom) would dwarf it: it isn't drawn. */
 const GRIPLESS = 0.15;
@@ -2010,6 +2012,38 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return card.y >= s.bottom ? "below" : "above";
   };
 
+  // By touch, a thing moves only once a finger has held still on it a moment: a thumb dragged across a busy canvas pans,
+  // it doesn't pick things up (the user, 2026-12-28). While held, its outline grows; full, it lifts and follows the finger.
+  const hold = useRef<{ el: HTMLElement | null; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const letGo = () => {
+    const h = hold.current;
+    if (!h) return;
+    clearTimeout(h.timer);
+    if (h.el) delete h.el.dataset.hold;
+    hold.current = null;
+  };
+  const holdToMove = (rootId: string, e: React.PointerEvent) => {
+    letGo();
+    // Until it's held, the finger pans, as anywhere else.
+    pan.current = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
+    panMoved.current = false;
+    const q = CSS.escape(rootId);
+    // The thing itself, not another element named for it (its port, a mark).
+    const st = stageRef.current;
+    const el = st?.querySelector<HTMLElement>(`.card-item[data-card-id="${q}"], .outline-item[data-outline-id="${q}"]`) ?? st?.querySelector<HTMLElement>(`[data-card-id="${q}"], [data-image-id="${q}"], [data-outline-id="${q}"], [data-note-id="${q}"]`) ?? null;
+    // The outline in the screen's pixels, whatever the zoom.
+    el?.style.setProperty("--hold-w", `${4 / viewRef.current.scale}px`);
+    // A data attribute, not a class: React redraws its classes and would take one away.
+    if (el) el.dataset.hold = "pending";
+    const timer = setTimeout(() => {
+      if (panMoved.current) return letGo();
+      pan.current = null;
+      if (el) el.dataset.hold = "ready";
+      navigator.vibrate?.(15);
+    }, HOLD_MS);
+    hold.current = { el, timer };
+  };
+
   const startMove = (rootId: string, e: React.PointerEvent, only?: string[]) => {
     if (panning || e.button !== 0) return;
     e.stopPropagation();
@@ -2057,6 +2091,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       ...(only ? { free: true } : {}),
     });
     stageRef.current?.setPointerCapture(e.pointerId);
+    if (e.pointerType === "touch") holdToMove(rootId, e);
   };
 
   /**
@@ -2423,7 +2458,11 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (marquee) return setMarquee({ ...marquee, end: toWorld(e.clientX, e.clientY) });
     if (pan.current) {
       const p = pan.current;
-      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) panMoved.current = true;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) {
+        panMoved.current = true;
+        // Moved before it was held: a pan, and nothing is picked up.
+        letGo();
+      }
       setView((v) => ({ ...v, x: p.vx + e.clientX - p.x, y: p.vy + e.clientY - p.y }));
     } else if (link) {
       setLink({ ...link, end: toWorld(e.clientX, e.clientY) });
@@ -2464,6 +2503,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   const onStagePointerUp = async (e: React.PointerEvent) => {
     pan.current = null;
+    letGo();
     // A tap (a finger or pen down and up in place) on empty canvas: Draw, or Pan.
     const tap = tapStart.current;
     tapStart.current = null;
@@ -4563,6 +4603,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         onPointerDownCapture={onStagePointerDownCapture}
         onPointerMove={onStagePointerMove}
         onPointerUp={onStagePointerUp}
+        onPointerCancel={letGo}
       >
         {Object.entries(pointers).map(([client, p]) => (
           <div key={`pointer-${client}`} className="peer-pointer" style={{ left: view.x + p.x * view.scale, top: view.y + p.y * view.scale, ["--peer" as string]: colourFor(p.user) }} aria-hidden>

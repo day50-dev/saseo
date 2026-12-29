@@ -3170,3 +3170,8 @@ a.find-hit { text-decoration: none; }
 /* "Anyone with the link can [change things]" on one line, the choice beside the words. */
 .share-role-pick { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .share-role-pick select { min-width: 0; }
+
+/* Held by a finger, to be moved: the outline grows till it can be (Canvas's HOLD_MS), then it's lifted. */
+@keyframes hold-grow { from { outline-width: 0; } to { outline-width: var(--hold-w, 4px); } }
+[data-hold="pending"] { outline: 0 solid var(--accent); animation: hold-grow 1s linear forwards; }
+[data-hold="ready"] { outline: var(--hold-w, 4px) solid var(--accent); box-shadow: 0 0 0 var(--hold-w, 4px) color-mix(in srgb, var(--accent) 35%, transparent), 0 12px 32px rgba(0, 0, 0, 0.45); }

@@ -683,6 +683,17 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
       ],
     },
     {
+      // Cards to hold and move by touch (no other test moves them).
+      id: "hold0001",
+      name: "Held to move",
+      items: [explained("t1", "Tsunamis", 0, 0), explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height" })],
+    },
+    {
+      id: "hold0002",
+      name: "Held to move, close in",
+      items: [explained("t1", "Tsunamis", 0, 0), explained("t2", "Wave height", 900, 0, { parentId: "t1", selection: "wave height" })],
+    },
+    {
       // Two cards to pick, for the selection bar's hint (no other test moves them).
       id: "pkhn0001",
       name: "Picked, hinted",
@@ -7759,10 +7770,10 @@ describe("F-PHONE: it works on a phone", () => {
       const seen = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".photo-btn, .camera-btn")?.className ?? "", [r.x + r.width / 2, r.y + r.height / 2]);
       assert.match(seen, /photo-btn|camera-btn/, "the menu item is what's at that spot");
     }
-    // After the call button, in this order: Share, the zoom, Goals, the canvas's name, then Arrange and the rest.
+    // After the call button, in this order: Share, the zoom, Arrange, Goals, the canvas's name, then the rest.
     await p.keyboard.press("Escape");
     const xs = await p.evaluate(() =>
-      [".call-btn", ".share-btn", ".zoom-drop", ".goals-btn", ".canvas-name", ".switcher-toggle", ".arrange-menu", ".help-menu"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? null),
+      [".call-btn", ".share-btn", ".zoom-drop", ".arrange-menu", ".goals-btn", ".canvas-name", ".switcher-toggle", ".help-menu"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? null),
     );
     const shown = xs.filter((x): x is number => x !== null);
     assert.ok(shown.length >= 5, `the toolbar's things found: ${JSON.stringify(xs)}`);
@@ -7821,6 +7832,87 @@ describe("F-COPY-PICKED: what's picked copies to a new canvas, and stays here", 
     assert.ok((await state("mvsl0001")).every((i) => !i.hidden), "nothing left the canvas it was copied from");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-HOLD-TO-MOVE: by touch, a card moves only after a finger holds still on it a moment", () => {
+  test("a quick drag over a card far out pans; held a second first, the same drag moves it", async () => {
+    const p = await open("/c/hold0001", 390, 844, { touch: true, view: { x: 40, y: 200, scale: 0.12 } });
+    try {
+      const cdp = await p.context().newCDPSession(p);
+      const touch = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      const drag = async (x: number, y: number, dx: number, holdMs: number) => {
+        await touch("touchStart", x, y);
+        await p.waitForTimeout(holdMs);
+        for (let i = 1; i <= 8; i++) {
+          await touch("touchMove", x + (dx * i) / 8, y);
+          await p.waitForTimeout(16);
+        }
+        await touch("touchEnd", x + dx, y);
+        await p.waitForTimeout(300);
+      };
+      const card = p.locator(cardSel("t1"));
+      await card.waitFor({ timeout: 8000 });
+      const x0 = (await s.api("GET", "/api/canvases/hold0001")).body.items.find((i: { id: string }) => i.id === "t1").x;
+      let b = (await card.boundingBox())!;
+      // A thumb dragged across it at once: the canvas pans, the card stays where it is.
+      await drag(b.x + b.width / 2, b.y + 10, 80, 0);
+      const panned = (await card.boundingBox())!;
+      assert.ok(Math.abs(panned.x - b.x - 80) < 12, `the view panned with the finger: ${b.x} to ${panned.x}`);
+      assert.equal((await s.api("GET", "/api/canvases/hold0001")).body.items.find((i: { id: string }) => i.id === "t1").x, x0, "not moved");
+      // Held still first: its outline grows, then a drag moves it.
+      b = panned;
+      await touch("touchStart", b.x + b.width / 2, b.y + 10);
+      await p.waitForTimeout(400);
+      assert.equal(await card.getAttribute("data-hold"), "pending", "the outline growing while held");
+      await p.waitForTimeout(800);
+      assert.equal(await card.getAttribute("data-hold"), "ready", "held long enough: lifted");
+      for (let i = 1; i <= 8; i++) {
+        await touch("touchMove", b.x + b.width / 2 + i * 10, b.y + 10);
+        await p.waitForTimeout(16);
+      }
+      await touch("touchEnd", b.x + b.width / 2 + 80, b.y + 10);
+      await until(async () => ((await s.api("GET", "/api/canvases/hold0001")).body.items.find((i: { id: string }) => i.id === "t1").x > x0 + 300 ? true : undefined), 5000, "moved by the drag after the hold");
+      assert.equal(await card.getAttribute("data-hold"), null, "the outline gone once let go");
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  test("close in, held on its title, a drag moves it too", async () => {
+    const p = await open("/c/hold0002", 390, 844, { touch: true, view: { x: 20, y: 120, scale: 1 } });
+    try {
+      const cdp = await p.context().newCDPSession(p);
+      const touch = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      const card = p.locator(cardSel("t1"));
+      const head = card.locator(".card-head");
+      await head.waitFor({ timeout: 8000 });
+      const x0 = (await s.api("GET", "/api/canvases/hold0002")).body.items.find((i: { id: string }) => i.id === "t1").y;
+      const hb = (await head.boundingBox())!;
+      // The middle of the widest gap between the title row's buttons on screen (a touch lands on a button near it).
+      const at = await head.evaluate((h) => {
+        const r = h.getBoundingClientRect();
+        const btns = [...h.querySelectorAll("button")].map((b) => b.getBoundingClientRect()).filter((b) => b.width > 0).sort((a, b) => a.left - b.left);
+        const edges = [Math.max(r.left, 0), ...btns.filter((b) => b.left < 380).flatMap((b) => [b.left, Math.min(b.right, 380)]), Math.min(r.right, 380)];
+        let best = { x: 0, w: 0 };
+        for (let k = 0; k + 1 < edges.length; k += 2) if (edges[k + 1] - edges[k] > best.w) best = { x: (edges[k] + edges[k + 1]) / 2, w: edges[k + 1] - edges[k] };
+        return best.w > 30 ? { x: best.x, y: btns[0] ? btns[0].top + btns[0].height / 2 : r.top + 12 } : null;
+      });
+      assert.ok(at, `a bare spot on the title: ${JSON.stringify(hb)}`);
+      await touch("touchStart", at!.x, at!.y);
+      await p.waitForTimeout(1200);
+      assert.equal(await card.getAttribute("data-hold"), "ready", "lifted");
+      for (let i = 1; i <= 8; i++) {
+        await touch("touchMove", at!.x, at!.y + i * 20);
+        await p.waitForTimeout(16);
+      }
+      await touch("touchEnd", at!.x, at!.y + 160);
+      await until(async () => ((await s.api("GET", "/api/canvases/hold0002")).body.items.find((i: { id: string }) => i.id === "t1").y > x0 + 100 ? true : undefined), 5000, "moved down");
+    } finally {
+      await p.context().close();
+    }
   });
 });
 
