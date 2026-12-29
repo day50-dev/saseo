@@ -175,6 +175,8 @@ before(async () => {
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
     { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850, { parentId: "pc" }), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700, { parentId: "pc" }), explained("pf", "Far right, up", 2600, 0), explained("ph", "Hidden, to the left", 0, 800, { hidden: true })] },
     { id: "fold0002", name: "Folded", items: [explained("fa", "Folded up", 0, 0, { collapsed: true }), explained("fb", "Under it", 0, 900, { parentId: "fa" })] },
+    // A long list of pages found: past what a tap reads at once.
+    { id: "hdng0001", name: "Headed", items: [explained("hd1", "Washington Boulevard", 0, 0, { sources: Array.from({ length: 40 }, (_, i) => ({ n: i + 1, url: `https://example.org/page${i}`, title: `Washington Boulevard, a long page title number ${i + 1} about the road`, snippet: "", searcher: "web" })) })] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
     { id: "phot0001", name: "Photo", items: [] },
     { id: "turn0001", name: "Turned", items: [] },
@@ -8207,6 +8209,24 @@ describe("F-LINK-PAN: on a phone, a drag that starts on a link in a card moves t
       await p.waitForTimeout(500);
       const at1 = (await card.boundingBox())!;
       assert.ok(at1.y - at0.y > 100, `the canvas moved with the finger: ${at0.y} to ${at1.y}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READ-HEADING: on a phone, a tap on a heading reads what it heads, not the heading alone", () => {
+  test("Found by the librarian, with its pages", async () => {
+    const p = await open("/c/hdng0001", 390, 844, { touch: true, view: { x: 10, y: 100, scale: 1 } });
+    try {
+      const h = p.locator(cardSel("hd1")).locator(".found h4");
+      await h.waitFor({ timeout: 8000 });
+      await h.scrollIntoViewIfNeeded();
+      const b = (await h.boundingBox())!;
+      await p.touchscreen.tap(b.x + Math.min(b.width, 120) / 2, b.y + b.height / 2);
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      await reader.getByText("a long page title number 40", { exact: false }).waitFor({ timeout: 3000 });
     } finally {
       await p.context().close();
     }

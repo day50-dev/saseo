@@ -62,6 +62,9 @@ export function passageAt(t: Element): HTMLElement | null {
   if (t.closest(".note-meta")) return item.querySelector<HTMLElement>(".note-text");
   let el = t instanceof HTMLElement ? t : t.parentElement;
   if (!el || !(el.innerText ?? "").trim()) return null;
+  // A heading read alone is only its name: what it heads is read, however long (the user, 2026-12-29: "not very useful").
+  const heading = el.closest<HTMLElement>("h1, h2, h3, h4, h5, h6");
+  if (heading && heading.parentElement && heading.parentElement !== item && item.contains(heading.parentElement)) return heading.parentElement;
   while (el.parentElement && el.parentElement !== item && item.contains(el.parentElement) && (el.parentElement.innerText ?? "").length <= PASSAGE_CHARS) el = el.parentElement;
   return el;
 }
