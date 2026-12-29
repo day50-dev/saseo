@@ -4716,26 +4716,9 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       const rows = list.locator(".doc-refs-entry");
       assert.equal(await rows.count(), 1);
       // Its title first (read by the model: the patterns can't split this one), then who wrote it.
-      assert.match(await rows.first().innerText(), /^1\s+Axiomatic development[^]*Huzita, H\./);
-      // Its number looks like a button (the accent, in a box), so the entry reads as something to tap.
-      const n = await rows.first().locator(".doc-refs-n").evaluate((e) => { const cs = getComputedStyle(e); const a = getComputedStyle(document.querySelector("button.secondary")!).color; return { color: cs.color, border: cs.borderTopColor, width: cs.borderTopWidth, accent: a }; });
-      assert.equal(n.color, n.accent, JSON.stringify(n));
-      assert.equal(n.border, n.accent, JSON.stringify(n));
-      assert.equal(n.width, "1px");
-      // Two lines tall at the entry's left, like a drop cap: the words run beside it, no line pushed apart.
-      const fit = await rows.first().evaluate((e) => {
-        const box = e.querySelector(".doc-refs-n")!.getBoundingClientRect();
-        // The first words after the number.
-        const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-        let t: Node | null;
-        while ((t = walk.nextNode()) && (!t.textContent!.trim() || t.parentElement!.closest(".doc-refs-n")));
-        const r = document.createRange();
-        r.selectNodeContents(t!);
-        const first = [...r.getClientRects()][0];
-        return { h: box.height, line: parseFloat(getComputedStyle(e).lineHeight), right: box.right, textLeft: first?.left ?? 0 };
-      });
-      assert.ok(fit.h > fit.line * 1.5 && fit.h <= fit.line * 2, `two lines tall: ${JSON.stringify(fit)}`);
-      assert.ok(fit.textLeft >= fit.right, `the words beside it: ${JSON.stringify(fit)}`);
+      // No number before it (the user, 2026-12-29: "why do I care if it's 55 or 23"): its title first, then who wrote it.
+      assert.match(await rows.first().innerText(), /^Axiomatic development[^]*Huzita, H\./);
+      assert.equal(await rows.first().locator(".doc-refs-n").count(), 0);
       // A long entry wraps inside the list, never cut off at its right edge (the list made narrow, so this one is long).
       await p.addStyleTag({ content: ".doc-refs { right: auto !important; width: 180px !important; }" });
       const [sw, cw] = await rows.first().evaluate((e) => [e.scrollWidth, e.clientWidth]);
