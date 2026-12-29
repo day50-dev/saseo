@@ -8513,7 +8513,7 @@ describe("F-PDF-BOX-BUTTON: on a phone, the box button in the panel's header mak
       await sheet.locator(".textLayer span").first().waitFor({ timeout: 15000 });
       const head = p.locator(".max-page .doc-head");
       // Off the pages, in the header: the zoom, then the box, right after the panel's button.
-      const order = await head.locator(".doc-head-tools > *").evaluateAll((els) => els.map((e) => e.className.split(" ").find((c) => ["max-btn", "zoom-drop", "doc-box-btn"].includes(c)) ?? "").filter(Boolean));
+      const order = await head.locator(".doc-head-tools > *").evaluateAll((els) => els.map((e) => e.className.split(" ").find((c: string) => ["max-btn", "zoom-drop", "doc-box-btn"].includes(c)) ?? "").filter(Boolean));
       assert.deepEqual(order, ["max-btn", "zoom-drop", "doc-box-btn"]);
       const btn = head.locator(".doc-box-btn");
       await btn.click();
@@ -8532,6 +8532,15 @@ describe("F-PDF-BOX-BUTTON: on a phone, the box button in the panel's header mak
       assert.equal(await sheet.locator(".doc-boxing").count(), 1, "the box drawn");
       assert.equal(await scroll.evaluate((e) => e.scrollTop), top, "the pages didn't scroll");
       assert.equal(await btn.getAttribute("aria-pressed"), "false", "one box, then the pages scroll again");
+      // Explained over a slow network (a phone's): the page taken out comes before its picture does, and that waits.
+      const before = new Set((await state("phil0001")).filter((i) => i.kind === "region").map((i) => i.id));
+      await p.route("**/api/assets/**", async (r) => {
+        await new Promise((ok) => setTimeout(ok, 1500));
+        await r.continue();
+      });
+      await p.locator(".pdf-box-menu").getByRole("menuitem", { name: "Explain" }).click();
+      await until(async () => ((await state("phil0001")).some((i) => i.kind === "region" && !before.has(i.id)) ? true : undefined), 20000, "the box sent and read");
+      assert.equal(await p.locator(".error, .fail").filter({ hasText: "Couldn't send" }).count(), 0, "no error");
     } finally {
       await p.context().close();
     }

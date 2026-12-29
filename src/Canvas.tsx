@@ -2572,6 +2572,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const cardY = slotY(cardX, Math.round(y0));
     const done = expect({ x: cardX, y: cardY, label: text ?? "", ...(ask ? { text: "Reading the box for your question…" } : look ? { text: "Reading your work…" } : {}), box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
     try {
+      // A page just taken out is on the canvas before its picture has come (a phone's slower network): wait for it.
+      if (!el.complete || !el.naturalWidth) await el.decode().catch(() => {});
+      if (!el.naturalWidth) throw new Error("its picture didn't load");
       const { marked, crop } = renderRegion(el, rect, turnsOf(img));
       const res = await api.addRegion({ imageId: img.id, rect, card: { x: cardX, y: cardY }, marked, crop, ...(text ? { text } : {}), ...(ask ? { ask } : look ? { look: true } : shape ? shape : {}) });
       added(ask ? "ask about a box" : look ? "look at work" : "box", [res.region.id]);
