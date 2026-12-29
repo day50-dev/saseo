@@ -1,5 +1,5 @@
-// Today's papers, as Hugging Face's Daily Papers lists them: a plain page to browse, and on each paper
-// the map icon, which opens it in Saseo (the paper, its reading, and its map).
+// Today's papers, as Hugging Face's Daily Papers lists them: a plain page to browse. A click anywhere on a paper opens
+// it in Saseo (the paper, its reading, and its map); its page on Hugging Face and its comments are small links of their own.
 import { useEffect, useState } from "react";
 import { HomeFooter, HomeHeader } from "./Home.tsx";
 import { navigate } from "./router.ts";
@@ -57,9 +57,7 @@ export function Papers() {
           <li key={p.id} className="paper-row" data-paper={p.id}>
             {p.thumbnail ? <img className="paper-thumb" src={p.thumbnail} alt="" loading="lazy" /> : <div className="paper-thumb" />}
             <div className="paper-body">
-              <a className="paper-name" href={`https://huggingface.co/papers/${p.id}`} target="_blank" rel="noreferrer">
-                {p.title}
-              </a>
+              <span className="paper-name">{p.title}</span>
               <div className="paper-meta muted small">
                 {p.org ? `${p.org} · ` : ""}
                 {p.authors ? `${p.authors} author${p.authors === 1 ? "" : "s"} · ` : ""}▲ {p.upvotes}
@@ -71,12 +69,17 @@ export function Papers() {
                     </a>
                   </>
                 ) : null}
+                {" · "}
+                <a className="paper-source" href={`https://huggingface.co/papers/${p.id}`} target="_blank" rel="noreferrer">
+                  Hugging Face ↗
+                </a>
               </div>
               {p.summary && <p className="paper-summary small">{p.summary}</p>}
             </div>
             <a
               className="paper-open doc-icon"
               href={openLink(p)}
+              // Stretched over the whole row: a click anywhere on the paper opens it here.
               title="Open in Saseo: the paper, what it says, and its map"
               aria-label={`Open “${p.title}” in Saseo`}
               onClick={(e) => {

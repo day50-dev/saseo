@@ -2443,11 +2443,14 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .papers-title { margin: 18px 0 2px; }
 .papers-from { margin: 0 0 14px; }
 .papers-list { list-style: none; margin: 0; padding: 0; }
-.paper-row { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
+.paper-row { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); position: relative; }
+/* The whole row opens the paper in Saseo: the icon's link stretched over it. Its other links sit above. */
+.paper-open::after { content: ""; position: absolute; inset: 0; }
+.paper-row:hover .paper-name { text-decoration: underline; }
+.paper-meta a { position: relative; z-index: 1; }
 .paper-thumb { flex: none; width: 120px; aspect-ratio: 1200 / 648; object-fit: cover; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
 .paper-body { flex: 1 1 auto; min-width: 0; }
 .paper-name { font-weight: 700; font-size: 16px; color: var(--text); text-decoration: none; }
-.paper-name:hover { text-decoration: underline; }
 .paper-meta { margin-top: 3px; }
 .paper-meta a { color: inherit; }
 .paper-meta a:hover { text-decoration: underline; }

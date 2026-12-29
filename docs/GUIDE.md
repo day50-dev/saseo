@@ -74,8 +74,8 @@ Words: arXiv, papers, research, preprints, search papers, academic
 Words: daily papers, Hugging Face, trending papers, new papers, Papers page
 
 - Press **Papers** at the top of the home page to see **Daily papers**: the day's arXiv papers from Hugging Face, most upvoted first.
-- Each paper's map icon (**Open in Saseo**) opens it on a new canvas: the paper, its reading, then its map.
-- A paper's comment count links to its comments on Hugging Face.
+- Tap anywhere on a paper to open it on a new canvas: the paper, its reading, then its map.
+- **Hugging Face ↗** under a paper opens its page there; its comment count links to its comments.
 
 ## Add a photo of your work
 

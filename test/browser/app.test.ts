@@ -4579,7 +4579,7 @@ describe("F-FOUND-BY: a page added from a card has a line back to it", () => {
 });
 
 describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo", () => {
-  test("most upvoted first, only arXiv papers, and the map icon opens one in a new canvas", async () => {
+  test("most upvoted first, only arXiv papers, and a click anywhere on one opens it in a new canvas", async () => {
     const p = await open("/papers", 1200, 900);
     try {
       const rows = p.locator(".paper-row");
@@ -4589,6 +4589,15 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
       assert.equal(await rows.first().locator(".paper-summary").textContent(), "Phases that cancel the noise.");
       assert.equal(await rows.first().locator(".paper-open .bi-diagram-3").count(), 1);
       assert.match((await rows.first().locator("a.paper-comments").getAttribute("href")) ?? "", /^https:\/\/huggingface\.co\/papers\/.+#community$/);
+      assert.match((await rows.first().locator("a.paper-source").getAttribute("href")) ?? "", /^https:\/\/huggingface\.co\/papers\/[^#]+$/);
+      // Nearly all of the row opens it in Saseo (its thumbnail, title and summary); only the small links go elsewhere.
+      const under = await rows.first().evaluate((row) =>
+        [".paper-thumb", ".paper-name", ".paper-summary", ".paper-source", ".paper-comments"].map((q) => {
+          const r = row.querySelector(q)!.getBoundingClientRect();
+          return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a")?.className ?? "";
+        }),
+      );
+      assert.deepEqual(under.map((c) => c.split(" ")[0]), ["paper-open", "paper-open", "paper-open", "paper-source", "paper-comments"]);
       // A link, so it opens in a new tab too: a fresh canvas, named for the paper, that reads and maps it.
       const href = new URL((await rows.first().locator("a.paper-open").getAttribute("href"))!, p.url());
       assert.equal(href.pathname, "/go");
@@ -4603,7 +4612,9 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
           if (now && seen.at(-1) !== now) seen.push(now);
         }).observe(document.body, { childList: true, subtree: true, characterData: true });
       });
-      await rows.first().locator(".paper-open").click();
+      // A click on the title, as a first-time visitor would, opens it.
+      const t = (await rows.first().locator(".paper-name").boundingBox())!;
+      await p.mouse.click(t.x + t.width / 2, t.y + t.height / 2);
       await p.waitForURL(/\/c\/[a-z0-9]+/, { timeout: 10000 });
       await until(async () => ((await p.evaluate(() => (window as unknown as { __seen: string[] }).__seen)) ?? []).length > 0 || undefined, 8000, "something shown");
       const seen = await p.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
