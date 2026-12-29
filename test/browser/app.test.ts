@@ -4491,6 +4491,9 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       assert.equal(n.color, n.accent, JSON.stringify(n));
       assert.equal(n.border, n.accent, JSON.stringify(n));
       assert.equal(n.width, "1px");
+      // The box fits inside a line of the entry: the first line is no taller than the rest.
+      const fit = await rows.first().evaluate((e) => ({ box: e.querySelector(".doc-refs-n")!.getBoundingClientRect().height, line: parseFloat(getComputedStyle(e).lineHeight) }));
+      assert.ok(fit.box <= fit.line, `the number's box within the line: ${JSON.stringify(fit)}`);
       // A long entry wraps inside the list, never cut off at its right edge (the list made narrow, so this one is long).
       await p.addStyleTag({ content: ".doc-refs { right: auto !important; width: 180px !important; }" });
       const [sw, cw] = await rows.first().evaluate((e) => [e.scrollWidth, e.clientWidth]);
