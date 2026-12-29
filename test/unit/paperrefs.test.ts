@@ -104,4 +104,26 @@ A Implementation details
     assert.deepEqual(citationsIn("an interval (0, 2018) and (see below)"), []);
     assert.equal(pointersIn("Text [2] (Kang et al. 2025).").length, 2);
   });
+  test("a list by full names under a heading in small capitals (\"R EFERENCES\"), and citations that find their entries by last name", () => {
+    const pdf = [
+      "R EFERENCES",
+      "Lakshya A Agrawal, Shangyin Tan, Dilara Soylu, Noah Ziems, et al. GEPA: Reflective prompt",
+      "evolution can outperform reinforcement learning. In International Conference on Learning Representations, volume 2026, pp. 8479–8565, 2026.",
+      "Anthropic. Claude Code, 2026a. URL https://claude.com/product/claude-code.",
+      "Product page; accessed September 26, 2026.",
+      "Anthropic. Introducing Claude Opus 4.8, 2026b. URL https://www.anthropic.com/ne",
+      "ws/claude-opus-4-8.",
+      "ARC Prize Foundation. ARC-AGI-3: A new challenge for frontier agentic intelligence, 2026. URL",
+      "https://arxiv.org/abs/2603.24621.",
+      "Irving John Good. Speculations concerning the first ultraintelligent machine. In Advances in computers, volume 6, pp. 31–88. Elsevier, 1966.",
+    ];
+    const r = referencesInText([...Array(40).fill("Body text."), ...pdf].join("\n"));
+    assert.equal(Object.keys(r).length, 5, JSON.stringify(r));
+    assert.match(r[1], /^Lakshya A Agrawal, .*learning\. In International Conference/);
+    assert.match(r[2], /^Anthropic\. Claude Code, 2026a\..*Product page/);
+    const refs = new Map(Object.entries(r).map(([k, v]) => [Number(k), v]));
+    assert.match(citedEntry(refs, "Agrawal", "2026")!, /^Lakshya A Agrawal/);
+    assert.match(citedEntry(refs, "Anthropic", "2026b")!, /Opus 4\.8/);
+    assert.match(citedEntry(refs, "Good", "1966")!, /^Irving John Good/);
+  });
 });

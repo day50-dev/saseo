@@ -278,7 +278,7 @@ export async function readPdf(doc: { file: string; url: string; title: string })
 export function referencesInText(text: string): Record<number, string> {
   const lines = text.split("\n");
   // The last heading: an earlier one is the table of contents' line for it; never in the first tenth.
-  const at = lines.findLastIndex((l) => /^\s*(?:\d+\.?\s+)?(References|Bibliography)\s*$/i.test(l));
+  const at = lines.findLastIndex(isRefHeading);
   if (at < lines.length / 10) return {};
   const out: Record<number, string> = {};
   let n = 0;
@@ -310,7 +310,7 @@ export function referencesInText(text: string): Record<number, string> {
       continue;
     }
     // A heading ends an entry: "References", an appendix ("Appendix A …", "A Implementation details").
-    if (/^\s*(References|Bibliography)\s*$/i.test(line)) {
+    if (isRefHeading(line)) {
       close();
       continue;
     }
@@ -323,8 +323,22 @@ export function referencesInText(text: string): Record<number, string> {
     if (n && line.trim() && !/^\s*\d{1,3}\s*$/.test(line)) cur.push(line);
   }
   close();
-  return Object.keys(out).length ? out : authorYearReferences(lines.slice(at + 1));
+  if (Object.keys(out).length) return out;
+  // Listed by surname and initials, or by full names: whichever reading tells more entries apart.
+  const byInitials = authorYearReferences(lines.slice(at + 1));
+  const byNames = authorYearReferences(lines.slice(at + 1), FULL_NAME_START);
+  return Object.keys(byNames).length > Object.keys(byInitials).length ? byNames : byInitials;
 }
+
+/** "References" or "Bibliography" on a line of its own, numbered or not; in small capitals pdftotext splits it ("R EFERENCES"). */
+const isRefHeading = (l: string) => /^(?:\d+\.?)?(References|Bibliography)$/i.test(l.replace(/\s+/g, ""));
+
+/**
+ * A line that starts an entry listed by full names ("Lakshya A Agrawal, Shangyin Tan, …", "Anthropic. Claude Code, …",
+ * "ARC Prize Foundation. …"): only capitalized words, up to a comma or a period. A venue ("In International Conference on …",
+ * "Advances in Neural …") has a small word in it, so it doesn't start one.
+ */
+const FULL_NAME_START = /^\s*(?:\p{Lu}[\p{L}.'’-]*\s+){0,4}\p{Lu}[\p{L}'’-]*[,.]\s/u;
 
 /** A line that starts an author-year entry ("Kang, B.; Jie, Z.; …", "Huang, W.-P.; …"). */
 const ENTRY_START = /^\s*\p{Lu}[\p{L}'’ -]{0,40}, \p{Lu}[.-]/u;
@@ -334,7 +348,7 @@ const ENTRY_START = /^\s*\p{Lu}[\p{L}'’ -]{0,40}, \p{Lu}[.-]/u;
  * with a surname and an initial, right after a line that ended the one before ("… PMLR."), and runs to the
  * next. Without numbers, a citation finds its entry by its first author and year (shared/paperrefs.ts).
  */
-export function authorYearReferences(lines: string[]): Record<number, string> {
+export function authorYearReferences(lines: string[], start: RegExp = ENTRY_START): Record<number, string> {
   const out: Record<number, string> = {};
   let cur: string[] = [];
   let n = 0;
@@ -347,7 +361,7 @@ export function authorYearReferences(lines: string[]): Record<number, string> {
   for (const line of lines) {
     if (/^\s*Appendix\b/.test(line) || /^[A-Z](?:\.\d+)?\s+[A-Z][a-z]+(?:\s+[a-z][\w-]*){0,5}\s*$/.test(line)) break;
     if (!line.trim() || /^\s*\d{1,3}\s*$/.test(line)) continue;
-    if (ended && ENTRY_START.test(line)) close();
+    if (ended && start.test(line)) close();
     cur.push(line);
     ended = /[.]\s*$/.test(line);
   }
@@ -357,7 +371,7 @@ export function authorYearReferences(lines: string[]): Record<number, string> {
 
 /** A PDF's reference list (its kept file's), read once and kept. */
 export async function pdfReferences(file: string): Promise<Record<number, string>> {
-  const kept = path.join(DIR, `${file}.refs.v2.json`);
+  const kept = path.join(DIR, `${file}.refs.v3.json`);
   try {
     return JSON.parse(await readFile(kept, "utf8")) as Record<number, string>;
   } catch {}

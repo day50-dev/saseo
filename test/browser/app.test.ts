@@ -4099,6 +4099,10 @@ describe("F-PDF-BAR: under a PDF, the page turns, then Find, then its map and re
       assert.ok(xs.icons.length > 0 && xs.next !== null, `an arrow and an icon to check: ${JSON.stringify(xs)}`);
       assert.ok(xs.next! < xs.find!, `Find after the page turns: ${JSON.stringify(xs)}`);
       for (const i of xs.icons) assert.ok(i > xs.find!, `the icons after Find: ${JSON.stringify(xs)}`);
+      // This PDF has no reference list: its icon is still there, greyed out, never missing.
+      const refs = bar.locator(".doc-refs-btn");
+      await until(async () => ((await refs.getAttribute("title")) === "No reference list found in this PDF" ? true : undefined), 10000, "read as having none");
+      assert.ok(await refs.isDisabled(), "greyed out");
     } finally {
       await p.context().close();
     }

@@ -609,11 +609,23 @@ export function PdfReader({
             <i className="bi bi-diagram-3" aria-hidden />
           </button>
         )}
-        {references && Object.keys(references).length > 0 && (
-          <button type="button" className={`doc-icon doc-refs-btn${listing ? " on" : ""}`} onClick={() => setListing(!listing)} title="List this PDF's references" aria-label="References" aria-expanded={listing}>
+        {/* Always there, greyed out when no reference list was found (or while it's being read): missing looked broken. */}
+        {(() => {
+          const none = !references || !Object.keys(references).length;
+          return (
+          <button
+            type="button"
+            className={`doc-icon doc-refs-btn${listing ? " on" : ""}`}
+            onClick={() => setListing(!listing)}
+            disabled={none}
+            title={!references ? "Reading this PDF's references…" : none ? "No reference list found in this PDF" : "List this PDF's references"}
+            aria-label="References"
+            aria-expanded={listing}
+          >
             <i className="bi bi-list-ol" aria-hidden />
           </button>
-        )}
+          );
+        })()}
       </div>
       {!inPanel && <div className="video-resize" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}
       {!inPanel && <div className="video-resize-grip" title="Drag to make this PDF bigger or smaller" onPointerDown={onResize} />}

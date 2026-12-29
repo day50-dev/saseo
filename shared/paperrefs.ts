@@ -106,7 +106,8 @@ export function citationsIn(text: string): [number, number, Pointer][] {
 /** The reference list's entry an author-year citation is to: its first author's surname, then the year (with its letter, "2026b"). */
 export function citedEntry(refs: Map<number, string>, name: string, year: string): string | undefined {
   const who = bare(name);
-  const mine = [...refs.values()].filter((e) => bare(e).startsWith(`${who} `));
+  // Its first author: "Kang, B. …" starts with the surname; "Lakshya A Agrawal, Shangyin Tan, …" ends its first name with it.
+  const mine = [...refs.values()].filter((e) => bare(e).startsWith(`${who} `) || bare(/^[^,.]*/.exec(e)![0]).split(" ").at(-1) === who);
   const exact = new RegExp(String.raw`\b${year}(?![a-z])`);
   return mine.find((e) => exact.test(e)) ?? (/[a-z]$/.test(year) ? undefined : mine.find((e) => new RegExp(String.raw`\b${year}[a-z]?\b`).test(e)));
 }
