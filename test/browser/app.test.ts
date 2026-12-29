@@ -3264,6 +3264,30 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
   });
 });
 
+describe("F-READER-PATH-LABEL: in the reader, a path's heading lines up with a block of facts' heading, off its line", () => {
+  test("both headings at the same edge, left of the side line", async () => {
+    const p = await open("/c/cnot0001", 390, 844, { touch: true });
+    try {
+      const got = await p.evaluate(() => {
+        const d = document.createElement("div");
+        d.className = "reader-body";
+        d.style.cssText = "position:fixed;left:20px;top:0;width:340px";
+        d.innerHTML = '<div class="grown grown-shape-facts"><div class="grown-facts"><div class="grown-label">Facts</div><div class="sem-kids"><div class="sem-step">One</div></div></div></div>' +
+          '<div class="grown grown-shape-then"><div class="grown-path"><div class="grown-label">Then</div><div class="grown-path-step">Two</div></div></div>';
+        document.body.append(d);
+        const line = d.querySelector(".grown-path")!.getBoundingClientRect().left;
+        const out = { facts: d.querySelector(".grown-shape-facts .grown-label")!.getBoundingClientRect().left, then: d.querySelector(".grown-shape-then .grown-label")!.getBoundingClientRect().left, line };
+        d.remove();
+        return out;
+      });
+      assert.ok(Math.abs(got.then - got.facts) <= 1, `same edge: ${JSON.stringify(got)}`);
+      assert.ok(got.then < got.line, "left of the line");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-FOUND-LABEL: in the reader, Found by the librarian is a small label, as Taught in is", () => {
   test("its heading is 11px there, not the reader's 20px headings", async () => {
     const p = await open("/c/cnot0001", 390, 844, { touch: true });

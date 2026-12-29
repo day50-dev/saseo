@@ -2530,6 +2530,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* The room under the title for its bus (hidden here) isn't needed either: sections start at the title's edge. */
 .reader-body .sem-body { padding-left: 0 !important; }
 .reader-body .sem-kids, .reader-body .grown-path { margin: 10px 0 0 6px !important; padding-left: 0 !important; border-left: 2px solid var(--sem-line); }
+/* A path's own label is inside its line: out at the block's edge here, as a block of facts has its label, the line starting under it. */
+.reader-body .grown-path > .grown-label { position: relative; margin-left: -8px !important; padding-bottom: 10px; background: var(--card); }
 .reader-body .sem-kids > .sem-step, .reader-body .sem-kids > .sem-desc, .reader-body .sem-kids > .sem-part, .reader-body .sem-kids > .sem-together,
 .reader-body .grown-path > .grown-path-step { margin-left: 0 !important; position: relative !important; padding-left: 22px; }
 .reader-body .sem-kids > .sem-step::before, .reader-body .sem-kids > .sem-desc::before, .reader-body .sem-kids > .sem-part::before, .reader-body .sem-kids > .sem-together::before,
