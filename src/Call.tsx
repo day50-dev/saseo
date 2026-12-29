@@ -508,8 +508,21 @@ export function CallBar({
     if ("speechSynthesis" in window) speechSynthesis.cancel();
   };
 
+  // Hung up: nothing more is said, not what's playing nor what's still on its way (the user, 2026-12-28).
+  const ended = useRef(false);
+  const fetching = useRef(new Set<AbortController>());
+  useEffect(
+    () => () => {
+      ended.current = true;
+      for (const c of fetching.current) c.abort();
+      hush();
+    },
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
   const browserSay = (text: string) =>
     new Promise<void>((resolve) => {
+      if (ended.current) return resolve();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = navigator.language || "en-US";
       u.rate = 1.05;
@@ -520,11 +533,13 @@ export function CallBar({
     });
 
   const speak = async (text: string) => {
+    if (ended.current) return;
     setState("speaking");
     if (voice === "browser") return browserSay(text);
     // The natural voice has a few seconds to answer; slower (or down), the browser's says this line. The next line tries
     // the natural voice again.
     const slow = new AbortController();
+    fetching.current.add(slow);
     const timer = setTimeout(() => slow.abort(), NATURAL_WAIT_MS);
     let blob: Blob;
     try {
@@ -533,11 +548,15 @@ export function CallBar({
       blob = await r.blob();
     } catch {
       clearTimeout(timer);
+      fetching.current.delete(slow);
+      if (ended.current) return;
       if (!("speechSynthesis" in window)) return setError("The natural voice isn't answering, and this browser has no voice of its own.");
       setError(`The natural voice didn't answer within ${NATURAL_WAIT_MS / 1000} seconds, so the browser's voice said that.`);
       return browserSay(text);
     }
     clearTimeout(timer);
+    fetching.current.delete(slow);
+    if (ended.current) return;
     try {
       const url = URL.createObjectURL(blob);
       audio.current?.pause();
