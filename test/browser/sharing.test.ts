@@ -54,13 +54,13 @@ describe("F-SHARE: sharing in the page", () => {
     await pp.waitForURL(/\/profile$/);
     await pp.close();
 
-    // On a phone, after the call button: Share, the zoom, Goals, the canvas's name, then the rest.
+    // On a phone, after the call button: Share, the zoom, Arrange, Goals, the canvas's name, then the rest.
     const phone = await owner.newPage();
     await phone.setViewportSize({ width: 390, height: 844 });
     await phone.goto(`${s.url}/c/${cid}`);
     await phone.locator(".share-btn").waitFor({ timeout: 10000 });
     const xs = await phone.evaluate(() =>
-      [".call-btn", ".share-btn", ".zoom-drop", ".goals-btn", ".canvas-name", ".switcher-toggle", ".arrange-menu", ".help-menu", ".profile-btn"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? -1),
+      [".call-btn", ".share-btn", ".zoom-drop", ".arrange-menu", ".goals-btn", ".canvas-name", ".switcher-toggle", ".help-menu", ".profile-btn"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? -1),
     );
     assert.deepEqual([...xs].sort((a, b) => a - b), xs, `in order: ${JSON.stringify(xs)}`);
     // One gap between every button, Share's included (it comes out of its group to sit here).

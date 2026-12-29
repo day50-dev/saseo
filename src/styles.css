@@ -884,9 +884,10 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   .toolbar .crumb-sep, .toolbar .brand-name { display: none; }
   /* After what you add: Share, the zoom, Goals, then the canvas's name; then the rest. */
   .toolbar .tb-joined { display: contents; }
-  .toolbar .tb-group[aria-label="View"] { order: 2; }
+  /* Arrange right after the zoom, before Goals (the user, 2026-12-28). */
+  .toolbar .tb-group[aria-label="View"], .toolbar .tb-group[aria-label="Arrange"] { order: 2; }
   .toolbar > .canvas-name, .toolbar > .canvas-name-input, .toolbar > .switcher, .toolbar > .role-chip { order: 4; }
-  .toolbar .tb-joined > *, .toolbar .tb-group[aria-label="Arrange"] { order: 5; }
+  .toolbar .tb-joined > * { order: 5; }
   .toolbar .tb-joined > .share-btn { order: 1; }
   .toolbar .tb-joined > .goals-btn { order: 3; }
   .toolbar .tb-joined > .help-menu, .toolbar .tb-joined > .profile-btn, .toolbar .tb-joined > .save-link { order: 6; }
