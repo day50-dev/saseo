@@ -3252,6 +3252,26 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
   });
 });
 
+describe("F-READER-FOUND-LABEL: in the reader, Found by the librarian is a small label, as Taught in is", () => {
+  test("its heading is 11px there, not the reader's 20px headings", async () => {
+    const p = await open("/c/cnot0001", 390, 844, { touch: true });
+    try {
+      const size = await p.evaluate(() => {
+        const d = document.createElement("div");
+        d.className = "reader-body";
+        d.innerHTML = '<section class="found"><h4>Found by the librarian</h4></section>';
+        document.body.append(d);
+        const px = parseFloat(getComputedStyle(d.querySelector("h4")!).fontSize);
+        d.remove();
+        return px;
+      });
+      assert.equal(size, 11);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-NOTE: on a phone, a tap anywhere on a note reads its words, never just who left it and when", () => {
   test("a tap on its byline opens the note's words", async () => {
     const p = await open("/c/cnot0001", 390, 844, { touch: true, view: { x: -880, y: 100, scale: 1 } });

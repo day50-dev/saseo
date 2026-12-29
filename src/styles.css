@@ -2546,6 +2546,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .reader-body .katex-display { overflow-x: auto; }
 .reader-body p, .reader-body li, .reader-body div { font-size: inherit; }
 .reader-body h1, .reader-body h2, .reader-body h3, .reader-body h4 { font-size: 20px; margin: 0 0 10px; }
+/* A card's own small labels (Found by the librarian) stay small in the reader, as Taught in does. */
+.reader-body .found h4 { font-size: 11px; margin: 12px 0 2px; }
 .reader-body button, .reader-body .descend { font-size: 15px; }
 /* A paper's own pointers in its reading: "[74]" to the reference, "Fig. 2" to the figure. */
 .paper-ref, .paper-fig { color: var(--accent); text-decoration: none; border-bottom: 1px dotted currentColor; }
