@@ -560,7 +560,7 @@ export function PdfReader({
               .map(([n, entry]) => (
                 <li key={n} className={listed === n ? "open" : ""}>
                   <button type="button" className="doc-refs-entry" onClick={() => setListed(listed === n ? null : n)} aria-expanded={listed === n}>
-                    <span className="doc-refs-n">[{n}]</span> <EntryText entry={entry} />
+                    <span className="doc-refs-n">{n}</span> <EntryText entry={entry} />
                   </button>
                   {listed === n && (
                     <span className="paper-ref-actions">

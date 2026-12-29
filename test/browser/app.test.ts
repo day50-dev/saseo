@@ -4485,7 +4485,12 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       await list.waitFor({ timeout: 3000 });
       const rows = list.locator(".doc-refs-entry");
       assert.equal(await rows.count(), 1);
-      assert.match(await rows.first().innerText(), /\[1\] Huzita, H\. Axiomatic development/);
+      assert.match(await rows.first().innerText(), /^1\s+Huzita, H\. Axiomatic development/);
+      // Its number looks like a button (the accent, in a box), so the entry reads as something to tap.
+      const n = await rows.first().locator(".doc-refs-n").evaluate((e) => { const cs = getComputedStyle(e); const a = getComputedStyle(document.querySelector("button.secondary")!).color; return { color: cs.color, border: cs.borderTopColor, width: cs.borderTopWidth, accent: a }; });
+      assert.equal(n.color, n.accent, JSON.stringify(n));
+      assert.equal(n.border, n.accent, JSON.stringify(n));
+      assert.equal(n.width, "1px");
       // A long entry wraps inside the list, never cut off at its right edge (the list made narrow, so this one is long).
       await p.addStyleTag({ content: ".doc-refs { right: auto !important; width: 180px !important; }" });
       const [sw, cw] = await rows.first().evaluate((e) => [e.scrollWidth, e.clientWidth]);

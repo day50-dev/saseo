@@ -3125,7 +3125,8 @@ a.find-hit { text-decoration: none; }
 .doc-refs-list li.open { background: color-mix(in srgb, var(--text) 5%, transparent); padding-bottom: 8px; }
 .doc-refs-entry { display: block; width: 100%; white-space: normal; text-align: left; background: none; border: none; color: var(--text); font: inherit; font-size: 14px; line-height: 1.4; padding: 10px 6px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
 .doc-refs-entry:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
-.doc-refs-n { color: var(--muted); }
+/* Its number, as a button looks (blue, in a box), so the entry reads as something to tap. */
+.doc-refs-n { display: inline-block; min-width: 1.6em; box-sizing: border-box; margin-right: 4px; padding: 0 5px; border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); font-size: 0.9em; line-height: 1.5; text-align: center; font-variant-numeric: tabular-nums; }
 .doc-refs .paper-ref-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px; }
 
 /* A page's figure in a card: tapped, it can be explained whole or boxed in part. */
