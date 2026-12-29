@@ -1205,7 +1205,7 @@ export function Card(props: {
         );
       })}
       {gloss && portalTo(gloss.host, (
-        <div className="gloss-pop" role="dialog" aria-label={`What “${gloss.text}” means`} style={{ top: gloss.top, left: gloss.left }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="gloss-pop" role="dialog" aria-label={`What “${gloss.text}” means`} style={{ top: gloss.top, left: gloss.left }} onPointerDown={(e) => e.stopPropagation()} ref={keepOnScreen}>
           <b>{withMath(gloss.text)}</b>
           {gloss.means ? (
             <p>{withMath(gloss.means)}</p>
@@ -1556,6 +1556,17 @@ export function MaxPage({ title, onRestore, children }: { title: string; onResto
 /** Drawn where it is, or in another place that shows this card (the phone's reader). */
 function portalTo(host: HTMLElement | undefined, el: ReactNode) {
   return host ? createPortal(el, host) : el;
+}
+
+/** Inside the card, and inside the screen too: a card can be wider than the screen (a phone, the panel). */
+function keepOnScreen(el: HTMLElement | null) {
+  keepInside(el);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const over = r.right - (window.innerWidth - 8);
+  if (over <= 0) return;
+  const scale = r.width / (el.offsetWidth || 1) || 1;
+  el.style.left = `${Math.max(8, el.offsetLeft - over / scale)}px`;
 }
 
 function keepInside(el: HTMLElement | null) {

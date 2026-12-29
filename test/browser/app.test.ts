@@ -5527,6 +5527,26 @@ describe("F-READER-GLOSS: a word in the glossary, tapped in the phone's reader",
   });
 });
 
+describe("F-GLOSS-ON-SCREEN: on a phone, a word's definition in the panel fits on the screen", () => {
+  test("tapped near the right, its popup is pulled back inside the screen", async () => {
+    const p = await open("/c/glrd0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.9 } });
+    try {
+      await p.locator(cardSel("gl1")).locator(".max-btn").first().tap();
+      const word = p.locator(".max-page .glossed").first();
+      await word.waitFor({ timeout: 5000 });
+      const wb = (await word.boundingBox())!;
+      assert.ok(wb.x > 390 - 320, `the word is far enough right for a 320-wide popup to run off: ${wb.x}`);
+      await word.tap();
+      const pop = p.locator(".max-page .gloss-pop");
+      await pop.getByText("Where a wave reaches land.").waitFor({ timeout: 3000 });
+      const m = (await pop.boundingBox())!;
+      assert.ok(m.x >= 0 && m.x + m.width <= 390, `all on screen: ${m.x}..${m.x + m.width}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-KIND: a kind card, read on a phone", () => {
   test("its steps keep their numerals beside them, and its neighbors have room between lines", async () => {
     const p = await open("/c/brif0001", 390, 844, { touch: true, view: { x: 10, y: -420, scale: 0.7 } });
