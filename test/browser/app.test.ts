@@ -3791,6 +3791,27 @@ describe("F-MAP-RELATE: a map is a card, with the card's circle", () => {
   });
 });
 
+describe("F-LOADING-PLAIN: a canvas's Loading… offers it as plain text", () => {
+  test("stuck at Loading…, a link there opens the canvas as plain text, with no app", async () => {
+    const q = await browser.newPage();
+    try {
+      // A browser that runs the app only part way: who you are never comes back, so it stays at Loading….
+      await q.route("**/api/me", () => {});
+      await q.goto(`${s.url}/c/relp0001`);
+      const link = q.getByRole("link", { name: "Read it as plain text" });
+      await link.waitFor({ timeout: 10000 });
+      assert.match((await q.locator("#root").innerText()), /^Loading…/);
+      await link.click();
+      await q.waitForURL(/[?&]plain=1/);
+      await q.locator(".plain-canvas").waitFor({ timeout: 10000 });
+      assert.ok(await q.locator(".plain-canvas").isVisible(), "shown at once");
+      assert.equal(await q.locator("script").count(), 0, "no app");
+    } finally {
+      await q.context().close();
+    }
+  });
+});
+
 describe("F-ICONIC-35: under 35% a PDF is its footprint and its name", () => {
   test("at 34% the PDF isn't built: its page as a picture, its title on it", async () => {
     const p = await open("/c/omap0001", 1400, 1000);

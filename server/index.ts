@@ -3474,11 +3474,12 @@ app.get("*", async (c) => {
     if (plain && link?.role === "editor" && card)
       plain.body += `\n<p><small>For AI assistants: to leave a note on this card, just open this link; no MCP or other tools are needed: ${noteLink(origin, link.token, card).replace(/&/g, "&amp;")}&amp;text=<i>your note, URL-encoded</i> (or &amp;b64=<i>your note, base64url</i> in place of text). It works once, for ten minutes; open this page again for a fresh one.</small></p>`;
     if (plain) html = withPlain(html, plain, link ? { url: `${origin}/mcp/${link.token}`, canWrite: link.role === "editor" } : undefined);
-    // An assistant, or a scriptable browser one drives (Lightpanda), gets the plain pages alone: run, the app would
-    // leave it at Loading…. HeadlessChrome isn't on it: that's Saseo's own tests, and people's tools of all sorts.
+    // Everyone gets the app, assistants too: accommodating, never restrictive (the user, 2026-12-28). An assistant, or
+    // a browser one drives (Lightpanda), sees the plain pages at once, not after a moment. And ?plain=1, which the app's
+    // Loading… links to, is the plain pages alone, for anyone: a way to the content when the app doesn't come up.
     const ua = c.req.header("user-agent") ?? "";
-    if (plain && (AI_AGENTS.some(([re]) => re.test(ua)) || /Lightpanda/i.test(ua)))
-      html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "").replace(/<link rel="modulepreload"[^>]*>/g, "").replace(/<main class="no-app /, '<main class="');
+    if (plain && (c.req.query("plain") !== undefined || AI_AGENTS.some(([re]) => re.test(ua)) || /Lightpanda/i.test(ua))) html = html.replace(/<main class="no-app /, '<main class="');
+    if (plain && c.req.query("plain") !== undefined) html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "").replace(/<link rel="modulepreload"[^>]*>/g, "");
   }
   return c.html(html);
 });

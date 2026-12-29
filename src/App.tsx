@@ -48,7 +48,7 @@ export function App() {
   }, []);
 
   if (error) return <p className="error">Couldn't reach the server: {error}</p>;
-  if (!me) return <p className="muted" style={{ padding: 32 }}>Loading…</p>;
+  if (!me) return <Loading />;
   if (route.page === "reset") return <ResetPassword />;
   if (route.page !== "privacy" && route.page !== "terms" && (route.page === "signin" || (me.accounts && !me.user))) return <SignIn providers={me.providers} anonymous={Boolean(me.user?.anonymous)} />;
 
@@ -83,5 +83,26 @@ export function App() {
       <Rate />
       <Updated />
     </MeContext.Provider>
+  );
+}
+
+/**
+ * While the app comes up. On a canvas (its own address or a share link) it also offers the canvas as plain text, at
+ * ?plain=1: if the app never comes up (a slow line, a browser that runs it only part way), there's still a way to it.
+ */
+function Loading() {
+  const canvas = /^\/(c|s)\//.test(location.pathname);
+  const plain = new URL(location.href);
+  plain.searchParams.set("plain", "1");
+  return (
+    <p className="muted" style={{ padding: 32 }}>
+      Loading…
+      {canvas && (
+        <>
+          {" "}
+          <a href={plain.pathname + plain.search}>Read it as plain text</a>
+        </>
+      )}
+    </p>
   );
 }

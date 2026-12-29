@@ -781,7 +781,7 @@ Words: changes, what changed, collaborators, since I was here, review changes, o
 
 Words: AI sharing, ChatGPT, Claude, Gemini, assistant, MCP, connector, agent, AI reader
 
-- Give an assistant the canvas's share link (from **Share**). It can read the canvas as plain pages.
+- Give an assistant the canvas's share link (from **Share**). It can read the canvas as plain pages. Add **?plain=1** to the link to get the plain pages alone; a canvas that's slow to come up links there from its **Loading…**.
 - The canvas is also a connector (MCP) for assistants that take connectors: the share link's address with `/mcp/` in place of `/s/`.
 - With a link that can edit, an assistant can leave notes on cards and add documents it wrote. What it adds is shown as its doing.
 - Assistants that read the canvas are listed in **Share** under **People and AI**, with when and how many pages.

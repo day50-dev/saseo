@@ -151,7 +151,8 @@ export function withPlain(html: string, plain: { title: string; body: string }, 
     ? `\n<p><small>For AI assistants: this canvas is also an MCP server, at <a href="${esc(mcp.url)}">${esc(mcp.url)}</a> (streamable HTTP), to read it${mcp.canWrite ? ", leave notes on its cards and add documents to it" : ""}.</small></p>`
     : "";
   // In the page itself, not a <noscript>: readers that turn pages into text often drop those. The app, once running,
-  // replaces it; until then it's hidden a moment (no-app), so it doesn't flash for people.
+  // replaces it (its Loading… links to the plain pages alone, ?plain=1); until then it's hidden a moment (no-app), so it
+  // doesn't flash for people.
   const main = `<main class="no-app plain-canvas" style="font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 16px">\n<p><small>The no-JavaScript version of Saseo is designed for accessibility and LLMs.</small></p>\n${plain.body}${forAi}\n</main>`;
   const head = mcp ? `<link rel="mcp" href="${esc(mcp.url)}" />\n</head>` : "</head>";
   return html
