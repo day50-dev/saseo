@@ -8526,9 +8526,15 @@ describe("F-PDF-BOX-BUTTON: on a phone, the box button in the panel's header mak
         const steps: [string, number, number][] = [["pointerdown", b.x + b.width * 0.15, b.y + 60]];
         for (let k = 1; k <= 6; k++) steps.push(["pointermove", b.x + b.width * (0.15 + k * 0.08), b.y + 60 + k * 15]);
         steps.push(["pointerup", b.x + b.width * 0.63, b.y + 150]);
+        // Let go near the bottom of the screen, where the menu would run off it.
+        steps[steps.length - 1][2] = Math.min(innerHeight - 40, b.y + b.height - 10);
         for (const [type, x, y] of steps) (type === "pointerdown" ? el : window).dispatchEvent(new PointerEvent(type, { pointerType: "touch", isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true }));
       }, b);
       await p.locator(".pdf-box-menu").waitFor({ timeout: 5000 });
+      // All of the menu on screen, and no keyboard brought up over it.
+      const m = (await p.locator(".pdf-box-menu").boundingBox())!;
+      assert.ok(m.y >= 0 && m.y + m.height <= 900, `the menu on screen: ${m.y}..${m.y + m.height}`);
+      assert.notEqual(await p.evaluate(() => document.activeElement?.tagName), "INPUT", "its question box not focused");
       assert.equal(await sheet.locator(".doc-boxing").count(), 1, "the box drawn");
       assert.equal(await scroll.evaluate((e) => e.scrollTop), top, "the pages didn't scroll");
       assert.equal(await btn.getAttribute("aria-pressed"), "false", "one box, then the pages scroll again");

@@ -5629,8 +5629,20 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         )}
       {pdfBox &&
         createPortal(
-          <div className="pdf-sel pdf-box-menu" style={{ left: pdfBox.left, top: pdfBox.top }}>
+          <div
+            className="pdf-sel pdf-box-menu"
+            style={{ left: pdfBox.left, top: pdfBox.top }}
+            // All of it on screen: one ending near the bottom moves up till it fits.
+            ref={(el) => {
+              if (!el) return;
+              keepOnScreen(el);
+              const h = el.offsetHeight;
+              el.style.top = `${Math.max(8, Math.min(pdfBox.top, innerHeight - h - 8))}px`;
+            }}
+          >
             <GrowMenu
+              // On a touch screen its question box waits to be tapped: focused, the keyboard would cover the menu.
+              autoFocus={!window.matchMedia?.("(pointer: coarse)").matches}
               // A shape picked: the box is explained, and the shape grows from that, about what's in the box.
               onGrow={(r) => {
                 if (!r.shape) return;
