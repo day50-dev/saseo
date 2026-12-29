@@ -65,11 +65,10 @@ const MANY_AUTHORS = 8;
 const FIRST_AUTHORS = 3;
 
 /**
- * An entry with a long list of authors ("Pengfei Zhou, Yixing Ma, … and Yang You. AAAWorld: …", 52 of them, or 200) with
- * its first three and "et al." in their place. Its authors end at the first period after a whole word (not an initial,
- * "J."), or at "et al."; an entry by surnames and initials ("Kang, B.; Jie, Z.; …") is split at its semicolons.
+ * Where an entry's authors end, and who they are. They end at the first period after a whole word (not an initial,
+ * "J."), or at "et al."; by surnames and initials ("Kang, B.; Jie, Z.; and Feng, J. 2018. Policy …"), at the year.
  */
-export function shortAuthors(entry: string): string {
+function authorSpan(entry: string): { end: number; bySemicolon: boolean; names: string[] } | null {
   let end = -1;
   for (const m of entry.matchAll(/(\p{L}+)\.(?=\s)/gu)) {
     const word = m[1];
@@ -78,18 +77,59 @@ export function shortAuthors(entry: string): string {
       break;
     }
   }
-  // By surnames and initials, the authors end at the year: "Kang, B.; Jie, Z.; and Feng, J. 2018. Policy …".
   const year = /;[^;]*?\s((?:1[89]|20)\d{2}[a-z]?)\./u.exec(entry);
   const bySemicolon = !!year && (end < 0 || year.index < end);
   if (bySemicolon) end = entry.lastIndexOf(" ", year!.index + year![0].length - year![1].length - 2);
-  if (end < 0) return entry;
-  const authors = entry.slice(0, end).replace(/\.$/, "");
-  const names = authors
+  if (end < 0) return null;
+  const names = entry
+    .slice(0, end)
+    .replace(/\.$/, "")
     .replace(/,?\s*et al$/, "")
     .split(bySemicolon ? /;\s*(?:and\s+)?/ : /,\s*(?:and\s+)?|\s+and\s+/)
     .filter((n) => n.trim());
-  if (names.length <= MANY_AUTHORS) return entry;
-  return `${names.slice(0, FIRST_AUTHORS).join(bySemicolon ? "; " : ", ")}, et al.${entry.slice(bySemicolon ? end : end + 1)}`;
+  return { end, bySemicolon, names };
+}
+
+/** Its authors as shown: all of them, or past eight, the first three and "et al.". */
+function shownAuthors(entry: string, a: { end: number; bySemicolon: boolean; names: string[] }): string {
+  // A full name's period ends the list; an initial's ("Feng, J.") is its own.
+  if (a.names.length <= MANY_AUTHORS) return a.bySemicolon ? entry.slice(0, a.end).trim() : entry.slice(0, a.end).replace(/\.$/, "");
+  return `${a.names.slice(0, FIRST_AUTHORS).join(a.bySemicolon ? "; " : ", ")}, et al`;
+}
+
+/** An entry with a long list of authors ("Pengfei Zhou, Yixing Ma, … and Yang You. AAAWorld: …", 52 of them, or 200) with its first three and "et al." in their place. */
+export function shortAuthors(entry: string): string {
+  const a = authorSpan(entry);
+  if (!a || a.names.length <= MANY_AUTHORS) return entry;
+  return `${shownAuthors(entry, a)}.${entry.slice(a.bySemicolon ? a.end : a.end + 1)}`;
+}
+
+/**
+ * An entry in its parts, so it can be shown alike whatever its style: its title, its authors (shortened past eight), and
+ * the rest (where and when: "arXiv preprint arXiv:2609.21293, 2026b."). Null when it can't be told apart; it's shown as written.
+ */
+export function entryParts(entry: string): { title: string; authors: string; rest: string } | null {
+  const a = authorSpan(entry);
+  if (!a) return null;
+  let after = entry.slice(a.bySemicolon ? a.end : a.end + 1).trim();
+  // By surnames and initials, the year comes before the title: kept for the end.
+  let year = "";
+  const lead = /^((?:1[89]|20)\d{2}[a-z]?)\.\s*/.exec(after);
+  if (a.bySemicolon && lead) (year = lead[1]), (after = after.slice(lead[0].length));
+  const stop = /[.?!](?=[\s,]|$)/.exec(after);
+  if (!stop) return null;
+  let title = after.slice(0, stop[0] === "." ? stop.index : stop.index + 1).trim();
+  let rest = after.slice(stop.index + 1).replace(/^[\s.,]+/, "").trim();
+  // "Claude Code, 2026a." (an organization's page): the year is where and when, not the title.
+  const tail = /,\s*((?:1[89]|20)\d{2}[a-z]?)$/.exec(title);
+  if (tail) (title = title.slice(0, tail.index)), (rest = `${tail[1]}. ${rest}`.trim());
+  if (year) rest = rest ? `${rest.replace(/\.$/, "")}, ${year}.` : `${year}.`;
+  // Not told apart when what came out isn't names and a title: "authors" with words in them ("Huzita, H. Axiomatic
+  // development of origami geometry"), or a title that's only a year.
+  const words = entry.slice(0, a.end).match(/(?<![\p{L}'’-])\p{Ll}[\p{L}'’-]*/gu) ?? [];
+  if (words.some((w) => !/^(?:and|et|al|van|von|de|der|den|del|della|da|di|du|la|le|dos|das|bin|ibn)$/.test(w))) return null;
+  if (title.length < 3 || /^\d{4}[a-z]?$/.test(title)) return null;
+  return { title, authors: shownAuthors(entry, a), rest };
 }
 
 const CAPTION = /^(?:\*\*|_)?(?:Figure|Fig\.?)\s*(\d{1,3})\s*[.:|)\-–—]/i;

@@ -1,7 +1,7 @@
 // F-PAPER-LINKS: a paper's "[74]" and "Fig. 2" read off its own text, to be made links.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { citationsIn, citedEntry, figuresOf, pdfAtPage, pointersIn, referenceHref, referencesOf, referencesSelected, shortAuthors } from "../../shared/paperrefs.ts";
+import { citationsIn, citedEntry, figuresOf, pdfAtPage, pointersIn, referenceHref, referencesOf, referencesSelected, shortAuthors, entryParts } from "../../shared/paperrefs.ts";
 import { referencesInText } from "../../server/pdftext.ts";
 
 describe("F-PAPER-LINKS: a paper's references and figures", () => {
@@ -117,6 +117,22 @@ A Implementation details
     );
     assert.equal(shortAuthors("A. Author, B. Author, C. Author, D. Author, E. Author, F. Author, G. Author, H. Author, I. Author. Title. In X, 2020."), "A. Author, B. Author, C. Author, et al. Title. In X, 2020.");
     for (const e of ["Kang, B.; Jie, Z.; and Feng, J. 2018. Policy Optimization. In ICML.", "Anthropic. Claude Code, 2026a. URL https://claude.com/product/claude-code.", "Thomas Wimmer, Prune Truong, and Jan Eric Lenssen. Anyup. In ICLR, 2026."]) assert.equal(shortAuthors(e), e);
+  });
+  test("an entry in its parts, whatever its style: its title, its authors (shortened past eight), where and when", () => {
+    const many = Array.from({ length: 52 }, (_, i) => `Author${i} Name`).join(", ");
+    assert.deepEqual(entryParts(`${many}, and Yang You. AAAWorld: How far are we from generating AAA games with a single prompt?, 2026. URL https://arxiv.org/abs/2611.38800v2.`), {
+      title: "AAAWorld: How far are we from generating AAA games with a single prompt?",
+      authors: "Author0 Name, Author1 Name, Author2 Name, et al",
+      rest: "2026. URL https://arxiv.org/abs/2611.38800v2.",
+    });
+    assert.deepEqual(entryParts("Xiuhui Zhang, Yi Chen, and Binhang Yuan. GameASG-Bench: Benchmarking autonomous software generation for game development. arXiv preprint arXiv:2609.21293, 2026b."), {
+      title: "GameASG-Bench: Benchmarking autonomous software generation for game development",
+      authors: "Xiuhui Zhang, Yi Chen, and Binhang Yuan",
+      rest: "arXiv preprint arXiv:2609.21293, 2026b.",
+    });
+    assert.deepEqual(entryParts("Kang, B.; Jie, Z.; and Feng, J. 2018. Policy Optimization with Demonstrations. In ICML."), { title: "Policy Optimization with Demonstrations", authors: "Kang, B.; Jie, Z.; and Feng, J.", rest: "In ICML, 2018." });
+    assert.deepEqual(entryParts("Anthropic. Claude Code, 2026a. URL https://claude.com/product/claude-code."), { title: "Claude Code", authors: "Anthropic", rest: "2026a. URL https://claude.com/product/claude-code." });
+    assert.equal(entryParts("Huzita, H. Axiomatic development of origami geometry. 1989."), null, "not told apart: shown as written");
   });
   test("a running header between entries, an entry with a long list of authors, a URL broken at a line's end, then an appendix", () => {
     const body = Array(40).fill("Body text.").join("\n");
