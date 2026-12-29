@@ -2951,7 +2951,9 @@ describe("F-PAPER-LINKS: a paper's [n] and Fig. n in its reading go to the refer
       await card.locator(".paper-ref").first().click();
       const pop = p.getByRole("dialog", { name: "Reference 2" });
       await pop.waitFor();
-      assert.match((await pop.textContent())!, /B\. Author\. AnyUp/);
+      // Its title first, in bold; its author and where and when under it.
+      assert.equal(await pop.locator(".ref-title").textContent(), "AnyUp");
+      assert.match((await pop.locator(".ref-meta").textContent())!, /^B\. Author · arXiv:2510\.01234, 2025\./);
       assert.equal(await pop.getByRole("link", { name: /Open it/ }).getAttribute("href"), "https://arxiv.org/abs/2510.01234");
       assert.equal(await pop.getByRole("button", { name: "+ Add" }).count(), 1);
       // A long "Found:" line is cut short inside the popup, not run out past it.
@@ -4512,9 +4514,20 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       assert.equal(n.color, n.accent, JSON.stringify(n));
       assert.equal(n.border, n.accent, JSON.stringify(n));
       assert.equal(n.width, "1px");
-      // The box fits inside a line of the entry: the first line is no taller than the rest.
-      const fit = await rows.first().evaluate((e) => ({ box: e.querySelector(".doc-refs-n")!.getBoundingClientRect().height, line: parseFloat(getComputedStyle(e).lineHeight) }));
-      assert.ok(fit.box <= fit.line, `the number's box within the line: ${JSON.stringify(fit)}`);
+      // Two lines tall at the entry's left, like a drop cap: the words run beside it, no line pushed apart.
+      const fit = await rows.first().evaluate((e) => {
+        const box = e.querySelector(".doc-refs-n")!.getBoundingClientRect();
+        // The first words after the number.
+        const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        let t: Node | null;
+        while ((t = walk.nextNode()) && (!t.textContent!.trim() || t.parentElement!.closest(".doc-refs-n")));
+        const r = document.createRange();
+        r.selectNodeContents(t!);
+        const first = [...r.getClientRects()][0];
+        return { h: box.height, line: parseFloat(getComputedStyle(e).lineHeight), right: box.right, textLeft: first?.left ?? 0 };
+      });
+      assert.ok(fit.h > fit.line * 1.5 && fit.h <= fit.line * 2, `two lines tall: ${JSON.stringify(fit)}`);
+      assert.ok(fit.textLeft >= fit.right, `the words beside it: ${JSON.stringify(fit)}`);
       // A long entry wraps inside the list, never cut off at its right edge (the list made narrow, so this one is long).
       await p.addStyleTag({ content: ".doc-refs { right: auto !important; width: 180px !important; }" });
       const [sw, cw] = await rows.first().evaluate((e) => [e.scrollWidth, e.clientWidth]);
