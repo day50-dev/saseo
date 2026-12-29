@@ -8185,6 +8185,29 @@ describe("F-FAR: zoomed far out, a hover box says what a press does", () => {
   });
 });
 
+describe("F-COPY-PAGE: on a page's card, copy copies the tab that's showing", () => {
+  test("on the Page tab, the page's own words; on Shapes, the shapes", async () => {
+    const p = await open("/c/chnk0001");
+    try {
+      const card = p.locator(cardSel("pg"));
+      await card.waitFor({ timeout: 8000 });
+      await card.locator(".view-switch button", { hasText: "Page" }).click();
+      await card.locator(".copy-btn").click();
+      await card.locator(".copy-btn.ok").waitFor();
+      const page = await p.evaluate(() => navigator.clipboard.readText());
+      assert.match(page, /^# Ocean gyre\n\nhttps:\/\/example\.org\/gyre\n\nGyres are big circles of current\./);
+      assert.match(page, /Ten countries emit most of it\.\n$/);
+      await card.locator(".view-switch button", { hasText: "Shapes" }).click();
+      await p.waitForTimeout(1600);
+      await card.locator(".copy-btn").click();
+      await until(async () => ((await p.evaluate(() => navigator.clipboard.readText())) !== page ? true : undefined), 5000, "the shapes copied");
+      assert.doesNotMatch(await p.evaluate(() => navigator.clipboard.readText()), /Gyres are big circles/);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-MARK: bookmark a card, copy a card, color a card", () => {
   test("the bookmark is kept and listed; copy puts the card's text on the clipboard", async () => {
     const p = await open("/c/mark0001");

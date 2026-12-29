@@ -775,7 +775,12 @@ export function Card(props: {
           foldTitle={card.collapsed ? "Expand this card and the cards below it" : "Collapse this card and the cards below it"}
           bookmarked={card.bookmarked}
           tint={card.tint ?? undefined}
-          copy={() => cardMarkdown(card, card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined)}
+          // What the card shows: on its Page tab, the page's own words (a video's transcript), not its shapes.
+          copy={() =>
+            card.origin && card.stage === "done" && !showShapes && card.pageText
+              ? `# ${card.subject ?? card.origin.title}\n\n${card.origin.kind === "page" ? `${card.origin.url}\n\n` : ""}${card.pageText.trim()}\n`
+              : cardMarkdown(card, card.relates ? RELATION_LABELS[card.relKind ?? "relates"] : undefined)
+          }
           onToggleCollapse={props.onToggleCollapse}
           onBookmark={props.onBookmark}
           onTint={props.onTint}

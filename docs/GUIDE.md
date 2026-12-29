@@ -611,7 +611,7 @@ Words: bookmark, tint, color, copy text, collapse, fold, link to card, card tool
 - A card's top row has its tools.
 - **Bookmark** lists it under **Bookmarks** in the toolbar, to find it again.
 - The color dot gives it one of eight colors, or none. Colors are only for your own sorting.
-- **Copy text** copies its contents. **Link to it** puts the card's address in the address bar.
+- **Copy text** copies what it shows: on a page's **Page** tab, the page's own words (a video's transcript). **Link to it** puts the card's address in the address bar.
 - **Collapse** folds it and the cards below it into a small picture of themselves; **Expand** opens them again. Pictures, PDFs and videos fold the same way.
 - Drag a card's right edge or corner to make it wider or narrower. On a touch screen, tap the edge first, then drag it.
 
