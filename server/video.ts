@@ -8,6 +8,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import type { CopyProgress } from "../shared/canvas.ts";
 import { DATA_DIR } from "./canvas.ts";
+import { ytdlpCommand } from "./ytdlpbin.ts";
 
 const run = promisify(execFile);
 const DIR = path.join(DATA_DIR, "videos");
@@ -146,7 +147,7 @@ export const ytUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 async function ytdlp(args: string[], timeout = 120_000): Promise<string> {
   try {
-    const { stdout } = await run("yt-dlp", [...YTDLP, ...args], { timeout, maxBuffer: 64 * 1024 * 1024 });
+    const { stdout } = await run(ytdlpCommand(), [...YTDLP, ...args], { timeout, maxBuffer: 64 * 1024 * 1024 });
     return stdout;
   } catch (err) {
     throw explain(err);
@@ -417,7 +418,7 @@ const num = (s: string | undefined) => (s && s !== "NA" && Number.isFinite(Numbe
 /** Runs yt-dlp for the download, reading its progress lines as they come. */
 function download(id: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn("yt-dlp", [
+    const child = spawn(ytdlpCommand(), [
       ...YTDLP,
       "--newline",
       "--progress-template",
