@@ -390,6 +390,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const [offline, setOffline] = useState(false);
   const [view, setView] = useState<View>(() => loadView(canvasId));
   const [draft, setDraft] = useState<{ imageId: string; start: { x: number; y: number }; end: { x: number; y: number } } | null>(null);
+  /** The picture whose box button is on: by a finger, its next drag draws a box instead of moving the canvas. */
+  const [boxArmed, setBoxArmed] = useState<string | null>(null);
   // A container being dragged, with everything that hangs off it.
   // A connection being dragged from one card's port, to ask how it relates to another card.
   const [link, setLink] = useState<{ from: string; side: Side; start: { x: number; y: number }; end: { x: number; y: number } } | null>(null);
@@ -1972,6 +1974,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
+  /** A finger on a picture moves the canvas, as on empty canvas. */
+  const fingerPan = (e: React.PointerEvent) => {
+    pan.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+    stageRef.current?.setPointerCapture(e.pointerId);
+  };
+
   // ---- Moving containers ----
 
   /** The item and everything hanging off it: an image's boxes and cards, a card's cards. */
@@ -2523,6 +2531,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!draft) return;
     const d = draft;
     setDraft(null);
+    // The box button is for one box.
+    setBoxArmed(null);
     const img = byId.get(d.imageId);
     const area = { x0: Math.min(d.start.x, d.end.x), y0: Math.min(d.start.y, d.end.y), x1: Math.max(d.start.x, d.end.x), y1: Math.max(d.start.y, d.end.y) };
     if (img?.kind === "card") return explainDiagramArea(img, area);
@@ -5160,9 +5170,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               // drawn at its own proportions and turned about its middle, filling its footprint.
               style={{ ...turnedStyle(img), display: img.collapsed && !liveMini.has(img.id) ? "none" : undefined, zIndex: rank.get(img.id) }}
               onPointerDown={(e) => {
-                // Holding Space, the event bubbles to the stage, which pans.
+                // Holding Space, the event bubbles to the stage, which pans. So does a finger, unless the picture's box button is on.
                 if (e.button !== 0 || panning) return;
                 e.stopPropagation();
+                if (e.pointerType === "touch" && boxArmed !== img.id) return fingerPan(e);
                 const p = toWorld(e.clientX, e.clientY);
                 setDraft({ imageId: img.id, start: p, end: p });
                 stageRef.current?.setPointerCapture(e.pointerId);
@@ -5367,6 +5378,19 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   {img.topic ?? img.name}
                 </span>
               )}
+              {/* As on a PDF: by a finger, a drag on a picture moves the canvas; this makes the next drag draw a box. */}
+              {!img.camera && !img.video && !img.doc && !viewOnly && !img.collapsed && (
+                <button
+                  type="button"
+                  className={`icon-btn doc-box-btn image-box-btn${boxArmed === img.id ? " on" : ""}`}
+                  onClick={() => setBoxArmed(boxArmed === img.id ? null : img.id)}
+                  title={boxArmed === img.id ? "Drag on the picture to box part of it (press again to stop)" : "Box part of the picture"}
+                  aria-label="Box part of the picture"
+                  aria-pressed={boxArmed === img.id}
+                >
+                  <i className="bi bi-bounding-box" aria-hidden />
+                </button>
+              )}
               {/* A photo taken sideways: turn it, and its boxes turn with it. */}
               {!img.camera && !img.video && !img.doc && !viewOnly && !img.collapsed && (
                 <span className="image-turn">
@@ -5423,9 +5447,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 onPointerEnter={() => setHover(r.id)}
                 onPointerLeave={() => setHover(null)}
                 onPointerDown={(e) => {
-                  // A new box can start inside an earlier one.
+                  // A new box can start inside an earlier one (by a finger, with the picture's box button on).
                   if (e.button !== 0 || panning) return;
                   e.stopPropagation();
+                  if (e.pointerType === "touch" && boxArmed !== r.imageId) return fingerPan(e);
                   const p = toWorld(e.clientX, e.clientY);
                   setDraft({ imageId: r.imageId, start: p, end: p });
                   stageRef.current?.setPointerCapture(e.pointerId);

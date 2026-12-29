@@ -92,6 +92,7 @@ Words: photo, picture, phone camera, snapshot, handwriting, paper, whiteboard, h
 Words: box, draw a box, select area, region, crop, slide, screenshot, diagram, image, figure
 
 - Drag a box over the part of a picture, slide, video frame or diagram you don't follow.
+- On a phone, a finger on a picture moves the canvas: press the box button in the picture's title bar first, then drag. It's for one box; press it again to stop.
 - On a photo of your work, three choices appear: **Explain this**, **Look at my work** and **Ask…**.
 - On a slide or a video frame, what's in the box is explained right away.
 - On a PDF's page, pick **Explain**, a shape (such as **Steps**), or type a question in **Or ask about it…**.

@@ -802,6 +802,14 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
       ],
     },
     {
+      // A video's frame to box by a finger, with the box button.
+      id: "mbox0001",
+      name: "Moment, boxed by a finger",
+      items: [
+        { kind: "image", id: "fb1", asset: "", name: "24:22 · A lecture", x: 0, y: 0, w: 640, h: 360, naturalW: 1280, naturalH: 720, topic: "A lecture", moment: { videoImageId: "v0", videoId: "AAAAAAAAAAA", t: 1462, title: "A lecture" }, transcript: "[23:37–24:32] pass at k is one minus the chance all k attempts fail" },
+      ],
+    },
+    {
       id: "mome0001",
       name: "Moment",
       items: [
@@ -3457,7 +3465,7 @@ describe("F-READER-FAR: zoomed out on a phone, a title opens the panel and words
   });
 });
 
-describe("F-HEAD-TAP: close in on a phone, a tap on a card's head opens it in the panel", () => {
+describe("F-HEAD-TAP: close in on a phone, a tap on a card's or a map's head opens it in the panel", () => {
   test("at 100%, a tap beside its head buttons opens the panel", async () => {
     const p = await open("/c/rfar0001", 390, 844, { touch: true });
     try {
@@ -3475,6 +3483,19 @@ describe("F-HEAD-TAP: close in on a phone, a tap on a card's head opens it in th
       assert.ok(x < Math.min(head.x + head.width, 390) - 40, `an empty spot beside the buttons: ${x}`);
       await p.touchscreen.tap(x, tools.y + tools.height / 2);
       await p.locator(".max-page").waitFor({ timeout: 3000 });
+    } finally {
+      await p.context().close();
+    }
+  });
+  test("a tap on a map's title opens the map in the panel, not its title alone in the reader", async () => {
+    const p = await open("/c/tmap0001", 390, 844, { touch: true, view: { x: 10, y: 120, scale: 1 } });
+    try {
+      const title = p.locator('.outline-item[data-outline-id="tm1"] .ol-head .ol-title');
+      await title.waitFor({ timeout: 8000 });
+      const b = (await title.boundingBox())!;
+      await p.touchscreen.tap(b.x + Math.min(b.width, 200) / 2, b.y + b.height / 2);
+      await p.locator(".max-page").waitFor({ timeout: 3000 });
+      assert.equal(await p.getByRole("dialog", { name: "Reading" }).count(), 0, "not read alone");
     } finally {
       await p.context().close();
     }
@@ -8856,6 +8877,41 @@ describe("F-PDF-CANVAS-BOX: shift-drag on a PDF's page on the canvas boxes part 
       const region = await until(async () => (await state("phil0001")).find((i) => i.kind === "region" && !before.has(i.id)) as RegionItem | undefined, 15000, "the box");
       const y = region.rect.y / ((await state("phil0001")).find((i) => i.id === region.imageId) as ImageItem).naturalH;
       assert.ok(y > 0.05 && y < 0.15, `where it was drawn, a tenth of the way down (${y})`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-IMAGE-BOX-BUTTON: on a phone, a finger on a picture moves the canvas; its box button makes the next drag draw a box", () => {
+  test("a drag pans; pressed, a drag boxes part of the frame, once", async () => {
+    const p = await open("/c/mbox0001", 390, 844, { touch: true, view: { x: 20, y: 140, scale: 0.5 } });
+    try {
+      const pic = p.locator('img.source-image[data-image-id="fb1"]');
+      await pic.waitFor({ timeout: 8000 });
+      const cdp = await p.context().newCDPSession(p);
+      const touch = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      // A real finger's drag across the picture.
+      // Before it lets go: whether a box was being drawn.
+      const drag = async () => {
+        const b = (await pic.boundingBox())!;
+        await touch("touchStart", b.x + 30, b.y + 30);
+        for (let k = 1; k <= 6; k++) await touch("touchMove", b.x + 30 + k * 20, b.y + 30 + k * 12);
+        const drawing = await p.locator(".region.drafting").count();
+        await touch("touchEnd", b.x + 150, b.y + 102);
+        return drawing;
+      };
+      const at0 = (await pic.boundingBox())!;
+      assert.equal(await drag(), 0, "no box drawn");
+      await p.waitForTimeout(600);
+      const at1 = (await pic.boundingBox())!;
+      assert.ok(Math.abs(at1.x - at0.x) + Math.abs(at1.y - at0.y) > 40, `the canvas moved: ${at0.x},${at0.y} to ${at1.x},${at1.y}`);
+      const btn = p.getByRole("button", { name: "Box part of the picture" });
+      await btn.tap();
+      assert.equal(await btn.getAttribute("aria-pressed"), "true");
+      assert.equal(await drag(), 1, "a box drawn");
+      assert.equal(await btn.getAttribute("aria-pressed"), "false", "one box, then a finger moves the canvas again");
     } finally {
       await p.context().close();
     }

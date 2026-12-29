@@ -123,8 +123,10 @@ export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () =
       start = null;
       if (!s || e.pointerId !== s.id || Date.now() - s.at > TAP_MS || Date.now() - draggedAt < 800 || !isPhone() || !on.current()) return;
       if (s.target.closest(ACTIVE) || window.getSelection()?.toString()) return;
-      // A title is for opening the whole of it, in the panel, when that's what a tap there does.
-      if (s.target.closest(".card-head, .ol-head, .sem-title") && !heads.current()) return;
+      // A card's or a map's title is for opening the whole of it, in the panel: read alone it's only the title (the user,
+      // 2026-12-29: "why would anybody want to just do that").
+      if (s.target.closest(".card-head, .ol-head")) return;
+      if (s.target.closest(".sem-title") && !heads.current()) return;
       const p = passageAt(s.target);
       // Only words to read: a passage with none (or none drawn) would open an empty box nobody tapped for.
       if (p && p.innerText.trim()) (readAt = Date.now()), setPassage(p);
