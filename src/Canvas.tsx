@@ -5873,7 +5873,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       {picked.size > 0 && (
         <div className="picked-bar" role="toolbar">
           <span>
-            {picked.size} selected <span className="muted small">· drag one to move them all · Shift-drag to add more</span>
+            {picked.size} selected <span className="muted small">· drag one to move them all{/* No Shift on a touch screen (the user, 2026-12-28). */}{window.matchMedia?.("(pointer: coarse)").matches ? "" : " · Shift-drag to add more"}</span>
           </span>
           <button type="button" className="danger" onClick={deletePicked} title="Delete them and what hangs off them (Delete). Undo brings them back.">
             Delete

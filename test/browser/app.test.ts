@@ -683,6 +683,12 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
       ],
     },
     {
+      // Two cards to pick, for the selection bar's hint (no other test moves them).
+      id: "pkhn0001",
+      name: "Picked, hinted",
+      items: [explained("ms2", "Tsunamis", 0, 0), explained("ms3", "Wave height", 0, 700)],
+    },
+    {
       id: "tapt0001",
       name: "A term to tap",
       items: [explained("t1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: [], name: "", terms: ["wave height"] } })],
@@ -7727,6 +7733,31 @@ describe("F-COPY-PICKED: what's picked copies to a new canvas, and stays here", 
     assert.ok((await state("mvsl0001")).every((i) => !i.hidden), "nothing left the canvas it was copied from");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-PICK-HINT: the selection bar mentions Shift only where there's a keyboard", () => {
+  test("on a touch screen, no Shift-drag hint", async () => {
+    for (const touch of [false, true]) {
+      const p = await open("/c/pkhn0001", 2400, 1400, { touch });
+      try {
+        await p.locator(cardSel("ms3")).waitFor();
+        const a = (await p.locator(cardSel("ms2")).boundingBox())!;
+        const b = (await p.locator(cardSel("ms3")).boundingBox())!;
+        const from = { x: Math.max(a.x + a.width, b.x + b.width) + 30, y: b.y + Math.min(b.height / 2, 200) };
+        await p.keyboard.down("Shift");
+        await p.mouse.move(from.x, from.y);
+        await p.mouse.down();
+        for (let i = 1; i <= 8; i++) await p.mouse.move(from.x + (a.x + 60 - from.x) * (i / 8), from.y + (a.y + 60 - from.y) * (i / 8));
+        await p.mouse.up();
+        await p.keyboard.up("Shift");
+        const bar = p.locator(".picked-bar");
+        await bar.getByText("selected").first().waitFor();
+        assert.equal(/Shift-drag/.test(await bar.innerText()), !touch, touch ? "no Shift on a touch screen" : "Shift with a keyboard");
+      } finally {
+        await p.context().close();
+      }
+    }
   });
 });
 
