@@ -57,7 +57,39 @@ export function referenceHref(raw: string): string {
   if (arxiv) return `https://arxiv.org/abs/${arxiv[1]}`;
   const url = /https?:\/\/[^\s<>"]+[^\s<>".,;)\]]/.exec(entry);
   if (url) return url[0];
-  return `https://scholar.google.com/scholar?q=${encodeURIComponent(entry.slice(0, 300))}`;
+  return `https://scholar.google.com/scholar?q=${encodeURIComponent(shortAuthors(entry).slice(0, 300))}`;
+}
+
+/** Past this many authors, an entry is shown with its first few and "et al.": its title then comes right after. */
+const MANY_AUTHORS = 8;
+const FIRST_AUTHORS = 3;
+
+/**
+ * An entry with a long list of authors ("Pengfei Zhou, Yixing Ma, … and Yang You. AAAWorld: …", 52 of them, or 200) with
+ * its first three and "et al." in their place. Its authors end at the first period after a whole word (not an initial,
+ * "J."), or at "et al."; an entry by surnames and initials ("Kang, B.; Jie, Z.; …") is split at its semicolons.
+ */
+export function shortAuthors(entry: string): string {
+  let end = -1;
+  for (const m of entry.matchAll(/(\p{L}+)\.(?=\s)/gu)) {
+    const word = m[1];
+    if (word.length > 1 || word === word.toLowerCase()) {
+      end = m.index! + word.length;
+      break;
+    }
+  }
+  // By surnames and initials, the authors end at the year: "Kang, B.; Jie, Z.; and Feng, J. 2018. Policy …".
+  const year = /;[^;]*?\s((?:1[89]|20)\d{2}[a-z]?)\./u.exec(entry);
+  const bySemicolon = !!year && (end < 0 || year.index < end);
+  if (bySemicolon) end = entry.lastIndexOf(" ", year!.index + year![0].length - year![1].length - 2);
+  if (end < 0) return entry;
+  const authors = entry.slice(0, end).replace(/\.$/, "");
+  const names = authors
+    .replace(/,?\s*et al$/, "")
+    .split(bySemicolon ? /;\s*(?:and\s+)?/ : /,\s*(?:and\s+)?|\s+and\s+/)
+    .filter((n) => n.trim());
+  if (names.length <= MANY_AUTHORS) return entry;
+  return `${names.slice(0, FIRST_AUTHORS).join(bySemicolon ? "; " : ", ")}, et al.${entry.slice(bySemicolon ? end : end + 1)}`;
 }
 
 const CAPTION = /^(?:\*\*|_)?(?:Figure|Fig\.?)\s*(\d{1,3})\s*[.:|)\-–—]/i;

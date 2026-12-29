@@ -304,7 +304,8 @@ export function referencesInText(text: string): Record<number, string> {
         // The pages it's cited on, which some styles add at the end ("… 2026. 2, 3, 6"), and whatever ran on after them.
         .replace(/(\.)\s*\d{1,3}(?:,\s*\d{1,3})*,?(?:\s+\S[\s\S]*)?$/, "$1")
         .trim()
-        .slice(0, 600);
+        // Whole, however many authors (one lists 200): shortened only where it's shown. A cap against a list never ended.
+        .slice(0, 8000);
       if (joined) out[n] = joined;
     }
     n = 0;
@@ -371,7 +372,7 @@ export function authorYearReferences(lines: string[], start: RegExp = ENTRY_STAR
   const close = () => {
     // Its year can come after a long list of authors (52 in one), so it's looked for before the entry is cut short.
     const joined = cur.join("\n").replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2").replace(URL_BREAK, "$1").replace(/\s*\n\s*/g, " ").trim();
-    if (joined && /\b(?:1[89]|20)\d{2}[a-z]?\./.test(joined)) out[++n] = joined.slice(0, 900);
+    if (joined && /\b(?:1[89]|20)\d{2}[a-z]?\./.test(joined)) out[++n] = joined.slice(0, 8000);
     cur = [];
   };
   for (const line of lines) {
@@ -390,7 +391,7 @@ export function authorYearReferences(lines: string[], start: RegExp = ENTRY_STAR
 
 /** A PDF's reference list (its kept file's), read once and kept. */
 export async function pdfReferences(file: string): Promise<Record<number, string>> {
-  const kept = path.join(DIR, `${file}.refs.v4.json`);
+  const kept = path.join(DIR, `${file}.refs.v5.json`);
   try {
     return JSON.parse(await readFile(kept, "utf8")) as Record<number, string>;
   } catch {}
