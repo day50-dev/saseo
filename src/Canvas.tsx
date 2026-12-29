@@ -2032,7 +2032,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const st = stageRef.current;
     const el = st?.querySelector<HTMLElement>(`.card-item[data-card-id="${q}"], .outline-item[data-outline-id="${q}"]`) ?? st?.querySelector<HTMLElement>(`[data-card-id="${q}"], [data-image-id="${q}"], [data-outline-id="${q}"], [data-note-id="${q}"]`) ?? null;
     // The outline in the screen's pixels, whatever the zoom.
-    el?.style.setProperty("--hold-w", `${4 / viewRef.current.scale}px`);
+    el?.style.setProperty("--hold-w", `${1 / viewRef.current.scale}px`);
     // A data attribute, not a class: React redraws its classes and would take one away.
     if (el) el.dataset.hold = "pending";
     const timer = setTimeout(() => {

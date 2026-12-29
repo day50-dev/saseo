@@ -3171,7 +3171,12 @@ a.find-hit { text-decoration: none; }
 .share-role-pick { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .share-role-pick select { min-width: 0; }
 
-/* Held by a finger, to be moved: the outline grows till it can be (Canvas's HOLD_MS), then it's lifted. */
-@keyframes hold-grow { from { outline-width: 0; } to { outline-width: var(--hold-w, 4px); } }
-[data-hold="pending"] { outline: 0 solid var(--accent); animation: hold-grow 1s linear forwards; }
-[data-hold="ready"] { outline: var(--hold-w, 4px) solid var(--accent); box-shadow: 0 0 0 var(--hold-w, 4px) color-mix(in srgb, var(--accent) 35%, transparent), 0 12px 32px rgba(0, 0, 0, 0.45); }
+/* Held by a finger, to be moved: a thick outline and a glow grow till it can be (Canvas's HOLD_MS), then it's lifted.
+   --hold-w is a screen pixel at the canvas's zoom. Bold, not subtle (the user, 2026-12-28). */
+@keyframes hold-grow {
+  from { outline-width: 0; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+  to { outline-width: calc(10 * var(--hold-w, 1px)); box-shadow: 0 0 0 calc(18 * var(--hold-w, 1px)) color-mix(in srgb, var(--accent) 30%, transparent); }
+}
+/* Over a card's own selected outline. */
+[data-hold="pending"] { outline-style: solid !important; outline-color: var(--accent) !important; outline-offset: 0 !important; animation: hold-grow 1s ease-in forwards; }
+[data-hold="ready"] { outline: calc(10 * var(--hold-w, 1px)) solid var(--accent) !important; outline-offset: 0 !important; box-shadow: 0 0 0 calc(18 * var(--hold-w, 1px)) color-mix(in srgb, var(--accent) 30%, transparent), 0 calc(20 * var(--hold-w, 1px)) calc(48 * var(--hold-w, 1px)) rgba(0, 0, 0, 0.6); }
