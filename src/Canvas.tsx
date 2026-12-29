@@ -558,6 +558,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const farOut = view.scale < FAR_OUT;
   farOutRef.current = farOut;
   const iconic = view.scale < ICONIC;
+  const phoneWide = typeof window !== "undefined" && window.matchMedia?.("(max-width: 640px)").matches;
+  /** How far down a card's header comes to stay at the top of the screen: 0 while its top is on screen. */
+  const headPinOf = (c: CardItem) => {
+    // Less the card's top padding (14px), where its header already sits.
+    const off = -(c.y * view.scale + view.y) / view.scale - 14;
+    if (off <= 0) return 0;
+    return Math.max(0, Math.min(off, cardHeight(c) - 80));
+  };
   iconicRef.current = iconic;
 
   useEffect(() => {
@@ -5516,6 +5524,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                   }}
                   wordless={view.scale <= 1} onSize={(w, h) => sizeMini(c.id, w, h)} onLabel={peekAt(c.id)} /> : undefined}
               peek={!copy && miniPeek?.of === c.id ? miniPeek.label : undefined}
+              // Zoomed in on a phone, its header stays at the top of the screen while the rest of the card is on it, as the
+              // panel's does: its buttons are never a scroll back up away (the user, 2026-12-28).
+              headPin={!copy && phoneWide && !iconic && !c.collapsed ? headPinOf(c) : undefined}
               foldedCount={c.collapsed ? cardsBelow(c.id) : 0}
               onToggleCollapse={() => toggleCollapse(c.id)}
               lit={hover === c.id || hover === c.parentId || goalLit.has(c.id) || atLineEnd(c.id)}

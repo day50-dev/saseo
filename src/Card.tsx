@@ -344,6 +344,8 @@ export function Card(props: {
   miniature?: ReactNode;
   /** What's pointed at in its miniature, said in place of its title. */
   peek?: string;
+  /** Zoomed in on a phone with its top panned off the screen: how far down its header comes, to stay at the top. */
+  headPin?: number;
   /** The expanded copy a collapsed card's miniature is drawn from: kept out of sight and out of the page's lookups. */
   copy?: boolean;
   onToggleCollapse: () => void;
@@ -732,9 +734,9 @@ export function Card(props: {
     <div
       ref={ref}
       data-card-id={props.copy ? undefined : card.id}
-      className={`card-item ${props.miniature ? "has-mini" : ""} ${onLink ? "on-link" : ""} ${props.farOut ? "far-out" : ""} ${bare ? "bare" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}`}
+      className={`card-item ${props.miniature ? "has-mini" : ""} ${onLink ? "on-link" : ""} ${props.farOut ? "far-out" : ""} ${bare ? "bare" : ""} ${props.lit ? "lit" : ""} ${props.moving ? "moving" : ""} ${props.linking ? "link-target" : ""} ${card.relates ? "relation" : ""} ${props.selected ? "selected" : ""} ${props.resizeArmed ? "resize-armed" : ""}${props.headPin ? " head-pinned" : ""}`}
       data-tint={card.tint ?? undefined}
-      style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z, ...(bare ? { height: props.bare!.h } : {}) }}
+      style={{ left: card.x, top: card.y, width: card.w, zIndex: props.moving ? 100000 : props.z, ...(bare ? { height: props.bare!.h } : {}), ...(props.headPin ? { ["--head-pin" as string]: `${props.headPin}px` } : {}) }}
       onPointerEnter={() => props.onHover(true)}
       onPointerLeave={(e) => {
         props.onHover(false);

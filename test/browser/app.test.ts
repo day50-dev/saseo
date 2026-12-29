@@ -3252,6 +3252,28 @@ describe("F-READER: on a phone, a tap on text opens it to read at a comfortable 
   });
 });
 
+describe("F-HEAD-PIN: zoomed in on a phone, a card's header stays at the top as the card is panned up", () => {
+  test("its top off the screen, its header and buttons are still at the top of the canvas", async () => {
+    const t1 = (await state("time0001")).find((i) => i.id === "t1") as CardItem;
+    const p = await open("/c/time0001", 390, 844, { touch: true, view: { x: 10 - t1.x * 2, y: -(t1.y * 2) - 120, scale: 2 } });
+    try {
+      const card = p.locator(cardSel("t1"));
+      await card.waitFor();
+      const stage = (await p.locator(".stage").boundingBox())!;
+      const c = (await card.boundingBox())!;
+      assert.ok(c.y < stage.y - 100, `the card's top is panned off: ${c.y} vs ${stage.y}`);
+      assert.ok(c.y + c.height > stage.y + 200, "the rest of it still on screen");
+      const h = (await card.locator(".card-head").boundingBox())!;
+      assert.ok(Math.abs(h.y - stage.y) < 30, `its header at the top of the canvas: ${h.y} vs ${stage.y}`);
+      // Over its words, not under them.
+      const top = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.closest(".card-head") ? true : (e?.outerHTML.slice(0, 200) ?? "none"); }, [Math.max(h.x, 0) + 30, h.y + h.height / 2]);
+      assert.equal(top, true, "the header on top of the card's words");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER-FOUND-LABEL: in the reader, Found by the librarian is a small label, as Taught in is", () => {
   test("its heading is 11px there, not the reader's 20px headings", async () => {
     const p = await open("/c/cnot0001", 390, 844, { touch: true });

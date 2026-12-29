@@ -391,6 +391,8 @@ kbd {
 /* The head's buttons float at the start of the title's first line; a long title wraps under them. */
 /* The top row is the card's controls (with room for more); the title gets a row of its own under them. */
 .card-head { flex-wrap: wrap; align-items: center; row-gap: 6px; }
+/* Zoomed in on a phone, a card's header kept at the top of the screen as its top is panned off (Canvas's headPinOf). */
+.card-item.head-pinned > .card-head { position: relative; z-index: 6; transform: translateY(var(--head-pin)); background: var(--card); box-shadow: 0 -14px 0 var(--card), 0 6px 8px -6px rgba(0, 0, 0, 0.4); }
 .card-head-main { display: contents; }
 /* The buttons keep their width: in a narrow card (a collapsed one), a badge that doesn't fit beside them
    wraps under them rather than over them. */
