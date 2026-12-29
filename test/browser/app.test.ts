@@ -688,6 +688,12 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
       items: [explained("t1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: [], name: "", terms: ["wave height"] } })],
     },
     {
+      // A page's card (Why it exists, What it is, its parts, Where the page goes), read in the phone's reader.
+      id: "pgrd0001",
+      name: "A page read on a phone",
+      items: [explained("pg1", "A benchmark paper", 0, 0, { origin: { kind: "page", url: "https://example.org/bench", title: "A benchmark paper" }, sem: { why: ["Coding agents can now build games from plain descriptions", "Users change requirements across many turns"], what: { gist: "A benchmark of 65 games built over many turns, where requirement lifecycle and each test's expectation are tracked", details: ["529 user requests across 65 games", "25 agent configurations evaluated"] }, parts: [{ symbol: "Task definition", meaning: "The agent edits one workspace over 5 to 11 turns", note: "" }, { symbol: "Requirement versions", meaning: "Rules tracked from introduction through revision", note: "" }], together: "The history picks which tests apply at each build", here: ["Introduces the problem", "Defines the task suite"], name: "", terms: [], standIns: [{ phrase: "requirement lifecycle", concept: "requirement version history" }] } } as never)],
+    },
+    {
       // A word in the glossary, to tap in the phone's reader.
       id: "glrd0001",
       name: "A defined word",
@@ -3266,6 +3272,54 @@ describe("F-READER-FOUND-LABEL: in the reader, Found by the librarian is a small
         return px;
       });
       assert.equal(size, 11);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-READER-PAGE: on a phone, a page's card read in the reader: its terms open their menu, and up is never empty", () => {
+  test("a tapped term shows its menu; up shows what the passage is part of, in words", async () => {
+    const p = await open("/c/pgrd0001", 390, 844, { touch: true, view: { x: 10, y: 60, scale: 0.54 } });
+    try {
+      const card = p.locator(cardSel("pg1"));
+      await card.waitFor({ timeout: 8000 });
+      await p.waitForTimeout(1500);
+      await card.locator(".sem-standin").first().waitFor({ timeout: 8000 });
+      const line = card.locator(".sem-standin").first().locator("xpath=ancestor::*[self::p or self::li or contains(@class,'sem-')][1]");
+      const box = (await line.boundingBox())!;
+      await p.touchscreen.tap(box.x + 6, box.y + box.height / 2);
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      const term = reader.locator(".reader-body .sem-standin").first();
+      await term.waitFor({ timeout: 3000 });
+      await p.waitForTimeout(600);
+      await term.tap();
+      await reader.locator(".descend-wrap").waitFor({ timeout: 3000 });
+      await p.keyboard.press("Escape");
+      if (!(await reader.count())) {
+        await p.touchscreen.tap(box.x + 6, box.y + box.height / 2);
+        await reader.waitFor({ timeout: 3000 });
+      }
+      const up = reader.getByRole("button", { name: "What it's part of" });
+      for (let i = 0; i < 6 && !(await up.isDisabled()); i++) {
+        await up.tap();
+        await p.waitForTimeout(300);
+        const words = (await reader.locator(".reader-body").innerText()).trim();
+        const shown = await reader.locator(".reader-body").evaluate((b) => b.getBoundingClientRect().height);
+        assert.ok(words.length > 0 && shown > 40, `up ${i + 1} shows words: ${JSON.stringify(words.slice(0, 80))}, ${shown}px`);
+      }
+      // A tap among the card's own buttons at its top, where there are no words, opens no empty reader.
+      await reader.getByRole("button", { name: "Close" }).tap();
+      await reader.waitFor({ state: "detached", timeout: 3000 });
+      const spot = await card.evaluate((c) => {
+        // The row of the card's buttons, past them, where nothing is written.
+        const row = c.querySelector<HTMLElement>(".card-tools")!.getBoundingClientRect();
+        return { x: Math.min(row.right - 4, innerWidth - 8), y: row.top + row.height / 2 };
+      });
+      assert.ok(spot, "the card's head buttons");
+      await p.touchscreen.tap(spot!.x, spot!.y);
+      await p.waitForTimeout(800);
+      assert.equal(await reader.count(), 0, "no reader for a tap with no words under it");
     } finally {
       await p.context().close();
     }

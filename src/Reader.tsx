@@ -228,6 +228,8 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
       // node for node, so words selected in it can be found in the original (Explain, below).
       c.removeAttribute("style");
       b.replaceChildren(c);
+      // Nothing to read once the canvas's controls are hidden (a tap on a card's row of buttons): no empty reader.
+      if (!b.innerText.trim()) return onClose();
       if (growAtRef.current) placeRow();
     };
     copy();
