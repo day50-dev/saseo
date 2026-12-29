@@ -1828,6 +1828,8 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* The reader's two icon buttons: take the page out, and its map. */
 .doc-icon { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; flex: none; border-radius: 6px; }
 .doc-map.on { box-shadow: inset 0 0 0 2px var(--accent); }
+/* The icons keep to the right end, also once Find (which fills the middle) is hidden for want of room. */
+.doc-bar .doc-map, .doc-bar:not(:has(.doc-map)) .doc-refs-btn { margin-left: auto; }
 
 /* Shift-drag: the box being drawn, and the bar for what it picked. */
 .marquee { position: absolute; border: solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; z-index: 1000000; }

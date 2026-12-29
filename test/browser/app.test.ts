@@ -4109,6 +4109,25 @@ describe("F-PDF-BAR: under a PDF, the page turns, then Find, then its map and re
   });
 });
 
+describe("F-PDF-BAR-NARROW: with no room for Find, the PDF's icons stay at the right end", () => {
+  test("on a narrow screen Find is hidden and the map and references icons sit at the far right", async () => {
+    const p = await open("/c/pexp0001", 300, 800, { touch: true });
+    try {
+      await p.locator(".image-grip .grip-panel").first().click();
+      const bar = p.locator(".max-page .doc-bar");
+      await bar.locator(".doc-refs-btn").waitFor({ timeout: 15000 });
+      const r = await bar.evaluate((b) => {
+        const cs = getComputedStyle(b);
+        return { find: getComputedStyle(b.querySelector(".doc-find")!).display, last: b.querySelector(".doc-refs-btn")!.getBoundingClientRect().right, end: b.getBoundingClientRect().right - parseFloat(cs.paddingRight) };
+      });
+      assert.equal(r.find, "none", "Find hidden");
+      assert.ok(Math.abs(r.end - r.last) <= 1, `the icons at the right end: ${JSON.stringify(r)}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-PDF-SEL-ONSCREEN: a PDF's selection menu is all on the screen, wherever the words are", () => {
   test("words near the window's edge on a narrow phone: the whole menu inside the window", async () => {
     const p = await open("/c/pexp0001", 420, 900, { touch: true });
