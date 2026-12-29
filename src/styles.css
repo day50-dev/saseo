@@ -363,7 +363,7 @@ kbd {
   border: 1px solid currentColor; opacity: 0.6;
 }
 
-.history { display: flex; gap: 4px; flex-shrink: 0; }
+.history { display: flex; gap: 6px; flex-shrink: 0; }
 .history button { font-size: 13px; padding: 4px 10px; font-weight: 500; }
 .toolbar > button:not(.canvas-name), .toolbar > a, .toolbar > strong { flex-shrink: 0; }
 .toolbar .hint { flex: 1 1 0; }
@@ -870,7 +870,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   /* Search on a line of its own, under the heading and New canvas, the row's width. */
   .home-canvases-head { flex-wrap: wrap; align-items: center; }
   .canvas-find { flex: 1 1 100%; max-width: none; margin-left: 0; }
-  .toolbar { overflow-x: auto; gap: 10px; padding: 6px 10px; scrollbar-width: none; }
+  /* One gap between every button, as inside a group: any difference is to be designed, not fallen into. */
+  .toolbar { overflow-x: auto; gap: 6px; padding: 6px 10px; scrollbar-width: none; }
   .toolbar::-webkit-scrollbar { display: none; }
   .toolbar > * { flex-shrink: 0; }
   .toolbar > .canvas-name { max-width: 260px; }

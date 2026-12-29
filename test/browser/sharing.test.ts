@@ -63,6 +63,15 @@ describe("F-SHARE: sharing in the page", () => {
       [".call-btn", ".share-btn", ".zoom-drop", ".goals-btn", ".canvas-name", ".switcher-toggle", ".arrange-menu", ".help-menu", ".profile-btn"].map((q) => document.querySelector(q)?.getBoundingClientRect().x ?? -1),
     );
     assert.deepEqual([...xs].sort((a, b) => a - b), xs, `in order: ${JSON.stringify(xs)}`);
+    // One gap between every button, Share's included (it comes out of its group to sit here).
+    const gaps = await phone.evaluate(() => {
+      // Each button on the bar, in order on screen, from the first after the logo to Goals.
+      const end = document.querySelector(".goals-btn")!.getBoundingClientRect().right;
+      const all = [...document.querySelectorAll<HTMLElement>(".toolbar button, .toolbar .zoom-drop")].filter((e) => !e.parentElement!.closest(".toolbar button, .toolbar .zoom-drop") && e.offsetWidth > 0);
+      const els = all.map((e) => e.getBoundingClientRect()).filter((r) => r.right <= end + 1).sort((a, b) => a.left - b.left);
+      return els.slice(1).map((r, i) => Math.round(r.left - els[i].right));
+    });
+    assert.ok(Math.max(...gaps) - Math.min(...gaps) <= 1, `even gaps: ${JSON.stringify(gaps)}`);
     if (process.env.SHOT_TB) { await phone.locator(".toolbar").evaluate((e) => (e.scrollLeft = 120)); await phone.locator(".toolbar").screenshot({ path: process.env.SHOT_TB }); }
     await phone.close();
 
