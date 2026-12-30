@@ -4055,6 +4055,26 @@ describe("F-ICONIC-35: under 35% a PDF is its footprint and its name", () => {
   });
 });
 
+describe("F-ICONIC-SAID: under 35% a video's transcript isn't shown", () => {
+  test("at 33% what's said is hidden, like a card's words; at 100% it's there", async () => {
+    const p = await open("/c/said0001", 1000, 700, { view: { x: 40, y: 40, scale: 0.33 } });
+    try {
+      const said = p.locator(".video-said");
+      await said.waitFor({ state: "attached", timeout: 8000 });
+      assert.equal(await said.evaluate((e) => getComputedStyle(e).visibility), "hidden");
+    } finally {
+      await p.context().close();
+    }
+    const q = await open("/c/said0001", 1000, 700, { view: { x: 40, y: 40, scale: 1 } });
+    try {
+      await q.locator(".video-said").waitFor({ timeout: 8000 });
+      assert.equal(await q.locator(".video-said").evaluate((e) => getComputedStyle(e).visibility), "visible");
+    } finally {
+      await q.context().close();
+    }
+  });
+});
+
 describe("F-FAR-TITLE: zoomed out, a card's title shows without pointing at it", () => {
   test("the title's words are seen off hover; only Move and Select text wait for it", async () => {
     const p = await open("/c/relp0001", 1000, 700, { view: { x: 40, y: 40, scale: 0.33 } });

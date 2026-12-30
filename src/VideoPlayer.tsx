@@ -40,6 +40,7 @@ export function VideoPlayer({
   autoPlay = false,
   onMap,
   mapped,
+  far,
   canvasId,
   onExplain,
   inPanel = false,
@@ -66,6 +67,8 @@ export function VideoPlayer({
   /** Map it (or, once it has one, go to its map): an icon in its own bar, as on a PDF. */
   onMap?: () => void;
   mapped?: boolean;
+  /** Zoomed far out, where words can't be read: what's said isn't shown, as on cards (the user, 2026-12-30). */
+  far?: boolean;
 }) {
   const v = item.video!;
   const [blocked, setBlocked] = useState(false);
@@ -147,7 +150,7 @@ export function VideoPlayer({
         )}
         <span className="muted small">{busy ? "Getting the frame and what was said…" : `${own && !v.videoId.startsWith("saseo-") ? "Playing the librarian's copy. " : ""}Stop, then box anything in the frame, or select words from what was said.`}</span>
       </div>
-      <Said item={item} canvasId={canvasId} onExplain={onExplain} />
+      <Said item={item} canvasId={canvasId} onExplain={onExplain} far={far} />
       {!inPanel && <div className="video-resize" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />}
       {!inPanel && <div className="video-resize-grip" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />}
     </div>
@@ -326,7 +329,7 @@ type Line = { t: number; text: string };
  * lost you can be asked about even when the picture is only the lecturer. Its lines are the captions (or what was
  * heard of our copy); selecting words offers Explain, which stops there and explains them from the lecture.
  */
-function Said({ item, canvasId, onExplain }: { item: ImageItem; canvasId: string; onExplain?: (words: string, t: number) => Promise<void> }) {
+function Said({ item, canvasId, onExplain, far }: { item: ImageItem; canvasId: string; onExplain?: (words: string, t: number) => Promise<void>; far?: boolean }) {
   const [lines, setLines] = useState<Line[] | null>(null);
   // Being listened to (it has no captions): seconds heard so far, or null when it isn't.
   const [heard, setHeard] = useState<number | null>(null);
@@ -408,7 +411,7 @@ function Said({ item, canvasId, onExplain }: { item: ImageItem; canvasId: string
   };
 
   return (
-    <div className="video-said" style={{ height: SAID_H }} ref={box} onMouseUp={onUp} onTouchEnd={() => setTimeout(onUp, 0)}>
+    <div className="video-said" style={{ height: SAID_H, visibility: far ? "hidden" : undefined }} ref={box} onMouseUp={onUp} onTouchEnd={() => setTimeout(onUp, 0)}>
       {lines === null ? (
         <span className="muted small">Getting what's said…</span>
       ) : heard !== null && (!lines.length || !shown.length) ? (

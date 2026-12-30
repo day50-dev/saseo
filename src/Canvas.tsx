@@ -5096,6 +5096,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 autoPlay={autoPlayId === img.id}
                 onMap={() => void mapIt(img)}
                 mapped={outlines.some((m) => m.sourceId === img.id && !m.under)}
+                far={iconic && !inPanel}
               />
               );
               // Watched in the panel, as a PDF is read there: its place on the canvas marked.
