@@ -4778,7 +4778,7 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       const also = list.locator(".doc-refs-also").first();
       await also.waitFor({ timeout: 8000 });
       // Set apart from the entry, a cross-reference: its own box, one paper a line.
-      assert.equal(await also.locator(".doc-refs-also-head").textContent(), "Also cited by 1");
+      assert.equal(await also.locator(".doc-refs-also-head").textContent(), "Also cited by");
       // One line each, however long the title: how many reads at a glance.
       assert.equal(await also.locator("a span").evaluate((e) => getComputedStyle(e).whiteSpace), "nowrap");
       assert.equal(await also.locator("a").innerText(), "Paper folding, again");
