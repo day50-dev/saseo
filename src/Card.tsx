@@ -457,6 +457,9 @@ export function Card(props: {
   const pageCard = card.origin?.kind === "page" && card.stage === "done";
   const looksShown = useMemo(() => distinctLooks(card.looks), [card.looks]);
   const [view, setView] = useState<"shapes" | "page">("shapes");
+  // The paragraphs a "Read it in the page" asked for: the Page tab opens on them.
+  const [pageAt, setPageAt] = useState<number[] | null>(null);
+  const openPageAt = (ns: number[]) => (setPageAt(ns), setView("page"));
   // A brief answer and what expands on it: two tabs, Simple first, the reader's to switch (AXIOMS 32).
   const [depth, setDepth] = useState<"simple" | "complete">("simple");
   // A page's sections are shapes too: drawn, they show even if the summary above them couldn't be.
@@ -989,7 +992,7 @@ export function Card(props: {
           <button type="button" className={view === "shapes" ? "on" : ""} disabled={!card.sem && !hasSections} onClick={() => setView("shapes")}>
             Shapes
           </button>
-          <button type="button" className={view === "page" ? "on" : ""} onClick={() => setView("page")}>
+          <button type="button" className={view === "page" ? "on" : ""} onClick={() => (setPageAt(null), setView("page"))}>
             Page
           </button>
           {card.shaping === "working" && (
@@ -1010,7 +1013,7 @@ export function Card(props: {
         </div>
       )}
       {card.origin && card.stage === "done" && !showShapes && (
-        <SourceView card={card} onReread={props.onRetry} onShowPiece={(key) => (setView("shapes"), setFlash(key))} />
+        <SourceView card={card} at={pageAt} onReread={props.onRetry} onShowPiece={(key) => (setView("shapes"), setFlash(key))} />
       )}
       {card.objectKind === "notebook" ? (
         <NotebookCard card={card} onOpen={props.onOpenNotebook} />
@@ -1059,7 +1062,7 @@ export function Card(props: {
               {/* Its own words first, on its line: what grows from it comes after. The + hangs past the ¶ when
                   there is one, rather than over it. */}
               {pageCard && card.anchors?.[key]?.length ? (
-                <FromPage card={card} anchorKey={key} onOpenPage={() => setView("page")} grow={!key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} onNote={noteOnPiece(key)} />} />
+                <FromPage card={card} anchorKey={key} onOpenPage={openPageAt} grow={!key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} onNote={noteOnPiece(key)} />} />
               ) : (
                 !key.startsWith("cat-") && <GrowButton at={key} onGrow={props.onGrow} onNote={noteOnPiece(key)} />
               )}
@@ -1077,7 +1080,7 @@ export function Card(props: {
       )}
       {showShapes && hasSections && (
         <RetrySections.Provider value={props.onRetrySections ?? null}>
-        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph, props.glossary) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={() => setView("page")} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} onFigureBox={props.onFigureBox} onTakeOut={(thing, box, x, y) => void props.onDescend(thing, box, y, undefined, x)} />
+        <PageSections card={card} render={(t) => (card.sem ? withRegister(t, card.sem, sources, emph, props.glossary) : withMath(t))} onGrow={props.onGrow} onRemove={props.onUngrow} onShow={props.onFocus} onOpenPage={openPageAt} onDocPage={props.onDocPage} references={props.references} onAddLink={props.onAddLink} onFigureBox={props.onFigureBox} onTakeOut={(thing, box, x, y) => void props.onDescend(thing, box, y, undefined, x)} />
         </RetrySections.Provider>
       )}
 
@@ -2012,7 +2015,7 @@ function ObjectView({
 }
 
 /** Under a piece of a page's shapes: the page's own words it came from, opened on demand. */
-function FromPage({ card, anchorKey, onOpenPage, grow }: { card: CardItem; anchorKey: string; onOpenPage: () => void; grow?: ReactNode }) {
+function FromPage({ card, anchorKey, onOpenPage, grow }: { card: CardItem; anchorKey: string; onOpenPage: (ns: number[]) => void; grow?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const paras = paragraphs(card.pageText ?? "");
   // Figures show by themselves (PageFigures); this quotes the words.
@@ -2037,7 +2040,7 @@ function FromPage({ card, anchorKey, onOpenPage, grow }: { card: CardItem; ancho
               {withMath((paras[n] ?? "").replace(/^#{2,4} /, ""))}
             </span>
           ))}
-          <button type="button" className="link small" onPointerDown={(e) => e.stopPropagation()} onClick={onOpenPage}>
+          <button type="button" className="link small" onPointerDown={(e) => e.stopPropagation()} onClick={() => onOpenPage(ns)}>
             Read it in the page
           </button>
         </span>
@@ -2123,7 +2126,7 @@ function PageSections({
   onGrow: (r: GrowRequest) => void;
   onRemove: (id: string) => void;
   onShow?: (cardId: string) => void;
-  onOpenPage: () => void;
+  onOpenPage: (ns: number[]) => void;
 }) {
   const sections = card.sections ?? [];
   const paras = paragraphs(card.pageText ?? "");
@@ -2500,7 +2503,7 @@ function OutlineView({ outline, sections, body }: { outline: Outline; sections: 
 }
 
 /** A ¶ that shows the page's own paragraphs a block carries. */
-function BlockSource({ paras, from, onOpenPage }: { paras: string[]; from: number[]; onOpenPage: () => void }) {
+function BlockSource({ paras, from, onOpenPage }: { paras: string[]; from: number[]; onOpenPage: (ns: number[]) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="from-page block-source">
@@ -2514,7 +2517,7 @@ function BlockSource({ paras, from, onOpenPage }: { paras: string[]; from: numbe
               {withMath((paras[n] ?? "").replace(/^#{2,4} /, ""))}
             </span>
           ))}
-          <button type="button" className="link small" onPointerDown={(e) => e.stopPropagation()} onClick={onOpenPage}>
+          <button type="button" className="link small" onPointerDown={(e) => e.stopPropagation()} onClick={() => onOpenPage(from)}>
             Read it in the page
           </button>
         </span>
@@ -2674,8 +2677,21 @@ function transcription(t: string): ReactNode {
 }
 
 /** A starting point that isn't an image: a page someone linked to, or a statement they typed. */
-function SourceView({ card, onReread, onShowPiece }: { card: CardItem; onReread: () => void; onShowPiece: (key: string) => void }) {
+function SourceView({ card, at, onReread, onShowPiece }: { card: CardItem; at?: number[] | null; onReread: () => void; onShowPiece: (key: string) => void }) {
   const [all, setAll] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  // Opened on a passage: scroll it into view in whatever scrolls the card, and light it up.
+  useEffect(() => {
+    if (!at?.length) return;
+    const els = at.map((n) => ref.current?.querySelector<HTMLElement>(`[data-para="${n}"]`)).filter((e): e is HTMLElement => !!e);
+    if (!els.length) return;
+    let box = els[0].parentElement;
+    while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    if (box) box.scrollTop += els[0].getBoundingClientRect().top - box.getBoundingClientRect().top - 24;
+    for (const e of els) e.classList.add("flash");
+    const t = setTimeout(() => els.forEach((e) => e.classList.remove("flash")), 1800);
+    return () => clearTimeout(t);
+  }, [at]);
   const o = card.origin!;
   if (o.kind === "note") return <p className="source-para source-note">{withMath(o.title)}</p>;
   // Paragraphs, "## " headings, images as ![alt](url), and formulas between \( \) or \[ \].
@@ -2685,9 +2701,10 @@ function SourceView({ card, onReread, onShowPiece }: { card: CardItem; onReread:
   for (const [key, ns] of Object.entries(card.anchors ?? {})) for (const n of ns) if (!pieceOf.has(n)) pieceOf.set(n, key);
   const LIMIT = 6000;
   let used = 0;
-  const shown = all ? paras : paras.filter((p) => (used += p.length) <= LIMIT || used === p.length);
+  let shown = all ? paras : paras.filter((p) => (used += p.length) <= LIMIT || used === p.length);
+  if (at?.some((n) => n >= shown.length)) shown = paras;
   return (
-    <div className="source-page">
+    <div className="source-page" ref={ref}>
       <a href={o.url} target="_blank" rel="noreferrer" className="small source-link">
         {o.site ?? domain(o.url)} ↗
       </a>{" "}
@@ -2704,10 +2721,10 @@ function SourceView({ card, onReread, onShowPiece }: { card: CardItem; onReread:
           );
         }
         const head = headingOf(para);
-        if (head) return <p key={i} className={`source-para source-heading source-h${head.level}`}>{withMath(head.text)}</p>;
+        if (head) return <p key={i} data-para={i} className={`source-para source-heading source-h${head.level}`}>{withMath(head.text)}</p>;
         const key = pieceOf.get(i);
         return (
-          <p key={i} className={`source-para ${key ? "anchored" : ""}`}>
+          <p key={i} data-para={i} className={`source-para ${key ? "anchored" : ""}`}>
             {key && card.sem && (
               <button
                 type="button"

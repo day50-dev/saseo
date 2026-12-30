@@ -6342,6 +6342,21 @@ describe("F-BLOCK-SOURCE: a page block's ¶", () => {
   });
 });
 
+describe("F-READ-IN-PAGE: a ¶'s \"Read it in the page\"", () => {
+  test("opens the Page tab on that passage, lit up", async () => {
+    const p = await open("/c/blks0001");
+    const block = p.locator(`${cardSel("pb")} .page-block`, { hasText: "Assume they hold." }).last();
+    await block.locator(".from-toggle").click();
+    assert.match(await block.locator(".from-quote").innerText(), /Then we show/);
+    await block.locator(".from-quote button", { hasText: "Read it in the page" }).click();
+    await p.locator(`${cardSel("pb")} .source-page`).waitFor();
+    const lit = await p.locator(`${cardSel("pb")} .source-para.flash`).evaluateAll((es) => es.map((e) => e.getAttribute("data-para")));
+    assert.deepEqual(lit, ["1"], "only the block's own paragraph");
+    assert.deepEqual(errorsOf(p), []);
+    await p.context().close();
+  });
+});
+
 describe("F-OUTLINE: a numbered paper's sections as an outline", () => {
   test("sections, subsections and statements, each proof with what it proves", async () => {
     const p = await open("/c/outl0001");

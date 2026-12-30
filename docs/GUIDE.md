@@ -25,7 +25,7 @@ Words: add, paste link, URL, web page, Wikipedia, plus, + Add, insert, put on th
 
 - Press **Add** in the toolbar, then **Link, PDF, video or question**. The **+** key does the same.
 - Paste a link or type a question, and press Enter.
-- A web page is read and drawn as a card in shapes. Switch between **Shapes** and **Page** to see its own words.
+- A web page is read and drawn as a card in shapes. Switch between **Shapes** and **Page** to see its own words. A piece's ¶ shows the words it came from; **Read it in the page** opens **Page** at them, lit up.
 - A YouTube link puts the video on the canvas. So does a link to a post that is a video (on LinkedIn, Vimeo, X or TikTok): the librarian plays its own copy. A PDF or arXiv link puts the PDF there, with a reading of it beside it.
 - Before drawing a link, Saseo may read more it needs, such as a code repository's files or the paper the code implements. While it decides, the card says **Deciding what else to read first…**, then lists what it read under **Also read:**.
 - A page that can't be reached is read from its latest copy in the Internet Archive, and the card says so.
