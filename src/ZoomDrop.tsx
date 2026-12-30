@@ -1,6 +1,7 @@
 // The zoom, one control wherever something zooms (the canvas's toolbar, a PDF's panel): its percent, pressed, drops
 // down a slider to set it, with the way back to the start.
 import { useEffect, useRef, useState } from "react";
+import { onTapAway } from "./tapAway.ts";
 import { createPortal } from "react-dom";
 
 export function ZoomDrop({ scale, min, max, onZoom, onReset, resetTitle }: { scale: number; min: number; max: number; onZoom: (scale: number) => void; onReset: () => void; resetTitle: string }) {
@@ -18,10 +19,10 @@ export function ZoomDrop({ scale, min, max, onZoom, onReset, resetTitle }: { sca
       e.stopPropagation();
       setAt(null);
     };
-    window.addEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
     window.addEventListener("keydown", esc, true);
     return () => {
-      window.removeEventListener("pointerdown", away, true);
+      stopAway();
       window.removeEventListener("keydown", esc, true);
     };
   }, [at]);

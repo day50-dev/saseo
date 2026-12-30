@@ -1,4 +1,5 @@
 import { ActionButton } from "./ActionButton.tsx";
+import { onTapAway } from "./tapAway.ts";
 import { CloseButton } from "./CloseButton.tsx";
 import { createPortal } from "react-dom";
 import { ZoomDrop } from "./ZoomDrop.tsx";
@@ -227,10 +228,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!docGloss) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".gloss-pop") && setDocGloss(null);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setDocGloss(null);
-    window.addEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("pointerdown", away, true);
+      stopAway();
       window.removeEventListener("keydown", key);
     };
   }, [docGloss]);
@@ -240,10 +241,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     if (!pdfBox) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".pdf-box-menu") && setPdfBox(null);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setPdfBox(null);
-    window.addEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("pointerdown", away, true);
+      stopAway();
       window.removeEventListener("keydown", key);
     };
   }, [pdfBox]);
@@ -299,10 +300,10 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         return null;
       });
     };
-    window.addEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
     return () => {
       document.removeEventListener("selectionchange", change);
-      window.removeEventListener("pointerdown", away, true);
+      stopAway();
     };
   }, []);
   useEffect(() => {
@@ -3163,8 +3164,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   useEffect(() => {
     if (!splitAsk) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".split-at") && setSplitAsk(null);
-    window.addEventListener("pointerdown", away, true);
-    return () => window.removeEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
+    return stopAway;
   }, [splitAsk]);
 
   /** Categorized, tidying up lays the countries out afresh: lined up, the dead space gone, what was moved by hand too. */
@@ -6288,8 +6289,8 @@ function CanvasSwitcher({ currentId }: { currentId: string }) {
     const close = (e: PointerEvent) => {
       if (!(e.target as HTMLElement).closest(".switcher")) setOpen(false);
     };
-    window.addEventListener("pointerdown", close, true);
-    return () => window.removeEventListener("pointerdown", close, true);
+    const stopAway = onTapAway(close);
+    return stopAway;
   }, [open]);
   const others = (list ?? []).filter((c) => !c.trashedAt && c.id !== currentId);
   return (
@@ -6460,11 +6461,11 @@ function RelationMenu({ at, onPick, onCancel }: { at: { left: number; top: numbe
       if (!ref.current?.contains(e.target as Node)) onCancel();
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
-    window.addEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
     window.addEventListener("keydown", esc);
     ref.current?.querySelector("button")?.focus();
     return () => {
-      window.removeEventListener("pointerdown", away, true);
+      stopAway();
       window.removeEventListener("keydown", esc);
     };
   }, [onCancel]);
@@ -6732,8 +6733,8 @@ function Bookmarks({ cards, onShow }: { cards: (CardItem | OutlineItem)[]; onSho
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener("pointerdown", away, true);
-    return () => window.removeEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
+    return stopAway;
   }, [open]);
   return (
     <div className="bookmarks" ref={ref}>
@@ -6956,10 +6957,10 @@ function ToolMenu({ label, title, className = "", align = "left", children }: { 
       if (!ref.current?.contains(e.target as Node) && !list.current?.contains(e.target as Node)) setOpen(false);
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
     window.addEventListener("keydown", esc);
     return () => {
-      window.removeEventListener("pointerdown", away, true);
+      stopAway();
       window.removeEventListener("keydown", esc);
     };
   }, [open]);

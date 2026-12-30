@@ -5,6 +5,7 @@
 // passage (a box with its lines, a section), not the whole card. It's a copy for reading, kept
 // current while the original changes: its links work, and the canvas's controls stay on the canvas.
 import { CloseButton } from "./CloseButton.tsx";
+import { TAP_SLOP, wasTap } from "./tapAway.ts";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GrowMenu, type GrowRequest } from "./Grow.tsx";
@@ -35,7 +36,6 @@ function growable(passage: HTMLElement, key: string): HTMLElement | null {
 /** About a screenful or two of reading: the most a passage holds before it's the card, not a passage. */
 const PASSAGE_CHARS = 1500;
 const TAP_MS = 450;
-const TAP_SLOP = 10;
 const ITEM = "[data-card-id], [data-note-id], [data-outline-id]";
 /** What a tap on does something itself, so it isn't a tap to read. */
 const ACTIVE = "button, a, input, textarea, select, label, summary, [contenteditable=true], .resize-handle, .port, .sem-term, .sem-standin, .glossed";
@@ -224,7 +224,8 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
     }
     passage.dispatchEvent(new CustomEvent(PICK_EVENT, { bubbles: true, detail: {} }));
     // Not the browser's click that follows the tap that opened it, nor a selection, a link or the row itself.
-    if (Date.now() - opened.current < 500 || window.getSelection()?.toString() || t.closest(".grow-row, a, button")) return;
+    // Nor a pan: only a tap opens or closes a row.
+    if (!wasTap() || Date.now() - opened.current < 500 || window.getSelection()?.toString() || t.closest(".grow-row, a, button")) return;
     const piece = t.closest<HTMLElement>(PIECE);
     if (!piece || !body.current?.contains(piece)) return;
     const key = keyOf(piece);
@@ -301,7 +302,7 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
   }, [onClose]);
 
   return (
-    <div className="reader-backdrop" onClick={() => Date.now() - opened.current > 500 && onClose()}>
+    <div className="reader-backdrop" onClick={() => wasTap() && Date.now() - opened.current > 500 && onClose()}>
       <div className="reader" ref={box} role="dialog" aria-label="Reading" onClick={(e) => e.stopPropagation()}>
         {/* Its buttons stay at the top as the words scroll under them: closing is never a scroll back up away (the user, 2026-12-28). */}
         <div className="reader-top">

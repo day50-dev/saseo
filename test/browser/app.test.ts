@@ -2270,6 +2270,28 @@ describe("F-GROW: the + after a piece", () => {
     assert.equal(await card.locator(".grow-row").count(), 0, "the row goes once used");
     await p.context().close();
   });
+
+  test("a pan elsewhere keeps the row open; a tap elsewhere closes it (the user, 2026-12-30)", async () => {
+    const p = await open("/c/chat0001");
+    const card = p.locator(cardSel("c1"));
+    const line = card.locator(".sem-step").first();
+    await line.waitFor();
+    await line.hover();
+    await line.locator(":scope > .grow .grow-btn").click();
+    const row = card.locator(".grow-row");
+    await row.waitFor();
+    const b = (await card.boundingBox())!;
+    // Dragged across the canvas, outside the card: a pan.
+    await p.mouse.move(b.x + b.width + 60, b.y + 40);
+    await p.mouse.down();
+    await p.mouse.move(b.x + b.width + 140, b.y + 120, { steps: 6 });
+    await p.mouse.up();
+    await p.waitForTimeout(200);
+    assert.equal(await row.count(), 1, "still open after a pan");
+    await p.mouse.click(b.x + b.width + 60, b.y + 40);
+    await until(async () => (await card.locator(".grow-row").count()) === 0 || null, 3000, "closed by a tap");
+    await p.context().close();
+  });
 });
 
 describe("F-OWN-VIDEO: Saseo's own videos", () => {

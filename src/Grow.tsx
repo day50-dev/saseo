@@ -2,6 +2,7 @@
 // (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
 import { ActionButton } from "./ActionButton.tsx";
+import { onTapAway } from "./tapAway.ts";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { withMath } from "./MathText.tsx";
@@ -58,8 +59,8 @@ export function GrowButton({
     const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node) && !row.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("pointerdown", away, true);
-    return () => document.removeEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
+    return stopAway;
   }, [open]);
 
   const grow = (r: Omit<GrowRequest, "at">) => {

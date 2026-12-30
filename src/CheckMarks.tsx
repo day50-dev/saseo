@@ -2,6 +2,7 @@
 // with. Opened, it says what's wrong, what shows it, and the fix it suggests; the fix is added beside the piece only if
 // the reader takes it (the piece itself stays as it was, AXIOMS 3).
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { onTapAway } from "./tapAway.ts";
 import { createPortal } from "react-dom";
 import type { CrossCheck } from "../shared/canvas.ts";
 import { nextLevel } from "./OnTop.tsx";
@@ -97,10 +98,10 @@ function CheckMark({ check, render, onAct }: { check: CrossCheck; render: (text:
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".check-pop, .check-mark") && setAt(null);
     window.addEventListener("keydown", key);
     // Caught on its way down: the panel stops a press from going further, and a tap there is outside this too.
-    window.addEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
     return () => {
       window.removeEventListener("keydown", key);
-      window.removeEventListener("pointerdown", away, true);
+      stopAway();
     };
   }, [at]);
   const act = async (action: "add" | "dismiss") => {

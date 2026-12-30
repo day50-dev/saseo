@@ -1,4 +1,5 @@
 import { ActionButton } from "./ActionButton.tsx";
+import { onTapAway } from "./tapAway.ts";
 import { CloseButton } from "./CloseButton.tsx";
 import { askedInWords, QualityGlyph, QualityMeters, SoFar, soFar, THINKING_LEVELS, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
 import { texText } from "./texText.ts";
@@ -388,10 +389,10 @@ export function Card(props: {
     if (!gloss) return;
     const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.(".gloss-pop, .glossed") && setGloss(null);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setGloss(null);
-    window.addEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("pointerdown", away, true);
+      stopAway();
       window.removeEventListener("keydown", key);
     };
   }, [gloss]);
@@ -2999,8 +3000,8 @@ function Swatch({ tint, onTint, noun = "card" }: { tint?: Tint; onTint: (tint: T
     const away = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("pointerdown", away, true);
-    return () => document.removeEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
+    return stopAway;
   }, [open]);
   const pick = (t: Tint | null) => {
     setOpen(false);
@@ -3057,8 +3058,8 @@ export function HeadTools(props: {
       const t = e.target as HTMLElement;
       if (!menuRef.current?.contains(t) && !t.closest(".head-menu-btn")) setMenu(false);
     };
-    document.addEventListener("pointerdown", away, true);
-    return () => document.removeEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
+    return stopAway;
   }, [menu]);
   return (
     <>
@@ -3192,8 +3193,8 @@ function BoxFigure({ src, caption, className, onBox }: { src: string; caption: s
       setMenu(null);
       setBoxing(false);
     };
-    window.addEventListener("pointerdown", away, true);
-    return () => window.removeEventListener("pointerdown", away, true);
+    const stopAway = onTapAway(away);
+    return stopAway;
   }, [menu, boxing]);
   if (!onBox) {
     return (
