@@ -1112,8 +1112,15 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Add sits inside the box, at its bottom right, inset evenly; the words keep clear of it. It's drawn like the shapes
    above it, in the shape language's color: outlined and quiet while there's nothing to add, filled once there is. */
 .grow-say-box { position: relative; display: block; }
+.grow-say-acts { position: absolute; right: 7px; bottom: 7px; display: flex; align-items: stretch; gap: 6px; }
+.grow-say-acts > button { margin: 0; }
+.grow-say-box:has(.grow-cancel) .grow-say { padding-right: 150px; }
+.grow-say-acts .grow-cancel { padding: 3px 10px; border-radius: 5px; line-height: 18px; background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.grow-say-acts .grow-cancel:hover { color: var(--text); border-color: var(--muted); }
+/* One size for both, which the reader's bigger buttons override for both. */
+:where(.grow-say-acts) > .grow-cancel { font-size: 12.5px; }
 .grow-say-add {
-  position: absolute; right: 7px; bottom: 7px; padding: 3px 12px; border-radius: 5px; font-size: 12.5px; line-height: 18px;
+  padding: 3px 12px; border-radius: 5px; font-size: 12.5px; line-height: 18px;
   background: var(--sem-line); border: 1px solid var(--sem-line); color: var(--card);
   transition: background 0.12s, border-color 0.12s, color 0.12s;
 }

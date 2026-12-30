@@ -172,7 +172,6 @@ export function GrowMenu({
               Note
             </button>
           )}
-          {cancel}
         </span>
         <span className="grow-say-box">
         <textarea
@@ -189,9 +188,17 @@ export function GrowMenu({
           }}
           placeholder="Your own question"
         />
-        <button type="button" className="primary grow-say-add" disabled={!ask.trim()} onClick={send}>
-          Add
-        </button>
+        {/* Cancel then Add, together at the box's bottom right, as a dialog's buttons are. */}
+        <span className="grow-say-acts">
+          {onClose && (
+            <button type="button" className="grow-cancel" onClick={onClose}>
+              Cancel
+            </button>
+          )}
+          <button type="button" className="primary grow-say-add" disabled={!ask.trim()} onClick={send}>
+            Add
+          </button>
+        </span>
         </span>
       </span>
     );
