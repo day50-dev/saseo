@@ -608,15 +608,16 @@ export function PdfReader({
                     <EntryText entry={entry} />
                   </button>
                   {also?.[n]?.length ? (
-                    <span className="doc-refs-also">
-                      <span className="doc-refs-also-head">Also cited by</span>
+                    // Starts closed, a tap opens it (the user, 2026-12-29).
+                    <details className="doc-refs-also">
+                      <summary className="doc-refs-also-head">Also cited by</summary>
                       {/* Each its own boxed row, its whole title: how many there are reads at a glance (the user, 2026-12-29). */}
                       {also[n].map((x) => (
                         <a key={`${x.canvas}/${x.item}`} className="doc-refs-also-one" href={`/c/${x.canvas}#${x.item}`}>
                           <span>{x.title}</span>
                         </a>
                       ))}
-                    </span>
+                    </details>
                   ) : null}
                   {listed === n && (
                     <span className="paper-ref-actions">
