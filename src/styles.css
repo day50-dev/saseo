@@ -770,7 +770,7 @@ button.switcher-toggle { padding: 5px 10px; font-size: 13px; }
 /* The same room open or closed, so nothing shifts when it fills. */
 .zoom-drop > button { padding: 5px 10px; }
 /* A toolbar dropdown drawn as a link (the canvas switcher, the zoom), open: pressed in, as a tab that is on. */
-.switcher-toggle[aria-expanded="true"], .zoom-drop > button[aria-expanded="true"] { background: var(--accent); color: #fff; border-radius: 6px; }
+.switcher-toggle[aria-expanded="true"], .zoom-drop > button[aria-expanded="true"], button.doc-turn:active:not(:disabled) { background: var(--accent); color: #fff; border-radius: 6px; }
 .switcher-menu {
   position: fixed; z-index: 1000001; min-width: min(280px, calc(100vw - 16px)); max-width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow-y: auto;
   background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px;

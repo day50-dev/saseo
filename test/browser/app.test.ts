@@ -4127,6 +4127,15 @@ describe("F-BAR-SIZE: a PDF's bar keeps one size on screen at any zoom, like a h
         }
         const shown = async (sel: string) => bar.locator(sel).isVisible();
         if (scale === 1) assert.ok((await shown(".doc-find")) && (await shown(".doc-pageno")), "at full size, Find and the page number too");
+        if (scale === 1) {
+          // Pressed, a page turn fills in, as the switcher's and zoom's buttons do when open.
+          const next = bar.locator(".doc-turn").nth(1);
+          const nb = (await next.boundingBox())!;
+          await p.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2);
+          await p.mouse.down();
+          assert.equal(await next.evaluate((e) => getComputedStyle(e).color), "rgb(255, 255, 255)", "pressed, it fills in");
+          await p.mouse.up();
+        }
         else assert.ok(!(await shown(".doc-find")) && !(await shown(".doc-pageno")), "zoomed out, just back, forward and the icons");
       } finally {
         await p.context().close();
