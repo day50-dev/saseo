@@ -847,7 +847,7 @@ Words: error, failed, retry, try again, broken, connection lost, offline, reload
 
 ## Use your own model (OpenAI, Anthropic, OpenRouter…)
 
-Words: own model, API key, Anthropic key, Claude, OpenAI key, OpenRouter, Groq, Together, bring your own key, language model
+Words: own model, API key, Anthropic key, Claude, OpenAI key, OpenRouter, Groq, Together, bring your own key, language model, error, 404, 405, didn't answer, not working
 
 - Sign in, open your profile, and go to **Models**. Pick **Language model**.
 - **Protocol**: **OpenAI's API (OpenRouter, Groq, Together, OpenAI…)** or **Anthropic's API**.
@@ -856,6 +856,7 @@ Words: own model, API key, Anthropic key, Claude, OpenAI key, OpenRouter, Groq, 
 - **Try it** tests it. **Save** uses it for everything you ask for from now on.
 - A key is never shown again, only its last four characters. Leave the key empty to keep the saved one.
 - **Use Saseo's default** goes back and forgets your key.
+- If a model doesn't answer, the card says why in plain words (a wrong address, key or model name), with **Fix it in your models** to get there. **Details** shows what was asked and what came back. A wrong address, key or model isn't tried again by itself; a busy server is.
 
 ## Use your own embeddings or decisions model
 

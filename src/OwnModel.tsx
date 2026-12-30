@@ -3,6 +3,7 @@
 // and the decisions (a System One server). Each has its own server, model and key. A key is never
 // shown again once saved, only its last four characters.
 import { useEffect, useState } from "react";
+import { ProblemText } from "./ProblemText.tsx";
 import type { Protocol } from "../shared/providers.ts";
 
 interface Own {
@@ -212,7 +213,7 @@ export function OwnModel({ kind = "llm", onSet }: { kind?: Kind; onSet?: (own: O
         <div className="own-model-actions">
           <button type="button" className="secondary" disabled={!!busy || !baseUrl || !model} onClick={() => void run("test", async () => {
             const r = await call("POST", `/api/me/model/test${q}`, fields());
-            setSaid({ ok: r.ok, text: r.ok ? `It works. ${r.message}` : `${r.message}${r.detail ? `: ${JSON.stringify(r.detail).slice(0, 200)}` : ""}` });
+            setSaid({ ok: r.ok, text: r.ok ? `It works. ${r.message}` : r.detail ? `${r.message}: ${JSON.stringify(r.detail).slice(0, 200)}` : r.message });
           })}>
             {busy === "test" ? "Trying…" : "Try it"}
           </button>
@@ -230,7 +231,7 @@ export function OwnModel({ kind = "llm", onSet }: { kind?: Kind; onSet?: (own: O
           )}
         </div>
       </form>
-      {said && <p className={said.ok ? "profile-note" : "fail"}>{said.text}</p>}
+      {said && <div className={said.ok ? "profile-note" : "fail"}><ProblemText text={said.text} /></div>}
     </div>
   );
 }

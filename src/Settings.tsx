@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ProblemText } from "./ProblemText.tsx";
 import {
   type ConfigUpdate,
   type KeyUpdate,
@@ -280,7 +281,7 @@ function Status({ result }: { result: TestResult | null }) {
   if (!result) return null;
   return (
     <div className={`status ${result.ok ? "ok" : "fail"}`}>
-      <span>{result.ok ? "✓" : "✕"}</span> {result.message}
+      <span>{result.ok ? "✓" : "✕"}</span> <ProblemText text={result.message} />
       <span className="muted"> · {result.ms} ms</span>
       {!result.ok && result.detail !== undefined && (
         <pre>{typeof result.detail === "string" ? result.detail : JSON.stringify(result.detail, null, 2)}</pre>

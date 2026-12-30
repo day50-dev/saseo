@@ -2,6 +2,7 @@
 // card's (category tags, a bus into the steps, story arrows for their order, a Y into where it
 // lands). The reader's cards light the labels they came from; a step opens onto its own map.
 import { ActionButton } from "./ActionButton.tsx";
+import { ProblemText } from "./ProblemText.tsx";
 import { CloseButton } from "./CloseButton.tsx";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -264,9 +265,9 @@ export function OutlineView(props: {
         </p>
       )}
       {(item.outlineState === "failed" || stale) && (
-        <p className="fail small ol-status">
-          {stale ? "This map didn’t finish." : item.outlineError} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
-        </p>
+        <div className="fail small ol-status">
+          {stale ? "This map didn’t finish." : <ProblemText text={item.outlineError ?? ""} />} <button type="button" className="link" onClick={props.onRetry}>Try again</button>
+        </div>
       )}
       {/* While it's made, its sketch is drawn as it's written; its boxes are worked once it's done (their ids can still change). */}
       {item.spelled && (item.outlineState === "mapping" ? <SpellingView spelling={item.spelled} /> : <SpellingView spelling={item.spelled} ext={item.ext} lit={props.mapLit} onFocusCard={props.onFocusCard} onExplain={props.onExplain} onGrow={props.onGrow} onUngrow={props.onUngrow} onShow={props.onFocusCard} onPortDown={props.onNodePortDown} onSourceAt={props.onSourceAt} />)}

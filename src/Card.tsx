@@ -1,4 +1,5 @@
 import { ActionButton } from "./ActionButton.tsx";
+import { ProblemText } from "./ProblemText.tsx";
 import { onTapAway } from "./tapAway.ts";
 import { CloseButton } from "./CloseButton.tsx";
 import { askedInWords, QualityGlyph, QualityMeters, SoFar, soFar, THINKING_LEVELS, ThinkingMeter, type Asks, type ThinkingLevel } from "./Qualities.tsx";
@@ -973,10 +974,10 @@ export function Card(props: {
       )}
       {card.stage === "failed" && (
         <div className="card-error">
-          <p className="fail small">
-            {card.error ?? "Something went wrong."}
+          <div className="fail small">
+            {card.error ? <ProblemText text={card.error} /> : "Something went wrong."}
             <RetryNote card={card} />
-          </p>
+          </div>
           <button type="button" className="secondary" onClick={props.onRetry} title={card.retryAt ? "Try again now, without waiting" : "Try again"}>
             ↻ {card.retryAt ? "Retry now" : "Retry"}
           </button>

@@ -1,6 +1,7 @@
 // The librarian's loop for one card: read the region, go fish, write a descending
 // explanation from what was found, then measure how it reads (AXIOMS 34).
 import { otherCanvases, readOtherCanvas } from "./othercanvases.ts";
+import { isProblem } from "../shared/problem.ts";
 import { profileNotes, readerOf } from "./profile.ts";
 import { hasMathFault, mathPass } from "./mathpass.ts";
 import { addNote } from "./notes.ts";
@@ -843,6 +844,10 @@ export async function failCard(store: CanvasStore, cardId: string, error: string
   const card = await store.findItem(cardId);
   if (card?.kind !== "card") return;
   const tries = card.retries ?? 0;
+  // A model's server that said no for a reason trying again won't change (a wrong address, key or model) isn't
+  // tried again by itself: only one that was busy or had an error of its own.
+  const http = isProblem(error) ? /Answer: HTTP (\d{3})/.exec(error)?.[1] : undefined;
+  if (http && http !== "429" && http < "500") permanent = true;
   if (tries >= RETRY_TRIES || permanent) return void (await store.update(cardId, { stage: "failed", error, retryAt: "" }));
   const ms = retryDelay(tries + 1);
   await store.update(cardId, { stage: "failed", error, retries: tries + 1, retryAt: new Date(Date.now() + ms).toISOString() });

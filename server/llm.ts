@@ -1,5 +1,6 @@
 // Thin clients for the configured LLM (OpenAI-compatible, or Anthropic's API: anthropic.ts) and System One endpoints.
 import { anthropicChat, anthropicStream } from "./anthropic.ts";
+import { isProblem, problemText } from "../shared/problem.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Endpoint } from "./config.ts";
 import { spent } from "./spend.ts";
@@ -329,8 +330,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       noJsonMode.add(ep.baseUrl);
       return streamAttempt(ep, messages, onText, false, watch);
     }
-    if (res.status === 404) throw new Error(notFound("language model's server", `${ep.baseUrl}/chat/completions`, ep.model, body, "Settings → Inference model", ep.own));
-    throw new Error(`LLM: HTTP ${res.status} ${body.slice(0, 300)}`.trim());
+    throw new Error(modelRefused("language model", `${ep.baseUrl}/chat/completions`, ep.model, res.status, body, { own: ep.own, where: "Settings → Inference model" }));
   }
   if (!res.body || !(res.headers.get("content-type") ?? "").includes("event-stream")) {
     const data = await res.json();
@@ -610,7 +610,7 @@ export async function decideChoice(
 /** Why the decision model's server said no, a 404 saying what to fix. */
 async function decisionError(res: Response, ep: Endpoint): Promise<string> {
   const body = (await res.text()).slice(0, 200);
-  return res.status === 404 ? notFound("decision model's server", `${ep.baseUrl}/systemone`, ep.model, body, "Settings → Decision model", ep.own) : `System One: HTTP ${res.status} ${body}`;
+  return modelRefused("decision model", `${ep.baseUrl}/systemone`, ep.model, res.status, body, { own: ep.own, where: "Settings → Decision model" });
 }
 
 export const systemOneConfigured = (ep: Endpoint) => Boolean(ep.baseUrl && ep.model);
@@ -630,19 +630,60 @@ export async function decideYesNo(ep: Endpoint, state: unknown, instructions: st
 }
 
 /**
- * A 404 from a model's server, in words that lead to the fix: the address asked, the model named, what came back,
- * and where to change them (the user, 2026-12-30: "the 404's have to be richer and lead to better ways to fix them").
- * "HTTP 404" stays in it, for what reads the status.
+ * A model's server saying no, as a problem (shared/problem.ts): what it means in plain words and what the person
+ * seeing it can do, a link to where it's fixed, and the technicals (the address asked, the model named, what came
+ * back) for whoever wants them (the user, 2026-12-30). Whose server it is decides the advice: their own (fix it in
+ * Profile → Models), the form they're filling in (fix it there), or Saseo's (not their doing; whoever runs it gets
+ * where its setting is, in the details). "HTTP nnn" is in the details, for what reads the status.
  */
-export function notFound(what: string, url: string, model: string, body: string, where: string, own = false): string {
-  const said = body.trim().replace(/\s+/g, " ").slice(0, 160);
-  const v1 = /\/v\d+\//.test(url) || /\/api\//.test(url) ? "" : " Its address may need /v1 at the end.";
-  const asked = `at ${url} answered HTTP 404 (not found)${said ? `: "${said}"` : ""}.`;
-  const why = `nothing is served at that address now, or it has no model named "${model}".`;
-  // Their own model: theirs to fix, where they set it. Saseo's: nothing they did, what they can do meanwhile, and
-  // for whoever runs this Saseo, what to look at.
-  if (own) return `Your own ${what} ${asked} Either ${why}${v1} Fix the address or the model name in Profile → Models.`;
-  return `Saseo's ${what} ${asked} It's on Saseo's side, nothing you did: try again in a while, or use a model of your own (Profile → Models). For whoever runs this Saseo: ${why}${v1} Check that server, or the address and model in ${where}.`;
+export function modelRefused(
+  what: string,
+  url: string,
+  model: string,
+  status: number,
+  body: string,
+  whose: { own?: boolean; here?: boolean; where: string },
+): string {
+  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(body)?.[1]?.trim();
+  const page = title !== undefined || /^\s*<(!doctype|html)/i.test(body);
+  const said = page ? "" : body.trim().replace(/\s+/g, " ").slice(0, 300);
+  const v1 = /\/v\d+\//.test(url) || /\/api\//.test(url) ? "" : " Most model servers' addresses end in /v1.";
+  // What it means, and so what's wrong.
+  const meaning = page
+    ? `That address is a website, not a model's API, so the address is likely wrong.${v1}`
+    : status === 401 || status === 403
+      ? "It turned down the key: it's wrong, expired, or missing."
+      : status === 404
+        ? `Nothing is served at that address, or it has no model named “${model}”.${v1}`
+        : status === 405
+          ? `That address doesn't take model requests, so the address is likely wrong.${v1}`
+          : status === 400 || status === 422
+            ? `It didn't take the request: the model name (“${model}”) may be wrong for it.`
+            : status === 429
+              ? "It's busy, or the key's limit is used up, for now."
+              : status >= 500
+                ? "It had an error of its own."
+                : "It said no.";
+  const passing = status === 429 || status >= 500;
+  const details = [
+    `Asked: ${url}`,
+    `Model: ${model || "(none)"}`,
+    `Answer: HTTP ${status}${page ? `, a web page${title ? ` titled “${title}”` : ""}` : ""}`,
+    ...(said ? [`It said: ${said}`] : []),
+    ...(whose.own || whose.here ? [] : [`For whoever runs this Saseo: ${meaning} Check that server, or the address and model in ${whose.where}.`]),
+  ].join("\n");
+  if (whose.here) return problemText({ plain: `The ${what} didn't answer. ${meaning} ${passing ? "Try again in a while." : "Change the address, key or model, then Try it."}`, details });
+  if (whose.own)
+    return problemText({
+      plain: `Your own ${what} didn't answer. ${meaning}${passing ? " Try again in a while." : ""}`,
+      details,
+      fix: { href: "/profile#models", label: "Fix it in your models" },
+    });
+  return problemText({
+    plain: `Saseo's ${what} didn't answer. It's on Saseo's side, nothing you did: try again in a while, or use a model of your own.`,
+    details,
+    fix: { href: "/profile#models", label: "Use your own model" },
+  });
 }
 
 /**
@@ -659,7 +700,9 @@ export function whyFailed(err: unknown): string {
   if (http === "429") return "the model's server is busy right now (HTTP 429)";
   if (http === "401" || http === "403") return `the model's server turned down the key (HTTP ${http}); if it's your own model, check it in your profile`;
   // Already says what was asked and where to fix it.
-  if (http === "404") return /answered HTTP 404 \(not found\)/.test(m) ? m : "the model's server doesn't know that model or address (HTTP 404)";
+  // Already says what was asked, what it means and what to do.
+  if (isProblem(m)) return m;
+  if (http === "404") return "the model's server doesn't know that model or address (HTTP 404)";
   if (http === "413") return "the page is too long for the model (HTTP 413)";
   if (http && http >= "500") return `the model's server had an error (HTTP ${http})`;
   if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|socket/i.test(m)) return "Saseo couldn't reach the model's server";

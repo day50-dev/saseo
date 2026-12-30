@@ -9,7 +9,7 @@ import path from "node:path";
 import { headingOf, paragraphs } from "../shared/canvas.ts";
 import { DATA_DIR } from "./canvas.ts";
 import { type Embed, loadConfig, loadSystemConfig } from "./config.ts";
-import { notFound } from "./llm.ts";
+import { modelRefused } from "./llm.ts";
 
 const DIR = path.join(DATA_DIR, "passages");
 /** About a few hundred tokens: long enough to carry an argument, short enough to be specific. */
@@ -106,8 +106,7 @@ export async function embed(text: string, query = false): Promise<number[] | nul
     body: JSON.stringify({ model: e.model, prompt: query ? `Instruct: ${QUERY_TASK}\nQuery: ${text}` : text }),
     signal: AbortSignal.timeout(60_000),
   });
-  if (res.status === 404) throw new Error(notFound("embeddings server", `${e.baseUrl.replace(/\/+$/, "")}/api/embeddings`, e.model, await res.text(), "the embed setting in Saseo's config.json", e.own));
-  if (!res.ok) throw new Error(`The embeddings endpoint answered HTTP ${res.status}`);
+  if (!res.ok) throw new Error(modelRefused("embeddings model", `${e.baseUrl.replace(/\/+$/, "")}/api/embeddings`, e.model, res.status, await res.text(), { own: e.own, where: "the embed setting in Saseo's config.json" }));
   const v = ((await res.json()) as { embedding?: number[] }).embedding;
   if (!Array.isArray(v) || !v.length) throw new Error("The embeddings endpoint sent no vector");
   return v;

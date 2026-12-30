@@ -2,6 +2,7 @@
 // (or say what you want and the librarian picks), and it grows right there. Each piece
 // of what grows can grow in turn.
 import { ActionButton } from "./ActionButton.tsx";
+import { ProblemText } from "./ProblemText.tsx";
 import { onTapAway } from "./tapAway.ts";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -297,7 +298,7 @@ export function Grown({
             </div>
           ) : e.status === "failed" ? (
             <div className="grown-failed">
-              Couldn't grow this{e.error ? `: ${e.error}` : "."}{" "}
+              Couldn't grow this{e.error ? <>: <ProblemText text={e.error} /></> : "."}{" "}
               <button
                 type="button"
                 className="link"

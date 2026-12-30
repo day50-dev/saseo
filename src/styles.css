@@ -3212,3 +3212,9 @@ a.find-hit { text-decoration: none; }
 /* Over a card's own selected outline. */
 [data-hold="pending"] { outline-style: solid !important; outline-color: var(--accent) !important; outline-offset: 0 !important; animation: hold-grow 0.5s ease-in forwards; }
 [data-hold="ready"] { outline: calc(10 * var(--hold-w, 1px)) solid var(--accent) !important; outline-offset: 0 !important; box-shadow: 0 0 0 calc(18 * var(--hold-w, 1px)) color-mix(in srgb, var(--accent) 30%, transparent), 0 calc(20 * var(--hold-w, 1px)) calc(48 * var(--hold-w, 1px)) rgba(0, 0, 0, 0.6); }
+
+/* A problem's technical details, folded away; and where it's fixed (src/ProblemText.tsx). */
+.problem-fix { margin-left: 2px; font-weight: 600; }
+.problem-details { margin-top: 6px; color: var(--muted); }
+.problem-details summary { cursor: pointer; font-size: 12px; }
+.problem-details pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; margin: 4px 0 0; padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--line) 35%, transparent); }

@@ -14,6 +14,7 @@ import { explained, objectCard, seed } from "../helpers/seed.ts";
 import { konigsberg, logistic, quadratic } from "../helpers/playgrounds.ts";
 import { makeParagraphPdf, makePdf } from "../helpers/pdf.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
+import { problemText } from "../../shared/problem.ts";
 import type { CanvasState, CardItem, ImageItem, InkItem, NoteItem, OutlineItem, RegionItem } from "../../shared/canvas.ts";
 
 const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
@@ -995,6 +996,21 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
             ],
           },
         },
+      ],
+    },
+    {
+      // A card whose own model's address was a website: the problem in plain words, a way to fix it, the technicals folded.
+      id: "prob0001",
+      name: "Problem",
+      items: [
+        explained("pr1", "Gradients", 0, 0, {
+          stage: "failed",
+          error: problemText({
+            plain: "Your own language model didn't answer. That address is a website, not a model's API, so the address is likely wrong.",
+            details: "Asked: https://example.com/11434/chat/completions\nModel: boogabooga\nAnswer: HTTP 405, a web page titled “Example Domain”",
+            fix: { href: "/profile#models", label: "Fix it in your models" },
+          }),
+        }),
       ],
     },
     {
@@ -4102,6 +4118,27 @@ describe("F-ICONIC-SAID: under 35% a video's transcript isn't shown", () => {
       assert.equal(await q.locator(".video-said").evaluate((e) => getComputedStyle(e).visibility), "visible");
     } finally {
       await q.context().close();
+    }
+  });
+});
+
+describe("F-PROBLEM: something gone wrong is said plainly, with a way to fix it and the technicals folded away", () => {
+  test("a failed card: plain words, a link to where it's fixed, Details closed until tapped", async () => {
+    const p = await open("/c/prob0001", 1200, 900);
+    try {
+      const err = p.locator(`${cardSel("pr1")} .card-error`);
+      await err.waitFor();
+      assert.match((await err.textContent()) ?? "", /^Your own language model didn't answer\. That address is a website/);
+      assert.equal(await err.locator("a.problem-fix").getAttribute("href"), "/profile#models");
+      assert.equal(await err.locator("a.problem-fix").textContent(), "Fix it in your models");
+      const details = err.locator("details.problem-details");
+      assert.equal(await details.evaluate((d) => (d as HTMLDetailsElement).open), false, "folded away");
+      assert.equal(await details.locator("pre").isVisible(), false);
+      await details.locator("summary").click();
+      assert.match((await details.locator("pre").textContent()) ?? "", /Asked: https:\/\/example\.com\/11434\/chat\/completions\nModel: boogabooga\nAnswer: HTTP 405/);
+      if (process.env.PROBLEM_SHOT) await err.screenshot({ path: process.env.PROBLEM_SHOT });
+    } finally {
+      await p.context().close();
     }
   });
 });

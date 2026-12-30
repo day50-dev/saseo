@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
+import { readProblem } from "../../shared/problem.ts";
 import { AT_ONCE, chat, chatJson, chatStream, metered, modelLoad, tokensPerSecond, whyFailed } from "../../server/llm.ts";
 
 const llm = await fakeLlm();
@@ -20,24 +21,36 @@ describe("talking to the model", () => {
     await assert.rejects(chat({ ...ep, baseUrl: "" }, []), /isn't configured/);
   });
 
-  test("a 404 says the address asked, the model named, and where to fix them; /v1 when the address lacks it", async () => {
+  test("Saseo's server's 404: not their doing, what they can do, a way to their own model, and the technicals folded away", async () => {
     await assert.rejects(chat({ ...ep, baseUrl: llm.url }, [{ role: "user", content: "x" }]), (e: Error) => {
-      assert.ok(e.message.includes(`Saseo's language model's server at ${llm.url}/chat/completions answered HTTP 404 (not found)`), e.message);
-      assert.match(e.message, /It's on Saseo's side, nothing you did: try again in a while, or use a model of your own \(Profile → Models\)/);
-      assert.ok(e.message.includes(`no model named "${ep.model}"`), e.message);
-      assert.match(e.message, /may need \/v1 at the end/);
-      assert.match(e.message, /Settings → Inference model/);
+      const p = readProblem(e.message);
+      assert.equal(p.plain, "Saseo's language model didn't answer. It's on Saseo's side, nothing you did: try again in a while, or use a model of your own.");
+      assert.deepEqual(p.fix, { href: "/profile#models", label: "Use your own model" });
+      assert.ok(p.details?.includes(`Asked: ${llm.url}/chat/completions`), p.details);
+      assert.ok(p.details?.includes(`Model: ${ep.model}`));
+      assert.match(p.details ?? "", /Answer: HTTP 404/);
+      assert.match(p.details ?? "", /For whoever runs this Saseo: .*no model named .*end in \/v1\. .*Settings → Inference model/);
       assert.equal(whyFailed(e), e.message, "said as it is, not flattened");
       return true;
     });
   });
 
-  test("a 404 from someone's own model is theirs to fix, in their profile", async () => {
-    await assert.rejects(chat({ ...ep, baseUrl: llm.url, own: true }, [{ role: "user", content: "x" }]), (e: Error) => {
-      assert.match(e.message, /^Your own language model's server at .* answered HTTP 404 \(not found\).*Fix the address or the model name in Profile → Models\.$/);
-      assert.doesNotMatch(e.message, /Settings/);
-      return true;
-    });
+  test("someone's own address that's a website (the user's example, 2026-12-30): said plainly, theirs to fix, a link to fix it", async () => {
+    const site = createServer((_req, res) => res.writeHead(405, { "content-type": "text/html" }).end('<!doctype html><html lang="en"><head><title>Example Domain</title></head><body>x</body></html>'));
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(site.address() as AddressInfo).port}/11434`;
+    try {
+      await assert.rejects(chat({ ...ep, baseUrl: url, model: "boogabooga", own: true }, [{ role: "user", content: "x" }]), (e: Error) => {
+        const p = readProblem(e.message);
+        assert.equal(p.plain, "Your own language model didn't answer. That address is a website, not a model's API, so the address is likely wrong. Most model servers' addresses end in /v1.");
+        assert.deepEqual(p.fix, { href: "/profile#models", label: "Fix it in your models" });
+        assert.equal(p.details, `Asked: ${url}/chat/completions\nModel: boogabooga\nAnswer: HTTP 405, a web page titled “Example Domain”`);
+        assert.doesNotMatch(e.message, /<html|doctype/i, "no raw page");
+        return true;
+      });
+    } finally {
+      site.close();
+    }
   });
 
   test("JSON out of prose and code fences", async () => {

@@ -10,6 +10,7 @@ import {
   type TestResult,
 } from "../shared/providers.ts";
 import { anthropicChat, anthropicModels } from "./anthropic.ts";
+import { modelRefused } from "./llm.ts";
 import type { Config, Endpoint, Tts } from "./config.ts";
 
 const TIMEOUT_MS = 30_000;
@@ -68,11 +69,8 @@ export function testLlm(ep: Endpoint): Promise<TestResult> {
       }),
     });
     if (!res.ok) {
-      const f = await failure(res);
-      if (res.status === 404 && !/\/v\d+$/.test(ep.baseUrl)) {
-        f.message += ` at ${ep.baseUrl}/chat/completions. Most OpenAI-compatible servers want the base URL to end in /v1 (${ep.baseUrl}/v1).`;
-      }
-      return f;
+      const body = await res.text();
+      return { ok: false, message: modelRefused("server", `${ep.baseUrl}/chat/completions`, ep.model, res.status, body, { here: true, where: "" }) };
     }
     const data = await res.json();
     const reply = data?.choices?.[0]?.message?.content;
@@ -91,7 +89,7 @@ export async function listModels(ep: Endpoint): Promise<string[]> {
     headers: headers(ep),
     signal: AbortSignal.timeout(15_000),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  if (!res.ok) throw new Error(modelRefused("server", `${ep.baseUrl}/models`, ep.model, res.status, await res.text(), { here: true, where: "" }));
   const data = await res.json();
   const items: unknown[] = Array.isArray(data) ? data : (data?.data ?? data?.models ?? []);
   return items
