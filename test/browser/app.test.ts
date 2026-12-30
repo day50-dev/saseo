@@ -8034,11 +8034,11 @@ describe("F-HOLD-TO-MOVE: by touch, a card moves only after a finger holds still
       // Held still first: its outline grows, then a drag moves it.
       b = panned;
       await touch("touchStart", b.x + b.width / 2, b.y + 10);
-      await p.waitForTimeout(400);
+      await p.waitForTimeout(200);
       assert.equal(await card.getAttribute("data-hold"), "pending", "the outline growing while held");
       const mid = await card.evaluate((e) => parseFloat(getComputedStyle(e).outlineWidth) * 0.12);
       assert.ok(mid > 0.5 && mid < 9, `growing: ${mid} screen pixels partway`);
-      await p.waitForTimeout(800);
+      await p.waitForTimeout(400);
       assert.equal(await card.getAttribute("data-hold"), "ready", "held long enough: lifted");
       // Not subtle: a thick ring on screen, whatever the zoom (here 12%).
       const ring = await card.evaluate((e) => parseFloat(getComputedStyle(e).outlineWidth) * 0.12);

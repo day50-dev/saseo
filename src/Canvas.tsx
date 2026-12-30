@@ -76,8 +76,8 @@ const inkPath = (strokes: number[][]) => strokes.map((s) => `M${s[0]} ${s[1]}${s
 const FAR_OUT = 0.6;
 /** Further out still (under 35%, where its words are about 4px on screen), a card, map or PDF is only its footprint and its name: nothing inside it is built at all, so the
  * canvas pans and zooms quickly however much is on it (AXIOMS 14: at continent scale, no street-level detail). */
-/** How long a finger holds still on something before a drag moves it (the user, 2026-12-28: "maybe a second or so"). */
-const HOLD_MS = 1000;
+/** How long a finger holds still on something before a drag moves it (the user, 2026-12-28: "maybe a second or so"; 2026-12-29: "cut that down by 50%"). */
+const HOLD_MS = 500;
 const ICONIC = 0.35; // was 0.33; the user, 2026-12-28: "push that to 35"
 /** Under 15%, a PDF's, picture's or video's bar (kept the same size on screen at any zoom) would dwarf it: it isn't drawn. */
 const GRIPLESS = 0.15;

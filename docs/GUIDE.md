@@ -471,7 +471,7 @@ Words: phone, mobile, tap to read, reader, small screen, touch
 
 - On a phone, tap text in a card, a note or a map to open that passage in a reader over the canvas. A tap on a picture opens it there too. A tap on a marked word opens its menu instead (Explain, Define, Highlight, Note), on the canvas or in the reader. Zoomed far out, where words aren't drawn, a tap opens no reader; a tap on a card opens it in the panel.
 - Its arrows go to the section before or after, and its up arrow to what that section is part of, up to the whole card. Words selected in the reader can be explained.
-- Pinch to zoom, and drag with one finger or two to move. One finger on a card also pans, from its text, title or buttons; letting go after a pan opens nothing. To move a card, hold your finger on its title (on any of it, zoomed far out) for about a second, until its outline fills in, then drag. A drag that starts at once pans instead.
+- Pinch to zoom, and drag with one finger or two to move. One finger on a card also pans, from its text, title or buttons; letting go after a pan opens nothing. To move a card, hold your finger on its title (on any of it, zoomed far out) for half a second, until its outline fills in, then drag. A drag that starts at once pans instead.
 
 ## Map a paper, a page or a video
 
@@ -666,7 +666,7 @@ Words: arrange, tidy, overlap, untangle, snap to grid, line up, bring to front, 
 - **Arrange** in the toolbar has **Tidy up** and **Snap to grid**. Tidy up lays cards out by how they connect: a card opened from another goes to its right, in order, with room for the line; a card on how two things relate goes centered under the two; then nothing overlaps. Cards you dragged are tidied too.
 - With something selected: **Bring to front** (Ctrl+Shift+]), **Bring forward** (Ctrl+]), **Send backward** (Ctrl+[), **Send to back** (Ctrl+Shift+[).
 - Under **Edit**: **Move to a new canvas** moves what's selected (one card, or several picked with Shift-drag), with what hangs off it, to its own canvas, like cut and paste. Link cards (**Moved to**, **Came from**) join the two. **Copy to a new canvas** does the same but leaves them here too, like copy and paste, and opens the new canvas.
-- Drag a card's title to move it with the cards below it. On a phone or tablet, hold your finger on the title for about a second, until its outline fills in, then drag.
+- Drag a card's title to move it with the cards below it. On a phone or tablet, hold your finger on the title for half a second, until its outline fills in, then drag.
 
 ## Sort cards into categories
 
@@ -969,7 +969,7 @@ Words: shortcuts, hotkeys, keys, keyboard
 
 Words: gestures, touch, tablet, iPad, pinch, swipe, long press, tap
 
-- Pinch to zoom. Drag with one finger to move around, even over a card's text, a map or a PDF's page. To move a card, hold your finger on its title (on any of it, zoomed far out) for about a second, until its outline fills in, then drag. A drag that starts at once pans instead.
+- Pinch to zoom. Drag with one finger to move around, even over a card's text, a map or a PDF's page. To move a card, hold your finger on its title (on any of it, zoomed far out) for half a second, until its outline fills in, then drag. A drag that starts at once pans instead.
 - Press and hold to select words, then Explain.
 - Drag a box over a picture to explain part of it.
 - Tap empty canvas to choose **Draw** or **Pan**.
