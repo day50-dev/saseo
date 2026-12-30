@@ -301,8 +301,9 @@ export function referencesInText(text: string): Record<number, string> {
         .replace(/(\p{Ll})-\n(\p{Ll})/gu, "$1$2")
         .replace(URL_BREAK, "$1")
         .replace(/\s*\n\s*/g, " ")
-        // The pages it's cited on, which some styles add at the end ("… 2026. 2, 3, 6"), and whatever ran on after them.
-        .replace(/(\.)\s*\d{1,3}(?:,\s*\d{1,3})*,?(?:\s+\S[\s\S]*)?$/, "$1")
+        // The pages it's cited on, which some styles add at the end ("… 2026. 2, 3, 6", a supplement's "S6"), and whatever
+        // ran on after them.
+        .replace(/(\.)\s*S?\d{1,3}(?:,\s*S?\d{1,3})*,?(?:\s+\S[\s\S]*)?$/, "$1")
         .trim()
         // Whole, however many authors (one lists 200): shortened only where it's shown. A cap against a list never ended.
         .slice(0, 8000);
@@ -327,7 +328,14 @@ export function referencesInText(text: string): Record<number, string> {
       close();
       continue;
     }
-    // An appendix after the list ("Appendix A …", "A Implementation details") ends it.
+    // An appendix after the list ("Appendix A …", "A Implementation details") ends it. So does a supplement, under the
+    // paper's title on a page of its own: that title, a line not ending a sentence, isn't the entry's.
+    if (SUPPLEMENT.test(line)) {
+      if (cur.length > 1 && !/[.]\s*$/.test(cur[cur.length - 1])) cur.pop();
+      close();
+      if (from + k > at) break;
+      continue;
+    }
     if (/^\s*Appendix\b/.test(line) || /^[A-Z](?:\.\d+)?\s+[A-Z][a-z]+(?:\s+[a-z][\w-]*){0,5}\s*$/.test(line)) {
       close();
       if (from + k > at) break;
@@ -342,6 +350,9 @@ export function referencesInText(text: string): Record<number, string> {
   const byNames = authorYearReferences(lines.slice(at + 1), FULL_NAME_START);
   return Object.keys(byNames).length > Object.keys(byInitials).length ? byNames : byInitials;
 }
+
+/** A supplement's heading: "Supplementary Material", "Supplemental Materials". */
+const SUPPLEMENT = /^\s*Supplement(?:ary|al)\s+Materials?\s*$/i;
 
 /** A URL broken at the end of a line ("…/abs/2607.051" then "55."): joined with no space, so it still leads to its page. */
 const URL_BREAK = /(https?:\/\/\S*[^.\s])\n\s*/g;
@@ -378,6 +389,10 @@ export function authorYearReferences(lines: string[], start: RegExp = ENTRY_STAR
   for (const line of lines) {
     // An appendix after the list ends it: "Appendix A", "A Implementation details", "A. Evaluation Protocol and Scoring",
     // and in small capitals as pdftotext splits them, "A B ENCHMARK C ONSTRUCTION".
+    if (SUPPLEMENT.test(line)) {
+      if (cur.length > 1 && !/[.]\s*$/.test(cur[cur.length - 1])) cur.pop();
+      break;
+    }
     if (/^\s*Appendix\b/.test(line) || /^[A-Z](?:\.\d+)?\s+[A-Z][a-z]+(?:\s+[a-z][\w-]*){0,5}\s*$/.test(line) || /^[A-Z]\.\s+[A-Z][a-z]+(?:\s+[A-Za-z][\w-]*){0,6}\s*$/.test(line) || /^(?:[A-Z](?:\.\d+)?\.?\s+)?[A-Z]+ [A-Z][A-Z ]{4,}$/.test(line)) break;
     // Blank lines, page numbers, and an appendix's letter on a line of its own (its title on the next).
     if (!line.trim() || /^\s*\d{1,3}\s*$/.test(line) || /^\s*[A-Z]\s*$/.test(line)) continue;
@@ -391,7 +406,7 @@ export function authorYearReferences(lines: string[], start: RegExp = ENTRY_STAR
 
 /** A PDF's reference list (its kept file's), read once and kept. */
 export async function pdfReferences(file: string): Promise<Record<number, string>> {
-  const kept = path.join(DIR, `${file}.refs.v5.json`);
+  const kept = path.join(DIR, `${file}.refs.v6.json`);
   try {
     return JSON.parse(await readFile(kept, "utf8")) as Record<number, string>;
   } catch {}

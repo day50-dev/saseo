@@ -54,6 +54,29 @@ A Implementation details
     assert.equal(r[2], "Honggyu An, Jaewoo Jung, and others. Learning compact 3d representations. In CVPR, 2026.");
     assert.equal(r[1], "Omar Alama and Sebastian Scherer. Radseg. In CVPR, 2026.");
   });
+  test("a supplement after the list isn't part of its last entry, nor are the supplement pages it's cited on", () => {
+    const text = [
+      ...Array(40).fill("Body text."),
+      "References",
+      "[61] Xingyilang Yin, Qi Zhang, and Xiaodong Cun. GSFixer: Improving 3D gaussian splatting. arXiv preprint arXiv:2508.09667, 2025. S4",
+      "[62] Yuyang Yin, Chenjie Cao, and Chunchao Guo. WorldExpand: Building",
+      "coherent 3D worlds via sparse joint panoramic expansion.",
+      "arXiv preprint arXiv:2611.34810, 2026. S6",
+      "",
+      "11",
+      "",
+      "\fTerraWeld: Persistent 3D Worlds from Imperfect Generated Views",
+      "Supplementary Material",
+      "Table S1. Reconstruction time on NVIDIA H20 GPUs. Mean",
+      "and median are minutes per scene.",
+    ].join("\n");
+    const r = referencesInText(text);
+    assert.equal(r[61], "Xingyilang Yin, Qi Zhang, and Xiaodong Cun. GSFixer: Improving 3D gaussian splatting. arXiv preprint arXiv:2508.09667, 2025.");
+    assert.equal(r[62], "Yuyang Yin, Chenjie Cao, and Chunchao Guo. WorldExpand: Building coherent 3D worlds via sparse joint panoramic expansion. arXiv preprint arXiv:2611.34810, 2026.");
+    // Without the pages it's cited on, the supplement's heading alone ends it.
+    const plain = referencesInText(text.replace(" 2026. S6", " 2026."));
+    assert.equal(plain[62], r[62]);
+  });
   test("words selected in a PDF's reference list are known for the entries they're in", () => {
     const refs = {
       12: "Alexey Dosovitskiy, German Ros, Felipe Codevilla, Antonio Lopez, and Vladlen Koltun. CARLA: An open urban driving simulator. In CoRL, 2017.",
