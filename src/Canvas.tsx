@@ -19,7 +19,7 @@ import { Minimap } from "./Minimap.tsx";
 import { ChangesPanel, colourFor, names, ShareDialog } from "./Sharing.tsx";
 import { useLongWorkNotices } from "./notify.ts";
 import { cloneElement, Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasInfo, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep, type CardHighlight, type PdfHighlight } from "../shared/canvas.ts";
+import { clock, CARD_MAX_WIDTH, CARD_MIN_WIDTH, CARD_WIDTH, DOC_WIDTH, SOURCE_WIDTH, type AccessRequest, type CanvasInfo, type CanvasSummary, type Change, type Member, type Role, type ShareLink, type CardItem, type CardStage, type Extension, type Goal, type ImageItem, type Item, MIN_CHILD_GAP, NOTE_WIDTH, type NoteItem, type InkItem, INK_WIDTH, freeSpot, OUTLINE_WIDTH, CHUNK_MAP_WIDTH, PAGE_WIDTH, chunkAt, inkPlace, type OutlineItem, labelAt, paragraphs, type Paper, RELATION_ASK, RELATION_KINDS, type RelationKind, DIRECTED, relEnd, mapBox, type Rect, type RegionItem, resizeBounds, ownRect, shownRect, turnsOf, VIDEO_WIDTH, type Tint, type TimelineStep, type CardHighlight, type PdfHighlight } from "../shared/canvas.ts";
 import { outlineOf, statementOf } from "../shared/outline.ts";
 import { setFinding as setFindingOpen } from "./finding.ts";
 import { markSpot } from "./marks.ts";
@@ -147,13 +147,6 @@ interface Pending {
 const NONE: MarkFor[] = [];
 const NO_STAGES: Record<string, CardStage> = {};
 
-function clock(t: number): string {
-  const s = Math.max(0, Math.floor(t));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, "0");
-  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
-}
 
 type Restack = "front" | "back" | "forward" | "backward";
 
@@ -2770,7 +2763,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       await refresh();
       return res;
     } catch (e) {
-      setError(`Couldn't grab that moment: ${e}`);
+      setError(`Couldn't grab that moment: ${e instanceof Error ? e.message : e}`);
     } finally {
       done();
     }
@@ -6301,7 +6294,7 @@ function CanvasSwitcher({ currentId }: { currentId: string }) {
   return (
     <div className="switcher">
       <button type="button" className="link switcher-toggle" title="Switch canvas" aria-expanded={open} onClick={(e) => (setAt(dropBelow(e.currentTarget, "left")), setOpen(!open))}>
-        {open ? "▴" : "▾"}
+        {open ? "▲" : "▼"}
       </button>
       {open && (
         <div className="switcher-menu" role="menu" style={at} ref={keepOnScreen}>

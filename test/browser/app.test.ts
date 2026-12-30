@@ -7957,7 +7957,7 @@ describe("F-PHONE: it works on a phone", () => {
     await toggle.click();
     // Open, it looks pressed: filled, its arrow turned up.
     assert.notEqual(await shade(), closed, "filled while open");
-    assert.equal((await toggle.innerText()).trim(), "▴");
+    assert.equal((await toggle.innerText()).trim(), "▲");
     await toggle.click();
     // The zoom's button, the same while its menu is open.
     const zoomBtn = p.locator(".zoom-drop > button");
