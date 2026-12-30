@@ -157,6 +157,7 @@ export function Profile() {
           <section className="profile-who">
             {picture && <img className="profile-picture" src={picture} alt="" width={80} height={80} />}
             <div>
+              <p className="muted small">People you share a canvas with see this name.</p>
               <form
                 className="profile-name"
                 onSubmit={(e) => {
@@ -174,7 +175,6 @@ export function Profile() {
                   </button>
                 )}
               </form>
-              <p className="muted small">People you share a canvas with see this name.</p>
               <p>
                 <span className="muted">Email</span> {me.user!.email}
               </p>
