@@ -1026,7 +1026,7 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
   // Another paper's reference list, already read: it cites Huzita too, in another style.
   mkdirSync(path.join(env.LIBRARIAN_DATA, "pdftext"), { recursive: true });
   writeFileSync(
-    path.join(env.LIBRARIAN_DATA, "pdftext", "0123456789abcdf9.pdf.refs.v5.json"),
+    path.join(env.LIBRARIAN_DATA, "pdftext", "0123456789abcdf9.pdf.refs.v6.json"),
     JSON.stringify({ 1: "Humiaki Huzita. Axiomatic development of origami geometry. In Proceedings of the First International Meeting of Origami Science and Technology, 1989.", 2: "Robert Lang. Origami design secrets. A K Peters, 2003." }),
   );
   // A small real PDF to map: three pages, two paragraphs each.
@@ -7863,6 +7863,15 @@ describe("F-PHONE: it works on a phone", () => {
     // Open, it looks pressed: filled, its arrow turned up.
     assert.notEqual(await shade(), closed, "filled while open");
     assert.equal((await toggle.innerText()).trim(), "▴");
+    await toggle.click();
+    // The zoom's button, the same while its menu is open.
+    const zoomBtn = p.locator(".zoom-drop > button");
+    const zoomShade = () => zoomBtn.evaluate((b) => getComputedStyle(b).backgroundColor);
+    const zoomClosed = await zoomShade();
+    await zoomBtn.click();
+    assert.notEqual(await zoomShade(), zoomClosed, "the zoom's button filled while open");
+    await p.mouse.click(5, 300);
+    await toggle.click();
     const item = (await p.locator(".switcher-menu .switcher-item").first().boundingBox())!;
     const there = await p.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".switcher-menu")), [item.x + item.width / 2, item.y + item.height / 2]);
     assert.ok(there, "the switcher's list is what's at that spot");
