@@ -610,9 +610,9 @@ export function PdfReader({
                   {also?.[n]?.length ? (
                     <span className="doc-refs-also">
                       <span className="doc-refs-also-head">Also cited by</span>
-                      {/* One line each, clipped, its own row: how many there are reads at a glance (the user, 2026-12-29). */}
+                      {/* Each its own boxed row, its whole title: how many there are reads at a glance (the user, 2026-12-29). */}
                       {also[n].map((x) => (
-                        <a key={`${x.canvas}/${x.item}`} className="doc-refs-also-one" href={`/c/${x.canvas}#${x.item}`} title={x.title}>
+                        <a key={`${x.canvas}/${x.item}`} className="doc-refs-also-one" href={`/c/${x.canvas}#${x.item}`}>
                           <span>{x.title}</span>
                         </a>
                       ))}
