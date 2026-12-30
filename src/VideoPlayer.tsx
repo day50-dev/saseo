@@ -2,7 +2,7 @@
 // When the uploader doesn't allow embedding, it plays our own copy instead (fetched by the server).
 import { CloseButton } from "./CloseButton.tsx";
 import { useEffect, useRef, useState } from "react";
-import type { CopyProgress, ImageItem } from "../shared/canvas.ts";
+import { clock, type CopyProgress, type ImageItem } from "../shared/canvas.ts";
 import { assetUrl } from "./canvasApi.ts";
 import { players, type YTPlayer, youtubeApi } from "./youtube.ts";
 import { PanelPad } from "./PanelPad.tsx";
@@ -328,6 +328,8 @@ type Line = { t: number; text: string };
  */
 function Said({ item, canvasId, onExplain }: { item: ImageItem; canvasId: string; onExplain?: (words: string, t: number) => Promise<void> }) {
   const [lines, setLines] = useState<Line[] | null>(null);
+  // Being listened to (it has no captions): seconds heard so far, or null when it isn't.
+  const [heard, setHeard] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const [picked, setPicked] = useState<{ words: string; t: number; x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -341,9 +343,11 @@ function Said({ item, canvasId, onExplain }: { item: ImageItem; canvasId: string
       try {
         const r = await fetch(`/api/canvases/${encodeURIComponent(canvasId)}/videos/${encodeURIComponent(item.id)}/transcript`);
         if (!r.ok || gone) return;
-        const j = (await r.json()) as { caps: Line[]; piece?: number; done?: boolean };
+        const j = (await r.json()) as { caps: Line[]; piece?: number; upTo?: number; done?: boolean; hearing?: boolean };
         setLines(j.caps);
-        if (!j.caps.length || (j.piece && !j.done)) timer = setTimeout(load, 20_000);
+        setHeard(j.hearing ? (j.upTo ?? 0) : null);
+        if (j.hearing) timer = setTimeout(load, 10_000);
+        else if (!j.caps.length) timer = setTimeout(load, 20_000);
       } catch {
         if (!gone) timer = setTimeout(load, 20_000);
       }
@@ -407,6 +411,11 @@ function Said({ item, canvasId, onExplain }: { item: ImageItem; canvasId: string
     <div className="video-said" style={{ height: SAID_H }} ref={box} onMouseUp={onUp} onTouchEnd={() => setTimeout(onUp, 0)}>
       {lines === null ? (
         <span className="muted small">Getting what's said…</span>
+      ) : heard !== null && (!lines.length || !shown.length) ? (
+        <span className="muted small video-hearing">
+          <span className="spinner" /> It has no captions, so Saseo is listening to it: {clock(heard)}
+          {item.video?.duration ? ` of ${clock(item.video.duration)}` : ""} heard so far.
+        </span>
       ) : !lines.length ? (
         <span className="muted small">No captions for this video yet.</span>
       ) : !shown.length ? (

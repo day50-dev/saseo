@@ -974,7 +974,9 @@ app.get("/api/canvases/:cid/videos/:id/transcript", async (c) => {
   const v = (await store.getState()).items.find((i): i is ImageItem => i.id === c.req.param("id") && i.kind === "image" && Boolean(i.video));
   if (!v) return c.json({ error: "no such video" }, 404);
   const known = await knownTranscript(v.video!.videoId);
-  return c.json({ caps: known.caps, ...(known.piece ? { piece: known.piece } : {}) });
+  // Still being heard (YouTube gave no captions): how far it's got, so the player can say so.
+  const hearing = SPEECH.stt && (known.piece ? !known.done : !known.caps.length);
+  return c.json({ caps: known.caps, ...(known.piece ? { piece: known.piece, upTo: known.upTo, done: known.done } : {}), ...(hearing ? { hearing: true } : {}) });
 });
 
 /** A call turn's tokens so far, by canvas and call, while it's being answered. */
@@ -2582,7 +2584,7 @@ app.post("/api/canvases/:cid/videos/:id/moments", async (c) => {
     const spoken = await spokenText(videoId);
     if (!spoken) {
       if (SPEECH.stt) void hearWhole(videoId, (wav) => listen(wav, title, 180_000));
-      return c.json({ error: SPEECH.stt ? "It has no captions, so it's being listened to now; try again in a few minutes" : "It has no captions to read" }, 409);
+      return c.json({ error: SPEECH.stt ? "It has no captions, so Saseo is listening to it now. Try again in a few minutes." : "It has no captions to read" }, 409);
     }
     const card: CardItem = {
       kind: "card",

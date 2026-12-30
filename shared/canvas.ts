@@ -83,6 +83,15 @@ export interface CopyProgress {
 }
 
 /** How wide a video plays on the canvas, and how wide a moment's frame lands. */
+/** A time in a video, as 1:05 or 1:02:05. */
+export function clock(t: number): string {
+  const s = Math.max(0, Math.floor(t));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
 export const VIDEO_WIDTH = 720;
 /** How narrow and how wide a video on the canvas can be dragged. */
 export const VIDEO_MIN_WIDTH = 320;
@@ -1297,6 +1306,8 @@ export interface OutlineItem extends ItemState {
     words?: number;
     /** From maps made before the notes sheet: what each whole-text reading found. */
     found?: { main: string[]; why: string[] }[];
+    /** A video with no transcript, being listened to before it's mapped: seconds heard, of its length. */
+    hearing?: { upTo: number; of: number };
     /** What step it's on: taking notes part by part, finding its shape, drawing, checking. */
     phase?: "notes" | "shape" | "drawing" | "checking";
     /** When a server restart stopped it and it was started again (the parts it had read are kept). */

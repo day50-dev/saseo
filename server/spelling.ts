@@ -521,7 +521,11 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
     if (item?.kind !== "outline" || item.facetOf) return;
     // Asked for in a conversation: what the model wrote for it is what's mapped.
     if (item.written) return void (await spellText(store, item, item.title, item.written.text));
-    const read = await mapSourceText(store, item);
+    // A video with no transcript yet is listened to first; the map says how far that's got.
+    const read = await mapSourceText(store, item, (upTo, of) => {
+      const at = new Date().toISOString();
+      return store.update(id, { mapProgress: { done: 0, of: 1, at, started: item.mapProgress?.started ?? at, hearing: { upTo, of } } });
+    });
     if (!read) return void (await fail("What this maps isn't on the canvas any more."));
     const { source, pdf, said, text } = read;
     if (!text.trim()) return void (await fail("There's no text here to map."));
@@ -556,12 +560,12 @@ export async function spellSource(store: CanvasStore, id: string): Promise<void>
 }
 
 /** What a map was drawn from, as text: a PDF's, what was said in a video (each stretch with its time), or a page's. */
-export async function mapSourceText(store: CanvasStore, item: OutlineItem) {
+export async function mapSourceText(store: CanvasStore, item: OutlineItem, hearing?: (upTo: number, of: number) => Promise<unknown>) {
   if (item.written) return { source: undefined, pdf: null, said: null, text: item.written.text };
   const source = await store.findItem(item.sourceId);
   const pdf = source?.kind === "image" && source.doc ? await readPdf(source.doc) : null;
   // A video is read from what was said, each stretch with its time, so the map can place things in time.
-  const said = source?.kind === "image" && source.video ? (await sourcePassages(source)).passages : null;
+  const said = source?.kind === "image" && source.video ? (await sourcePassages(source, hearing)).passages : null;
   if (!pdf && !said && (source?.kind !== "card" || !source.pageText)) return null;
   const text = pdf ? pdf.text : said ? said.map((p) => `(${clock(p.at)}) ${p.text}`).join("\n\n") : (source as { pageText: string }).pageText;
   return { source, pdf, said, text };

@@ -8,7 +8,8 @@ import { loadConfig } from "./config.ts";
 import { chatJson } from "./llm.ts";
 import { Permanent } from "./pages.ts";
 import { readPdf } from "./pdftext.ts";
-import { captions, clock, knownTranscript } from "./video.ts";
+import { SPEECH, listen } from "./call.ts";
+import { captions, clock, fetchCopy, hearWhole, knownTranscript } from "./video.ts";
 
 export interface Passage {
   text: string;
@@ -20,7 +21,7 @@ export interface Passage {
 const STRETCH = 40;
 
 /** A source's text as numbered passages, and what a place in it is told by. */
-export async function sourcePassages(source: ImageItem): Promise<{ unit: "page" | "time"; passages: Passage[] }> {
+export async function sourcePassages(source: ImageItem, hearing?: (upTo: number, of: number) => Promise<unknown>): Promise<{ unit: "page" | "time"; passages: Passage[] }> {
   if (source.doc) {
     const read = await readPdf(source.doc);
     let page = 1;
@@ -29,9 +30,33 @@ export async function sourcePassages(source: ImageItem): Promise<{ unit: "page" 
     return { unit: "page", passages };
   }
   if (source.video) {
-    let caps = (await knownTranscript(source.video.videoId)).caps;
-    if (!caps.length) caps = await captions(source.video.videoId).catch(() => []);
-    if (!caps.length) throw new Permanent("This video has no transcript yet, so there's nothing to map it from.");
+    const id = source.video.videoId;
+    let known = await knownTranscript(id);
+    if (!known.caps.length && known.piece === undefined) {
+      const got = await captions(id).catch(() => []);
+      if (got.length) known = { caps: got };
+    }
+    // No transcript from YouTube: it's heard instead (started when the video was added), so the map
+    // waits for the whole of it, showing how far the hearing has got, rather than giving up or
+    // mapping half a video.
+    const unheard = () => !known.caps.length || (known.piece !== undefined && !known.done);
+    if (unheard() && SPEECH.stt) {
+      const of = source.video.duration || 0;
+      await hearing?.(known.upTo ?? 0, of);
+      let over = false;
+      const heard = fetchCopy(id)
+        .then(() => hearWhole(id, (wav) => listen(wav, source.video!.title, 180_000)))
+        .catch(() => {})
+        .finally(() => (over = true));
+      while (!over) {
+        await Promise.race([heard, new Promise((r) => setTimeout(r, 5000))]);
+        await hearing?.((await knownTranscript(id)).upTo ?? 0, of);
+      }
+      known = await knownTranscript(id);
+    }
+    if (!known.caps.length) throw new Permanent("This video has no transcript, and listening to it didn't work, so there's nothing to map it from. Try again?");
+    if (unheard()) throw new Permanent(`Listening to the video stopped at ${clock(known.upTo ?? 0)}, so there's only part of it to map from. Try again to carry on?`);
+    const caps = known.caps;
     const passages: Passage[] = [];
     for (const c of caps) {
       const last = passages.at(-1);

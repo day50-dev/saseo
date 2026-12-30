@@ -367,7 +367,8 @@ Words: transcript, captions, subtitles, what was said, words of the video
 
 - Under a video, what's being said shows as it plays.
 - Select words there and press **Explain**: the video stops there and those words are explained.
-- With no captions, it says **No captions for this video yet.**
+- With no captions, Saseo listens to the video once, and says how far it's got (**listening to it: 12:30 of 45:52 heard so far**). A map asked for meanwhile waits for all of it, showing the same.
+- If it can't be listened to, it says **No captions for this video yet.**
 
 ## Find and play videos on a topic
 

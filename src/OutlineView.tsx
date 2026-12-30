@@ -5,7 +5,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { CloseButton } from "./CloseButton.tsx";
 import { CheckMarks } from "./CheckMarks.tsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { OutlineItem, OutlineLabel, Tint } from "../shared/canvas.ts";
+import { clock as timeIn, type OutlineItem, type OutlineLabel, type Tint } from "../shared/canvas.ts";
 import { ChunkMapView } from "./ChunkMapView.tsx";
 import { PaperMapView } from "./PaperMapView.tsx";
 import { SpellingView } from "./SpellingView.tsx";
@@ -364,6 +364,20 @@ function MapProgress({ item }: { item: OutlineItem }) {
   const found = p?.found ?? [];
   const main = found.reduce<string[]>((a, f) => (f.main.length > a.length ? f.main : a), []);
   const why = [...new Set(found.flatMap((f) => f.why))].slice(0, 3);
+  // A video with no transcript is listened to first, then mapped.
+  if (p?.hearing && !p.parts) {
+    const { upTo, of } = p.hearing;
+    return (
+      <div className="map-progress ol-status" role="status">
+        <div className="mp-head">
+          <span className="spinner" />
+          <span className="mp-step">Listening to the video first{of ? `: ${timeIn(Math.min(upTo, of))} of ${timeIn(of)}` : "…"}</span>
+          <span className="mp-clock">{clock}</span>
+        </div>
+        <div className="mp-note">It has no transcript, so Saseo hears it once. Then it's mapped.</div>
+      </div>
+    );
+  }
   // Made from a notes sheet: each part's notes as they're written, then its shape, its boxes, the check.
   if (p?.parts) {
     const parts = p.parts;
