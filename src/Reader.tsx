@@ -319,7 +319,7 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
         <CloseButton onClick={onClose} className="reader-close" />
         </div>
         <div className="reader-body" ref={body} onClick={tapped} />
-        {host && createPortal(<GrowMenu onGrow={grow} wide />, host)}
+        {host && createPortal(<GrowMenu onGrow={grow} onClose={() => setGrowAt(null)} wide />, host)}
         {picked && (
           <button type="button" className="reader-explain" onMouseDown={(e) => e.preventDefault()} onClick={explain}>
             Explain “{picked.length > 40 ? `${picked.slice(0, 40)}…` : picked}”

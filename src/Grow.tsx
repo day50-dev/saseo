@@ -94,11 +94,11 @@ export function GrowButton({
       >
         +
       </button>
-      {open && !below && <GrowMenu focus={focus} onGrow={grow} onNote={note} />}
+      {open && !below && <GrowMenu focus={focus} onGrow={grow} onNote={note} onClose={() => setOpen(false)} />}
     </span>
     {open && below && (
       <div className="grow-row" ref={row} onPointerDown={(e) => e.stopPropagation()}>
-        <GrowMenu focus={focus} onGrow={grow} onNote={note} wide />
+        <GrowMenu focus={focus} onGrow={grow} onNote={note} onClose={() => setOpen(false)} wide />
       </div>
     )}
     </>
@@ -119,6 +119,7 @@ export function GrowMenu({
   wide = false,
   shapes = true,
   onNote,
+  onClose,
 }: {
   focus?: string;
   onGrow: (r: Omit<GrowRequest, "at">) => void;
@@ -135,7 +136,14 @@ export function GrowMenu({
   shapes?: boolean;
   /** Given, a note of your own, after the shapes. */
   onNote?: () => void;
+  /** Given, a Cancel that closes the menu, for when it opened by mistake. */
+  onClose?: () => void;
 }) {
+  const cancel = onClose && (
+    <button type="button" className="grow-cancel" onClick={onClose}>
+      Cancel
+    </button>
+  );
   const [ask, setAsk] = useState("");
   const send = () => {
     if (!ask.trim()) return;
@@ -164,6 +172,7 @@ export function GrowMenu({
               Note
             </button>
           )}
+          {cancel}
         </span>
         <span className="grow-say-box">
         <textarea
@@ -208,6 +217,7 @@ export function GrowMenu({
             Note
           </button>
         )}
+        {cancel}
       </span>
       <form
         className="grow-ask"

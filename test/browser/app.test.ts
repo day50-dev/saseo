@@ -3703,6 +3703,12 @@ describe("F-READER-GROW: on a phone, a tap on a line is its +", () => {
       await row.waitFor({ timeout: 3000 });
       assert.ok(await row.locator("textarea.grow-say").isVisible(), "the box for their own question");
       if (process.env.READER_SHOT) await reader.screenshot({ path: process.env.READER_SHOT });
+      // Opened by mistake: Cancel closes just the row, the reader stays.
+      await row.getByRole("button", { name: "Cancel" }).tap();
+      await row.waitFor({ state: "detached", timeout: 3000 });
+      assert.ok(await reader.isVisible(), "the reader still open");
+      await line.tap();
+      await row.waitFor({ timeout: 3000 });
       // A heading has no + of its own: a tap there opens nothing.
       await reader.locator(".sem-cat").first().tap();
       await row.locator("button", { hasText: "Why?" }).tap();

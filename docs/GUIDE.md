@@ -161,7 +161,7 @@ Words: short answer, long answer, simple, complete, summary, more detail, brief,
 Words: plus, +, grow, grow menu, more detail, why, steps, examples, break it down, expand a line
 
 - Every piece of an explanation has a **+**. Point at a line to see it.
-- Press it and pick a shape: **Say more**, **Why?**, **Then what?**, **Steps**, **Break it down**, **Two ways** or **For example**.
+- Press it and pick a shape: **Say more**, **Why?**, **Then what?**, **Steps**, **Break it down**, **Two ways** or **For example**. Opened by mistake? **Cancel** closes it.
 - Or type your own question in the box under the shapes, and press Enter or **Add**.
 - If it needs a fact, it looks it up first. If it needs a number worked out, it works it out in code.
 - What grows has pluses of its own. Its × (**Take this away**) removes it; Undo brings it back.

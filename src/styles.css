@@ -1080,11 +1080,17 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 /* Offered on picked words, the menu sits where the Explain button would. */
 .descend-wrap > .grow-menu { position: static; padding: 0; border: 0; box-shadow: none; background: transparent; }
 .grow-shapes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+/* Buttons that look like buttons: a fill, an edge in the shapes' color, a pressed look. */
 .grow-shapes button {
-  display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; font-size: 13px; text-align: left;
-  background: transparent; border: 1px solid var(--line); color: var(--text);
+  display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 8px; font-size: 13px; font-weight: 500; text-align: left;
+  background: color-mix(in srgb, var(--sem-line) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--sem-line) 50%, var(--line)); color: var(--text);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--sem-line) 35%, transparent);
 }
-.grow-shapes button:hover { border-color: var(--sem-line); background: color-mix(in srgb, var(--sem-line) 8%, transparent); }
+.grow-shapes button:hover { border-color: var(--sem-line); background: color-mix(in srgb, var(--sem-line) 20%, var(--card)); }
+.grow-shapes button:active { background: var(--sem-line); color: #fff; box-shadow: none; }
+/* Cancel: last, apart from the choices, plain. */
+.grow-shapes button.grow-cancel { margin-left: auto; background: transparent; border-color: var(--line); box-shadow: none; color: var(--muted); font-weight: 400; }
+.grow-shapes button.grow-cancel:hover { color: var(--text); border-color: var(--muted); }
 .grow-icon { width: 20px; height: 16px; flex: none; fill: none; stroke: var(--sem-line); stroke-width: 1.6; }
 .grow-ask input { width: 100%; box-sizing: border-box; font-size: 13px; }
 /* Opened under a piece: part of the card, not over it. The shapes as one row of shortcuts, then the long box, Add inside it. */
@@ -1094,7 +1100,7 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
   display: flex; flex-direction: column; gap: 6px;
 }
 .grow-menu.wide .grow-shapes { display: flex; flex-wrap: wrap; gap: 4px; }
-.grow-menu.wide .grow-shapes button { padding: 3px 8px; font-size: 12.5px; }
+.grow-menu.wide .grow-shapes button { padding: 5px 10px; font-size: 12.5px; }
 /* Grows with what's typed, so there's no handle in the corner where Add sits. Quiet at rest, the shapes' color once in it. */
 .grow-say {
   display: block; width: 100%; box-sizing: border-box; resize: none; field-sizing: content; min-height: 3.4rem; max-height: 14rem;
