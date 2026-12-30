@@ -4,7 +4,7 @@
 import { CloseButton } from "./CloseButton.tsx";
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PdfSheet } from "./PdfSheet.tsx";
 import { EntryText, RefWay } from "./RefWay.tsx";
 import { PanelPad } from "./PanelPad.tsx";
@@ -609,12 +609,11 @@ export function PdfReader({
                   </button>
                   {also?.[n]?.length ? (
                     <span className="doc-refs-also">
-                      Also cited by{" "}
-                      {also[n].map((x, i) => (
-                        <Fragment key={`${x.canvas}/${x.item}`}>
-                          {i > 0 && ", "}
-                          <a href={`/c/${x.canvas}#${x.item}`}>{x.title}</a>
-                        </Fragment>
+                      <span className="doc-refs-also-head">Also cited by</span>
+                      {also[n].map((x) => (
+                        <a key={`${x.canvas}/${x.item}`} href={`/c/${x.canvas}#${x.item}`}>
+                          {x.title}
+                        </a>
                       ))}
                     </span>
                   ) : null}

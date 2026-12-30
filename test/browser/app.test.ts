@@ -4771,7 +4771,10 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       // Another of the reader's papers, on another canvas, cites it too (in another style): named under it, a link to it.
       const also = list.locator(".doc-refs-also").first();
       await also.waitFor({ timeout: 8000 });
-      assert.match(await also.innerText(), /^Also cited by Paper folding, again$/);
+      // Set apart from the entry, a cross-reference: its own box, one paper a line.
+      assert.equal(await also.locator(".doc-refs-also-head").textContent(), "Also cited by");
+      assert.equal(await also.locator("a").innerText(), "Paper folding, again");
+      assert.notEqual(await also.evaluate((e) => getComputedStyle(e).borderLeftStyle), "none");
       assert.equal(await also.locator("a").getAttribute("href"), "/c/alsc0001#adoc");
       // No number before it (the user, 2026-12-29: "why do I care if it's 55 or 23"): its title first, then who wrote it.
       assert.match(await rows.first().innerText(), /^Axiomatic development[^]*Huzita, H\./);
