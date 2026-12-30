@@ -9422,6 +9422,13 @@ describe("F-CROSSCHECK: a background cross-check marks a piece and offers its fi
       await pop.waitFor();
       assert.match(await pop.innerText(), /came later/);
       assert.match(await pop.innerText(), /first needed around 1820/);
+      // The wheel over it is its own, not the canvas's.
+      const mA = (await mark.boundingBox())!;
+      const pb = (await pop.boundingBox())!;
+      await p.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
+      await p.mouse.wheel(0, 200);
+      await p.waitForTimeout(300);
+      assert.equal((await mark.boundingBox())!.y, mA.y, "the canvas stayed put");
       // The canvas moved, it moves with its mark.
       const m0 = (await mark.boundingBox())!;
       await p.mouse.move(m0.x - 40, m0.y + 40);

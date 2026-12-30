@@ -131,7 +131,7 @@ function CheckMark({ check, render, onAct }: { check: CrossCheck; render: (text:
       </button>
       {at &&
         createPortal(
-          <div ref={pop} className="check-pop" role="dialog" aria-label="Cross-check" style={{ left: Math.max(8, at.x), top: at.y, zIndex: at.z }} onPointerDown={(e) => e.stopPropagation()}>
+          <div ref={pop} className="check-pop" role="dialog" aria-label="Cross-check" style={{ left: Math.max(8, at.x), top: at.y, zIndex: at.z }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
             <div className="check-pop-head">
               <i className="bi bi-patch-exclamation" aria-hidden /> Cross-check
             </div>
