@@ -4552,7 +4552,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {/* Where the profile would be, once signed in. */}
           {anonymous && (
             <span className="save-link">
-              <a {...signLink("/signup")}>Sign up</a> <span className="muted">|</span> <a {...signLink("/signin")}>Sign in</a>
+              <a {...signLink("/signin")}>Sign in</a>
             </span>
           )}
         </div>

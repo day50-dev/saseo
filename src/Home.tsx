@@ -288,7 +288,7 @@ export function HomeHeader() {
         {(admin || !me.accounts) && <a {...linkTo("/settings")}>Settings</a>}
         {anonymous && (
           <span className="save-link">
-            <a {...linkTo("/signup")}>Sign up</a> <span className="muted">|</span> <a {...linkTo("/signin")}>Sign in</a>
+            <a {...linkTo("/signin")}>Sign in</a>
           </span>
         )}
         {me.accounts && me.user && !anonymous && (

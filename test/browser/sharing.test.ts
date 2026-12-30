@@ -280,7 +280,8 @@ describe("F-SHARE: sharing in the page", () => {
     await vp.waitForURL(`**/c/${cid}`);
     await vp.locator(".role-chip").getByText("Shared with you").waitFor();
     // Signing up or in sits at the toolbar's end, where the profile goes once signed in.
-    await vp.locator('.tb-group[aria-label="Goals"] .save-link').getByText("Sign up").waitFor();
+    // Just Sign in: its page has Create an account for anyone new (the user, 2026-12-30: "Just sign in is fine").
+    assert.equal((await vp.locator('.tb-group[aria-label="Goals"] .save-link').textContent())?.trim(), "Sign in");
     if (process.env.ANON_SHOT) { await vp.setViewportSize({ width: 412, height: 800 }); await vp.screenshot({ path: process.env.ANON_SHOT }); }
     await owner.close();
     await visitor.close();
