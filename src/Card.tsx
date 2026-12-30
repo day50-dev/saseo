@@ -1109,26 +1109,7 @@ export function Card(props: {
           {card.taught && card.taught.length > 0 && <Taught sightings={card.taught} />}
     
           {sources.length > 0 && (
-            <section className="found">
-              <h4>Found by the librarian</h4>
-              <ol>
-                {sources.map((s) => (
-                  <li key={s.n} value={s.n} className={s.broken ? "found-broken" : undefined}>
-                    <a href={s.url} target="_blank" rel="noreferrer">
-                      {withoutTexGlue(s.title ?? "") || domain(s.url)}
-                    </a>{" "}
-                    <span className="muted small">{domain(s.url)}</span>{" "}
-                    {s.broken ? (
-                      <span className="muted small">· doesn't work: {s.broken}</span>
-                    ) : (
-                      <>
-                        <AddLink url={s.url} onAdd={props.onAddLink} /> <AddToZotero item={{ url: s.url, title: s.title }} />
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <FoundList sources={sources} onAddLink={props.onAddLink} />
           )}
           </>
         );
@@ -3292,5 +3273,59 @@ function BoxFigure({ src, caption, className, onBox }: { src: string; caption: s
       {boxing && <span className="muted small box-figure-hint">Drag a box around the part to explain.</span>}
       {caption && <figcaption>{caption}</figcaption>}
     </figure>
+  );
+}
+
+/**
+ * The pages the librarian found, numbered as the card cites them. By site (the user, 2026-12-29): grouped under each
+ * site, most pages first, each folded to its name and count; the sites with one page last, together.
+ */
+function FoundList({ sources, onAddLink }: { sources: NonNullable<CardItem["sources"]>; onAddLink?: (url: string) => Promise<void> }) {
+  const [bySite, setBySite] = useState(false);
+  const item = (s: (typeof sources)[number]) => (
+    <li key={s.n} value={s.n} className={s.broken ? "found-broken" : undefined}>
+      <a href={s.url} target="_blank" rel="noreferrer">
+        {withoutTexGlue(s.title ?? "") || domain(s.url)}
+      </a>{" "}
+      <span className="muted small">{domain(s.url)}</span>{" "}
+      {s.broken ? (
+        <span className="muted small">· doesn't work: {s.broken}</span>
+      ) : (
+        <>
+          <AddLink url={s.url} onAdd={onAddLink} /> <AddToZotero item={{ url: s.url, title: s.title }} />
+        </>
+      )}
+    </li>
+  );
+  const groups = () => {
+    const by = new Map<string, typeof sources>();
+    for (const s of sources) by.set(domain(s.url), [...(by.get(domain(s.url)) ?? []), s]);
+    const many = [...by.entries()].filter(([, ss]) => ss.length > 1).sort((a, b) => b[1].length - a[1].length);
+    const ones = [...by.values()].filter((ss) => ss.length === 1).flat();
+    return [...many.map(([site, ss]) => ({ site, ss })), ...(ones.length ? [{ site: many.length ? "Other sites" : "One page each", ss: ones }] : [])];
+  };
+  return (
+    <section className="found">
+      <div className="found-head">
+        <h4>Found by the librarian</h4>
+        {sources.length > 1 && (
+          <button type="button" className={`link small found-by-site${bySite ? " on" : ""}`} aria-pressed={bySite} onClick={() => setBySite(!bySite)}>
+            By site
+          </button>
+        )}
+      </div>
+      {bySite ? (
+        groups().map((g) => (
+          <details key={g.site} className="found-site">
+            <summary>
+              {g.site} <span className="muted small">({g.ss.length})</span>
+            </summary>
+            <ol>{g.ss.map(item)}</ol>
+          </details>
+        ))
+      ) : (
+        <ol>{sources.map(item)}</ol>
+      )}
+    </section>
   );
 }

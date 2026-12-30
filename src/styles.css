@@ -304,6 +304,9 @@ a:where(:visited) { color: var(--visited); }
 .facet h4, .found h4 { margin: 12px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .facet p { margin: 0; }
 .found ol { margin: 4px 0 0; padding-left: 20px; }
+.found-head { display: flex; align-items: baseline; gap: 10px; }
+.found-by-site.on { font-weight: 700; text-decoration: underline; }
+.found-site > summary { cursor: pointer; font-size: 13px; margin: 4px 0; }
 .found li { margin-bottom: 3px; font-size: 13px; }
 .cite {
   /* Raised without making its line taller: the arrows and lines beside a piece keep to its text. */

@@ -153,6 +153,7 @@ Words: short answer, long answer, simple, complete, summary, more detail, brief,
 - While you read, Saseo writes the complete card behind it, saying **Writing it…** beside the tabs.
 - Press **Complete** for the whole idea, drawn in shapes. Press **Simple** to come back.
 - Under the short answer, **Where it's taught, and the pages found** opens the sources.
+- **By site**, beside **Found by the librarian**, groups the pages under each site, the sites with most pages first and the ones with a single page last; tap a site to open it.
 
 ## Grow more from one piece of a card
 

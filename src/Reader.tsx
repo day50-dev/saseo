@@ -64,7 +64,13 @@ export function passageAt(t: Element): HTMLElement | null {
   if (!el || !(el.innerText ?? "").trim()) return null;
   // A heading read alone is only its name: what it heads is read, however long (the user, 2026-12-29: "not very useful").
   const heading = el.closest<HTMLElement>("h1, h2, h3, h4, h5, h6");
-  if (heading && heading.parentElement && heading.parentElement !== item && item.contains(heading.parentElement)) return heading.parentElement;
+  if (heading) {
+    // Up past a row that holds only the heading and its controls, to what has words of its own beside it.
+    let sec = heading.parentElement;
+    const more = (e: HTMLElement) => [...e.children].some((c) => !c.contains(heading) && !c.matches("button, a") && ((c as HTMLElement).innerText ?? "").trim());
+    while (sec && sec !== item && item.contains(sec) && !more(sec)) sec = sec.parentElement;
+    if (sec && sec !== item && item.contains(sec)) return sec;
+  }
   while (el.parentElement && el.parentElement !== item && item.contains(el.parentElement) && (el.parentElement.innerText ?? "").length <= PASSAGE_CHARS) el = el.parentElement;
   return el;
 }

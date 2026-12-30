@@ -175,6 +175,8 @@ before(async () => {
     { id: "undo0001", name: "Undo", items: [explained("u1", "Keep me", 0, 0), explained("u2", "Remove me", 800, 0)] },
     { id: "padd0001", name: "Pad", items: [explained("pc", "Middle", 800, 800), explained("pr", "Right of it", 1700, 850, { parentId: "pc" }), explained("pu", "Above it", 820, 0), explained("pd", "Below it", 780, 1700, { parentId: "pc" }), explained("pf", "Far right, up", 2600, 0), explained("ph", "Hidden, to the left", 0, 800, { hidden: true })] },
     { id: "fold0002", name: "Folded", items: [explained("fa", "Folded up", 0, 0, { collapsed: true }), explained("fb", "Under it", 0, 900, { parentId: "fa" })] },
+    // Pages found on a few sites, to group by site.
+    { id: "site0001", name: "By site", items: [explained("st1", "Venice Beach", 0, 0, { sources: ["b.org/1", "a.org/1", "c.org/1", "a.org/2", "b.org/2", "d.org/1", "a.org/3"].map((u, i) => ({ n: i + 1, url: `https://${u}`, title: `Page ${i + 1}`, snippet: "", searcher: "web" })) })] },
     // A long list of pages found: past what a tap reads at once.
     { id: "hdng0001", name: "Headed", items: [explained("hd1", "Washington Boulevard", 0, 0, { sources: Array.from({ length: 40 }, (_, i) => ({ n: i + 1, url: `https://example.org/page${i}`, title: `Washington Boulevard, a long page title number ${i + 1} about the road`, snippet: "", searcher: "web" })) })] },
     { id: "mark0001", name: "Marks", items: [explained("m1", "Reconciliation", 0, 0, { sources: [{ n: 1, url: "https://example.org/rec", title: "A reconciliation", snippet: "", searcher: "keenable" }] })] },
@@ -8227,6 +8229,30 @@ describe("F-READ-HEADING: on a phone, a tap on a heading reads what it heads, no
       const reader = p.getByRole("dialog", { name: "Reading" });
       await reader.waitFor({ timeout: 3000 });
       await reader.getByText("a long page title number 40", { exact: false }).waitFor({ timeout: 3000 });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-FOUND-BY-SITE: the pages found, grouped by site", () => {
+  test("most pages first, one-page sites last together, each folded; numbers kept", async () => {
+    const p = await open("/c/site0001");
+    try {
+      const found = p.locator(cardSel("st1")).locator(".found");
+      await found.waitFor({ timeout: 8000 });
+      assert.equal(await found.locator("li").count(), 7, "all listed, in order");
+      const by = found.getByRole("button", { name: "By site" });
+      await by.click();
+      assert.equal(await by.getAttribute("aria-pressed"), "true");
+      const names = (await found.locator(".found-site > summary").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+      assert.deepEqual(names, ["a.org (3)", "b.org (2)", "Other sites (2)"]);
+      assert.equal(await found.locator(".found-site[open]").count(), 0, "folded");
+      await found.locator(".found-site > summary").first().click();
+      const a = found.locator(".found-site").first().locator("li");
+      assert.deepEqual(await a.evaluateAll((ls) => ls.map((l) => (l as HTMLLIElement).value)), [2, 4, 7], "numbered as cited");
+      await by.click();
+      assert.equal(await found.locator(".found-site").count(), 0, "back to one list");
     } finally {
       await p.context().close();
     }
