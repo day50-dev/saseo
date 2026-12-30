@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, describe, test } from "node:test";
 import { fakeLlm } from "../helpers/fakeLlm.ts";
-import { AT_ONCE, chat, chatJson, chatStream, metered, modelLoad, tokensPerSecond } from "../../server/llm.ts";
+import { AT_ONCE, chat, chatJson, chatStream, metered, modelLoad, tokensPerSecond, whyFailed } from "../../server/llm.ts";
 
 const llm = await fakeLlm();
 const ep = { baseUrl: `${llm.url}/v1`, model: "fake-model", apiKey: "k", timeoutSeconds: 10, protocol: "openai" as const };
@@ -20,8 +20,15 @@ describe("talking to the model", () => {
     await assert.rejects(chat({ ...ep, baseUrl: "" }, []), /isn't configured/);
   });
 
-  test("an HTTP error suggests /v1 when the base URL lacks it", async () => {
-    await assert.rejects(chat({ ...ep, baseUrl: llm.url }, [{ role: "user", content: "x" }]), /try the base URL .*\/v1/);
+  test("a 404 says the address asked, the model named, and where to fix them; /v1 when the address lacks it", async () => {
+    await assert.rejects(chat({ ...ep, baseUrl: llm.url }, [{ role: "user", content: "x" }]), (e: Error) => {
+      assert.ok(e.message.includes(`The language model's server at ${llm.url}/chat/completions answered HTTP 404 (not found)`), e.message);
+      assert.ok(e.message.includes(`no model named "${ep.model}"`), e.message);
+      assert.match(e.message, /may need \/v1 at the end/);
+      assert.match(e.message, /Settings → Inference model/);
+      assert.equal(whyFailed(e), e.message, "said as it is, not flattened");
+      return true;
+    });
   });
 
   test("JSON out of prose and code fences", async () => {

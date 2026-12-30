@@ -329,8 +329,8 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       noJsonMode.add(ep.baseUrl);
       return streamAttempt(ep, messages, onText, false, watch);
     }
-    const hint = res.status === 404 && !/\/v\d+$/.test(ep.baseUrl) ? ` (try the base URL ${ep.baseUrl}/v1 in Settings)` : "";
-    throw new Error(`LLM: HTTP ${res.status}${hint} ${body.slice(0, 300)}`.trim());
+    if (res.status === 404) throw new Error(notFound("The language model's server", `${ep.baseUrl}/chat/completions`, ep.model, body, "Settings → Inference model"));
+    throw new Error(`LLM: HTTP ${res.status} ${body.slice(0, 300)}`.trim());
   }
   if (!res.body || !(res.headers.get("content-type") ?? "").includes("event-stream")) {
     const data = await res.json();
@@ -601,10 +601,16 @@ export async function decideChoice(
     signal: AbortSignal.timeout(ep.timeoutSeconds * 1000),
     body: JSON.stringify({ model: ep.model, state, questions: { q: { type: "choice", instructions, criteria } } }),
   }));
-  if (!res.ok) throw new Error(`System One: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(await decisionError(res, ep));
   const a = (await res.json())?.answers?.q;
   if (typeof a?.choice !== "string") throw new Error("System One: no choice in response");
   return { choice: a.choice, confidence: typeof a.confidence === "number" ? a.confidence : 0 };
+}
+
+/** Why the decision model's server said no, a 404 saying what to fix. */
+async function decisionError(res: Response, ep: Endpoint): Promise<string> {
+  const body = (await res.text()).slice(0, 200);
+  return res.status === 404 ? notFound("The decision model's server", `${ep.baseUrl}/systemone`, ep.model, body, "Settings → Decision model") : `System One: HTTP ${res.status} ${body}`;
 }
 
 export const systemOneConfigured = (ep: Endpoint) => Boolean(ep.baseUrl && ep.model);
@@ -617,10 +623,21 @@ export async function decideYesNo(ep: Endpoint, state: unknown, instructions: st
     signal: AbortSignal.timeout(ep.timeoutSeconds * 1000),
     body: JSON.stringify({ model: ep.model, state, questions: { q: { type: "noul", instructions } } }),
   }));
-  if (!res.ok) throw new Error(`System One: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(await decisionError(res, ep));
   const p = (await res.json())?.answers?.q?.noul;
   if (typeof p !== "number") throw new Error("System One: no answer in response");
   return p;
+}
+
+/**
+ * A 404 from a model's server, in words that lead to the fix: the address asked, the model named, what came back,
+ * and where to change them (the user, 2026-12-30: "the 404's have to be richer and lead to better ways to fix them").
+ * "HTTP 404" stays in it, for what reads the status.
+ */
+export function notFound(what: string, url: string, model: string, body: string, where: string): string {
+  const said = body.trim().replace(/\s+/g, " ").slice(0, 160);
+  const v1 = /\/v\d+\//.test(url) || /\/api\//.test(url) ? "" : " Its address may need /v1 at the end.";
+  return `${what} at ${url} answered HTTP 404 (not found)${said ? `: "${said}"` : ""}. Either nothing is served at that address now, or it has no model named "${model}".${v1} Check the server is running what Saseo expects, or fix the address and model in ${where}.`;
 }
 
 /**
@@ -636,7 +653,8 @@ export function whyFailed(err: unknown): string {
   if (/didn't return JSON|malformed JSON/i.test(m)) return "the model's answer wasn't in a form Saseo could read";
   if (http === "429") return "the model's server is busy right now (HTTP 429)";
   if (http === "401" || http === "403") return `the model's server turned down the key (HTTP ${http}); if it's your own model, check it in your profile`;
-  if (http === "404") return "the model's server doesn't know that model or address (HTTP 404)";
+  // Already says what was asked and where to fix it.
+  if (http === "404") return /answered HTTP 404 \(not found\)/.test(m) ? m : "the model's server doesn't know that model or address (HTTP 404)";
   if (http === "413") return "the page is too long for the model (HTTP 413)";
   if (http && http >= "500") return `the model's server had an error (HTTP ${http})`;
   if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|socket/i.test(m)) return "Saseo couldn't reach the model's server";
