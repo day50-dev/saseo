@@ -74,3 +74,17 @@ describe("freeSpot", () => {
     assert.deepEqual(freeSpot([short, { x: 1600, y: 500, w: 300, h: 300 }], want, 60, 1400, "right"), { x: 1960, y: 0 });
   });
 });
+
+describe("freeSpot, any way", () => {
+  test("blocked to the right of a PDF, the page goes the nearest clear way, not on to the far side of what's in the way", () => {
+    const pdf = { x: 40, y: 80, w: 620, h: 800 };
+    const card = { x: 724, y: 80, w: 960, h: 1200 };
+    const want = { x: 724, y: 80, w: 480, h: 650 };
+    const at = freeSpot([pdf, card], want, 60, 1400, "any");
+    for (const b of [pdf, card]) assert.ok(at.x >= b.x + b.w || b.x >= at.x + want.w || at.y >= b.y + b.h || b.y >= at.y + want.h, `clear of ${JSON.stringify(b)}: ${JSON.stringify(at)}`);
+    assert.ok(Math.hypot(at.x - want.x, at.y - want.y) < card.x + card.w + 60 - want.x, `nearer than past the card: ${JSON.stringify(at)}`);
+  });
+  test("where it was wanted, when that's clear", () => {
+    assert.deepEqual(freeSpot([{ x: 0, y: 0, w: 100, h: 100 }], { x: 500, y: 0, w: 100, h: 100 }, 60, 1400, "any"), { x: 500, y: 0 });
+  });
+});

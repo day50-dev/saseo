@@ -78,6 +78,8 @@ const FAR_OUT = 0.6;
  * canvas pans and zooms quickly however much is on it (AXIOMS 14: at continent scale, no street-level detail). */
 /** How long a finger holds still on something before a drag moves it (the user, 2026-12-28: "maybe a second or so"; 2026-12-29: "cut that down by 50%"). */
 const HOLD_MS = 500;
+/** The room a map keeps below its top while it's still being drawn: about as tall as a finished one gets. */
+const MAPPING_ROOM = 2000;
 const ICONIC = 0.35; // was 0.33; the user, 2026-12-28: "push that to 35"
 /** Under 15%, a PDF's, picture's or video's bar (kept the same size on screen at any zoom) would dwarf it: it isn't drawn. */
 const GRIPLESS = 0.15;
@@ -2720,7 +2722,9 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     let below = doc.y;
     for (const m of images) if (m.pdf?.doc === doc.id) below = Math.max(below, m.y + m.h + STACK_GAP * 2);
     const tall = Math.round((PAGE_WIDTH * (doc.naturalH || 1584)) / (doc.naturalW || 1224)) + 40;
-    const { x, y } = freeSpot([...taken, ...promised.current], { x: doc.x + doc.w + GAP, y: below, w: PAGE_WIDTH, h: tall });
+    // A map still being drawn grows down as its boxes come: it keeps room for a whole map, not just what's drawn so far.
+    const room = taken.map((t) => (byId.get(t.id)?.kind === "outline" && (byId.get(t.id) as OutlineItem).outlineState === "mapping" ? { ...t, h: Math.max(t.h, MAPPING_ROOM) } : t));
+    const { x, y } = freeSpot([...room, ...promised.current], { x: doc.x + doc.w + GAP, y: below, w: PAGE_WIDTH, h: tall }, 60, 1400, "any");
     const done = expect({ x, y, label: "", text: `Taking out page ${n}…` });
     try {
       const res = await api.takePage(doc.id, n, x, y);

@@ -1528,8 +1528,22 @@ export function besideFree(items: Item[], from: { id?: string; x: number; y: num
 /** A height for an item not yet measured: what it says it is, else a likely one for its kind. */
 export const likelyHeight = (i: Item, card = 300): number => (i as { h?: number }).h ?? (i.kind === "card" ? card : i.kind === "outline" ? 800 : i.kind === "note" ? 70 : 400);
 
-export function freeSpot(boxes: Rect[], want: Rect, gap = 60, reach = 1400, along: "down" | "right" = "down"): { x: number; y: number } {
+export function freeSpot(boxes: Rect[], want: Rect, gap = 60, reach = 1400, along: "down" | "right" | "any" = "down"): { x: number; y: number } {
   const hits = (x: number, y: number) => boxes.filter((b) => x < b.x + b.w + gap && b.x < x + want.w + gap && y < b.y + b.h + gap && b.y < y + want.h + gap);
+  // Any way at all, left, right, above or below: the clear spot nearest where it was wanted, beside one of the things
+  // there (the user, 2026-12-29: "we can do any direction ... we just don't want things to overlap and crowd").
+  if (along === "any") {
+    if (!hits(want.x, want.y).length) return { x: want.x, y: want.y };
+    const spots: { x: number; y: number }[] = [];
+    for (const b of boxes) {
+      const xs = [b.x - want.w - gap, b.x + b.w + gap, want.x, b.x];
+      const ys = [b.y - want.h - gap, b.y + b.h + gap, want.y, b.y];
+      for (const x of xs) for (const y of ys) spots.push({ x: Math.round(x), y: Math.round(y) });
+    }
+    const far = (p: { x: number; y: number }) => Math.hypot(p.x - want.x, p.y - want.y);
+    const clear = spots.filter((p) => !hits(p.x, p.y).length).sort((a, b) => far(a) - far(b));
+    if (clear.length) return clear[0];
+  }
   let x = want.x;
   // Level with where it was asked for: the first clear room to the right, never further down.
   if (along === "right") {
