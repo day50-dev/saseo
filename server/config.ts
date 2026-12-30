@@ -31,6 +31,8 @@ export interface Endpoint {
    * without). Set per call, not in Settings: copying names out of a text needs little, judging needs more.
    */
   effort?: "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+  /** The person's own (Profile → Models), not Saseo's: what goes wrong with it is theirs to fix. */
+  own?: boolean;
 }
 
 /** Speaking aloud on a call (OpenAI-compatible POST /audio/speech). */
@@ -47,6 +49,8 @@ export interface Embed {
   model: string;
   /** Only a person's own embeddings server may need one (Profile); sent as a bearer token. */
   apiKey?: string;
+  /** The person's own (Profile → Models). */
+  own?: boolean;
 }
 
 export interface Searcher {
@@ -126,11 +130,11 @@ export async function loadConfig(): Promise<Config> {
   if (llm)
     out = {
       ...out,
-      llm: { ...llm, timeoutSeconds: config.llm.timeoutSeconds, effort: config.llm.effort },
+      llm: { ...llm, timeoutSeconds: config.llm.timeoutSeconds, effort: config.llm.effort, own: true },
       diagram: { ...config.diagram, baseUrl: "", apiKey: "", model: "", protocol: llm.protocol },
     };
-  if (embed) out = { ...out, embed: { baseUrl: embed.baseUrl, model: embed.model, apiKey: embed.apiKey } };
-  if (decision) out = { ...out, systemOne: { ...decision, protocol: "openai", timeoutSeconds: config.systemOne.timeoutSeconds || 30 } };
+  if (embed) out = { ...out, embed: { baseUrl: embed.baseUrl, model: embed.model, apiKey: embed.apiKey, own: true } };
+  if (decision) out = { ...out, systemOne: { ...decision, protocol: "openai", timeoutSeconds: config.systemOne.timeoutSeconds || 30, own: true } };
   return out;
 }
 

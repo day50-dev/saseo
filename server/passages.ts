@@ -106,7 +106,7 @@ export async function embed(text: string, query = false): Promise<number[] | nul
     body: JSON.stringify({ model: e.model, prompt: query ? `Instruct: ${QUERY_TASK}\nQuery: ${text}` : text }),
     signal: AbortSignal.timeout(60_000),
   });
-  if (res.status === 404) throw new Error(notFound("The embeddings server", `${e.baseUrl.replace(/\/+$/, "")}/api/embeddings`, e.model, await res.text(), "the embed setting in Saseo's config.json"));
+  if (res.status === 404) throw new Error(notFound("embeddings server", `${e.baseUrl.replace(/\/+$/, "")}/api/embeddings`, e.model, await res.text(), "the embed setting in Saseo's config.json", e.own));
   if (!res.ok) throw new Error(`The embeddings endpoint answered HTTP ${res.status}`);
   const v = ((await res.json()) as { embedding?: number[] }).embedding;
   if (!Array.isArray(v) || !v.length) throw new Error("The embeddings endpoint sent no vector");

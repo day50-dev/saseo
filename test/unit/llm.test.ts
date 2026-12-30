@@ -22,11 +22,20 @@ describe("talking to the model", () => {
 
   test("a 404 says the address asked, the model named, and where to fix them; /v1 when the address lacks it", async () => {
     await assert.rejects(chat({ ...ep, baseUrl: llm.url }, [{ role: "user", content: "x" }]), (e: Error) => {
-      assert.ok(e.message.includes(`The language model's server at ${llm.url}/chat/completions answered HTTP 404 (not found)`), e.message);
+      assert.ok(e.message.includes(`Saseo's language model's server at ${llm.url}/chat/completions answered HTTP 404 (not found)`), e.message);
+      assert.match(e.message, /It's on Saseo's side, nothing you did: try again in a while, or use a model of your own \(Profile → Models\)/);
       assert.ok(e.message.includes(`no model named "${ep.model}"`), e.message);
       assert.match(e.message, /may need \/v1 at the end/);
       assert.match(e.message, /Settings → Inference model/);
       assert.equal(whyFailed(e), e.message, "said as it is, not flattened");
+      return true;
+    });
+  });
+
+  test("a 404 from someone's own model is theirs to fix, in their profile", async () => {
+    await assert.rejects(chat({ ...ep, baseUrl: llm.url, own: true }, [{ role: "user", content: "x" }]), (e: Error) => {
+      assert.match(e.message, /^Your own language model's server at .* answered HTTP 404 \(not found\).*Fix the address or the model name in Profile → Models\.$/);
+      assert.doesNotMatch(e.message, /Settings/);
       return true;
     });
   });

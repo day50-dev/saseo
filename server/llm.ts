@@ -329,7 +329,7 @@ async function streamAttempt(ep: Endpoint, messages: Message[], onText: (soFar: 
       noJsonMode.add(ep.baseUrl);
       return streamAttempt(ep, messages, onText, false, watch);
     }
-    if (res.status === 404) throw new Error(notFound("The language model's server", `${ep.baseUrl}/chat/completions`, ep.model, body, "Settings → Inference model"));
+    if (res.status === 404) throw new Error(notFound("language model's server", `${ep.baseUrl}/chat/completions`, ep.model, body, "Settings → Inference model", ep.own));
     throw new Error(`LLM: HTTP ${res.status} ${body.slice(0, 300)}`.trim());
   }
   if (!res.body || !(res.headers.get("content-type") ?? "").includes("event-stream")) {
@@ -610,7 +610,7 @@ export async function decideChoice(
 /** Why the decision model's server said no, a 404 saying what to fix. */
 async function decisionError(res: Response, ep: Endpoint): Promise<string> {
   const body = (await res.text()).slice(0, 200);
-  return res.status === 404 ? notFound("The decision model's server", `${ep.baseUrl}/systemone`, ep.model, body, "Settings → Decision model") : `System One: HTTP ${res.status} ${body}`;
+  return res.status === 404 ? notFound("decision model's server", `${ep.baseUrl}/systemone`, ep.model, body, "Settings → Decision model", ep.own) : `System One: HTTP ${res.status} ${body}`;
 }
 
 export const systemOneConfigured = (ep: Endpoint) => Boolean(ep.baseUrl && ep.model);
@@ -634,10 +634,15 @@ export async function decideYesNo(ep: Endpoint, state: unknown, instructions: st
  * and where to change them (the user, 2026-12-30: "the 404's have to be richer and lead to better ways to fix them").
  * "HTTP 404" stays in it, for what reads the status.
  */
-export function notFound(what: string, url: string, model: string, body: string, where: string): string {
+export function notFound(what: string, url: string, model: string, body: string, where: string, own = false): string {
   const said = body.trim().replace(/\s+/g, " ").slice(0, 160);
   const v1 = /\/v\d+\//.test(url) || /\/api\//.test(url) ? "" : " Its address may need /v1 at the end.";
-  return `${what} at ${url} answered HTTP 404 (not found)${said ? `: "${said}"` : ""}. Either nothing is served at that address now, or it has no model named "${model}".${v1} Check the server is running what Saseo expects, or fix the address and model in ${where}.`;
+  const asked = `at ${url} answered HTTP 404 (not found)${said ? `: "${said}"` : ""}.`;
+  const why = `nothing is served at that address now, or it has no model named "${model}".`;
+  // Their own model: theirs to fix, where they set it. Saseo's: nothing they did, what they can do meanwhile, and
+  // for whoever runs this Saseo, what to look at.
+  if (own) return `Your own ${what} ${asked} Either ${why}${v1} Fix the address or the model name in Profile → Models.`;
+  return `Saseo's ${what} ${asked} It's on Saseo's side, nothing you did: try again in a while, or use a model of your own (Profile → Models). For whoever runs this Saseo: ${why}${v1} Check that server, or the address and model in ${where}.`;
 }
 
 /**
