@@ -613,7 +613,6 @@ export function PdfReader({
                       {/* One line each, clipped, its own row: how many there are reads at a glance (the user, 2026-12-29). */}
                       {also[n].map((x) => (
                         <a key={`${x.canvas}/${x.item}`} className="doc-refs-also-one" href={`/c/${x.canvas}#${x.item}`} title={x.title}>
-                          <i className="bi bi-file-earmark-text" aria-hidden />
                           <span>{x.title}</span>
                         </a>
                       ))}
