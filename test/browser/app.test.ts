@@ -685,6 +685,12 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
       ],
     },
     {
+      // A word in the glossary, to pick again: what it's about is plain in the menu's circle.
+      id: "glab0001",
+      name: "About a defined word",
+      items: [explained("ga1", "Tsunamis", 0, 0, { sem: { why: ["The wave height grows near shore"], what: { gist: "Tsunamis in one line", details: [] }, parts: [], together: "", here: ["Measure the wave height at the coast"], name: "" }, defined: [{ text: "coast", means: "The edge where land meets the sea.", piece: "here-0" }] })],
+    },
+    {
       id: "link0002",
       name: "Terms with cards",
       items: [
@@ -5753,6 +5759,39 @@ describe("F-HIGHLIGHT: selected words can be highlighted, or noted, for the read
     assert.deepEqual(note.on, { id: "h1", key: "why-0", quote: "wave height grows" });
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
+  });
+});
+
+describe("F-PICK-ABOUT: the words a menu is about, in one look", () => {
+  test("a word in the glossary, picked: plain in its circle, without the glossary's underline", async () => {
+    const p = await open("/c/glab0001");
+    try {
+      const card = p.locator(cardSel("ga1"));
+      await card.locator(".glossed").first().waitFor({ timeout: 8000 });
+      const pt = await p.evaluate((sel) => {
+        const el = document.querySelector(sel)!;
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          const i = n.textContent!.indexOf("coast");
+          if (i < 0) continue;
+          const r = document.createRange();
+          r.setStart(n, i);
+          r.setEnd(n, i + 5);
+          getSelection()!.removeAllRanges();
+          getSelection()!.addRange(r);
+          const b = r.getBoundingClientRect();
+          return { x: b.right - 2, y: b.top + b.height / 2 };
+        }
+        return null;
+      }, `${cardSel("ga1")} [data-a="here-0"]`);
+      await card.dispatchEvent("mouseup", { clientX: pt!.x, clientY: pt!.y });
+      const circle = card.locator(".descend-wrap .grow-menu .grow-circle");
+      await circle.waitFor({ timeout: 3000 });
+      assert.equal(await circle.innerText(), "coast");
+      assert.equal(await circle.locator(":is(.glossed, .sem-term)").count(), 0, "one look: the circle");
+    } finally {
+      await p.context().close();
+    }
   });
 });
 

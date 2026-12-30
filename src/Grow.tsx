@@ -4,6 +4,7 @@
 import { ActionButton } from "./ActionButton.tsx";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { withMath } from "./MathText.tsx";
 
 /** The most parts side by side before they stack in rows. */
 const PARTS_PER_ROW = 4;
@@ -146,7 +147,7 @@ export function GrowMenu({
       <span className="grow-menu wide" role="menu">
         {focus && (
           <span className="grow-focus">
-            About <span className="grow-circle">{aboutWords(focus, render)}</span>
+            About <span className="grow-circle">{aboutWords(focus)}</span>
           </span>
         )}
         <span className="grow-shapes">
@@ -189,7 +190,7 @@ export function GrowMenu({
     <span className="grow-menu" role="menu">
       {focus && (
         <span className="grow-focus">
-          About <span className="grow-circle">{aboutWords(focus, render)}</span>
+          About <span className="grow-circle">{aboutWords(focus)}</span>
         </span>
       )}
       <span className="grow-shapes">
@@ -262,7 +263,7 @@ export function Grown({
           <ActionButton kind="remove" className="grown-remove" title="Take this away" onClick={() => onRemove(e.id)} />
           {e.focus && (
             <div className="grown-about">
-              About <span className="grow-circle">{aboutWords(e.focus, render)}</span>
+              About <span className="grow-circle">{aboutWords(e.focus)}</span>
             </div>
           )}
           {from && (
@@ -681,10 +682,11 @@ export function ForkArrow() {
 // ---- The palette's icons ----
 
 /** The words something is about: shortened unless they hold math (cut, it wouldn't draw), drawn as the card draws them. */
-function aboutWords(words: string, render?: Render) {
+/** The words it's about, in their circle: plain, their math drawn, but no term's underline in it (one look, the circle). */
+function aboutWords(words: string) {
   const math = /\\[([]|\$/.test(words);
   const short = !math && words.length > 40 ? `${words.slice(0, 40)}…` : words;
-  return render ? render(short) : short;
+  return withMath(short);
 }
 
 /** A card of its own, in the shapes' hand: for Add card beside them. */
