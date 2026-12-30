@@ -609,10 +609,12 @@ export function PdfReader({
                   </button>
                   {also?.[n]?.length ? (
                     <span className="doc-refs-also">
-                      <span className="doc-refs-also-head">Also cited by</span>
+                      <span className="doc-refs-also-head">Also cited by {also[n].length}</span>
+                      {/* One line each, clipped, its own row: how many there are reads at a glance (the user, 2026-12-29). */}
                       {also[n].map((x) => (
-                        <a key={`${x.canvas}/${x.item}`} href={`/c/${x.canvas}#${x.item}`}>
-                          {x.title}
+                        <a key={`${x.canvas}/${x.item}`} className="doc-refs-also-one" href={`/c/${x.canvas}#${x.item}`} title={x.title}>
+                          <i className="bi bi-file-earmark-text" aria-hidden />
+                          <span>{x.title}</span>
                         </a>
                       ))}
                     </span>
