@@ -4975,7 +4975,8 @@ describe("F-PAPERS: the Papers page lists today's papers, each opening in Saseo"
       const rows = p.locator(".paper-row");
       await rows.first().waitFor({ timeout: 10000 });
       assert.deepEqual(await p.locator(".paper-name").allTextContents(), ["A Paper About Closure Phases", "A Smaller Paper"]);
-      assert.equal((await rows.first().locator(".paper-who").textContent())?.trim(), "A Lab · ▲ 12");
+      assert.equal((await rows.first().locator(".paper-who").textContent())?.trim(), "A Lab");
+      assert.ok(!(await rows.first().textContent())?.includes("▲"), "no vote count");
       // Comments and the paper's page on a line of their own, under the lab, however long its name.
       assert.equal((await rows.first().locator(".paper-links").textContent())?.trim(), "2 comments · Hugging Face ↗");
       const [who, links] = await rows.first().evaluate((r) => [".paper-who", ".paper-links"].map((q) => r.querySelector(q)!.getBoundingClientRect().top));
