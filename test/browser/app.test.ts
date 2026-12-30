@@ -8236,7 +8236,7 @@ describe("F-READ-HEADING: on a phone, a tap on a heading reads what it heads, no
 });
 
 describe("F-FOUND-BY-SITE: the pages found, grouped by site", () => {
-  test("most pages first, one-page sites last together, each folded; numbers kept", async () => {
+  test("most pages first, one-page sites last together, each open; numbers kept", async () => {
     const p = await open("/c/site0001");
     try {
       const found = p.locator(cardSel("st1")).locator(".found");
@@ -8247,8 +8247,7 @@ describe("F-FOUND-BY-SITE: the pages found, grouped by site", () => {
       assert.equal(await by.getAttribute("aria-pressed"), "true");
       const names = (await found.locator(".found-site > summary").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
       assert.deepEqual(names, ["a.org (3)", "b.org (2)", "Other sites (2)"]);
-      assert.equal(await found.locator(".found-site[open]").count(), 0, "folded");
-      await found.locator(".found-site > summary").first().click();
+      assert.equal(await found.locator(".found-site[open]").count(), 3, "open");
       const a = found.locator(".found-site").first().locator("li");
       assert.deepEqual(await a.evaluateAll((ls) => ls.map((l) => (l as HTMLLIElement).value)), [2, 4, 7], "numbered as cited");
       await by.click();

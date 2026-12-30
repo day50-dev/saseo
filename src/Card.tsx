@@ -3278,7 +3278,7 @@ function BoxFigure({ src, caption, className, onBox }: { src: string; caption: s
 
 /**
  * The pages the librarian found, numbered as the card cites them. By site (the user, 2026-12-29): grouped under each
- * site, most pages first, each folded to its name and count; the sites with one page last, together.
+ * site, most pages first, each open (folds to its name and count); the sites with one page last, together.
  */
 function FoundList({ sources, onAddLink }: { sources: NonNullable<CardItem["sources"]>; onAddLink?: (url: string) => Promise<void> }) {
   const [bySite, setBySite] = useState(false);
@@ -3316,7 +3316,7 @@ function FoundList({ sources, onAddLink }: { sources: NonNullable<CardItem["sour
       </div>
       {bySite ? (
         groups().map((g) => (
-          <details key={g.site} className="found-site">
+          <details key={g.site} className="found-site" open>
             <summary>
               {g.site} <span className="muted small">({g.ss.length})</span>
             </summary>
