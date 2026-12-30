@@ -305,11 +305,14 @@ describe("F-CALL-5: when it could be more than one thing, it numbers them and as
 });
 
 describe("F-CALL-6: where a card opened from a call goes", () => {
-  test("to the right of its card, below anything already there", () => {
+  test("beside its card if that's clear, else the nearest clear spot any way: never on another (the user, 2026-12-29)", () => {
     const from = cards[0];
-    const at = besideOf(cards, from, (c) => (c as { h?: number }).h ?? 300);
-    assert.equal(at.x, from.x + from.w + 64);
-    assert.ok(at.y >= 1200 + 500 + 24, `y ${at.y} below the column`);
+    const h = (c: unknown) => (c as { h?: number }).h ?? 300;
+    const at = besideOf(cards, from, h);
+    for (const c of cards) {
+      const r = c as unknown as { x: number; y: number; w: number };
+      assert.ok(at.x + 720 <= r.x || at.x >= r.x + r.w || at.y + 1100 <= r.y || at.y >= r.y + h(c), `clear of ${c.id}: ${JSON.stringify(at)}`);
+    }
   });
   test("never on a map, a PDF or anything else there: everything on the canvas takes room, not only cards", async () => {
     const { likelyHeight } = await import("../../shared/canvas.ts");

@@ -4811,6 +4811,22 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       await p.context().close();
     }
   });
+  test("several references open at once: one needn't be closed, or done, before the next (the user, 2026-12-29)", async () => {
+    const p = await open("/c/alsc0001", 1400, 1000);
+    try {
+      await p.locator(".doc-refs-btn").click();
+      const list = p.locator(".doc-refs");
+      const rows = list.locator(".doc-refs-entry");
+      await until(async () => ((await rows.count()) === 2 ? true : undefined), 8000, "both listed");
+      await rows.nth(0).click();
+      await rows.nth(1).click();
+      await until(async () => ((await list.locator(".paper-ref-actions").count()) === 2 ? true : undefined), 3000, "both open");
+      await rows.nth(0).click();
+      assert.equal(await list.locator(".paper-ref-actions").count(), 1, "a tap closes just that one");
+    } finally {
+      await p.context().close();
+    }
+  });
   test("in the panel, zoomed in, \"[1]\" near the right edge opens its popup all on screen", async () => {
     const p = await open("/c/pptr0001", 1400, 1000);
     try {
@@ -9326,7 +9342,7 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
       assert.match(await ref.locator(".ref-found").innerText(), /Found: Folding by hand, crease by crease/);
       assert.equal(await p.locator(".pdf-sel .pdf-explain").count(), 1, "explaining is still there");
       if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/pdf-ref.png` });
-      // Read here: it goes to the clear room on the right, level with where it was asked for, not down below.
+      // Read here: it goes to the nearest clear room beside where it was asked for (any way: the user, 2026-12-29), not far down below.
       let asked: { x: number; y: number } | undefined;
       await p.route("**/api/canvases/pexp0001/sources", (route) => {
         asked = route.request().postDataJSON();
@@ -9339,7 +9355,7 @@ describe("F-PDF-REF: words selected in a PDF's references are the work they poin
       await until(async () => asked, 5000, "asked to add it");
       const scale = docBox.width / 600;
       assert.ok(asked!.x >= 600, `to the right of the PDF: ${asked!.x}`);
-      assert.ok(Math.abs(asked!.y - ((pressY - docBox.y) / scale - 40)) < 120, `level with the press: ${asked!.y}, pressed at ${(pressY - docBox.y) / scale}`);
+      assert.ok(Math.abs(asked!.y - ((pressY - docBox.y) / scale - 40)) < 600, `near the press: ${asked!.y}, pressed at ${(pressY - docBox.y) / scale}`);
     } finally {
       await p.context().close();
     }

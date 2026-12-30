@@ -266,7 +266,8 @@ export function PdfReader({
   // button, which makes the next drag on a page draw a box (a phone has no shift to hold).
   const [docZoom, setDocZoom] = useState<{ scale: number; zoomTo: (s: number) => void } | null>(null);
   const [boxArmed, setBoxArmed] = useState(false);
-  const [listed, setListed] = useState<number | null>(null);
+  // Any number open at once: several can be found and added together (the user, 2026-12-29).
+  const [listed, setListed] = useState<Set<number>>(() => new Set());
   // Words to find in the references list: each must be in an entry, in any order, any case.
   const [refFind, setRefFind] = useState("");
   // Turning the page closes it; scrolling past it in the panel doesn't.
@@ -603,8 +604,19 @@ export function PdfReader({
               })
               .sort((a, b) => a[0] - b[0])
               .map(([n, entry]) => (
-                <li key={n} className={listed === n ? "open" : ""}>
-                  <button type="button" className="doc-refs-entry" onClick={() => setListed(listed === n ? null : n)} aria-expanded={listed === n}>
+                <li key={n} className={listed.has(n) ? "open" : ""}>
+                  <button
+                    type="button"
+                    className="doc-refs-entry"
+                    onClick={() =>
+                      setListed((was) => {
+                        const next = new Set(was);
+                        if (!next.delete(n)) next.add(n);
+                        return next;
+                      })
+                    }
+                    aria-expanded={listed.has(n)}
+                  >
                     <EntryText entry={entry} />
                   </button>
                   {also?.[n]?.length ? (
@@ -619,9 +631,9 @@ export function PdfReader({
                       ))}
                     </details>
                   ) : null}
-                  {listed === n && (
+                  {listed.has(n) && (
                     <span className="paper-ref-actions">
-                      <RefWay entry={entry} href={referenceHref(entry)} onRead={onAddLink ? (to) => onAddLink(to).finally(() => setListing(false)) : undefined} />
+                      <RefWay entry={entry} href={referenceHref(entry)} onRead={onAddLink ? (to) => onAddLink(to) : undefined} />
                     </span>
                   )}
                 </li>

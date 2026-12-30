@@ -422,7 +422,7 @@ Words: citation, reference, cited paper, [74], Fig. 2, find the paper, bibliogra
 - "Fig. 2" or "Table 1" turns the PDF to the page it's on.
 - A figure shown in a map: tap it for **Explain this figure**, or **Box part of it** and drag a box around the part you mean (shift-drag does it at once). Then explain it, pick a shape, or type your own question in **Or ask about it…** ("draw a clearer version of this"). The answer is a new card beside the map.
 - On a PDF's pages, tap an entry in its reference list, anywhere on it: it opens the same way, with no selecting.
-- The **References** button in the bar under a PDF's page lists all its references; the search box at its top keeps only the ones with all the words you type. Tap one for the same ways to it. Under a reference that your other papers cite too, on any of your canvases, "Also cited by" lists them, closed at first: tap it to open the list, then a paper to go to it. It's greyed out when Saseo found no reference list in the PDF.
+- The **References** button in the bar under a PDF's page lists all its references; the search box at its top keeps only the ones with all the words you type. Tap one for the same ways to it; several can be open, and added, at once. Under a reference that your other papers cite too, on any of your canvases, "Also cited by" lists them, closed at first: tap it to open the list, then a paper to go to it. It's greyed out when Saseo found no reference list in the PDF.
 - Select a reference (more than eight words) and its entries are offered above Explain. A paper already on the canvas is offered as **Go to it**.
 - **Find it** doesn't explain: it finds the paper the words cite and adds it.
 

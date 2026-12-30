@@ -913,6 +913,9 @@ button.switcher-toggle { padding: 5px 10px; font-size: 13px; }
 .done-bar button { padding: 10px 22px; font-size: 15px; }
 
 /* A selection answered at once: a placeholder where the card will land, and marks on the words. */
+/* What's being made, shown over the panel (which can cover its placeholder on the canvas). */
+.panel-notice { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 2000100; display: flex; flex-direction: column; gap: 6px; max-width: calc(100vw - 24px); }
+.panel-notice-one { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 10px; background: var(--card); color: var(--text); border: 1px solid var(--accent); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); font-size: 14px; }
 .ghost-card {
   position: absolute; display: flex; align-items: center; gap: 10px; padding: 18px 20px;
   border: 2px dashed var(--accent); border-radius: 10px; color: var(--muted); font-size: 14px;

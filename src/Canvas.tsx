@@ -923,7 +923,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   /** Words in a PDF taken as a reference: the paper they cite, found and added beside the PDF. */
   const findAndAdd = async (img: ImageItem, text: string) => {
     const at = besideAsked(img, img.h);
-    const { x, y } = freeSpot([...taken, ...promised.current], { ...at, w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 }, 60, 1400, "right");
+    const { x, y } = freeSpot([...taken, ...promised.current], { ...at, w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 }, 60, 1400, "any");
     const done = expect({ x, y, label: "", text: "Finding the paper it cites…" });
     try {
       const r = await fetch("/api/references/find", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entry: text }) });
@@ -1498,7 +1498,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const wanted = { x: at?.x ?? (shown.length ? right + 120 : 40), y: at?.y ?? Math.round(toWorld(r.left, r.top + 60).y) };
     // Any link may turn out to be a PDF (a DOI's free copy, a page that serves one), so it's given that room.
     const room = pdf || link ? { w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 } : { w: CARD_WIDTH * 2 + 64, h: 400 };
-    const { x, y } = freeSpot([...taken, ...promised.current], { ...wanted, ...room }, 60, 1400, at?.rightward ? "right" : "down");
+    const { x, y } = freeSpot([...taken, ...promised.current], { ...wanted, ...room }, 60, 1400, "any");
     const done = pdf ? expect({ x, y, label: "", text: "Fetching the PDF…" }) : link ? expect({ x, y, label: "", text: "Fetching it…" }) : () => {};
     try {
       const res = await api.addSource(input, x, y, from);
@@ -1589,7 +1589,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
 
   /** A PDF dropped on the canvas: its pages where it was dropped (or the nearest clear room), its reading beside it. */
   const dropPdf = async (file: File, at: { x: number; y: number }) => {
-    const { x, y } = freeSpot([...taken, ...promised.current], { x: Math.round(at.x), y: Math.round(at.y), w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 }, 60, 1400, "down");
+    const { x, y } = freeSpot([...taken, ...promised.current], { x: Math.round(at.x), y: Math.round(at.y), w: DOC_WIDTH + 64 + SOURCE_WIDTH, h: 900 }, 60, 1400, "any");
     const done = expect({ x, y, label: "", text: `Opening ${file.name}…` });
     try {
       const res = await api.addPdf(file, x, y);
@@ -2447,7 +2447,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       y = slotY(x, Math.round(bottom + 64));
     }
     // Never on anything: the first clear room from there.
-    ({ x, y } = freeSpot(taken, { x, y, w: CARD_WIDTH, h: PENDING_HEIGHT }, 60, 1400, l.side === "left" || l.side === "right" ? "right" : "down"));
+    ({ x, y } = freeSpot(taken, { x, y, w: CARD_WIDTH, h: PENDING_HEIGHT }, 60, 1400, "any"));
     // What to ask about them: chosen from a menu where the connection was dropped.
     setRelAsk({ a: aId, b: bId, x, y, left: clientX, top: clientY, line: { start: l.start, end: l.end } });
   };
@@ -2679,6 +2679,18 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
 
   /** Shows a placeholder where a card is about to land, and returns a function that removes it. */
+  // With the panel open, the canvas's placeholders may be under it: what's being made shows above it too, and
+  // says when it's done (the user, 2026-12-29: "I don't ever get a notification that the card is being added").
+  const [doneNotice, setDoneNotice] = useState(false);
+  const wasExpected = useRef(0);
+  useEffect(() => {
+    const before = wasExpected.current;
+    wasExpected.current = expected.length;
+    if (!maxed || expected.length >= before) return;
+    setDoneNotice(true);
+    const t = setTimeout(() => setDoneNotice(false), 4000);
+    return () => clearTimeout(t);
+  }, [expected.length, maxed]);
   const expect = (p: Omit<Pending, "key">) => {
     const key = `${Date.now()}-${Math.random()}`;
     setExpected((all) => [...all, { ...p, key }]);
@@ -3561,7 +3573,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       // Beside the source, past its reading if it has one, wherever there's room.
       const reading = cards.filter((c) => c.origin?.kind === "page" && c.origin.doc === img.id);
       const x = Math.max(img.x + img.w, ...reading.map((r) => r.x + r.w)) + 100;
-      const at = freeSpot(taken, { x, y: img.y, w: img.kind === "card" || img.doc ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH, h: MAP_H });
+      const at = freeSpot(taken, { x, y: img.y, w: img.kind === "card" || img.doc ? CHUNK_MAP_WIDTH : OUTLINE_WIDTH, h: MAP_H }, 60, 1400, "any");
       const { outline } = await api.mapSource(img.id, at.x, at.y);
       added("map", [outline.id]);
       await refresh();
@@ -3579,7 +3591,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const opened = outlines.filter((o) => o.under?.outlineId === m.id);
     const y = opened.length ? Math.max(...opened.map((o) => o.y + (heights[o.id] ?? o.h ?? 600))) + 100 : m.y;
     try {
-      const at = freeSpot(taken, { x: m.x + m.w + 160, y, w: OUTLINE_WIDTH, h: MAP_H });
+      const at = freeSpot(taken, { x: m.x + m.w + 160, y, w: OUTLINE_WIDTH, h: MAP_H }, 60, 1400, "any");
       const { outline } = await api.openStep(m.id, key, at.x, at.y);
       added("map a part", [outline.id]);
       await refresh();
@@ -5750,6 +5762,22 @@ export function Canvas({ canvasId }: { canvasId: string }) {
                 </button>
               }
             />
+          </div>,
+          document.body,
+        )}
+      {maxed && (expected.length > 0 || doneNotice) &&
+        createPortal(
+          <div className="panel-notice" role="status">
+            {expected.length ? (
+              expected.map((p) => (
+                <span key={p.key} className="panel-notice-one">
+                  <span className="spinner" />
+                  {p.text ?? (p.label ? <>Explaining “{p.label.length > 60 ? `${p.label.slice(0, 60)}…` : p.label}”…</> : "Reading the box you drew…")}
+                </span>
+              ))
+            ) : (
+              <span className="panel-notice-one">Done: it's on the canvas.</span>
+            )}
           </div>,
           document.body,
         )}

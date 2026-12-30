@@ -1512,17 +1512,18 @@ export function unescapeHtml(s: string): string {
 }
 
 /**
- * Where a new card goes beside `from`: to its right, below anything already in that column, and past anything in
- * the way. Everything on the canvas takes room (cards, maps, PDFs, videos, pictures, notes), not only cards;
+ * Where a new card goes beside `from`: to its right if that's clear, else the nearest clear spot any way (left,
+ * right, above or below). Everything on the canvas takes room (cards, maps, PDFs, videos, pictures, notes), not only cards;
  * `height` guesses an item's height where it hasn't been measured.
  */
 export function besideFree(items: Item[], from: { id?: string; x: number; y: number; w: number }, height: (i: Item) => number, room = { w: CARD_WIDTH, h: 900 }): { x: number; y: number } {
-  const boxes = items.filter((i) => !i.hidden && i.kind !== "region" && i.kind !== "ink" && i.id !== from.id).map((i) => {
+  // The card it's beside takes room too: looking any way, the new one could land on it.
+  const boxes = items.filter((i) => !i.hidden && i.kind !== "region" && i.kind !== "ink").map((i) => {
     const r = i as Item & { x: number; y: number; w: number };
     return { x: r.x, y: r.y, w: r.w, h: height(i) };
   });
-  // Down its column however far, as before; only what's actually in the way moves it.
-  return freeSpot(boxes, { x: from.x + from.w + 64, y: from.y, ...room }, 24, 100_000);
+  // Beside it if that's clear; else the nearest clear spot any way (the user, 2026-12-29).
+  return freeSpot(boxes, { x: from.x + from.w + 64, y: from.y, ...room }, 24, 100_000, "any");
 }
 
 /** A height for an item not yet measured: what it says it is, else a likely one for its kind. */
