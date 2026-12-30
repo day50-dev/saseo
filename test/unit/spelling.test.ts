@@ -140,6 +140,19 @@ describe("F-MAP-PROGRESS: a map is made from notes taken part by part, and says 
       await llm.close();
     }
   });
+  test("a carrying letter given as a word, not a list, still makes the map (the user saw a crash, 2026-12-30)", async () => {
+    const llm = await fakeLlm();
+    try {
+      const other = text.replace(/Wind/g, "Gust").replace(/water/g, "lake");
+      llm.on(/taking notes on one part/, { notes: [{ name: "Gust stress", says: "drives it", quote: "Gust drives the lake", para: 1 }] });
+      llm.on(/Which one or two of these letters carry this piece/, { carry: "story" });
+      llm.on(/You'll spell a piece of writing in a small visual language/, `<map><glance>Gusts.</glance><narrative purpose="How"><box id="a" name="Gust">x</box><box id="b" name="Current">x</box><story from="a" to="b">turns into a slow current</story></narrative></map>`);
+      const s = await spell({ baseUrl: `${llm.url}/v1`, model: "m", apiKey: "", timeoutSeconds: 30, protocol: "openai" } as never, "Lakes", other);
+      assert.ok(s, "a map, not a crash");
+    } finally {
+      await llm.close();
+    }
+  });
   test("a part whose notes came back empty isn't kept: trying the map again asks again, not fails at once", async () => {
     const llm = await fakeLlm();
     try {

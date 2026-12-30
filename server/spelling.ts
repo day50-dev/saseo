@@ -202,8 +202,8 @@ type RawLetter = Record<string, unknown> & { letter?: string; because?: string }
  */
 export function drawingFaults(raw: unknown, text: string): string[] {
   const r = (raw && typeof raw === "object" ? raw : {}) as { nodes?: { id?: string; name?: string }[]; letters?: RawLetter[] };
-  const nodes = (r.nodes ?? []).filter((n) => typeof n?.id === "string");
-  const letters = (r.letters ?? []).filter((l) => l && typeof l.letter === "string");
+  const nodes = (Array.isArray(r.nodes) ? r.nodes : []).filter((n) => typeof n?.id === "string");
+  const letters = (Array.isArray(r.letters) ? r.letters : []).filter((l) => l && typeof l.letter === "string");
   const ids = (v: unknown) => (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === "string");
   const pairsOf = (l: RawLetter): [string, string][] => {
     const one = (a: unknown, b: unknown) => ids(a).flatMap((x) => ids(b).map((y) => [x, y] as [string, string]));
@@ -419,7 +419,7 @@ export async function spell(llm: Endpoint, title: string, text: string, onProgre
       { role: "user", content: sheet },
     ], undefined, CARRY_SCHEMA).catch(() => ({}) as Carry);
   // One reading of the sheet: the model answers one request at a time, so a second costs minutes.
-  const tries = [await askCarry()].filter((t) => t.carry?.length);
+  const tries = [await askCarry()].filter((t) => Array.isArray(t.carry) && t.carry.length);
   const carried = (tries[0]?.carry ?? []).filter((c) => typeof c?.letter === "string").slice(0, 2);
   const won = [...new Set(carried.map((c) => String(c.letter)))];
   p.agreed = carried.map((c) => String(c.why ?? "").trim()).filter(Boolean);
