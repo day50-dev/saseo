@@ -767,6 +767,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
 .trash summary { cursor: pointer; font-weight: 600; }
 .switcher { position: relative; flex-shrink: 0; }
 .switcher-toggle { padding: 2px 6px; font-size: 13px; }
+/* Open: pressed in, as a tab that is on, its arrow turned up. */
+.switcher-toggle[aria-expanded="true"] { background: var(--accent); color: #fff; border-radius: 4px; }
 .switcher-menu {
   position: fixed; z-index: 1000001; min-width: min(280px, calc(100vw - 16px)); max-width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow-y: auto;
   background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px;

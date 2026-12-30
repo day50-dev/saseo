@@ -6269,7 +6269,7 @@ function CanvasSwitcher({ currentId }: { currentId: string }) {
   return (
     <div className="switcher">
       <button type="button" className="link switcher-toggle" title="Switch canvas" aria-expanded={open} onClick={(e) => (setAt(dropBelow(e.currentTarget, "left")), setOpen(!open))}>
-        ▾
+        {open ? "▴" : "▾"}
       </button>
       {open && (
         <div className="switcher-menu" role="menu" style={at} ref={keepOnScreen}>

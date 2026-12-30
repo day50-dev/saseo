@@ -7848,7 +7848,13 @@ describe("F-PHONE: it works on a phone", () => {
     assert.ok(shown.length >= 5, `the toolbar's things found: ${JSON.stringify(xs)}`);
     assert.deepEqual([...shown].sort((a, b) => a - b), shown, `in order: ${JSON.stringify(xs)}`);
     // The canvas switcher's list, likewise: seen, not clipped by the toolbar.
-    await p.locator(".switcher-toggle").click();
+    const toggle = p.locator(".switcher-toggle");
+    const shade = () => toggle.evaluate((b) => getComputedStyle(b).backgroundColor);
+    const closed = await shade();
+    await toggle.click();
+    // Open, it looks pressed: filled, its arrow turned up.
+    assert.notEqual(await shade(), closed, "filled while open");
+    assert.equal((await toggle.innerText()).trim(), "▴");
     const item = (await p.locator(".switcher-menu .switcher-item").first().boundingBox())!;
     const there = await p.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".switcher-menu")), [item.x + item.width / 2, item.y + item.height / 2]);
     assert.ok(there, "the switcher's list is what's at that spot");
