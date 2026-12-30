@@ -4761,6 +4761,14 @@ describe("F-PDF-POINTERS: a PDF's own pointers on its pages are links", () => {
       // No number before it (the user, 2026-12-29: "why do I care if it's 55 or 23"): its title first, then who wrote it.
       assert.match(await rows.first().innerText(), /^Axiomatic development[^]*Huzita, H\./);
       assert.equal(await rows.first().locator(".doc-refs-n").count(), 0);
+      // Searched: each word, in any order and case, or nothing listed.
+      const find = list.getByRole("searchbox", { name: "Search the references" });
+      await find.fill("origami HUZITA");
+      assert.equal(await rows.count(), 1, "found");
+      await find.fill("origami tessellation");
+      assert.equal(await rows.count(), 0, "not found");
+      await find.fill("");
+      assert.equal(await rows.count(), 1, "all again");
       // A long entry wraps inside the list, never cut off at its right edge (the list made narrow, so this one is long).
       await p.addStyleTag({ content: ".doc-refs { right: auto !important; width: 180px !important; }" });
       const [sw, cw] = await rows.first().evaluate((e) => [e.scrollWidth, e.clientWidth]);

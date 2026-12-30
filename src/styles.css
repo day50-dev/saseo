@@ -3131,6 +3131,8 @@ a.find-hit { text-decoration: none; }
 /* A PDF's reference list, opened from the bar under its page: each entry a row to tap, its ways under it. */
 .doc-refs { position: absolute; left: 8px; right: 8px; z-index: 6; max-height: min(70%, 520px); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); margin-bottom: 6px; zoom: calc(1 / min(var(--zoom, 1), 1.5)); }
 .doc-refs-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
+.doc-refs-head { gap: 10px; }
+.doc-refs-find { flex: 1; min-width: 0; max-width: 320px; margin-left: auto; font-weight: 400; }
 .doc-refs-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; }
 .doc-refs-list li { padding: 0 8px; }
 .doc-refs-list li.open { background: color-mix(in srgb, var(--text) 5%, transparent); padding-bottom: 8px; }

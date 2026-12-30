@@ -267,6 +267,8 @@ export function PdfReader({
   const [docZoom, setDocZoom] = useState<{ scale: number; zoomTo: (s: number) => void } | null>(null);
   const [boxArmed, setBoxArmed] = useState(false);
   const [listed, setListed] = useState<number | null>(null);
+  // Words to find in the references list: each must be in an entry, in any order, any case.
+  const [refFind, setRefFind] = useState("");
   // Turning the page closes it; scrolling past it in the panel doesn't.
   useEffect(() => {
     if (!inPanel) setCited(null);
@@ -580,11 +582,25 @@ export function PdfReader({
         <div className="doc-refs" role="dialog" aria-label="References" style={{ bottom: PAGER_BAR }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
           <div className="doc-refs-head">
             <span>References</span>
+            <input
+              type="search"
+              className="doc-refs-find"
+              placeholder="Search"
+              aria-label="Search the references"
+              value={refFind}
+              onChange={(e) => setRefFind(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setRefFind(""))}
+            />
             <CloseButton onClick={() => setListing(false)} />
           </div>
           <ol className="doc-refs-list">
             {Object.entries(references)
               .map(([k, v]) => [Number(k), v] as const)
+              .filter(([, v]) => {
+                const words = refFind.toLowerCase().split(/\s+/).filter(Boolean);
+                const text = v.toLowerCase();
+                return words.every((w) => text.includes(w));
+              })
               .sort((a, b) => a[0] - b[0])
               .map(([n, entry]) => (
                 <li key={n} className={listed === n ? "open" : ""}>
