@@ -17,6 +17,7 @@ Topics:
 - [A feed of long listens and watches](#a-feed-of-long-listens-and-watches)
 - [The inquiry is lost: Saseo keeps answers, not questions](#the-inquiry-is-lost-saseo-keeps-answers-not-questions)
 - [Suggest: what to look into next, found by trying ways in](#suggest-what-to-look-into-next-found-by-trying-ways-in)
+- [Teams: canvases shared with a group, by default](#teams-canvases-shared-with-a-group-by-default)
 
 ---
 
@@ -901,3 +902,31 @@ ways in found CS224n's lectures just before and after the Transformer one, on it
   after", "lecture 8 of the series this is lecture 7 of").
 - Whether a suggestion's link opens it as a new canvas, or adds it to the canvas it came from.
 
+---
+
+## Teams: canvases shared with a group, by default
+
+*Status: an idea (2026-12-29). Nothing decided, nothing built.*
+
+### What the user said
+
+"let's have a team abstraction ... there should be membership and a number of reasons for doing it: by default
+[canvases] share with some set of permissions; if a team member shares the canvases then it can go out to everyone in
+the team ... the user can see team canvases ... that's a start."
+
+### What's there today
+
+Sharing is per canvas, and nothing sits above one canvas. A canvas has an owner. It's shared with people one at a time,
+each as an editor or a viewer, or through a link that lets whoever has it join (`members` and `links` on a canvas,
+shared/canvas.ts; the Share dialog, src/Sharing.tsx).
+
+### Open
+
+- **Joining.** How someone gets into a team: an invite link (like a canvas's share link), added by the team's owner, or
+  both. Whether one person can be in more than one team.
+- **The default.** Whether a member's new canvas is shared with the team at once, or only when they choose to share it
+  with the team; and whether the team gets it as editors or as viewers.
+- **Roles in the team.** Whether a team has an owner or admins who add and remove people, or everyone is equal.
+- **Leaving.** When someone leaves, they lose the team's canvases; whether the canvases they own stay with the team or
+  go with them.
+- **Where they show.** My proposal, not decided: a Team section on the home page, beside your own canvases.
