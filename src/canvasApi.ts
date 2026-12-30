@@ -214,6 +214,7 @@ export function canvasApi(cid: string) {
     docAlsoCited: (imageId: string) =>
       fetch(`${base}/docs/${imageId}/references/also`).then((r) => json<{ also: Record<number, { title: string; canvas: string; item: string }[]> }>(r)),
     sections: (cardId: string) => post(`${base}/cards/${cardId}/sections`, {}).then((r) => json<{ ok: true }>(r)),
+    checkSources: (cardId: string) => post(`${base}/cards/${cardId}/sources/check`, {}).then((r) => json<{ ok: true }>(r)),
     names: (cardId: string) => post(`${base}/cards/${cardId}/names`, {}).then((r) => json<{ ok: true }>(r)),
     /** Grows a shape from a piece of a card's diagram. */
     extend: (cardId: string, body: { at: string; shape?: string; ask?: string; said?: string; focus?: string }) =>

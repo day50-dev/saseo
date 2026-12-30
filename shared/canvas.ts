@@ -458,6 +458,8 @@ export interface FoundSource {
   searcher: string;
   /** Reported or found not to work (a 404, the wrong page): kept, struck through, with why. */
   broken?: string;
+  /** When it was checked in the background (a HEAD, or a GET): once. */
+  checked?: string;
   /** As the page presents itself (its head): its picture, its site, and what it says it is. */
   image?: string;
   site?: string;

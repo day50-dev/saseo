@@ -1,4 +1,5 @@
 // API server: holds keys and proxies every external call, so keys never reach the browser.
+import { checkSources } from "./linkcheck.ts";
 import { splitGroup } from "./cluster.ts";
 import { keptFor, notInterested, pass, unpass, setSuggestOn, unsubscribe, startSuggesting, suggestAndSend } from "./suggest.ts";
 import { bordersOf, kept, setCategorized, sortingProgress, splitBorder, unsplitBorder } from "./borders.ts";
@@ -1280,6 +1281,16 @@ app.get("/api/canvases/:cid/docs/:id/references", async (c) => {
 });
 
 // Names the theorems, lemmas and the like in a read page's outline that have no name yet.
+// The pages a card found, checked in the background once; what surely doesn't work is struck through.
+app.post("/api/canvases/:cid/cards/:id/sources/check", async (c) => {
+  const store = await canvasFor(c);
+  if (!store) return c.json({ error: "unknown canvas" }, 404);
+  const card = await store.findItem(c.req.param("id"));
+  if (card?.kind !== "card" || !card.sources?.length) return c.json({ error: "no pages found" }, 409);
+  await checkSources(store, card.id);
+  return c.json({ ok: true });
+});
+
 app.post("/api/canvases/:cid/cards/:id/names", async (c) => {
   const store = await canvasFor(c);
   if (!store) return c.json({ error: "unknown canvas" }, 404);

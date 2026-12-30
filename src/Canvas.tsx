@@ -3643,6 +3643,13 @@ export function Canvas({ canvasId }: { canvasId: string }) {
       mapped.current.add(`n${c.id}`);
       api.names(c.id).then(() => window.setTimeout(refresh, 30000), () => {});
     }
+    // The pages a card found, checked once in the background: what surely doesn't work is struck through.
+    if (!viewOnly)
+      for (const c of cards) {
+        if (c.stage !== "done" || !c.sources?.some((s) => !s.checked && !s.broken) || mapped.current.has(`k${c.id}`)) continue;
+        mapped.current.add(`k${c.id}`);
+        api.checkSources(c.id).then(refresh, () => {});
+      }
     // Cards written before the course map: look up where their subject is taught, once.
     for (const c of cards) {
       if (c.stage !== "done" || !c.sem || c.taught || c.relates || c.objectKind || mapped.current.has(c.id)) continue;
