@@ -9,11 +9,17 @@ export function AboutYou() {
   const [wrong, setWrong] = useState<ProfileAssumption[]>([]);
   const [gathered, setGathered] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // What they say about themselves, as saved, and as being written.
+  const [said, setSaid] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     void fetch("/api/me/profile")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Couldn't load what Saseo assumes about you."))))
-      .then((p: { assumptions: ProfileAssumption[]; wrong?: ProfileAssumption[]; gathered: number }) => {
+      .then((p: { said?: string; assumptions: ProfileAssumption[]; wrong?: ProfileAssumption[]; gathered: number }) => {
+        setSaid(p.said ?? "");
+        setDraft(p.said ?? "");
         setList(p.assumptions);
         setWrong(p.wrong ?? []);
         setGathered(p.gathered);
@@ -34,6 +40,20 @@ export function AboutYou() {
     setWrong(d.wrong ?? []);
   };
 
+  const saveSaid = async () => {
+    setError(null);
+    setSaving(true);
+    try {
+      const r = await fetch("/api/me/profile/said", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: draft }) });
+      const d = (await r.json().catch(() => ({}))) as { said?: string; error?: string };
+      if (!r.ok) return setError(d.error ?? "Couldn't save that. Try again.");
+      setSaid(d.said ?? "");
+      setDraft(d.said ?? "");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const forget = async () => {
     if (!window.confirm("Forget everything Saseo has gathered about you? This can't be undone.")) return;
     const r = await fetch("/api/me/profile", { method: "DELETE" });
@@ -45,6 +65,31 @@ export function AboutYou() {
 
   return (
     <section className="about-you">
+      <form
+        className="about-you-said"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void saveSaid();
+        }}
+      >
+        <label htmlFor="about-you-said">In your own words</label>
+        <span className="muted small">Who you are and what you're after. Saseo reads this before explaining anything to you.</span>
+        <textarea
+          id="about-you-said"
+          rows={4}
+          maxLength={800}
+          value={draft}
+          disabled={said === null}
+          placeholder="For example: a research topologist at Berkeley. Or: a high school student, good at algebra, new to calculus."
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        {said !== null && draft.trim() !== said && (
+          <button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+        )}
+      </form>
+      <h3>What Saseo assumes about you</h3>
       <p className="muted small">
         What you've told Saseo when it asked before explaining, kept so every canvas explains things your way without asking again.
         Say whether each one is right. Anything you say isn't right is never assumed again, and you can change your answer.

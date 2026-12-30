@@ -1403,6 +1403,15 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
       await optics.getByRole("button", { name: "Right", exact: true }).click();
       await until(async () => (await optics.getByRole("button", { name: "Right", exact: true }).getAttribute("aria-pressed")) === "true", 3000, "right after all");
       assert.equal(await p.getByRole("link", { name: "Download it" }).getAttribute("href"), "/api/me/profile/download");
+      // Above what's assumed, a paragraph in their own words: Save shows once it's changed, and it's kept.
+      const box = p.getByLabel("In your own words");
+      assert.ok((await box.boundingBox())!.y < (await p.getByRole("heading", { name: "What Saseo assumes about you" }).boundingBox())!.y, "above the assumptions");
+      await box.fill("A high school student, good at algebra.");
+      await p.locator(".about-you-said").getByRole("button", { name: "Save" }).click();
+      await until(async () => (await p.locator(".about-you-said button").count()) === 0 || null, 3000, "saved");
+      if (process.env.ABOUT_SHOT) await p.locator(".about-you").screenshot({ path: process.env.ABOUT_SHOT });
+      await p.reload();
+      await until(async () => (await p.getByLabel("In your own words").inputValue()) === "A high school student, good at algebra." || null, 5000, "kept");
     } finally {
       await p.context().close();
     }

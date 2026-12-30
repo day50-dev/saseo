@@ -2168,6 +2168,10 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .canvas-link-x { position: absolute; top: 8px; right: 8px; }
 .profile-connections, .profile-deleting { list-style: none; padding: 0; margin: 0; }
 /* What Saseo assumes about you: each assumption, what it rests on under it, and whether it's right. */
+.about-you-said { display: flex; flex-direction: column; gap: 4px; margin: 0 0 22px; }
+.about-you-said label { font-size: 1.17em; font-weight: 700; }
+.about-you-said textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; padding: 8px 10px; border-radius: 6px; margin-top: 4px; }
+.about-you-said button { align-self: flex-end; }
 .about-you-list { list-style: none; padding: 0; margin: 0; }
 .about-you-list li { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .about-you-basis { display: block; margin-top: 2px; }

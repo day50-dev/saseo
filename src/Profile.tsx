@@ -246,7 +246,6 @@ export function Profile() {
 
         {tab === "about" && (
           <>
-            <h3>What Saseo assumes about you</h3>
             <AboutYou />
           </>
         )}

@@ -875,8 +875,9 @@ Words: thinking, reasoning, think harder, slower, faster, effort
 
 ## See and correct what Saseo assumes about you
 
-Words: memory, user memory, about me, profile, assumptions, personalization, privacy, forget me
+Words: memory, user memory, about me, profile, assumptions, personalization, privacy, forget me, bio, who I am, my background
 
+- Under **About you**, **In your own words** takes a paragraph about yourself ("a research topologist at Berkeley", "a high school student"). Saseo reads it before explaining anything to you.
 - When Saseo asks you something before explaining, your answer is kept.
 - From that, your goals and what you explore, it keeps a short list of plain assumptions about you.
 - See them in your profile under **About you**, in **What Saseo assumes about you**, as **Confirmed** and **Unconfirmed**, each with what it rests on.

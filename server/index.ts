@@ -17,7 +17,7 @@ import { likelyHeight, KIND_OF_CARD, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
-import { forgetProfile, getProfile, judge, noteEvidence } from "./profile.ts";
+import { forgetProfile, getProfile, judge, noteEvidence, SAID_MAX, setSaid } from "./profile.ts";
 import { answerRequest, noteAiReader, requestAccess, goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { AUTH_ON, auth, signed, currentUser, initAuth, emailOf, nameOf, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
@@ -3031,7 +3031,16 @@ const ownModelAllowed = (u: User) => !u.anonymous;
 
 app.get("/api/me/profile", async (c) => {
   const p = await getProfile(c.get("user").id);
-  return c.json({ assumptions: p.assumptions, wrong: p.wrong ?? [], gathered: p.evidence.filter((e) => e.kind === "told").length, updated: p.updated ?? null });
+  return c.json({ said: p.said ?? "", assumptions: p.assumptions, wrong: p.wrong ?? [], gathered: p.evidence.filter((e) => e.kind === "told").length, updated: p.updated ?? null });
+});
+
+// What they say about themselves, in a paragraph of their own: read before anything is explained to them.
+app.put("/api/me/profile/said", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { text?: unknown };
+  if (typeof body.text !== "string") return c.json({ error: "say something about yourself, or nothing" }, 400);
+  if (body.text.trim().length > SAID_MAX) return c.json({ error: `That's more than a paragraph: ${SAID_MAX} characters at most.` }, 400);
+  const p = await setSaid(c.get("user").id, body.text);
+  return c.json({ said: p.said ?? "" });
 });
 
 app.post("/api/me/profile/:id", async (c) => {

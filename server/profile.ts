@@ -21,6 +21,8 @@ export interface Evidence {
 }
 
 export interface Profile {
+  /** What they wrote about themselves, in a paragraph of their own ("a topologist at Berkeley"): read first, as said. */
+  said?: string;
   assumptions: ProfileAssumption[];
   /** What they said isn't so: never said again, in those words or others. */
   rejected: string[];
@@ -176,6 +178,19 @@ export function judge(user: string, id: string, right: boolean): Promise<Profile
   });
 }
 
+/** How long their own paragraph about themselves may be. */
+export const SAID_MAX = 800;
+
+/** What they say about themselves, in their own words; empty to take it back. */
+export function setSaid(user: string, text: string): Promise<Profile> {
+  return change(user, (p) => {
+    const t = text.trim().slice(0, SAID_MAX);
+    if (t) p.said = t;
+    else delete p.said;
+    return p;
+  });
+}
+
 /** Everything gathered about them, gone. */
 export async function forgetProfile(user: string): Promise<void> {
   clearTimeout(timers.get(user));
@@ -186,8 +201,9 @@ export async function forgetProfile(user: string): Promise<void> {
 /** An anonymous visitor signing up: what was gathered comes with them. */
 export async function moveProfile(from: string, to: string): Promise<void> {
   const a = await getProfile(from);
-  if (!a.evidence.length && !a.assumptions.length) return;
+  if (!a.evidence.length && !a.assumptions.length && !a.said) return;
   await change(to, (b) => {
+    b.said ??= a.said;
     b.assumptions = [...b.assumptions, ...a.assumptions.filter((x) => !b.assumptions.some((y) => y.text === x.text))];
     b.rejected = [...new Set([...b.rejected, ...a.rejected])];
     b.evidence = [...a.evidence, ...b.evidence].sort((x, y) => x.at.localeCompare(y.at)).slice(-EVIDENCE_KEPT);
@@ -200,10 +216,11 @@ export async function moveProfile(from: string, to: string): Promise<void> {
 export async function profileNotes(user: string | undefined): Promise<string> {
   if (!user) return "";
   const p = await getProfile(user);
-  if (!p.assumptions.length) return "";
+  if (!p.assumptions.length && !p.said) return "";
   const told = p.assumptions.filter((a) => a.status === "confirmed");
   const guessed = p.assumptions.filter((a) => a.status !== "confirmed");
   return [
+    p.said ? `About the reader, in their own words:\n"""\n${p.said}\n"""` : "",
     told.length ? `About the reader, which they've confirmed:\n${told.map((a) => `- ${a.text}`).join("\n")}` : "",
     guessed.length
       ? `About the reader, gathered from what they've explored before (likely, not certain; lean on it lightly):\n${guessed.map((a) => `- ${a.text}`).join("\n")}`

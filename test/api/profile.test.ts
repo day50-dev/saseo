@@ -67,6 +67,19 @@ describe("F-PROFILE-ASSUME: the reader's answers, kept across canvases", () => {
     assert.match(a.user, /which they've confirmed:\n- Knows linear algebra well/);
   });
 
+  test("a paragraph in their own words is kept, and read first in what's written for them (the user, 2026-12-30)", async () => {
+    const said = "A research topologist at Berkeley, new to optics.";
+    const r = await s.api("PUT", "/api/me/profile/said", { text: `  ${said}  ` });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.said, said);
+    assert.equal(((await s.api("GET", "/api/me/profile")).body as { said: string }).said, said);
+    assert.equal((await s.api("PUT", "/api/me/profile/said", { text: "x".repeat(801) })).status, 400, "more than a paragraph");
+    const n = llm.asked.length;
+    await s.api("POST", "/api/canvases/prof0001/descend", { parentId: "a", selection: "photon", context: "a photon", x: 900, y: 600 });
+    const a = await until(async () => llm.asked.slice(n).find((x) => x.user.includes(said)), 15000, "a prompt with their words");
+    assert.match(a.user, /About the reader, in their own words:\n"""\nA research topologist at Berkeley, new to optics\.\n"""\nAbout the reader, which they've confirmed/);
+  });
+
   test("they can take it away, or have it forgotten", async () => {
     const r = await s.api("GET", "/api/me/profile/download");
     assert.equal(r.status, 200);
