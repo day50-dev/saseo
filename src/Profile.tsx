@@ -157,7 +157,6 @@ export function Profile() {
           <section className="profile-who">
             {picture && <img className="profile-picture" src={picture} alt="" width={80} height={80} />}
             <div>
-              <p className="muted small">People you share a canvas with see this name.</p>
               <form
                 className="profile-name"
                 onSubmit={(e) => {
@@ -167,6 +166,7 @@ export function Profile() {
               >
                 <label>
                   <span>Name</span>
+                  <span className="muted small">People you share a canvas with see this name.</span>
                   <input value={name} autoComplete="name" maxLength={80} onChange={(e) => setName(e.target.value)} />
                 </label>
                 {name.trim() && name.trim() !== savedName && (
