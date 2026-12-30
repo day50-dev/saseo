@@ -175,10 +175,10 @@ export function Profile() {
                   </button>
                 )}
               </form>
+              {via.length > 0 && <p className="muted small">You sign in with {via.join(" or ")}.</p>}
               <p>
                 <span className="muted">Email</span> {me.user!.email}
               </p>
-              {via.length > 0 && <p className="muted small">You sign in with {via.join(" or ")}.</p>}
               {via.includes(PROVIDER.credential) &&
                 (changing ? (
                   <form className="profile-password" onSubmit={changePassword}>
