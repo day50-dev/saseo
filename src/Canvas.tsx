@@ -5509,7 +5509,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
           {expected.map((p) => (
             <Fragment key={p.key}>
               {p.box && <div className="region sending" style={{ left: p.box.x, top: p.box.y, width: p.box.w, height: p.box.h, zIndex: 99999 }} />}
-              <div className="ghost-card" style={{ left: p.x, top: p.y, width: CARD_WIDTH }}>
+              {/* No wider than what's left of the screen to its right, so it isn't cut off on a phone. */}
+              <div className="ghost-card" style={{ left: p.x, top: p.y, width: Math.max(240, Math.min(CARD_WIDTH, ((stageRef.current?.clientWidth ?? innerWidth) - 16 - view.x) / view.scale - p.x)) }}>
                 <span className="spinner" />
                 {p.text ?? (p.label ? <>Explaining “{p.label.length > 60 ? `${p.label.slice(0, 60)}…` : p.label}”…</> : "Reading the box you drew…")}
               </div>

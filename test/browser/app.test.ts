@@ -9824,3 +9824,19 @@ describe("F-TOOLBAR-GAPS: the toolbar's controls are evenly spaced, from Add to 
     }
   });
 });
+
+describe("F-GHOST-FITS: a PDF on its way fits a phone's screen", () => {
+  test("Fetching the PDF… isn't cut off at the right edge", async () => {
+    const p = await open("/go?start=" + encodeURIComponent("https://example.org/fits.pdf"), 412, 900, { touch: true });
+    try {
+      // It never arrives: only what's shown meanwhile is looked at.
+      await p.route("**/api/canvases/*/sources", () => {});
+      const ghost = p.locator(".ghost-card").filter({ hasText: "Fetching the PDF" });
+      await ghost.waitFor({ timeout: 10000 });
+      const b = (await ghost.boundingBox())!;
+      assert.ok(b.x >= 0 && b.x + b.width <= 412, `on the screen: ${JSON.stringify(b)}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+});
