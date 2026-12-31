@@ -9930,6 +9930,15 @@ describe("F-Y-END: what a Y's parts add up to sits apart from them", () => {
       const scale = await p.evaluate(() => Number(getComputedStyle(document.querySelector(".stage-inner, .world") ?? document.body).scale) || 1);
       assert.ok((b.y - (parts.y + parts.height)) / scale >= 48, `room above it: ${b.y - (parts.y + parts.height)}px`);
       assert.equal(await end.evaluate((el) => getComputedStyle(el).borderBottomWidth), "1px");
+      // Its stem as heavy as the lines meeting above it, as the plate draws it.
+      const widths = await card.locator(".sem-lines path").evaluateAll((ps, top) => {
+        const near = ps.filter((q) => {
+          const r = q.getBoundingClientRect();
+          return r.bottom <= top + 2 && r.bottom >= top - 60 && !q.closest("marker");
+        });
+        return near.map((q) => getComputedStyle(q).strokeWidth);
+      }, b.y);
+      assert.ok(widths.length >= 3 && new Set(widths).size === 1, `one weight for the Y's lines and stem: ${widths}`);
       if (process.env.MINI_SHOTS) await card.screenshot({ path: `${process.env.MINI_SHOTS}/y-end.png` });
     } finally {
       await p.context().close();

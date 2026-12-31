@@ -289,7 +289,8 @@ export function SemShapes({
             // Where the lines meet, with room under it for a stem down into it (the user, 2026-12-30).
             const jy = join.y - 30;
             for (const p of rows[rows.length - 1]) d.plain.push(`M${p.x + p.w / 2} ${p.y + p.h} L${jx} ${jy}`);
-            d.thin.push(`M${jx} ${jy} V${join.y - 2 - ARROW}`);
+            // The stem at the weight of the lines meeting above it, as the Y's plate draws it (the user, 2026-12-30).
+            d.turn.push(`M${jx} ${jy} V${join.y - 2 - ARROW}`);
           }
         }
       }
