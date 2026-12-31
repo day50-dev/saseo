@@ -431,7 +431,7 @@ Words: citation, reference, cited paper, [74], Fig. 2, find the paper, bibliogra
 
 Words: side panel, panel, read beside, sidebar, open in panel, PDF panel
 
-- Press the panel button in the PDF's title bar (**Read this PDF in the panel**), or click its title bar.
+- Press the panel button in the PDF's title bar (**Read this PDF in the panel**), or click its title bar. On a phone, a tap on the page itself (anywhere but a link) does it too.
 - In the panel, pages scroll. Zoom with a pinch, Ctrl and the wheel, or the percent beside the panel button at the top: tap it for a slider, with **Reset** to fit the page to the panel's width.
 - To box part of a page in the panel (a diagram, an equation), press the box button beside the zoom at the top, then drag on the page. It's for one box; press it again to stop. Shift-drag does it too.
 - Press the same button, the ×, or Escape to close the panel.

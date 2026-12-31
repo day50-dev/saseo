@@ -9840,3 +9840,20 @@ describe("F-GHOST-FITS: a PDF on its way fits a phone's screen", () => {
     }
   });
 });
+
+describe("F-TAP-READS: a tap on a PDF reads it in the panel", () => {
+  test("on a phone, a tap on the page (not a link) opens the panel", async () => {
+    const p = await open("/c/pexp0001", 412, 900, { touch: true, view: { x: 10, y: 80, scale: 0.6 } });
+    try {
+      const sheet = p.locator(".doc-item .doc-sheet").first();
+      await sheet.waitFor({ timeout: 8000 });
+      await p.locator(".doc-item .textLayer span").first().waitFor({ timeout: 8000 });
+      const b = (await sheet.boundingBox())!;
+      await p.touchscreen.tap(b.x + b.width / 2, b.y + 12).catch(() => {});
+      await p.locator(".max-page").waitFor({ timeout: 4000 });
+      assert.equal(await p.locator(".max-page .doc-sheet").count() > 0, true, "the PDF in the panel");
+    } finally {
+      await p.context().close();
+    }
+  });
+});

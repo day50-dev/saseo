@@ -1,6 +1,7 @@
 // A whole PDF on the canvas, read in one place a page at a time, with a pager, the way a video plays
 // in one place with its timeline. Its words are selected where they are; shift-drag boxes part of a page, and
 // that page goes on the canvas as its own (as stopping a video puts its frame there) to work on the part boxed.
+import { wasTap } from "./tapAway.ts";
 import { CloseButton } from "./CloseButton.tsx";
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
@@ -301,7 +302,12 @@ export function PdfReader({
     const run = a || web || !(window.getSelection()?.isCollapsed ?? true) ? null : document.elementsFromPoint(e.clientX, e.clientY).find((el): el is HTMLElement => el instanceof HTMLElement && el.matches(".textLayer span"));
     const listed = run ? entryOf(run.dataset.words ?? run.textContent ?? "", refsNow.current) : null;
     const link = a ?? web ?? (listed ? run : null);
-    if (!link) return;
+    if (!link) {
+      // On a touch screen, a tap on the page (not a link, not a pan or a selection) reads it in the panel: what
+      // someone tapping a PDF wants (the user, 2026-12-30: "that is probably the default of what somebody's going to try").
+      if (!inPanel && onPanel && wasTap() && (window.getSelection()?.isCollapsed ?? true) && matchMedia("(pointer: coarse)").matches) onPanel();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     if (a?.dataset.page) return go(Number(a.dataset.page));
