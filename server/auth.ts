@@ -119,7 +119,7 @@ export function isAnonymousUser(id: string): boolean {
   return Boolean(row?.anon);
 }
 
-function options(): BetterAuthOptions {
+export function options(): BetterAuthOptions {
   mkdirSync(DATA_DIR, { recursive: true });
   const baseURL = process.env.BETTER_AUTH_URL ?? `http://localhost:${process.env.PORT ?? 8787}`;
   return {
@@ -165,6 +165,12 @@ function options(): BetterAuthOptions {
       },
     },
     socialProviders: social,
+    // Signing in with Google (or GitHub) as someone who already has an account by email joins the two: the provider has
+    // proved the address, and Saseo's email sign-ups never confirm theirs (the user, 2026-12-30: "Join them anyway").
+    account: { accountLinking: { enabled: true, trustedProviders: ["google", "github"], requireLocalEmailVerified: false } },
+    // Any sign-in error comes back to Saseo's own sign-in page, said there in plain words: better-auth's error page
+    // looks like nothing else here, so no one could tell whose it was (the user, 2026-12-30).
+    onAPIError: { errorURL: `${baseURL}/signin` },
     plugins: [
       anonymous({
         // Signing in or up keeps what they made before.

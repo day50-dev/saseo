@@ -64,7 +64,14 @@ export function SignIn({ providers, anonymous }: { providers: string[]; anonymou
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Back from Google or GitHub with an error: said here in plain words, not on a bare error page.
+  const [error, setError] = useState<string | null>(() => {
+    const code = new URLSearchParams(location.search).get("error");
+    if (!code) return null;
+    if (code === "account_not_linked") return "That address already has a Saseo account, and it couldn't be joined to this sign-in. Sign in with your email and password instead.";
+    if (code === "email_doesn't_match" || code === "email_does_not_match") return "That account's email address isn't the one on your Saseo account.";
+    return `Signing in that way didn't work (${code.replace(/_/g, " ")}). Try again, or sign in with your email.`;
+  });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,7 +120,7 @@ export function SignIn({ providers, anonymous }: { providers: string[]; anonymou
                 key={p}
                 type="button"
                 className="secondary"
-                onClick={() => authClient.signIn.social({ provider: p as "github" | "google", callbackURL: afterSignIn() })}
+                onClick={() => authClient.signIn.social({ provider: p as "github" | "google", callbackURL: afterSignIn(), errorCallbackURL: "/signin" })}
               >
                 Continue with {PROVIDER_LABEL[p] ?? p}
               </button>

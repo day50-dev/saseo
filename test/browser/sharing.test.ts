@@ -286,6 +286,15 @@ describe("F-SHARE: sharing in the page", () => {
     await owner.close();
     await visitor.close();
   });
+  test("F-SIGNIN-ERROR: back from Google with an error, the sign-in page says it in plain words", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const vp = await ctx.newPage();
+    await vp.goto(`${s.url}/signin?error=account_not_linked`);
+    await vp.getByText("That address already has a Saseo account").waitFor({ timeout: 8000 });
+    await vp.goto(`${s.url}/signin?error=some_new_thing`);
+    await vp.getByText("Signing in that way didn't work (some new thing)").waitFor({ timeout: 8000 });
+    await ctx.close();
+  });
   test("F-SIGNIN-BACK: signing in from a canvas made without an account goes back to it, now yours", async () => {
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
     const vp = await ctx.newPage();
