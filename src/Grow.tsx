@@ -472,9 +472,9 @@ function PartsRows({ e, k, piece, below, render }: { e: Extension; k: (rest: str
         <>
           <svg className="grown-y" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden>
             {Array.from({ length: Math.min(per, parts.length) }, (_, i) => (
-              <line key={i} x1={((i + 0.5) / per) * 100} y1="0" x2="50" y2="14" />
+              <line key={i} x1={((i + 0.5) / per) * 100} y1="0" x2="50" y2="11" />
             ))}
-            <line x1="50" y1="14" x2="50" y2="20" />
+            <line x1="50" y1="11" x2="50" y2="20" />
           </svg>
           {piece(k("t"), e.together, "grown-together")}
         </>

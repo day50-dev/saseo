@@ -192,6 +192,9 @@ The marks the letters are drawn with:
 - **Means:** these, together, add up to one thing.
 - **Deck:** p. 14–15, completed. A line from each source meets at a point, with one leading arrow down to
   the connecting idea. The destination's height stays the same, and the bend deepens as sources spread.
+- **What they make:** set well below the sources, for room and focus, under a thin line, 1px (the user,
+  2026-12-30: "the line on the bottom should be smaller and the centered text should be pulled down lower";
+  smaller meaning thinner).
 - **Code:** `PartsRows` (`.grown-y`) in `src/Grow.tsx`; `Y` in `src/PaperMapView.tsx`; parts in
   `src/SemShapes.tsx`.
 

@@ -456,8 +456,10 @@ kbd {
 .sem-part-note { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .sem-together {
   margin: 30px auto 0; max-width: 85%; width: fit-content; text-align: left; line-height: 20px;
-  padding-bottom: 3px; border-bottom: 2px solid var(--sem-line);
+  padding-bottom: 3px; border-bottom: 1px solid var(--sem-line);
 }
+/* What a Y's parts add up to sits further down, apart from them: room and focus (the user, 2026-12-30). */
+.sem-together.sem-y-end { margin-top: 52px; }
 .sem-aside { margin-top: 18px; line-height: 20px; font-style: italic; }
 .sem-aside-label {
   font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: 0.05em;
@@ -1197,9 +1199,9 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .grown-part::before { content: ""; position: absolute; left: 50%; top: -11px; height: 8px; border-left: 2px solid var(--sem-line); }
 /* Even in a column of its own, a formula wider than the card scrolls inside its part rather than spilling out. */
 .grown-part .katex-display { overflow-x: auto; overflow-y: hidden; }
-.grown-y { display: block; width: 100%; height: 18px; margin-top: 2px; }
+.grown-y { display: block; width: 100%; height: 34px; margin-top: 2px; }
 /* Short, it sits centered; long, it wraps as a block read from the left (centered lines are hard to read at length). */
-.grown-together { width: fit-content; max-width: 70%; margin: 0 auto; text-align: left; font-weight: 600; border-bottom: 2px solid var(--sem-line); padding-bottom: 2px; }
+.grown-together { width: fit-content; max-width: 70%; margin: 0 auto; text-align: left; font-weight: 600; border-bottom: 1px solid var(--sem-line); padding-bottom: 2px; }
 
 /* Bifurcation: a fork into two columns. */
 .grown-split-label { text-align: center; }

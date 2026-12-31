@@ -286,7 +286,8 @@ export function SemShapes({
           const join = box("together");
           if (join) {
             const jx = join.x + join.w / 2;
-            const jy = join.y - 14;
+            // Where the lines meet, with room under it for a stem down into it (the user, 2026-12-30).
+            const jy = join.y - 30;
             for (const p of rows[rows.length - 1]) d.plain.push(`M${p.x + p.w / 2} ${p.y + p.h} L${jx} ${jy}`);
             d.thin.push(`M${jx} ${jy} V${join.y - 2 - ARROW}`);
           }
@@ -501,7 +502,7 @@ export function SemShapes({
                     ))}
                   </div>
                   {sem.together && (
-                    <div className="sem-together" data-a="together">
+                    <div className="sem-together sem-y-end" data-a="together">
                       {render(sem.together)}
                       {extra?.("together")}
                     </div>

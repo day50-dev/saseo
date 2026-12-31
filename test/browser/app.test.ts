@@ -9917,3 +9917,22 @@ describe("F-PDF-BACK: back from a link in a PDF", () => {
     });
   }
 });
+
+describe("F-Y-END: what a Y's parts add up to sits apart from them", () => {
+  test("further down, under a thin line", async () => {
+    const p = await open("/c/togr0001", 1400, 1000);
+    try {
+      const card = p.locator(cardSel("tg1"));
+      const end = card.locator(".sem-together");
+      await end.waitFor({ timeout: 8000 });
+      const parts = (await card.locator(".sem-part").first().boundingBox())!;
+      const b = (await end.boundingBox())!;
+      const scale = await p.evaluate(() => Number(getComputedStyle(document.querySelector(".stage-inner, .world") ?? document.body).scale) || 1);
+      assert.ok((b.y - (parts.y + parts.height)) / scale >= 48, `room above it: ${b.y - (parts.y + parts.height)}px`);
+      assert.equal(await end.evaluate((el) => getComputedStyle(el).borderBottomWidth), "1px");
+      if (process.env.MINI_SHOTS) await card.screenshot({ path: `${process.env.MINI_SHOTS}/y-end.png` });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
