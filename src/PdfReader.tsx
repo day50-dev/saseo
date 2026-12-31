@@ -415,18 +415,18 @@ export function PdfReader({
   useEffect(markFound);
 
   const go = (n: number) => onPage(Math.min(Math.max(1, n), d.pages));
-  // A link in the PDF jumped from one page to another: back to where it was, then forward again, shown only on the
-  // page it leads from, so it's never there doing nothing (the user, 2026-12-30: "if I click on a link I have no way
-  // of going back"; "making it not always present").
-  const [jump, setJump] = useState<{ from: number; to: number; back: boolean } | null>(null);
+  // A link in the PDF jumped from one page to another: "Back to p. N", as Kindle and Apple Books do, shown only on
+  // the page it went to, so it's never there doing nothing (the user, 2026-12-30: "if I click on a link I have no
+  // way of going back"; "making it not always present"; a back-and-forward swap was confusing).
+  const [jump, setJump] = useState<{ from: number; to: number } | null>(null);
   const jumpTo = (n: number) => {
     const to = Math.min(Math.max(1, n), d.pages);
-    if (to !== page) setJump({ from: page, to, back: false });
+    if (to !== page) setJump({ from: page, to });
     go(to);
   };
-  const retrace = jump && page === (jump.back ? jump.from : jump.to) ? () => {
-    setJump({ ...jump, back: !jump.back });
-    go(jump.back ? jump.to : jump.from);
+  const goBack = jump && page === jump.to ? () => {
+    setJump(null);
+    go(jump.from);
   } : null;
 
 
@@ -516,10 +516,10 @@ export function PdfReader({
       }}
       onKeyDown={(e) => {
         if ((e.target as HTMLElement).tagName === "INPUT") return;
-        // Alt with an arrow goes back from a link, or forward to it again, as in most PDF readers.
-        if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        // Alt+← goes back from a link, as in most readers.
+        if (e.altKey && e.key === "ArrowLeft") {
           e.preventDefault();
-          if (retrace && (e.key === "ArrowLeft") !== jump!.back) retrace();
+          goBack?.();
           return;
         }
         if (e.key === "ArrowRight" || e.key === "PageDown") (e.preventDefault(), go(page + 1));
@@ -689,9 +689,9 @@ export function PdfReader({
             ›
           </button>
         )}
-        {retrace && (
-          <button type="button" className="secondary doc-retrace" onClick={retrace} title={jump!.back ? `Forward to where the link went (Alt+→)` : `Back to where you were (Alt+←)`}>
-            {jump!.back ? `↪ p. ${jump!.to}` : `↩ p. ${jump!.from}`}
+        {goBack && (
+          <button type="button" className="secondary doc-retrace" onClick={goBack} title="Back to where you were before the link (Alt+←)">
+            Back to p. {jump!.from}
           </button>
         )}
         {findForm}

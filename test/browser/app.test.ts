@@ -9883,10 +9883,10 @@ describe("F-CLOSE-EDGE: the panel's × sits where the Find panel's does", () => 
   }
 });
 
-describe("F-PDF-BACK: back from a link in a PDF, and forward again", () => {
-  for (const panel of [false, true]) {
-    test(`shown only on the page a link leads from or to${panel ? ", in the panel" : ""}`, async () => {
-      const p = await open("/c/pptr0001", 1400, 1000);
+describe("F-PDF-BACK: back from a link in a PDF", () => {
+  for (const [panel, w] of [[false, 1400], [true, 1400], [true, 412]] as const) {
+    test(`shown only on the page a link went to${panel ? ", in the panel" : ""} (${w} wide)`, async () => {
+      const p = await open("/c/pptr0001", w, 1000, { touch: w < 600 });
       try {
         if (panel) await p.locator(".image-grip .grip-panel").first().click();
         const root = panel ? p.locator(".max-page") : p.locator(".doc-item").first();
@@ -9897,13 +9897,17 @@ describe("F-PDF-BACK: back from a link in a PDF, and forward again", () => {
         assert.equal(await back.count(), 0, "nothing before a link is followed");
         await links.filter({ hasText: "Table 1" }).first().click();
         await until(async () => ((await pageNo.inputValue()) === "2" ? true : undefined), 5000, "turned to page 2");
-        assert.equal((await back.innerText()).trim(), "↩ p. 1");
+        assert.equal((await back.innerText()).trim(), "Back to p. 1");
+        // Room for it in the bar, on a phone too: nothing pushed out of it.
+        const bar = root.locator(".doc-bar");
+        assert.ok(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "the bar holds it");
+        if (process.env.MINI_SHOTS) await bar.screenshot({ path: `${process.env.MINI_SHOTS}/back-${w}-${panel}.png` });
         await back.click();
         await until(async () => ((await pageNo.inputValue()) === "1" ? true : undefined), 5000, "back on page 1");
-        assert.equal((await back.innerText()).trim(), "↪ p. 2");
-        await back.click();
-        await until(async () => ((await pageNo.inputValue()) === "2" ? true : undefined), 5000, "forward to page 2");
-        // Turned past by hand: gone.
+        assert.equal(await back.count(), 0, "back where it began: gone, no forward");
+        // Followed again, then turned past by hand: gone.
+        await links.filter({ hasText: "Table 1" }).first().click();
+        await back.waitFor({ timeout: 5000 });
         await pageNo.fill("3");
         await pageNo.press("Enter");
         await until(async () => ((await back.count()) === 0 ? true : undefined), 5000, "gone on another page");
