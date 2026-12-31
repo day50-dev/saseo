@@ -2967,16 +2967,17 @@ mark.emph {
 .max-page .card-head, .max-page .doc-head { position: relative; }
 .max-page .panel-pad { position: absolute; top: 12px; right: 84px; margin: 0; }
 .max-page .full-btn { position: absolute; top: 14px; right: 52px; }
-/* A PDF's head runs the panel's full width; a card's sits inside the panel's 28px margin: the same spots, 28px further in. */
-.max-page .doc-head .panel-pad { right: 112px; }
-.max-page .doc-head .full-btn { right: 80px; }
-.max-page .doc-head .close-btn { position: absolute; top: 14px; right: 28px; margin: 0; }
+/* A PDF's head runs the panel's full width; a card's sits inside the panel's 28px margin. × sits 8px from the panel's
+   edge, as the Find and Glossary panels' does (the user, 2026-12-30). */
+.max-page .doc-head .panel-pad { right: 92px; }
+.max-page .doc-head .full-btn { right: 60px; }
+.max-page .doc-head .close-btn { position: absolute; top: 14px; right: 8px; margin: 0; }
 .max-page .card-tools { padding-right: 120px; }
 /* A video's head sits inside the panel's margin, as a card's does: a card's spots, not the PDF's. */
 .max-page .video-item.in-panel .doc-head { padding-left: 0; padding-right: 0; border-bottom: none; }
-.max-page .video-item.in-panel .doc-head .panel-pad { right: 84px; }
-.max-page .video-item.in-panel .doc-head .full-btn { right: 52px; }
-.max-page .video-item.in-panel .doc-head .close-btn { right: 0; }
+.max-page .video-item.in-panel .doc-head .panel-pad { right: 64px; }
+.max-page .video-item.in-panel .doc-head .full-btn { right: 32px; }
+.max-page .video-item.in-panel .doc-head .close-btn { right: -20px; }
 /* A card's or a map's body: no box of its own on the canvas. In the panel it's what scrolls, under a head that stays,
    as a PDF's pages do. */
 .card-body { display: contents; }
@@ -2995,22 +2996,26 @@ mark.emph {
 .max-page-body:has(> :is(.card-item, .outline-item)) { padding-right: 0; }
 .max-page .card-body { padding-right: 28px; }
 .max-page :is(.card-head, .ol-head) { padding-right: 28px; }
-.max-page :is(.card-head, .ol-head) .panel-pad { right: 112px; }
-.max-page :is(.card-head, .ol-head) .full-btn { right: 80px; }
-.max-page :is(.card-head, .ol-head) > .close-btn { right: 28px; }
+.max-page :is(.card-head, .ol-head) .panel-pad { right: 92px; }
+.max-page :is(.card-head, .ol-head) .full-btn { right: 60px; }
+.max-page :is(.card-head, .ol-head) > .close-btn { right: 8px; }
 /* A box on a page in the panel, being drawn or drawn already: over the page's picture and its words. */
 .doc-scroll-page .doc-boxing, .doc-scroll-page .doc-region { z-index: 4; }
 .doc-scroll-page .doc-region { pointer-events: none; }
 @media (max-width: 640px) {
   /* Little room on a phone: a PDF's title on one line, its head snug, so the pages get the height. */
   .max-page .doc-head { padding: 10px 12px 6px; }
-  .max-page .doc-head .panel-pad { top: 8px; right: 84px; }
-  .max-page .doc-head .full-btn { top: 10px; right: 52px; }
-  .max-page .doc-head .close-btn { top: 10px; right: 12px; }
+  .max-page .doc-head .panel-pad { top: 8px; right: 80px; }
+  .max-page .doc-head .full-btn { top: 10px; right: 48px; }
+  .max-page .doc-head .close-btn { top: 10px; right: 8px; }
   /* A card's or a map's in the same spots as a PDF's. */
-  .max-page :is(.card-head, .ol-head) .panel-pad { top: 8px; right: 84px; }
-  .max-page :is(.card-head, .ol-head) .full-btn { top: 10px; right: 52px; }
-  .max-page :is(.card-head, .ol-head) > .close-btn { top: 10px; right: 12px; }
+  .max-page :is(.card-head, .ol-head) .panel-pad { top: 8px; right: 80px; }
+  .max-page :is(.card-head, .ol-head) .full-btn { top: 10px; right: 48px; }
+  .max-page :is(.card-head, .ol-head) > .close-btn { top: 10px; right: 8px; }
+  /* A video's head sits inside the panel's 12px margin here. */
+  .max-page .video-item.in-panel .doc-head .panel-pad { right: 68px; }
+  .max-page .video-item.in-panel .doc-head .full-btn { right: 36px; }
+  .max-page .video-item.in-panel .doc-head .close-btn { right: -4px; }
 }
 @media (max-width: 640px) {
   .max-page .head-menu-btn { display: inline-flex !important; }

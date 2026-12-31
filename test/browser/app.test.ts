@@ -4564,7 +4564,7 @@ describe("F-PDF-SEL-ONSCREEN: a PDF's selection menu is all on the screen, where
 });
 
 describe("F-VIDEO-PANEL-HEAD: a video's head in the panel lines up with the video, as a card's does with its text", () => {
-  test("its first button starts at the video's left edge and its × ends at the video's right", async () => {
+  test("its first button starts at the video's left edge; its × is at the panel's edge, as every panel's is", async () => {
     const p = await open("/c/ownv0001", 1400, 1000);
     try {
       await p.locator(".video-item .grip-panel, .image-grip .grip-panel").first().click();
@@ -4574,7 +4574,9 @@ describe("F-VIDEO-PANEL-HEAD: a video's head in the panel lines up with the vide
       const first = (await v.locator(".doc-head-tools > :first-child").boundingBox())!;
       const close = (await v.locator(".doc-head .close-btn").boundingBox())!;
       assert.ok(Math.abs(first.x - frame.x) < 4, `first button at ${first.x}, video at ${frame.x}`);
-      assert.ok(Math.abs(close.x + close.width - (frame.x + frame.width)) < 4, `× ends at ${close.x + close.width}, video at ${frame.x + frame.width}`);
+      // × 8px from the panel's edge, as the Find panel's (the user, 2026-12-30), not at the video's edge.
+      const panel = (await p.locator(".max-page").first().boundingBox())!;
+      assert.ok(Math.abs(panel.x + panel.width - (close.x + close.width) - 8) <= 1, `× ends at ${close.x + close.width}, panel at ${panel.x + panel.width}`);
     } finally {
       await p.context().close();
     }
@@ -9856,4 +9858,27 @@ describe("F-TAP-READS: a tap on a PDF reads it in the panel", () => {
       await p.context().close();
     }
   });
+});
+
+describe("F-CLOSE-EDGE: the panel's × sits where the Find panel's does", () => {
+  for (const [w, touch] of [[1400, false], [412, true]] as const) {
+    test(`8px from the panel's edge, for a PDF, a card and a video (${w} wide)`, async () => {
+      for (const [path, sel] of [["/c/pexp0001", ".image-grip .grip-panel"], ["/c/time0001", `${cardSel("t1")} .max-btn`], ["/c/ownv0001", ".image-grip .grip-panel"]] as const) {
+        const p = await open(path, w, 900, { touch });
+        try {
+          await p.route(/youtube|ytimg/, (r) => r.abort());
+          await p.locator(sel).first().click();
+          const x = p.locator(".max-page .close-btn").first();
+          await x.waitFor({ timeout: 8000 });
+          const [b, panel, full] = [(await x.boundingBox())!, (await p.locator(".max-page").first().boundingBox())!, await p.locator(".max-page .full-btn").first().boundingBox()];
+          const gap = panel.x + panel.width - (b.x + b.width);
+          assert.ok(Math.abs(gap - 8) <= 1, `${path}: × ${gap}px from the edge`);
+          if (full) assert.ok(full.x + full.width <= b.x, `${path}: full screen clear of ×`);
+          if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/close-${w}-${path.slice(3)}.png`, clip: { x: panel.x + panel.width - 300, y: panel.y, width: 300, height: 160 } });
+        } finally {
+          await p.context().close();
+        }
+      }
+    });
+  }
 });
