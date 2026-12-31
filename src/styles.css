@@ -1840,6 +1840,7 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 /* On the canvas its bottom-right corner is the resize grip: the last button keeps clear of it. */
 .doc-item .doc-bar { padding-right: 22px; }
 .doc-turn { font-size: 16px; line-height: 1; padding: 3px 9px; flex: none; }
+.doc-retrace { font-size: 13px; line-height: 1; padding: 4px 8px; flex: none; white-space: nowrap; }
 .doc-pageno { display: flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
 .doc-pageno input { width: 40px; text-align: center; padding: 3px; font-size: 13px; }
 .doc-find { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; margin-left: 4px; }

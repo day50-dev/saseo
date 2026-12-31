@@ -310,7 +310,7 @@ export function PdfReader({
     }
     e.preventDefault();
     e.stopPropagation();
-    if (a?.dataset.page) return go(Number(a.dataset.page));
+    if (a?.dataset.page) return jumpTo(Number(a.dataset.page));
     if (listed && run) {
       const r = run.getBoundingClientRect();
       const on = run.closest<HTMLElement>(".doc-sheet") ?? sheet.current!;
@@ -415,6 +415,19 @@ export function PdfReader({
   useEffect(markFound);
 
   const go = (n: number) => onPage(Math.min(Math.max(1, n), d.pages));
+  // A link in the PDF jumped from one page to another: back to where it was, then forward again, shown only on the
+  // page it leads from, so it's never there doing nothing (the user, 2026-12-30: "if I click on a link I have no way
+  // of going back"; "making it not always present").
+  const [jump, setJump] = useState<{ from: number; to: number; back: boolean } | null>(null);
+  const jumpTo = (n: number) => {
+    const to = Math.min(Math.max(1, n), d.pages);
+    if (to !== page) setJump({ from: page, to, back: false });
+    go(to);
+  };
+  const retrace = jump && page === (jump.back ? jump.from : jump.to) ? () => {
+    setJump({ ...jump, back: !jump.back });
+    go(jump.back ? jump.to : jump.from);
+  } : null;
 
 
   // Find: in the bar under the page, on the canvas and in the panel alike.
@@ -503,6 +516,12 @@ export function PdfReader({
       }}
       onKeyDown={(e) => {
         if ((e.target as HTMLElement).tagName === "INPUT") return;
+        // Alt with an arrow goes back from a link, or forward to it again, as in most PDF readers.
+        if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+          e.preventDefault();
+          if (retrace && (e.key === "ArrowLeft") !== jump!.back) retrace();
+          return;
+        }
         if (e.key === "ArrowRight" || e.key === "PageDown") (e.preventDefault(), go(page + 1));
         if (e.key === "ArrowLeft" || e.key === "PageUp") (e.preventDefault(), go(page - 1));
       }}
@@ -546,7 +565,7 @@ export function PdfReader({
       )}
       {inPanel ? (
         pdf ? (
-          <PdfScroll keep={`librarian.docspot.${item.id}`} pdf={pdf} page={page} onPage={go} onText={pointed} onDrawn={markFound} overlay={(n) => (
+          <PdfScroll keep={`librarian.docspot.${item.id}`} pdf={pdf} page={page} onPage={go} onJump={jumpTo} onText={pointed} onDrawn={markFound} overlay={(n) => (
               <>
                 {citedPop(n)}
                 {marksOn(n)}
@@ -573,7 +592,7 @@ export function PdfReader({
               page={page}
               width={fitW}
               zoom={zoom}
-              onPage={go}
+              onPage={jumpTo}
               onDrawn={() => {
                 setDrawn(true);
                 setFailed(null);
@@ -668,6 +687,11 @@ export function PdfReader({
         {zoom >= FAR_OUT && (
           <button type="button" className="secondary doc-turn" disabled={page >= d.pages} onClick={() => go(page + 1)} title="Next page (→)">
             ›
+          </button>
+        )}
+        {retrace && (
+          <button type="button" className="secondary doc-retrace" onClick={retrace} title={jump!.back ? `Forward to where the link went (Alt+→)` : `Back to where you were (Alt+←)`}>
+            {jump!.back ? `↪ p. ${jump!.to}` : `↩ p. ${jump!.from}`}
           </button>
         )}
         {findForm}
@@ -767,6 +791,7 @@ function PdfScroll({
   pdf,
   page,
   onPage,
+  onJump,
   onText,
   onDrawn,
   overlay,
@@ -783,6 +808,8 @@ function PdfScroll({
   pdf: PDFDocumentProxy;
   page: number;
   onPage: (n: number) => void;
+  /** A link in the PDF followed to page n. */
+  onJump: (n: number) => void;
   onText: (layer: HTMLElement) => void;
   onDrawn: () => void;
   /** Anything shown over page n (a reference's pop-up). */
@@ -997,7 +1024,7 @@ function PdfScroll({
               {boxing?.page === k && (
                 <div className="region drafting doc-boxing" style={{ left: `${boxing.x0 * 100}%`, top: `${boxing.y0 * 100}%`, width: `${(boxing.x1 - boxing.x0) * 100}%`, height: `${(boxing.y1 - boxing.y0) * 100}%` }} />
               )}
-              {near.has(k) && w > 0 && <PdfSheet doc={pdf} page={k} width={w} zoom={1} onPage={onPage} onText={onText} onDrawn={onDrawn} />}
+              {near.has(k) && w > 0 && <PdfSheet doc={pdf} page={k} width={w} zoom={1} onPage={onJump} onText={onText} onDrawn={onDrawn} />}
             </div>
           ))}
         </div>

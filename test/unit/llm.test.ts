@@ -26,7 +26,7 @@ describe("talking to the model", () => {
       const p = readProblem(e.message);
       assert.equal(p.plain, "Saseo's language model didn't answer. It's on Saseo's side, nothing you did: try again in a while, or use a model of your own.");
       assert.deepEqual(p.fix, { href: "/profile#models", label: "Use your own model" });
-      assert.ok(p.details?.includes(`Asked: ${llm.url}/chat/completions`), p.details);
+      assert.ok(p.details?.includes(`Asked: ${llm.url}/chat/completions`), p.details ?? "no details");
       assert.ok(p.details?.includes(`Model: ${ep.model}`));
       assert.match(p.details ?? "", /Answer: HTTP 404/);
       assert.match(p.details ?? "", /For whoever runs this Saseo: .*no model named .*end in \/v1\. .*Settings → Inference model/);

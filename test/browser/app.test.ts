@@ -9882,3 +9882,34 @@ describe("F-CLOSE-EDGE: the panel's × sits where the Find panel's does", () => 
     });
   }
 });
+
+describe("F-PDF-BACK: back from a link in a PDF, and forward again", () => {
+  for (const panel of [false, true]) {
+    test(`shown only on the page a link leads from or to${panel ? ", in the panel" : ""}`, async () => {
+      const p = await open("/c/pptr0001", 1400, 1000);
+      try {
+        if (panel) await p.locator(".image-grip .grip-panel").first().click();
+        const root = panel ? p.locator(".max-page") : p.locator(".doc-item").first();
+        const pageNo = root.locator(".doc-pageno input");
+        const back = root.locator(".doc-retrace");
+        const links = root.locator(".doc-sheet .textLayer a.pdf-pointer");
+        await until(async () => ((await links.count()) >= 2 ? true : undefined), 15000, "pointers made links");
+        assert.equal(await back.count(), 0, "nothing before a link is followed");
+        await links.filter({ hasText: "Table 1" }).first().click();
+        await until(async () => ((await pageNo.inputValue()) === "2" ? true : undefined), 5000, "turned to page 2");
+        assert.equal((await back.innerText()).trim(), "↩ p. 1");
+        await back.click();
+        await until(async () => ((await pageNo.inputValue()) === "1" ? true : undefined), 5000, "back on page 1");
+        assert.equal((await back.innerText()).trim(), "↪ p. 2");
+        await back.click();
+        await until(async () => ((await pageNo.inputValue()) === "2" ? true : undefined), 5000, "forward to page 2");
+        // Turned past by hand: gone.
+        await pageNo.fill("3");
+        await pageNo.press("Enter");
+        await until(async () => ((await back.count()) === 0 ? true : undefined), 5000, "gone on another page");
+      } finally {
+        await p.context().close();
+      }
+    });
+  }
+});
