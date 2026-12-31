@@ -1199,7 +1199,8 @@ body.resizing iframe, body.resizing video { pointer-events: none; }
 .grown-part::before { content: ""; position: absolute; left: 50%; top: -11px; height: 8px; border-left: 2px solid var(--sem-line); }
 /* Even in a column of its own, a formula wider than the card scrolls inside its part rather than spilling out. */
 .grown-part .katex-display { overflow-x: auto; overflow-y: hidden; }
-.grown-y { display: block; width: 100%; height: 34px; margin-top: 2px; }
+.grown-y { display: block; width: 100%; height: 34px; margin-top: 2px; stroke-width: 2; }
+.grown-y-head { display: block; width: 10px; height: 8px; margin: 0 auto 4px; fill: var(--sem-line); }
 /* Short, it sits centered; long, it wraps as a block read from the left (centered lines are hard to read at length). */
 .grown-together { width: fit-content; max-width: 70%; margin: 0 auto; text-align: left; font-weight: 600; border-bottom: 1px solid var(--sem-line); padding-bottom: 2px; }
 

@@ -9945,3 +9945,22 @@ describe("F-Y-END: what a Y's parts add up to sits apart from them", () => {
     }
   });
 });
+
+describe("F-GROWN-Y: the Y under grown parts, as its plate", () => {
+  test("its stem a line as heavy as the lines meeting above it, not stretched wide; an arrowhead into what they make", async () => {
+    const p = await open("/c/blks0001");
+    try {
+      const block = p.locator(`${cardSel("pb")} .grown-parts`).filter({ hasText: "Seven parts" });
+      await block.waitFor();
+      const lines = await block.locator(".grown-y line").evaluateAll((ls) => ls.map((l) => [getComputedStyle(l).strokeWidth, getComputedStyle(l).vectorEffect]));
+      assert.equal(lines.length, 3 + 1, "a line from each of the last row's three parts, and the stem; none from the empty place");
+      assert.ok(lines.length >= 2 && lines.every(([w, v]) => w === "2px" && v === "non-scaling-stroke"), `one weight, not stretched: ${JSON.stringify(lines)}`);
+      const head = (await block.locator(".grown-y-head").boundingBox())!;
+      const end = (await block.locator(".grown-together").boundingBox())!;
+      assert.ok(Math.abs(head.x + head.width / 2 - (end.x + end.width / 2)) < 3 && head.y < end.y, "the arrowhead over what they make");
+      if (process.env.MINI_SHOTS) await block.screenshot({ path: `${process.env.MINI_SHOTS}/grown-y.png` });
+    } finally {
+      await p.context().close();
+    }
+  });
+});

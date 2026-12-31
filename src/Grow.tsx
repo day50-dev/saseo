@@ -470,11 +470,17 @@ function PartsRows({ e, k, piece, below, render }: { e: Extension; k: (rest: str
       ))}
       {e.together && (
         <>
+          {/* Stretched to the row's width, its strokes kept as drawn (not stretched with it): the lines meeting, a stem
+              of the same weight, then the arrowhead, as the Y's plate draws it (the user, 2026-12-30). */}
           <svg className="grown-y" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden>
-            {Array.from({ length: Math.min(per, parts.length) }, (_, i) => (
-              <line key={i} x1={((i + 0.5) / per) * 100} y1="0" x2="50" y2="11" />
+            {/* From each part in the last row, never from an empty place in it. */}
+            {Array.from({ length: rowsOf[rowsOf.length - 1]?.length ?? 0 }, (_, i) => (
+              <line key={i} x1={((i + 0.5) / per) * 100} y1="0" x2="50" y2="11" vectorEffect="non-scaling-stroke" />
             ))}
-            <line x1="50" y1="11" x2="50" y2="20" />
+            <line x1="50" y1="11" x2="50" y2="20" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <svg className="grown-y-head" viewBox="0 0 10 8" aria-hidden>
+            <path d="M0 0H10L5 8z" />
           </svg>
           {piece(k("t"), e.together, "grown-together")}
         </>
