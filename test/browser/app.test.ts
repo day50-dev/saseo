@@ -1996,7 +1996,8 @@ describe("F-ARRIVE: something added out of view while you're looking", () => {
     const far = (await (await add("Far away", 6000, 0)).json()).note.id as string;
     const marker = p.locator(".offscreen.arrival");
     await marker.waitFor({ timeout: 8000 });
-    assert.equal((await marker.textContent())?.trim(), "→ A note was added");
+    assert.equal(await marker.locator(".offscreen-dir").textContent(), "→");
+    assert.equal(await marker.locator(".offscreen-words").textContent(), "A note was added");
     assert.equal(await marker.count(), 1, "nothing for the one in view");
     const box = (await marker.boundingBox())!;
     assert.ok(box.x + box.width > 1600 - 40, "at the right edge");
@@ -5310,8 +5311,15 @@ describe("F-OFFSCREEN-ASK: a card waiting on your answer says so, off screen", (
     try {
       const m = p.locator(".offscreen.asking");
       await m.waitFor({ timeout: 8000 });
-      assert.match(await m.innerText(), /↓ A question for you about “complex visibility”/);
+      assert.equal(await m.locator(".offscreen-dir").innerText(), "↓");
+      assert.match(await m.locator(".offscreen-words").innerText(), /^A question for you about “complex visibility”/);
       assert.equal(await m.locator(".spinner").count(), 0);
+      // The warning sign instead: it waits on you (the user, 2026-12-30).
+      assert.equal(await m.locator("i.bi-exclamation-triangle-fill").count(), 1);
+      // One size for every marker, one line: they stack evenly.
+      const b = (await m.boundingBox())!;
+      assert.ok(b.height === 32 && b.width === 300, `one size: ${b.width}×${b.height}`);
+      if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/offscreen-ask.png`, clip: { x: b.x - 10, y: b.y - 10, width: b.width + 20, height: b.height + 20 } });
       assert.equal(await p.locator(".offscreen", { hasText: "Explaining" }).count(), 0);
     } finally {
       await p.context().close();

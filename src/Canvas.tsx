@@ -3782,7 +3782,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
         if (ex > 0 && sx < stageBox.width && ey > 0 && sy < stageBox.height) return [];
         const dir = sy >= stageBox.height ? "↓" : ey <= 0 ? "↑" : sx >= stageBox.width ? "→" : "←";
         const m = 12;
-        const left = dir === "→" ? undefined : dir === "←" ? m : Math.min(Math.max(sx, m), stageBox.width - 260);
+        const left = dir === "→" ? undefined : dir === "←" ? m : Math.max(m, Math.min(sx, stageBox.width - 312));
         const top = dir === "↓" ? undefined : dir === "↑" ? m : Math.min(Math.max(sy, m + 40), stageBox.height - 60);
         return [{ ...w, dir, group: undefined as string[] | undefined, style: { left, top, right: dir === "→" ? m : undefined, bottom: dir === "↓" ? 72 : undefined } as React.CSSProperties }];
       });
@@ -3801,12 +3801,12 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const on = offscreen.filter((w) => w.dir === dir);
     if (dir === "←" || dir === "→") {
       on.sort((a, b) => (a.style.top as number) - (b.style.top as number));
-      on.forEach((w, k) => k && (w.style.top = Math.max(w.style.top as number, (on[k - 1].style.top as number) + 38)));
+      on.forEach((w, k) => k && (w.style.top = Math.max(w.style.top as number, (on[k - 1].style.top as number) + 40)));
     } else {
       on.sort((a, b) => (a.style.left as number) - (b.style.left as number));
       on.forEach((w, k) => {
-        const near = on.slice(0, k).filter((o) => Math.abs((o.style.left as number) - (w.style.left as number)) < 270).length;
-        if (near) w.style[dir === "↑" ? "top" : "bottom"] = ((w.style[dir === "↑" ? "top" : "bottom"] as number) ?? 0) + near * 38;
+        const near = on.slice(0, k).filter((o) => Math.abs((o.style.left as number) - (w.style.left as number)) < 310).length;
+        if (near) w.style[dir === "↑" ? "top" : "bottom"] = ((w.style[dir === "↑" ? "top" : "bottom"] as number) ?? 0) + near * 40;
       });
     }
   }
@@ -4647,7 +4647,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
             type="button"
             className={w.arrival ? "offscreen arrival" : w.asking ? "offscreen asking" : "offscreen"}
             style={w.style}
-            title="Show it"
+            title={`Show it: ${w.arrival ? w.label : w.asking ? `a question for you about “${w.label}”` : `explaining “${w.label}”`}`}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => {
               if (w.arrival && w.id) {
@@ -4660,22 +4660,14 @@ export function Canvas({ canvasId }: { canvasId: string }) {
               setView((v) => ({ ...v, x: r.width / 2 - (w.x + CARD_WIDTH / 2) * v.scale, y: 80 - w.y * v.scale }));
             }}
           >
-            {w.arrival ? (
-              <span className="offscreen-words">
-                {w.dir} {withMath(w.label)}
-              </span>
-            ) : w.asking ? (
-              <span className="offscreen-words">
-                {w.dir} A question for you about “{withMath(w.label)}”
-              </span>
-            ) : (
-              <>
-                <span className="spinner" />
-                <span className="offscreen-words">
-                  {w.dir} Explaining “{withMath(w.label)}”
-                </span>
-              </>
-            )}
+            {/* One look for all of them: which way, what's going on there (a spinner while it's being written, a
+                warning sign when it waits on you), then the words on one line (the user, 2026-12-30: "tidier and
+                more consistent"; "show the triangle with the exclamation point"). */}
+            <span className="offscreen-dir" aria-hidden>{w.dir}</span>
+            {w.asking ? <i className="bi bi-exclamation-triangle-fill offscreen-ask" aria-hidden /> : !w.arrival && <span className="spinner" />}
+            <span className="offscreen-words">
+              {w.arrival ? withMath(w.label) : w.asking ? <>A question for you about “{withMath(w.label)}”</> : <>Explaining “{withMath(w.label)}”</>}
+            </span>
           </button>
         ))}
         {loaded && shown.length === 0 && !expected.length && !handedOver && phoneStart && !viewOnly && (
