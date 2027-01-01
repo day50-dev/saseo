@@ -954,3 +954,13 @@ because we know that things are going to cross over. It stands to reason that th
 any particular canvas I will probably have goals similar to what I had on other canvases."
 
 The glossary's panel already has **This canvas** and **Your other canvases**; the goals panel has only the canvas's own.
+
+## The same card asked for twice
+
+*Status: raised by the user, 2027-01-01; no design chosen.*
+
+Asked for "Pass@k metric" from two places, the canvas had two cards of it, nothing between them. The user: "look i
+asked for this twice ... shouldn't we do something there? like maybe just use one? make a link? connect them? I mean
+something should signify it." Whether two are the same is the model's call: "saseo should determine if it's the same
+card, you can't just go based on string match you have to ask the model." When it is: "probably one? I mean this is
+more generalizable, maybe htere should be a latent check to connect cards after they're generated".
