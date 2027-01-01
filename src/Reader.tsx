@@ -105,8 +105,10 @@ export function parentOf(p: HTMLElement): HTMLElement | null {
  * Taps to read on a phone, on the canvas's stage. Returns the reader, to be drawn over the canvas;
  * `enabled` says whether a tap reads now (not while drawing in ink).
  */
-export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () => boolean, readHeads: () => boolean = () => true) {
+export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () => boolean, readHeads: () => boolean = () => true, onQuestion: (cardId: string) => void = () => {}) {
   const [passage, setPassage] = useState<HTMLElement | null>(null);
+  const question = useRef(onQuestion);
+  question.current = onQuestion;
   const on = useRef(enabled);
   on.current = enabled;
   const heads = useRef(readHeads);
@@ -137,6 +139,11 @@ export function useTapToRead(stage: RefObject<HTMLElement | null>, enabled: () =
       if (s.target.closest(".card-head, .ol-head")) return;
       if (s.target.closest(".sem-title") && !heads.current()) return;
       const p = passageAt(s.target);
+      // A question waiting on the reader is answered with its choices, which a copy to read can't hold: its card opens
+      // in the panel instead, where they work (the user, 2026-12-31: "I can't see the options").
+      const ask = s.target.closest<HTMLElement>(".ask") ?? p?.querySelector<HTMLElement>(".ask");
+      const card = ask?.closest<HTMLElement>("[data-card-id]")?.dataset.cardId;
+      if (card) return void ((readAt = Date.now()), question.current(card));
       // Only words to read: a passage with none (or none drawn) would open an empty box nobody tapped for.
       if (p && p.innerText.trim()) (readAt = Date.now()), setPassage(p);
     };

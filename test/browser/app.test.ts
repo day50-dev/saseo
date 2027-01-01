@@ -927,7 +927,7 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
       name: "A question waiting",
       items: [
         explained("aq0", "Closure phase", 0, 0),
-        explained("aq1", "complex visibility", 0, 6000, { stage: "asking", selection: "complex visibility", parentId: "aq0", clarify: { question: "Have you met complex numbers before?", options: ["Yes", "No"] } }),
+        explained("aq1", "complex visibility", 0, 6000, { stage: "asking", selection: "complex visibility", parentId: "aq0", clarify: { question: "Are you trying to understand what these recovery numbers mean for your own work, or just get a general sense of what checkpoint recovery in RL training involves?", options: ["I'm working on RL training and want to apply these ideas","I'm reading a paper and want to understand the results","I'm curious about the general concept","I'm evaluating whether to trust these benchmarks"] } }),
       ],
     },
     {
@@ -9967,6 +9967,34 @@ describe("F-GROWN-Y: the Y under grown parts, as its plate", () => {
       const end = (await block.locator(".grown-together").boundingBox())!;
       assert.ok(Math.abs(head.x + head.width / 2 - (end.x + end.width / 2)) < 3 && head.y < end.y, "the arrowhead over what they make");
       if (process.env.MINI_SHOTS) await block.screenshot({ path: `${process.env.MINI_SHOTS}/grown-y.png` });
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
+describe("F-ASK-PANEL: a question waiting on a phone opens where it can be answered", () => {
+  test("a tap on the question opens its card in the panel, choices and all, wrapped inside the box; not the copy to read", async () => {
+    const p = await open("/c/askq0001", 412, 900, { touch: true });
+    try {
+      await p.locator(".offscreen.asking").click();
+      const q = p.locator(`${cardSel("aq1")} .ask-question`);
+      await q.waitFor();
+      await p.waitForTimeout(600);
+      const b = (await q.boundingBox())!;
+      await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+      const ask = p.locator(".max-page .ask");
+      await ask.waitFor({ timeout: 4000 });
+      assert.equal(await p.locator(".reader").count(), 0, "no copy to read, which can't hold the choices");
+      const box = (await ask.boundingBox())!;
+      const choices = ask.locator(".ask-options button");
+      assert.equal(await choices.count(), 4);
+      for (const c of await choices.all()) {
+        const r = (await c.boundingBox())!;
+        assert.ok(r.x + r.width <= box.x + box.width + 0.5, `a choice inside the box: ${r.x + r.width} > ${box.x + box.width}`);
+      }
+      assert.equal(await ask.locator(".ask-own input").isVisible(), true);
+      if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/ask-panel.png` });
     } finally {
       await p.context().close();
     }

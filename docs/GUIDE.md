@@ -39,7 +39,7 @@ Words: question, ask, explain something, type a question, what is, how does, com
 - "Compare X and Y" opens a card on each, side by side, then a card under them on how they differ.
 - "Noether, Artin and Hilbert" opens a card on each, in a row.
 - A question with several approaches can open as a row of cards, one per approach, with a card under them on what they add up to.
-- Sometimes the librarian asks you something first, such as what you need it for. Tap an answer, or type your own in **Or say it in your own words…** and press **Answer**, or press **Skip, just explain**. It carries on from there.
+- Sometimes the librarian asks you something first, such as what you need it for. Tap an answer, or type your own in **Or say it in your own words…** and press **Answer**, or press **Skip, just explain**. It carries on from there. On a phone, tap the question to open its card in the side panel, where the answers are easy to tap.
 - Your answer stays on the card as **You told the librarian: …**. Tap it to answer again, even while the card is still being written: it's written from your new answer instead, and an old version stays in its history. **Keep my answer** (or the ×) leaves your answer as it was.
 
 ## Ask for something to be made from the start box

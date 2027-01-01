@@ -825,6 +825,8 @@ button.switcher-toggle { padding: 5px 10px; font-size: 13px; }
 .ask { margin: 8px 0 4px; padding: 12px; border-radius: 8px; background: var(--accent-soft, rgba(60, 100, 200, 0.08)); border: 1px solid var(--accent); }
 .ask-question { margin: 0 0 10px; font-weight: 600; line-height: 1.4; }
 .ask-options { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+/* A long choice wraps inside the box, not past its edge. */
+.ask-options button { white-space: normal; text-align: left; max-width: 100%; }
 .ask-own { gap: 6px; margin-bottom: 4px; }
 .ask-own input { flex: 1; }
 .told { margin: 8px 0 4px; font-style: italic; font-size: 13.5px; }

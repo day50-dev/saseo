@@ -512,7 +512,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   const iconicRef = useRef(false);
   // Far out (iconic), the words aren't drawn and can't be read: a tap there is someone finding their way (a pan begun, a missed
   // tap), never asking to read, so nothing opens.
-  const reader = useTapToRead(stageRef, () => !inkOnRef.current && !iconicRef.current, () => !farOutRef.current);
+  const reader = useTapToRead(stageRef, () => !inkOnRef.current && !iconicRef.current, () => !farOutRef.current, (id) => openPanel(id));
   const imgRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
