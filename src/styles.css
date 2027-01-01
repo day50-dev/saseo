@@ -2442,6 +2442,10 @@ button.call-error { color: var(--fail); text-align: left; padding: 0; white-spac
 .sp-explain { position: absolute; z-index: 3; white-space: nowrap; }
 .sp-node:has(.grow.open) { z-index: 5; }
 .sp-chat { margin: 14px 16px 4px; }
+/* In the panel a map scrolls both ways under its Ask box; the box stays at the bottom, across the panel (the user,
+   2026-12-31: "sticks to the bottom of the screen as you scroll"). A long conversation scrolls inside it. */
+.max-page .card-body > .sp-chat { position: sticky; left: 0; bottom: 0; z-index: 2; margin: 14px 0 0; padding: 0 16px 8px; background: var(--card); max-height: 45vh; overflow-y: auto; }
+.max-page .card-body:has(> .sp-chat) { padding-bottom: 0; }
 .sp-node.lit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .sp-line.lit { box-shadow: 0 0 0 2px var(--accent); border-radius: 3px; }
 .sp-cards { display: block; margin-top: 4px; font-size: 12px; }

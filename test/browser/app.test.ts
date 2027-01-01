@@ -10000,3 +10000,34 @@ describe("F-ASK-PANEL: a question waiting on a phone opens where it can be answe
     }
   });
 });
+
+describe("F-MAP-CHAT-STAYS: a map's Ask box stays at the panel's bottom", () => {
+  test("on a phone, scrolled sideways or down, the Ask box stays put, across the panel, over what's under it", async () => {
+    const p = await open("/c/tmap0001", 412, 700, { touch: true });
+    try {
+      const map = p.locator('[data-outline-id="tm1"]');
+      await map.waitFor({ timeout: 8000 });
+      await map.locator(".max-btn").first().click();
+      const chat = p.locator(".max-page .sp-chat");
+      await chat.waitFor();
+      const body = p.locator(".max-page .card-body");
+      const at = async () => ({ c: (await chat.boundingBox())!, b: (await body.boundingBox())! });
+      const before = await at();
+      const scrolled = await body.evaluate((e) => ((e.scrollLeft = 600), (e.scrollTop = 10000), { x: e.scrollLeft, y: e.scrollTop }));
+      assert.ok(scrolled.x > 100, `the map scrolls sideways (${scrolled.x})`);
+      await p.waitForTimeout(100);
+      const after = await at();
+      assert.ok(Math.abs(after.c.x - before.c.x) <= 1 && Math.abs(after.c.x - after.b.x) <= 1 && after.b.x + after.b.width - (after.c.x + after.c.width) <= 30, `across the panel, where it was: x ${before.c.x} → ${after.c.x}, ${after.c.x}+${after.c.width} in ${after.b.x}+${after.b.width}`);
+      assert.ok(after.c.y + after.c.height <= after.b.y + after.b.height + 1, "inside the panel");
+      await body.evaluate((e) => (e.scrollTop = 0));
+      await p.waitForTimeout(100);
+      const top = await at();
+      if (scrolled.y > 0) assert.ok(Math.abs(top.c.y + top.c.height - (top.b.y + top.b.height)) <= 1, `at the bottom while the map runs under it (${top.c.y + top.c.height} vs ${top.b.y + top.b.height})`);
+      assert.notEqual(await chat.evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)", "hides what scrolls under it");
+      if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/map-chat.png` });
+      console.log("scrolled", JSON.stringify(scrolled));
+    } finally {
+      await p.context().close();
+    }
+  });
+});

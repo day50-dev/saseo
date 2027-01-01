@@ -466,6 +466,7 @@ Words: bottom sheet, phone panel, mobile, drag up, sheet, full height
 - Drag up again from full height and it covers the toolbar too, the whole screen; drag down to go back. Drag it down from its shortest to close it.
 - The full-screen button pulls it up to full height.
 - A card's tools drop down from one button at the left of its head.
+- A map's **Ask about this…** box stays at the bottom of the panel while you scroll the map under it.
 
 ## Read on a phone
 
