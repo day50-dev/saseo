@@ -31,6 +31,17 @@ Words: add, paste link, URL, web page, Wikipedia, plus, + Add, insert, put on th
 - Before drawing a link, Saseo may read more it needs, such as a code repository's files or the paper the code implements. While it decides, the card says **Deciding what else to read first…**, then lists what it read under **Also read:**.
 - A page that can't be reached is read from its latest copy in the Internet Archive, and the card says so.
 
+## Send the librarian on an errand
+
+Words: errand, go and do, find and report back, email me, agent, task, several steps, research for me, podcast digest
+
+- Ask for something that takes several steps, in your own words, in the start box or **Add**: "find other episodes on this, listen to them, and email me what's interesting".
+- You can also email it to the librarian's address (**Add**, then **By email**) with no attachment. It starts on a new canvas of yours, and the answer comes back in the same email thread.
+- A card shows the errand's plan: each step, ticked off with what it found as it goes. What it puts on the canvas (episodes, videos, papers, pages, their maps) lands beside it.
+- You can ask for one in a card's or a map's conversation too. It starts on a card of its own beside it.
+- When it's done, what it came to is on the card, and it's emailed to you if you're signed in.
+- Listening to episodes takes a while, so an errand can take an hour or more.
+
 ## Ask a question
 
 Words: question, ask, explain something, type a question, what is, how does, compare

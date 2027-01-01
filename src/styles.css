@@ -822,6 +822,17 @@ button.switcher-toggle { padding: 5px 10px; font-size: 13px; }
 .source-note { font-size: 17px; font-weight: 500; line-height: 1.45; margin-top: 8px; }
 
 /* The librarian's question before explaining. */
+/* An errand's plan on its card: each step ticked off with what it found. */
+.errand { margin: 4px 0 8px; }
+.errand-ask { margin: 2px 0 10px; font-size: 17px; font-weight: 600; line-height: 1.4; }
+.errand-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.errand-step { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; line-height: 1.4; }
+.errand-step > i, .errand-step > .spinner { margin-top: 3px; }
+.errand-step.waiting { color: var(--muted); }
+.errand-step.done > i { color: var(--accent); }
+.errand-step.failed > i { color: #d9822b; }
+.errand-found { display: block; font-size: 13px; color: var(--muted); }
+.errand-result { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; white-space: pre-wrap; }
 .ask { margin: 8px 0 4px; padding: 12px; border-radius: 8px; background: var(--accent-soft, rgba(60, 100, 200, 0.08)); border: 1px solid var(--accent); }
 .ask-question { margin: 0 0 10px; font-weight: 600; line-height: 1.4; }
 .ask-options { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }

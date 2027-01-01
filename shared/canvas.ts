@@ -968,9 +968,40 @@ export interface Survey {
   together: string;
 }
 
+/**
+ * An errand: something to go and do in several steps, asked in plain words ("find other episodes, listen to them, and email
+ * me what's interesting"). The model writes its plan as calls to what Saseo can do, and it's run like a script, each step
+ * ticked off with what it found (the user, 2027-01-01: "create some kind of document and then ... plan it out with calls
+ * and then you just go through it like a script"). Shown on its card; the result comes by email when there's an address.
+ */
+export interface ErrandStep {
+  /** The call: search, episodes, papers, read, add, map, think, email. */
+  do: string;
+  /** Why this step, in a few plain words. */
+  why: string;
+  state: "waiting" | "doing" | "done" | "failed" | "skipped";
+  /** What it found, in a line or two. */
+  found?: string;
+}
+export interface Errand {
+  ask: string;
+  state: "planning" | "working" | "done" | "failed";
+  steps: ErrandStep[];
+  /** What it comes to, for them: the last thing thought or written. */
+  result?: string;
+  /** Sent by email (to the person's own address, never shown here), or why not. */
+  emailed?: boolean;
+  noEmail?: string;
+  error?: string;
+  started: string;
+  finished?: string;
+}
+
 export interface CardItem extends ItemState {
   /** How hard the model thought for what it holds now: when it was made, or last redone. */
   thinking?: ThinkingLevel;
+  /** An errand this card runs: its plan, each step as it goes, and what it came to. */
+  errand?: Errand;
   kind: "card";
   id: string;
   /** How tall it was last drawn in full: zoomed out a card isn't measured, so this is the size it's drawn at. */

@@ -20,6 +20,7 @@ import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
 import { forgetProfile, getProfile, judge, noteEvidence, SAID_MAX, setSaid } from "./profile.ts";
 import { answerRequest, noteAiReader, requestAccess, goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
+import { resumeErrands, setAbilities, startErrand } from "./errands.ts";
 import { AUTH_ON, auth, signed, currentUser, initAuth, emailOf, nameOf, isAnonymousUser, PROVIDERS, userByEmail, type User } from "./auth.ts";
 import { jobInThread, readThreadReply, type MailJob, startJob, unfinishedJobs, updateJob } from "./mailjobs.ts";
 import { type Candidate, candidates, fileKind, type InboundMail, inboundToken, type Landmark, parseInbound, placeAt, readAsk, readPlacement, replies } from "./inbound.ts";
@@ -45,7 +46,7 @@ import { marked } from "marked";
 import { prepare } from "./prepare.ts";
 import { askAboutBox, lookAtWork } from "./work.ts";
 import { asked, crossCheck, startCrossChecks } from "./crosscheck.ts";
-import { defineWords, checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch } from "./explain.ts";
+import { defineWords, checkGdoc, draftGdoc, writeToGdoc, continueAfterAnswer, restartCard, startStatement, explainRegion, relate, explainSelection, handleChat, locate, extendPiece, findFor, makeObject, mapCourses, pointAt, readSource, refillSections, shapePage, shapeSections, nameStatements, webSearch, decideIntent } from "./explain.ts";
 import { latestFrame, listen as listenLive, pointer, putFrame } from "./live.ts";
 import { streamSSE } from "hono/streaming";
 import { createNodeWebSocket } from "@hono/node-ws";
@@ -2101,6 +2102,8 @@ app.post("/api/mail/inbound", async (c) => {
 
 const LIBRARIAN_FROM = process.env.INBOUND_FROM ?? "Saseo <saseo@saseo.app>";
 
+const clipName = (s: string) => (s.length > 80 ? `${s.slice(0, 79)}…` : s);
+
 async function handleInbound(raw: Uint8Array): Promise<void> {
   const mail = await parseInbound(raw);
   if (!mail.from || mail.from === (/<([^>]+)>/.exec(LIBRARIAN_FROM)?.[1] ?? "")) return;
@@ -2117,6 +2120,26 @@ async function handleInbound(raw: Uint8Array): Promise<void> {
   if (earlier) {
     const t = await readThreadReply((await loadConfig()).llm, earlier, mail.text, things.map((x) => x.label));
     if (!t.add) return void (await reply(t.reply));
+  }
+  // Something to go and do, not things to put down ("find other episodes like this and email me what's interesting"): an
+  // errand, on a canvas of its own, answered in this thread when it's done. The model decides which it is.
+  const user = userByEmail(mail.from);
+  if (user && mail.text.trim()) {
+    const words = `${mail.subject}\n\n${mail.text}`.slice(0, 4000);
+    const decided = await decideIntent(words, mail.subject || "an email to Saseo").catch(() => null);
+    if (decided?.kind === "errand") {
+      const info = await createCanvas(clipName(decided.request || mail.subject || "An errand"), user.id);
+      const store = await canvasStore(info.id);
+      if (store) {
+        const card: CardItem = { kind: "card", id: newId(), parentId: "", x: 0, y: 0, w: CARD_WIDTH, stage: "done", subject: decided.request };
+        await store.add(card);
+        await reply(`On it. I've planned it out on a new canvas, where you can watch it go: ${HOME}/c/${info.id}\n\nI'll write again here when it's done.\n\nSaseo`);
+        void startErrand(store, card.id, `${decided.request}${things.length ? `\n\nWhat they sent with it: ${things.map((t) => t.link ?? t.file?.name).join(", ")}` : ""}`, { to: mail.from, from: LIBRARIAN_FROM, subject: mail.subject || "your errand", inReplyTo: mail.messageId || undefined }).catch((err) =>
+          console.error(`errand from ${mail.from} failed: ${(err as Error).message}`),
+        );
+        return;
+      }
+    }
   }
   if (!things.length) return void (await reply(replies.nothing()));
   // Never silence: that it's here, at once; then one more reply saying how it went, whatever happens.
@@ -3540,6 +3563,40 @@ app.get("*", async (c) => {
 await initAuth();
 const port = Number(process.env.PORT ?? 8787);
 void recoverMailJobs().catch((err) => console.error(`mail jobs: ${(err as Error).message}`));
+// Errands (server/errands.ts) do what Add and Map it do, through these; one a restart cut off carries on.
+setAbilities({
+  async add(store, url, at) {
+    const r = await addSource(store, url, at);
+    const item = r.image ?? r.card;
+    if (!item) throw new Error("Nothing could be added from that link");
+    // A page is mapped from its reading: waited for, as a person would before going on.
+    if (item.kind === "card") {
+      const until = Date.now() + 5 * 60_000;
+      for (;;) {
+        const c = await store.findItem(item.id);
+        if (c?.kind !== "card") throw new Error("It was taken off the canvas");
+        if (c.stage === "failed") throw new Error(c.error || "The page couldn't be read");
+        if (c.pageText && c.stage !== "reading") break;
+        if (Date.now() > until) throw new Error("The page took too long to read");
+        await new Promise((res) => setTimeout(res, 3000));
+      }
+    }
+    const title = item.kind === "image" ? (item.video?.title ?? item.doc?.title ?? item.name) : (item.origin?.title ?? item.subject ?? url);
+    return { id: item.id, title, kind: item.kind === "image" ? (item.video ? (item.video.audio ? "podcast episode" : "video") : item.doc ? "PDF" : "picture") : "page" };
+  },
+  async map(store, sourceId) {
+    const r = await startMap(store, sourceId);
+    if ("error" in r) throw new Error(r.error);
+    return { id: r.outline.id };
+  },
+  link: (canvasId, itemId) => `${HOME}/c/${canvasId}${itemId ? `#${itemId}` : ""}`,
+  async mailFor(canvasId) {
+    const info = await getCanvasInfo(canvasId);
+    const to = info?.owner && !isAnonymousUser(info.owner) ? emailOf(info.owner) : null;
+    return to ? { to, from: LIBRARIAN_FROM } : undefined;
+  },
+});
+void resumeErrands().catch((err) => console.error(`errands: ${(err as Error).message}`));
 startCrossChecks();
 startSuggesting();
 const server = serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {

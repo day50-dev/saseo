@@ -286,3 +286,26 @@ describe("F-EMAIL-IN: emailing the librarian", () => {
     await until(() => (/nothing in it to put on a canvas: no attachment, picture or link/.test(mailLog()) ? true : undefined));
   });
 });
+
+describe("F-ERRAND-MAIL: an errand emailed in", () => {
+  test("is planned on a new canvas of theirs, said at once, and what it came to answers their email", async () => {
+    llm.on(/Decide what they want/, { kind: "errand", request: "find out whether attention is worth learning and email me" });
+    llm.on(/You run errands/, {
+      steps: [
+        { do: "think", with: { about: "is it worth learning?" }, why: "work out whether it's worth it" },
+        { do: "email", with: { about: "tell them" }, why: "tell them" },
+      ],
+    });
+    llm.on(/Work over everything found so far/, "Yes: it's the core of every transformer.");
+    llm.on(/write them the email of what it came to/, "Yes, attention is worth learning: it's the core of every transformer.\n\nSaseo");
+    await deliver(email("reader@example.test", "Is attention worth learning?", "Find out whether attention is worth learning and email me.", undefined, { id: "errand1", answers: "nothing" }));
+    const log = await until(() => (/attention is worth learning: it's the core/.test(mailLog()) ? mailLog() : undefined), 30000);
+    assert.match(log, /On it\. I've planned it out on a new canvas/);
+    assert.match(log, /Subject: Re: Is attention worth learning\?[\s\S]*attention is worth learning: it's the core of every transformer/, "in the same thread");
+    const canvases = (await send("GET", "/api/canvases")).body as { id: string; name: string }[];
+    const made = canvases.find((c) => /attention is worth learning/.test(c.name));
+    assert.ok(made, "a canvas of its own, named for the errand");
+    const items = (await send("GET", `/api/canvases/${made!.id}`)).body.items as { errand?: { state: string; emailed?: boolean } }[];
+    assert.equal(items.find((i) => i.errand)?.errand?.emailed, true);
+  });
+});

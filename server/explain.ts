@@ -1,5 +1,6 @@
 // The librarian's loop for one card: read the region, go fish, write a descending
 // explanation from what was found, then measure how it reads (AXIOMS 34).
+import { startErrand } from "./errands.ts";
 import { otherCanvases, readOtherCanvas } from "./othercanvases.ts";
 import { isProblem } from "../shared/problem.ts";
 import { profileNotes, readerOf } from "./profile.ts";
@@ -2257,7 +2258,7 @@ export async function chatAbout(store: CanvasStore, cardId: string, guided?: str
 // Asking for videos, reading or a diagram makes an object on its own card, connected to the card
 // it was asked from, so a card gathers a collection instead of a long transcript.
 
-export type Intent = "answer" | "saseo" | "explain" | "relate" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | "thinking" | ObjectKind;
+export type Intent = "answer" | "saseo" | "explain" | "relate" | "note" | "concepts" | "edit" | "redraw" | "shapemap" | "outside" | "thinking" | "errand" | ObjectKind;
 
 const INTENT_CRITERIA: Record<Intent, string> = {
   answer: "Only a question about what this card itself says, answered in words: why a line says what it does, whether a step is right, what it means here. Not a question about a subject (that's explain), nor how two things relate (that's relate).",
@@ -2266,6 +2267,7 @@ const INTENT_CRITERIA: Record<Intent, string> = {
   relate: "A question about how this card's subject relates to, differs from or connects with another thing the reader has been looking at.",
   shapemap: "A request for a map of ideas, laid out on the canvas: something explained, compared or worked through as a map (do that in a map, map it out, map how these differ). Not a map of places on the earth.",
   note: "A request to note, jot down or remember something for later, rather than to answer it now.",
+  errand: "A request to go and do something that takes several steps, then say what came of it: find things, listen to or read them, and report back (by email, or when it's done). Not one thing made now, nor a question answered now.",
   thinking: "A request to think harder or less in this conversation: more carefully, deeper, or quicker and lighter.",
   redraw: "A request to change a diagram already drawn on the canvas: add something to it, take something out, relabel or correct it. It may name the diagram by number (diagram 2) or as the diagram.",
   edit: "A request to change the card itself: correct, reword, simplify, remove or replace something in its explanation or one of its numbered sources (a mistake, a confusing step, a dead or wrong link).",
@@ -2289,7 +2291,7 @@ const isIntent = (v: unknown): v is Intent => typeof v === "string" && v in INTE
 
 const INTENT = `A reader typed a message in the conversation box on a card about a topic they are studying.
 Decide what they want: an answer in words, or an object made for them.
-Return JSON only: {"kind": "answer" | "saseo" | "explain" | "relate" | "note" | "thinking" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
+Return JSON only: {"kind": "answer" | "saseo" | "explain" | "relate" | "note" | "errand" | "thinking" | "concepts" | "outside" | "edit" | "redraw" | "shapemap" | "set" | "gallery" | "videos" | "links" | "diagram" | "papers" | "notebook" | "table" | "plot" | "playground" | "graph" | "map" | "cluster", "request": "what they asked for, restated in a few words"}
 - "saseo": they ask about Saseo itself, the app they're using: how to do something in it, where a button is, what it
   can do ("how do I use my Anthropic key", "how do I get my camera on here", "can I share this"). "request" restates it.
 - "explain": they ask about a subject, idea, term or method: what it is, how it works, why ("what is an abelian group",
@@ -2324,6 +2326,10 @@ Return JSON only: {"kind": "answer" | "saseo" | "explain" | "relate" | "note" | 
 - "thinking": they ask you to think harder or less from now on: more carefully or deeply, or quicker and lighter ("think
   harder about this", "you can think less", "think at high"). "request" is "more", "less", or the level they named: off,
   low, medium or high.
+- "errand": they ask you to go and do something that takes several steps and report back: find things, listen to or read
+  them, then tell them what's worth it ("find other episodes on this, listen to them and email me what's interesting",
+  "look through this week's papers on X and tell me which to read"). "request" restates the errand whole. One set of
+  things to look at now is its kind ("videos", "papers", "set"); this is the going and doing.
 - "note": they ask you to note, jot down or remember something for later ("note that…", "remind me to check this",
   "remember: the 1 is the unit"). "request" is then the note itself, as it should read (their point, in their words).
 - "concepts": they ask for cards on several of the concepts, ideas, methods or terms in this, each on its own card ("open
@@ -3093,6 +3099,7 @@ export async function handleChat(store: CanvasStore, cardId: string, decided?: {
   if (kind === "edit") return editCard(store, card, request, last.text);
   if (kind === "redraw") return redrawDiagram(store, card, request, last.text);
   if (kind === "shapemap") return mapRequest(store, card, request);
+  if (kind === "errand") return errandBeside(store, cardId, request);
   if (kind === "note") {
     const note = await addNote(store, { text: request, by: "librarian", via: "chat", on: { id: cardId }, said: last.text });
     await store.record({ type: "chat", id: cardId, message: { role: "assistant", text: `Noted beside the card: ${request}`, at: new Date().toISOString(), ...(note ? { objectId: note.id } : {}) } });
@@ -3130,6 +3137,7 @@ async function mapChat(store: CanvasStore, mapId: string, decided?: { kind: Inte
     return;
   }
   if (kind === "saseo") return chatAbout(store, mapId, await guideFor(request || last.text));
+  if (kind === "errand") return errandBeside(store, mapId, request);
   if (kind === "answer" || kind === "explain" || kind === "relate" || kind === "edit" || kind === "redraw" || kind === "concepts" || kind === "shapemap" || kind === "outside" || kind === "thinking" || !reading) return chatAbout(store, mapId);
   const object = await addObject(store, reading, kind, request);
   await store.record({ type: "chat", id: mapId, message: { role: "assistant", text: `${MADE[kind]}: ${request}`, at: new Date().toISOString(), objectId: object.id } });
@@ -3488,6 +3496,18 @@ async function openShape(store: CanvasStore, answerId: string, input: string, sh
   return true;
 }
 
+/** An errand asked in a card's or a map's conversation: on a card of its own beside it, which the conversation points to. */
+async function errandBeside(store: CanvasStore, fromId: string, request: string) {
+  const from = await store.findItem(fromId);
+  const x = from && "x" in from ? from.x + ((from as { w?: number }).w ?? CARD_WIDTH) + 100 : 0;
+  const y = from && "y" in from ? from.y : 0;
+  const card: CardItem = { kind: "card", id: newId(), parentId: from?.kind === "card" ? fromId : "", x, y: await freeY(store, x, CARD_WIDTH, y, 900), w: CARD_WIDTH, stage: "done", subject: request };
+  await store.add(card);
+  await store.record({ type: "chat", id: fromId, message: { role: "assistant", text: `On it: ${request}. Its plan and how it's going are on the card beside this one.`, at: new Date().toISOString(), objectId: card.id } });
+  await store.update(fromId, { chatPending: false });
+  await startErrand(store, card.id, request);
+}
+
 /**
  * What was typed in the start box, beside the note that holds it: explained, or, when it asks for
  * something made ("a map of …", "videos on …"), that thing made. When it's more than one thing
@@ -3506,6 +3526,8 @@ export async function startStatement(store: CanvasStore, answerId: string, input
     await store.update(answerId, { stage: "done", subject: decided!.request || input, chat: [{ role: "user", text: input, at: new Date().toISOString() }], chatPending: true });
     return handleChat(store, answerId, decided!);
   }
+  // Something to go and do in several steps: the card holds its plan, run step by step.
+  if (kind === "errand") return startErrand(store, answerId, decided!.request || input);
   // A map asked for at the start: the card explains it, and the map is made from that card.
   if (kind === "shapemap") {
     await store.update(answerId, { selection: input });

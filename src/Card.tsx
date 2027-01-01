@@ -30,6 +30,7 @@ import { MARK_PIECE,
   type Clarify,
   type CourseSighting,
   type CanvasLink,
+  type Errand,
   type FoundSource,
   type GalleryImage,
   type ImageItem,
@@ -902,6 +903,7 @@ export function Card(props: {
           <div className="asked-text">{card.selection ? withMath(card.selection) : transcription(card.transcription!)}</div>
         </div>
       )}
+      {card.errand && <ErrandView errand={card.errand} />}
       {props.relatesNames && (
         <div className="relation-banner">
           <RelationAsked card={card} names={props.relatesNames} />
@@ -2599,6 +2601,39 @@ function pieceText(sem: Sem, key: string): string {
     return p ? `${p.symbol}: ${p.meaning}` : "";
   }
   return semPieces(sem).find(([k]) => k === key)?.[1] ?? "";
+}
+
+/** An errand's plan, as it runs: each step ticked off with what it found, then what it came to. */
+function ErrandView({ errand }: { errand: Errand }) {
+  const mark = (state: Errand["steps"][number]["state"]) =>
+    state === "doing" ? <span className="spinner" /> : <i className={`bi ${state === "done" ? "bi-check-circle-fill" : state === "failed" ? "bi-exclamation-triangle-fill" : state === "skipped" ? "bi-dash-circle" : "bi-circle"}`} aria-hidden />;
+  return (
+    <div className="errand">
+      <span className="asked-label">Errand</span>
+      <p className="errand-ask">{errand.ask}</p>
+      {errand.state === "planning" && (
+        <p className="muted small">
+          <span className="spinner" /> Planning it out…
+        </p>
+      )}
+      {errand.steps.length > 0 && (
+        <ol className="errand-steps">
+          {errand.steps.map((s, i) => (
+            <li key={i} className={`errand-step ${s.state}`}>
+              {mark(s.state)}
+              <span>
+                <span className="errand-why">{s.why}</span>
+                {s.found && <span className="errand-found">{s.found}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {errand.result && <div className="errand-result md">{chatMarkdown(errand.result, [])}</div>}
+      {errand.state === "done" && <p className="muted small">{errand.emailed ? "Done, and emailed to you." : (errand.noEmail ?? "Done.")}</p>}
+      {errand.state === "failed" && <p className="fail small">It couldn't finish: {errand.error}</p>}
+    </div>
+  );
 }
 
 /** The librarian's question before explaining: likely answers to click, your own words, or skip. */

@@ -922,6 +922,34 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
       ],
     },
     {
+      // An errand on its card, partway: two steps done, one going, one waiting (F-ERRAND-CARD).
+      id: "errc0001",
+      name: "An errand",
+      items: [
+        {
+          kind: "card",
+          id: "er1",
+          parentId: "",
+          x: 0,
+          y: 0,
+          w: 720,
+          stage: "done",
+          subject: "Find episodes on attention and tell me which is worth it",
+          errand: {
+            ask: "Find episodes on attention and tell me which is worth it",
+            state: "working",
+            started: "2027-01-01T00:00:00.000Z",
+            steps: [
+              { do: "episodes", why: "find episodes on attention", state: "done", found: "12 episodes for “attention”" },
+              { do: "add", why: "put the three likeliest on the canvas", state: "done", found: "Added “Is Attention the Essence of Intelligence?”" },
+              { do: "map", why: "listen to each and map it", state: "doing" },
+              { do: "email", why: "tell them which is worth it", state: "waiting" },
+            ],
+          },
+        },
+      ],
+    },
+    {
       // A card waiting on the reader's answer to a question, far off screen.
       id: "askq0001",
       name: "A question waiting",
@@ -5319,6 +5347,31 @@ describe("F-PATH-HOOKS: a path's hooks start under the step before, at every dep
       await p.context().close();
     }
   });
+});
+
+describe("F-ERRAND-CARD: an errand's card shows its plan as it runs", () => {
+  for (const [w, h] of [[1400, 900], [412, 900]] as const) {
+    test(`what was asked, then each step with what it found, the one going with a spinner (${w} wide)`, async () => {
+      const p = await open("/c/errc0001", w, h, w < 500 ? { touch: true } : {});
+      try {
+        const e = p.locator(`${cardSel("er1")} .errand`);
+        await e.waitFor({ timeout: 8000 });
+        assert.match(await e.locator(".errand-ask").innerText(), /^Find episodes on attention/);
+        const steps = e.locator(".errand-step");
+        assert.equal(await steps.count(), 4);
+        assert.deepEqual(
+          await steps.evaluateAll((li) => li.map((x) => x.className.replace("errand-step ", ""))),
+          ["done", "done", "doing", "waiting"],
+        );
+        assert.match(await steps.nth(0).innerText(), /find episodes on attention\s+12 episodes/);
+        assert.equal(await steps.nth(2).locator(".spinner").count(), 1);
+        assert.equal(await p.locator(`${cardSel("er1")} .sem-diagram, ${cardSel("er1")} .sem-shapes`).count(), 0, "no explanation drawn: it's an errand");
+        if (process.env.MINI_SHOTS) await p.locator(cardSel("er1")).screenshot({ path: `${process.env.MINI_SHOTS}/errand-${w}.png` });
+      } finally {
+        await p.context().close();
+      }
+    });
+  }
 });
 
 describe("F-OFFSCREEN-ASK: a card waiting on your answer says so, off screen", () => {
