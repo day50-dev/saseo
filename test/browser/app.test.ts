@@ -10181,7 +10181,7 @@ describe("F-MAP-CHAT-STAYS: a map's Ask box stays at the panel's bottom", () => 
       assert.ok(scrolled.x > 100, `the map scrolls sideways (${scrolled.x})`);
       await p.waitForTimeout(100);
       const after = await at();
-      assert.ok(Math.abs(after.c.x - before.c.x) <= 1 && Math.abs(after.c.x - after.b.x) <= 1 && after.b.x + after.b.width - (after.c.x + after.c.width) <= 30, `across the panel, where it was: x ${before.c.x} → ${after.c.x}, ${after.c.x}+${after.c.width} in ${after.b.x}+${after.b.width}`);
+      assert.ok(Math.abs(after.c.x - before.c.x) <= 1 && Math.abs(after.c.x - after.b.x) <= 1 && after.b.x + after.b.width - (after.c.x + after.c.width) <= 16, `across the panel, where it was: x ${before.c.x} → ${after.c.x}, ${after.c.x}+${after.c.width} in ${after.b.x}+${after.b.width}`);
       assert.ok(after.c.y + after.c.height <= after.b.y + after.b.height + 1, "inside the panel");
       await body.evaluate((e) => (e.scrollTop = 0));
       await p.waitForTimeout(100);
