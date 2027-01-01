@@ -3799,12 +3799,12 @@ parentheses for a term an outsider wouldn't know. Keep the author's own terms.
 Group the section's content into blocks, each drawn in the shape that fits it:
 - "then": a sequence of events, or a chain of causes and effects, in order: one piece per event or step, ${PATH_MOST} at most.
 - "steps": a procedure or method, in order.
-- "parts": something made of components, or several points (findings, claims, reasons) each with its own details:
+- "parts": something made of components, or several ideas (findings, claims, reasons) each with its own details:
   each one's name and a note carrying its details, and "together": what they add up to.
 - "split": a contrast between exactly two sides, cases, periods or views: a heading and lines for each.
 - "facts": facts about one thing, one per line.
-- "box": a list of things that are members, not facts about anything (authors, keywords, names, tags, datasets): each thing
-  itself, a few words, in "items"; members with details of their own (authors and their affiliations) as "parts".
+- "box": members of a list, not ideas, adding up to nothing (people, authors, keywords, names, tags, datasets): each
+  thing itself, a few words, in "items"; members with details of their own (authors and their affiliations) as "parts".
 Give each block a short label (2 to 6 words) and "from": the numbers of the paragraphs it carries.
 Pieces may be up to about 40 words when that is what it takes to keep the content; never drop a detail to make a piece shorter.
 Write math as LaTeX between \\( and \\).
