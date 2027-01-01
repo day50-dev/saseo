@@ -495,6 +495,11 @@ at the part that matters, "34:10 to 41:00 builds the wave packet you got stuck o
 what makes a two-hour lecture worth starting. It would run in the background when things are quiet, like
 the cross-checks (AXIOMS 27).
 
+Podcast episodes now go on a canvas (an mp3 link, or a page that plays one), heard and mapped like a video.
+The user, 2027-01-01: "the primary use case that immediately comes to mind is it can help people see if they
+should listen to an episode or not", and "the objective is to pinpoint the source material": both in an mp3
+and in a video, a backlink to the timestamp, as a PDF's is to its page.
+
 ### Talks coming up, not only recordings
 
 The user: "If somebody is really looking into a paper maybe one of the lead authors has a seminar coming
