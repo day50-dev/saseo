@@ -21,6 +21,7 @@ before(async () => {
     { id: "secs0002", name: "Sections again", items: [{ ...page, id: "pg2", origin: { kind: "page", url: "https://example.org/secs2", title: "Sections" } }] },
     { id: "secs0003", name: "Shapes again", items: [{ ...page, id: "pg3", origin: { kind: "page", url: "https://example.org/secs3", title: "Sections" }, shaping: "failed" }] },
     { id: "secs0005", name: "Authors", items: [{ ...page, id: "pg5", origin: { kind: "page", url: "https://example.org/secs5", title: "Sections" } }] },
+    { id: "secs0006", name: "Authors as parts", items: [{ ...page, id: "pg6", origin: { kind: "page", url: "https://example.org/secs6", title: "Sections" } }] },
     { id: "secs0004", name: "Rewritten", items: [{ ...page, id: "pg4", origin: { kind: "page", url: "https://example.org/secs4", title: "Sections" }, rewriteAs: "less technical" }] },
   ]);
   s = await startServer(env);
@@ -146,5 +147,29 @@ describe("F-SECTIONS-BOX: authors with their affiliations are one box of things"
     assert.deepEqual(one.blocks?.[0]?.items, ["Ada Lovelace (University of London)", "Alan Turing"]);
     const asked = llm.askedFor(/restructuring one section of a page/)[0];
     assert.match(asked.system, /members with details of their own \(authors and their affiliations\) as "parts"/);
+  });
+
+  test("drawn as parts, a second look finds they're members of a list: a box, and what they were said to add up to kept after it", async () => {
+    llm.reset();
+    llm.on(/restructuring one section of a page/, (a) => {
+      const p = /\[P(\d+)\]/.exec(a.user)?.[1] ?? "0";
+      return {
+        blocks: [
+          { shape: "facts", label: "Said", from: [`P${p}`], items: ["It says a thing."] },
+          { shape: "parts", label: "Authors", from: [`P${p}`], parts: [{ name: "Ada Lovelace", note: "University of London" }, { name: "Alan Turing", note: "" }], together: "Correspondence to ada@example.org" },
+        ],
+      };
+    });
+    llm.on(/Look at each of those again/, { members: [2] });
+    assert.equal((await s.api("POST", "/api/canvases/secs0006/cards/pg6/sections", {})).status, 200);
+    const one = await until(async () => {
+      const c = ((await s.api("GET", "/api/canvases/secs0006")).body as CanvasState).items.find((i) => i.id === "pg6") as CardItem;
+      const x = c.sections?.find((t) => t.title === "One");
+      return x && x.status !== "working" ? x : undefined;
+    }, 15000, "One drawn");
+    assert.deepEqual(one.blocks?.map((b) => b.shape), ["facts", "box", "facts"]);
+    assert.deepEqual(one.blocks?.[1]?.items, ["Ada Lovelace (University of London)", "Alan Turing"]);
+    assert.deepEqual(one.blocks?.[2]?.items, ["Correspondence to ada@example.org"]);
+    assert.match(llm.askedFor(/Look at each of those again/)[0].user, /^2\. "Authors": Ada Lovelace \(University of London\); Alan Turing\. Together: Correspondence/);
   });
 });

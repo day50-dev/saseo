@@ -3843,6 +3843,42 @@ export function sentences(p: string): string[] {
 export const drewNothing = (s: PageSection | undefined) => s?.status === "done" && s.blocks?.length === 1 && s.blocks[0].label === "As written";
 
 /** Restructures one section of a page into blocks of shapes, keeping verbatim whatever they don't carry. */
+const MEMBERS = `A section of a page was drawn as blocks. Some are drawn as "parts": things that each have their own details
+and add up to something together. Look at each of those again: do its parts really add up to something, or are they
+members of a list that add up to nothing (people and their affiliations, names, tags, datasets), better drawn as a box
+of things? Return JSON only: {"members": [the numbers of the blocks that are members of a list]}.`;
+
+/**
+ * A second look at the blocks drawn as parts: members of a list (authors and their affiliations) drawn as parts read
+ * as adding up to whatever came after them (the user: "Weird choice of shapes"). Those the model says are members
+ * become a box, each with its details beside it; what they were said to add up to is kept after it.
+ */
+async function secondLook(ep: Awaited<ReturnType<typeof loadConfig>>["llm"], blocks: unknown): Promise<unknown[]> {
+  const all = (Array.isArray(blocks) ? blocks : []).map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}));
+  const parts = all.map((b, i) => ({ b, i })).filter(({ b }) => str(b.shape) === "parts" && Array.isArray(b.parts) && b.parts.length);
+  if (!parts.length) return all;
+  let members: number[] = [];
+  try {
+    const r = await chatJson<{ members?: unknown }>(ep, [
+      { role: "system", content: MEMBERS },
+      {
+        role: "user",
+        content: parts
+          .map(({ b, i }) => `${i + 1}. "${str(b.label)}": ${(b.parts as Record<string, unknown>[]).map((p) => `${str(p.name)}${str(p.note) ? ` (${str(p.note)})` : ""}`).join("; ")}${str(b.together) ? `. Together: ${str(b.together)}` : ""}`)
+          .join("\n"),
+      },
+    ]);
+    members = (Array.isArray(r.members) ? r.members : []).map((n) => Number(n) - 1);
+  } catch {
+    return all;
+  }
+  return all.flatMap((b, i) => {
+    if (!members.includes(i) || str(b.shape) !== "parts") return [b];
+    const box = { ...b, shape: "box", together: undefined };
+    return str(b.together) ? [box, { shape: "facts", label: "", from: b.from, items: [str(b.together)] }] : [box];
+  });
+}
+
 async function shapeSection(paras: string[], sec: { title: string; start: number; end: number }): Promise<Extension[]> {
   const nums: number[] = [];
   const lines: string[] = [];
@@ -3875,6 +3911,7 @@ async function shapeSection(paras: string[], sec: { title: string; start: number
       },
     ]);
   }
+  raw = { blocks: await secondLook(ep, raw.blocks) };
   const blocks: Extension[] = [];
   for (const item of Array.isArray(raw.blocks) ? raw.blocks : []) {
     const b = item as Record<string, unknown>;
