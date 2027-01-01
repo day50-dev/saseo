@@ -5404,6 +5404,27 @@ describe("F-ERRAND-CARD: an errand's card shows its plan as it runs", () => {
   }
 });
 
+describe("F-TITLE-ASK: the tab's title counts the questions waiting for you", () => {
+  test("one question waiting: (1) before the canvas's own title", async () => {
+    const p = await open("/c/askq0001", 1200, 800);
+    try {
+      await p.locator(".offscreen.asking").waitFor({ timeout: 8000 });
+      await until(async () => ((await p.title()) === "(1) A question waiting · Saseo" ? true : undefined), 3000, `title: ${await p.title()}`);
+    } finally {
+      await p.context().close();
+    }
+  });
+  test("none waiting: just the title", async () => {
+    const p = await open("/c/lnam0001", 1200, 800);
+    try {
+      await p.waitForTimeout(1500);
+      assert.equal(await p.title(), "Long name · Saseo");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-OFFSCREEN-ASK: a card waiting on your answer says so, off screen", () => {
   test("its marker says a question is waiting, with no spinner: it isn't being worked on", async () => {
     const p = await open("/c/askq0001", 1200, 800);

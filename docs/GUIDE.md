@@ -850,6 +850,7 @@ Words: notification, alert, done, finished, background, tab
 - When work runs past 90 seconds, Saseo asks **Get a notification when it's done?** Press **Notify me** or **No thanks**.
 - While you're in another tab, a notification says when it's done, has a question, or failed.
 - Not offered on phones.
+- The tab's title counts the questions waiting for your answer, as **(1)** before the canvas's name, until you answer them.
 
 ## When something fails or Saseo updates
 

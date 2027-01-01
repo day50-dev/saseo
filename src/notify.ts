@@ -1,6 +1,7 @@
 // Telling you when slow work is done. A card or a map can take minutes; if one took longer than LONG_MS and
 // you've gone to another tab, a notification says it's ready (or has a question, or didn't finish), and
-// the tab's title counts what you haven't seen. Quick work, or work you watched finish, says nothing.
+// the tab's title counts what you haven't seen. Quick work, or work you watched finish, says nothing. A question
+// waiting for your answer is counted in the title however it came, until it's answered.
 // Permission is asked for only once something has run past LONG_MS, when the reason is plain.
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "../shared/canvas.ts";
@@ -66,7 +67,8 @@ export function useLongWorkNotices(items: Item[], title: string, goTo: (id: stri
       if (i && working(i)) continue;
       started.current.delete(id);
       if (!i || i.hidden || now - t < LONG_MS || !document.hidden) continue;
-      setUnseen((n) => n + 1);
+      // A question is counted while it waits (below), not as something seen or unseen.
+      if (!(i.kind === "card" && i.stage === "asking")) setUnseen((n) => n + 1);
       if (supported() && Notification.permission === "granted") {
         try {
           const note = new Notification(sayDone(i), { body: title ? `On “${title}” in Saseo` : "In Saseo", tag: `saseo-${id}` });
@@ -92,10 +94,13 @@ export function useLongWorkNotices(items: Item[], title: string, goTo: (id: stri
     return () => clearInterval(tick);
   }, []);
 
-  // The title counts what finished while you were away, until you come back.
+  // The title counts what finished while you were away, until you come back, and every question waiting for an
+  // answer, until it's answered (the user, 2027-01-01: "if a question appears we should do the document.title like (1)").
+  const questions = items.filter((i) => i.kind === "card" && !i.hidden && i.stage === "asking").length;
   useEffect(() => {
-    document.title = `${unseen ? `(${unseen}) ` : ""}${title ? `${title} · Saseo` : "Saseo"}`;
-  }, [unseen, title]);
+    const n = unseen + questions;
+    document.title = `${n ? `(${n}) ` : ""}${title ? `${title} · Saseo` : "Saseo"}`;
+  }, [unseen, questions, title]);
   useEffect(() => {
     const back = () => !document.hidden && setUnseen(0);
     document.addEventListener("visibilitychange", back);
