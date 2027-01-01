@@ -415,3 +415,6 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     and from ux point of view we should do what's expected, people need to have an internal model and a consistent
     state on what something will do. The worst interface is one that you have to guess for." It's "just like basic ux design, random reward
     models are basically the worst things that you can do." (2027-01-01)
+41. **The profile is three things.** "bio ( who you are ) / goals ( from canvases and general ) / memories ( what
+    saseo assumes about you )", so "essentially it's who are you / why are you here / what do you already know".
+    (2027-01-01)
