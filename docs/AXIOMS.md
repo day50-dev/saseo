@@ -410,3 +410,8 @@ mockups (docs/mockups/shelf-and-desk): lock on, take it down, spread out, log. N
     of all the time spent building it. The card's chat exists to answer the doubt that point and click lacks a pure
     chat's fidelity ("we still have some pure chat"); it "is not intended to be the first class interaction."
     (2026-12-27)
+40. **Do what's expected, the same everywhere.** A link in the phone's reader went to the PDF outside; on the card it
+    opened the PDF on the canvas. "I think that linking back to the PDF might be more useful but it's not expected
+    and from ux point of view we should do what's expected, people need to have an internal model and a consistent
+    state on what something will do. The worst interface is one that you have to guess for." It's "just like basic ux design, random reward
+    models are basically the worst things that you can do." (2027-01-01)

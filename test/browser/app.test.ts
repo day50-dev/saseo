@@ -3330,6 +3330,36 @@ describe("F-PAGE-BACK: a page taken out says where it's from, briefly when zoome
   });
 });
 
+describe("F-READER-LINK: on a phone, a link in the reader does what it does on the card", () => {
+  test("a tap on the copy's link is the card's own link's click (the canvas's handling, say the PDF on the canvas), not its bare address; the reader closes", async () => {
+    const p = await open("/c/diag0001", 390, 844, { touch: true });
+    try {
+      const card = p.locator(cardSel("eig"));
+      await card.waitFor({ timeout: 8000 });
+      // Its first passage, whatever an earlier test marked in it.
+      const line = card.locator(".card-explanation > *").first();
+      // The card's link, with the canvas's kind of handling: it keeps the page where it is.
+      await line.evaluate((el) => {
+        const a = document.createElement("a");
+        a.href = "https://example.com/elsewhere.pdf";
+        a.textContent = "Figure 4";
+        a.addEventListener("click", (e) => { e.preventDefault(); (window as unknown as { handled: number }).handled = ((window as unknown as { handled: number }).handled ?? 0) + 1; });
+        el.append(" (", a, ")");
+      });
+      await line.tap();
+      const reader = p.getByRole("dialog", { name: "Reading" });
+      await reader.waitFor({ timeout: 3000 });
+      await p.waitForTimeout(600);
+      await reader.locator(".reader-body a", { hasText: "Figure 4" }).tap();
+      await reader.waitFor({ state: "detached", timeout: 3000 });
+      assert.equal(await p.evaluate(() => (window as unknown as { handled?: number }).handled), 1, "the card's own link handled it");
+      assert.match(p.url(), /\/c\/diag0001/, "not off to the bare address");
+    } finally {
+      await p.context().close();
+    }
+  });
+});
+
 describe("F-READER: on a phone, a tap on text opens it to read at a comfortable size", () => {
   test("far out, where the words aren't drawn, a tap on a card or the canvas opens nothing to read", async () => {
     const p = await open("/c/diag0001", 390, 844, { touch: true, view: { x: 40, y: 80, scale: 0.1 } });

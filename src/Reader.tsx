@@ -211,6 +211,16 @@ function ReaderBox({ passage, onClose, onGo }: { passage: HTMLElement; onClose: 
   useEffect(() => () => void passage.dispatchEvent(new CustomEvent(PICK_EVENT, { bubbles: true, detail: {} })), [passage]);
   const tapped = (e: React.MouseEvent) => {
     const t = e.target as Element;
+    // A link does what it does on the card (a figure or page opens the PDF on the canvas), not the plain address the
+    // copy is left with: the copy has none of the canvas's handling. Closed, so what it opened is in view.
+    const link = t.closest("a");
+    if (link && body.current?.contains(link)) {
+      e.preventDefault();
+      const there = original(link).closest("a");
+      onClose();
+      (there ?? link).click();
+      return;
+    }
     // A section's heading: the section opens (or closes) on the card itself, which builds its contents only once
     // opened there; the copy here follows. Opened only here, it would be empty (the user, 2026-12-28).
     const sum = t.closest("summary");
