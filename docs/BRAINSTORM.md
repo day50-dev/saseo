@@ -499,6 +499,8 @@ Podcast episodes now go on a canvas (an mp3 link, or a page that plays one), hea
 The user, 2027-01-01: "the primary use case that immediately comes to mind is it can help people see if they
 should listen to an episode or not", and "the objective is to pinpoint the source material": both in an mp3
 and in a video, a backlink to the timestamp, as a PDF's is to its page.
+The overall objective, the same day: to change "what used to require like an engaged 40 minutes down to a casual"
+few seconds (dictated as "a casual 42nd").
 
 ### Talks coming up, not only recordings
 
