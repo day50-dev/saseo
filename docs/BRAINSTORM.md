@@ -550,13 +550,18 @@ Ramanujan wrote to Hardy cold and was answered. Anyone can still do that, and al
   and where to start.
 - Inside Saseo, an item can go onto the canvas as a video card (already supported), so what they heard
   joins the work it was for.
+- By email, as an errand. The user, 2027-01-01: "ideally you'd like to have something like find other episodes
+  and go read them and then email me with what you think is interesting. I mean that's a very agentic task And the
+  scaffolding that we have is like basically there arguably. For these types of requests generally it's just a small
+  amount of work to sort of like map out the task and then do the calls necessary."
 
 ### Open questions
 
 - Where it lives: an RSS feed in their own apps, a shelf in Saseo, or both.
 - Scope: one feed across everything they're working on, or one per canvas or goal.
 - Grain: whole episodes, or always a stretch with a reason.
-- Audio: transcribe podcasts on vastie to check them, or start with YouTube, whose captions come free.
+- Audio: transcribe podcasts on vastie to check them, or start with YouTube, whose captions come free. (Episodes are
+  now heard on vastie and mapped, 2027-01-01.)
 - Upcoming talks: whether in-person talks nearby count, which needs to know where they are.
 - What it learns from: whether something they listened to, skipped or put on the canvas changes what
   comes next.
