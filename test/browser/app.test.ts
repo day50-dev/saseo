@@ -1303,6 +1303,9 @@ describe("the home page", () => {
       await p.getByText("No canvases yet.").waitFor();
       assert.equal(await p.getByText("in its name").count(), 0);
       assert.equal(await p.locator(".canvas-find").count(), 0);
+      // Something to start from: today's popular papers (the user, 2026-12-31).
+      await p.getByRole("link", { name: "popular papers" }).click();
+      await p.waitForURL(/\/papers$/);
     } finally {
       await p.context().close();
     }

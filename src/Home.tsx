@@ -177,7 +177,7 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
         {canvasList}
         {list !== null && !live.length && (
           <p className="muted">
-            No canvases yet. <a {...linkTo("/")}>Start one</a> from the home page.
+            No canvases yet. <a {...linkTo("/")}>Start one</a> from the home page, or open one of today’s <a {...linkTo("/papers")}>popular papers</a>.
           </p>
         )}
         {trash}
