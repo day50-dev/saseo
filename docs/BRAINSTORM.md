@@ -944,3 +944,13 @@ shared/canvas.ts; the Share dialog, src/Sharing.tsx).
 - **Leaving.** When someone leaves, they lose the team's canvases; whether the canvases they own stay with the team or
   go with them.
 - **Where they show.** My proposal, not decided: a Team section on the home page, beside your own canvases.
+
+## Goals across canvases
+
+*Status: raised by the user, 2027-01-01; no design chosen.*
+
+The user: "right now we have a glossary terms for a canvas and then glossary terms for the account so we separate those
+because we know that things are going to cross over. It stands to reason that this will be true of goals as well and on
+any particular canvas I will probably have goals similar to what I had on other canvases."
+
+The glossary's panel already has **This canvas** and **Your other canvases**; the goals panel has only the canvas's own.
