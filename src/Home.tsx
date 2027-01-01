@@ -100,7 +100,7 @@ export function Home({ listOnly = false }: { listOnly?: boolean }) {
                 />
               )}
             </div>
-            {!found.length && <p className="muted small">No canvas has “{find.trim()}” in its name.</p>}
+            {!found.length && words.length > 0 && <p className="muted small">No canvas has “{find.trim()}” in its name.</p>}
             <ul className="canvas-list">
               {shown.map((c) => (
                 <CanvasRow

@@ -1295,6 +1295,19 @@ describe("the home page", () => {
     await p.context().close();
   });
 
+  test("with no canvases, the list page says only that: no search, no “no canvas has” line", async () => {
+    const p = await open("/");
+    try {
+      await p.route("**/api/canvases", (r) => (r.request().method() === "GET" ? r.fulfill({ json: [] }) : r.continue()));
+      await p.goto(new URL("/canvases", p.url()).href);
+      await p.getByText("No canvases yet.").waitFor();
+      assert.equal(await p.getByText("in its name").count(), 0);
+      assert.equal(await p.locator(".canvas-find").count(), 0);
+    } finally {
+      await p.context().close();
+    }
+  });
+
   test("the privacy policy and terms are a click away at the foot of the page", async () => {
     const p = await open("/");
     await p.getByRole("link", { name: "Privacy policy" }).click();
