@@ -3,7 +3,7 @@
 // (sharp enough to read a board), plus what was said around it, from the captions.
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { CopyProgress } from "../shared/canvas.ts";
@@ -90,9 +90,34 @@ async function sourceOf(id: string): Promise<string> {
   return info.url;
 }
 
-/** The video of a post (a LinkedIn post with a video), when the link is one and yt-dlp finds a video there; else null. */
+/** A link straight to a sound file (a podcast's mp3). */
+const AUDIO_FILE = /\.(?:mp3|m4a|aac|ogg|oga|opus|wav|flac)(?:$|[?#])/i;
+
+/**
+ * Whether a link may be a podcast episode: a sound file itself, or a page that plays one (an <audio> on it). Only
+ * then is yt-dlp asked, so an ordinary page isn't held up by it.
+ */
+async function mayBeEpisode(url: string): Promise<boolean> {
+  if (AUDIO_FILE.test(new URL(url).pathname)) return true;
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(10_000), redirect: "follow" });
+    if (!r.ok) return false;
+    if ((r.headers.get("content-type") ?? "").startsWith("audio/")) return void r.body?.cancel().catch(() => {}), true;
+    if (!(r.headers.get("content-type") ?? "").includes("html")) return void r.body?.cancel().catch(() => {}), false;
+    return /<audio\b/i.test((await r.text()).slice(0, 2_000_000));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The video of a post (a LinkedIn post with a video), when the link is one and yt-dlp finds a video there; or a podcast
+ * episode (an mp3, or a page playing one), kept as a video whose picture is its cover art (the user, 2027-01-01: "Just
+ * the audio", "As a video"); else null.
+ */
 export async function webVideo(url: string): Promise<VideoInfo | null> {
-  if (!VIDEO_POSTS.test(url.trim())) return null;
+  const post = VIDEO_POSTS.test(url.trim());
+  if (!post && !(await mayBeEpisode(url.trim()).catch(() => false))) return null;
   await mkdir(DIR, { recursive: true });
   const id = webId(url);
   const file = path.join(DIR, `${id}.json`);
@@ -100,10 +125,11 @@ export async function webVideo(url: string): Promise<VideoInfo | null> {
     return JSON.parse(await readFile(file, "utf8")) as VideoInfo;
   } catch {}
   const j = (await ytdlp(["--skip-download", "--dump-json", url.trim()], 60_000).then((o) => JSON.parse(o) as Record<string, unknown>, () => null));
-  if (!j || j.vcodec === "none" || !(j.formats as unknown[] | undefined)?.length) return null;
+  const audio = Boolean(j) && j!.vcodec === "none" && Boolean(j!.acodec) && j!.acodec !== "none";
+  if (!j || (j.vcodec === "none" && !(audio && !post)) || (!(j.formats as unknown[] | undefined)?.length && !audio)) return null;
   const info: VideoInfo = {
     videoId: id,
-    title: String(j.title ?? "").replace(/ \| [^|]+$/, "") || url,
+    title: String(j.title ?? "").replace(/ \(\d+\)$/, "").replace(/ \| [^|]+$/, "") || url,
     channel: String(j.channel ?? j.uploader ?? ""),
     duration: Number(j.duration ?? 0),
     description: String(j.description ?? "").slice(0, 3000),
@@ -111,7 +137,11 @@ export async function webVideo(url: string): Promise<VideoInfo | null> {
     embeddable: false,
     url: url.trim(),
     site: String(j.extractor_key ?? j.extractor ?? ""),
+    ...(audio ? { audio: true as const } : {}),
   };
+  // A sound file seldom says how long it is to yt-dlp; ffprobe reads it from the file.
+  if (audio && !info.duration && typeof j.url === "string")
+    info.duration = Math.round(Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", j.url], { timeout: 30_000 }).catch(() => ({ stdout: "" }))).stdout) || 0);
   await writeFile(file, JSON.stringify(info));
   return info;
 }
@@ -135,6 +165,8 @@ export interface VideoInfo {
   /** A video posted elsewhere than YouTube: the page it came from, and the site's name. */
   url?: string;
   site?: string;
+  /** Sound only (a podcast episode): its copy is its cover art held still over the sound. */
+  audio?: true;
 }
 
 export interface Caption {
@@ -478,6 +510,7 @@ export function fetchCopy(id: string): Promise<void> {
       } catch {}
       progress.set(id, { phase: "starting" });
       try {
+        if (await isAudio(id)) return void (await episodeCopy(id), progress.set(id, { phase: "ready" }));
         await download(id, [
           "-f",
           "bv*[height<=720][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b",
@@ -497,6 +530,47 @@ export function fetchCopy(id: string): Promise<void> {
     fetching.set(id, p);
   }
   return p;
+}
+
+/** Whether a video is sound only (a podcast episode). */
+async function isAudio(id: string): Promise<boolean> {
+  if (!isWebVideo(id)) return false;
+  return readFile(path.join(DIR, `${id}.json`), "utf8").then((t) => Boolean((JSON.parse(t) as VideoInfo).audio), () => false);
+}
+
+/**
+ * A podcast episode's copy: its sound, under its cover art held still (a dark frame when it has none), so it plays,
+ * stops and is heard as any video is. A frame a second: the picture never changes.
+ */
+async function episodeCopy(id: string): Promise<void> {
+  const info = JSON.parse(await readFile(path.join(DIR, `${id}.json`), "utf8")) as VideoInfo;
+  await download(id, ["-f", "ba/b", "-o", path.join(DIR, `${id}.sound.%(ext)s`), await sourceOf(id)]);
+  const sound = (await readdir(DIR)).find((f) => f.startsWith(`${id}.sound.`) && !f.endsWith(".part"));
+  if (!sound) throw new Error("The episode's sound didn't download");
+  let art = "";
+  if (info.thumbnail) {
+    try {
+      const r = await fetch(info.thumbnail, { signal: AbortSignal.timeout(15_000) });
+      if (r.ok) await writeFile((art = path.join(DIR, `${id}.art`)), Buffer.from(await r.arrayBuffer()));
+    } catch {
+      art = "";
+    }
+  }
+  progress.set(id, { phase: "joining" });
+  // The picture runs as long as the sound, no longer: -shortest alone lets a generated frame run on.
+  const length = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(DIR, sound)]).catch(() => ({ stdout: "" }))).stdout);
+  const picture = art ? ["-loop", "1", "-framerate", "1", "-i", art] : ["-f", "lavfi", "-i", "color=c=0x1e1e1e:s=1280x720:r=1"];
+  await run(
+    "ffmpeg",
+    ["-loglevel", "error", "-y", ...picture, "-i", path.join(DIR, sound), "-map", "0:v", "-map", "1:a", "-vf", "scale=trunc(min(1280\\,iw)/2)*2:-2,format=yuv420p", "-c:v", "libx264", "-tune", "stillimage", "-r", "1", "-c:a", "aac", "-b:a", "96k", "-shortest", ...(length > 0 ? ["-t", String(length)] : []), "-movflags", "+faststart", path.join(DIR, `${id}.part.mp4`)],
+    { timeout: 30 * 60_000 },
+  );
+  await rename(path.join(DIR, `${id}.part.mp4`), copyPath(id));
+  // Its length, when the link didn't say (a server that doesn't give the file's size): the sound's.
+  if (!info.duration) {
+    if (length > 0) await writeFile(path.join(DIR, `${id}.json`), JSON.stringify({ ...info, duration: Math.round(length) }));
+  }
+  await Promise.all([unlink(path.join(DIR, sound)).catch(() => {}), art ? unlink(art).catch(() => {}) : undefined]);
 }
 
 async function haveCopy(id: string): Promise<boolean> {
@@ -541,6 +615,8 @@ async function frameFromCopy(id: string, t: number): Promise<{ jpeg: Buffer; w: 
  */
 export async function frameAt(id: string, t: number): Promise<{ jpeg: Buffer; w: number; h: number }> {
   if (isOwnVideo(id)) return frameFromCopy(id, t);
+  // An episode's picture is its cover art, in our copy; its source has none.
+  if (await isAudio(id)) return fetchCopy(id).then(() => frameFromCopy(id, t));
   const grab = async () => {
     const s = await stream(id);
     const headers = Object.entries(s.headers)

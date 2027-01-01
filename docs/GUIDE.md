@@ -21,12 +21,13 @@ Words: phone, mobile, go, QR, quick start, hop on a call, open camera
 
 ## Add a link, a PDF, a video or a question
 
-Words: add, paste link, URL, web page, Wikipedia, plus, + Add, insert, put on the canvas
+Words: add, paste link, URL, web page, Wikipedia, plus, + Add, insert, put on the canvas, podcast, mp3, audio, episode
 
 - Press **Add** in the toolbar, then **Link, PDF, video or question**. The **+** key does the same.
 - Paste a link or type a question, and press Enter.
 - A web page is read and drawn as a card in shapes. Switch between **Shapes** and **Page** to see its own words. A piece's ¶ shows the words it came from; **Read it in the page** opens **Page** at them, lit up.
 - A YouTube link puts the video on the canvas. So does a link to a post that is a video (on LinkedIn, Vimeo, X or TikTok): the librarian plays its own copy. A PDF or arXiv link puts the PDF there, with a reading of it beside it.
+- A podcast episode (a link to its mp3, or to a page that plays it) goes on the canvas as the episode, played like a video with its cover art as the picture. What's said in it is heard and written down, so you can stop it, ask, and map it.
 - Before drawing a link, Saseo may read more it needs, such as a code repository's files or the paper the code implements. While it decides, the card says **Deciding what else to read first…**, then lists what it read under **Also read:**.
 - A page that can't be reached is read from its latest copy in the Internet Archive, and the card says so.
 
@@ -354,7 +355,7 @@ Words: phone camera, QR code, scan, mobile, use my phone, second device, documen
 
 Words: YouTube, video, lecture, pause, stop here and ask, frame, moment
 
-- Paste a YouTube link into **Add**. The video plays on the canvas. A LinkedIn, Vimeo, X or TikTok post's video works too.
+- Paste a YouTube link into **Add**. The video plays on the canvas. A LinkedIn, Vimeo, X or TikTok post's video works too, and so does a podcast episode.
 - When something loses you, press the speech bubble under it: **Stop here and ask**.
 - The frame goes on the canvas, joined to what was said around that moment.
 - Press it before the video starts, and you get a card for the whole video instead, as a PDF gets one for the whole paper: all of what's said, drawn as shapes, section by section.

@@ -2478,7 +2478,9 @@ async function hostVideo(store: CanvasStore, itemId: string, why?: "not-embeddab
     hostError = (err instanceof Error ? err.message : String(err)).slice(0, 300);
   }
   const now = await store.findItem(itemId);
-  if (now?.kind === "image" && now.video) await store.update(itemId, { video: { ...now.video, hosted, hostError } });
+  // A podcast episode's length may be known only once its copy is here.
+  const duration = hosted === "ready" && now?.kind === "image" && now.video && !now.video.duration ? await videoInfo(now.video.videoId).then((i) => i.duration, () => 0) : 0;
+  if (now?.kind === "image" && now.video) await store.update(itemId, { video: { ...now.video, hosted, hostError, ...(duration ? { duration } : {}) } });
 }
 
 // The player found it can't be embedded after all, or a fetch failed and is asked for again.
