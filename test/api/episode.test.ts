@@ -59,6 +59,7 @@ describe("F-EPISODE: a podcast episode", () => {
       assert.equal(r.status, 200, JSON.stringify(r.body));
       const { image, card } = r.body as { image?: ImageItem; card?: unknown };
       assert.ok(image?.video && !card, "the episode, not a page card");
+      assert.equal(image.video!.audio, true, "known as sound only, so the player speaks of an episode");
       if (url === "/episode") assert.equal(image.video!.title, "How voting is like a Klein bottle", "the page's title, without the site's");
       assert.equal(await hosted(image.id), "ready");
       // Its length: from the link, or, when the server doesn't give the file's size, from the copy.

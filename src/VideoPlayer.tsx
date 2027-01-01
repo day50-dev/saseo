@@ -148,7 +148,7 @@ export function VideoPlayer({
             <i className="bi bi-diagram-3" aria-hidden />
           </button>
         )}
-        <span className="muted small">{busy ? "Getting the frame and what was said…" : `${own && !v.videoId.startsWith("saseo-") ? "Playing the librarian's copy. " : ""}Stop, then box anything in the frame, or select words from what was said.`}</span>
+        <span className="muted small">{busy ? "Getting the frame and what was said…" : v.audio ? "Stop, then select words from what was said." : `${own && !v.videoId.startsWith("saseo-") ? "Playing the librarian's copy. " : ""}Stop, then box anything in the frame, or select words from what was said.`}</span>
       </div>
       <Said item={item} canvasId={canvasId} onExplain={onExplain} far={far} />
       {!inPanel && <div className="video-resize" title="Drag to make this video bigger or smaller" onPointerDown={onResize} />}
@@ -278,7 +278,7 @@ function CopyStatus({ item, onRetry }: { item: ImageItem; onRetry: () => void })
     v.why === "player-refused"
       ? "YouTube refused to play this video on another site,"
       : "This video's owner doesn't allow it to be played on other sites,";
-  const part = p?.phase === "sound" ? "the sound" : "the picture";
+  const part = p?.phase === "sound" || v.audio ? "the sound" : "the picture";
   let status: React.ReactNode;
   if (failed) {
     status = (
@@ -290,7 +290,7 @@ function CopyStatus({ item, onRetry }: { item: ImageItem; onRetry: () => void })
       </>
     );
   } else if (!p || p.phase === "starting") status = "Starting the download…";
-  else if (p.phase === "joining") status = "Putting the picture and sound together…";
+  else if (p.phase === "joining") status = v.audio ? "Putting the sound under its cover art…" : "Putting the picture and sound together…";
   else if (p.phase === "ready") status = "Downloaded; starting it…";
   else if (p.phase === "failed") status = `The download failed${p.error ? `: ${p.error}` : "."}`;
   else
@@ -308,7 +308,7 @@ function CopyStatus({ item, onRetry }: { item: ImageItem; onRetry: () => void })
   return (
     <div className={`video-wait-note ${failed ? "failed" : ""}`}>
       <div className="video-wait-why">
-        {why} so the librarian is downloading a copy to play here instead.
+        {v.audio ? "The librarian is downloading this episode to play here." : <>{why} so the librarian is downloading a copy to play here instead.</>}
       </div>
       <div className="video-wait-status">
         {!failed && <span className="spinner" />} {status}

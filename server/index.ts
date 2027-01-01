@@ -2295,7 +2295,7 @@ function videoItem(info: VideoInfo, asset: string, at: { x: number; y: number },
     naturalH: 720,
     topic: info.title,
     pageText: [info.title, info.channel && `by ${info.channel}`, info.description].filter(Boolean).join("\n"),
-    video: { videoId: info.videoId, title: info.title, channel: info.channel, duration: info.duration, embeddable: info.embeddable, ...extra },
+    video: { videoId: info.videoId, title: info.title, channel: info.channel, duration: info.duration, embeddable: info.embeddable, ...(info.audio ? { audio: true as const } : {}), ...extra },
   };
 }
 

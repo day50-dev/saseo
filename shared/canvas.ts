@@ -126,6 +126,8 @@ export interface VideoMeta {
   hostError?: string;
   /** Why we needed our own copy: the uploader disallows embedding, or the player refused it. */
   why?: "not-embeddable" | "player-refused";
+  /** Sound only (a podcast episode): its picture is its cover art, held still. */
+  audio?: true;
 }
 
 /** What an update event may change: a card's fields, what was read off an image, or a note's words. */
