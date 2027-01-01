@@ -3803,7 +3803,8 @@ Group the section's content into blocks, each drawn in the shape that fits it:
   each one's name and a note carrying its details, and "together": what they add up to.
 - "split": a contrast between exactly two sides, cases, periods or views: a heading and lines for each.
 - "facts": facts about one thing, one per line.
-- "box": a list of things that are members, not facts about anything (authors, keywords, names, tags, datasets): each thing itself, a few words.
+- "box": a list of things that are members, not facts about anything (authors, keywords, names, tags, datasets): each thing
+  itself, a few words, with what the section says of that one alone after it in parentheses (an author's affiliation).
 Give each block a short label (2 to 6 words) and "from": the numbers of the paragraphs it carries.
 Pieces may be up to about 40 words when that is what it takes to keep the content; never drop a detail to make a piece shorter.
 Write math as LaTeX between \\( and \\).
