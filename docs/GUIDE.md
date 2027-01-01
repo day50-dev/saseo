@@ -131,6 +131,8 @@ Words: select text, explain a term, jargon, word, descend, go deeper, definition
 - The card says what kind of words they are: **Term of art** (a strict technical term), **Idiom**, **Informal** (everyday words used loosely) or **Loosened notation**.
 - The new card works the same way: select inside it to go another level down.
 - If the words already have a card, you're offered **Go to its card** instead.
+- If what you asked about is already explained by a card elsewhere on the canvas, no second card is made: a line goes from where you asked to that card, the canvas takes you there, and the words you selected link to it.
+- Once the canvas has been quiet for a few minutes, Saseo joins cards that are the same thing, or bear directly on each other, with a thin dashed line.
 - A person, place or event you select is framed as its role in what the page is about.
 - On a phone or tablet, press and hold to select words. Explain appears once the selection settles.
 

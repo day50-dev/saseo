@@ -596,6 +596,8 @@ body.resizing, body.resizing * { cursor: ew-resize !important; user-select: none
   background: color-mix(in srgb, var(--sem-line) 8%, transparent);
 }
 .connector.relation { stroke-dasharray: 6 5; stroke: var(--sem-line); opacity: 0.8; }
+/* The cross-link between joined cards: by the way, and also. Thin, dashed, no head (SHAPES, Proposal 3). */
+.connector.cross-link { stroke: var(--sem-line); stroke-width: calc(1.8px / var(--zoom, 1)); stroke-dasharray: calc(6px / var(--zoom, 1)) calc(4px / var(--zoom, 1)); opacity: 0.85; }
 .link-preview { z-index: 4; }
 
 /* ---- Canvases ---- */

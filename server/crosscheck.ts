@@ -2,16 +2,16 @@
 // being worked on), its cards and maps are cross-checked a few pieces at a time: the model, with the same look-ups as
 // a grow, asked whether what each piece says, and how it's connected, is true. A finding is kept only if it comes
 // with a suggested improvement; the piece is never rewritten (AXIOMS 3), the fix is offered beside it.
-import type { CrossCheck, Item } from "../shared/canvas.ts";
+import type { CardItem, CrossCheck, Item } from "../shared/canvas.ts";
 import { actor, type CanvasStore, canvasStore, newId } from "./canvas.ts";
 import { loadConfig } from "./config.ts";
-import { GROW_CHARS, GROW_ROUNDS, growHost, growTools, LOOKS, lookups } from "./explain.ts";
+import { cardLine, GROW_CHARS, GROW_ROUNDS, growHost, growTools, LOOKS, lookups } from "./explain.ts";
 import { chatJson, type Message } from "./llm.ts";
 
 /** How long a canvas goes without a request before it's checked. */
-const QUIET_MS = 3 * 60_000;
+const QUIET_MS = Number(process.env.LIBRARIAN_QUIET_MS) || 3 * 60_000;
 /** How often quiet canvases are looked for. */
-const TICK_MS = 30_000;
+const TICK_MS = Number(process.env.LIBRARIAN_QUIET_TICK_MS) || 30_000;
 /** Pieces checked together: one card's or map's worth at a time, so each is seen in its whole. */
 const PER_PASS = 8;
 
@@ -135,6 +135,55 @@ async function nextHostFor(store: CanvasStore, hostId: string, keys?: string[]) 
   return left.length ? { host, left } : null;
 }
 
+/** Cards looked at together for cards to join them to. */
+const JOIN_PER_PASS = 6;
+
+const JOIN = `Below are the cards on a reader's canvas, and some of them marked NEW. For each new card, is there another card on
+the canvas it is the same as, or that it bears on so directly that a reader would want to see the two joined (by the
+way, and also)? Join only what's really worth a line; most cards join nothing.
+Return JSON only: {"joins": [["a new card's id", "the other card's id"], ...]}, or {"joins": []}.`;
+
+/**
+ * Once the canvas is quiet, cards not yet looked at are joined to the cards they're the same as or bear on, by the
+ * cross-link (the user, 2027-01-01: "a latent check to connect cards after they're generated"). Not a card to the one it
+ * came from or ones that came from it: those are joined already. Returns whether it asked the model.
+ */
+export async function joinPass(store: CanvasStore): Promise<boolean> {
+  const { items } = await store.getState();
+  if (busy(items)) return false;
+  const cards = items.filter((i): i is CardItem => i.kind === "card" && !i.hidden && !i.sameAs && i.stage === "done" && Boolean(i.subject ?? i.selection ?? i.origin?.title));
+  const fresh = cards.filter((c) => !c.joinLooked).slice(0, JOIN_PER_PASS);
+  if (!fresh.length) return false;
+  const look = async () => {
+    for (const c of fresh) await store.edit(c.id, (now) => (now?.kind === "card" ? { joinLooked: true } : null));
+  };
+  if (cards.length < 2) return void (await look()), false;
+  const isNew = new Set(fresh.map((c) => c.id));
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const kin = (a: CardItem, b: CardItem) =>
+    a.parentId === b.id || b.parentId === a.id || (a.alsoFrom ?? []).some((f) => f.parentId === b.id) || (b.alsoFrom ?? []).some((f) => f.parentId === a.id) || (a.joined ?? []).includes(b.id) || (b.joined ?? []).includes(a.id);
+  let joins: [string, string][] = [];
+  try {
+    const r = await chatJson<{ joins?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: JOIN },
+      { role: "user", content: cards.slice(-150).map((c) => `[${c.id}]${isNew.has(c.id) ? " NEW" : ""} ${cardLine(c)}`).join("\n") },
+    ]);
+    joins = (Array.isArray(r.joins) ? r.joins : []).filter((j): j is [string, string] => Array.isArray(j) && j.length === 2 && j.every((x) => typeof x === "string"));
+  } catch {
+    return true;
+  }
+  for (const [x, y] of joins) {
+    const a = byId.get(x);
+    const b = byId.get(y);
+    if (!a || !b || a.id === b.id || kin(a, b)) continue;
+    const from = isNew.has(a.id) ? a : b;
+    const to = from === a ? b : a;
+    await store.edit(from.id, (now) => (now?.kind === "card" && !(now.joined ?? []).includes(to.id) ? { joined: [...(now.joined ?? []), to.id] } : null));
+  }
+  await look();
+  return true;
+}
+
 let running = false;
 /** Passes that came back with nothing, by host and pieces. */
 const tries = new Map<string, number>();
@@ -149,6 +198,15 @@ async function tick() {
     if (!store) {
       lastAsked.delete(cid);
       continue;
+    }
+    // Cards joined first: a pass of that is this tick's work.
+    running = true;
+    try {
+      if (await actor.run({ id: "librarian", name: "Saseo" }, () => joinPass(store))) return;
+    } catch (err) {
+      console.warn("join", cid, err);
+    } finally {
+      running = false;
     }
     const next = await nextHost(store);
     if (!next) {

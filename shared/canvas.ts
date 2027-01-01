@@ -1022,6 +1022,20 @@ export interface CardItem extends ItemState {
   mark?: CardMark;
   /** Explained from a box of a map: that map and box, which it lights. */
   mapAt?: { id: string; node: string };
+  /**
+   * Other places this card was asked for, after it was made: the model found the same thing asked again, so no second
+   * card was made; each draws its line to this one as `parentId` does (the user, 2027-01-01: "probably one").
+   */
+  alsoFrom?: { parentId: string; mark?: CardMark; context?: string }[];
+  /** Made for an ask the model found was this other card: not drawn; the ask's line goes to that one. */
+  sameAs?: string;
+  /**
+   * Cards joined to this one by the cross-link (by the way, and also: no arrow), found by a check once the canvas is
+   * quiet (the user, 2027-01-01: "a latent check to connect cards after they're generated").
+   */
+  joined?: string[];
+  /** The quiet check has looked at this card for cards to join it to. */
+  joinLooked?: true;
   /** For a descent: whether the selected words were a strict term, an idiom, casual, or notation. */
   register?: RegisterNote;
   /** For a box on a page: the whole page's text, so every later step knows the context. */

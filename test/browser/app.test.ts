@@ -950,6 +950,17 @@ for (let i = 0; i < 16; i++) svg.append("rect").attr("x", 10 + i * 70).attr("y",
       ],
     },
     {
+      // A card asked for from two places (the second found the same by the model), and two cards joined (F-SAME-DRAWN).
+      id: "samd0001",
+      name: "Asked twice",
+      items: [
+        explained("sd-bench", "Benchmark", 0, 0),
+        explained("sd-eval", "Evaluation scoring protocol", 0, 700),
+        explained("sd-pk", "Pass@k metric", 1100, 500, { parentId: "sd-bench", selection: "Benchmark", alsoFrom: [{ parentId: "sd-eval", mark: { text: "Evaluation" } }] }),
+        explained("sd-est", "Pass@k estimator", 2200, 0, { joined: ["sd-pk"] }),
+      ],
+    },
+    {
       // A card waiting on the reader's answer to a question, far off screen.
       id: "askq0001",
       name: "A question waiting",
@@ -5402,6 +5413,25 @@ describe("F-ERRAND-CARD: an errand's card shows its plan as it runs", () => {
       }
     });
   }
+});
+
+describe("F-SAME-DRAWN: a card asked for from two places, and cards joined", () => {
+  test("a line into the card from each place it was asked, the words in both link to it, and joined cards share a dashed line with no head", async () => {
+    const p = await open("/c/samd0001", 1600, 1000, { view: { x: 40, y: 40, scale: 0.5 } });
+    try {
+      await p.locator(cardSel("sd-pk")).waitFor({ timeout: 8000 });
+      assert.equal(await p.locator('path.connector.descent[data-card="sd-pk"]').count(), 2, "a line from each place");
+      const join = p.locator("path.connector.cross-link");
+      assert.equal(await join.count(), 1);
+      assert.equal(await join.getAttribute("data-join"), "sd-est sd-pk");
+      assert.equal(await join.evaluate((el) => getComputedStyle(el).markerEnd), "none");
+      assert.notEqual(await join.evaluate((el) => getComputedStyle(el).strokeDasharray), "none", "dashed");
+      if (process.env.MINI_SHOTS) await p.screenshot({ path: `${process.env.MINI_SHOTS}/same-drawn.png` });
+      assert.deepEqual(errorsOf(p), []);
+    } finally {
+      await p.context().close();
+    }
+  });
 });
 
 describe("F-TITLE-ASK: the tab's title counts the questions waiting for you", () => {

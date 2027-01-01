@@ -1654,6 +1654,50 @@ const REGISTER_GUIDANCE: Record<Register, string> = {
     "The selected notation is used LOOSELY (for example in quote marks). Explain the rough statement and what the exact one would add.",
 };
 
+/** What a card is about, in a line: its subject and the gist of what it says. */
+export const cardLine = (c: CardItem) =>
+  `${c.subject ?? c.selection ?? c.origin?.title ?? ""}${c.sem?.what?.gist ? `: ${c.sem.what.gist.slice(0, 200)}` : ""}`;
+
+const SAME = `A reader asked for an explanation of some words on their canvas. Is it the same thing one of the cards already on
+the canvas explains, so a second card would say it again? The same thing, not merely related, the same words, or a part of
+it: "Pass@k metric" asked again from another card is the same; "pass@1" is not the same as "Pass@k metric".
+Return JSON only: {"same": "the card's id, or empty when none is"}.`;
+
+/**
+ * The card already on the canvas that explains what was just asked for, if the model finds one (never by matching
+ * words: the user, 2027-01-01: "you can't just go based on string match you have to ask the model"). Not the card
+ * asked from, nor any it came from.
+ */
+export async function sameCard(store: CanvasStore, card: CardItem, subject: string, quoted: string): Promise<CardItem | null> {
+  const { items } = await store.getState();
+  const above = new Set<string>();
+  for (let p = items.find((i) => i.id === card.parentId); p?.kind === "card"; p = items.find((i) => i.id === (p as CardItem).parentId)) {
+    if (above.has(p.id)) break;
+    above.add(p.id);
+  }
+  const cards = items.filter(
+    (i): i is CardItem => i.kind === "card" && i.id !== card.id && !i.hidden && !i.sameAs && !above.has(i.id) && i.stage !== "failed" && Boolean(i.subject ?? i.selection),
+  );
+  if (!cards.length) return null;
+  try {
+    const r = await chatJson<{ same?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: SAME },
+      { role: "user", content: `Asked for: ${subject} (${quoted})\n\nThe cards:\n${cards.slice(-120).map((c) => `[${c.id}] ${cardLine(c)}`).join("\n")}` },
+    ]);
+    const id = typeof r.same === "string" ? r.same.replace(/[[\]\s]/g, "") : "";
+    return cards.find((c) => c.id === id) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The ask goes to the card already there: its line drawn to that one, and the card made for it put away. */
+async function askedAgain(store: CanvasStore, card: CardItem, same: CardItem) {
+  const from = { parentId: card.parentId, ...(card.mark ? { mark: card.mark } : {}), ...(card.context ? { context: card.context } : {}) };
+  await store.edit(same.id, (now) => (now?.kind === "card" ? { alsoFrom: [...(now.alsoFrom ?? []), from] } : null));
+  await store.update(card.id, { hidden: true, sameAs: same.id, stage: "done" });
+}
+
 /** For words the learner selected inside another card: explain them one level further down. */
 export function explainSelection(store: CanvasStore, cardId: string) {
   return guard(store, cardId, async () => {
@@ -1673,6 +1717,9 @@ export function explainSelection(store: CanvasStore, cardId: string) {
     const quoted = card.context ? `“${selection}” in: ${card.context}` : selection;
     const register: RegisterNote | undefined = resolved?.register ? { text: selection, ...resolved.register } : undefined;
     const searchQuery = resolved ? `${resolved.searchQuery} introduction` : `${selection} explained introduction`;
+    // The same thing asked for again, from here or elsewhere: no second card, the ask's line goes to the one there.
+    const same = await sameCard(store, card, subject, quoted);
+    if (same) return void (await askedAgain(store, card, same));
     await store.update(cardId, { stage: "searching", subject, topic, transcription: card.context ? quoted : undefined, register, searchQuery });
     searchEarly(cardId, searchQuery);
     if (await askFirst(store, cardId)) return;

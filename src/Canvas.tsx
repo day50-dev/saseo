@@ -1256,6 +1256,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     return out;
   }, [outlines, cards, byId]);
   const [wantFocus, setWantFocus] = useState<string | null>(null);
+  /** Cards asked for here, until it's known whether each is new or one already on the canvas. */
+  const askedHere = useRef(new Set<string>());
 
   const toWorld = useCallback(
     (clientX: number, clientY: number) => {
@@ -2652,6 +2654,7 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     try {
       const res = await api.descend({ parentId: parent.id, selection, context, x, y, ...(piece ? { piece } : {}), ...(mapAt ? { mapAt } : {}) });
       added(`explain “${selection.slice(0, 30)}”`, [res.card.id]);
+      askedHere.current.add(res.card.id);
       await refresh();
       return res.card.id;
     } catch (e) {
@@ -3510,6 +3513,17 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantFocus, byId]);
 
+  // Asked for here, and found to be a card already on the canvas: gone to, as a card just made would be looked at.
+  useEffect(() => {
+    for (const id of [...askedHere.current]) {
+      const c = byId.get(id);
+      if (c?.kind !== "card") continue;
+      if (c.sameAs && byId.has(c.sameAs)) follow(c.sameAs);
+      if (c.sameAs || (c.stage !== "reading" && c.stage !== "asking")) askedHere.current.delete(id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [byId]);
+
   // ---- Maps of sources ----
 
   /** Maps a PDF or a video beside it (or goes to its map, made already). */
@@ -3706,6 +3720,8 @@ export function Canvas({ canvasId }: { canvasId: string }) {
     const into = isPending(c) ? explainingIn : explainedIn;
     into.set(c.parentId, [...(into.get(c.parentId) ?? []), { id: c.id, ...mark }]);
   }
+  // Words asked about again elsewhere link to the card already there, as its own words do.
+  for (const c of visibleCards) for (const f of c.alsoFrom ?? []) if (f.mark) explainedIn.set(f.parentId, [...(explainedIn.get(f.parentId) ?? []), { id: c.id, ...f.mark }]);
 
   // Work in progress that's out of view gets a pointer at the edge of the screen, so nothing
   // happens out of sight, and the view only moves if you ask it to.
@@ -4053,7 +4069,33 @@ export function Canvas({ canvasId }: { canvasId: string }) {
   };
   // A line to a box inside a map runs over the map to reach it: drawn under, the map's card hides where it points.
   const intoMap = (c: CardItem) => Boolean(c.relates?.some((id) => relEnd(id).node));
-  const connectors = visibleCards.filter((c) => !intoMap(c)).flatMap(connectorsOf);
+  // A card asked for again from elsewhere (the model found it the same): a line from each other place too, drawn as its first.
+  const alsoLines = (c: CardItem) =>
+    (c.alsoFrom ?? [])
+      .filter((f) => byId.has(f.parentId) && !folded.has(f.parentId))
+      .flatMap((f, n) =>
+        connectorsOf({ ...c, parentId: f.parentId, mark: f.mark, context: f.context, branch: undefined, relates: undefined }).map((el) => cloneElement(el, { key: `${String(el.key)}~also${n}` })),
+      );
+  // Cards the quiet check joined (the same thing, or one bearing on the other): the cross-link, a thin dashed curve,
+  // no arrowhead, no words; neither leads to the other (SHAPES, Proposal 3).
+  const visibleIds = new Set(visibleCards.map((c) => c.id));
+  const crossLinks = visibleCards.flatMap((a) =>
+    (a.joined ?? [])
+      .filter((id) => visibleIds.has(id) && !folded.has(id) && !folded.has(a.id))
+      .map((id) => {
+        const b = byId.get(id) as CardItem;
+        const [l, r] = a.x <= b.x ? [a, b] : [b, a];
+        const side = l.x + l.w <= r.x;
+        const from = side ? { x: l.x + l.w, y: l.y + 28 } : { x: l.x + l.w / 2, y: l.y + drawnHeight(l) };
+        const to = side ? { x: r.x, y: r.y + 28 } : { x: r.x + r.w / 2, y: r.y };
+        const d = side
+          ? `M${from.x} ${from.y} C${(from.x + to.x) / 2} ${from.y} ${(from.x + to.x) / 2} ${to.y} ${to.x} ${to.y}`
+          : `M${from.x} ${from.y} C${from.x} ${(from.y + to.y) / 2} ${to.x} ${(from.y + to.y) / 2} ${to.x} ${to.y}`;
+        const lit = hover === a.id || hover === id;
+        return <path key={`join-${a.id}-${id}`} data-join={`${a.id} ${id}`} d={d} className={`connector cross-link${lit ? " lit" : ""}`} />;
+      }),
+  );
+  const connectors = [...visibleCards.filter((c) => !intoMap(c)).flatMap(connectorsOf), ...visibleCards.flatMap(alsoLines), ...crossLinks];
   const mapConnectors = visibleCards.filter(intoMap).flatMap(connectorsOf);
   // The lines among what a collapsed card folds, drawn with it, out of sight, for its miniature: the
   // collapsed card drawn as its expanded copy is, and nothing for the page to find by.
