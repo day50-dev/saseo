@@ -26,6 +26,7 @@ const PODCASTS_API = process.env.LIBRARIAN_PODCASTS_API ?? "https://itunes.apple
 const MAX_STEPS = 12;
 const MAX_EACH = 6;
 const MAX_ADDS = 8;
+const MAX_REPLANS = 3;
 /** How long a map may take: a long episode is listened to first. */
 const MAP_WAIT_MS = 3 * 60 * 60 * 1000;
 
@@ -67,6 +68,8 @@ interface Kept {
   mail?: MailTo;
   steps: Step[];
   adds: number;
+  /** How many times the rest was planned again after a step didn't work. */
+  replans?: number;
 }
 
 const CALLS = `- {"do": "search", "with": {"query": "..."}}: the web. Titles, addresses and snippets.
@@ -92,6 +95,13 @@ ${MAX_EACH}; at most ${MAX_ADDS} things go on the canvas in all. Listening takes
 needs.
 Each step has "why": a few plain words for them on what it's for.
 Return JSON only: {"steps": [{"do": "...", "with": {...}, "why": "..."} | {"do": "...", "decide": true, "why": "..."}]}`;
+
+const REPLAN = `You're running an errand for someone, step by step, and the last step didn't work, or didn't for some of what it was
+done for (a link that's dead, a page that won't load). Plan the rest again from here, with what's been found: another way
+to the same end (another of the things found, another search), as a person would. The calls:
+${CALLS}
+The same rules as the first plan: "decide": true for a step that depends on what's found; "why" in a few plain words.
+Return JSON only: {"steps": [...]}, the steps from here on.`;
 
 const DECIDE = `You're running an errand for someone, step by step. The next step's inputs depend on what was found so far: decide
 them. For one call, {"with": {...}}; to do it for each of several, {"with": [{...}, {...}]} (at most ${MAX_EACH}); if it no
@@ -123,11 +133,7 @@ export async function startErrand(store: CanvasStore, cardId: string, ask: strin
       { role: "system", content: PLAN },
       { role: "user", content: `What they asked: ${ask}` },
     ]);
-    k.steps = (Array.isArray(r.steps) ? r.steps : [])
-      .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
-      .filter((x) => CALL_NAMES.has(str(x.do)))
-      .slice(0, MAX_STEPS)
-      .map((x) => ({ do: str(x.do), why: clip(str(x.why), 160), ...(x.decide || !x.with ? { decide: true } : { with: x.with as Step["with"] }) }));
+    k.steps = planned(r.steps).slice(0, MAX_STEPS);
     if (!k.steps.length) throw new Error("Couldn't plan it");
     await save(k);
     await show(store, cardId, (e) => ({ ...e, state: "working", steps: k.steps.map((s) => ({ do: s.do, why: s.why, state: "waiting" as const })) }));
@@ -181,24 +187,64 @@ async function run(store: CanvasStore, k: Kept): Promise<void> {
         inputs = d.with as Step["with"];
       }
       const each = (Array.isArray(inputs) ? inputs : [inputs ?? {}]).slice(0, MAX_EACH) as Record<string, unknown>[];
+      step.with = inputs;
+      // Done for each: one that doesn't work (a dead link) is said, and the others still are.
       const outs: string[] = [];
       const found: string[] = [];
+      let worked = 0;
       for (const w of each) {
-        const r = await call(store, k, step.do, w, i);
-        outs.push(r.out);
-        found.push(r.found);
+        try {
+          const r = await call(store, k, step.do, w, i);
+          outs.push(r.out);
+          found.push(r.found);
+          worked++;
+        } catch (err) {
+          const why = err instanceof Error ? err.message : String(err);
+          outs.push(`Failed${each.length > 1 ? ` for ${JSON.stringify(w)}` : ""}: ${why}`);
+          found.push(`Didn't work${each.length > 1 && (w.url || w.query) ? ` for ${String(w.url ?? w.query).slice(0, 60)}` : ""}: ${why}`);
+        }
       }
-      step.with = inputs;
       step.out = outs.join("\n\n");
       await save(k);
-      await mark("done", found.filter(Boolean).join("; "));
+      await mark(worked ? "done" : "failed", found.filter(Boolean).join("; "));
+      if (worked < each.length) await replan(store, k, i);
     } catch (err) {
       step.out = `Failed: ${err instanceof Error ? err.message : String(err)}`;
       await save(k);
       await mark("failed", err instanceof Error ? err.message : String(err));
+      await replan(store, k, i);
     }
   }
   await show(store, k.card, (e) => ({ ...e, state: "done", finished: new Date().toISOString() }));
+}
+
+/**
+ * A step that didn't work (or didn't for some of what it was done for): the model plans the rest again from what's been
+ * found, as a person would go another way. A few times at most.
+ */
+async function replan(store: CanvasStore, k: Kept, i: number): Promise<void> {
+  if ((k.replans ?? 0) >= MAX_REPLANS) return;
+  k.replans = (k.replans ?? 0) + 1;
+  try {
+    const r = await chatJson<{ steps?: unknown }>((await loadConfig()).llm, [
+      { role: "system", content: REPLAN },
+      { role: "user", content: story(k, i + 1) },
+    ]);
+    const rest = planned(r.steps).slice(0, MAX_STEPS - (i + 1));
+    k.steps = [...k.steps.slice(0, i + 1), ...rest];
+    await save(k);
+    await show(store, k.card, (e) => ({ ...e, steps: [...e.steps.slice(0, i + 1), ...rest.map((x) => ({ do: x.do, why: x.why, state: "waiting" as const }))] }));
+  } catch {
+    // Planned again or not, it carries on with the plan it has.
+  }
+}
+
+/** Steps as the model wrote them, kept where they're well formed. */
+function planned(steps: unknown): Step[] {
+  return (Array.isArray(steps) ? steps : [])
+    .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+    .filter((x) => CALL_NAMES.has(str(x.do)))
+    .map((x) => ({ do: str(x.do), why: clip(str(x.why), 160), ...(x.decide || !x.with ? { decide: true } : { with: x.with as Step["with"] }) }));
 }
 
 /** The errand so far, for the model: what was asked, and each step with what it returned. */
@@ -268,8 +314,8 @@ async function call(store: CanvasStore, k: Kept, name: string, w: Record<string,
         role: "system",
         content:
           name === "think"
-            ? "You're running an errand for someone. Work over everything found so far and write what's asked: plainly, briefly, with the specifics (titles, times, pages) that let them go straight to it."
-            : "You're running an errand for someone, and it's done: write them the email of what it came to. Plain, short, the way a good research assistant writes: what's worth their time and why, with the links and the times or pages that take them straight to it. No greeting beyond their name's absence; sign it Saseo. Text only, no markdown.",
+            ? "You're running an errand for someone. Work over everything found so far and write what's asked: plainly, briefly, with the specifics (titles, times, pages) that let them go straight to it. What you only know from a description, say so; what couldn't be done, say plainly."
+            : "You're running an errand for someone, and it's done: write them the email of what it came to. Plain, short, the way a good research assistant writes: what's worth their time and why, with the links and the times or pages that take them straight to it; what you only know from a description, and what couldn't be done, said plainly. No greeting beyond their name's absence; sign it Saseo. Text only, no markdown.",
       },
       { role: "user", content: `${story(k, at)}\n\nNow: ${about}${name === "email" ? `\n\nTheir canvas: ${can?.link(store.id) ?? ""}` : ""}` },
     ]);

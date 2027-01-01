@@ -27,6 +27,7 @@ const site = createServer((req, res) => {
       JSON.stringify({ results: [{ trackName: `Attention, explained (${term})`, collectionName: "A Podcast", releaseDate: "2026-10-12T00:00:00Z", trackTimeMillis: 6000, episodeUrl: `${base}/ep.mp3`, description: "What attention is in a neural network." }] }),
     );
   }
+  if (req.url === "/dead.mp3") return res.writeHead(500).end();
   if (req.url === "/ep.mp3") return res.writeHead(200, { "Content-Type": "audio/mpeg" }).end(readFileSync(path.join(dir, "ep.mp3")));
   res.writeHead(404).end();
 });
@@ -75,7 +76,7 @@ describe("F-ERRAND: an errand typed in the start box", () => {
       return c.errand?.state === "done" || c.errand?.state === "failed" ? c : undefined;
     }, 60_000);
     const e = card.errand!;
-    assert.equal(e.state, "done", e.error);
+    assert.equal(e.state, "done", e.error ?? "");
     assert.deepEqual(e.steps.map((x) => [x.do, x.state]), [["episodes", "done"], ["add", "done"], ["think", "done"], ["email", "done"]]);
     assert.match(e.steps[0].found ?? "", /1 episodes for “attention”/);
     assert.match(e.steps[1].found ?? "", /Added/);
@@ -88,5 +89,24 @@ describe("F-ERRAND: an errand typed in the start box", () => {
     // The model planning saw only the calls and the ask: nothing about episodes in particular.
     const planned = llm.asked.find((a) => /You run errands/.test(a.system))!;
     assert.match(planned.user, /find an episode on attention/);
+  });
+
+  test("a step that doesn't work (a dead link) is said on the card, and the rest is planned again another way", async () => {
+    llm.reset();
+    llm.on(/Decide what they want/, { kind: "errand", request: "put an episode on attention on my canvas" });
+    llm.on(/You run errands/, { steps: [{ do: "add", with: { url: `${base}/dead.mp3` }, why: "put the episode on the canvas" }] });
+    llm.on(/didn't work, or didn't for some/, { steps: [{ do: "add", with: { url: `${base}/ep.mp3` }, why: "another copy of it instead" }] });
+    const r = await s.api("POST", "/api/canvases/errd0001/sources", { input: "put an episode on attention on my canvas", x: 0, y: 3000 });
+    const id = (r.body as { answer: CardItem }).answer.id;
+    const card = await until(async () => {
+      const st = (await s.api("GET", "/api/canvases/errd0001")).body as CanvasState;
+      const c = st.items.find((i) => i.id === id) as CardItem;
+      return c.errand?.state === "done" || c.errand?.state === "failed" ? c : undefined;
+    }, 60_000);
+    const e = card.errand!;
+    assert.deepEqual(e.steps.map((x) => [x.why, x.state]), [["put the episode on the canvas", "failed"], ["another copy of it instead", "done"]]);
+    assert.ok(e.steps[0].found, "why it didn't work, on the card");
+    const replanned = llm.asked.find((a) => /didn't work, or didn't for some/.test(a.system))!;
+    assert.match(replanned.user, /Failed/, "the model is shown what failed");
   });
 });
