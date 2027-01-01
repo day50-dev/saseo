@@ -3804,7 +3804,7 @@ Group the section's content into blocks, each drawn in the shape that fits it:
 - "split": a contrast between exactly two sides, cases, periods or views: a heading and lines for each.
 - "facts": facts about one thing, one per line.
 - "box": a list of things that are members, not facts about anything (authors, keywords, names, tags, datasets): each thing
-  itself, a few words, with what the section says of that one alone after it in parentheses (an author's affiliation).
+  itself, a few words, in "items"; members with details of their own (authors and their affiliations) as "parts".
 Give each block a short label (2 to 6 words) and "from": the numbers of the paragraphs it carries.
 Pieces may be up to about 40 words when that is what it takes to keep the content; never drop a detail to make a piece shorter.
 Write math as LaTeX between \\( and \\).
@@ -3895,7 +3895,12 @@ async function shapeSection(paras: string[], sec: { title: string; start: number
         .slice(0, 2);
       if (block.branches.length < 2) continue;
     } else {
-      block.items = strs(b.items, 30).map((t) => t.slice(0, 600));
+      // A box's members with details of their own (an author and affiliation) each stay one thing in the box.
+      const members =
+        shape === "box" && Array.isArray(b.parts)
+          ? b.parts.map((p) => p as Record<string, unknown>).filter((p) => str(p.name)).map((p) => (str(p.note) ? `${str(p.name)} (${str(p.note)})` : str(p.name)))
+          : [];
+      block.items = (members.length ? members : strs(b.items, 30)).slice(0, 30).map((t) => t.slice(0, 600));
       if (!block.items.length) continue;
     }
     blocks.push(block);

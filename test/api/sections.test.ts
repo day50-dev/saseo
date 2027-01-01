@@ -20,6 +20,7 @@ before(async () => {
     { id: "secs0001", name: "Sections", items: [page] },
     { id: "secs0002", name: "Sections again", items: [{ ...page, id: "pg2", origin: { kind: "page", url: "https://example.org/secs2", title: "Sections" } }] },
     { id: "secs0003", name: "Shapes again", items: [{ ...page, id: "pg3", origin: { kind: "page", url: "https://example.org/secs3", title: "Sections" }, shaping: "failed" }] },
+    { id: "secs0005", name: "Authors", items: [{ ...page, id: "pg5", origin: { kind: "page", url: "https://example.org/secs5", title: "Sections" } }] },
     { id: "secs0004", name: "Rewritten", items: [{ ...page, id: "pg4", origin: { kind: "page", url: "https://example.org/secs4", title: "Sections" }, rewriteAs: "less technical" }] },
   ]);
   s = await startServer(env);
@@ -125,5 +126,25 @@ describe("F-SECTIONS-RETRY: a section the model fails is tried again before it's
     const asks = llm.askedFor(/RESTRUCTURING a whole page/);
     assert.equal(asks.length, 2, "asked both times, not taken from what was drawn the first time");
     assert.match(asks[0].user, /written again, this way: less technical/);
+  });
+});
+
+describe("F-SECTIONS-BOX: authors with their affiliations are one box of things", () => {
+  test("members given with notes of their own stay in the box, each with its note beside it", async () => {
+    llm.reset();
+    llm.on(/restructuring one section of a page/, (a) => {
+      const p = /\[P(\d+)\]/.exec(a.user)?.[1] ?? "0";
+      return { blocks: [{ shape: "box", label: "Authors", from: [`P${p}`], parts: [{ name: "Ada Lovelace", note: "University of London" }, { name: "Alan Turing", note: "" }] }] };
+    });
+    assert.equal((await s.api("POST", "/api/canvases/secs0005/cards/pg5/sections", {})).status, 200);
+    const one = await until(async () => {
+      const c = ((await s.api("GET", "/api/canvases/secs0005")).body as CanvasState).items.find((i) => i.id === "pg5") as CardItem;
+      const x = c.sections?.find((t) => t.title === "One");
+      return x && x.status !== "working" ? x : undefined;
+    }, 15000, "One drawn");
+    assert.equal(one.blocks?.[0]?.shape, "box");
+    assert.deepEqual(one.blocks?.[0]?.items, ["Ada Lovelace (University of London)", "Alan Turing"]);
+    const asked = llm.askedFor(/restructuring one section of a page/)[0];
+    assert.match(asked.system, /members with details of their own \(authors and their affiliations\) as "parts"/);
   });
 });
