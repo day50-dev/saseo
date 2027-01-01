@@ -500,7 +500,7 @@ The user, 2027-01-01: "the primary use case that immediately comes to mind is it
 should listen to an episode or not", and "the objective is to pinpoint the source material": both in an mp3
 and in a video, a backlink to the timestamp, as a PDF's is to its page.
 The overall objective, the same day: to change "what used to require like an engaged 40 minutes down to a casual"
-few seconds (dictated as "a casual 42nd").
+40 seconds.
 
 ### Talks coming up, not only recordings
 
