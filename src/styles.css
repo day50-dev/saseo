@@ -2984,6 +2984,13 @@ mark.emph {
   background: color-mix(in srgb, var(--card) 90%, transparent); padding: 0.25em 0.5em; border-radius: 0.3em;
   text-shadow: none; -webkit-line-clamp: 4;
 }
+/* A name laid over what a card shows is on a plate of the accent, not the card's own color: on the card's color and
+   in its type, it read as one more line of the content under it. */
+.card-item:not(.bare) > .far-box > .far-move > .far-title,
+.footprint:has(> img) > .far-title {
+  background: var(--accent) !important; color: var(--accent-text); border-color: var(--accent) !important;
+  box-shadow: 0 calc(2px / var(--zoom, 1)) calc(10px / var(--zoom, 1)) rgba(0, 0, 0, 0.35);
+}
 /* Bare, the whole card is Move: nothing to say so. */
 .card-item.bare > .far-box > .far-move > span { display: none; }
 /* The panel's arrows and full screen hold one place whatever is read there (a card, a map, a PDF), just left of ×:

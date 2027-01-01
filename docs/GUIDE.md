@@ -701,7 +701,7 @@ Words: zoom, pan, scroll, move around, minimap, navigate, reset view
 - On a phone or tablet, pinch to zoom. Drag with one finger or two to move around, even over a card.
 - The zoom percentage in the toolbar opens a slider; **Reset** goes back to the start at 100%.
 - The minimap, bottom right, shows the whole canvas. Click or drag on it to look there. It's hidden on narrow screens.
-- Zoomed far out, each card shows just its title. Point at one for **Move** and **Select text**; click it to read it in the panel.
+- Zoomed far out, each card shows just its title, on a blue plate where it lies over what the card shows. Point at one for **Move** and **Select text**; click it to read it in the panel.
 - Markers at the screen's edge show work going on, or things added, out of view. Click one to go there.
 
 ## Find something on a canvas
