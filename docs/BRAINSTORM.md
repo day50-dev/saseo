@@ -554,6 +554,8 @@ Ramanujan wrote to Hardy cold and was answered. Anyone can still do that, and al
   and go read them and then email me with what you think is interesting. I mean that's a very agentic task And the
   scaffolding that we have is like basically there arguably. For these types of requests generally it's just a small
   amount of work to sort of like map out the task and then do the calls necessary."
+  How, in their words: "There are known patterns for doing this type of agentic work ... You have to create some
+  kind of document and then you have to plan it out with calls and then you just go through it like a script."
 
 ### Open questions
 
