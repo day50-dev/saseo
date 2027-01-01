@@ -101,6 +101,7 @@ describe("F-ERRAND: an errand typed in the start box", () => {
     llm.on(/Decide what they want/, { kind: "errand", request: "put an episode on attention on my canvas" });
     llm.on(/You run errands/, { steps: [{ do: "add", with: { url: `${base}/dead.mp3` }, why: "put the episode on the canvas" }] });
     llm.on(/didn't work, or didn't for some/, { steps: [{ do: "add", with: { url: `${base}/ep.mp3` }, why: "another copy of it instead" }] });
+    llm.on(/Work over everything found so far/, "One episode is on your canvas; the first link was dead.");
     const r = await s.api("POST", "/api/canvases/errd0001/sources", { input: "put an episode on attention on my canvas", x: 0, y: 3000 });
     const id = (r.body as { answer: CardItem }).answer.id;
     const card = await until(async () => {
@@ -109,7 +110,8 @@ describe("F-ERRAND: an errand typed in the start box", () => {
       return c.errand?.state === "done" || c.errand?.state === "failed" ? c : undefined;
     }, 60_000);
     const e = card.errand!;
-    assert.deepEqual(e.steps.map((x) => [x.why, x.state]), [["put the episode on the canvas", "failed"], ["another copy of it instead", "done"]]);
+    assert.deepEqual(e.steps.map((x) => [x.why, x.state]), [["put the episode on the canvas", "failed"], ["another copy of it instead", "done"], ["say what it came to", "done"]]);
+    assert.ok(e.result, "a plan planned again without an end still ends by saying what it came to");
     assert.ok(e.steps[0].found, "why it didn't work, on the card");
     const replanned = llm.asked.find((a) => /didn't work, or didn't for some/.test(a.system))!;
     assert.match(replanned.user, /Failed/, "the model is shown what failed");

@@ -133,7 +133,7 @@ export async function startErrand(store: CanvasStore, cardId: string, ask: strin
       { role: "system", content: PLAN },
       { role: "user", content: `What they asked: ${ask}` },
     ]);
-    k.steps = planned(r.steps).slice(0, MAX_STEPS);
+    k.steps = ending(k, planned(r.steps).slice(0, MAX_STEPS));
     if (!k.steps.length) throw new Error("Couldn't plan it");
     await save(k);
     await show(store, cardId, (e) => ({ ...e, state: "working", steps: k.steps.map((s) => ({ do: s.do, why: s.why, state: "waiting" as const })) }));
@@ -230,13 +230,21 @@ async function replan(store: CanvasStore, k: Kept, i: number): Promise<void> {
       { role: "system", content: REPLAN },
       { role: "user", content: story(k, i + 1) },
     ]);
-    const rest = planned(r.steps).slice(0, MAX_STEPS - (i + 1));
+    const rest = ending(k, planned(r.steps).slice(0, MAX_STEPS - (i + 1)));
     k.steps = [...k.steps.slice(0, i + 1), ...rest];
     await save(k);
     await show(store, k.card, (e) => ({ ...e, steps: [...e.steps.slice(0, i + 1), ...rest.map((x) => ({ do: x.do, why: x.why, state: "waiting" as const }))] }));
   } catch {
     // Planned again or not, it carries on with the plan it has.
   }
+}
+
+/** A plan always ends by saying what it came to: one cut short, or planned again without an end, gets one. */
+function ending(k: Kept, steps: Step[]): Step[] {
+  const last = steps[steps.length - 1];
+  if (last && (last.do === "think" || last.do === "email")) return steps;
+  const end: Step = { do: k.mail ? "email" : "think", why: "say what it came to", with: { about: k.ask } };
+  return [...steps.slice(0, MAX_STEPS - 1), end];
 }
 
 /** Steps as the model wrote them, kept where they're well formed. */
