@@ -3516,6 +3516,8 @@ async function errandBeside(store: CanvasStore, fromId: string, request: string)
 export async function startStatement(store: CanvasStore, answerId: string, input: string) {
   // Both at once: what kind of thing is asked for, and how many cards it takes.
   const [decided, shape] = await Promise.all([decideIntent(input, input).catch(() => null), shapeOf(input)]);
+  // Something to go and do is one errand, however many things it names: its plan takes them in turn.
+  if (decided?.kind === "errand") return startErrand(store, answerId, decided.request || input);
   if (shape !== "one") {
     const split = await splitInto(shape, input);
     if (split && (await openShape(store, answerId, input, shape, split.parts, split.make, decided?.kind))) return;
@@ -3526,8 +3528,6 @@ export async function startStatement(store: CanvasStore, answerId: string, input
     await store.update(answerId, { stage: "done", subject: decided!.request || input, chat: [{ role: "user", text: input, at: new Date().toISOString() }], chatPending: true });
     return handleChat(store, answerId, decided!);
   }
-  // Something to go and do in several steps: the card holds its plan, run step by step.
-  if (kind === "errand") return startErrand(store, answerId, decided!.request || input);
   // A map asked for at the start: the card explains it, and the map is made from that card.
   if (kind === "shapemap") {
     await store.update(answerId, { selection: input });

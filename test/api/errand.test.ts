@@ -51,6 +51,9 @@ after(async () => {
 describe("F-ERRAND: an errand typed in the start box", () => {
   test("is planned as calls and run like a script on its card, each step ticked off, the last one's words kept", async () => {
     llm.on(/Decide what they want/, { kind: "errand", request: ASK });
+    // It names two things, so the start box's structure check may see several cards: an errand is one, all the same.
+    llm.on(/Decide which of these structures fits it/, { shape: "several" });
+    llm.on(/split|parts of its structure|"parts"/i, { parts: ["the first episode", "the second episode"], make: "" });
     llm.on(/You run errands/, {
       steps: [
         { do: "episodes", with: { query: "attention" }, why: "find episodes on attention" },
@@ -77,6 +80,8 @@ describe("F-ERRAND: an errand typed in the start box", () => {
     }, 60_000);
     const e = card.errand!;
     assert.equal(e.state, "done", e.error ?? "");
+    const all = ((await s.api("GET", "/api/canvases/errd0001")).body as CanvasState).items;
+    assert.equal(all.filter((i) => i.kind === "card" && !(i as CardItem).hidden && (i as CardItem).selection === "the second episode").length, 0, "not split into a card per thing named");
     assert.deepEqual(e.steps.map((x) => [x.do, x.state]), [["episodes", "done"], ["add", "done"], ["think", "done"], ["email", "done"]]);
     assert.match(e.steps[0].found ?? "", /1 episodes for “attention”/);
     assert.match(e.steps[1].found ?? "", /Added/);
