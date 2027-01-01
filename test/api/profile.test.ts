@@ -80,6 +80,23 @@ describe("F-PROFILE-ASSUME: the reader's answers, kept across canvases", () => {
     assert.match(a.user, /About the reader, in their own words:\n"""\nA research topologist at Berkeley, new to optics\.\n"""\nAbout the reader, which they've confirmed/);
   });
 
+  test("F-PROFILE-GOALS: goals of their own beyond a canvas, and those on each canvas, under why they're here (the user, 2027-01-01)", async () => {
+    await s.api("POST", "/api/canvases/prof0001/goals", { text: "Build a photon counter" });
+    const added = await s.api("POST", "/api/me/goals", { text: "  Read optics papers for work  " });
+    assert.equal(added.status, 200);
+    assert.deepEqual(added.body.general.map((g: { text: string }) => g.text), ["Read optics papers for work"]);
+    assert.equal((await s.api("POST", "/api/me/goals", { text: " " })).status, 400);
+    const all = (await s.api("GET", "/api/me/goals")).body as { general: { id: string; text: string }[]; canvases: { id: string; name: string; goals: { text: string }[] }[] };
+    assert.equal(all.general[0].text, "Read optics papers for work");
+    assert.deepEqual(all.canvases.map((c) => [c.id, c.goals.map((g) => g.text)]), [["prof0001", ["Build a photon counter"]]]);
+    const n = llm.asked.length;
+    await s.api("POST", "/api/canvases/prof0001/descend", { parentId: "a", selection: "laser", context: "a laser", x: 900, y: 1200 });
+    const a = await until(async () => llm.asked.slice(n).find((x) => x.user.includes("Read optics papers for work")), 15000, "a prompt with their goal");
+    assert.match(a.user, /What the reader is after in general, beyond this canvas, in their own words:\n- Read optics papers for work/);
+    const left = await s.api("DELETE", `/api/me/goals/${all.general[0].id}`);
+    assert.deepEqual(left.body.general, []);
+  });
+
   test("they can take it away, or have it forgotten", async () => {
     const r = await s.api("GET", "/api/me/profile/download");
     assert.equal(r.status, 200);

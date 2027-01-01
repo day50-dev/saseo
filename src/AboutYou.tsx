@@ -73,7 +73,7 @@ export function AboutYou() {
         }}
       >
         <label htmlFor="about-you-said">In your own words</label>
-        <span className="muted small">Who you are and what you're after. Saseo reads this before explaining anything to you.</span>
+        <span className="muted small">Who you are. Saseo reads this before explaining anything to you.</span>
         <textarea
           id="about-you-said"
           rows={4}
@@ -89,6 +89,7 @@ export function AboutYou() {
           </button>
         )}
       </form>
+      <YourGoals />
       <h3>What Saseo assumes about you</h3>
       <p className="muted small">
         What you've told Saseo when it asked before explaining, kept so every canvas explains things your way without asking again.
@@ -146,6 +147,95 @@ export function AboutYou() {
             Forget all of it
           </button>
         </p>
+      )}
+    </section>
+  );
+}
+
+interface GoalsOf {
+  general: { id: string; text: string }[];
+  canvases: { id: string; name: string; goals: { id: string; text: string }[] }[];
+}
+
+/** Why they're here (AXIOMS 41): goals of their own beyond any canvas, and the goals they wrote on each canvas. */
+function YourGoals() {
+  const [goals, setGoals] = useState<GoalsOf | null>(null);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/me/goals")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Couldn't load your goals."))))
+      .then((g: GoalsOf) => setGoals(g))
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  const change = async (r: Promise<Response>) => {
+    setError(null);
+    const res = await r;
+    const d = (await res.json().catch(() => ({}))) as { general?: GoalsOf["general"]; error?: string };
+    if (!res.ok || !d.general) return setError(d.error ?? "Couldn't save that. Try again."), false;
+    setGoals((g) => g && { ...g, general: d.general! });
+    return true;
+  };
+
+  const add = async () => {
+    if (await change(fetch("/api/me/goals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: draft }) }))) setDraft("");
+  };
+
+  return (
+    <section className="your-goals">
+      <h3>Your goals</h3>
+      <p className="muted small">What you're after. Saseo explains things with these in mind.</p>
+      {error && <p className="fail">{error}</p>}
+      {goals === null ? (
+        !error && <p className="muted">Loading…</p>
+      ) : (
+        <>
+          {goals.general.length > 0 && (
+            <ul className="your-goals-list">
+              {goals.general.map((g) => (
+                <li key={g.id}>
+                  <span>{g.text}</span>
+                  <span className="profile-actions">
+                    <button type="button" className="link danger" onClick={() => void change(fetch(`/api/me/goals/${encodeURIComponent(g.id)}`, { method: "DELETE" }))}>
+                      Remove
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            className="your-goals-add"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (draft.trim()) void add();
+            }}
+          >
+            <input aria-label="A goal of yours" maxLength={300} value={draft} placeholder="For example: read ML papers for work" onChange={(e) => setDraft(e.target.value)} />
+            <button type="submit" disabled={!draft.trim()}>
+              Add
+            </button>
+          </form>
+          {goals.canvases.length > 0 && (
+            <div className="about-you-part your-goals-canvases">
+              <h4>On your canvases</h4>
+              <ul className="your-goals-list">
+                {goals.canvases.map((c) => (
+                  <li key={c.id}>
+                    <div>
+                      <a href={`/c/${c.id}`}>{c.name}</a>
+                      {c.goals.map((g) => (
+                        <span key={g.id} className="your-goals-one">{g.text}</span>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

@@ -17,7 +17,7 @@ import { likelyHeight, KIND_OF_CARD, DOC_WIDTH, PAGE_WIDTH, RELATION_KINDS, type
 import { type ConfigUpdate, SEARCHER_IDS, type SearcherId } from "../shared/providers.ts";
 import { remember } from "./pagecache.ts";
 import { openPdf, pageOfPdf, pdfLink, servesPdf } from "./pdf.ts";
-import { forgetProfile, getProfile, judge, noteEvidence, SAID_MAX, setSaid } from "./profile.ts";
+import { addGoal, dropGoal, forgetProfile, getProfile, GOAL_MAX, judge, noteEvidence, SAID_MAX, setSaid } from "./profile.ts";
 import { answerRequest, noteAiReader, requestAccess, goBack, stateAt, actor, addReaderNote, transferCanvases, addShareLink, assetPath, autoName, changesSince, timeline, DATA_DIR, joinByLink, markSeen, removeMember, removeShareLink, roleOf, deleteCanvas, DEFAULT_NAME, nameFromItems, namedByItems, type CanvasStore, canvasStore, createCanvas, duplicateCanvas, preparedExamples, getCanvasInfo, listCanvases, listSummary, newId, saveAsset, updateCanvas } from "./canvas.ts";
 import { changePassword, lockedCookie, PASSWORD_FROM_ENV, unlock } from "./admin.ts";
 import { resumeErrands, setAbilities, startErrand } from "./errands.ts";
@@ -3066,6 +3066,35 @@ app.put("/api/me/profile/said", async (c) => {
   if (body.text.trim().length > SAID_MAX) return c.json({ error: `That's more than a paragraph: ${SAID_MAX} characters at most.` }, 400);
   const p = await setSaid(c.get("user").id, body.text);
   return c.json({ said: p.said ?? "" });
+});
+
+// Why they're here (AXIOMS 41): goals of theirs beyond any one canvas, and the goals they wrote on each of their canvases.
+app.get("/api/me/goals", async (c) => {
+  const user = c.get("user");
+  const p = await getProfile(user.id);
+  const mine = (await listCanvases()).filter((i) => !i.trashedAt && roleOf(i, user, AUTH_ON) === "owner");
+  const canvases = (
+    await Promise.all(
+      mine.map(async (info) => {
+        const goals = ((await (await canvasStore(info.id))?.getState())?.goals ?? []).filter((g) => g.by === "you" && g.status !== "dropped").map((g) => ({ id: g.id, text: g.text }));
+        return { id: info.id, name: info.name, goals };
+      }),
+    )
+  ).filter((x) => x.goals.length);
+  return c.json({ general: p.goals ?? [], canvases });
+});
+
+app.post("/api/me/goals", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { text?: unknown };
+  if (typeof body.text !== "string" || !body.text.trim()) return c.json({ error: "say what you're after" }, 400);
+  if (body.text.trim().length > GOAL_MAX) return c.json({ error: `That's long for a goal: ${GOAL_MAX} characters at most.` }, 400);
+  const p = await addGoal(c.get("user").id, body.text);
+  return c.json({ general: p.goals ?? [] });
+});
+
+app.delete("/api/me/goals/:id", async (c) => {
+  const p = await dropGoal(c.get("user").id, c.req.param("id"));
+  return c.json({ general: p.goals ?? [] });
 });
 
 app.post("/api/me/profile/:id", async (c) => {

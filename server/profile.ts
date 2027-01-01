@@ -23,6 +23,8 @@ export interface Evidence {
 export interface Profile {
   /** What they wrote about themselves, in a paragraph of their own ("a topologist at Berkeley"): read first, as said. */
   said?: string;
+  /** What they're after in general, not on one canvas: in their own words (AXIOMS 41). */
+  goals?: { id: string; text: string }[];
   assumptions: ProfileAssumption[];
   /** What they said isn't so: never said again, in those words or others. */
   rejected: string[];
@@ -191,6 +193,27 @@ export function setSaid(user: string, text: string): Promise<Profile> {
   });
 }
 
+/** How long one goal of theirs may be, and how many they may keep. */
+export const GOAL_MAX = 300;
+export const GOALS_KEPT = 20;
+
+/** A goal of theirs beyond any one canvas, in their own words. */
+export function addGoal(user: string, text: string): Promise<Profile> {
+  return change(user, (p) => {
+    const t = text.trim().slice(0, GOAL_MAX);
+    if (t) p.goals = [...(p.goals ?? []), { id: newId(), text: t }].slice(-GOALS_KEPT);
+    return p;
+  });
+}
+
+export function dropGoal(user: string, id: string): Promise<Profile> {
+  return change(user, (p) => {
+    p.goals = (p.goals ?? []).filter((g) => g.id !== id);
+    if (!p.goals.length) delete p.goals;
+    return p;
+  });
+}
+
 /** Everything gathered about them, gone. */
 export async function forgetProfile(user: string): Promise<void> {
   clearTimeout(timers.get(user));
@@ -201,9 +224,10 @@ export async function forgetProfile(user: string): Promise<void> {
 /** An anonymous visitor signing up: what was gathered comes with them. */
 export async function moveProfile(from: string, to: string): Promise<void> {
   const a = await getProfile(from);
-  if (!a.evidence.length && !a.assumptions.length && !a.said) return;
+  if (!a.evidence.length && !a.assumptions.length && !a.said && !a.goals?.length) return;
   await change(to, (b) => {
     b.said ??= a.said;
+    if (a.goals?.length) b.goals = [...(b.goals ?? []), ...a.goals.filter((x) => !b.goals?.some((y) => y.text === x.text))].slice(-GOALS_KEPT);
     b.assumptions = [...b.assumptions, ...a.assumptions.filter((x) => !b.assumptions.some((y) => y.text === x.text))];
     b.rejected = [...new Set([...b.rejected, ...a.rejected])];
     b.evidence = [...a.evidence, ...b.evidence].sort((x, y) => x.at.localeCompare(y.at)).slice(-EVIDENCE_KEPT);
@@ -216,11 +240,12 @@ export async function moveProfile(from: string, to: string): Promise<void> {
 export async function profileNotes(user: string | undefined): Promise<string> {
   if (!user) return "";
   const p = await getProfile(user);
-  if (!p.assumptions.length && !p.said) return "";
+  if (!p.assumptions.length && !p.said && !p.goals?.length) return "";
   const told = p.assumptions.filter((a) => a.status === "confirmed");
   const guessed = p.assumptions.filter((a) => a.status !== "confirmed");
   return [
     p.said ? `About the reader, in their own words:\n"""\n${p.said}\n"""` : "",
+    p.goals?.length ? `What the reader is after in general, beyond this canvas, in their own words:\n${p.goals.map((g) => `- ${g.text}`).join("\n")}` : "",
     told.length ? `About the reader, which they've confirmed:\n${told.map((a) => `- ${a.text}`).join("\n")}` : "",
     guessed.length
       ? `About the reader, gathered from what they've explored before (likely, not certain; lean on it lightly):\n${guessed.map((a) => `- ${a.text}`).join("\n")}`

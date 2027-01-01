@@ -1483,6 +1483,20 @@ describe("F-PROFILE-ASSUME: what Saseo assumes about you, on the profile page", 
       if (process.env.ABOUT_SHOT) await p.locator(".about-you").screenshot({ path: process.env.ABOUT_SHOT });
       await p.reload();
       await until(async () => (await p.getByLabel("In your own words").inputValue()) === "A high school student, good at algebra." || null, 5000, "kept");
+      // F-PROFILE-GOALS: why they're here, between who they are and what's assumed (AXIOMS 41).
+      const goalsHead = p.getByRole("heading", { name: "Your goals" });
+      const y = async (l: typeof goalsHead) => (await l.boundingBox())!.y;
+      assert.ok((await y(box)) < (await y(goalsHead)) && (await y(goalsHead)) < (await y(p.getByRole("heading", { name: "What Saseo assumes about you" }))), "between the two");
+      await p.getByLabel("A goal of yours").fill("Pass linear algebra this spring");
+      await p.locator(".your-goals-add").getByRole("button", { name: "Add" }).click();
+      const mine = p.locator(".your-goals-list li", { hasText: "Pass linear algebra this spring" });
+      await mine.waitFor();
+      assert.equal(await p.getByLabel("A goal of yours").inputValue(), "");
+      if (process.env.MINI_SHOTS) await p.locator(".about-you").screenshot({ path: `${process.env.MINI_SHOTS}/about-you-goals.png` });
+      await p.reload();
+      await mine.waitFor();
+      await mine.getByRole("button", { name: "Remove" }).click();
+      await until(async () => (await mine.count()) === 0 || null, 3000, "removed");
     } finally {
       await p.context().close();
     }
