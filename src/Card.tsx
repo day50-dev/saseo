@@ -871,6 +871,10 @@ export function Card(props: {
                 onOpen={() => (setAsks({}), setThinkTo(undefined), setConfirmRedo(true))}
               />
             )}
+            {/* Every change to it, in one place: each earlier version, to bring back (the user, 2027-01-01: "a unified button in the header"). */}
+            {(card.stage === "done" || card.stage === "failed") && ((card.sem && card.versions?.some((v) => v.sem)) || card.replaced) && (
+              <CardHistory card={card} onBack={props.onVersionBack} onObjectBack={props.onObjectBack} />
+            )}
             </>
           }
         />
@@ -1024,13 +1028,6 @@ export function Card(props: {
       ) : (
         card.object && <ObjectView card={card} onSplitCluster={props.onSplitCluster} onRepairPicture={props.onRepairPicture} onAddPaper={props.onAddPaper} onExplain={props.onDescend} onAddLink={props.onAddLink} onPlayVideo={props.onPlayVideo} onPlaceImage={props.onPlaceImage} />
       )}
-      {/* After a redo that failed, too: what it held is one click away. */}
-      {card.replaced && (card.stage === "done" || card.stage === "failed") && (
-        <button type="button" className="link small object-back" onPointerDown={(e) => e.stopPropagation()} onClick={props.onObjectBack}>
-          ↶ Bring back the earlier {card.objectKind === "diagram" ? "drawing" : card.objectKind === "links" ? "pages" : card.objectKind}
-        </button>
-      )}
-      {card.sem && card.versions?.some((v) => v.sem) && (card.stage === "done" || card.stage === "failed") && <CardHistory card={card} onBack={props.onVersionBack} />}
       {card.work?.lines && <WorkView work={card.work} done={card.stage === "done"} onExplain={(name, context, y) => void props.onDescend(name, context, y)} onAsk={props.onAsk} />}
       {showShapes && card.sem && (card.sem.shape === "brief" ? card.expanding : !!card.sem.brief) && (
         <div className="view-switch depth-switch" role="tablist" onPointerDown={(e) => e.stopPropagation()}>
@@ -1573,33 +1570,48 @@ function keepInside(el: HTMLElement | null) {
   el.style.left = `${left}px`;
 }
 
-/** The card's history: each earlier version, when it was replaced and by what, with a way to bring it back. */
-function CardHistory({ card, onBack }: { card: CardItem; onBack?: (n: number) => void }) {
+/** The card's history, from a clock in its header: each earlier version, when it was replaced and by what, to bring back. */
+function CardHistory({ card, onBack, onObjectBack }: { card: CardItem; onBack?: (n: number) => void; onObjectBack?: () => void }) {
   const [open, setOpen] = useState(false);
-  const kept = (card.versions ?? []).map((v, n) => ({ ...v, n })).filter((v) => v.sem);
+  const kept = card.sem ? (card.versions ?? []).map((v, n) => ({ ...v, n })).filter((v) => v.sem) : [];
   const when = (at: string) => new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const count = kept.length + (card.replaced ? 1 : 0);
   return (
-    <div className="card-history" onPointerDown={(e) => e.stopPropagation()}>
-      <button type="button" className="link small" aria-expanded={open} onClick={() => setOpen(!open)}>
-        ↶ Earlier versions ({kept.length})
+    <span className="redo-wrap card-history">
+      <button type="button" className={`icon-btn card-history-btn${open ? " on" : ""}`} title={`Earlier versions (${count})`} aria-label="Earlier versions" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <i className="bi bi-clock-history" aria-hidden />
+        <span className="menu-word">Earlier versions</span>
       </button>
       {open && (
-        <ol className="card-history-list">
-          {[...kept].reverse().map((v) => (
-            <li key={`${v.at}-${v.n}`}>
-              <span className="muted small">
-                {when(v.at)}, before “{v.asked}”{v.subject && v.subject !== card.subject ? `: ${v.subject}` : ""}
-              </span>
-              {onBack && (
-                <button type="button" className="link small" onClick={() => onBack(v.n)}>
-                  Bring it back
-                </button>
-              )}
-            </li>
-          ))}
-        </ol>
+        <div className="redo-confirm card-history-pop" role="dialog" aria-label="Earlier versions" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+          <strong>Earlier versions</strong>
+          <ol className="card-history-list">
+            {card.replaced && (
+              <li>
+                <span className="muted small">The {card.objectKind === "diagram" ? "drawing" : card.objectKind === "links" ? "pages" : card.objectKind} before the last redo</span>
+                {onObjectBack && (
+                  <button type="button" className="link small" onClick={() => (setOpen(false), onObjectBack())}>
+                    Bring it back
+                  </button>
+                )}
+              </li>
+            )}
+            {[...kept].reverse().map((v) => (
+              <li key={`${v.at}-${v.n}`}>
+                <span className="muted small">
+                  {when(v.at)}, before “{v.asked}”{v.subject && v.subject !== card.subject ? `: ${v.subject}` : ""}
+                </span>
+                {onBack && (
+                  <button type="button" className="link small" onClick={() => (setOpen(false), onBack(v.n))}>
+                    Bring it back
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
-    </div>
+    </span>
   );
 }
 

@@ -223,6 +223,13 @@ describe("F-SHAPE: the model picks the shape of an explanation", () => {
     assert.equal((await s.api("POST", `/api/canvases/shap0001/cards/${answer.id}/form`, { form: "kind" })).status, 200);
     const c = await until(async () => (await cards()).find((x) => x.id === answer.id && x.stage === "done" && x.sem?.shape === "kind"), 20000, "remade as a category card");
     assert.equal(c.form, "kind");
+    // Not lost: what it held is in its history, and brought back it's the idea card again (the user, 2027-01-01: "there's no undo").
+    const v = c.versions!.findIndex((x) => x.asked === "Made it a category card");
+    assert.ok(v >= 0 && c.versions![v].sem!.shape === "concept", "kept as it was");
+    assert.equal((await s.api("POST", `/api/canvases/shap0001/cards/${answer.id}/versions/${v}/back`)).status, 200);
+    const back = await until(async () => (await cards()).find((x) => x.id === answer.id && x.sem?.shape === "concept"), 5000, "brought back");
+    assert.equal(back.form, first.form, "the form it had, too");
+    assert.ok(back.versions!.some((x) => x.sem?.shape === "kind"), "and the category card kept in its place");
     assert.equal((await s.api("POST", `/api/canvases/shap0001/cards/${answer.id}/form`, { form: "nope" })).status, 400);
   });
 });

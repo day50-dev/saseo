@@ -190,7 +190,7 @@ Words: redo, rewrite, simpler, less jargon, shorter, regenerate, try again, diff
 - Press **Redo** (the circular arrows) on the card's top row, or the small bars beside it.
 - It asks **How should this be rewritten?** Type how, such as "Less jargon, more succinct, without assuming calculus", or leave it empty.
 - Press **Rewrite**. What the card holds now, and anything grown from it, is replaced, and kept in the card's history. **Cancel** leaves it be.
-- **↶ Earlier versions** on the card lists what it held before each rewrite, newest first, with what you asked for. Press **Bring it back** on one to have it again; what the card held then goes into the history in its place.
+- The clock in the card's header (**Earlier versions**) lists what it held before each change, newest first, with what changed it: a rewrite, an answer, or **Make it a category card instead** (or an idea card). Press **Bring it back** on one to have it again; what the card held then goes into the history in its place.
 - Only a card that is finished or failed can be redone.
 - A map's Redo revises the map instead of starting over.
 
@@ -225,7 +225,7 @@ Words: fix a card, correct a mistake, reword a step, broken link, dead source, e
 
 - Ask a card's conversation to change the card: reword a step, correct a mistake, take a piece out.
 - Tell it a source doesn't work, and it checks, strikes it from the list with why, and adds a page that loads in its place.
-- Ask a made thing (a plot, a diagram, a table) for a change, and it's redone in place. **Bring back the earlier …** brings back what it was.
+- Ask a made thing (a plot, a diagram, a table) for a change, and it's redone in place. The clock in its header (**Earlier versions**) brings back what it was.
 - Diagrams are numbered on their canvas, so you can ask any card to "add this concept to diagram 3".
 
 ## Define a word and use your glossary

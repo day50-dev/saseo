@@ -1112,7 +1112,7 @@ export interface CardItem extends ItemState {
   chatWas?: ChatMessage[];
   /** The card as it was before each change the reader asked for (a rewrite, or in its conversation), oldest first:
    * its history, any of which can be brought back. `asked` is what replaced it. */
-  versions?: { at: string; asked: string; sem?: Sem; sources?: FoundSource[]; ext?: Extension[]; levels?: Levels; subject?: string }[];
+  versions?: { at: string; asked: string; sem?: Sem; sources?: FoundSource[]; ext?: Extension[]; levels?: Levels; subject?: string; /** The form it had, where a change of form replaced it; "auto" for none set. */ form?: "idea" | "kind" | "auto" }[];
   /** The librarian is answering the last message. */
   chatPending?: boolean;
   /** While the model writes: tokens received and milliseconds since it began. Shown live, never logged. */

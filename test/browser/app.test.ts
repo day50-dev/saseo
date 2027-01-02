@@ -2688,14 +2688,17 @@ describe("F-CARD-HISTORY: a card's earlier versions", () => {
   test("listed newest first with what replaced each; Bring it back restores one", async () => {
     const p = await open("/c/hsty0001");
     const card = p.locator(cardSel("hy"));
-    const toggle = card.getByRole("button", { name: "↶ Earlier versions (1)" });
+    // One clock in the header for every change to it (the user, 2027-01-01: "a unified button in the header").
+    const toggle = card.locator(".card-head").getByRole("button", { name: "Earlier versions", exact: true });
     await toggle.waitFor();
+    assert.equal(await toggle.getAttribute("title"), "Earlier versions (1)");
+    assert.equal(await card.locator(".card-body .card-history").count(), 0, "not in the body");
     await toggle.click();
     assert.match(await card.locator(".card-history-list li").first().innerText(), /before “less formal”/);
     if (process.env.SHOTS) await card.screenshot({ path: `${process.env.SHOTS}/history.png` });
     await card.getByRole("button", { name: "Bring it back" }).click();
     await card.getByText("The old gist, before the rewrite").waitFor({ timeout: 5000 });
-    await card.getByRole("button", { name: "↶ Earlier versions (1)" }).waitFor();
+    await until(async () => (await toggle.getAttribute("title")) === "Earlier versions (1)" || null, 5000, "what it held, kept in its place");
     assert.deepEqual(errorsOf(p), []);
     await p.context().close();
   });

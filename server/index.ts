@@ -1468,9 +1468,9 @@ app.post("/api/canvases/:cid/cards/:id/versions/:n/back", async (c) => {
   const was = card?.kind === "card" ? card.versions?.[n] : undefined;
   if (card?.kind !== "card" || !was?.sem) return c.json({ error: "no such version" }, 404);
   if (card.stage !== "done" && card.stage !== "failed") return c.json({ error: "it's being written" }, 409);
-  const now = card.sem ? [{ at: new Date().toISOString(), asked: "Brought back an earlier version", sem: card.sem, sources: card.sources ?? [], ext: card.ext, levels: card.levels, subject: card.subject }] : [];
+  const now = card.sem ? [{ at: new Date().toISOString(), asked: "Brought back an earlier version", sem: card.sem, sources: card.sources ?? [], ext: card.ext, levels: card.levels, subject: card.subject, form: card.form ?? ("auto" as const) }] : [];
   const versions = [...card.versions!.filter((_, i) => i !== n), ...now];
-  await store.update(card.id, { sem: was.sem, sources: was.sources ?? [], ext: was.ext ?? [], levels: was.levels, subject: was.subject ?? card.subject, versions, changes: undefined, rewriteAs: undefined, rewriteSaid: undefined, rewriteAsks: undefined, semWas: undefined, levelsWas: undefined, stage: "done", error: "" });
+  await store.update(card.id, { ...(was.form ? { form: was.form === "auto" ? undefined : was.form } : {}), sem: was.sem, sources: was.sources ?? [], ext: was.ext ?? [], levels: was.levels, subject: was.subject ?? card.subject, versions, changes: undefined, rewriteAs: undefined, rewriteSaid: undefined, rewriteAsks: undefined, semWas: undefined, levelsWas: undefined, stage: "done", error: "" });
   return c.json({ ok: true });
 });
 
@@ -1666,8 +1666,11 @@ app.post("/api/canvases/:cid/cards/:id/form", async (c) => {
   if (card.stage !== "done" && card.stage !== "failed") return c.json({ error: "it's still being written" }, 409);
   const body = (await c.req.json().catch(() => ({}))) as { form?: unknown; marked?: string; crop?: string };
   if (body.form !== "idea" && body.form !== "kind" && body.form !== "depth") return c.json({ error: "form is idea, kind or depth" }, 400);
+  // What it held is kept in its history, as a rewrite's is, to bring back (the user, 2027-01-01: "there's no undo").
+  const asked = body.form === "kind" ? "Made it a category card" : body.form === "idea" ? "Made it an idea card" : "Made it the whole card";
+  const versions = [...(card.versions ?? []), { at: new Date().toISOString(), asked, sem: card.sem, sources: card.sources ?? [], ext: card.ext, levels: card.levels, subject: card.subject, form: card.form ?? ("auto" as const) }];
   // Not asked again: they've said which they want, and that it's the whole card, not a brief answer.
-  await store.update(card.id, { ...(body.form === "depth" ? {} : { form: body.form }), full: true, clarify: card.clarify ?? { question: "", options: [], answer: "" } });
+  await store.update(card.id, { ...(body.form === "depth" ? {} : { form: body.form }), full: true, versions, clarify: card.clarify ?? { question: "", options: [], answer: "" } });
   if (await restartCard(store, card.id, true)) return c.json({ ok: true });
   if (!body.marked?.startsWith("data:image/") || !body.crop?.startsWith("data:image/")) return c.json({ error: "marked and crop must be image data URLs" }, 400);
   await store.update(card.id, { stage: "reading", error: "", retryAt: "", retries: 0 });
